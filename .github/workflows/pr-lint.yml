@@ -67,18 +67,34 @@ jobs:
         continue-on-error: true
         run: |
           echo "Running ESLint check..."
-          npm run lint > lint_report.txt || true
-          echo "::set-output name=lint_output::$(cat lint_report.txt)"
+          npm run lint > lint_report.txt 2>&1 || true
+          echo "LINT_OUTPUT<<EOF" >> $GITHUB_ENV
+          cat lint_report.txt >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
 
-      - name: Check TypeScript
+      - name: Run Type Check
+        id: typecheck
         continue-on-error: true
-        run: npm run type-check
+        run: |
+          echo "Running TypeScript check..."
+          npm run type-check > type_check_report.txt 2>&1 || true
+          echo "TYPE_CHECK_OUTPUT<<EOF" >> $GITHUB_ENV
+          cat type_check_report.txt >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
 
-      - name: Process Lint Results
+      - name: Process Results
         if: always()
         run: |
-          echo "### Frontend Lint Report :mag:" >> $GITHUB_STEP_SUMMARY
-          echo "#### ESLint Findings" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat lint_report.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### Frontend Lint Report :mag:"
+            echo
+            echo "#### ESLint Findings"
+            echo '```'
+            echo "${{ env.LINT_OUTPUT }}"
+            echo '```'
+            echo
+            echo "#### TypeScript Check Findings"
+            echo '```'
+            echo "${{ env.TYPE_CHECK_OUTPUT }}"
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
