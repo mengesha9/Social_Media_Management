@@ -1,4 +1,4 @@
-# Squib Setup Guid
+# Squib Setup Guide
 
 ### Prerequisites
 
