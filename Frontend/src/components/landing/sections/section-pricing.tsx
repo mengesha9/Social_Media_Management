@@ -66,7 +66,7 @@ const pricing: PricingCardProps[] = [
         available: true,
       },
       {
-        content: "Freak fast support",
+        content: "Freaky fast support",
         available: true,
       },
     ],
