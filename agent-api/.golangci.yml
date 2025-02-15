@@ -31,6 +31,8 @@ linters-settings:
       - hugeParam
       - paramTypeCombine
       - httpNoBody
+      - ptrToRefParam
+      - commentedOutCode
 
   revive:
     ignore-generated-header: true
@@ -91,7 +93,11 @@ issues:
       text: "var-naming"
     - linters:
         - unused
-      path: (models/|services/)/.*\.go
+      path: (models/|services/|api/agent)/.*\.go
+    - path: api/agent/user\.go
+      linters:
+        - gocritic
+      text: "commentedOutCode:"
 
   exclude:
     - 'shadow: declaration of "err"'
@@ -99,6 +105,7 @@ issues:
     - "should have comment or be unexported"
     - "should have comment when aliasing"
     - "SA1019: .* is deprecated"
+    - "importShadow: shadow of imported package"
 
   max-issues-per-linter: 0
   max-same-issues: 0

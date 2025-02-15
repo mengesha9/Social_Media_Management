@@ -73,13 +73,13 @@ func GetSingleAgent(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetAllAgents(w http.ResponseWriter, r *http.Request) {
-	agents, err := agents.GetRunningAgents()
+	runningAgents, err := agents.GetRunningAgents()
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
-	b, err := json.Marshal(agents)
+	b, err := json.Marshal(runningAgents)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
