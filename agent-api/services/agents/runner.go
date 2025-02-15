@@ -4,9 +4,9 @@ import (
 	"agentapi/models"
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
 	"net/http"
 	"strings"
-	"github.com/google/uuid"
 )
 
 const runnerBaseURL = "http://eliza:3000"
@@ -105,4 +105,4 @@ func getAgentMemoriesFromRunner(agentID uuid.UUID, roomID uuid.UUID) (*map[strin
 	}
 
 	return &result, nil
-} 
+}

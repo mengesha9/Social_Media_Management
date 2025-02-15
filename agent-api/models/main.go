@@ -151,77 +151,77 @@ type CharacterWrapper struct {
 
 // Define the struct for each detail content item.
 type DetailContent struct {
-    Type   string `json:"type" firestore:"type"`
-    Header string `json:"header" firestore:"header"`
-    Text   string `json:"text" firestore:"text"`
+	Type   string `json:"type" firestore:"type"`
+	Header string `json:"header" firestore:"header"`
+	Text   string `json:"text" firestore:"text"`
 }
 
 // TemplateDetails represents the nested details field.
 type TemplateDetails struct {
-    Content []DetailContent `json:"content" firestore:"content"`
+	Content []DetailContent `json:"content" firestore:"content"`
 }
 
 // Template represents one document in your top-level "templates" collection.
 type Template struct {
-    // Firestore document ID (set from the doc.Ref.ID)
-    ID string `json:"id" firestore:"-"`
+	// Firestore document ID (set from the doc.Ref.ID)
+	ID string `json:"id" firestore:"-"`
 
-    AgentID          string                 `json:"agent_id" firestore:"AgentID"`
-    Category         string                 `json:"category" firestore:"Category"`
-    Character        map[string]interface{} `json:"character" firestore:"Character"`
-    AdvanceData      map[string]interface{} `json:"advance_data" firestore:"AdvanceData"`
-    Model            string                 `json:"model" firestore:"model"`
-    PostRange        map[string]interface{} `json:"post_range" firestore:"postRange"`
-    Max              int                    `json:"max" firestore:"max"`
-    Min              int                    `json:"min" firestore:"min"`
-    SuggestedReplies bool                   `json:"suggested_replies" firestore:"suggestedReplies"`
-    IsComplete       bool                   `json:"is_complete" firestore:"IsComplete"`
+	AgentID          string                 `json:"agent_id" firestore:"AgentID"`
+	Category         string                 `json:"category" firestore:"Category"`
+	Character        map[string]interface{} `json:"character" firestore:"Character"`
+	AdvanceData      map[string]interface{} `json:"advance_data" firestore:"AdvanceData"`
+	Model            string                 `json:"model" firestore:"model"`
+	PostRange        map[string]interface{} `json:"post_range" firestore:"postRange"`
+	Max              int                    `json:"max" firestore:"max"`
+	Min              int                    `json:"min" firestore:"min"`
+	SuggestedReplies bool                   `json:"suggested_replies" firestore:"suggestedReplies"`
+	IsComplete       bool                   `json:"is_complete" firestore:"IsComplete"`
 
-    AuthData       map[string]interface{} `json:"auth_data" firestore:"AuthData"`
-    Data           map[string]interface{} `json:"data" firestore:"Data"`
-    BackgroundData map[string]interface{} `json:"background_data" firestore:"BackgroundData"`
+	AuthData       map[string]interface{} `json:"auth_data" firestore:"AuthData"`
+	Data           map[string]interface{} `json:"data" firestore:"Data"`
+	BackgroundData map[string]interface{} `json:"background_data" firestore:"BackgroundData"`
 
-    BuildStep int `json:"build_step" firestore:"BuildStep"`
+	BuildStep int `json:"build_step" firestore:"BuildStep"`
 
-    Adjectives []string `json:"adjectives" firestore:"Adjectives"`
-    Bio        []string `json:"bio" firestore:"Bio"`
-    Clients    []string `json:"clients" firestore:"Clients"`
-    Knowledge  []string `json:"knowledge" firestore:"Knowledge"`
+	Adjectives []string `json:"adjectives" firestore:"Adjectives"`
+	Bio        []string `json:"bio" firestore:"Bio"`
+	Clients    []string `json:"clients" firestore:"Clients"`
+	Knowledge  []string `json:"knowledge" firestore:"Knowledge"`
 
-    LinkedIn      string   `json:"linkedin" firestore:"LinkedIn"`
-    Lore          []string `json:"lore" firestore:"Lore"`
-    Mode          string   `json:"mode" firestore:"Mode"`
-    ModelProvider string   `json:"model_provider" firestore:"ModelProvider"`
-    Name          string   `json:"name" firestore:"Name"`
+	LinkedIn      string   `json:"linkedin" firestore:"LinkedIn"`
+	Lore          []string `json:"lore" firestore:"Lore"`
+	Mode          string   `json:"mode" firestore:"Mode"`
+	ModelProvider string   `json:"model_provider" firestore:"ModelProvider"`
+	Name          string   `json:"name" firestore:"Name"`
 
-    Plugins []interface{} `json:"plugins" firestore:"Plugins"`
+	Plugins []interface{} `json:"plugins" firestore:"Plugins"`
 
-    PostExamples []string `json:"post_examples" firestore:"PostExamples"`
+	PostExamples []string `json:"post_examples" firestore:"PostExamples"`
 
-    Settings map[string]interface{} `json:"settings" firestore:"Settings"`
-    Style    map[string]interface{} `json:"style" firestore:"Style"`
+	Settings map[string]interface{} `json:"settings" firestore:"Settings"`
+	Style    map[string]interface{} `json:"style" firestore:"Style"`
 
-    Chat []string `json:"chat" firestore:"Chat"`
-    Post []string `json:"post" firestore:"Post"`
+	Chat []string `json:"chat" firestore:"Chat"`
+	Post []string `json:"post" firestore:"Post"`
 
-    System string   `json:"system" firestore:"System"`
-    Topics []string `json:"topics" firestore:"Topics"`
+	System string   `json:"system" firestore:"System"`
+	Topics []string `json:"topics" firestore:"Topics"`
 
-    ProfileData map[string]interface{} `json:"profile_data" firestore:"ProfileData"`
-    VoiceData   map[string]interface{} `json:"voice_data" firestore:"VoiceData"`
+	ProfileData map[string]interface{} `json:"profile_data" firestore:"ProfileData"`
+	VoiceData   map[string]interface{} `json:"voice_data" firestore:"VoiceData"`
 
-    HotTemplate bool `json:"hot_template" firestore:"HotTemplate"`
+	HotTemplate bool `json:"hot_template" firestore:"HotTemplate"`
 
-    Status map[string]interface{} `json:"status" firestore:"Status"`
+	Status map[string]interface{} `json:"status" firestore:"Status"`
 
-    LastActive time.Time `json:"last_active" firestore:"LastActive"`
-    UpdatedAt  int64     `json:"updated_at" firestore:"UpdatedAt"`
-    CreatedAt  int64     `json:"created_at" firestore:"CreatedAt"`
+	LastActive time.Time `json:"last_active" firestore:"LastActive"`
+	UpdatedAt  int64     `json:"updated_at" firestore:"UpdatedAt"`
+	CreatedAt  int64     `json:"created_at" firestore:"CreatedAt"`
 
-    UserID string `json:"user_id" firestore:"UserID"`
+	UserID string `json:"user_id" firestore:"UserID"`
 
-    // DETAILS FIELD ADDED: mapping the "details" field.
-    Details TemplateDetails `json:"details" firestore:"details"`
+	// DETAILS FIELD ADDED: mapping the "details" field.
+	Details TemplateDetails `json:"details" firestore:"details"`
 }
 
 /*
