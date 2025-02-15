@@ -1,0 +1,25 @@
+import "./envConfig"
+import { defineConfig } from "drizzle-kit"
+
+const SCHEMA_ROUTES = [
+  "./src/db/schema/character/character-schema.ts",
+  "./src/db/schema/user/user-schema.ts",
+  "./src/db/schema/agent/agent-schema.ts",
+]
+
+export default defineConfig({
+  schema: SCHEMA_ROUTES,
+  out: "./supabase/migrations",
+  dialect: "postgresql",
+  schemaFilter: ["public"],
+  tablesFilter: "*",
+  migrations: {
+    prefix: "timestamp",
+    table: "__drizzle_migrations__",
+    schema: "public",
+  },
+
+  dbCredentials: {
+    url: process.env.DATABASE_URL!,
+  },
+})

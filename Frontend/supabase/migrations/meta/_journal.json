@@ -1,0 +1,28 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1739211493304,
+      "tag": "20250210181813_adorable_spot",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1739215381223,
+      "tag": "20250210192301_sharp_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1739309876374,
+      "tag": "20250211213756_mixed_ultimo",
+      "breakpoints": true
+    }
+
+  ]
+}

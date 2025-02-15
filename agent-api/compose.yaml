@@ -1,0 +1,117 @@
+services:
+  manager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/go/src/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/go/build-cache
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - eliza
+    networks:
+      - backend
+    env_file:
+      - .env
+    environment:
+      - FIREBASE_ADMIN_PROJECT_ID
+      - FIREBASE_ADMIN_CLIENT_EMAIL
+      - FIREBASE_ADMIN_PRIVATE_KEY
+      - CLIENT_CERT_URL
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8G
+        reservations:
+          cpus: "2"
+
+  eliza:
+    build:
+      context: ../eliza
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    platform: linux/arm64
+    volumes:
+      - ../eliza:/app
+      - /app/node_modules
+      - /app/.pnpm-store
+      - /app/.turbo
+    stdin_open: true
+    tty: true
+    environment:
+      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
+      TOGETHER_API_KEY: "70c575e2f463ea047b9a6100f85df45dc49652ccc87b273c5056adbeddc166be"
+      USE_OPENAI_EMBEDDING: "true"
+      OPENAI_API_KEY: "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"
+      REDPILL_API_KEY: "<redpill-api-key>"
+      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
+      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
+      ELEVENLABS_VOICE_STABILITY: "0.5"
+      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+      ELEVENLABS_VOICE_STYLE: "0.66"
+      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+      TWITTER_DRY_RUN: "false"
+      X_SERVER_URL: "https://api.red-pill.ai/v1"
+      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
+      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
+      SLIPPAGE: "1"
+      RPC_URL: "https://api.mainnet-beta.solana.com"
+      HELIUS_API_KEY: "<helius-api-key>"
+      SERVER_PORT: "3000"
+      WALLET_SECRET_SALT: "secret_salt"
+      POST_INTERVAL_MIN: "10"
+      POST_INTERVAL_MAX: "20"
+      ENFORCE_POST_INTERVAL: "true"
+      IQSOlRPC: ""
+      ENABLE_ACTION_PROCESSING: "true"
+      IQ_WALLET_ADDRESS: ""
+      AGENT_API_URL: "http://manager:8080"
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on:
+      - db
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 16G
+        reservations:
+          cpus: "4"
+          memory: 8G
+
+  db:
+    image: pgvector/pgvector:pg17
+    platform: linux/arm64
+    shm_size: 128mb
+    networks:
+      - backend
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: "password"
+      POSTGRES_USER: "user"
+      POSTGRES_DB: "dbname"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d dbname"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    name: postgres17_data_squib
+  go-mod-cache:
+  go-build-cache:
+
+networks:
+  backend:
+    name: backend

@@ -1,0 +1,460 @@
+package supabase
+
+import (
+	"agentapi/models"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log"
+	"strconv"
+
+	"github.com/lib/pq"
+)
+
+type AgentService struct {
+	db *sql.DB
+}
+
+func NewAgentService(db *sql.DB) *AgentService {
+	return &AgentService{db: db}
+}
+
+func (s *AgentService) GetAgentStatuses(ctx context.Context, agentIDs []string) (map[string]bool, error) {
+	// to be implemented
+	// for now just return an object with the key as the agents id and true as the data
+	log.Printf("Getting statuses for agents: %v in supabase", agentIDs)
+	statuses := make(map[string]bool)
+	for _, id := range agentIDs {
+		statuses[id] = true
+	}
+	return statuses, nil
+}
+
+func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID string, agent models.SupabaseAgent) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		log.Printf("Failed to begin transaction: %v", err)
+		return fmt.Errorf("failed to begin transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	// First, update the character data
+	characterQuery := `
+        UPDATE characters c
+        SET 
+            adjectives = $1,
+            bio = $2,
+            knowledge = $3,
+            lore = $4,
+            general_style = $5,
+            chat_style = $6,
+            post_style = $7,
+            topics = $8,
+            post_examples = $9,
+            plugins = $10,
+            system_prompt = $11
+        FROM agent_data a
+        WHERE a.character_id = c.id
+        AND a.id = $12 
+        AND a.user_id = $13`
+
+	_, err = tx.ExecContext(ctx, characterQuery,
+		pq.Array(agent.Adjectives),
+		pq.Array(agent.Bio),
+		pq.Array(agent.Knowledge),
+		pq.Array(agent.Lore),
+		pq.Array(agent.Style.All),
+		pq.Array(agent.Style.Chat),
+		pq.Array(agent.Style.Post),
+		pq.Array(agent.Topics),
+		pq.Array(agent.PostExamples),
+		pq.Array(agent.Plugins),
+		agent.System,
+		agentID,
+		userID,
+	)
+	if err != nil {
+		log.Printf("Failed to update character: %v", err)
+		return fmt.Errorf("failed to update character: %v", err)
+	}
+
+	// Update the main agent data
+	agentQuery := `
+        UPDATE agent_data
+        SET 
+            name = $1,
+            clients = $2,
+            model_provider = $3,
+            updated_at = NOW()
+        WHERE id = $4 AND user_id = $5`
+
+	_, err = tx.ExecContext(ctx, agentQuery,
+		agent.Name,
+		pq.Array(agent.Clients),
+		agent.ModelProvider,
+		agentID,
+		userID,
+	)
+	if err != nil {
+		log.Printf("Failed to update agent: %v", err)
+		return fmt.Errorf("failed to update agent: %v", err)
+	}
+
+	// Update agent auth
+	twitterAuth := map[string]interface{}{
+		"username": agent.Settings.TWITTER_USERNAME,
+		"password": agent.Settings.TWITTER_PASSWORD,
+		"email":    agent.Settings.TWITTER_EMAIL,
+	}
+	twitterAuthJSON, err := json.Marshal(twitterAuth)
+	if err != nil {
+		log.Printf("Failed to marshal twitter auth: %v", err)
+		return fmt.Errorf("failed to marshal twitter auth: %v", err)
+	}
+
+	authQuery := `
+        UPDATE agent_auth
+        SET twitter = $1
+        WHERE agent_id = $2`
+
+	_, err = tx.ExecContext(ctx, authQuery,
+		twitterAuthJSON,
+		agentID,
+	)
+	if err != nil {
+		log.Printf("Failed to update agent auth: %v", err)
+		return fmt.Errorf("failed to update agent auth: %v", err)
+	}
+
+	// Update background data
+	backgroundQuery := `
+        UPDATE agent_background_data
+        SET 
+            linked_in = $1,
+            website = $2
+        WHERE agent_id = $3`
+
+	_, err = tx.ExecContext(ctx, backgroundQuery,
+		agent.LinkedIn,
+		agent.Website,
+		agentID,
+	)
+	if err != nil {
+		log.Printf("Failed to update background data: %v", err)
+		return fmt.Errorf("failed to update background data: %v", err)
+	}
+
+	// Update behavior limits
+	maxInterval, err := strconv.Atoi(agent.Settings.POST_INTERVAL_MAX)
+	if err != nil {
+		log.Printf("Invalid POST_INTERVAL_MAX: %v", err)
+		return fmt.Errorf("invalid POST_INTERVAL_MAX: %v", err)
+	}
+
+	minInterval, err := strconv.Atoi(agent.Settings.POST_INTERVAL_MIN)
+	if err != nil {
+		log.Printf("Invalid POST_INTERVAL_MIN: %v", err)
+		return fmt.Errorf("invalid POST_INTERVAL_MIN: %v", err)
+	}
+
+	twitterLimits := map[string]interface{}{
+		"maxPostsPerDay":    maxInterval,
+		"minPostsPerDay":    minInterval,
+		"maxRepliesPerDay":  20, // Using default values, adjust as needed
+		"minRepliesPerDay":  10,
+		"maxLikesPerDay":    50,
+		"minLikesPerDay":    10,
+		"maxRetweetsPerDay": 10,
+		"minRetweetsPerDay": 10,
+	}
+	limitsJSON, err := json.Marshal(twitterLimits)
+	if err != nil {
+		log.Printf("Failed to marshal behavior limits: %v", err)
+		return fmt.Errorf("failed to marshal behavior limits: %v", err)
+	}
+
+	behaviorQuery := `
+        UPDATE agent_behavior_limits
+        SET twitter = $1
+        WHERE agent_id = $2`
+
+	_, err = tx.ExecContext(ctx, behaviorQuery,
+		limitsJSON,
+		agentID,
+	)
+	if err != nil {
+		log.Printf("Failed to update behavior limits: %v", err)
+		return fmt.Errorf("failed to update behavior limits: %v", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		log.Printf("Failed to commit transaction: %v", err)
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
+func (s *AgentService) GetAgent(ctx context.Context, userID string, agentID string) (models.SupabaseAgent, error) {
+	if userID == "" || userID == "null" {
+		log.Printf("Invalid user ID: %s", userID)
+		return models.SupabaseAgent{}, fmt.Errorf("invalid user ID")
+	}
+	if agentID == "" || agentID == "null" {
+		log.Printf("Invalid agent ID: %s", agentID)
+		return models.SupabaseAgent{}, fmt.Errorf("invalid agent ID")
+	}
+	query := `
+        SELECT 
+            a.id,
+            a.user_id,
+            a.name,
+            a.clients,
+            a.model_provider,
+            a.created_at,
+            a.updated_at,
+            -- Character data
+            c.adjectives,
+            c.bio,
+            c.knowledge,
+            c.lore,
+            c.general_style,
+            c.chat_style,
+            c.post_style,
+            c.topics,
+            c.post_examples,
+            c.plugins,
+            c.system_prompt,
+            -- Auth data
+            auth.twitter as twitter_auth,
+            -- Background data
+            bg.linked_in,
+            bg.website,
+            -- Behavior limits
+            bl.twitter as twitter_limits
+        FROM agent_data a
+        JOIN characters c ON a.character_id = c.id
+        LEFT JOIN agent_auth auth ON a.id = auth.agent_id
+        LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
+        LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
+        WHERE a.id = $1 AND a.user_id = $2`
+
+	var result models.SupabaseAgent
+	var twitterAuthJSON, twitterLimitsJSON []byte
+
+	err := s.db.QueryRowContext(ctx, query, agentID, userID).Scan(
+		&result.ID,
+		&result.UserID,
+		&result.Name,
+		pq.Array(&result.Clients),
+		&result.ModelProvider,
+		&result.CreatedAt,
+		&result.UpdatedAt,
+		pq.Array(&result.Adjectives),
+		pq.Array(&result.Bio),
+		pq.Array(&result.Knowledge),
+		pq.Array(&result.Lore),
+		pq.Array(&result.Style.All),
+		pq.Array(&result.Style.Chat),
+		pq.Array(&result.Style.Post),
+		pq.Array(&result.Topics),
+		pq.Array(&result.PostExamples),
+		pq.Array(&result.Plugins),
+		&result.System,
+		&twitterAuthJSON,
+		&result.LinkedIn,
+		&result.Website,
+		&twitterLimitsJSON,
+	)
+
+	if err == sql.ErrNoRows {
+		log.Printf("Agent not found in Supabase")
+		return models.SupabaseAgent{}, fmt.Errorf("agent not found")
+	}
+	if err != nil {
+		log.Printf("Error querying agent: %v", err)
+		return models.SupabaseAgent{}, fmt.Errorf("error querying agent: %v", err)
+	}
+
+	// Parse Twitter auth data
+	var twitterAuth struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Email    string `json:"email"`
+	}
+	if err := json.Unmarshal(twitterAuthJSON, &twitterAuth); err != nil {
+		log.Printf("Error parsing twitter auth: %v", err)
+		return models.SupabaseAgent{}, fmt.Errorf("error parsing twitter auth: %v", err)
+	}
+	result.Settings.TWITTER_USERNAME = twitterAuth.Username
+	result.Settings.TWITTER_PASSWORD = twitterAuth.Password
+	result.Settings.TWITTER_EMAIL = twitterAuth.Email
+
+	// Parse Twitter limits
+	var twitterLimits struct {
+		MaxPostsPerDay int `json:"maxPostsPerDay"`
+		MinPostsPerDay int `json:"minPostsPerDay"`
+	}
+	if err := json.Unmarshal(twitterLimitsJSON, &twitterLimits); err != nil {
+		log.Printf("Error parsing twitter limits: %v", err)
+		return models.SupabaseAgent{}, fmt.Errorf("error parsing twitter limits: %v", err)
+	}
+	result.Settings.POST_INTERVAL_MAX = strconv.Itoa(twitterLimits.MaxPostsPerDay)
+	result.Settings.POST_INTERVAL_MIN = strconv.Itoa(twitterLimits.MinPostsPerDay)
+
+	return result, nil
+}
+
+func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID string, data models.DirectAgentData) error {
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	// First, create the character entry
+	var characterID string
+	characterQuery := `
+        INSERT INTO characters (
+            adjectives, bio, knowledge, lore, 
+            general_style, chat_style, post_style,
+            topics, post_examples, plugins, system_prompt
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING id`
+
+	err = tx.QueryRowContext(ctx, characterQuery,
+		pq.Array(data.Adjectives),
+		pq.Array(data.Bio),
+		pq.Array(data.Knowledge),
+		pq.Array(data.Lore),
+		pq.Array(data.Style.All),
+		pq.Array(data.Style.Chat),
+		pq.Array(data.Style.Post),
+		pq.Array(data.Topics),
+		pq.Array(data.PostExamples),
+		pq.Array(data.Plugins),
+		data.System,
+	).Scan(&characterID)
+
+	if err != nil {
+		return fmt.Errorf("failed to create character: %v", err)
+	}
+
+	// Create the main agent entry
+	agentQuery := `
+	 INSERT INTO agent_data (
+		 id, user_id, name, clients, 
+		 model_provider, voice_model, character_id
+	 )
+	 VALUES ($1, $2, $3, $4, $5, $6, $7)
+	 RETURNING id`
+
+	var insertedAgentID string
+	err = tx.QueryRowContext(ctx, agentQuery,
+		agentID,
+		userID,
+		data.Name,
+		pq.Array(data.Clients),
+		data.ModelProvider,
+		"", // voice_model is empty for now
+		characterID,
+	).Scan(&insertedAgentID)
+
+	if err != nil {
+		return fmt.Errorf("failed to create agent: %v", err)
+	}
+
+	// Create agent auth entry for Twitter credentials
+	authQuery := `
+	 INSERT INTO agent_auth (
+		 agent_id,
+		 twitter
+	 )
+	 VALUES ($1, $2)`
+
+	twitterAuth := map[string]interface{}{
+		"username": data.Settings.TWITTER_USERNAME,
+		"password": data.Settings.TWITTER_PASSWORD,
+		"email":    data.Settings.TWITTER_EMAIL,
+	}
+	twitterAuthJSON, err := json.Marshal(twitterAuth)
+	if err != nil {
+		return fmt.Errorf("failed to marshal twitter auth: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, authQuery,
+		insertedAgentID,
+		twitterAuthJSON,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create agent auth: %v", err)
+	}
+
+	// Create agent background data
+	backgroundQuery := `
+	 INSERT INTO agent_background_data (
+		 agent_id,
+		 linked_in,
+		 website
+	 )
+	 VALUES ($1, $2, $3)`
+
+	_, err = tx.ExecContext(ctx, backgroundQuery,
+		insertedAgentID,
+		data.LinkedIn,
+		data.Website,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create agent background data: %v", err)
+	}
+
+	// Create behavior limits with intervals
+	behaviorQuery := `
+	 INSERT INTO agent_behavior_limits (
+		 agent_id,
+		 twitter
+	 )
+	 VALUES ($1, $2)`
+
+	maxInterval, err := strconv.Atoi(data.Settings.POST_INTERVAL_MAX)
+	if err != nil {
+		return fmt.Errorf("invalid POST_INTERVAL_MAX: %v", err)
+	}
+
+	minInterval, err := strconv.Atoi(data.Settings.POST_INTERVAL_MIN)
+	if err != nil {
+		return fmt.Errorf("invalid POST_INTERVAL_MIN: %v", err)
+	}
+
+	defaultTwitterLimits := map[string]interface{}{
+		"maxPostsPerDay":    maxInterval,
+		"minPostsPerDay":    minInterval,
+		"maxRepliesPerDay":  20,
+		"minRepliesPerDay":  10,
+		"maxLikesPerDay":    50,
+		"minLikesPerDay":    10,
+		"maxRetweetsPerDay": 10,
+		"minRetweetsPerDay": 10,
+	}
+	limitsJSON, err := json.Marshal(defaultTwitterLimits)
+	if err != nil {
+		return fmt.Errorf("failed to marshal behavior limits: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, behaviorQuery,
+		insertedAgentID,
+		limitsJSON,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create behavior limits: %v", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}

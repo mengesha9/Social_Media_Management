@@ -1,0 +1,383 @@
+import express from "express";
+import bodyParser from "body-parser";
+import cors from "cors";
+import path from "path";
+import fs from "fs";
+
+import {
+    type AgentRuntime,
+    elizaLogger,
+    getEnvVariable,
+    type UUID,
+    validateCharacterConfig,
+    type Character,
+} from "@elizaos/core";
+
+import type { DirectClient } from ".";
+import { validateUuid } from "@elizaos/core";
+
+interface UUIDParams {
+    agentId: UUID;
+    roomId?: UUID;
+}
+
+function validateUUIDParams(
+    params: { agentId: string; roomId?: string },
+    res: express.Response
+): UUIDParams | null {
+    const agentId = validateUuid(params.agentId);
+    if (!agentId) {
+        res.status(400).json({
+            error: "Invalid AgentId format. Expected to be a UUID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        });
+        return null;
+    }
+
+    if (params.roomId) {
+        const roomId = validateUuid(params.roomId);
+        if (!roomId) {
+            res.status(400).json({
+                error: "Invalid RoomId format. Expected to be a UUID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            });
+            return null;
+        }
+        return { agentId, roomId };
+    }
+
+    return { agentId };
+}
+
+export function createApiRouter(
+    agents: Map<string, AgentRuntime>,
+    directClient: DirectClient
+) {
+    const router = express.Router();
+
+    router.use(cors());
+    router.use(bodyParser.json());
+    router.use(bodyParser.urlencoded({ extended: true }));
+    router.use(
+        express.json({
+            limit: getEnvVariable("EXPRESS_MAX_PAYLOAD") || "100kb",
+        })
+    );
+
+    router.get("/", (req, res) => {
+        res.send("Welcome, this is the REST API!");
+    });
+
+    router.get("/agents", (req, res) => {
+        const agentsList = Array.from(agents.values()).map((agent) => ({
+            id: agent.agentId,
+            name: agent.character.name,
+            clients: Object.keys(agent.clients),
+        }));
+        res.json({ agents: agentsList });
+    });
+
+    router.get("/storage", async (req, res) => {
+        try {
+            const uploadDir = path.join(process.cwd(), "data", "characters");
+            const files = await fs.promises.readdir(uploadDir);
+            res.json({ files });
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    });
+
+    router.get("/agents/:agentId", (req, res) => {
+        const { agentId } = validateUUIDParams(req.params, res) ?? {
+            agentId: null,
+        };
+        if (!agentId) return;
+
+        const agent = agents.get(agentId);
+
+        if (!agent) {
+            res.status(404).json({ error: "Agent not found" });
+            return;
+        }
+
+        const character = agent?.character;
+        if (character?.settings?.secrets) {
+            delete character.settings.secrets;
+        }
+
+        res.json({
+            id: agent.agentId,
+            character: agent.character,
+        });
+    });
+
+    router.delete("/agents/:agentId", async (req, res) => {
+        const { agentId } = validateUUIDParams(req.params, res) ?? {
+            agentId: null,
+        };
+        if (!agentId) return;
+
+        const agent: AgentRuntime = agents.get(agentId);
+
+        if (agent) {
+            await agent.stop();
+            directClient.unregisterAgent(agent);
+            res.status(204).json({ success: true });
+        } else {
+            res.status(404).json({ error: "Agent not found" });
+        }
+    });
+
+    router.post("/agents/:agentId", async (req, res) => {
+        const { agentId } = validateUUIDParams(req.params, res) ?? {
+            agentId: null,
+        };
+        if (!agentId) return;
+
+        let agent: AgentRuntime = agents.get(agentId);
+
+
+        // stores the json data before it is modified with added data
+        const characterJson = { ...req.body };
+
+        // load character from body
+        const character = req.body;
+        try {
+            validateCharacterConfig(character);
+        } catch (e) {
+            elizaLogger.error(`Error parsing character: ${e}`);
+            res.status(400).json({
+                success: false,
+                message: e.message,
+            });
+            return;
+        }
+
+        // start it up (and register it)
+        try {
+            agent = await directClient.startAgent(character);
+            elizaLogger.log(`${agentId} started`);
+        } catch (e) {
+            elizaLogger.error(`Error starting agent: ${e}`);
+            res.status(500).json({
+                success: false,
+                message: e.message,
+            });
+            return;
+        }
+
+        res.json({
+            id: character.id,
+            character: character,
+        });
+    });
+
+    router.get("/agents/:agentId/:roomId/memories", async (req, res) => {
+        const { agentId, roomId } = validateUUIDParams(req.params, res) ?? {
+            agentId: null,
+            roomId: null,
+        };
+        if (!agentId || !roomId) return;
+
+        let runtime = agents.get(agentId);
+
+        // if runtime is null, look for runtime with the same name
+        if (!runtime) {
+            runtime = Array.from(agents.values()).find(
+                (a) => a.character.name.toLowerCase() === agentId.toLowerCase()
+            );
+        }
+
+        if (!runtime) {
+            res.status(404).send("Agent not found");
+            return;
+        }
+
+        try {
+            const memories = await runtime.messageManager.getMemories({
+                roomId,
+            });
+            const response = {
+                agentId,
+                roomId,
+                memories: memories.map((memory) => ({
+                    id: memory.id,
+                    userId: memory.userId,
+                    agentId: memory.agentId,
+                    createdAt: memory.createdAt,
+                    content: {
+                        text: memory.content.text,
+                        action: memory.content.action,
+                        source: memory.content.source,
+                        url: memory.content.url,
+                        inReplyTo: memory.content.inReplyTo,
+                        attachments: memory.content.attachments?.map(
+                            (attachment) => ({
+                                id: attachment.id,
+                                url: attachment.url,
+                                title: attachment.title,
+                                source: attachment.source,
+                                description: attachment.description,
+                                text: attachment.text,
+                                contentType: attachment.contentType,
+                            })
+                        ),
+                    },
+                    embedding: memory.embedding,
+                    roomId: memory.roomId,
+                    unique: memory.unique,
+                    similarity: memory.similarity,
+                })),
+            };
+
+            res.json(response);
+        } catch (error) {
+            console.error("Error fetching memories:", error);
+            res.status(500).json({ error: "Failed to fetch memories" });
+        }
+    });
+
+    router.post("/agent/start", async (req, res) => {
+        const { characterPath, characterJson } = req.body;
+        try {
+            let character: Character;
+            if (characterJson) {
+                character = await directClient.jsonToCharacter(
+                    characterPath,
+                    characterJson
+                );
+            } else if (characterPath) {
+                character = await directClient.loadCharacterTryPath(
+                    characterPath
+                );
+            } else {
+                throw new Error("No character path or JSON provided");
+            }
+            await directClient.startAgent(character);
+            elizaLogger.log(`${character.name} started`);
+
+            res.json({
+                id: character.id,
+                character: character,
+            });
+        } catch (e) {
+            elizaLogger.error(`Error parsing character: ${e}`);
+            res.status(400).json({
+                error: e.message,
+            });
+            return;
+        }
+    });
+
+    router.post("/agents/:agentId/stop", async (req, res) => {
+        const agentId = req.params.agentId;
+        console.log("agentId", agentId);
+        const agent: AgentRuntime = agents.get(agentId);
+
+        if (agent) {
+            try {
+                // First stop the agent runtime which will stop all clients
+                await agent.stop();
+                
+                // Then unregister the agent from the direct client
+                directClient.unregisterAgent(agent);
+                
+                res.json({ success: true });
+            } catch (error) {
+                elizaLogger.error(`Error stopping agent ${agentId}:`, error);
+                res.status(500).json({ 
+                    error: "Failed to stop agent",
+                    details: error.message 
+                });
+            }
+        } else {
+            res.status(404).json({ error: "Agent not found" });
+        }
+    });
+
+    router.post("/approve/tweet", async (req, res) => {
+        elizaLogger.info("Approving tweet with body", req.body);
+        const { agentId, content, metadata } = req.body;
+
+        if (!agentId) {
+            elizaLogger.error("AgentId is required", { agentId });
+            res.status(400).json({ error: "AgentId is required" });
+            return;
+        }
+
+        const agent = agents.get(agentId);
+
+        if (!agent) {
+            elizaLogger.error("Agent not found", { agentId });
+            res.status(404).json({ error: "Agent not found" });
+            return;
+        }
+
+        // Get the Twitter client instance from the agent's clients
+        const twitterClient = agent.clients["twitter"];
+
+        if (!twitterClient) {
+            elizaLogger.error("Agent does not have Twitter capabilities", {
+                agentId,
+            });
+            res.status(400).json({
+                error: "This agent does not have Twitter capabilities",
+            });
+
+            return;
+        }
+
+        elizaLogger.info("Approving tweet:", content);
+        try {
+            // Use the post client to handle the tweet
+            let posted = null;
+            try {
+                elizaLogger.info("Attempting to post tweet: ");
+                if (metadata?.replyTo) {
+                    posted = await twitterClient.manager.post.sendReplyFromApi(
+                        content,
+                        metadata.replyTo
+                    );
+                } else {
+                    posted = await twitterClient.manager.post.sendTweetFromApi(
+                        content
+                    );
+                }
+            } catch (error) {
+                elizaLogger.error("Error posting tweet", {
+                    error: error.message,
+                    agentId,
+                });
+                res.status(500).json({ error: "Failed to post tweet" });
+                return;
+            }
+
+            if (posted) {
+                elizaLogger.info("Tweet approved and posted successfully");
+                res.status(200).json({
+                    success: true,
+                    tweetId: posted.rest_id,
+                });
+                return;
+            } else {
+                elizaLogger.error("Failed to post tweet", {
+                    content,
+                    posted: posted,
+                });
+                res.status(500).json({ error: "Failed to post tweet" });
+                return;
+            }
+        } catch (error) {
+            elizaLogger.error("Error approving tweet", {
+                error: error.message,
+                agentId,
+            });
+
+            res.status(500).json({
+                error: "Error approving tweet",
+                details: error.message,
+            });
+            return;
+        }
+    });
+
+    return router;
+}

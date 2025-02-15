@@ -1,0 +1,122 @@
+"use client"
+
+import SectionLayout from "@/components/layout/section-layout"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import getPublicUrl from "@/lib/getPublicUrl"
+import {
+  EllipsisVerticalIcon,
+  Square2StackIcon,
+  PlayIcon,
+  StopIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline"
+import Image from "next/image"
+import React from "react"
+import { toast } from "@/hooks/use-toast"
+import { Agent } from "@/lib/types/dbFetches"
+import { useAgentStatus } from "@/context/agent-status-provider"
+import { TriangleAlertIcon } from "lucide-react"
+import { useDeleteAgent } from "@/features/agents/api/delete-agent"
+
+// Map of platform names to their logo paths
+const platformLogos: Record<string, string> = {
+  twitter: `${getPublicUrl()}/branding/external/illustrations/x-illustration.svg`,
+  x: `${getPublicUrl()}/branding/external/illustrations/x-illustration.svg`,
+  linkedin: `${getPublicUrl()}/branding/external/illustrations/linkedin-illustration.svg`,
+  facebook: `${getPublicUrl()}/branding/external/illustrations/facebook-illustration.svg`,
+  discord: `${getPublicUrl()}/branding/external/illustrations/discord-illustration.svg`,
+  telegram: `${getPublicUrl()}/branding/external/illustrations/telegram-illustration.svg`,
+  instagram: `${getPublicUrl()}/branding/external/types/instagram.svg`,
+  slack: `${getPublicUrl()}/branding/external/types/slack.svg`,
+}
+
+// Map of platform names to their display names
+const platformNames: Record<string, string> = {
+  twitter: "X",
+  x: "X",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  discord: "Discord",
+  telegram: "Telegram",
+  instagram: "Instagram",
+  slack: "Slack",
+}
+
+const AgentHeader = ({ agent }: { agent: Agent }) => {
+  const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
+
+
+  // Get the first platform from the agent's platforms list
+  const platform = agent.clients[0] || "x"
+  const logoPath = platformLogos[platform] || "/branding/internal/logo.png"
+
+  return (
+    <SectionLayout
+      flexDirection="row"
+      horizontalPadding="none"
+      className="justify-between"
+    >
+      <div className="w-12 h-14 rounded-lg overflow-hidden flex items-center justify-center">
+        <Image
+          src={logoPath}
+          alt={`${platformNames[platform] || "AI"} Agent`}
+          width={100}
+          height={100}
+          className="object-contain"
+        />
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon">
+            <EllipsisVerticalIcon className="w-4 h-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem>
+            <Square2StackIcon className="w-4 h-4" />
+            <span>Clone</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {agentStatus[agent.id] === null ? (
+            <DropdownMenuItem
+              disabled={true}
+              className="focus:bg-red-500/5"
+              onClick={() => handleStatusChange(agent.id, true)}
+            >
+              <TriangleAlertIcon className="w-4 h-4 text-red-600 stroke-2" />
+              <span className="text-red-600 font-medium">Error</span>
+            </DropdownMenuItem>
+          ) : agentStatus[agent.id] === false ? (
+            <DropdownMenuItem
+              disabled={isLoading === agent.id}
+              className="focus:bg-green-600/5"
+              onClick={() => handleStatusChange(agent.id, true)}
+            >
+              <PlayIcon className="w-4 h-4 text-green-600 stroke-2" />
+              <span className="text-green-600 font-medium">Start</span>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              disabled={isLoading === agent.id}
+              className="focus:bg-red-500/5"
+              onClick={() => handleStatusChange(agent.id, false)}
+            >
+              <StopIcon className="w-4 h-4 text-red-500 stroke-2" />
+              <span className="text-red-500 font-medium">Stop</span>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SectionLayout>
+  )
+}
+
+export default AgentHeader

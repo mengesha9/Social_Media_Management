@@ -1,0 +1,7 @@
+Removed buildStep from agentData
+Bio is going to force array for better responses
+
+Removed status (this should be a polling request to the go api)
+
+dashboard layout is a client component rerendering every route change bc of usePathname to hide on certain routes
+- We should likely change this or atleast make not everything be a child of it, maybe is render blocking this way (i dont know enough about next.js for this)
