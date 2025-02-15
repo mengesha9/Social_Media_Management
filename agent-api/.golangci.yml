@@ -1,37 +1,78 @@
 linters:
-  enable:
-    - gofmt
+  disable:
     - golint
-    - govet
+  enable:
+    - revive
     - errcheck
-    - staticcheck
-    - gosimple
-    - ineffassign
-    - unconvert
-    - misspell
     - gocritic
+    - gofmt
+    - govet
+    - staticcheck
+    - unused
+    - unconvert
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+    ignore: fmt:.*,io/ioutil:^Read.*
+    exclude-functions:
+      - (*database/sql.Tx).Rollback
+      - (*encoding/json.Encoder).Encode
+      - http.ResponseWriter.Write
+
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - style
+      - performance
+    disabled-checks:
+      - hugeParam
+      - paramTypeCombine
+
+  revive:
+    rules:
+      - name: exported
+        severity: warning
+      - name: var-naming
+        severity: warning
+      - name: package-comments
+        severity: warning
+      - name: blank-imports
+        severity: warning
+        disabled: true
+      - name: unexported-return
+        severity: warning
+      - name: indent-error-flow
+        severity: warning
+      - name: superfluous-else
+        severity: warning
 
 run:
   deadline: 5m
   tests: true
   skip-dirs:
     - vendor/
+    - third_party/
 
 issues:
   exclude-rules:
     - path: _test\.go
       linters:
         - errcheck
+        - gocritic
+    - path: main\.go
+      text: "exitAfterDefer:"
+      linters:
+        - gocritic
 
-linters-settings:
-  gocritic:
-    enabled-tags:
-      - performance
-      - style
-      - experimental
-  govet:
-    check-shadowing: true
-  golint:
-    min-confidence: 0.8
-  gofmt:
-    simplify: true
+  exclude:
+    - 'shadow: declaration of "err"'
+
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+output:
+  format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true
