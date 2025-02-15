@@ -16,7 +16,7 @@ import (
 
 func StartAgent(id uuid.UUID, config models.Character) error {
 	config.ID = utils.Ptr(id.String())
-	
+
 	// Ensure arrays are initialized if nil
 	if config.Bio == nil {
 		config.Bio = []string{}
@@ -61,8 +61,8 @@ func StartAgent(id uuid.UUID, config models.Character) error {
 	if err != nil {
 		return fmt.Errorf("failed to convert to agent runner format: %v", err)
 	}
-	
-	log.Printf("agent runner format: %v\n", string(*by))
+
+	log.Printf("agent runner format: %v\n", *by)
 	r, err := http.Post(fmt.Sprintf("http://eliza:3000/agents/%s", id.String()), "application/json", strings.NewReader(*by))
 	if err != nil {
 		return err
@@ -148,40 +148,40 @@ type Guild struct {
 }
 
 type ChannelsResponse struct {
-	ID           string  `json:"id"`
-	Guilds       []Guild `json:"guilds"`
-	ServerCount  int     `json:"serverCount"`
+	ID          string  `json:"id"`
+	Guilds      []Guild `json:"guilds"`
+	ServerCount int     `json:"serverCount"`
 }
 
 type Memory struct {
-	ID        string          `json:"id"`
-	UserID    string          `json:"userId"`
-	AgentID   string          `json:"agentId"`
-	CreatedAt string          `json:"createdAt"`
-	Content   MemoryContent   `json:"content"`
-	Embedding []float64       `json:"embedding"`
-	RoomID    string         `json:"roomId"`
-	Unique    bool           `json:"unique"`
+	ID         string        `json:"id"`
+	UserID     string        `json:"userId"`
+	AgentID    string        `json:"agentId"`
+	CreatedAt  string        `json:"createdAt"`
+	Content    MemoryContent `json:"content"`
+	Embedding  []float64     `json:"embedding"`
+	RoomID     string        `json:"roomId"`
+	Unique     bool          `json:"unique"`
 	Similarity float64       `json:"similarity"`
 }
 
 type MemoryContent struct {
-	Text         string         `json:"text"`
-	Action       *string        `json:"action,omitempty"`
-	Source       *string        `json:"source,omitempty"`
-	URL          *string        `json:"url,omitempty"`
-	InReplyTo    *string        `json:"inReplyTo,omitempty"`
-	Attachments  []Attachment   `json:"attachments,omitempty"`
+	Text        string       `json:"text"`
+	Action      *string      `json:"action,omitempty"`
+	Source      *string      `json:"source,omitempty"`
+	URL         *string      `json:"url,omitempty"`
+	InReplyTo   *string      `json:"inReplyTo,omitempty"`
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
 type Attachment struct {
-	ID          string  `json:"id"`
-	URL         string  `json:"url"`
-	Title       string  `json:"title"`
-	Source      string  `json:"source"`
-	Description string  `json:"description"`
-	Text        string  `json:"text"`
-	ContentType string  `json:"contentType"`
+	ID          string `json:"id"`
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	Source      string `json:"source"`
+	Description string `json:"description"`
+	Text        string `json:"text"`
+	ContentType string `json:"contentType"`
 }
 
 func GetAgentChannels(id uuid.UUID) (*ChannelsResponse, error) {

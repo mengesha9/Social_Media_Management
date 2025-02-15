@@ -31,7 +31,7 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId st
 
 	authData := data.AuthData.Data
 	log.Printf("Auth data received: %+v", authData)
-	
+
 	twitterEmail := ""
 	twitterPassword := ""
 	twitterUsername := ""
@@ -52,7 +52,7 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId st
 
 	advanceData := data.AdvanceData.Data
 	log.Printf("Advance data received: %+v", advanceData)
-	
+
 	postIntervalMin := "1"
 	postIntervalMax := "100"
 	if advanceData != nil {
@@ -77,25 +77,25 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId st
 		TWITTER_PASSWORD:  &twitterPassword,
 		TWITTER_USERNAME:  &twitterUsername,
 	}
-	log.Printf("Mapped settings (excluding sensitive data): Model=%s, POST_INTERVAL_MIN=%s, POST_INTERVAL_MAX=%s, TWITTER_USERNAME=%s", 
+	log.Printf("Mapped settings (excluding sensitive data): Model=%s, POST_INTERVAL_MIN=%s, POST_INTERVAL_MAX=%s, TWITTER_USERNAME=%s",
 		*settings.Model, *settings.POST_INTERVAL_MIN, *settings.POST_INTERVAL_MAX, *settings.TWITTER_USERNAME)
 
 	config := models.Character{
-		ID:            &idStr,
-		UserID:        &userId,
-		Name:          data.Data.Name,
-		System:        &data.Data.System,
-		ModelProvider: "together",
-		Bio:          data.Data.Bio,
-		Lore:         data.Data.Lore,
+		ID:              &idStr,
+		UserID:          &userId,
+		Name:            data.Data.Name,
+		System:          &data.Data.System,
+		ModelProvider:   "together",
+		Bio:             data.Data.Bio,
+		Lore:            data.Data.Lore,
 		MessageExamples: data.Data.MessageExamples,
 		PostExamples:    data.Data.PostExamples,
-		Topics:         data.Data.Topics,
-		Adjectives:     data.Data.Adjectives,
-		Knowledge:      data.Data.Knowledge,
-		Plugins:        []models.StringPluginPair{},
-		Clients:        data.Data.Clients,
-		Settings:       settings,
+		Topics:          data.Data.Topics,
+		Adjectives:      data.Data.Adjectives,
+		Knowledge:       data.Data.Knowledge,
+		Plugins:         []models.StringPluginPair{},
+		Clients:         data.Data.Clients,
+		Settings:        settings,
 		Style: models.Style{
 			All:  data.Data.Style.All,
 			Chat: data.Data.Style.Chat,
@@ -174,4 +174,4 @@ func (s *agentService) GetAgentChannels(id uuid.UUID) (*models.ChannelsResponse,
 
 func (s *agentService) GetAgentMemories(agentID uuid.UUID, roomID uuid.UUID) (*map[string]interface{}, error) {
 	return getAgentMemoriesFromRunner(agentID, roomID)
-} 
+}

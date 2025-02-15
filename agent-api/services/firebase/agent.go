@@ -22,7 +22,7 @@ func NewAgentService(client *firestore.Client) *AgentService {
 
 func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID string, data models.AgentData) error {
 	now := time.Now().Unix()
-	
+
 	log.Printf("Creating agent in Firebase - Initial Data: %+v", data)
 	log.Printf("AuthData: %+v", data.AuthData)
 	log.Printf("AdvanceData: %+v", data.AdvanceData)
@@ -125,7 +125,7 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 
 func (s *AgentService) UpdateAgentStatus(ctx context.Context, userID string, agentID string, status models.Status) error {
 	agentRef := s.client.Collection("agent").Doc(userID).Collection("agents").Doc(agentID)
-	
+
 	updates := []firestore.Update{
 		{Path: "Status", Value: status},
 		{Path: "UpdatedAt", Value: time.Now().Unix()},
@@ -218,7 +218,7 @@ func (s *AgentService) ListAgents(ctx context.Context, userID string) ([]models.
 
 func (s *AgentService) UpdateAgentRunningState(ctx context.Context, userID string, agentID string, runningState string) error {
 	agentRef := s.client.Collection("agent").Doc(userID).Collection("agents").Doc(agentID)
-	
+
 	updates := []firestore.Update{
 		{Path: "status.runningState", Value: runningState},
 		{Path: "updatedAt", Value: time.Now().Unix()},
@@ -250,13 +250,12 @@ func (s *AgentService) ListTemplates(ctx context.Context) ([]models.Template, er
 			return nil, fmt.Errorf("failed to parse template data: %v", err)
 		}
 		template.ID = doc.Ref.ID
-		
+
 		// Initialize Details.Content if it's null
 		if template.Details.Content == nil {
-    		template.Details.Content = make([]models.DetailContent, 0)
+			template.Details.Content = make([]models.DetailContent, 0)
 		}
 
-		
 		templates = append(templates, template)
 	}
 
@@ -267,67 +266,67 @@ func (s *AgentService) ListTemplates(ctx context.Context) ([]models.Template, er
 // UpdateAgent updates an existing agent in Firestore with the complete agent structure
 func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID string, agent *models.FirestoreAgent) error {
 	log.Printf("Updating agent in Firestore - User ID: %s, Agent ID: %s", userID, agentID)
-	
+
 	// Get the document reference for the agent document
 	agentRef := s.client.Collection("agent").Doc(userID).Collection("agents").Doc(agentID)
-	
+
 	// Create the update data structure that matches the existing schema
 	updateData := map[string]interface{}{
-		"AgentID": agentID,
-		"UserID": userID,
+		"AgentID":   agentID,
+		"UserID":    userID,
 		"CreatedAt": agent.CreatedAt,
 		"UpdatedAt": agent.UpdatedAt,
-		"Status": agent.Status,
+		"Status":    agent.Status,
 		"Character": map[string]interface{}{
 			"BuildStep": agent.Character.BuildStep,
-			"Mode": agent.Character.Mode,
+			"Mode":      agent.Character.Mode,
 			"AuthData": map[string]interface{}{
-				"Data": agent.Character.AuthData.Data,
+				"Data":       agent.Character.AuthData.Data,
 				"IsComplete": agent.Character.AuthData.IsComplete,
 			},
 			"BackgroundData": map[string]interface{}{
-				"Data": agent.Character.BackgroundData.Data,
+				"Data":       agent.Character.BackgroundData.Data,
 				"IsComplete": agent.Character.BackgroundData.IsComplete,
 			},
 			"ProfileData": map[string]interface{}{
-				"Data": agent.Character.ProfileData.Data,
+				"Data":       agent.Character.ProfileData.Data,
 				"IsComplete": agent.Character.ProfileData.IsComplete,
 			},
 			"VoiceData": map[string]interface{}{
-				"Data": agent.Character.VoiceData.Data,
+				"Data":       agent.Character.VoiceData.Data,
 				"IsComplete": agent.Character.VoiceData.IsComplete,
 			},
 			"AdvanceData": map[string]interface{}{
-				"Data": agent.Character.AdvanceData.Data,
+				"Data":       agent.Character.AdvanceData.Data,
 				"IsComplete": agent.Character.AdvanceData.IsComplete,
 			},
 			"Data": map[string]interface{}{
-				"Adjectives": agent.Character.Data.Adjectives,
-				"Bio": agent.Character.Data.Bio,
-				"Clients": agent.Character.Data.Clients,
-				"Knowledge": agent.Character.Data.Knowledge,
-				"LinkedIn": agent.Character.Data.LinkedIn,
-				"Lore": agent.Character.Data.Lore,
+				"Adjectives":      agent.Character.Data.Adjectives,
+				"Bio":             agent.Character.Data.Bio,
+				"Clients":         agent.Character.Data.Clients,
+				"Knowledge":       agent.Character.Data.Knowledge,
+				"LinkedIn":        agent.Character.Data.LinkedIn,
+				"Lore":            agent.Character.Data.Lore,
 				"MessageExamples": agent.Character.Data.MessageExamples,
-				"ModelProvider": agent.Character.Data.ModelProvider,
-				"Name": agent.Character.Data.Name,
-				"Plugins": agent.Character.Data.Plugins,
-				"PostExamples": agent.Character.Data.PostExamples,
+				"ModelProvider":   agent.Character.Data.ModelProvider,
+				"Name":            agent.Character.Data.Name,
+				"Plugins":         agent.Character.Data.Plugins,
+				"PostExamples":    agent.Character.Data.PostExamples,
 				"Settings": map[string]interface{}{
-					"Model": agent.Character.Data.Settings.Model,
+					"Model":             agent.Character.Data.Settings.Model,
 					"POST_INTERVAL_MAX": agent.Character.Data.Settings.POST_INTERVAL_MAX,
 					"POST_INTERVAL_MIN": agent.Character.Data.Settings.POST_INTERVAL_MIN,
-					"TWITTER_EMAIL": agent.Character.Data.Settings.TWITTER_EMAIL,
-					"TWITTER_PASSWORD": agent.Character.Data.Settings.TWITTER_PASSWORD,
-					"TWITTER_USERNAME": agent.Character.Data.Settings.TWITTER_USERNAME,
+					"TWITTER_EMAIL":     agent.Character.Data.Settings.TWITTER_EMAIL,
+					"TWITTER_PASSWORD":  agent.Character.Data.Settings.TWITTER_PASSWORD,
+					"TWITTER_USERNAME":  agent.Character.Data.Settings.TWITTER_USERNAME,
 				},
 				"Style": map[string]interface{}{
-					"All": agent.Character.Data.Style.All,
+					"All":  agent.Character.Data.Style.All,
 					"Chat": agent.Character.Data.Style.Chat,
 					"Post": agent.Character.Data.Style.Post,
 				},
-				"System": agent.Character.Data.System,
-				"Topics": agent.Character.Data.Topics,
+				"System":  agent.Character.Data.System,
+				"Topics":  agent.Character.Data.Topics,
 				"Website": agent.Character.Data.Website,
 			},
 		},
@@ -335,7 +334,7 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 
 	// Log the update operation
 	log.Printf("Updating agent document at path: agent/%s/agents/%s", userID, agentID)
-	
+
 	// Use Set with merge option to update the document
 	_, err := agentRef.Set(ctx, updateData, firestore.MergeAll)
 	if err != nil {

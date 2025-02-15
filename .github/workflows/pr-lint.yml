@@ -1,0 +1,133 @@
+name: PR Lint Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - production
+    paths:
+      - "agent-api/**"
+      - "Frontend/**"
+      - ".github/workflows/**"
+
+# Add permissions block at workflow level
+permissions:
+  contents: write
+  pull-requests: write
+  checks: write
+  statuses: write
+
+jobs:
+  lint-agent-api:
+    name: Lint Go Service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          token: ${{ secrets.PAT_GITHUB_TOKEN }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Format Go Code
+        env:
+          GH_TOKEN: ${{ secrets.PAT_GITHUB_TOKEN }}
+        run: |
+          echo "Formatting Go files..."
+          find . -name '*.go' -not -path "./vendor/*" -exec gofmt -s -w {} \;
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git config --global user.name 'github-actions[bot]'
+            git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+            
+            # Setup authentication
+            git remote set-url origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git
+            
+            git add .
+            git commit -m "style: format Go code with gofmt"
+            
+            # Push changes
+            git push origin HEAD:${{ github.head_ref }}
+          fi
+
+      - name: Install golangci-lint
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.55.2
+
+      - name: Run golangci-lint
+        run: golangci-lint run --timeout=5m
+
+  lint-frontend:
+    name: Lint Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            Frontend/node_modules
+            ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('Frontend/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run ESLint (with report)
+        id: lint
+        continue-on-error: true
+        run: |
+          echo "Running ESLint check..."
+          npm run lint > lint_report.txt 2>&1 || true
+          echo "LINT_OUTPUT<<EOF" >> $GITHUB_ENV
+          cat lint_report.txt >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Run Type Check
+        id: typecheck
+        continue-on-error: true
+        run: |
+          echo "Running TypeScript check..."
+          npm run type-check > type_check_report.txt 2>&1 || true
+          echo "TYPE_CHECK_OUTPUT<<EOF" >> $GITHUB_ENV
+          cat type_check_report.txt >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Process Results
+        if: always()
+        run: |
+          {
+            echo "### Frontend Lint Report :mag:"
+            echo
+            echo "#### ESLint Findings"
+            echo '```'
+            echo "${{ env.LINT_OUTPUT }}"
+            echo '```'
+            echo
+            echo "#### TypeScript Check Findings"
+            echo '```'
+            echo "${{ env.TYPE_CHECK_OUTPUT }}"
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY

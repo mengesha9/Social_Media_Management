@@ -29,8 +29,8 @@ cp .env.example .env
 # - NEXT_PUBLIC_SUPABASE_ANON_KEY
 # - NEXT_PUBLIC_SUPABASE_URL
 ```
-<img width="217" alt="Screenshot 2025-02-14 at 10 56 19 PM" src="https://github.com/user-attachments/assets/6225c09c-f743-4b99-b577-4832498a6f6b" />
 
+<img width="217" alt="Screenshot 2025-02-14 at 10 56 19 PM" src="https://github.com/user-attachments/assets/6225c09c-f743-4b99-b577-4832498a6f6b" />
 
 #### Agent API Setup
 
@@ -50,6 +50,7 @@ cp .env.example .env
 # - SERVICE_KEY
 # - NEXT_PUBLIC_SUPABASE_URL
 ```
+
 <img width="217" alt="Screenshot 2025-02-14 at 10 56 19 PM" src="https://github.com/user-attachments/assets/6225c09c-f743-4b99-b577-4832498a6f6b" />
 
 ### 2. Supabase Setup
@@ -74,8 +75,8 @@ supabase link
 # Start Supabase
 supabase start
 ```
-<img width="945" alt="Screenshot 2025-02-14 at 10 57 08 PM" src="https://github.com/user-attachments/assets/5d4529e2-9d47-4e7e-b7e4-612342c4b072" />
 
+<img width="945" alt="Screenshot 2025-02-14 at 10 57 08 PM" src="https://github.com/user-attachments/assets/5d4529e2-9d47-4e7e-b7e4-612342c4b072" />
 
 ### 3. Docker Setup
 
@@ -88,17 +89,23 @@ docker compose down -v
 ```
 
 # Clean Docker (via Docker Desktop)
+
 # 1. Open Docker Desktop
+
 <img width="1464" alt="Screenshot 2025-02-14 at 10 57 33 PM" src="https://github.com/user-attachments/assets/85ff0e6d-bb52-4491-af62-f4686cf531f1" />
 
 # 2. Remove all Squib-related:
-#    - Images
+
+# - Images
+
 <img width="1160" alt="Screenshot 2025-02-14 at 10 58 30 PM" src="https://github.com/user-attachments/assets/e0dc21bf-6cfc-4b67-a28c-43f4216fd1b6" />
 
-#    - Builds
+# - Builds
+
 <img width="1164" alt="Screenshot 2025-02-14 at 10 58 11 PM" src="https://github.com/user-attachments/assets/76337eb4-27ff-4400-a6df-fc43040aa6b3" />
 
-#    - Volumes
+# - Volumes
+
 <img width="1168" alt="Screenshot 2025-02-14 at 10 57 57 PM" src="https://github.com/user-attachments/assets/5338caa4-f1c8-4aed-83ca-8f148a3aab43" />
 
 ```bash
@@ -124,6 +131,32 @@ npm run dev
 
 Visit http://localhost:3001/accounts/sign-in to access the frontend client.
 
+## 🏗️ Architecture
+
+```
+squib/
+├── agent-api/     # Go-based API service
+├── eliza/        # AI agent runtime
+└── Frontend/     # Next.js frontend application
+```
+
+## 🛠️ Tech Stack
+
+- **Frontend**: Next.js, TypeScript, TailwindCSS
+- **Backend**: Go, FastAPI
+- **AI Runtime**: Eliza
+- **Database**: Supabase
+
+## 🔗 Quick Links
+
+- [Documentation](./docs)
+- [Contributing Guide](./CONTRIBUTING.md)
+- [Development Setup](./docs/development.md)
+
+## 📝 License
+
+MIT © [HeySquib](https://github.com/HeySquib)
+
 ## Directory Structure
 
 ```
@@ -141,7 +174,6 @@ squib/
      <img width="1013" alt="Screenshot 2025-02-14 at 10 59 45 PM" src="https://github.com/user-attachments/assets/22fb4fa6-ae60-4f2e-871d-2d481d1e1c5c" />
    - Restart agent-api container in Docker Desktop
      <img width="1187" alt="Screenshot 2025-02-14 at 11 00 12 PM" src="https://github.com/user-attachments/assets/83356af9-20ef-49df-a6ea-d7b708101083" />
-
 
 2. If Docker build fails:
 

@@ -14,10 +14,10 @@ import (
 )
 
 type ReplyToMetadata struct {
-	TweetID   string `firestore:"tweetId"`
-	Content   string `firestore:"content"`
-	Author    string `firestore:"author"`
-	URL       string `firestore:"url"`
+	TweetID string `firestore:"tweetId"`
+	Content string `firestore:"content"`
+	Author  string `firestore:"author"`
+	URL     string `firestore:"url"`
 }
 
 type PendingTweet struct {
@@ -28,7 +28,7 @@ type PendingTweet struct {
 	CreatedAt time.Time `firestore:"createdAt"`
 	AgentName string    `firestore:"agentName"`
 	Metadata  struct {
-		TwitterUsername string          `firestore:"twitterUsername"`
+		TwitterUsername string           `firestore:"twitterUsername"`
 		ReplyTo         *ReplyToMetadata `firestore:"replyTo,omitempty"`
 	} `firestore:"metadata"`
 
@@ -61,7 +61,7 @@ func CreatePendingTweet(tweetID uuid.UUID, req agent.CreatePendingTweetRequest) 
 		Status:    "pending",
 		CreatedAt: time.Now(),
 		Metadata: struct {
-			TwitterUsername string          `firestore:"twitterUsername"`
+			TwitterUsername string           `firestore:"twitterUsername"`
 			ReplyTo         *ReplyToMetadata `firestore:"replyTo,omitempty"`
 		}{
 			TwitterUsername: req.Metadata.TwitterUsername,
@@ -70,10 +70,10 @@ func CreatePendingTweet(tweetID uuid.UUID, req agent.CreatePendingTweetRequest) 
 	}
 
 	fmt.Printf("Creating pending tweet with ID %s for agent %s\n", tweetID.String(), req.AgentID)
-	
+
 	ctx := context.Background()
 	docRef := firestoreClient.Collection("agent").Doc(req.UserID).Collection("agents").Doc(req.AgentID).Collection("actions").Doc(tweetID.String())
-	
+
 	_, err := docRef.Set(ctx, tweet)
 	if err != nil {
 		return err
@@ -81,7 +81,6 @@ func CreatePendingTweet(tweetID uuid.UUID, req agent.CreatePendingTweetRequest) 
 
 	return nil
 }
-
 
 func ApprovePendingTweet(tweetID uuid.UUID, userID string, agentID string) error {
 	ctx := context.Background()
@@ -137,16 +136,14 @@ func ApprovePendingTweet(tweetID uuid.UUID, userID string, agentID string) error
 	return nil
 }
 
-
 func GetTweetStatus(tweetID uuid.UUID, userID string, agentID string) (string, error) {
 	fmt.Printf("Getting status for tweet %s\n", tweetID.String())
-	
+
 	tweetDoc, err := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String()).Get(context.Background())
 	if err != nil {
 
 		return "", fmt.Errorf("tweet not found")
 	}
-
 
 	var tweet PendingTweet
 	if err := tweetDoc.DataTo(&tweet); err != nil {
@@ -159,7 +156,7 @@ func GetTweetStatus(tweetID uuid.UUID, userID string, agentID string) (string, e
 
 func UpdateTweetPosted(tweetID uuid.UUID, userID string, agentID string, postedTweetID, tweetURL string) error {
 	fmt.Printf("Updating tweet %s as posted\n", tweetID.String())
-	
+
 	tweetRef := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String())
 	_, err := tweetRef.Get(context.Background())
 	if err != nil {
@@ -177,17 +174,17 @@ func UpdateTweetPosted(tweetID uuid.UUID, userID string, agentID string, postedT
 
 func ListenForTweetUpdates(tweetID uuid.UUID, userID string, agentID string, statusCallback func(status string) error) error {
 	fmt.Printf("Setting up listener for tweet %s\n", tweetID.String())
-	
+
 	ctx := context.Background()
-	
+
 	docRef := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String())
-	
+
 	iter := docRef.Snapshots(ctx)
 	defer iter.Stop()
 
 	for {
 		snap, err := iter.Next()
-		
+
 		if err != nil {
 			fmt.Printf("Error getting next snapshot: %v\n", err)
 			return err
@@ -208,7 +205,7 @@ func ListenForTweetUpdates(tweetID uuid.UUID, userID string, agentID string, sta
 			if err := statusCallback(tweet.Status); err != nil {
 				fmt.Printf("Error in status callback: %v\n", err)
 			}
-			return nil 
+			return nil
 		}
 
 		select {
@@ -218,20 +215,20 @@ func ListenForTweetUpdates(tweetID uuid.UUID, userID string, agentID string, sta
 			continue
 		}
 	}
-} 
+}
 
 func AddAction(tweetID string, userID string, agentID string, req agent.AddActionRequest) error {
 	fmt.Printf("Adding action to tweet %s\n", tweetID)
-	
+
 	actionID := uuid.New()
-	
+
 	action := map[string]interface{}{
-		"type": req.ActionType,
-		"tweetId": tweetID,
+		"type":        req.ActionType,
+		"tweetId":     tweetID,
 		"tweetAuthor": req.TweetAuthor,
-		"tweetText": req.TweetText,
-		"tweetUrl": req.TweetURL,
-		"createdAt": time.Now(),
+		"tweetText":   req.TweetText,
+		"tweetUrl":    req.TweetURL,
+		"createdAt":   time.Now(),
 	}
 
 	_, err := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(actionID.String()).Set(context.Background(), action)
@@ -241,4 +238,4 @@ func AddAction(tweetID string, userID string, agentID string, req agent.AddActio
 	}
 
 	return nil
-}   
+}
