@@ -20,6 +20,8 @@ models/*.gguf
 pgLite/
 
 cookies.json
+pnpm-lock.yaml
+.env
 
 db.sqlite
 searches/
