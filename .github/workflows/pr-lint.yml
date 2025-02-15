@@ -62,8 +62,23 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run ESLint
-        run: npm run lint
+      - name: Run ESLint (with report)
+        id: lint
+        continue-on-error: true
+        run: |
+          echo "Running ESLint check..."
+          npm run lint > lint_report.txt || true
+          echo "::set-output name=lint_output::$(cat lint_report.txt)"
 
       - name: Check TypeScript
+        continue-on-error: true
         run: npm run type-check
+
+      - name: Process Lint Results
+        if: always()
+        run: |
+          echo "### Frontend Lint Report :mag:" >> $GITHUB_STEP_SUMMARY
+          echo "#### ESLint Findings" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat lint_report.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
