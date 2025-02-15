@@ -31,7 +31,11 @@ func Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte(agentID.String()))
+	if _, err := w.Write([]byte(agentID.String())); err != nil {
+		log.Printf("Error writing response: %v", err)
+		http.Error(w, "Error writing response", http.StatusInternalServerError)
+		return
+	}
 }
 
 func Delete(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +85,11 @@ func GetAllAgents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write(b)
+	if _, err := w.Write(b); err != nil {
+		log.Printf("Error writing response: %v", err)
+		http.Error(w, "Error writing response", http.StatusInternalServerError)
+		return
+	}
 }
 
 func GetStorage(w http.ResponseWriter, r *http.Request) {

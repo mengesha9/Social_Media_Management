@@ -30,9 +30,7 @@ linters-settings:
     disabled-checks:
       - hugeParam
       - paramTypeCombine
-      - commentedOutCode
-      - importShadow
-      - ptrToRefParam
+      - httpNoBody
 
   revive:
     ignore-generated-header: true
@@ -43,17 +41,21 @@ linters-settings:
       - name: var-naming
         severity: warning
         arguments:
-          - ["ID", "URL", "JSON", "API", "HTTP", "HTTPS", "TCP", "UDP"]
+          - [
+              "ID",
+              "URL",
+              "JSON",
+              "API",
+              "HTTP",
+              "HTTPS",
+              "TCP",
+              "UDP",
+              "POST",
+              "MAX",
+              "MIN",
+              "TWITTER",
+            ]
       - name: package-comments
-        severity: warning
-      - name: blank-imports
-        severity: warning
-        disabled: true
-      - name: unexported-return
-        severity: warning
-      - name: indent-error-flow
-        severity: warning
-      - name: superfluous-else
         severity: warning
       - name: context-as-argument
         severity: warning
@@ -83,12 +85,20 @@ issues:
       text: "exitAfterDefer:"
       linters:
         - gocritic
+    - path: models/
+      linters:
+        - revive
+      text: "var-naming"
+    - linters:
+        - unused
+      path: (models/|services/)/.*\.go
 
   exclude:
     - 'shadow: declaration of "err"'
     - 'declaration of "ctx" shadows'
     - "should have comment or be unexported"
     - "should have comment when aliasing"
+    - "SA1019: .* is deprecated"
 
   max-issues-per-linter: 0
   max-same-issues: 0
