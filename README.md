@@ -153,9 +153,16 @@ squib/
 - [Contributing Guide](./CONTRIBUTING.md)
 - [Development Setup](./docs/development.md)
 
-## 📝 License
+## 📊 Monitoring & Logs
 
-MIT © [HeySquib](https://github.com/HeySquib)
+### Better Stack
+
+The project uses Better Stack for monitoring and log aggregation:
+
+- [Dashboard](https://telemetry.betterstack.com/team/347391/dashboards/439968?rf=now-3h&rt=now) - View metrics and system performance
+- [Live Logs](https://telemetry.betterstack.com/team/347391/tail) - Monitor real-time application logs
+
+> Note: You'll need to request access to view Better Stack dashboards. Contact @matt or @dom for access.
 
 ## Directory Structure
 

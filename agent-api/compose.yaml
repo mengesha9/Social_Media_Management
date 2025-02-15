@@ -1,4 +1,24 @@
 services:
+  vector:
+    build:
+      context: .
+      dockerfile: config/vector.Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - vector-data:/var/lib/vector
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    environment:
+      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
+      - VECTOR_LOG=debug
+    user: root
+    networks:
+      - backend
+    depends_on:
+      - manager
+      - eliza
+      - db
+    restart: unless-stopped
+
   manager:
     build:
       context: .
@@ -30,6 +50,11 @@ services:
           memory: 8G
         reservations:
           cpus: "2"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   eliza:
     build:
@@ -87,6 +112,11 @@ services:
         reservations:
           cpus: "4"
           memory: 8G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   db:
     image: pgvector/pgvector:pg17
@@ -105,12 +135,18 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   postgres_data:
     name: postgres17_data_squib
   go-mod-cache:
   go-build-cache:
+  vector-data:
 
 networks:
   backend:
