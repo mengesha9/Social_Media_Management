@@ -85,6 +85,7 @@ cd ../agent-api
 
 # Clean up existing Docker resources
 docker compose down -v
+```
 
 # Clean Docker (via Docker Desktop)
 # 1. Open Docker Desktop
@@ -100,6 +101,7 @@ docker compose down -v
 #    - Volumes
 <img width="1168" alt="Screenshot 2025-02-14 at 10 57 57 PM" src="https://github.com/user-attachments/assets/5338caa4-f1c8-4aed-83ca-8f148a3aab43" />
 
+```bash
 # Build and start services
 BUILD_TARGET=dev DOCKER_BUILDKIT=1 docker compose build --parallel && docker compose up
 <img width="1016" alt="Screenshot 2025-02-14 at 10 59 08 PM" src="https://github.com/user-attachments/assets/8662fdf7-5598-4f90-94f8-c92173fa328a" />
