@@ -62,7 +62,7 @@ func StartAgent(id uuid.UUID, config models.Character) error {
 		return fmt.Errorf("failed to convert to agent runner format: %v", err)
 	}
 
-	log.Printf("agent runner format: %v\n", string(*by))
+	log.Printf("agent runner format: %v\n", *by)
 	r, err := http.Post(fmt.Sprintf("http://eliza:3000/agents/%s", id.String()), "application/json", strings.NewReader(*by))
 	if err != nil {
 		return err

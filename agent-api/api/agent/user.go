@@ -143,14 +143,14 @@ func (h *UserAgentHandler) ListUserAgents(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	agents, err := h.firebaseService.ListAgents(r.Context(), userID)
+	agentList, err := h.firebaseService.ListAgents(r.Context(), userID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to list agents: %v", err), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(agents)
+	json.NewEncoder(w).Encode(agentList)
 }
 
 func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Request) {
