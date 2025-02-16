@@ -9,7 +9,6 @@ import NavigationItem, {
   NavigationItemType,
 } from "@/components/navigation/navigation-item/navigation-item"
 import Avatar from "@/components/interface/avatar/avatar"
-import { useAuth } from "@/context/auth-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 
 const ProfileItem = ({
@@ -19,7 +18,6 @@ const ProfileItem = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
-  const { user } = useAuth()
 
   useEffect(() => {
     setIsOpen(false)
@@ -46,14 +44,15 @@ const ProfileItem = ({
         onClick={handleClick}
         className="flex justify-between border rounded-md p-2 w-full"
       >
+        {/* #todo: add supabase user */}
         <div className="flex items-center gap-2">
-          <Avatar initials={user?.name?.charAt(0) || "DN"} />
+          {/* <Avatar initials={user?.name?.charAt(0) || "DN"} /> */}
           <div className="flex flex-col items-start">
             <span className="text-sm font-medium text-gray-900">
-              {user ? user.name : <Skeleton className="w-24 h-4" />}
+              {/* {user ? user.name : <Skeleton className="w-24 h-4" />} */}
             </span>
             <span className="text-xs text-gray-500">
-              {user?.email || <Skeleton className="w-16 h-3 mt-1" />}
+              {/* {user?.email || <Skeleton className="w-16 h-3 mt-1" />} */}
             </span>
           </div>
         </div>

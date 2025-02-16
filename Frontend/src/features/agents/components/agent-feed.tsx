@@ -8,7 +8,6 @@ const AgentFeed = async () => {
   return (
     <>
       <AgentFeedClient agents={agents} />
-
     </>
   )
 }
