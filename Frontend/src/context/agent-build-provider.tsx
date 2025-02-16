@@ -1,7 +1,6 @@
 "use client"
 
-import { FetchAgentState, Model } from "@/hooks/use-agent"
-import { useAgent } from "@/hooks/use-agent"
+import { Model } from "@/lib/types/agent"
 import { toast } from "@/hooks/use-toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
@@ -15,7 +14,6 @@ import {
 } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import * as z from "zod"
-import { useAgent as useAgentApi } from "@/features/agents/api/use-agent"
 import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSchema"
 import useUser from "@/hooks/use-user"
 import { useRouter } from "next/navigation"

@@ -4,7 +4,7 @@ import Logo from "@/components/interface/logo/logo"
 import PageLayout from "@/components/layout/page-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import AgentNavigation from "@/components/navigation/agent-navigation"
-import BuildAgent from "./build-agent"
+import AgentBuilder from "./agent-builder"
 
 interface Params {
   params: Promise<{ agent_id: string }>
@@ -27,7 +27,7 @@ const AgentModify = ({ params, mode = "edit" }: Params) => {
         horizontalPadding="none"
         className="w-full mt-12"
       >
-        <BuildAgent mode={mode} params={params} />
+        <AgentBuilder mode={mode} params={params} />
       </SectionLayout>
     </PageLayout>
   )
