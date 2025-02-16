@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { Form } from "@/components/ui/form"
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
+import StandardInput from "@/components/interface/input/standard-input"
 
 const securitySchema = z.object({
   password: z.string().min(8),

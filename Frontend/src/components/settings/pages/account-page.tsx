@@ -7,8 +7,8 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Form } from "@/components/ui/form"
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
-import SwitchInput from "@/components/agents/build/forms/items/switch-input"
+import StandardInput from "@/components/interface/input/standard-input"
+
 
 const accountSchema = z.object({
   name: z.string().min(1),
@@ -93,14 +93,7 @@ const AccountPage = () => {
                 required
               />
             </div>
-            <div>
-              <SwitchInput
-                label="Share data for training purposes"
-                labelDescription="Agents by Squib use your data to improve agent’s response and experience"
-                control={form.control}
-                name="shareData"
-              />
-            </div>
+ 
           </div>
         </form>
       </Form>
