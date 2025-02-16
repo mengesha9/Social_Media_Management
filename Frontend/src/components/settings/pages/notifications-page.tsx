@@ -8,7 +8,8 @@ import { Form, FormField } from "@/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { Switch } from "@/components/ui/switch"
-import ItemWrapper from "@/components/agents/wrapper/item-wrapper"
+import ItemWrapper from "@/components/agents/build/forms/items/item-wrapper"
+
 const notificationsSchema = z.object({
   email: z.object({
     marketing: z.boolean(),

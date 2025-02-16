@@ -44,13 +44,4 @@ module.exports = {
       version: "detect",
     },
   },
-  ignorePatterns: [
-    "node_modules/",
-    ".next/",
-    "out/",
-    "build/",
-    "*.config.js",
-    "*.config.ts",
-    "public/",
-  ],
 }
