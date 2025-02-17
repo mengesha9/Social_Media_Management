@@ -5,6 +5,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { motion } from "motion/react"
+import { cn } from "@/lib/utils"
 
 export function SidebarDropdown({
   href,
@@ -29,7 +30,7 @@ export function SidebarDropdown({
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col">
       <Link
         href={href}
         className={`flex flex-row items-center justify-between gap-3 p-2 pl-3 rounded-md border transition-all ease-in-out duration-100 ${
@@ -46,7 +47,10 @@ export function SidebarDropdown({
         initial={{ height: 0, opacity: 0 }}
         animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
         transition={{ duration: 0.3 }}
-        className="overflow-hidden flex flex-col gap-1 pl-4 mb-1"
+        className={cn(
+          isOpen ? "flex mt-1" : "hidden mt-0",
+          "overflow-hidden flex flex-col gap-1 pl-4 transition-[margin-top] duration-100"
+        )}
       >
         {items?.map((subItem, subIndex) => {
           if (subItem.type === "link") {
