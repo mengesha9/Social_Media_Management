@@ -20,17 +20,6 @@ func NewAgentService(db *sql.DB) *AgentService {
 	return &AgentService{db: db}
 }
 
-func (s *AgentService) GetAgentStatuses(ctx context.Context, agentIDs []string) (map[string]bool, error) {
-	// to be implemented
-	// for now just return an object with the key as the agents id and true as the data
-	log.Printf("Getting statuses for agents: %v in supabase", agentIDs)
-	statuses := make(map[string]bool)
-	for _, id := range agentIDs {
-		statuses[id] = true
-	}
-	return statuses, nil
-}
-
 func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID string, agent models.SupabaseAgent) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
