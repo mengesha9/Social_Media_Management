@@ -38,6 +38,9 @@ export const updateSession = async (request: NextRequest) => {
   // public routes that don't require authentication
   const publicRoutes = [
     "/",
+    "/contact",
+    "/resources", 
+    "/resources/*",
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",

@@ -30,7 +30,7 @@ const links = [
   {
     icon: PaperClipIcon,
     label: "Resources",
-    href: "#resources",
+    href: "/resources",
   },
 ]
 
@@ -50,7 +50,7 @@ const LandingNavigation = () => {
         <Link href="/#hero">
           <Logo className="w-[100px]" />
         </Link>
-        <ul className="hidden md:flex gap-6 items-center">
+        <ul className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex gap-6 items-center">
           {links.map(({ label, href }, index) => (
             <li key={index}>
               <Link
