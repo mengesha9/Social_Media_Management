@@ -83,7 +83,6 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	}
 	log.Printf("Successfully stored agent in Supabase")
 
-
 	agentDataForEliza := models.AgentData{
 		Data: models.CharacterData{
 			Name:            agentData.Name,
