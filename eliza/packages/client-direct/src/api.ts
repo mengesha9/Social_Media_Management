@@ -134,7 +134,6 @@ export function createApiRouter(
 
         let agent: AgentRuntime = agents.get(agentId);
 
-
         // stores the json data before it is modified with added data
         const characterJson = { ...req.body };
 
@@ -276,16 +275,16 @@ export function createApiRouter(
             try {
                 // First stop the agent runtime which will stop all clients
                 await agent.stop();
-                
+
                 // Then unregister the agent from the direct client
                 directClient.unregisterAgent(agent);
-                
+
                 res.json({ success: true });
             } catch (error) {
                 elizaLogger.error(`Error stopping agent ${agentId}:`, error);
-                res.status(500).json({ 
+                res.status(500).json({
                     error: "Failed to stop agent",
-                    details: error.message 
+                    details: error.message,
                 });
             }
         } else {

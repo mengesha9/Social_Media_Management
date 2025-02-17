@@ -26,8 +26,8 @@ func startAgentInRunner(id uuid.UUID, config string) error {
 }
 
 func stopAgentInRunner(id uuid.UUID) error {
-	url := fmt.Sprintf("%s/agents/%s", runnerBaseURL, id.String())
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
+	url := fmt.Sprintf("%s/agents/%s/stop", runnerBaseURL, id.String())
+	req, err := http.NewRequest(http.MethodPost, url, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %v", err)
 	}

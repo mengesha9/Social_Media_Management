@@ -1,6 +1,7 @@
 "use client"
 import { useToast } from "@/hooks/use-toast"
 import React, { createContext, useContext, useEffect, useState } from "react"
+import useUser from "@/hooks/use-user"
 
 interface AgentStatusContextType {
   agentStatus: Record<string, boolean>
@@ -12,6 +13,8 @@ const AgentStatusContext = createContext<AgentStatusContextType>(
   {} as AgentStatusContextType
 )
 
+const HEALTH_CHECK_INTERVAL = 30000 // 30 seconds
+
 export function AgentStatusProvider({
   agentIds,
   children,
@@ -21,13 +24,15 @@ export function AgentStatusProvider({
 }) {
   const [isLoading, setIsLoading] = useState<"all" | string | null>("all")
   const [agentStatus, setAgentStatus] = useState<Record<string, boolean>>({})
-
   const { toast } = useToast()
+  const { user } = useUser()
 
   const fetchStatus = async (
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
+    if (!user) return
+
     setIsLoading("all")
     try {
       const queryParam =
@@ -45,7 +50,12 @@ export function AgentStatusProvider({
 
       const response = await fetch(
         `http://localhost:8080/user/agents/status?agentIds=${queryParam}`,
-        { signal: abortSignal }
+        {
+          signal: abortSignal,
+          headers: {
+            "X-User-ID": user.id,
+          },
+        }
       )
 
       if (!response.ok) {
@@ -79,17 +89,59 @@ export function AgentStatusProvider({
         variant: "destructive",
       })
       // set it to an object with all the agentIds as keys and false as values
-      setAgentStatus(agentIds.reduce((acc, id) => ({ ...acc, [id]: null }), {}))
+      setAgentStatus(
+        agentIds.reduce((acc, id) => ({ ...acc, [id]: false }), {})
+      )
     } finally {
       setIsLoading(null)
     }
   }
 
   const handleStatusChange = async (agentId: string, status: boolean) => {
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "You must be logged in to perform this action",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsLoading(agentId)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
-    setIsLoading(null)
+    try {
+      const endpoint = status
+        ? `http://localhost:8080/user/agent/${agentId}`
+        : `http://localhost:8080/user/agent/${agentId}/stop`
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-User-ID": user.id,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to ${status ? "start" : "stop"} agent`)
+      }
+
+      // Update local state
+      setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
+
+      toast({
+        title: `Agent ${status ? "Started" : "Stopped"}`,
+        description: `Agent has been ${status ? "started" : "stopped"} successfully`,
+      })
+    } catch (error) {
+      console.error(`Failed to ${status ? "start" : "stop"} agent:`, error)
+      toast({
+        title: "Error",
+        description: `Failed to ${status ? "start" : "stop"} agent. Please try again.`,
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(null)
+    }
   }
 
   useEffect(() => {

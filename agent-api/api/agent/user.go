@@ -76,28 +76,71 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	agentID := uuid.New()
 	log.Printf("Generated agent ID: %s", agentID.String())
 
-	// if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
-	// 	log.Printf("Failed to start agent: %v", err)
-	// 	http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
-	// 	return
-	// }
-
-	log.Printf("Successfully started agent")
-
 	if err := h.supabaseService.CreateAgent(r.Context(), userID, agentID.String(), agentData); err != nil {
-		// if stopErr := h.agentService.StopAgent(agentID); stopErr != nil {
-		// 	log.Printf("Failed to stop agent after Supabase error: %v", stopErr)
-		// }
 		log.Printf("Failed to store agent in Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to store agent in Supabase: %v", err), http.StatusInternalServerError)
 		return
 	}
 	log.Printf("Successfully stored agent in Supabase")
 
+
+	agentDataForEliza := models.AgentData{
+		Data: models.CharacterData{
+			Name:            agentData.Name,
+			System:          agentData.System,
+			Bio:             agentData.Bio,
+			Lore:            agentData.Lore,
+			MessageExamples: agentData.MessageExamples,
+			PostExamples:    agentData.PostExamples,
+			Topics:          agentData.Topics,
+			Adjectives:      agentData.Adjectives,
+			Knowledge:       agentData.Knowledge,
+			Plugins:         agentData.Plugins,
+			Clients:         agentData.Clients,
+			Settings:        agentData.Settings,
+			Style:           agentData.Style,
+			LinkedIn:        agentData.LinkedIn,
+			Website:         agentData.Website,
+			ModelProvider:   agentData.ModelProvider,
+		},
+		AuthData: models.StepData{
+			Data: map[string]interface{}{
+				"email":    agentData.Settings.TWITTER_EMAIL,
+				"password": agentData.Settings.TWITTER_PASSWORD,
+				"username": agentData.Settings.TWITTER_USERNAME,
+			},
+			IsComplete: true,
+		},
+		AdvanceData: models.StepData{
+			Data: map[string]interface{}{
+				"postRange": map[string]interface{}{
+					"min": agentData.Settings.POST_INTERVAL_MIN,
+					"max": agentData.Settings.POST_INTERVAL_MAX,
+				},
+			},
+			IsComplete: true,
+		},
+	}
+
+	if err := h.agentService.StartAgent(agentID, agentDataForEliza, userID); err != nil {
+		log.Printf("Failed to start agent in Eliza: %v", err)
+		response := map[string]interface{}{
+			"success": false,
+			"agentId": agentID.String(),
+			"message": fmt.Sprintf("Agent created but failed to start: %v", err),
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPartialContent)
+		json.NewEncoder(w).Encode(response)
+		return
+	}
+
+	log.Printf("Successfully started agent in Eliza")
+
 	response := map[string]interface{}{
 		"success": true,
 		"agentId": agentID.String(),
-		"message": "Agent created successfully",
+		"message": "Agent created and started successfully",
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -170,6 +213,7 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Received request to stop user agent")
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
 		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
@@ -190,17 +234,16 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Get current agent state
-	_, err = h.supabaseService.GetAgent(r.Context(), userID, agentID)
+	currentAgent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
 	}
 
 	// Try to stop the agent in the runner
-	// Don't fail if the agent doesn't exist in the runner (404)
 	if err := h.agentService.StopAgent(uid); err != nil {
 		log.Printf("Warning: Failed to stop agent in runner: %v", err)
-		// Only return error if it's not a 404
+		// Only return error if it's not a 404 (agent not found is ok since we're stopping)
 		if !strings.Contains(err.Error(), "404") {
 			http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
 			return
@@ -243,6 +286,13 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		return
 	}
 
+	uid, err := uuid.Parse(agentID)
+	if err != nil {
+		log.Printf("Invalid agent ID format: %v", err)
+		http.Error(w, fmt.Sprintf("Invalid agent ID format: %v", err), http.StatusBadRequest)
+		return
+	}
+
 	// Preserve Twitter credentials
 	agentData.Settings.TWITTER_EMAIL = currentAgent.Settings.TWITTER_EMAIL
 	agentData.Settings.TWITTER_PASSWORD = currentAgent.Settings.TWITTER_PASSWORD
@@ -280,8 +330,72 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 
 	log.Printf("Successfully updated agent %s in Supabase", agentID)
 
+	agentDataForEliza := models.AgentData{
+		Data: models.CharacterData{
+			Name:            agentData.Name,
+			System:          agentData.System,
+			Bio:             agentData.Bio,
+			Lore:            agentData.Lore,
+			MessageExamples: agentData.MessageExamples,
+			PostExamples:    agentData.PostExamples,
+			Topics:          agentData.Topics,
+			Adjectives:      agentData.Adjectives,
+			Knowledge:       agentData.Knowledge,
+			Plugins:         agentData.Plugins,
+			Clients:         agentData.Clients,
+			Settings:        agentData.Settings,
+			Style:           agentData.Style,
+			LinkedIn:        agentData.LinkedIn,
+			Website:         agentData.Website,
+			ModelProvider:   agentData.ModelProvider,
+		},
+		AuthData: models.StepData{
+			Data: map[string]interface{}{
+				"email":    agentData.Settings.TWITTER_EMAIL,
+				"password": agentData.Settings.TWITTER_PASSWORD,
+				"username": agentData.Settings.TWITTER_USERNAME,
+			},
+			IsComplete: true,
+		},
+		AdvanceData: models.StepData{
+			Data: map[string]interface{}{
+				"postRange": map[string]interface{}{
+					"min": agentData.Settings.POST_INTERVAL_MIN,
+					"max": agentData.Settings.POST_INTERVAL_MAX,
+				},
+			},
+			IsComplete: true,
+		},
+	}
+
+	if err := h.agentService.StopAgent(uid); err != nil {
+		log.Printf("Warning: Failed to stop agent: %v", err)
+	}
+
+	if len(agentData.Clients) > 0 {
+		if err := h.agentService.StartAgent(uid, agentDataForEliza, userID); err != nil {
+			log.Printf("Failed to start agent with new configuration: %v", err)
+			response := map[string]interface{}{
+				"success": false,
+				"message": fmt.Sprintf("Agent updated but failed to start: %v", err),
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusPartialContent)
+			json.NewEncoder(w).Encode(response)
+			return
+		}
+		log.Printf("Successfully started agent with new configuration")
+	} else {
+		log.Printf("Agent has no clients configured, keeping it stopped")
+	}
+
+	response := map[string]interface{}{
+		"success": true,
+		"message": "Agent updated successfully",
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]bool{"success": true})
+	json.NewEncoder(w).Encode(response)
 }
 
 func (h *UserAgentHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
