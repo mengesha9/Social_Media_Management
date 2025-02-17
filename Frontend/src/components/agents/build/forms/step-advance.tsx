@@ -10,7 +10,7 @@ import StandardHeader from "@/components/interface/header/standard-header"
 import SwitchInput from "./items/switch-input"
 import { Form } from "@/components/ui/form"
 import DropdownInput from "./items/dropdown-input"
-import { AdvanceDataType, Model } from "@/hooks/use-agent"
+import { AdvanceDataType, Model } from "@/lib/types/agent"
 import SliderInput from "./items/slider-input"
 
 const authSchema = z.object({

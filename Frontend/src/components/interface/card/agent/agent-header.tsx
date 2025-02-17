@@ -53,7 +53,6 @@ const platformNames: Record<string, string> = {
 const AgentHeader = ({ agent }: { agent: Agent }) => {
   const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
 
-
   // Get the first platform from the agent's platforms list
   const platform = agent.clients[0] || "x"
   const logoPath = platformLogos[platform] || "/branding/internal/logo.png"

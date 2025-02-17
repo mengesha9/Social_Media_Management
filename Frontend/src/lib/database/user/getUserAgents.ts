@@ -8,12 +8,25 @@ export default async function getUserAgents(userId?: string) {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.getUser()
     if (error) {
+      console.error("Error getting user:", error)
       throw new Error(error.message)
     }
-    userId = data.user?.id
+    if (!data.user) {
+      console.warn("No user found")
+      return []
+    }
+    userId = data.user.id
+    console.log("Got user ID:", userId)
   }
-  const agents = await db.query.agentsTable.findMany({
-    where: eq(agentsTable.userId, userId),
-  })
-  return agents
+
+  try {
+    const agents = await db.query.agentsTable.findMany({
+      where: eq(agentsTable.userId, userId),
+    })
+    console.log("Found agents:", agents)
+    return agents
+  } catch (error) {
+    console.error("Error fetching agents:", error)
+    throw error
+  }
 }

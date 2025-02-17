@@ -1,131 +1,105 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useAuth } from "@/context/auth-provider"
-import { FetchedAgent } from "@/lib/constants/agent-data"
-
-interface FirestoreAgent {
-  agentId: string
-  character: {
-    buildStep: number
-    authData: {
-      data: Record<string, any>
-      isComplete: boolean
-    }
-    data: {
-      name: string
-      topics: string[]
-      adjectives: string[]
-      style: {
-        all: string[]
-        chat: string[]
-        post: string[]
-      }
-      modelProvider: string
-      settings: {
-        model: string
-        TWITTER_USERNAME: string
-        TWITTER_PASSWORD: string
-        TWITTER_EMAIL: string
-        POST_INTERVAL_MIN: string
-        POST_INTERVAL_MAX: string
-      }
-      bio: string[]
-      lore: string[]
-      knowledge: string[]
-      messageExamples: any[]
-      postExamples: string[]
-    }
-  }
-  createdAt: number
-  updatedAt: number
-  status: {
-    active: boolean
-    lastActive: string
-  }
-}
+import { createClient } from "@/lib/utils/supabase/client"
+import { FetchedAgent } from "@/lib/types/agent"
 
 /**
- * Custom hook to fetch a list of agents for the current user from Firebase.
- *
- * @returns {object} - The query object containing agents data, loading state, and error state.
+ * Custom hook to fetch a list of agents for the current user.
+ * Uses Supabase for data fetching and React Query for caching.
  */
 export const useAgents = () => {
-  const { user } = useAuth()
   const queryClient = useQueryClient()
+  const supabase = createClient()
 
-  console.log("user", user)
   const query = useQuery({
-    queryKey: ["agents", user?.uid],
+    queryKey: ["agents"],
     queryFn: async () => {
-      if (!user?.uid) {
-        return []
-      }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user?.id) return []
 
-      const response = await fetch(
-        "http://agents.localhost.com:8080/user/agents",
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": user.uid,
-          },
-        }
-      )
+      // Fetch agents with their related data in a single query
+      const { data: agents, error } = await supabase
+        .from("agent_data")
+        .select(
+          `
+          *,
+          agent_auth (*),
+          agent_behavior_limits (*),
+          agent_background_data (*)
+        `
+        )
+        .eq("userId", user.id)
 
-      console.log("response", response)
-      if (!response.ok) {
-        throw new Error("Failed to fetch agents")
-      }
+      if (error) throw error
 
-      const agents = (await response.json()) as FirestoreAgent[]
-
+      // Transform database records into FetchedAgent format
       const fetchedAgents: FetchedAgent[] = agents.map((agent) => ({
-        id: agent.agentId,
-        agentId: agent.agentId,
-        name: agent.character.data.name,
+        id: agent.id,
+        agentId: agent.id,
+        name: agent.name,
         label: "AI Agent",
         status: {
-          active: agent.status.active,
-          lastActive: new Date(agent.status.lastActive),
-          healthCheck: new Date(agent.status.lastActive),
+          active: agent.status?.active ?? false,
+          lastActive: new Date(agent.status?.lastActive || Date.now()),
+          healthCheck: new Date(agent.status?.lastActive || Date.now()),
           platformStatus: {},
-          runningState: agent.status.active ? "running" : "stopped",
+          runningState: agent.status?.active ? "running" : "stopped",
           platforms: ["x"],
         },
-        description: agent.character.data.bio?.[0] || "AI Agent",
-        topics: agent.character.data.topics,
-        adjectives: agent.character.data.adjectives,
-        style: agent.character.data.style,
-        modelProvider: agent.character.data.modelProvider,
-        settings: agent.character.data.settings,
-        bio: agent.character.data.bio,
-        lore: agent.character.data.lore,
-        knowledge: agent.character.data.knowledge,
-        messageExamples: agent.character.data.messageExamples,
-        postExamples: agent.character.data.postExamples,
+        description: "AI Agent",
+        topics: [],
+        adjectives: [],
+        style: {
+          all: [],
+          chat: [],
+          post: [],
+        },
+        modelProvider: agent.modelProvider,
+        settings: {
+          model: agent.voiceModel,
+          TWITTER_USERNAME: agent.agent_auth?.twitter?.username || "",
+          TWITTER_PASSWORD: agent.agent_auth?.twitter?.password || "",
+          TWITTER_EMAIL: agent.agent_auth?.twitter?.email || "",
+          POST_INTERVAL_MIN:
+            agent.agent_behavior_limits?.twitter?.minPostsPerDay?.toString() ||
+            "1",
+          POST_INTERVAL_MAX:
+            agent.agent_behavior_limits?.twitter?.maxPostsPerDay?.toString() ||
+            "100",
+        },
+        bio: [],
+        lore: [],
+        knowledge: [],
+        messageExamples: [],
+        postExamples: [],
+        linkedIn: agent.agent_background_data?.linkedIn || "",
+        website: agent.agent_background_data?.website || "",
+        system: "",
       }))
 
       return fetchedAgents
     },
-    enabled: !!user?.uid,
-    staleTime: 30000,
-    gcTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    staleTime: 30000, // Data considered fresh for 30 seconds
+    gcTime: 5 * 60 * 1000, // Keep unused data in cache for 5 minutes
+    refetchOnWindowFocus: true,
     retry: 1,
   })
 
   return {
     ...query,
     removeAgent: (agentId: string) => {
-      const currentData = queryClient.getQueryData<FetchedAgent[]>([
-        "agents",
-        user?.uid,
-      ])
+      const currentData = queryClient.getQueryData<FetchedAgent[]>(["agents"])
       if (!currentData) return
 
+      // Optimistically update the cache
       queryClient.setQueryData<FetchedAgent[]>(
-        ["agents", user?.uid],
+        ["agents"],
         currentData.filter((agent) => agent.agentId !== agentId)
       )
+
+      // Invalidate the query to trigger a refetch
+      queryClient.invalidateQueries({ queryKey: ["agents"] })
     },
   }
 }

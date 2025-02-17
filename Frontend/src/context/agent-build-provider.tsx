@@ -1,9 +1,9 @@
 "use client"
 
-import { FetchAgentState, Model } from "@/hooks/use-agent"
-import { useAgent } from "@/hooks/use-agent"
+import { Model } from "@/lib/types/agent"
 import { toast } from "@/hooks/use-toast"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Template } from "@/lib/types/template"
 import {
   createContext,
   useContext,
@@ -15,10 +15,10 @@ import {
 } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import * as z from "zod"
-import { useAgent as useAgentApi } from "@/features/agents/api/use-agent"
 import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSchema"
 import useUser from "@/hooks/use-user"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const EXAMPLE_POSTS = [
   {
@@ -116,7 +116,7 @@ export const voiceSchema = z.object({
 })
 
 export const advancedSchema = z.object({
-  model: z.string(),
+  model: z.nativeEnum(Model),
   suggestedReplies: z.boolean(),
   postRange: z.object({
     min: z.number().min(1).max(100),
@@ -232,6 +232,11 @@ const fieldsInVoice = [
 ]
 const fieldsInAdvanced = ["model", "suggestedReplies", "postRange"]
 
+const getTemplatesFromCache = (): Template[] => {
+  const cached = localStorage.getItem("templateCache")
+  return cached ? JSON.parse(cached).data : []
+}
+
 export function AgentBuildProvider({
   children,
   mode,
@@ -244,6 +249,9 @@ export function AgentBuildProvider({
   agentId?: string
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const templateId = searchParams.get("templateId")
+  const supabase = createClient()
   const [progress, setProgress] = useState(20)
   const [buildStep, setBuildStep] = useState(1)
   const [incompleteFields, setIncompleteFields] = useState<number[]>([
@@ -270,17 +278,48 @@ export function AgentBuildProvider({
 
   const form = useForm<AgentBuildSchema>({
     resolver: zodResolver(agentBuildSchema),
-    defaultValues: agentDefaultValues
-      ? agentDefaultValues
-      : agentBuildFormDefaultValues,
+    defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
   })
 
   useEffect(() => {
-    const storedValues = localStorage.getItem("agentBuildForm")
-    if (storedValues) {
-      form.reset(JSON.parse(storedValues))
+    const initializeFromTemplate = () => {
+      if (!templateId) return
+
+      try {
+        const templates = getTemplatesFromCache()
+        const template = templates.find((t) => t.id === templateId)
+
+        if (!template) {
+          throw new Error("Template not found in cache")
+        }
+
+        const formValues = {
+          ...agentBuildFormDefaultValues,
+          name: template.character?.Data?.Name || "",
+          bio: template.character?.Data?.Bio || [],
+          system: template.character?.Data?.System || "",
+          lore: template.character?.Data?.Lore || [],
+          postExamples: template.character?.Data?.PostExamples || [],
+          adjectives: template.character?.Data?.Adjectives || [],
+          topics: template.character?.Data?.Topics || [],
+          style: template.character?.Data?.Style?.All || [],
+          knowledge: template.character?.Data?.Knowledge || [],
+        }
+
+        // Reset form with template values
+        form.reset(formValues)
+      } catch (error) {
+        console.error("Error loading template:", error)
+        toast({
+          title: "Error",
+          description: "Failed to load template data",
+          variant: "destructive",
+        })
+      }
     }
-  }, [])
+
+    initializeFromTemplate()
+  }, [templateId, form])
 
   useEffect(() => {
     if (!triedSubmit) return
@@ -303,13 +342,6 @@ export function AgentBuildProvider({
 
     setIncompleteFields(incompleteFields)
   }, [triedSubmit, Object.keys(form.formState.errors).length])
-
-  const updateLocalStorage = (values: AgentBuildSchema) => {
-    if (!values) {
-    } else {
-      localStorage.setItem("agentBuildForm", JSON.stringify(values))
-    }
-  }
 
   const onSubmit = async (values: AgentBuildSchema) => {
     try {
