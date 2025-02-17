@@ -35,24 +35,6 @@ export const useAgentStatus = ({ agentId }: UseAgentStatusProps) => {
       if (!response.ok) {
         throw new Error("Failed to stop agent")
       }
-
-      // Update Supabase status
-      const supabase = createClient()
-      await supabase
-        .from("agent_data")
-        .update({
-          status: {
-            active: false,
-            lastActive: new Date(),
-            runningState: "stopped",
-          },
-        })
-        .eq("id", agentId)
-
-      toast({
-        title: "Agent Stopped",
-        description: "Agent has been stopped successfully",
-      })
     } catch (error) {
       console.error("Failed to stop agent:", error)
       toast({
@@ -82,7 +64,6 @@ export const useAgentStatus = ({ agentId }: UseAgentStatusProps) => {
           status: {
             active: agentConfig.active,
             lastActive: new Date(),
-            runningState: agentConfig.active ? "running" : "stopped",
           },
         })
         .eq("id", agentId)

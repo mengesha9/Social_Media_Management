@@ -13,8 +13,6 @@ const AgentStatusContext = createContext<AgentStatusContextType>(
   {} as AgentStatusContextType
 )
 
-const HEALTH_CHECK_INTERVAL = 30000 // 30 seconds
-
 export function AgentStatusProvider({
   agentIds,
   children,
@@ -89,9 +87,7 @@ export function AgentStatusProvider({
         variant: "destructive",
       })
       // set it to an object with all the agentIds as keys and false as values
-      setAgentStatus(
-        agentIds.reduce((acc, id) => ({ ...acc, [id]: false }), {})
-      )
+      setAgentStatus(agentIds.reduce((acc, id) => ({ ...acc, [id]: null }), {}))
     } finally {
       setIsLoading(null)
     }
@@ -125,7 +121,6 @@ export function AgentStatusProvider({
         throw new Error(`Failed to ${status ? "start" : "stop"} agent`)
       }
 
-      // Update local state
       setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
 
       toast({
