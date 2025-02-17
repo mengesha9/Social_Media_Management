@@ -84,24 +84,7 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	log.Printf("Successfully stored agent in Supabase")
 
 	agentDataForEliza := models.AgentData{
-		Data: models.CharacterData{
-			Name:            agentData.Name,
-			System:          agentData.System,
-			Bio:             agentData.Bio,
-			Lore:            agentData.Lore,
-			MessageExamples: agentData.MessageExamples,
-			PostExamples:    agentData.PostExamples,
-			Topics:          agentData.Topics,
-			Adjectives:      agentData.Adjectives,
-			Knowledge:       agentData.Knowledge,
-			Plugins:         agentData.Plugins,
-			Clients:         agentData.Clients,
-			Settings:        agentData.Settings,
-			Style:           agentData.Style,
-			LinkedIn:        agentData.LinkedIn,
-			Website:         agentData.Website,
-			ModelProvider:   agentData.ModelProvider,
-		},
+		Data: models.CharacterData(agentData),
 		AuthData: models.StepData{
 			Data: map[string]interface{}{
 				"email":    agentData.Settings.TWITTER_EMAIL,
@@ -240,11 +223,11 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 
 	// Try to stop the agent in the runner
 	if err := h.agentService.StopAgent(uid); err != nil {
-		log.Printf("Warning: Failed to stop agent in runner: %v", err)
-		// Only return error if it's not a 404 (agent not found is ok since we're stopping)
+		// Only log as warning if it's not a 404 (not found) error
 		if !strings.Contains(err.Error(), "404") {
-			http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
-			return
+			log.Printf("Warning: Failed to stop agent: %v", err)
+		} else {
+			log.Printf("Agent was not running, proceeding with update")
 		}
 	}
 
@@ -329,24 +312,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	log.Printf("Successfully updated agent %s in Supabase", agentID)
 
 	agentDataForEliza := models.AgentData{
-		Data: models.CharacterData{
-			Name:            agentData.Name,
-			System:          agentData.System,
-			Bio:             agentData.Bio,
-			Lore:            agentData.Lore,
-			MessageExamples: agentData.MessageExamples,
-			PostExamples:    agentData.PostExamples,
-			Topics:          agentData.Topics,
-			Adjectives:      agentData.Adjectives,
-			Knowledge:       agentData.Knowledge,
-			Plugins:         agentData.Plugins,
-			Clients:         agentData.Clients,
-			Settings:        agentData.Settings,
-			Style:           agentData.Style,
-			LinkedIn:        agentData.LinkedIn,
-			Website:         agentData.Website,
-			ModelProvider:   agentData.ModelProvider,
-		},
+		Data: models.CharacterData(agentData),
 		AuthData: models.StepData{
 			Data: map[string]interface{}{
 				"email":    agentData.Settings.TWITTER_EMAIL,
@@ -367,7 +333,12 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	if err := h.agentService.StopAgent(uid); err != nil {
-		log.Printf("Warning: Failed to stop agent: %v", err)
+		// Only log as warning if it's not a 404 (not found) error
+		if !strings.Contains(err.Error(), "404") {
+			log.Printf("Warning: Failed to stop agent: %v", err)
+		} else {
+			log.Printf("Agent was not running, proceeding with update")
+		}
 	}
 
 	if len(agentData.Clients) > 0 {

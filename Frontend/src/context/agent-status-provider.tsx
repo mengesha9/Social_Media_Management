@@ -106,13 +106,11 @@ export function AgentStatusProvider({
 
       const agentData = await agentResponse.json()
 
-      // If stopping, send empty clients array. If starting, restore original clients
       const updatedData = {
         ...agentData,
         clients: status ? agentData.clients : [],
       }
 
-      // Use the UpdateOrStartUserAgent endpoint for both start and stop
       const response = await fetch(
         `http://agents.localhost.com:8080/user/agent/${agentId}`,
         {
@@ -131,7 +129,6 @@ export function AgentStatusProvider({
         )
       }
 
-      // Update local state after successful API call
       setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
 
       toast({
