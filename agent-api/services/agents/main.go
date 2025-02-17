@@ -76,6 +76,25 @@ func StartAgent(id uuid.UUID, config models.Character) error {
 	return nil
 }
 
+func StopAgent(id uuid.UUID) error {
+	client := &http.Client{}
+	req, err := http.NewRequest("DELETE", fmt.Sprintf("http://eliza:3000/agents/%s", id.String()), strings.NewReader(""))
+	if err != nil {
+		return err
+	}
+
+	r, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	if r.StatusCode != 200 && r.StatusCode != 204 {
+		return fmt.Errorf("status code not OK: %v", r.Status)
+	}
+
+	return nil
+}
+
 type Agent struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
@@ -103,25 +122,6 @@ func GetRunningAgents() (*[]Agent, error) {
 
 	log.Printf("resp: %v", response)
 	return &response.Agents, nil
-}
-
-func StopAgent(id uuid.UUID) error {
-	client := &http.Client{}
-	req, err := http.NewRequest("DELETE", fmt.Sprintf("http://eliza:3000/agents/%s", id.String()), strings.NewReader(""))
-	if err != nil {
-		return err
-	}
-
-	r, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-
-	if r.StatusCode != 200 && r.StatusCode != 204 {
-		return fmt.Errorf("status code not OK: %v", r.Status)
-	}
-
-	return nil
 }
 
 func AgentExists(id uuid.UUID) (*bool, error) {

@@ -109,21 +109,6 @@ type CharacterStyle struct {
 	Post []string `json:"post"`
 }
 
-type FirestoreAgent struct {
-	AgentID   string    `json:"agentId"`
-	Character AgentData `json:"character"`
-	CreatedAt int64     `json:"createdAt"`
-	UpdatedAt int64     `json:"updatedAt"`
-	Status    Status    `json:"status"`
-	UserID    string    `json:"userId"`
-}
-
-type Status struct {
-	Active       bool   `json:"active"`
-	LastActive   string `json:"lastActive"`
-	RunningState string `json:"runningState"`
-}
-
 type Agent struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`

@@ -3,7 +3,6 @@ package agent
 import (
 	"agentapi/models"
 	"agentapi/services/agents"
-	"agentapi/services/firebase"
 	"agentapi/services/supabase"
 	"encoding/json"
 	"fmt"
@@ -18,14 +17,12 @@ import (
 
 type UserAgentHandler struct {
 	agentService    agents.AgentService
-	firebaseService *firebase.AgentService
 	supabaseService *supabase.AgentService
 }
 
-func NewUserAgentHandler(agentService agents.AgentService, firebaseService *firebase.AgentService, supabaseService *supabase.AgentService) *UserAgentHandler {
+func NewUserAgentHandler(agentService agents.AgentService, _ interface{}, supabaseService *supabase.AgentService) *UserAgentHandler {
 	return &UserAgentHandler{
 		agentService:    agentService,
-		firebaseService: firebaseService,
 		supabaseService: supabaseService,
 	}
 }
@@ -126,7 +123,7 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	agent, err := h.firebaseService.GetAgent(r.Context(), userID, agentID)
+	agent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
@@ -137,20 +134,8 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *UserAgentHandler) ListUserAgents(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
-		return
-	}
-
-	agentList, err := h.firebaseService.ListAgents(r.Context(), userID)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to list agents: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(agentList)
+	// TODO: Implement ListAgents in Supabase service
+	http.Error(w, "Not implemented", http.StatusNotImplemented)
 }
 
 func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Request) {
@@ -180,13 +165,8 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	if err := h.firebaseService.DeleteAgent(r.Context(), userID, agentID); err != nil {
-		http.Error(w, fmt.Sprintf("Failed to delete agent: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]bool{"success": true})
+	// TODO: Implement DeleteAgent in Supabase service
+	http.Error(w, "Not implemented", http.StatusNotImplemented)
 }
 
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +190,7 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Get current agent state
-	agent, err := h.firebaseService.GetAgent(r.Context(), userID, agentID)
+	_, err = h.supabaseService.GetAgent(r.Context(), userID, agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
@@ -227,19 +207,8 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	// Update the agent's status in Firebase
-	agent.Status.Active = false
-	agent.Status.RunningState = "stopped"
-	agent.Status.LastActive = time.Now().UTC().Format(time.RFC3339)
-
-	if err := h.firebaseService.UpdateAgentStatus(r.Context(), userID, agentID, agent.Status); err != nil {
-		log.Printf("Failed to update agent status in Firebase: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to update agent status: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]bool{"success": true})
+	// TODO: Implement UpdateAgentStatus in Supabase service
+	http.Error(w, "Not implemented", http.StatusNotImplemented)
 }
 
 func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http.Request) {
@@ -266,13 +235,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		return
 	}
 
-	// uid, err := uuid.Parse(agentID)
-	// if err != nil {
-	// 	http.Error(w, fmt.Sprintf("Invalid agent ID: %v", err), http.StatusBadRequest)
-	// 	return
-	// }
-
-	// Get current agent from Firestore
+	// Get current agent from Supabase
 	currentAgent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
 	if err != nil {
 		log.Printf("Failed to get agent from Supabase: %v", err)
@@ -280,29 +243,12 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		return
 	}
 
-	// TODO: make this just use the other function, we are going to be pinging eliza now
-	// If agent is running, stop it first
-	// if currentAgent.Status.RunningState == "running" {
-	// 	log.Printf("Stopping running agent %s before update", agentID)
-	// 	if err := h.agentService.StopAgent(uid); err != nil {
-	// 		if !strings.Contains(err.Error(), "404") {
-	// 			log.Printf("Warning: Failed to stop agent: %v", err)
-	// 			http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
-	// 			return
-	// 		}
-	// 	}
-	// 	// Update status to stopped
-	// 	currentAgent.Status.RunningState = "stopped"
-	// 	currentAgent.Status.Active = false
-	// 	currentAgent.Status.LastActive = time.Now().UTC().Format(time.RFC3339)
-	// }
-
 	// Preserve Twitter credentials
 	agentData.Settings.TWITTER_EMAIL = currentAgent.Settings.TWITTER_EMAIL
 	agentData.Settings.TWITTER_PASSWORD = currentAgent.Settings.TWITTER_PASSWORD
 	agentData.Settings.TWITTER_USERNAME = currentAgent.Settings.TWITTER_USERNAME
 
-	// Create a new FirestoreAgent with the updated data
+	// Create updated agent with the new data
 	updatedAgent := &models.SupabaseAgent{
 		ID:            agentID,
 		UserID:        userID,
@@ -325,7 +271,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		UpdatedAt:     time.Now(),
 	}
 
-	// Update Firestore with the complete agent structure
+	// Update agent in Supabase
 	if err := h.supabaseService.UpdateAgent(r.Context(), userID, agentID, *updatedAgent); err != nil {
 		log.Printf("Failed to update agent in Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to update agent in Supabase: %v", err), http.StatusInternalServerError)
@@ -334,78 +280,11 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 
 	log.Printf("Successfully updated agent %s in Supabase", agentID)
 
-	// TODO: implement this with the different config
-
-	// Start the agent with the new configuration
-	// if err := h.agentService.StartAgent(uid, agentData.Data, userID); err != nil {
-	// 	log.Printf("Failed to start agent in runner: %v", err)
-	// 	http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
-	// 	return
-	// }
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
-// hasChanges compares the current agent in Firestore with the new agent data
-func hasChanges(currentAgent *models.FirestoreAgent, newData models.AgentData) bool {
-	// Compare relevant fields to determine if there are changes
-	if currentAgent == nil {
-		return true
-	}
-
-	// Compare basic fields
-	if currentAgent.Character.Data.Name != newData.Data.Name ||
-		currentAgent.Character.Data.System != newData.Data.System ||
-		currentAgent.Character.Data.LinkedIn != newData.Data.LinkedIn ||
-		currentAgent.Character.Data.Website != newData.Data.Website ||
-		currentAgent.Character.Data.ModelProvider != newData.Data.ModelProvider ||
-		!stringSlicesEqual(currentAgent.Character.Data.Bio, newData.Data.Bio) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Lore, newData.Data.Lore) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Topics, newData.Data.Topics) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Knowledge, newData.Data.Knowledge) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Adjectives, newData.Data.Adjectives) ||
-		!stringSlicesEqual(currentAgent.Character.Data.PostExamples, newData.Data.PostExamples) {
-		return true
-	}
-
-	// Compare settings
-	if currentAgent.Character.Data.Settings.Model != newData.Data.Settings.Model ||
-		currentAgent.Character.Data.Settings.POST_INTERVAL_MAX != newData.Data.Settings.POST_INTERVAL_MAX ||
-		currentAgent.Character.Data.Settings.POST_INTERVAL_MIN != newData.Data.Settings.POST_INTERVAL_MIN {
-		return true
-	}
-
-	// Compare style
-	if !stringSlicesEqual(currentAgent.Character.Data.Style.All, newData.Data.Style.All) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Style.Chat, newData.Data.Style.Chat) ||
-		!stringSlicesEqual(currentAgent.Character.Data.Style.Post, newData.Data.Style.Post) {
-		return true
-	}
-
-	return false
-}
-
-// stringSlicesEqual compares two string slices for equality
-func stringSlicesEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i, v := range a {
-		if v != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func (h *UserAgentHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
-	templates, err := h.firebaseService.ListTemplates(r.Context())
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to list templates: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(templates)
+	// TODO: Implement ListTemplates in Supabase service
+	http.Error(w, "Not implemented", http.StatusNotImplemented)
 }

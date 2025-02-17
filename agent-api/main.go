@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"time"
@@ -10,7 +9,6 @@ import (
 	"agentapi/api/tweets"
 	"agentapi/config"
 	"agentapi/services/agents"
-	"agentapi/services/firebase"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -24,16 +22,6 @@ func main() {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
 
-	ctx := context.Background()
-
-	// Initialize Firebase
-	fbConfig := config.LoadFirebaseConfig()
-	firestoreClient, err := config.InitializeFirestore(ctx, fbConfig)
-	if err != nil {
-		log.Fatalf("Failed to create Firestore client: %v", err)
-	}
-	defer firestoreClient.Close()
-
 	db, err := config.InitializeDatabase()
 	if err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
@@ -41,13 +29,12 @@ func main() {
 	defer db.Close()
 
 	// Initialize services
-	firebaseService := firebase.NewAgentService(firestoreClient)
 	agentService := agents.NewAgentService()
 	supabaseService := supabase.NewAgentService(db)
-	tweetsService.Init(firestoreClient)
+	tweetsService.Init(nil) // TODO: Update tweets service to use Supabase instead of Firestore
 
 	// Initialize handlers
-	userAgentHandler := agent.NewUserAgentHandler(agentService, firebaseService, supabaseService)
+	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
 
 	m := mux.NewRouter()
 
@@ -61,27 +48,12 @@ func main() {
 	// a new GET route that will return the agent's status
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
-	// Legacy agent routes
-	m.HandleFunc("/agents", agent.GetAllAgents).Methods("GET")
-	m.HandleFunc("/agent/start", agent.Create).Methods("POST")
-	m.HandleFunc("/agent/{id}", agent.GetSingleAgent).Methods("GET")
-	m.HandleFunc("/agent/{id}", agent.Delete).Methods("DELETE")
-	m.HandleFunc("/agent/{id}", agent.Edit).Methods("PATCH")
-	m.HandleFunc("/agent/{id}", agent.Update).Methods("POST")
-	m.HandleFunc("/storage", agent.GetStorage).Methods("GET")
-	m.HandleFunc("/agent/{id}/channels", agent.GetAgentChannels).Methods("GET")
-	m.HandleFunc("/agent/{id}/memories/{roomId}", agent.GetAgentMemories).Methods("GET")
-	m.HandleFunc("/agent/{id}/stop", agent.Stop).Methods("POST")
-
 	// Tweet routes
 	m.HandleFunc("/tweets/pending", tweets.CreatePendingTweet).Methods("POST")
 	m.HandleFunc("/tweets/pending/{id}/status", tweets.GetTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/approve", tweets.ApprovePendingTweet).Methods("POST")
-
-	// no longer used \/
 	m.HandleFunc("/tweets/pending/{id}/listen", tweets.ListenTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/posted", tweets.UpdateTweetPosted).Methods("POST")
-	// route to add an action (retweet, like)
 	m.HandleFunc("/tweets/action/{id}", tweets.AddAction).Methods("POST")
 
 	// Template routes
