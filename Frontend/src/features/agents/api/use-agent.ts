@@ -1,165 +1,91 @@
 import { useQuery } from "@tanstack/react-query"
-import { useAuth } from "@/context/auth-provider"
-import { FetchedAgent } from "@/lib/constants/agent-data"
+import { createClient } from "@/lib/utils/supabase/client"
+import { FetchedAgent } from "@/lib/types/agent"
 
-interface FirestoreAgent {
-  agentId: string
-  character: {
-    buildStep: number
-    authData: {
-      data: {
-        username: string
-        password: string
-        email: string
-      }
-      isComplete: boolean
-    }
-    backgroundData: {
-      data: {
-        linkedIn: string
-        website: string
-      }
-      isComplete: boolean
-    }
-    profileData: {
-      data: {
-        name: string
-        bio: string[]
-        system: string
-        lore: string[]
-        postExamples: string[]
-      }
-      isComplete: boolean
-    }
-    voiceData: {
-      data: {
-        adjectives: string[]
-        knowledge: string[]
-        topics: string[]
-        style: string[]
-        template: boolean
-        terms: boolean
-      }
-      isComplete: boolean
-    }
-    advanceData: {
-      data: {
-        model: string
-        suggestedReplies: boolean
-        postRange: {
-          min: number
-          max: number
-        }
-      }
-      isComplete: boolean
-    }
-    data: {
-      name: string
-      topics: string[]
-      adjectives: string[]
-      style: {
-        all: string[]
-        chat: string[]
-        post: string[]
-      }
-      modelProvider: string
-      settings: {
-        model: string
-        TWITTER_USERNAME: string
-        TWITTER_PASSWORD: string
-        TWITTER_EMAIL: string
-        POST_INTERVAL_MIN: string
-        POST_INTERVAL_MAX: string
-      }
-      bio: string[]
-      lore: string[]
-      knowledge: string[]
-      messageExamples: any[]
-      postExamples: string[]
-      system: string
-      linkedIn: string
-      website: string
-    }
-  }
-  createdAt: number
-  updatedAt: number
-  status: {
-    active: boolean
-    lastActive: string
-  }
+interface UseAgentDataProps {
+  id: string
 }
 
 /**
  * Custom hook to fetch agent data based on agentId.
- *
- * @param {object} params - The parameters object.
- * @param {string} params.id - The ID of the agent to fetch.
- * @returns {object} - The query object containing agent data, loading state, and error state.
  */
-export const useAgent = ({ id }: { id: string }) => {
-  const { user } = useAuth()
-
+export const useAgentData = ({ id }: UseAgentDataProps) => {
   const query = useQuery({
     queryKey: ["agent", id],
     queryFn: async () => {
-      if (!user?.uid) {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user?.id) {
         return null
       }
 
-      const response = await fetch(
-        `http://agents.localhost.com:8080/user/agent/${id}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": user.uid,
-          },
-        }
-      )
+      // Fetch agent data from Supabase
+      const { data: agent, error } = await supabase
+        .from("agent_data")
+        .select(
+          `
+          *,
+          agent_auth (*),
+          agent_behavior_limits (*),
+          agent_background_data (*)
+        `
+        )
+        .eq("id", id)
+        .single()
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch agent")
-      }
+      if (error) throw error
 
-      const agent = (await response.json()) as FirestoreAgent
-
+      // Transform database record into FetchedAgent format
       const fetchedAgent: FetchedAgent = {
-        id: agent.agentId,
-        agentId: agent.agentId,
-        name: agent.character.data.name,
+        id: agent.id,
+        agentId: agent.id,
+        name: agent.name,
         label: "AI Agent",
         status: {
-          active: agent.status.active,
-          lastActive: new Date(agent.status.lastActive),
-          healthCheck: new Date(agent.status.lastActive),
+          active: agent.status?.active ?? false,
+          lastActive: new Date(agent.status?.lastActive || Date.now()),
+          healthCheck: new Date(agent.status?.lastActive || Date.now()),
           platformStatus: {},
-          runningState: agent.status.active ? "running" : "stopped",
+          runningState: agent.status?.active ? "running" : "stopped",
           platforms: ["x"],
         },
-        description: agent.character.data.bio?.[0] || "AI Agent",
-        topics: agent.character.data.topics,
-        adjectives: agent.character.data.adjectives,
-        style: agent.character.data.style,
-        modelProvider: agent.character.data.modelProvider,
-        settings: agent.character.data.settings,
-        bio: agent.character.data.bio,
-        lore: agent.character.data.lore,
-        knowledge: agent.character.data.knowledge,
-        messageExamples: agent.character.data.messageExamples,
-        postExamples: agent.character.data.postExamples,
-        linkedIn: agent.character.data.linkedIn,
-        website: agent.character.data.website,
-        system: agent.character.data.system,
-        character: {
-          authData: {
-            isComplete: agent.character.authData.isComplete,
-          },
+        description: "AI Agent",
+        topics: [],
+        adjectives: [],
+        style: {
+          all: [],
+          chat: [],
+          post: [],
         },
+        modelProvider: agent.modelProvider,
+        settings: {
+          model: agent.voiceModel,
+          TWITTER_USERNAME: agent.agent_auth?.twitter?.username || "",
+          TWITTER_PASSWORD: agent.agent_auth?.twitter?.password || "",
+          TWITTER_EMAIL: agent.agent_auth?.twitter?.email || "",
+          POST_INTERVAL_MIN:
+            agent.agent_behavior_limits?.twitter?.minPostsPerDay?.toString() ||
+            "1",
+          POST_INTERVAL_MAX:
+            agent.agent_behavior_limits?.twitter?.maxPostsPerDay?.toString() ||
+            "100",
+        },
+        bio: [],
+        lore: [],
+        knowledge: [],
+        messageExamples: [],
+        postExamples: [],
+        linkedIn: agent.agent_background_data?.linkedIn || "",
+        website: agent.agent_background_data?.website || "",
+        system: "",
       }
 
       return fetchedAgent
     },
-    enabled: !!id && !!user?.uid,
+    enabled: !!id,
   })
 
   return query
