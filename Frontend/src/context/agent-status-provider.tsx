@@ -1,7 +1,7 @@
 "use client"
 import { useToast } from "@/hooks/use-toast"
-import React, { createContext, useContext, useEffect, useState } from "react"
 import useUser from "@/hooks/use-user"
+import React, { createContext, useContext, useEffect, useState } from "react"
 
 interface AgentStatusContextType {
   agentStatus: Record<string, boolean>
@@ -22,15 +22,13 @@ export function AgentStatusProvider({
 }) {
   const [isLoading, setIsLoading] = useState<"all" | string | null>("all")
   const [agentStatus, setAgentStatus] = useState<Record<string, boolean>>({})
-  const { toast } = useToast()
   const { user } = useUser()
+  const { toast } = useToast()
 
   const fetchStatus = async (
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
-    if (!user) return
-
     setIsLoading("all")
     try {
       const queryParam =
@@ -48,12 +46,7 @@ export function AgentStatusProvider({
 
       const response = await fetch(
         `http://localhost:8080/user/agents/status?agentIds=${queryParam}`,
-        {
-          signal: abortSignal,
-          headers: {
-            "X-User-ID": user.id,
-          },
-        }
+        { signal: abortSignal }
       )
 
       if (!response.ok) {
@@ -94,46 +87,67 @@ export function AgentStatusProvider({
   }
 
   const handleStatusChange = async (agentId: string, status: boolean) => {
-    if (!user) {
-      toast({
-        title: "Error",
-        description: "You must be logged in to perform this action",
-        variant: "destructive",
-      })
-      return
-    }
-
     setIsLoading(agentId)
     try {
-      const endpoint = status
-        ? `http://localhost:8080/user/agent/${agentId}`
-        : `http://localhost:8080/user/agent/${agentId}/stop`
+      const agentResponse = await fetch(
+        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": user?.id || "",
+          },
+        }
+      )
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-ID": user.id,
-        },
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to ${status ? "start" : "stop"} agent`)
+      if (!agentResponse.ok) {
+        throw new Error(`Failed to get agent data: ${agentResponse.statusText}`)
       }
 
+      const agentData = await agentResponse.json()
+
+      // If stopping, send empty clients array. If starting, restore original clients
+      const updatedData = {
+        ...agentData,
+        clients: status ? agentData.clients : [],
+      }
+
+      // Use the UpdateOrStartUserAgent endpoint for both start and stop
+      const response = await fetch(
+        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": user?.id || "",
+          },
+          body: JSON.stringify(updatedData),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to ${status ? "start" : "stop"} agent: ${response.statusText}`
+        )
+      }
+
+      // Update local state after successful API call
       setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
 
       toast({
-        title: `Agent ${status ? "Started" : "Stopped"}`,
-        description: `Agent has been ${status ? "started" : "stopped"} successfully`,
+        title: `Agent ${status ? "started" : "stopped"}`,
+        description: `Agent has been ${status ? "started" : "stopped"} successfully.`,
       })
     } catch (error) {
-      console.error(`Failed to ${status ? "start" : "stop"} agent:`, error)
+      console.error(`Error ${status ? "starting" : "stopping"} agent:`, error)
       toast({
-        title: "Error",
-        description: `Failed to ${status ? "start" : "stop"} agent. Please try again.`,
+        title: `Error ${status ? "Starting" : "Stopping"} Agent`,
+        description:
+          error instanceof Error ? error.message : "An error occurred",
         variant: "destructive",
       })
+      // Reset status on error
+      setAgentStatus((prev) => ({ ...prev, [agentId]: !status }))
     } finally {
       setIsLoading(null)
     }

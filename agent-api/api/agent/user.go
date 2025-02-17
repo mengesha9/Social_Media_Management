@@ -212,7 +212,6 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Received request to stop user agent")
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
 		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
@@ -233,7 +232,7 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Get current agent state
-	currentAgent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
+	_, err = h.supabaseService.GetAgent(r.Context(), userID, agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
