@@ -1,6 +1,7 @@
 import { ContentBlock, contentBlocks } from "./docs/content-block"
 import { pages } from "./docs/pages"
-import { sectionBlocks } from "./docs/section-block"
+import { SectionBlock, sectionBlocks } from "./docs/section-block"
+import { subpages } from "./docs/sub-pages"
 
 type SectionContent = {
   id: number
@@ -35,15 +36,21 @@ const buildSectionContent = (sectionId: number): SectionContent[] => {
 export const getPageContent = (slug: string) => {
   const page = pages.find((page) => page.slug === slug)
 
-  if (!page) {
-    return null
+  let sections: SectionBlock[] = []
+
+  if (page) {
+    const pageId = page.id
+
+    sections = sectionBlocks.filter(
+      (block) => block.pageId === pageId && block.sectionId === null
+    )
+  } else if (!page) {
+    const subpage = subpages.find((subpage) => subpage.slug === slug)
+
+    sections = sectionBlocks.filter(
+      (block) => block.subpageId === subpage?.id && block.sectionId === null
+    )
   }
-
-  const pageId = page.id
-
-  const sections = sectionBlocks.filter(
-    (block) => block.pageId === pageId && block.sectionId === null
-  )
 
   const content: PageContent = {
     sections: sections.map((section) => {
