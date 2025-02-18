@@ -41,20 +41,25 @@ func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	log.Printf("Agent IDs: %s", agentIDs)
-
 	agentIDsList := strings.Split(agentIDs, ",")
 
-	agentStatuses, err := h.supabaseService.GetAgentStatuses(r.Context(), agentIDsList)
+	agentStatuses, err := h.agentService.GetAgentStatus(agentIDsList)
 	if err != nil {
+		log.Printf("Failed to get agent statuses: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get agent statuses: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	log.Printf("Agent statuses: %+v", agentStatuses)
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(agentStatuses)
+}
+
+func (h *UserAgentHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("X-User-ID")
+	if userID == "" {
+		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
+		return
+	}
 }
 
 func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Request) {
@@ -79,11 +84,11 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	agentID := uuid.New()
 	log.Printf("Generated agent ID: %s", agentID.String())
 
-	// if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
-	// 	log.Printf("Failed to start agent: %v", err)
-	// 	http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
-	// 	return
-	// }
+	if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
+		log.Printf("Failed to start agent: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
+		return
+	}
 
 	log.Printf("Successfully started agent")
 
