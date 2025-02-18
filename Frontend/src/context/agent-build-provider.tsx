@@ -16,9 +16,9 @@ import {
 import { useForm, UseFormReturn } from "react-hook-form"
 import * as z from "zod"
 import { useAgent as useAgentApi } from "@/features/agents/api/use-agent"
-import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSchema"
 import useUser from "@/hooks/use-user"
 import { useRouter } from "next/navigation"
+import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSchema"
 
 const EXAMPLE_POSTS = [
   {

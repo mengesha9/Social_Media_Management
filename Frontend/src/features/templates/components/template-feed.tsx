@@ -1,16 +1,15 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-
 import { CategoryType, Template } from "@/lib/types/template"
 import { getTemplates } from "../api/use-templates"
-
 import CategoryDisplay from "@/components/templates/sections/main/category-display"
 import Separator from "@/components/interface/separator/separator"
 import HotTemplates from "@/components/templates/sections/main/hot-templates"
 import AllTemplates from "@/components/templates/sections/main/all-templates"
 import GridSection from "@/components/layout/grid/grid-section"
 import { useIntroControl } from "@/store/layout/intro-control"
+import { TemplateFetchConfig } from "./template-fetch"
 
 const TemplateFeed = ({
   config = {
@@ -28,28 +27,12 @@ const TemplateFeed = ({
   },
   paddingTop = "default",
   paddingBottom = "md",
+  initialData,
 }: {
-  config?: {
-    hot: {
-      display: boolean
-      title?: string
-      subtitle?: string
-    }
-    categories: {
-      display: boolean
-      title?: string
-      subtitle?: string
-    }
-    all: {
-      display: boolean
-      title?: string
-      subtitle?: string
-      filter?: boolean
-      count?: string | number
-    }
-  }
+  config?: TemplateFetchConfig
   paddingTop?: "default" | "none"
   paddingBottom?: "sm" | "md" | "lg" | "none"
+  initialData?: Template[]
 }) => {
   const { display } = useIntroControl()
   const [selectedCategories, setSelectedCategories] = useState<CategoryType[]>(
@@ -86,7 +69,7 @@ const TemplateFeed = ({
         <>
           <HotTemplates
             templates={templates}
-            isLoading={isLoading}
+            // isLoading={isLoading}
             title={config.hot.title}
             subtitle={config.hot.subtitle}
           />

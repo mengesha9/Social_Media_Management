@@ -4,9 +4,8 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Form } from "@/components/ui/form"
-
 import React from "react"
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
+import StandardInput from "@/components/interface/input/standard-input"
 import { Button } from "@/components/ui/button"
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline"
 

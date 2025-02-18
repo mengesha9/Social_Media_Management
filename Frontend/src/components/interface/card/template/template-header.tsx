@@ -10,6 +10,7 @@ import TemplateDescription from "@/components/interface/card/template/template-d
 import { Skeleton } from "@/components/ui/skeleton"
 
 import TemplateOptions from "@/features/templates/components/template-options"
+import { TemplateType } from "@/lib/enums/template"
 
 const TemplateHeader = ({
   template,
@@ -52,7 +53,7 @@ const TemplateHeader = ({
           <TemplateOptions id={id || ""} />
         </div>
         <TemplateBuild
-          type={type || null}
+          type={type as TemplateType}
           isLoading={isLoading}
           theme={theme}
         />

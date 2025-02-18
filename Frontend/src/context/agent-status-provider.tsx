@@ -28,6 +28,11 @@ export function AgentStatusProvider({
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
+    if (agentIdsToFetch.length === 0) {
+      setIsLoading(null)
+      setAgentStatus({})
+      return
+    }
     setIsLoading("all")
     try {
       const response = await fetch(
@@ -38,6 +43,10 @@ export function AgentStatusProvider({
         }`,
         { signal: abortSignal }
       )
+      if (response.status !== 200) {
+        console.error("Failed to fetch agent status", response)
+        throw new Error("Failed to fetch agent status")
+      }
       const data = await response.json()
       setAgentStatus(data)
     } catch (error) {

@@ -1,9 +1,9 @@
 import Card from "@/components/interface/card/card"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
-import SwitchInput from "../../build/forms/items/switch-input"
-import SliderInput from "../../build/forms/items/slider-input"
-import DropdownInput from "../../build/forms/items/dropdown-input"
+import SwitchInput from "../components/switch-input"
+import SliderInput from "../components/slider-input"
+import DropdownInput from "../components/dropdown-input"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
 import { Model } from "@/hooks/use-agent"
 

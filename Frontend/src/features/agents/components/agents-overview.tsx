@@ -1,4 +1,15 @@
 import { OverviewData } from "@/app/dashboard/overview/page"
+import CardBackground from "@/components/interface/card/card-background"
+import EmptyAgents from "@/components/interface/empty/empty-agents"
+import SectionLayout from "@/components/layout/section-layout"
+import EmailVerifyAlert from "./email-verify-alert"
+import GridLayout from "@/components/layout/grid/grid-layout"
+import GridSection from "@/components/layout/grid/grid-section"
+import StandardHeader from "@/components/interface/header/standard-header"
+import CardGraph from "@/components/interface/card/analytics/card-graph"
+import CardTrend from "@/components/interface/card/analytics/card-trend"
+import AgentCard from "@/components/interface/card/agent/agent-card"
+import PlanUpgrade from "@/features/profile/components/plan-upgrade"
 
 const AgentsOverview = ({ data }: { data: OverviewData }) => {
   if (data === null) {

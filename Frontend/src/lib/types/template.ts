@@ -1,25 +1,23 @@
-import { TemplateType } from "@/lib/enums/template"
-
 export type CategoryType = "Industry" | "People"
 
 export interface CharacterData {
-  Lore: string[]
-  Adjectives: string[]
-  Bio: string[]
-  Clients: string[]
-  Knowledge: string[]
-  LinkedIn: string
-  Name: string
-  Topics: string[]
-  Style: {
-    All: string[]
-    Chat: string[]
-    Post: string[]
+  lore: string[]
+  adjectives: string[]
+  bio: string[]
+  clients: string[]
+  knowledge: string[]
+  linkedin: string
+  name: string
+  topics: string[]
+  style: {
+    all: string[]
+    chat: string[]
+    post: string[]
   }
-  System: string
-  MessageExamples: string[]
-  PostExamples: string[]
-  Website: string
+  system: string
+  messageExamples: string[]
+  postExamples: string[]
+  website: string
 }
 
 export interface ProfileData {
@@ -31,22 +29,13 @@ export interface ProfileData {
 export type Template = {
   id: string
   name: string
-  type: TemplateType
+  character?: CharacterData
+  createdAt: Date
+  updatedAt: Date
   description: string
-  users: number
-  details: {
-    content: {
-      type: "text" | "image" | "video"
-      header: string
-      text: string
-    }[]
-  }
+  type: string
   category: CategoryType
-  character?: {
-    Data: CharacterData
-    ProfileData: ProfileData
-  }
-  hotTemplate?: boolean
+  isHot: boolean
 }
 
 export type Category = {

@@ -9,14 +9,14 @@ import Card from "../card"
 interface TemplateCardProps {
   template: Template | null
   className?: string
-  isLoading: boolean
+  isLoading?: boolean
   theme?: "light" | "dark"
 }
 
 const TemplateCard = ({
   template,
   className,
-  isLoading,
+  isLoading = false,
   theme = "light",
 }: TemplateCardProps) => {
   return (

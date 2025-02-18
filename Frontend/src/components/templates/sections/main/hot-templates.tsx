@@ -20,14 +20,12 @@ import AsideNavigation from "@/components/navigation/aside-navigation"
 
 interface HotTemplatesProps {
   templates: Template[]
-  isLoading: boolean
   title?: string
   subtitle?: string
 }
 
 const HotTemplates = ({
   templates,
-  isLoading,
   title = "Popular templates",
   subtitle,
 }: HotTemplatesProps) => {
@@ -35,27 +33,27 @@ const HotTemplates = ({
 
   let content
 
-  if (isLoading) {
-    content = (
-      <CarouselItem>
-        <TemplateCard
-          template={DEFAULT_TEMPLATE}
-          isLoading={true}
-          theme="dark"
-        />
-      </CarouselItem>
-    )
-  } else {
-    // Filter templates to only show hot templates, including undefined cases
-    const hotTemplates = templates.filter((template) => {
-      return template.hotTemplate !== false
-    })
-    content = hotTemplates.map((template: Template, index) => (
-      <CarouselItem key={`template-${index}`}>
-        <TemplateCard template={template} isLoading={isLoading} theme="dark" />
-      </CarouselItem>
-    ))
-  }
+  // if (isLoading) {
+  //   content = (
+  //     <CarouselItem>
+  //       <TemplateCard
+  //         template={DEFAULT_TEMPLATE}
+  //         isLoading={true}
+  //         theme="dark"
+  //       />
+  //     </CarouselItem>
+  //   )
+  // } else {
+  // Filter templates to only show hot templates, including undefined cases
+  const hotTemplates = templates.filter((template) => {
+    return template.hotTemplate !== false
+  })
+  content = hotTemplates.map((template: Template, index) => (
+    <CarouselItem key={`template-${index}`}>
+      <TemplateCard template={template} theme="dark" />
+    </CarouselItem>
+  ))
+  // }
 
   return (
     <SectionLayout flexDirection="column">

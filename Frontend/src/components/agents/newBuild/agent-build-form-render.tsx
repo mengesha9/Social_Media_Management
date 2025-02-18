@@ -5,7 +5,7 @@ import Step3 from "./steps/step-3"
 import Step4 from "./steps/step-4"
 import { Form } from "@/components/ui/form"
 import Step5 from "./steps/step-5"
-import AgentLoading from "../build/loading-states/agent-loading"
+import AgentLoading from "./components/agent-loading"
 
 export default function AgentBuildFormRender() {
   const {
