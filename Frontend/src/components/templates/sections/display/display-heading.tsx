@@ -1,5 +1,3 @@
-"use client"
-
 import React from "react"
 import { useRouter } from "next/navigation"
 import useTemplateAvatars from "@/hooks/template/template-avatars"
@@ -15,10 +13,9 @@ import { TemplateType } from "@/lib/enums/template"
 
 interface DisplayHeadingProps {
   template: Template
-  isLoading: boolean
 }
 
-const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
+const DisplayHeading = ({ template }: DisplayHeadingProps) => {
   const router = useRouter()
   const { randomAvatars } = useTemplateAvatars()
   const { name, type, category, character, id } = template
@@ -29,6 +26,8 @@ const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
       router.push(`/dashboard/ai-agents/newBuild?templateId=${id}`)
     }
   }
+
+  const isLoading = false
 
   if (isLoading) {
     return (

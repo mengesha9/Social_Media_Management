@@ -1,3 +1,7 @@
+import { charactersTable } from "@/db/schema/character/character-schema"
+import { templatesTable } from "@/db/schema/template/template-schema"
+import { InferSelectModel } from "drizzle-orm"
+
 export type CategoryType = "Industry" | "People"
 
 export interface CharacterData {
@@ -26,16 +30,8 @@ export interface ProfileData {
   }
 }
 
-export type Template = {
-  id: string
-  name: string
-  character?: CharacterData
-  createdAt: Date
-  updatedAt: Date
-  description: string
-  type: string
-  category: CategoryType
-  isHot: boolean
+export type Template = InferSelectModel<typeof templatesTable> & {
+  character: InferSelectModel<typeof charactersTable>
 }
 
 export type Category = {

@@ -4,7 +4,6 @@ import React from "react"
 import Image from "next/image"
 
 import { TemplateType, TemplateTypeIcons } from "@/lib/enums/template"
-import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 const TemplateBuild = ({
@@ -14,10 +13,6 @@ const TemplateBuild = ({
   type: TemplateType
   theme?: "light" | "dark"
 }) => {
-  // if (isLoading) {
-  //   return <Skeleton className="h-7 w-24" />
-  // }
-
   if (!type) {
     return null
   }
