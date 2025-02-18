@@ -11,7 +11,8 @@ import RadialAnimation from "./ui/animation/radial-animation"
 import { motion } from "motion/react"
 
 export type PricingCardProps = {
-  type: "basic" | "enterprise" | "growth"
+  type: "basic" | "growth" | "enterprise"
+  isPopular?: boolean
   header: {
     title: string
     description: string
@@ -36,9 +37,10 @@ export type PricingCardProps = {
 const pricing: PricingCardProps[] = [
   {
     type: "basic",
+    isPopular: false,
     header: {
       title: "Basic",
-      description: "For small teams scaling up",
+      description: "To test the power of agents",
     },
     cost: {
       available: true,

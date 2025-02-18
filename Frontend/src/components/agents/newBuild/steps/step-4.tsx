@@ -5,7 +5,7 @@ import SwitchInput from "../components/switch-input"
 import SliderInput from "../components/slider-input"
 import DropdownInput from "../components/dropdown-input"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
-import { Model } from "@/hooks/use-agent"
+import { Model } from "@/lib/types/agent"
 
 const models: { key: Model; value: string }[] = [
   { key: Model.CLAUDE_3_OPUS, value: Model.CLAUDE_3_OPUS },

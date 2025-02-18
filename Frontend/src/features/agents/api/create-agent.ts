@@ -1,21 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { agentApiSchema } from "../lib/schemas"
-import { z } from "zod"
-import { useAuth } from "@/context/auth-provider"
+import useUser from "@/hooks/use-user"
+import {
+  CreateAgentRequest,
+  AgentResponse,
+  UpdateAgentStatusRequest,
+  UpdateAgentRequest,
+} from "@/lib/types/agent"
 
-type ResponseType = {
-  message: string
-  agentId: string
-  success: boolean
-}
-
-type RequestType = {
-  json: z.infer<typeof agentApiSchema>
-}
-
-// Call the agent API to create an agent
 const createAgentAPI = async (
-  data: z.infer<typeof agentApiSchema>,
+  data: CreateAgentRequest,
   userId: string
 ): Promise<string> => {
   const response = await fetch(
@@ -38,60 +31,21 @@ const createAgentAPI = async (
   return result.agentId
 }
 
-const stopAgentAPI = async (agentId: string, userId: string): Promise<void> => {
-  const response = await fetch(
-    `http://agents.localhost.com:8080/user/agent/${agentId}/stop`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-User-ID": userId,
-      },
-    }
-  )
-
-  if (!response.ok) {
-    throw new Error(`Failed to stop agent: ${response.statusText}`)
-  }
-}
-
-const startAgentAPI = async (
-  agentId: string,
-  userId: string,
-  config: z.infer<typeof agentApiSchema>
-): Promise<void> => {
-  const response = await fetch(
-    `http://agents.localhost.com:8080/user/agent/${agentId}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-User-ID": userId,
-      },
-      body: JSON.stringify(config),
-    }
-  )
-
-  if (!response.ok) {
-    throw new Error(`Failed to start agent: ${response.statusText}`)
-  }
-}
-
 /**
  * Custom hook to create an agent.
- * Uses the new backend endpoint that handles both agent creation and Firebase storage.
+ * Uses the new schema-aligned structure for agent creation.
  */
 export const useCreateAgent = () => {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user } = useUser()
 
-  const mutation = useMutation<ResponseType, Error, RequestType>({
-    mutationFn: async ({ json }) => {
-      if (!user?.uid) {
+  const mutation = useMutation<AgentResponse, Error, CreateAgentRequest>({
+    mutationFn: async (data) => {
+      if (!user?.id) {
         throw new Error("User not authenticated")
       }
 
-      const agentId = await createAgentAPI(json, user.uid)
+      const agentId = await createAgentAPI(data, user.id)
 
       return {
         success: true,
@@ -100,7 +54,6 @@ export const useCreateAgent = () => {
       }
     },
     onSuccess: () => {
-      // Invalidate agents query to refetch the list
       queryClient.invalidateQueries({ queryKey: ["agents"] })
     },
   })
@@ -113,35 +66,35 @@ export const useCreateAgent = () => {
  */
 export const useUpdateAgentStatus = () => {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user } = useUser()
 
-  const mutation = useMutation<
-    { message: string; success: boolean },
-    Error,
-    {
-      id: string
-      agentId: string
-      runningState: "running" | "stopped" | "error"
-      agentConfig?: z.infer<typeof agentApiSchema>
-    }
-  >({
-    mutationFn: async ({ agentId, runningState, agentConfig }) => {
-      if (!user?.uid) {
+  const mutation = useMutation<AgentResponse, Error, UpdateAgentStatusRequest>({
+    mutationFn: async ({ agentId, runningState, config }) => {
+      if (!user?.id) {
         throw new Error("User not authenticated")
       }
 
-      if (runningState === "stopped") {
-        await stopAgentAPI(agentId, user.uid)
-      } else if (runningState === "running" && agentConfig) {
-        await startAgentAPI(agentId, user.uid, agentConfig)
+      const response = await fetch(
+        `http://agents.localhost.com:8080/user/agent/${agentId}/${runningState}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": user.id,
+          },
+          body: config ? JSON.stringify(config) : undefined,
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Failed to update agent status: ${response.statusText}`)
       }
 
       return { success: true, message: "Agent status updated successfully" }
     },
     onSuccess: (_, variables) => {
-      // Invalidate specific agent query and agents list
       queryClient.invalidateQueries({ queryKey: ["agents"] })
-      queryClient.invalidateQueries({ queryKey: ["agent", variables.id] })
+      queryClient.invalidateQueries({ queryKey: ["agent", variables.agentId] })
     },
   })
 
@@ -153,27 +106,23 @@ export const useUpdateAgentStatus = () => {
  */
 export const useUpdateAgent = () => {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user } = useUser()
 
-  const mutation = useMutation<
-    { message: string; success: boolean },
-    Error,
-    { id: string; json: z.infer<typeof agentApiSchema> }
-  >({
-    mutationFn: async ({ id, json }) => {
-      if (!user?.uid) {
+  const mutation = useMutation<AgentResponse, Error, UpdateAgentRequest>({
+    mutationFn: async ({ agentId, data }) => {
+      if (!user?.id) {
         throw new Error("User not authenticated")
       }
 
       const response = await fetch(
-        `http://agents.localhost.com:8080/user/agent/${id}`,
+        `http://agents.localhost.com:8080/user/agent/${agentId}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "X-User-ID": user.uid,
+            "X-User-ID": user.id,
           },
-          body: JSON.stringify(json),
+          body: JSON.stringify(data),
         }
       )
 
@@ -184,9 +133,8 @@ export const useUpdateAgent = () => {
       return response.json()
     },
     onSuccess: (_, variables) => {
-      // Invalidate specific agent query and agents list
       queryClient.invalidateQueries({ queryKey: ["agents"] })
-      queryClient.invalidateQueries({ queryKey: ["agent", variables.id] })
+      queryClient.invalidateQueries({ queryKey: ["agent", variables.agentId] })
     },
   })
 

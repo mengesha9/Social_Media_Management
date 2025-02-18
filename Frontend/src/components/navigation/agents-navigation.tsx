@@ -32,11 +32,10 @@ import {
 } from "@/components/ui/command"
 import { DialogTitle } from "../ui/dialog"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/context/auth-provider"
 
 const AgentsNavigation = () => {
   const router = useRouter()
-  const { signOut } = useAuth()
+  // todo: add signOut
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const agentsItems: NavigationItemType[] = [
     {
@@ -113,7 +112,7 @@ const AgentsNavigation = () => {
       linkDetails: {
         icon: ArrowLeftEndOnRectangleIcon,
         name: "Logout",
-        onClick: signOut,
+        // todo: add signOut
         type: "button",
         variant: "danger",
         size: "sm",

@@ -10,6 +10,8 @@ interface StandardInputProps {
   onClick?: () => void;
 }
 
+
+
 const StandardInput = ({
   leftIconElement: LeftIconElement,
   rightIconElement: RightIconElement,

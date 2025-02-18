@@ -35,20 +35,44 @@ export function AgentStatusProvider({
     }
     setIsLoading("all")
     try {
+      const queryParam =
+        typeof agentIdsToFetch === "string"
+          ? agentIdsToFetch
+          : agentIds.join(",")
+
+      console.log("Fetching status for agent IDs:", queryParam)
+
+      if (!queryParam) {
+        console.warn("No agent IDs to fetch status for")
+        setAgentStatus({})
+        return
+      }
+
       const response = await fetch(
-        `http://localhost:8080/user/agents/status?agentIds=${
-          typeof agentIdsToFetch === "string"
-            ? agentIdsToFetch
-            : agentIds.join(",")
-        }`,
+        `http://localhost:8080/user/agents/status?agentIds=${queryParam}`,
         { signal: abortSignal }
       )
-      if (response.status !== 200) {
-        console.error("Failed to fetch agent status", response)
-        throw new Error("Failed to fetch agent status")
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
       }
-      const data = await response.json()
-      setAgentStatus(data)
+
+      const rawText = await response.text()
+      console.log("Raw response:", rawText)
+
+      try {
+        const data = JSON.parse(rawText)
+        setAgentStatus(data)
+      } catch (parseError: unknown) {
+        if (parseError instanceof Error) {
+          console.error("JSON parse error:", parseError)
+          console.error("Raw text that failed to parse:", rawText)
+          throw new Error(
+            `Failed to parse JSON response: ${parseError.message}`
+          )
+        }
+        throw new Error("Failed to parse JSON response")
+      }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return // Don't show error toast for aborted requests

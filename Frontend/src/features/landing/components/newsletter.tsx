@@ -3,9 +3,16 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Form } from "@/components/ui/form"
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+
 import React from "react"
-import StandardInput from "@/components/interface/input/standard-input"
 import { Button } from "@/components/ui/button"
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline"
 
@@ -31,15 +38,24 @@ const Newsletter = () => {
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-row gap-2 items-start"
       >
-        <StandardInput
-          label="Stay up to date"
+        <FormField
           control={form.control}
           name="email"
-          type="email"
-          displayType="column"
-          className="h-9 w-52"
-          placeholder="Enter your email"
-          labelClassName="font-medium text-sm"
+          render={({ field }) => (
+            <FormItem className="space-y-0">
+              <FormLabel className="font-medium text-sm">
+                Stay up to date
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  className="h-9 w-52"
+                  placeholder="Enter your email"
+                  {...field}
+                />
+              </FormControl>
+            </FormItem>
+          )}
         />
         <Button variant="outline" size="icon" className="mt-7">
           <ArrowUpRightIcon className="w-4 h-4" />
