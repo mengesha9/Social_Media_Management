@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import Separator from "@/components/interface/separator/separator"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import Card from "@/components/interface/card/card"
+import getOverviewTemplates from "@/lib/database/templates/getOverviewTemplates"
 
 export type TemplateFetchConfig = {
   hot: {
@@ -34,26 +35,34 @@ export default async function TemplateFetch({
 }: {
   displayEnvironment?: "templates" | "overview"
 }) {
+  if (displayEnvironment === "overview") {
+    const templates = await getOverviewTemplates()
+    if (!templates) return null
+    return (
+      <TemplateFeed
+        displayEnvironment="overview"
+        initialData={templates as { hot: Template[]; recent: Template[] }}
+      />
+    )
+  }
+
   const templates = await getTemplates({
     limit: 50,
   })
+  if (!templates) return null
   return (
     <TemplateFeed
-      displayEnvironment={displayEnvironment}
-      initialData={templates as unknown as Template[]}
-      // initialData={templates}
+      displayEnvironment="templates"
+      initialData={templates as Template[]}
     />
   )
 }
 
-export const TemplateSkeleton = async ({
+export const TemplateSkeleton = ({
   displayEnvironment = "templates",
 }: {
   displayEnvironment?: "templates" | "overview"
 }) => {
-  const templates = await getTemplates({
-    limit: 50,
-  })
   return (
     <GridSection
       columns={3}
@@ -61,28 +70,25 @@ export const TemplateSkeleton = async ({
       paddingBottom={displayEnvironment === "templates" ? "md" : "none"}
       paddingTop={displayEnvironment === "templates" ? "default" : "none"}
     >
-      {displayEnvironment === "templates" && (
-        <>
-          <SectionLayout flexDirection="column">
-            <StandardHeader
-              title={"Hot Templates"}
-              subtitle={"Check out our most popular templates"}
-              className="justify-between items-center"
-            >
-              <SectionLayout
-                flexDirection="row"
-                className="gap-2"
-                horizontalPadding="none"
-              >
-                <Skeleton className="h-9 w-9 rounded-md" />
-                <Skeleton className="h-9 w-9 rounded-md" />
-              </SectionLayout>
-            </StandardHeader>
-            <Skeleton className="h-[200px] w-full" />
+      <SectionLayout flexDirection="column">
+        <StandardHeader
+          title={"Hot Templates"}
+          subtitle={"Check out our most popular templates"}
+          className="justify-between items-center"
+        >
+          <SectionLayout
+            flexDirection="row"
+            className="gap-2"
+            horizontalPadding="none"
+          >
+            <Skeleton className="h-9 w-9 rounded-md" />
+            <Skeleton className="h-9 w-9 rounded-md" />
           </SectionLayout>
-          <Separator />
-        </>
-      )}
+        </StandardHeader>
+        <Skeleton className="h-[200px] w-full" />
+      </SectionLayout>
+      <Separator />
+
       {displayEnvironment === "templates" && (
         <SectionLayout flexDirection="column">
           <StandardHeader
@@ -97,22 +103,32 @@ export const TemplateSkeleton = async ({
       )}
       <SectionLayout flexDirection="column">
         <StandardHeader
-          title={"All Templates"}
-          subtitle={"Browse all of our templates"}
+          title={
+            displayEnvironment === "templates"
+              ? "All Templates"
+              : "Recent Templates"
+          }
+          subtitle={
+            displayEnvironment === "templates"
+              ? "Browse all of our templates"
+              : "Browse our most recent templates"
+          }
           direction="column"
           containerGap="sm"
         >
-          <SectionLayout
-            flexDirection="row"
-            className="justify-between items-center"
-            horizontalPadding="none"
-          >
-            <Skeleton className="h-9 w-9 rounded-md" />
-            <Skeleton className="h-9 w-9 rounded-md" />
-          </SectionLayout>
+          {displayEnvironment === "templates" && (
+            <SectionLayout
+              flexDirection="row"
+              className="justify-between items-center"
+              horizontalPadding="none"
+            >
+              <Skeleton className="h-9 w-24 rounded-md" />
+              <Skeleton className="h-9 w-24 rounded-md" />
+            </SectionLayout>
+          )}
         </StandardHeader>
         <GridLayout columns={2} gap="sm">
-          {Array.from({ length: 4 }, (_, index) => (
+          {Array.from({ length: 6 }, (_, index) => (
             <Card key={`template-skeleton-${index}`}>
               <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-2">

@@ -13,6 +13,7 @@ import getUserAgents from "@/lib/database/user/getUserAgents"
 import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import { AgentStatusProvider } from "@/context/agent-status-provider"
 import { createClient } from "@/lib/utils/supabase/server"
+import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
 
 const templateConfig = {
   hot: {
@@ -47,16 +48,16 @@ export type OverviewData = {
 
 const OverviewPage = () => {
   return (
-    <PageLayout gap="md">
+    <PageLayout gap="md" paddingBottom="md">
       <HeaderFetch />
       <EmailVerifyAlert />
       <AgentFetch />
       <GridLayout columns={4} fullScreen>
-        <TemplateFetch displayEnvironment="overview" />
-        <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
+        <RecentActivities />
       </GridLayout>
       <GridLayout columns={4} fullScreen>
-        <RecentActivities />
+        <TemplateFetch displayEnvironment="overview" />
+        <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
       </GridLayout>
     </PageLayout>
   )
@@ -78,12 +79,15 @@ const HeaderFetch = async () => {
 }
 
 const AgentFetch = async () => {
-  const agents = await getUserAgents()
+  const agents = await getOverviewAgentsData()
+  if (!agents) {
+    return null
+  }
 
   return (
     <>
-      <AgentStatusProvider agentIds={agents.map((agent) => agent.id)}>
-        <AgentsOverview agents={agents} />
+      <AgentStatusProvider agentIds={agents.agents.map((agent) => agent.id)}>
+        <AgentsOverview agents={agents.agents} totalCount={agents.totalCount} />
       </AgentStatusProvider>
     </>
   )
