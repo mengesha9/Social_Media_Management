@@ -14,28 +14,11 @@ import { TemplateType } from "@/lib/enums/template"
 
 const TemplateHeader = ({
   template,
-  isLoading,
   theme = "light",
 }: {
   template: Template | null
-  isLoading: boolean
   theme?: "light" | "dark"
 }) => {
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-row justify-between items-center">
-            <Skeleton className="h-7 w-64" mode={theme} />
-            <Skeleton className="h-9 w-9" mode={theme} />
-          </div>
-          <Skeleton className="h-7 w-24" mode={theme} />
-        </div>
-        <Skeleton className="h-[70px] w-full" mode={theme} />
-      </div>
-    )
-  }
-
   const { name, id, type } = template || {}
 
   return (
@@ -52,11 +35,7 @@ const TemplateHeader = ({
           </span>
           <TemplateOptions id={id || ""} />
         </div>
-        <TemplateBuild
-          type={type as TemplateType}
-          isLoading={isLoading}
-          theme={theme}
-        />
+        <TemplateBuild type={type as TemplateType} theme={theme} />
       </div>
       <TemplateDescription
         template={template}

@@ -10,12 +10,27 @@ import CardGraph from "@/components/interface/card/analytics/card-graph"
 import CardTrend from "@/components/interface/card/analytics/card-trend"
 import AgentCard from "@/components/interface/card/agent/agent-card"
 import PlanUpgrade from "@/features/profile/components/plan-upgrade"
+import { Agent } from "@/lib/types/dbFetches"
 
-const AgentsOverview = ({ data }: { data: OverviewData }) => {
+const AgentsOverview = ({  agents,  }: {  agents: Agent[],  }) => {
+  const data: OverviewData| null = agents.length > 0 ? {
+    deploymentData: {
+      totalAgents: 12,
+      percentageChange: 40,
+    },
+    interactionData: {
+      totalInteractions: 14000,
+      percentageChange: 12,
+    },
+    reliabilityData: {
+      uptime: 95,
+      percentageChange: -2,
+    },
+  } : null
   if (data === null) {
     return (
       <>
-        <EmailVerifyAlert />
+        
         <SectionLayout flexDirection="column" gap="sm">
           <CardBackground className="h-[400px] flex items-center justify-center">
             <EmptyAgents paddingTop="none" />
@@ -27,7 +42,6 @@ const AgentsOverview = ({ data }: { data: OverviewData }) => {
 
   return (
     <>
-      <EmailVerifyAlert />
       <GridLayout columns={4} fullScreen>
         <GridSection columns={3} gap="sm" paddingTop="none">
           <CardBackground className="mx-4">
@@ -76,7 +90,6 @@ const AgentsOverview = ({ data }: { data: OverviewData }) => {
                     <AgentCard
                       key={agent.id}
                       agent={agent}
-                      isLoading={isLoading}
                     />
                   ))}
                 </div>

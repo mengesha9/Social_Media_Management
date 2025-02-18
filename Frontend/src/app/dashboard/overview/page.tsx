@@ -8,6 +8,11 @@ import AsideDisplay from "@/components/templates/sections/main/aside-display"
 import TemplateFeed from "@/features/templates/components/template-feed"
 import AgentsOverview from "@/features/agents/components/agents-overview"
 import RecentActivities from "@/features/agents/components/recent-activities"
+import TemplateFetch from "@/features/templates/newComponents/template-fetch"
+import getUserAgents from "@/lib/database/user/getUserAgents"
+import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
+import { AgentStatusProvider } from "@/context/agent-status-provider"
+import { createClient } from "@/lib/utils/supabase/server"
 
 const templateConfig = {
   hot: {
@@ -40,41 +45,47 @@ export type OverviewData = {
   }
 }
 
-const content: OverviewData = {
-  deploymentData: {
-    totalAgents: 12,
-    percentageChange: 40,
-  },
-  interactionData: {
-    totalInteractions: 14000,
-    percentageChange: 12,
-  },
-  reliabilityData: {
-    uptime: 95,
-    percentageChange: -2,
-  },
-}
-
 const OverviewPage = () => {
   return (
     <PageLayout gap="md">
-      <PageHeader title="Welcome, Donald">
-        <CreateAgent />
-      </PageHeader>
-      <AgentsOverview data={content} />
-      {/* <p>Make sure to refactor AgentsOverview component</p> */}
+      <HeaderFetch />
+      <EmailVerifyAlert />
+      <AgentFetch />
       <GridLayout columns={4} fullScreen>
-        <TemplateFeed
-          config={templateConfig}
-          paddingTop="none"
-          paddingBottom="none"
-        />
+        <TemplateFetch displayEnvironment="overview" />
         <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
       </GridLayout>
       <GridLayout columns={4} fullScreen>
         <RecentActivities />
       </GridLayout>
     </PageLayout>
+  )
+}
+
+const HeaderFetch = async () => {
+  const client = await createClient()
+  const user = await client.auth.getUser()
+  if (!user.data.user) {
+    return null
+  }
+  return (
+    <PageHeader
+      title={`Welcome, ${user.data.user.user_metadata.full_name.split(" ")[0].charAt(0).toUpperCase() + user.data.user.user_metadata.full_name.split(" ")[0].slice(1)}`}
+    >
+      <CreateAgent />
+    </PageHeader>
+  )
+}
+
+const AgentFetch = async () => {
+  const agents = await getUserAgents()
+
+  return (
+    <>
+      <AgentStatusProvider agentIds={agents.map((agent) => agent.id)}>
+        <AgentsOverview agents={agents} />
+      </AgentStatusProvider>
+    </>
   )
 }
 

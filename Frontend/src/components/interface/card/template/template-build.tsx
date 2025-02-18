@@ -9,16 +9,14 @@ import { cn } from "@/lib/utils"
 
 const TemplateBuild = ({
   type,
-  isLoading = false,
   theme = "light",
 }: {
   type: TemplateType
-  isLoading?: boolean
   theme?: "light" | "dark"
 }) => {
-  if (isLoading) {
-    return <Skeleton className="h-7 w-24" />
-  }
+  // if (isLoading) {
+  //   return <Skeleton className="h-7 w-24" />
+  // }
 
   if (!type) {
     return null

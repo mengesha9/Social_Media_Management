@@ -47,18 +47,13 @@ const AllTemplates = ({
           <TemplateCard
             key={`template-${index + 1}`}
             template={DEFAULT_TEMPLATE}
-            isLoading={true}
           />
         ))}
       </>
     )
   } else if (filteredTemplates) {
     templateFeed = filteredTemplates.map((template: Template, index) => (
-      <TemplateCard
-        key={`template-${index}`}
-        template={template}
-        isLoading={isLoading}
-      />
+      <TemplateCard key={`template-${index}`} template={template} />
     ))
   }
 

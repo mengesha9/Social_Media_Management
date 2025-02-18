@@ -15,15 +15,14 @@ import React, { useState } from "react"
 
 export default function HotTemplates({
   templates,
-  title,
-  subtitle,
+  title = "Hot Templates",
+  subtitle = "Check out our most popular templates",
 }: {
   templates: Template[]
   title?: string
   subtitle?: string
 }) {
   const [api, setApi] = useState<CarouselApi>()
-  let content
   return (
     <SectionLayout flexDirection="column">
       <StandardHeader

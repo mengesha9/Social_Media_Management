@@ -7,9 +7,8 @@ import {
   AgentBuildProvider,
   AgentBuildSchema,
 } from "@/context/agent-build-provider"
-import { Model } from "@/hooks/use-agent"
 import getTemplates from "@/lib/database/templates/getTemplates"
-import { Template } from "@/lib/types/template"
+import { Model } from "@/lib/types/agent"
 
 export default async function Page({
   searchParams,

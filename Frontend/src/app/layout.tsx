@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
 import { Toaster } from "@/components/ui/toaster"
-import { AuthProvider } from "@/context/auth-provider"
 import { QueryProvider } from "@/components/providers/query-provider"
 import MigrateButton from "./MigrateButton"
 // import MigrateButton from "./MigrateButton"
@@ -31,7 +30,7 @@ export default function RootLayout({
           {children}
           {/* </AuthProvider> */}
         </QueryProvider>
-        <MigrateButton />
+        {/* <MigrateButton /> */}
       </body>
     </html>
   )
