@@ -28,6 +28,11 @@ export function AgentStatusProvider({
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
+    if (agentIdsToFetch.length === 0) {
+      setIsLoading(null)
+      setAgentStatus({})
+      return
+    }
     setIsLoading("all")
     try {
       const queryParam =

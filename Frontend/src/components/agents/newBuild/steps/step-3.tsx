@@ -1,13 +1,13 @@
 import SectionLayout from "@/components/layout/section-layout"
 import StandardHeader from "@/components/interface/header/standard-header"
-import ArrayInput from "@/components/agents/build/forms/items/array-input"
-import CheckboxInput from "@/components/agents/build/forms/items/checkbox-input"
-import SwitchInput from "@/components/agents/build/forms/items/switch-input"
+import ArrayInput from "@/components/agents/newBuild/components/array-input"
+import CheckboxInput from "@/components/agents/newBuild/components/checkbox-input"
 import Card from "@/components/interface/card/card"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
+import SwitchInput from "../components/switch-input"
 
 export default function Step3() {
   const { form, mode } = useAgentBuildForm()

@@ -6,11 +6,7 @@ import GridLayout from "@/components/layout/grid/grid-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import StandardHeader from "@/components/interface/header/standard-header"
 
-import {
-  ChatBubbleLeftEllipsisIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-} from "@heroicons/react/24/outline"
+import { UserIcon, BuildingOfficeIcon } from "@heroicons/react/24/outline"
 import CardButton from "@/components/interface/button/card-button"
 
 const categoryIcons: Record<CategoryType, React.ElementType> = {

@@ -1,4 +1,4 @@
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
+import StandardInput from "@/components/agents/newBuild/components/standard-input"
 import Card from "@/components/interface/card/card"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
 

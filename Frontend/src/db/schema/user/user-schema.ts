@@ -20,7 +20,6 @@ export const usersTable = pgTable("users", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-  newColumn: text("new_column").notNull(),
 })
 
 export const usersOnboardingTable = pgTable("user_onboarding", {
