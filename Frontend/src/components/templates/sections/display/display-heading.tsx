@@ -89,10 +89,6 @@ const DisplayHeading = ({ template }: DisplayHeadingProps) => {
       </div>
 
       <TemplateBuild type={type as TemplateType} />
-      {/* <TemplateAvatars
-        users={users}
-        randomAvatars={randomAvatars?.slice(0, 3)}
-      /> */}
       <TemplateDescription template={template} heightLimit={false} />
     </SectionLayout>
   )

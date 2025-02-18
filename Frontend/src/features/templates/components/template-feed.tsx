@@ -1,104 +1,59 @@
-"use client"
-
-import React, { useEffect, useState } from "react"
-import { CategoryType, Template } from "@/lib/types/template"
-import { getTemplates } from "../api/use-templates"
-import CategoryDisplay from "@/components/templates/sections/main/category-display"
-import Separator from "@/components/interface/separator/separator"
-import HotTemplates from "@/components/templates/sections/main/hot-templates"
-import AllTemplates from "@/components/templates/sections/main/all-templates"
+import { Template } from "@/lib/types/template"
+import React from "react"
 import GridSection from "@/components/layout/grid/grid-section"
-import { useIntroControl } from "@/store/layout/intro-control"
-import { TemplateFetchConfig } from "./template-fetch"
+import HotTemplates from "./hot-templates"
+import Separator from "@/components/interface/separator/separator"
+import TemplateMain from "./template-main"
+import RecentTemplates from "./template-recents"
 
-const TemplateFeed = ({
-  config = {
-    hot: {
-      display: true,
-    },
-    categories: {
-      display: true,
-    },
-    all: {
-      display: true,
-      filter: true,
-      count: "unlimited",
-    },
-  },
-  paddingTop = "default",
-  paddingBottom = "md",
-  initialData,
-}: {
-  config?: TemplateFetchConfig
-  paddingTop?: "default" | "none"
-  paddingBottom?: "sm" | "md" | "lg" | "none"
-  initialData?: Template[]
-}) => {
-  const { display } = useIntroControl()
-  const [selectedCategories, setSelectedCategories] = useState<CategoryType[]>(
-    []
-  )
-  const { templates, isLoading, error } = getTemplates()
+type TemplatesView = {
+  displayEnvironment: "templates"
+  initialData: Template[]
+}
 
-  const handleCategoryClick = (category: CategoryType) => {
-    if (selectedCategories.includes(category)) {
-      setSelectedCategories((prevCategories) =>
-        prevCategories.filter((c) => c !== category)
-      )
-    } else {
-      setSelectedCategories((prevCategories) => [...prevCategories, category])
-    }
+type OverviewView = {
+  displayEnvironment: "overview"
+  initialData: {
+    hot: Template[]
+    recent: Template[]
   }
+}
 
-  const filteredTemplates = templates.filter((template) => {
-    if (selectedCategories.length === 0) {
-      return true
-    }
+type TemplateFeedProps = TemplatesView | OverviewView
 
-    return selectedCategories.some((category) => template.category === category)
-  })
-
+export default function TemplateFeed({
+  displayEnvironment,
+  initialData,
+}: TemplateFeedProps) {
   return (
     <GridSection
-      columns={display ? 3 : 4}
+      columns={3}
       gap="sm"
-      paddingBottom={paddingBottom}
-      paddingTop={paddingTop}
+      paddingBottom={displayEnvironment === "templates" ? "md" : "none"}
+      paddingTop={displayEnvironment === "templates" ? "default" : "none"}
     >
-      {config?.hot?.display && (
-        <>
-          <HotTemplates
-            templates={templates}
-            // isLoading={isLoading}
-            title={config.hot.title}
-            subtitle={config.hot.subtitle}
-          />
-          <Separator />
-        </>
-      )}
-      {config?.categories?.display && (
-        <CategoryDisplay
-          selectedCategories={selectedCategories}
-          onCategoryClick={handleCategoryClick}
-          title={config.categories.title}
-          subtitle={config.categories.subtitle}
+      <HotTemplates
+        templates={
+          displayEnvironment === "templates"
+            ? initialData.filter((template) => template.isHot)
+            : initialData.hot
+        }
+        title={"Hot Templates"}
+        subtitle={"Check out our most popular templates"}
+      />
+      <Separator />
+      {displayEnvironment === "templates" && (
+        <TemplateMain
+          displayEnvironment={displayEnvironment}
+          initialData={initialData}
         />
       )}
-      {config?.all?.display && (
-        <AllTemplates
-          templates={
-            config.all.count === "unlimited"
-              ? filteredTemplates
-              : filteredTemplates.slice(0, Number(config.all.count))
-          }
-          isLoading={isLoading}
-          title={config.all.title}
-          subtitle={config.all.subtitle}
-          filter={config.all.filter}
+      {displayEnvironment === "overview" && (
+        <RecentTemplates
+          displayEnvironment={displayEnvironment}
+          initialData={initialData.recent}
         />
       )}
     </GridSection>
   )
 }
-
-export default TemplateFeed

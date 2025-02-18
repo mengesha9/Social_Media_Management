@@ -7,8 +7,6 @@ import { Template } from "@/lib/types/template"
 
 import TemplateBuild from "@/components/interface/card/template/template-build"
 import TemplateDescription from "@/components/interface/card/template/template-description"
-import { Skeleton } from "@/components/ui/skeleton"
-
 import TemplateOptions from "@/features/templates/components/template-options"
 import { TemplateType } from "@/lib/enums/template"
 

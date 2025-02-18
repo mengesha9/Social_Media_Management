@@ -7,15 +7,14 @@ import GridLayout from "@/components/layout/grid/grid-layout"
 import AsideDisplay from "@/components/templates/sections/main/aside-display"
 import TemplateFetch, {
   TemplateSkeleton,
-} from "@/features/templates/newComponents/template-fetch"
+} from "@/features/templates/components/template-fetch"
 
-const NewTemplatesPage = () => {
+const TemplatesPage = () => {
   return (
     <PageLayout>
       <PageHeader title="Templates" />
       <Separator className="mt-6" />
       <GridLayout columns={4} fullScreen>
-        {/* <TemplateFeed /> */}
         <Suspense
           fallback={<TemplateSkeleton displayEnvironment="templates" />}
         >
@@ -27,4 +26,4 @@ const NewTemplatesPage = () => {
   )
 }
 
-export default NewTemplatesPage
+export default TemplatesPage

@@ -1,6 +1,6 @@
 import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
-import TemplateDisplay from "@/features/templates/newComponents/template-display"
+import TemplateDisplay from "@/features/templates/components/template-display"
 import Separator from "@/components/interface/separator/separator"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import AsideDisplay from "@/components/templates/sections/main/aside-display"

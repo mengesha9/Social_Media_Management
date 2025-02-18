@@ -33,27 +33,15 @@ const HotTemplates = ({
 
   let content
 
-  // if (isLoading) {
-  //   content = (
-  //     <CarouselItem>
-  //       <TemplateCard
-  //         template={DEFAULT_TEMPLATE}
-  //         isLoading={true}
-  //         theme="dark"
-  //       />
-  //     </CarouselItem>
-  //   )
-  // } else {
   // Filter templates to only show hot templates, including undefined cases
   const hotTemplates = templates.filter((template) => {
-    return template.hotTemplate !== false
+    return template.isHot !== false
   })
   content = hotTemplates.map((template: Template, index) => (
     <CarouselItem key={`template-${index}`}>
       <TemplateCard template={template} theme="dark" />
     </CarouselItem>
   ))
-  // }
 
   return (
     <SectionLayout flexDirection="column">

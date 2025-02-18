@@ -281,46 +281,6 @@ export function AgentBuildProvider({
     defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
   })
 
-  // useEffect(() => {
-  //   const initializeFromTemplate = () => {
-  //     if (!templateId) return
-
-  //     try {
-  //       // const templates = getTemplatesFromCache()
-  //       // const template = templates.find((t) => t.id === templateId)
-
-  //       // if (!template) {
-  //       //   throw new Error("Template not found in cache")
-  //       // }
-
-  //       const formValues = {
-  //         ...agentBuildFormDefaultValues,
-  //         name: template.character?.name || "",
-  //         bio: template.character?.bio || [],
-  //         system: template.character?.system || "",
-  //         lore: template.character?.lore || [],
-  //         postExamples: template.character?.postExamples || [],
-  //         adjectives: template.character?.adjectives || [],
-  //         topics: template.character?.topics || [],
-  //         style: template.character?.style?.all || [],
-  //         knowledge: template.character?.knowledge || [],
-  //       }
-
-  //       // Reset form with template values
-  //       form.reset(formValues)
-  //     } catch (error) {
-  //       console.error("Error loading template:", error)
-  //       toast({
-  //         title: "Error",
-  //         description: "Failed to load template data",
-  //         variant: "destructive",
-  //       })
-  //     }
-  //   }
-
-  //   initializeFromTemplate()
-  // }, [templateId, form])
-
   useEffect(() => {
     if (!triedSubmit) return
     let incompleteFields = [0, 0, 0, 0]
@@ -634,11 +594,10 @@ export function AgentBuildProvider({
             )
 
             if (!updateResponse.ok) {
-              
               const json = await updateResponse.json()
               console.log(json)
               console.log(updateResponse.statusText)
-              
+
               throw new Error("Failed to update and start agent")
             }
 

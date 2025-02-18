@@ -1,64 +1,118 @@
-"use client"
-
-import React, { useEffect, useState } from "react"
-
-import { Template } from "@/lib/types/template"
-import { getTemplates } from "@/features/templates/api/use-templates"
-
-import ErrorDisplay from "@/components/interface/error/error-display"
 import Separator from "@/components/interface/separator/separator"
-import DisplayHeading from "@/components/templates/sections/display/display-heading"
-import DisplayContent from "@/components/templates/sections/display/display-content"
-
-import { useIntroControl } from "@/store/layout/intro-control"
 import GridSection from "@/components/layout/grid/grid-section"
+import SectionLayout from "@/components/layout/section-layout"
+import TemplateTagDescriptionItem from "@/components/templates/sections/display/template-tag-item"
+import { buttonVariants } from "@/components/ui/button"
+import { Template } from "@/lib/types/template"
+import {
+  BookOpenIcon,
+  BuildingOfficeIcon,
+  ChatBubbleLeftEllipsisIcon,
+  PaintBrushIcon,
+  PencilIcon,
+  UserIcon,
+} from "@heroicons/react/24/outline"
+import { BrainIcon } from "lucide-react"
+
+import Link from "next/link"
 
 interface TemplateDisplayProps {
-  params: Promise<{ template_id: string }>
+  template: Template
 }
 
-export default function TemplateDisplay({ params }: TemplateDisplayProps) {
-  const { display } = useIntroControl()
-  const [templateId, setTemplateId] = useState<string | null>(null)
-  const { templates, isLoading, error } = getTemplates()
-  const [currentTemplate, setCurrentTemplate] = useState<Template | null>(null)
-
-  useEffect(() => {
-    const unwrapTemplateId = async () => {
-      const newTemplateId = (await params).template_id
-      if (newTemplateId) {
-        setTemplateId(newTemplateId)
-      }
-    }
-
-    unwrapTemplateId()
-  }, [params])
-
-  useEffect(() => {
-    if (templateId && templates.length > 0) {
-      const template = templates.find((t) => t.id === templateId)
-      setCurrentTemplate(template || null)
-    }
-  }, [templateId, templates])
-
-  if (error) {
-    return <ErrorDisplay message="Failed to load templates" />
-  }
-
-  if (!isLoading && !currentTemplate) {
-    return <ErrorDisplay message="Template not found" />
-  }
-
+export default function TemplateDisplay({ template }: TemplateDisplayProps) {
   return (
-    <GridSection
-      columns={display ? 3 : 4}
-      gap="lg"
-      paddingBottom="lg"
-      className={!display ? "w-full px-64 mx-auto" : ""}
-    >
-      <DisplayHeading template={currentTemplate} isLoading={isLoading} />
-      {!isLoading && currentTemplate && <Separator />}
-      <DisplayContent template={currentTemplate} isLoading={isLoading} />
+    <GridSection columns={3} gap="lg" paddingBottom="lg">
+      <TemplateHeader template={template} />
+      {/* <DisplayHeading template={template} /> */}
+      <Separator />
+      <TemplateDescription template={template} />
+      {/* <DisplayContent template={template} /> */}
     </GridSection>
+  )
+}
+
+const TemplateHeader = ({ template }: { template: Template }) => {
+  return (
+    <SectionLayout flexDirection="column" className="gap-4">
+      <SectionLayout
+        flexDirection="row"
+        horizontalPadding="none"
+        className="justify-between"
+      >
+        <div className="flex flex-col gap-4">
+          <h1 className="text-2xl font-semibold">{template.name}</h1>
+          {template.category === "People" && (
+            <span className="flex items-center gap-2">
+              <UserIcon className="w-4 h-4" />
+              Person
+            </span>
+          )}
+          {template.category === "Industry" && (
+            <span className="flex items-center gap-2">
+              <BuildingOfficeIcon className="w-4 h-4" />
+              Industry
+            </span>
+          )}
+        </div>
+        <div className="flex flex-row gap-2">
+          <Link
+            href={`/dashboard/ai-agents/newBuild?templateId=${template.id}`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Clone character
+          </Link>
+        </div>
+      </SectionLayout>
+    </SectionLayout>
+  )
+}
+
+const TemplateDescription = ({ template }: { template: Template }) => {
+  return (
+    <SectionLayout flexDirection="column" className="gap-12">
+      <TemplateTagDescriptionItem
+        header="Topics"
+        icon={<UserIcon className="size-5" />}
+        tags={template.character.topics}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="Adjectives"
+        icon={<UserIcon className="size-5" />}
+        tags={template.character.adjectives}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="Biography"
+        icon={<BookOpenIcon className="size-5" />}
+        tags={template.character.bio}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="Knowledge"
+        icon={<BrainIcon className="size-5 stroke-1" />}
+        tags={template.character.knowledge}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="Lore"
+        icon={<PencilIcon className="size-5" />}
+        tags={template.character.lore}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="General Style"
+        icon={<PaintBrushIcon className="size-5" />}
+        tags={template.character.generalStyle}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+      <TemplateTagDescriptionItem
+        header="Post Examples"
+        icon={<ChatBubbleLeftEllipsisIcon className="size-5" />}
+        tags={template.character.postExamples}
+        tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
+      />
+    </SectionLayout>
   )
 }

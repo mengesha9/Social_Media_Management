@@ -1,7 +1,7 @@
 "use client"
 import { CategoryType, Template } from "@/lib/types/template"
 import React, { useState } from "react"
-import { TemplateFetchConfig } from "../components/template-fetch"
+import { TemplateFetchConfig } from "./template-fetch"
 import CategoryDisplay from "@/components/templates/sections/main/category-display"
 import { getTemplates } from "../api/use-templates"
 import AllTemplates from "@/components/templates/sections/main/all-templates"
