@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"agentapi/api/agent"
+	"agentapi/api/scrapper"
 	"agentapi/api/tweets"
 	"agentapi/config"
 	"agentapi/services/agents"
@@ -48,6 +49,7 @@ func main() {
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, firebaseService, supabaseService)
+	scrapperHandler := scrapper.NewHandler()
 
 	m := mux.NewRouter()
 
@@ -58,7 +60,6 @@ func main() {
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
 	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
-	// a new GET route that will return the agent's status
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// Legacy agent routes
@@ -77,15 +78,15 @@ func main() {
 	m.HandleFunc("/tweets/pending", tweets.CreatePendingTweet).Methods("POST")
 	m.HandleFunc("/tweets/pending/{id}/status", tweets.GetTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/approve", tweets.ApprovePendingTweet).Methods("POST")
-
-	// no longer used \/
 	m.HandleFunc("/tweets/pending/{id}/listen", tweets.ListenTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/posted", tweets.UpdateTweetPosted).Methods("POST")
-	// route to add an action (retweet, like)
 	m.HandleFunc("/tweets/action/{id}", tweets.AddAction).Methods("POST")
 
 	// Template routes
 	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
+
+	// Add scrapper endpoint
+	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 
@@ -107,6 +108,7 @@ func main() {
 		"http://localhost:8081",
 		"http://eliza:3000",
 		"http://manager:8080",
+		"http://scrapper:5053",
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 	credentialsOk := handlers.AllowCredentials()
