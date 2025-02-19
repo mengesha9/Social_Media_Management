@@ -1,5 +1,5 @@
 import React from "react"
-
+import { createClient } from "@/lib/utils/supabase/client"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,41 @@ const AccountPage = () => {
 
   const onSubmit = (values: z.infer<typeof accountSchema>) => {
     console.log(values)
+  }
+
+  const deleteUser = async () => {
+    const supabase = createClient()
+
+    // Get the authenticated user's ID
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser()
+
+    console.log(user)
+
+    if (userError) {
+      console.error('Error fetching user:', userError)
+      return
+    }
+
+    if (!user) {
+      console.error('No authenticated user found')
+      return
+    }
+
+    // Delete the user using the admin API
+    const { error } = await supabase.auth.admin.deleteUser(user.id)
+
+    if (error) {
+      console.error('Error deleting user:', error)
+    } else {
+      console.log('User deleted successfully')
+    }
+  }
+
+  const onDeleteData = () => {
+    console.log("Delete data")
   }
 
   const onCancel = () => {
@@ -109,10 +144,10 @@ const AccountPage = () => {
           Delete account or data?
         </p>
         <div className="flex gap-2">
-          <Button variant="destructive" size="sm">
+          <Button variant="destructive" size="sm" onClick={deleteUser}>
             Delete account
           </Button>
-          <Button variant="destructive-outline" size="sm">
+          <Button variant="destructive-outline" size="sm" onClick={onDeleteData}>
             Delete data
           </Button>
         </div>
