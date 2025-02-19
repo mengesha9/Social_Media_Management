@@ -1,4 +1,6 @@
 import React from "react"
+import { createClient } from "@/lib/utils/supabase/client"
+
 
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
@@ -25,8 +27,33 @@ const SecurityPage = () => {
     },
   })
 
-  const onSubmit = (values: z.infer<typeof securitySchema>) => {
-    console.log(values)
+  const onSubmit = async (values: z.infer<typeof securitySchema>) => {
+    // Validate the data using the Zod schema
+    const parsedData = securitySchema.safeParse(values)
+
+    if (!parsedData.success) {
+      console.error('Validation failed:', parsedData.error)
+      return
+    }
+
+    // Check if newPassword and confirmPassword match
+    if (values.newPassword !== values.confirmPassword) {
+      console.error('New password and confirm password do not match')
+      return
+    }
+
+    const supabase = await createClient()
+
+    // Update the user's password using the validated data
+    const { data, error } = await supabase.auth.updateUser({
+      password: parsedData.data.newPassword,
+    })
+
+    if (error) {
+      console.error('Error updating password:', error)
+    } else {
+      console.log('Password updated successfully:', data)
+    }
   }
 
   const onCancel = () => {
