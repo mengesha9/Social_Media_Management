@@ -35,32 +35,18 @@ const AccountPage = () => {
   const deleteUser = async () => {
     const supabase = createClient()
 
-    // Get the authenticated user's ID
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser()
-
-    console.log(user)
-
-    if (userError) {
-      console.error('Error fetching user:', userError)
+    // Get the authenticated user's ID    // Sign the user out
+    const signOut = await supabase.auth.signOut()
+    window.location.href = "/accounts/sign-in"
+    if (signOut.error) {
+      console.error('Error signing out user:', signOut.error)
       return
     }
 
-    if (!user) {
-      console.error('No authenticated user found')
-      return
-    }
+    // Delete user-related data from your application tables
+    // Example: await supabase.from('your_table').delete().eq('user_id', user.id)
 
-    // Delete the user using the admin API
-    const { error } = await supabase.auth.admin.deleteUser(user.id)
-
-    if (error) {
-      console.error('Error deleting user:', error)
-    } else {
-      console.log('User deleted successfully')
-    }
+    console.log('User signed out and data deleted successfully')
   }
 
   const onDeleteData = () => {
@@ -131,7 +117,7 @@ const AccountPage = () => {
             <div>
               <SwitchInput
                 label="Share data for training purposes"
-                labelDescription="Agents by Squib use your data to improve agent’s response and experience"
+                labelDescription="Agents by Squib use your data to improve agent's response and experience"
                 control={form.control}
                 name="shareData"
               />

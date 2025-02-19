@@ -8,7 +8,7 @@ import {
   agentVoiceSchema,
   agentAdvanceSchema,
 } from "@/features/agents/lib/schemas"
-import { db } from "@/lib/firebase/firebase"
+import { db } from "@/lib/utils/firebase/firebase"
 
 import {
   collection,
