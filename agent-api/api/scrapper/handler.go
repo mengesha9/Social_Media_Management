@@ -67,5 +67,8 @@ func (h *Handler) HandleStart(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(resp.StatusCode)
-	w.Write(respBody)
+	if _, err := w.Write(respBody); err != nil {
+		log.Printf("Error writing response: %v", err)
+		return
+	}
 } 
