@@ -1,22 +1,18 @@
-import aiohttp
 import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import os
 from datetime import datetime
-from typing import Optional, Literal, Dict, Any
+from typing import Optional, Literal
 from langchain_openai import ChatOpenAI
-from browser_use import Agent, Controller, ActionResult, Browser, BrowserConfig
-from supabase import create_client, Client
+from browser_use import Agent, Controller, Browser, BrowserConfig
 from dotenv import load_dotenv
-import re
 import os
 import uuid
 import uvicorn
 from playwright.async_api import BrowserContext
-import json
+
 import os
-from supabase import create_client, Client
 
 
 
@@ -25,19 +21,14 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 # Initialize core components
-controller = Controller()
+controller = Controller(chrome_options={
+    'user_data_dir': os.getenv('CHROME_USER_DATA_DIR', '/tmp/chrome-user-data'),
+    'no_sandbox': True,
+    'disable_dev_shm_usage': True,
+    'disable_gpu': True,
+    'headless': True
+})
 app = FastAPI()
-
-# Initialize Supabase client
-url: str = os.environ.get("SUPABASE_URL")
-key: str = os.environ.get("SUPABASE_KEY")
-
-if not url or not key:
-    raise ValueError("SUPABASE_URL and SUPABASE_KEY environment variables must be set")
-
-# Add debug logging
-logger.info(f"Initializing Supabase with URL: {url}")
-supabase: Client = create_client(url, key)
 
 # Job type definitions
 JOB_TYPES = {
@@ -106,59 +97,12 @@ def get_task_prompt(job_type: str, search_path: str, custom_prompt: str) -> str:
     """
     return base_prompt
 
-# @controller.registry.action('Handle Authentication')
-# async def handle_auth(browser_context: BrowserContext):
-#     """Handle login and 2FA if needed"""
-#     try:
-#         # Try to find and handle "Trust Device" options first
-#         trust_device = await browser_context.page.query_selector('text="Trust this device"')
-#         if trust_device:
-#             await trust_device.click()
-#             return ActionResult(success=True)
-            
-#         # Check for 2FA input field
-#         two_fa_input = await browser_context.page.query_selector('input[type="text"][name*="2fa"]')
-#         if two_fa_input:
-#             # Prompt user to check their email for OTP
-#             print("2FA Required: Please check your email for the OTP code and enter it here:")
-#             otp = input("Enter OTP: ").strip()
-            
-#             # Fill OTP in the page
-#             await two_fa_input.fill(otp)
-#             submit_button = await browser_context.page.query_selector('button[type="submit"]')
-#             if submit_button:
-#                 await submit_button.click()
-            
-#             return ActionResult(success=True, message="2FA completed successfully")
-            
-#         return ActionResult(success=True, message="No authentication required")
-#     except Exception as e:
-#         return ActionResult(success=False, error=str(e))
-
-# async def get_2fa_token():
-#     """Get 2FA code from service"""
-#     async with aiohttp.ClientSession() as session:
-#         async with session.get(f"https://2fa.live/tok/{os.getenv('TWO_FA_SECRET')}") as response:
-#             data = await response.json()
-#             return data.get('token')
-
 @app.on_event("startup")
 async def startup_event():
     global browser
     browser = Browser(config=BrowserConfig(
-        headless=True
+        headless=True  # Set headless to True for Docker environment
     ))
-    
-    # Add debug logging for Supabase connection
-    try:
-        response = await supabase.table('scraper_results').select("*").limit(1).execute()
-        logger.info("Successfully connected to Supabase")
-        logger.info(f"Table response: {response}")
-    except Exception as e:
-        logger.error(f"Failed to connect to Supabase: {str(e)}")
-    
-    # Verify table structure on startup
-    await verify_table_structure()
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -167,9 +111,6 @@ async def shutdown_event():
 
 @app.post("/scraper/start")
 async def start_scraper(job: ScraperJob):
-    start = supabase.table("scraper_results").select("*").execute()
-    print(start)
-    
     if job.job_type not in JOB_TYPES:
         raise HTTPException(status_code=400, detail="Invalid job type")
         
@@ -190,24 +131,7 @@ async def start_scraper(job: ScraperJob):
         result = await agent.run()
         extracted_data = result.final_result()
         
-        # Store results
-        data = {
-            'job_id': job.agentID,
-            'user_id': job.userID,
-            'job_type': job.job_type,
-            'raw_data': extracted_data,
-            'parsed_data': {
-                'primary': re.findall(r'<\*%>(.*?)<\*%>', extracted_data),
-                'temporal': re.findall(r'<\(\)>(.*?)<\(\)>', extracted_data),
-                'additional': re.findall(r'<;/>(.*?)<;/>', extracted_data)
-            },
-            'status': 'completed',
-            'created_at': job.createdAt.isoformat(),
-            'updated_at': datetime.now().isoformat()
-        }
-        
-        await store_scraping_result(data, job.agentID, job.userID)
-        
+    
         return {
             "agentID": job.agentID,
             "status": "completed",
@@ -220,54 +144,14 @@ async def start_scraper(job: ScraperJob):
 
 @app.get("/scraper/status/{agent_id}")
 async def get_status(agent_id: str):
-    result = await supabase.table('scraper_results').select('*').eq('job_id', agent_id).execute()
-    
+
     if not result.data:
         raise HTTPException(status_code=404, detail="Job not found")
     return result.data[0]
+    
+    # Temporary response
+    return {"status": "Status endpoint disabled - database removed"}
 
-async def store_scraping_result(data: Dict[str, Any], job_id: str, user_id: str):
-    """Store scraping results in Supabase"""
-    try:
-        response = (
-            supabase.table("scraper_results")
-            .insert({
-                "job_id": job_id,
-                "user_id": user_id,
-                "job_type": "web_scrape",
-                "raw_data": str(data),
-                "parsed_data": data,
-                "status": "completed"
-            })
-            .execute()
-        )
-        return {"success": True, "data": response.data}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
-
-async def store_bulk_results(results: list[Dict[str, Any]], user_id: str):
-    """Store multiple scraping results in Supabase"""
-    try:
-        formatted_data = [
-            {
-                "job_id": item.get("id", str(uuid.uuid4())),
-                "user_id": user_id,
-                "job_type": "web_scrape",
-                "raw_data": str(item),
-                "parsed_data": item,
-                "status": "completed"
-            }
-            for item in results
-        ]
-        
-        response = (
-            supabase.table("scraper_results")
-            .insert(formatted_data)
-            .execute()
-        )
-        return {"success": True, "data": response.data}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
 
 @controller.registry.action('Extract LinkedIn Jobs')
 async def extract_linkedin_jobs(page, search_query: str, location: Optional[str] = None, job_type: Optional[str] = None, experience_level: Optional[str] = None):
@@ -328,28 +212,6 @@ async def extract_linkedin_jobs(page, search_query: str, location: Optional[str]
         logger.error(f"Error in extract_linkedin_jobs: {str(e)}")
         raise e
 
-# async def handle_gmail_auth(context):
-#     """Handle Gmail authentication"""
-#     try:
-#         gmail_page = await context.new_page()
-#         await gmail_page.goto('https://gmail.com')
-        
-#         # Login to Gmail if needed
-#         gmail_login = await gmail_page.query_selector('input[type="email"]')
-#         if gmail_login:
-#             await gmail_login.fill(os.getenv('GMAIL_EMAIL'))
-#             await gmail_page.click('button:has-text("Next")')
-#             await gmail_page.wait_for_selector('input[type="password"]')
-#             await gmail_page.fill('input[type="password"]', os.getenv('GMAIL_PASSWORD'))
-#             await gmail_page.click('button:has-text("Next")')
-        
-#         return gmail_page
-#     except Exception as e:
-#         print(f"Error in handle_gmail_auth: {str(e)}")
-#         if gmail_page:
-#             await gmail_page.close()
-#         raise e
-
 @app.post("/api/scrape/linkedin-jobs")
 async def scrape_linkedin_jobs(request: LinkedInJobRequest):
     job_id = str(uuid.uuid4())
@@ -395,18 +257,6 @@ async def scrape_linkedin_jobs(request: LinkedInJobRequest):
         jobs = result.final_result()
         
         if jobs:
-            # Store in Supabase
-            scraper_data = {
-                "job_id": job_id,
-                "user_id": request.user_id,
-                "job_type": "linkedin_scrape",
-                "status": "completed",
-                "raw_data": str(jobs),
-                "parsed_data": json.dumps(jobs)
-            }
-            
-            await supabase.table("scraper_results").insert(scraper_data).execute()
-            
             return {
                 "success": True,
                 "job_id": job_id,
@@ -423,50 +273,21 @@ async def scrape_linkedin_jobs(request: LinkedInJobRequest):
             
     except Exception as e:
         logger.error(f"Error in scrape_linkedin_jobs: {str(e)}")
-        # Store error in Supabase
-        error_data = {
-            "job_id": job_id,
-            "user_id": request.user_id,
-            "job_type": "linkedin_scrape",
-            "status": "failed",
-            "error": str(e)
-        }
-        
-        await supabase.table("scraper_results").insert(error_data).execute()
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/jobs/{job_id}")
 async def get_job_status(job_id: str):
     """Get the status and results of a specific job"""
-    try:
-        response = supabase.table('scraper_results')\
-            .select("*")\
-            .eq('job_id', job_id)\
-            .execute()
-            
-        if response.data:
-            return {"success": True, "data": response.data[0]}
-        return {"success": False, "message": "Job not found"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return {"message": "Job status endpoint disabled - database removed"}
 
 @app.get("/health")
 async def health_check():
     return {"status": "healthy"}
 
-async def verify_table_structure():
-    """Verify that the scraper_results table exists with correct structure"""
-    try:
-        response = await supabase.table('scraper_results')\
-            .select("*")\
-            .limit(1)\
-            .execute()
-        
-        logger.info("Table structure verified successfully")
-        return True
-    except Exception as e:
-        logger.error(f"Table structure verification failed: {str(e)}")
-        return False
+# Comment out table verification function
+# async def verify_table_structure():
+#     """Verify that the scraper_results table exists with correct structure"""
+#     ...
 
 if __name__ == "__main__":
     import uvicorn

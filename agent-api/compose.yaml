@@ -19,6 +19,35 @@ services:
       - db
     restart: unless-stopped
 
+  scrapper:
+    build:
+      context: ../scrapper
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    platform: linux/amd64
+    volumes:
+      - ../scrapper:/app
+    environment:
+      OPENAI_API_KEY: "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"
+      PORT: 5058
+    ports:
+      - "5058:5058"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   manager:
     build:
       context: .

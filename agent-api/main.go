@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -18,6 +20,69 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
 )
+
+type ScrapperJob struct {
+	UserID    string    `json:"userID"`
+	Prompt    string    `json:"prompt"`
+	JobType   string    `json:"job_type"`
+	SearchPath string   `json:"search_path"`
+	AgentID   *string   `json:"agentID,omitempty"`
+	Status    *string   `json:"status,omitempty"`
+	CreatedAt *string   `json:"createdAt,omitempty"`
+	UpdatedAt *string   `json:"updatedAt,omitempty"`
+}
+
+// handleScrapper forwards the request to the scrapper service and logs the response
+func handleScrapper(w http.ResponseWriter, r *http.Request) {
+	// Read request body
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Error reading request body: %v", err)
+		http.Error(w, "Error reading request", http.StatusBadRequest)
+		return
+	}
+
+	// Log incoming request
+	log.Printf("Received scrapper request: %s", string(body))
+
+	// Create new request with the body
+	req, err := http.NewRequest("POST", "http://scrapper:5053/scraper/start", bytes.NewReader(body))
+	if err != nil {
+		log.Printf("Error creating request: %v", err)
+		http.Error(w, "Error creating request", http.StatusInternalServerError)
+		return
+	}
+
+	// Copy headers from original request
+	req.Header = r.Header
+	req.Header.Set("Content-Type", "application/json")
+
+	// Send request to scrapper service
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error forwarding request to scrapper: %v", err)
+		http.Error(w, "Error contacting scrapper service", http.StatusInternalServerError)
+		return
+	}
+	defer resp.Body.Close()
+
+	// Read response body
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Printf("Error reading scrapper response: %v", err)
+		http.Error(w, "Error reading scrapper response", http.StatusInternalServerError)
+		return
+	}
+
+	// Log scrapper response
+	log.Printf("Scrapper response: %s", string(respBody))
+
+	// Set response headers
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(resp.StatusCode)
+	w.Write(respBody)
+}
 
 func main() {
 	if err := godotenv.Load(); err != nil {
@@ -87,6 +152,9 @@ func main() {
 	// Template routes
 	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
 
+	// Add scrapper endpoint
+	m.HandleFunc("/scrapper/start", handleScrapper).Methods("POST")
+
 	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
@@ -107,6 +175,7 @@ func main() {
 		"http://localhost:8081",
 		"http://eliza:3000",
 		"http://manager:8080",
+		"http://scrapper:5053",
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 	credentialsOk := handlers.AllowCredentials()
