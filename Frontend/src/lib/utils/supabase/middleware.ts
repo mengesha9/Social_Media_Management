@@ -39,8 +39,6 @@ export const updateSession = async (request: NextRequest) => {
   const publicRoutes = [
     "/",
     "/contact",
-    "/resources",
-    "/resources/*",
     "/docs",
     "/docs/*",
     "/accounts/sign-in",

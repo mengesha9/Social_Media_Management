@@ -18,8 +18,8 @@ const content = {
       href: "/#pricing",
     },
     {
-      label: "Resources",
-      href: "/resources",
+      label: "Docs",
+      href: "/docs/overview",
     },
     {
       label: "Contact Us",

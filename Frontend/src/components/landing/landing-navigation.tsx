@@ -29,8 +29,8 @@ const links = [
   },
   {
     icon: PaperClipIcon,
-    label: "Resources",
-    href: "/resources",
+    label: "Docs",
+    href: "/docs/overview",
   },
 ]
 
