@@ -71,4 +71,4 @@ func (h *Handler) HandleStart(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error writing response: %v", err)
 		return
 	}
-} 
+}
