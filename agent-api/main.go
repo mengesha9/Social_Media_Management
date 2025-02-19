@@ -1,14 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"io"
 	"log"
 	"net/http"
 	"time"
 
 	"agentapi/api/agent"
+	"agentapi/api/scrapper"
 	"agentapi/api/tweets"
 	"agentapi/config"
 	"agentapi/services/agents"
@@ -21,6 +20,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+<<<<<<< HEAD
 type ScrapperJob struct {
 	UserID     string  `json:"userID"`
 	Prompt     string  `json:"prompt"`
@@ -84,6 +84,8 @@ func handleScrapper(w http.ResponseWriter, r *http.Request) {
 	w.Write(respBody)
 }
 
+=======
+>>>>>>> 20790f6 (Scrapper working)
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found: %v", err)
@@ -113,6 +115,7 @@ func main() {
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, firebaseService, supabaseService)
+	scrapperHandler := scrapper.NewHandler()
 
 	m := mux.NewRouter()
 
@@ -123,7 +126,6 @@ func main() {
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
 	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
-	// a new GET route that will return the agent's status
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// Legacy agent routes
@@ -142,18 +144,15 @@ func main() {
 	m.HandleFunc("/tweets/pending", tweets.CreatePendingTweet).Methods("POST")
 	m.HandleFunc("/tweets/pending/{id}/status", tweets.GetTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/approve", tweets.ApprovePendingTweet).Methods("POST")
-
-	// no longer used \/
 	m.HandleFunc("/tweets/pending/{id}/listen", tweets.ListenTweetStatus).Methods("GET")
 	m.HandleFunc("/tweets/pending/{id}/posted", tweets.UpdateTweetPosted).Methods("POST")
-	// route to add an action (retweet, like)
 	m.HandleFunc("/tweets/action/{id}", tweets.AddAction).Methods("POST")
 
 	// Template routes
 	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
 
 	// Add scrapper endpoint
-	m.HandleFunc("/scrapper/start", handleScrapper).Methods("POST")
+	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 

@@ -28,10 +28,10 @@ services:
     volumes:
       - ../scrapper:/app
     environment:
+      PORT: 5055
       OPENAI_API_KEY: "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"
-      PORT: 5058
     ports:
-      - "5058:5058"
+      - "5055:5055"
     networks:
       - backend
     deploy:
