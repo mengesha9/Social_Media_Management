@@ -6,6 +6,8 @@ export type Page = {
   published: boolean
   createdAt: Date
   updatedAt: Date
+  category: string | null
+  icon: string | null
 }
 
 export const pages: Page[] = [
@@ -17,6 +19,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: null,
+    icon: "check-badge",
   },
   {
     id: 2,
@@ -26,6 +30,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: null,
+    icon: "rocket-launch",
   },
   {
     id: 3,
@@ -35,6 +41,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 4,
@@ -44,6 +52,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 5,
@@ -53,6 +63,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 6,
@@ -62,6 +74,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 7,
@@ -71,6 +85,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 8,
@@ -80,6 +96,8 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
   {
     id: 9,
@@ -89,5 +107,7 @@ export const pages: Page[] = [
     published: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    category: "Platform Essentials",
+    icon: null,
   },
 ]

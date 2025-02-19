@@ -63,7 +63,7 @@ const buildSectionContent = (sectionId: number): SectionContent[] => {
 }
 
 // Function to get the content of a page or subpage by its slug
-export const getPageContent = (slug: string) => {
+export const getPageContent = (slug: string): PageContent => {
   // Determine if the slug corresponds to a page or subpage and get its id
   const { id, isPage } = pages.reduce(
     (acc: { id: number | null; isPage: boolean }, page) => {
@@ -102,4 +102,63 @@ export const getPageContent = (slug: string) => {
   }
 
   return content // Return the constructed PageContent
+}
+
+export type MenuItem = {
+  type: "link" | "dropdown-link" | "icon-link"
+  title: string
+  href: string
+  slug: string
+  items?: MenuItem[]
+  category: string | null
+  icon: string | null
+}
+
+export type MenuItemGroup = {
+  header: string
+  items: MenuItem[]
+}
+
+export const getMenuItems = (): MenuItemGroup[] => {
+  const menuItemsMap = new Map<string, MenuItemGroup>()
+
+  pages.forEach((page) => {
+    const category = page.category || ""
+    if (!menuItemsMap.has(category)) {
+      menuItemsMap.set(category, { header: category, items: [] })
+    }
+    menuItemsMap.get(category)!.items.push({
+      type: page.icon ? "icon-link" : "link",
+      title: page.title,
+      href: `/docs/${page.slug}`,
+      slug: page.slug,
+      items: [],
+      category: category,
+      icon: page.icon,
+    })
+  })
+
+  subpages.forEach((subpage) => {
+    const parentPage = pages.find((page) => page.id === subpage.pageId)
+    if (parentPage) {
+      const category = parentPage.category || ""
+      const menuItemGroup = menuItemsMap.get(category)
+      const menuItem = menuItemGroup?.items.find(
+        (item) => item.slug === parentPage.slug
+      )
+      if (menuItem) {
+        menuItem.type = "dropdown-link"
+        menuItem.items?.push({
+          type: "link",
+          title: subpage.title,
+          href: `/docs/${parentPage.slug}/${subpage.slug}`,
+          slug: subpage.slug,
+          category: "", // Subpages do not have a category
+          icon: null,
+        })
+      }
+    }
+  })
+
+  return Array.from(menuItemsMap.values())
 }
