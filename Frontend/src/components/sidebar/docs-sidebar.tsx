@@ -1,7 +1,7 @@
 import { SidebarLink } from "./ui/sidebar-link"
 import { SidebarDropdown } from "./ui/sidebar-dropdown"
 import { SidebarIconLink } from "./ui/sidebar-icon-link"
-import { getMenuItems } from "@/lib/constants/docs-data"
+import { getMenuItems } from "@/lib/utils/docs-transforms"
 
 export function Sidebar() {
   const menuItems = getMenuItems()

@@ -1,13 +1,4 @@
-export type SubPage = {
-  id: number
-  pageId: number
-  title: string
-  slug: string
-  position: number
-  published: boolean
-  createdAt: Date
-  updatedAt: Date
-}
+import { SubPage } from "@/lib/types/docs";
 
 export const subpages: SubPage[] = [
   {

@@ -1,18 +1,13 @@
-import { ContentBlock, contentBlocks } from "./docs/content-block"
-import { SectionBlock, sectionBlocks } from "./docs/section-block"
-import { pages } from "./docs/pages"
-import { subpages } from "./docs/sub-pages"
-
-export type SectionContent = {
-  id: number
-  type: "header" | "header-2" | "header-3" | "card"
-  sectionContent: ContentBlock[]
-  sections: SectionContent[]
-}
-
-export type PageContent = {
-  sections: SectionContent[]
-}
+import { contentBlocks } from "@/lib/constants/docs/content-block"
+import { sectionBlocks } from "@/lib/constants/docs/section-block"
+import { pages } from "@/lib/constants/docs/pages"
+import { subpages } from "@/lib/constants/docs/sub-pages"
+import {
+  PageContent,
+  SectionContent,
+  ContentBlock,
+  SectionBlock,
+} from "@/lib/types/docs"
 
 // Preprocess contentBlocks into a map for faster access by sectionId
 const contentBlockMap = new Map<number, ContentBlock[]>()

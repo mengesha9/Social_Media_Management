@@ -1,14 +1,4 @@
-export type Page = {
-  id: number
-  title: string
-  slug: string
-  position: number
-  published: boolean
-  createdAt: Date
-  updatedAt: Date
-  category: string | null
-  icon: string | null
-}
+import { Page } from "@/lib/types/docs";
 
 export const pages: Page[] = [
   {

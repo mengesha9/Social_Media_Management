@@ -1,6 +1,6 @@
-import LandingFooter from "@/components/landing/landing-footer"
 import LandingNavigation from "@/components/landing/landing-navigation"
 import { Sidebar } from "@/components/sidebar/docs-sidebar"
+import LandingFooter from "@/components/landing/landing-footer"
 
 export default async function ResourcesLayout({
   children,
@@ -14,7 +14,7 @@ export default async function ResourcesLayout({
         <div className="col-span-1">
           <Sidebar />
         </div>
-        <div className="col-span-4 mt-2">{children}</div>
+        <div className="col-span-4 mt-1">{children}</div>
       </div>
       <LandingFooter />
     </div>

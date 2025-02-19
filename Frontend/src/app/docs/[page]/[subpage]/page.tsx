@@ -1,12 +1,29 @@
-import HeaderContent from "@/components/docs/content/header-content"
-import { getPageContent, SectionContent } from "@/lib/constants/docs-data"
-import { ContentBlock } from "@/lib/constants/docs/content-block"
+import { getPageContent } from "@/lib/utils/docs-transforms"
+import { SectionContent } from "@/lib/types/docs"
 
-export default async function DocSubPage({
-  params,
-}: {
+import HeadingSection from "@/components/docs/sections/heading-section"
+import ContentSection from "@/components/docs/sections/content-section"
+import CardSection from "@/components/docs/sections/card-section"
+import BlockSection from "@/components/docs/sections/block-section"
+import GridSection from "@/components/docs/sections/grid-section"
+import PositiveMessageSection from "@/components/docs/sections/positive-message-section"
+import InfoMessageSection from "@/components/docs/sections/info-message-section"
+
+interface DocSubPageProps {
   params: Promise<{ page: string; subpage: string }>
-}) {
+}
+
+const sectionComponents = {
+  heading: HeadingSection,
+  content: ContentSection,
+  card: CardSection,
+  block: BlockSection,
+  grid: GridSection,
+  "positive-message": PositiveMessageSection,
+  "info-message": InfoMessageSection,
+}
+
+export default async function DocSubPage({ params }: DocSubPageProps) {
   const slug = await params
   const subpage = slug.subpage
 
@@ -16,58 +33,17 @@ export default async function DocSubPage({
     return <div>Page not found</div>
   }
 
-  const renderSectionContent = (section: SectionContent) => (
-    <div className="flex flex-col gap-1">
-      {section.sectionContent.map((content: ContentBlock) => (
-        <HeaderContent
-          key={content.id}
-          data={content}
-          variation={section.type as "header" | "header-2" | "header-3"}
-        />
-      ))}
-    </div>
-  )
-
-  const renderCardSection = (section: SectionContent, index: number) => (
-    <div
-      key={index}
-      className="flex flex-col gap-1 border border-gray-200 rounded-md p-4"
-    >
-      {section.sections.map((subSection, subIndex) => (
-        <div key={subIndex} className="flex flex-col gap-1">
-          {renderSectionContent(subSection)}
-        </div>
-      ))}
-    </div>
-  )
+  console.log("Content: ", content)
 
   return (
     <div className="animate-appear flex flex-col justify-between">
       <div className="flex flex-col gap-8">
         {content.sections.map((section: SectionContent, index: number) => {
-          switch (section.type) {
-            case "header":
-            case "header-2":
-            case "header-3":
-              return (
-                <div className="flex flex-col gap-4" key={index}>
-                  {renderSectionContent(section)}
-                  {section.sections.map((subSection, subIndex) =>
-                    subSection.type === "card"
-                      ? renderCardSection(subSection, subIndex)
-                      : null
-                  )}
-                </div>
-              )
-            case "card":
-              return renderCardSection(section, index)
-            default:
-              return (
-                <div key={section.id}>
-                  <h1>Section type not found</h1>
-                </div>
-              )
-          }
+          const SectionComponent =
+            sectionComponents[section.type as keyof typeof sectionComponents]
+          return SectionComponent ? (
+            <SectionComponent key={index} section={section} />
+          ) : null
         })}
       </div>
     </div>
