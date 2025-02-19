@@ -22,14 +22,14 @@ import (
 )
 
 type ScrapperJob struct {
-	UserID    string    `json:"userID"`
-	Prompt    string    `json:"prompt"`
-	JobType   string    `json:"job_type"`
-	SearchPath string   `json:"search_path"`
-	AgentID   *string   `json:"agentID,omitempty"`
-	Status    *string   `json:"status,omitempty"`
-	CreatedAt *string   `json:"createdAt,omitempty"`
-	UpdatedAt *string   `json:"updatedAt,omitempty"`
+	UserID     string  `json:"userID"`
+	Prompt     string  `json:"prompt"`
+	JobType    string  `json:"job_type"`
+	SearchPath string  `json:"search_path"`
+	AgentID    *string `json:"agentID,omitempty"`
+	Status     *string `json:"status,omitempty"`
+	CreatedAt  *string `json:"createdAt,omitempty"`
+	UpdatedAt  *string `json:"updatedAt,omitempty"`
 }
 
 // handleScrapper forwards the request to the scrapper service and logs the response
