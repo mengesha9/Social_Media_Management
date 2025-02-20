@@ -40,25 +40,10 @@ const AccountPage = () => {
     },
   })
 
-  const onSubmit = (values: z.infer<typeof accountSchema>) => {
-    console.log(values)
-  }
 
 
 
 
-    // Sign the user out
-    // const { error: signOutError } = await supabase.auth.signOut()
-
-    // if (signOutError) {
-    //   console.error('Error signing out user:', signOutError)
-    //   return
-    // }
-
-    // // Delete user-related data from your application tables
-    // // Example: await supabase.from('your_table').delete().eq('user_id', user.id)
-
-    // console.log('User signed out and data deleted successfully')
 
   const onCancel = () => {
     console.log("Cancel")
@@ -80,7 +65,6 @@ const AccountPage = () => {
           <Button
             variant="primary"
             size="sm"
-            onClick={form.handleSubmit(onSubmit)}
           >
             Save
           </Button>
@@ -155,8 +139,6 @@ const AccountPage = () => {
                 <AlertDialogAction
                   onClick={async () => {
                     await deleteUser();
-                    // Optionally, redirect to login page after deletion
-                    // redirect('/login');
                   }}
                 >
                   Confirm

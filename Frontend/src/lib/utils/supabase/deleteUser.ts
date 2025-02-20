@@ -24,7 +24,6 @@ export async function deleteUser() {
 
 
     const user_id = await client.auth.getUser()
-    console.log("Retrieved user ID:", user_id.data.user?.id)
   
   if (!user_id.data.user?.id) {
     console.error("User ID is undefined or null.")
@@ -38,8 +37,6 @@ export async function deleteUser() {
     console.error("Error deleting user:", error)
     return { error }
   }
-
-  // Redirect to login page after successful deletion
   redirect('/login')
 
 }
