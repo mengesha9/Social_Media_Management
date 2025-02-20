@@ -1,9 +1,9 @@
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import Card from "@/components/interface/card/card"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
-import ArrayInput from "../../build/forms/items/array-input"
+import ArrayInput from "@/components/agents/newBuild/components/array-input"
+import StandardInput from "../components/standard-input"
 
 export default function Step2() {
   const { form } = useAgentBuildForm()

@@ -1,30 +1,24 @@
-"use client"
-
 import React from "react"
 import { useRouter } from "next/navigation"
-
 import useTemplateAvatars from "@/hooks/template/template-avatars"
-
-import { Template } from "@/lib/types/template"
-
 import TemplateDescription from "@/components/interface/card/template/template-description"
-import TemplateAvatars from "@/components/interface/card/template/template-avatars"
 import TemplateBuild from "@/components/interface/card/template/template-build"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import AsideNavigation from "@/components/navigation/aside-navigation"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Template } from "@/lib/types/template"
+import { TemplateType } from "@/lib/enums/template"
 
 interface DisplayHeadingProps {
-  template: Template | null
-  isLoading: boolean
+  template: Template
 }
 
-const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
+const DisplayHeading = ({ template }: DisplayHeadingProps) => {
   const router = useRouter()
   const { randomAvatars } = useTemplateAvatars()
-  const { name, users, type, category, character, id } = template || {}
+  const { name, type, category, character, id } = template
 
   const handleClone = () => {
     if (id) {
@@ -32,6 +26,8 @@ const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
       router.push(`/dashboard/ai-agents/newBuild?templateId=${id}`)
     }
   }
+
+  const isLoading = false
 
   if (isLoading) {
     return (
@@ -51,7 +47,7 @@ const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
     )
   }
 
-  const adjectives = character?.Data?.Adjectives || []
+  const adjectives = character?.adjectives || []
   const firstThreeAdjectives = adjectives.slice(0, 3)
   const remainingAdjectives = adjectives.length - 3
 
@@ -76,9 +72,11 @@ const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
 
       <div className="flex flex-wrap gap-2 text-sm text-gray-600">
         {category && (
-          <div className="px-3 py-1 bg-gray-100 rounded-full">{category}</div>
+          <div className="px-3 py-1 bg-gray-100 rounded-full">
+            {category.charAt(0).toUpperCase() + category.slice(1)}
+          </div>
         )}
-        {firstThreeAdjectives.map((adj, index) => (
+        {firstThreeAdjectives.map((adj: string, index: number) => (
           <div key={index} className="px-3 py-1 bg-gray-100 rounded-full">
             {adj}
           </div>
@@ -90,11 +88,7 @@ const DisplayHeading = ({ template, isLoading }: DisplayHeadingProps) => {
         )}
       </div>
 
-      <TemplateBuild type={type || null} />
-      <TemplateAvatars
-        users={users}
-        randomAvatars={randomAvatars?.slice(0, 3)}
-      />
+      <TemplateBuild type={type as TemplateType} />
       <TemplateDescription template={template} heightLimit={false} />
     </SectionLayout>
   )

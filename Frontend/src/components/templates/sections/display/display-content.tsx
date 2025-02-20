@@ -47,7 +47,7 @@ const DisplayContent = ({
   template,
   isLoading,
 }: {
-  template: Template | null
+  template: Template
   isLoading: boolean
 }) => {
   if (isLoading) {
@@ -64,7 +64,7 @@ const DisplayContent = ({
     return null
   }
 
-  const characterData = template.character?.Data
+  const characterData = template.character
 
   return (
     <SectionLayout flexDirection="column" className="gap-6">

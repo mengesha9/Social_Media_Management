@@ -5,7 +5,6 @@ import (
 	"agentapi/utils"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/http/httputil"
@@ -101,27 +100,21 @@ type Agent struct {
 	Clients []string `json:"clients"`
 }
 
-func GetRunningAgents() (*[]Agent, error) {
+func GetRunningAgents() ([]Agent, error) {
 	r, err := http.Get("http://eliza:3000/agents")
 	if err != nil {
 		return nil, err
 	}
+
 	var response struct {
 		Agents []Agent `json:"agents"`
 	}
 
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	err = json.Unmarshal(data, &response)
-	if err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&response); err != nil {
 		return nil, err
 	}
 
-	log.Printf("resp: %v", response)
-	return &response.Agents, nil
+	return response.Agents, nil
 }
 
 func AgentExists(id uuid.UUID) (*bool, error) {

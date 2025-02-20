@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"agentapi/api/agent"
+	"agentapi/api/scrapper"
 	"agentapi/api/tweets"
 	"agentapi/config"
 	"agentapi/services/agents"
@@ -35,7 +36,7 @@ func main() {
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
-
+	scrapperHandler := scrapper.NewHandler()
 	m := mux.NewRouter()
 
 	// User agent routes
@@ -45,7 +46,6 @@ func main() {
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
 	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
-	// a new GET route that will return the agent's status
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// Tweet routes
@@ -58,6 +58,9 @@ func main() {
 
 	// Template routes
 	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
+
+	// Add scrapper endpoint
+	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 
@@ -79,6 +82,7 @@ func main() {
 		"http://localhost:8081",
 		"http://eliza:3000",
 		"http://manager:8080",
+		"http://scrapper:5053",
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 	credentialsOk := handlers.AllowCredentials()

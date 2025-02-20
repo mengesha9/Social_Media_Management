@@ -75,7 +75,7 @@ const LandingNavigation = () => {
             shadowEffect={false}
             className="shadow-sm hover:shadow-md"
             action="link"
-            href="http://accounts.localhost.com:3000/agents/sign-in"
+            href="http://localhost:3000/accounts/sign-in"
           >
             Login
           </Button>
@@ -87,7 +87,7 @@ const LandingNavigation = () => {
               shadowEffect={false}
               className="shadow-sm hover:shadow-md w-fit"
               action="link"
-              href="http://accounts.localhost.com:3000/agents/sign-in"
+              href="http://localhost:3000/accounts/sign-in"
             >
               Get Started
             </Button>

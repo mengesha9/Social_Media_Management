@@ -65,13 +65,12 @@ const TemplateDescription = ({
 
       {!showOnlyBasic && (
         <>
-          {renderSection("Bio", character?.Data?.Bio)}
-          {renderSection("Topics", character?.Data?.Topics)}
-          {renderSection("Knowledge", character?.Data?.Knowledge)}
-          {character?.Data?.Style?.All &&
-            renderSection("Style", character.Data.Style.All)}
-          {renderSection("Message Examples", character?.Data?.MessageExamples)}
-          {renderSection("Post Examples", character?.Data?.PostExamples)}
+          {renderSection("Bio", character?.bio)}
+          {renderSection("Topics", character?.topics)}
+          {renderSection("Knowledge", character?.knowledge)}
+          {character?.style?.all && renderSection("Style", character.style.all)}
+          {renderSection("Message Examples", character?.messageExamples)}
+          {renderSection("Post Examples", character?.postExamples)}
         </>
       )}
     </div>

@@ -2,10 +2,7 @@ import Card from "@/components/interface/card/card"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
-import {
-  evaluationArraySchema,
-  useAgentBuildForm,
-} from "@/context/agent-build-provider"
+import { useAgentBuildForm } from "@/context/agent-build-provider"
 
 import { z } from "zod"
 
