@@ -1,14 +1,26 @@
+"use client"
 import React from "react"
-import { createClient } from "@/lib/utils/supabase/client"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
-import { z } from "zod"
+import {  z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Form } from "@/components/ui/form"
 import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import SwitchInput from "@/components/agents/build/forms/items/switch-input"
+import {deleteUser} from "@/lib/utils/supabase/deleteUser"
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog"
 
 const accountSchema = z.object({
   name: z.string().min(1),
@@ -32,25 +44,6 @@ const AccountPage = () => {
     console.log(values)
   }
 
-  const deleteUser = async () => {
-    const supabase = createClient()
-
-    // Get the authenticated user's ID
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser()
-
-    const userid:string = JSON.stringify(user?.id)
-    console.log("userid",userid)
-    const softdelete = true
-    const del = await supabase.auth.admin.deleteUser(userid ,softdelete)
-    console.log("user deleted",del)
-
-    if (userError) {
-      console.error('Error fetching user:', userError)
-      return
-    }
 
 
 
@@ -66,14 +59,6 @@ const AccountPage = () => {
     // // Example: await supabase.from('your_table').delete().eq('user_id', user.id)
 
     // console.log('User signed out and data deleted successfully')
-    // window.location.href = "/accounts/sign-in"
-  }
-
-  const onDeleteData = () => {
-
-
-    console.log("Delete data")
-  }
 
   const onCancel = () => {
     console.log("Cancel")
@@ -152,10 +137,34 @@ const AccountPage = () => {
           Delete account or data?
         </p>
         <div className="flex gap-2">
-          <Button variant="destructive" size="sm" onClick={deleteUser}>
-            Delete account
-          </Button>
-          <Button variant="destructive-outline" size="sm" onClick={onDeleteData}>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm">
+                Delete account
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete your account? This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={async () => {
+                    await deleteUser();
+                    // Optionally, redirect to login page after deletion
+                    // redirect('/login');
+                  }}
+                >
+                  Confirm
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <Button variant="destructive-outline" size="sm">
             Delete data
           </Button>
         </div>
