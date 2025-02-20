@@ -35,21 +35,43 @@ const AccountPage = () => {
   const deleteUser = async () => {
     const supabase = createClient()
 
-    // Get the authenticated user's ID    // Sign the user out
-    const signOut = await supabase.auth.signOut()
-    window.location.href = "/accounts/sign-in"
-    if (signOut.error) {
-      console.error('Error signing out user:', signOut.error)
+    // Get the authenticated user's ID
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser()
+
+    const userid:string = JSON.stringify(user?.id)
+    console.log("userid",userid)
+    const softdelete = true
+    const del = await supabase.auth.admin.deleteUser(userid ,softdelete)
+    console.log("user deleted",del)
+
+    if (userError) {
+      console.error('Error fetching user:', userError)
       return
     }
 
-    // Delete user-related data from your application tables
-    // Example: await supabase.from('your_table').delete().eq('user_id', user.id)
 
-    console.log('User signed out and data deleted successfully')
+
+    // Sign the user out
+    // const { error: signOutError } = await supabase.auth.signOut()
+
+    // if (signOutError) {
+    //   console.error('Error signing out user:', signOutError)
+    //   return
+    // }
+
+    // // Delete user-related data from your application tables
+    // // Example: await supabase.from('your_table').delete().eq('user_id', user.id)
+
+    // console.log('User signed out and data deleted successfully')
+    // window.location.href = "/accounts/sign-in"
   }
 
   const onDeleteData = () => {
+
+
     console.log("Delete data")
   }
 
