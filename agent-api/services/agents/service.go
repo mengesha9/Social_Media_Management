@@ -10,9 +10,6 @@ import (
 type AgentService interface {
 	StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error
 	StopAgent(id uuid.UUID) error
-	GetRunningAgents() (*[]models.Agent, error)
-	GetAgentChannels(id uuid.UUID) (*models.ChannelsResponse, error)
-	GetAgentMemories(agentID uuid.UUID, roomID uuid.UUID) (*map[string]interface{}, error)
 	GetAgentStatus(id []string) (map[string]bool, error)
 }
 
@@ -133,16 +130,4 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
 	return stopAgentInRunner(id)
-}
-
-func (s *agentService) GetRunningAgents() (*[]models.Agent, error) {
-	return getRunningAgentsFromRunner()
-}
-
-func (s *agentService) GetAgentChannels(id uuid.UUID) (*models.ChannelsResponse, error) {
-	return getAgentChannelsFromRunner(id)
-}
-
-func (s *agentService) GetAgentMemories(agentID uuid.UUID, roomID uuid.UUID) (*map[string]interface{}, error) {
-	return getAgentMemoriesFromRunner(agentID, roomID)
 }

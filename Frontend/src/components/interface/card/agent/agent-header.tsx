@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
 import getPublicUrl from "@/lib/getPublicUrl"
 import {
   EllipsisVerticalIcon,
@@ -52,10 +51,19 @@ const platformNames: Record<string, string> = {
 
 const AgentHeader = ({ agent }: { agent: Agent }) => {
   const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
+  const deleteAgent = useDeleteAgent()
 
   // Get the first platform from the agent's platforms list
   const platform = agent.clients[0] || "x"
   const logoPath = platformLogos[platform] || "/branding/internal/logo.png"
+
+  const handleDelete = async () => {
+    try {
+      await deleteAgent.mutateAsync({ agentId: agent.id })
+    } catch (error) {
+      console.error("Failed to delete agent:", error)
+    }
+  }
 
   return (
     <SectionLayout
@@ -79,6 +87,14 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            className="focus:bg-red-500/5"
+            onClick={handleDelete}
+            disabled={deleteAgent.isPending}
+          >
+            <TrashIcon className="w-4 h-4 text-red-500 stroke-2" />
+            <span className="text-red-500 font-medium">Delete</span>
+          </DropdownMenuItem>
           <DropdownMenuItem>
             <Square2StackIcon className="w-4 h-4" />
             <span>Clone</span>
@@ -112,6 +128,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
               <span className="text-red-500 font-medium">Stop</span>
             </DropdownMenuItem>
           )}
+          <DropdownMenuSeparator />
         </DropdownMenuContent>
       </DropdownMenu>
     </SectionLayout>

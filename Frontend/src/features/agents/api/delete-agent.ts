@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useAuth } from "@/context/auth-provider"
+import useUser from "@/hooks/use-user"
 import { useAgents } from "./use-agents"
 import { toast } from "@/hooks/use-toast"
 
@@ -42,16 +42,16 @@ const deleteAgentAPI = async (
 
 export const useDeleteAgent = () => {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user } = useUser()
   const { removeAgent } = useAgents()
 
   const mutation = useMutation<ResponseType, Error, RequestType>({
     mutationFn: async ({ agentId }) => {
-      if (!user?.uid) {
+      if (!user?.id) {
         throw new Error("User not authenticated")
       }
 
-      return await deleteAgentAPI(agentId, user.uid)
+      return await deleteAgentAPI(agentId, user.id)
     },
     onMutate: async ({ agentId }) => {
       removeAgent(agentId)

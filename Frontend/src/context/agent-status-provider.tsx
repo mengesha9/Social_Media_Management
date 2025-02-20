@@ -1,5 +1,6 @@
 "use client"
 import { useToast } from "@/hooks/use-toast"
+import useUser from "@/hooks/use-user"
 import React, { createContext, useContext, useEffect, useState } from "react"
 
 interface AgentStatusContextType {
@@ -21,7 +22,7 @@ export function AgentStatusProvider({
 }) {
   const [isLoading, setIsLoading] = useState<"all" | string | null>("all")
   const [agentStatus, setAgentStatus] = useState<Record<string, boolean>>({})
-
+  const { user } = useUser()
   const { toast } = useToast()
 
   const fetchStatus = async (
@@ -92,9 +93,66 @@ export function AgentStatusProvider({
 
   const handleStatusChange = async (agentId: string, status: boolean) => {
     setIsLoading(agentId)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
-    setIsLoading(null)
+    try {
+      const agentResponse = await fetch(
+        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": user?.id || "",
+          },
+        }
+      )
+
+      if (!agentResponse.ok) {
+        throw new Error(`Failed to get agent data: ${agentResponse.statusText}`)
+      }
+
+      const agentData = await agentResponse.json()
+
+      const updatedData = {
+        ...agentData,
+        clients: status ? ["twitter"] : [],
+      }
+
+      const response = await fetch(
+        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": user?.id || "",
+          },
+          body: JSON.stringify(updatedData),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to ${status ? "start" : "stop"} agent: ${response.statusText}`
+        )
+      }
+
+      setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
+
+      toast({
+        title: `Agent ${status ? "started" : "stopped"}`,
+        description: `Agent has been ${status ? "started" : "stopped"} successfully.`,
+      })
+    } catch (error) {
+      console.error(`Error ${status ? "starting" : "stopping"} agent:`, error)
+      toast({
+        title: `Error ${status ? "Starting" : "Stopping"} Agent`,
+        description:
+          error instanceof Error ? error.message : "An error occurred",
+        variant: "destructive",
+      })
+      // Reset status on error
+      setAgentStatus((prev) => ({ ...prev, [agentId]: !status }))
+    } finally {
+      setIsLoading(null)
+    }
   }
 
   useEffect(() => {
