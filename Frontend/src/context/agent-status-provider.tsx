@@ -113,7 +113,7 @@ export function AgentStatusProvider({
 
       const updatedData = {
         ...agentData,
-        clients: status ? agentData.clients : [],
+        clients: status ? ["twitter"] : [],
       }
 
       const response = await fetch(
