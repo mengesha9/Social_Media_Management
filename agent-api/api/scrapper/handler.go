@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-type ScrapperJob struct {
+type Job struct {
 	UserID     string  `json:"userID"`
 	Prompt     string  `json:"prompt"`
 	JobType    string  `json:"job_type"`
