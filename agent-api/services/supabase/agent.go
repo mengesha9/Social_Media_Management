@@ -447,3 +447,74 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 
 	return nil
 }
+
+func (s *AgentService) DeleteAgent(ctx context.Context, userID string, agentID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	var characterID string
+	err = tx.QueryRowContext(ctx, `
+		SELECT character_id 
+		FROM agent_data 
+		WHERE id = $1 AND user_id = $2`,
+		agentID, userID,
+	).Scan(&characterID)
+
+	if err != nil {
+		return fmt.Errorf("failed to get character ID: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_auth 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent auth: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_background_data 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent background data: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_behavior_limits 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent behavior limits: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_data 
+		WHERE id = $1 AND user_id = $2`,
+		agentID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent data: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM characters 
+		WHERE id = $1`,
+		characterID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete character: %v", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}

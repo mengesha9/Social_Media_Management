@@ -167,15 +167,29 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// First try to stop the agent in Eliza
 	err = h.agentService.StopAgent(uid)
 	if err != nil {
 		if !strings.Contains(err.Error(), "404") {
 			log.Printf("Warning: Failed to stop agent: %v", err)
+		} else {
+			log.Printf("Agent was not running in Eliza, proceeding with deletion")
 		}
 	}
 
-	// TODO: Implement DeleteAgent in Supabase service
-	http.Error(w, "Not implemented", http.StatusNotImplemented)
+	if err := h.supabaseService.DeleteAgent(r.Context(), userID, agentID); err != nil {
+		log.Printf("Failed to delete agent from Supabase: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to delete agent: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	response := map[string]interface{}{
+		"success": true,
+		"message": "Agent deleted successfully",
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
 }
 
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
