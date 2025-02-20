@@ -45,15 +45,13 @@ const SecurityPage = () => {
     const supabase = await createClient()
 
     // Update the user's password using the validated data
-    const { data, error } = await supabase.auth.updateUser({
+    const {  error } = await supabase.auth.updateUser({
       password: parsedData.data.newPassword,
     })
 
     if (error) {
       console.error('Error updating password:', error)
-    } else {
-      console.log('Password updated successfully:', data)
-    }
+    } 
   }
 
   const onCancel = () => {
