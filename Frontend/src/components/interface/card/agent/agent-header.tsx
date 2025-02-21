@@ -16,6 +16,7 @@ import {
   PlayIcon,
   StopIcon,
   TrashIcon,
+  ChevronRightIcon,
 } from "@heroicons/react/24/outline"
 import Image from "next/image"
 import React from "react"
@@ -95,13 +96,36 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
             <TrashIcon className="w-4 h-4 text-red-500 stroke-2" />
             <span className="text-red-500 font-medium">Delete</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => {
-                console.log("Agent id is", agent.id)
-                window.location.href = `/dashboard/ai-agents/cloneModify/${agent.id}`}}
+          <DropdownMenuSeparator />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <DropdownMenuItem className="cursor-default">
+                <Square2StackIcon className="w-4 h-4" />
+                <span className="flex-1">Clone</span>
+                <ChevronRightIcon className="h-4 w-4 ml-2" />
+              </DropdownMenuItem>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" sideOffset={-5} align="start">
+              {Object.entries(platformNames).map(([key, name], index) => (
+                <DropdownMenuItem
+                  key={key}
+                  onClick={() => {
+                    console.log("Agent id is", agent.id)
+                    window.location.href = `/dashboard/ai-agents/cloneModify/${agent.id}?platform=${key}`
+                  }}
                 >
-            <Square2StackIcon className="w-4 h-4" />
-            <span>Clone</span>
-          </DropdownMenuItem>
+                  <Image
+                    src={platformLogos[key] || "/branding/internal/logo.png"}
+                    alt={name}
+                    width={16}
+                    height={16}
+                    className="mr-2"
+                  />
+                  <span>Clone as {name} Agent</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DropdownMenuSeparator />
 
           {agentStatus[agent.id] === null ? (

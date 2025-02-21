@@ -179,7 +179,7 @@ const agentBuildFormDefaultValues = {
 }
 
 interface AgentBuildContextType {
-  mode: "build" | "edit"
+  mode: "build" | "edit" | "clone"
   progress: number
   buildStep: number
   setBuildStep: (step: number) => void
@@ -289,8 +289,19 @@ export function AgentBuildProvider({
       }
     : agentBuildFormDefaultValues
 
+  // Use different schema based on mode
+  const formSchema = mode === "clone" 
+    ? z.object({
+        ...dataSchema.shape,
+        ...profileSchema.shape,
+        ...voiceSchema.shape,
+        ...advancedSchema.shape,
+        isAuthenticated: z.boolean().optional(),
+      })
+    : agentBuildSchema
+
   const form = useForm<AgentBuildSchema>({
-    resolver: zodResolver(agentBuildSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: agentDefaultValues || defaultValues,
   })
 
