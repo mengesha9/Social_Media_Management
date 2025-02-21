@@ -1,28 +1,43 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useParams } from "next/navigation"
+import { Agent } from "@/lib/types/dbFetches"
+import { AgentCloneProvider } from "@/context/agent-clone-provider"
 import AgentBuildForm from "@/components/agents/newBuild/agent-build-form"
+import { fetchAgent } from "@/lib/actions/agent"
 import Logo from "@/components/interface/logo/logo"
 import PageLayout from "@/components/layout/page-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import AgentNavigation from "@/components/navigation/agent-navigation"
-import { AgentBuildProvider } from "@/context/agent-build-provider"
-import { Model } from "@/lib/types/agent"
-import { agentCloneFormDefaultValues } from "@/context/agent-clone-provider"
-import { getFullUserAgentData } from "@/lib/database/user/getFullUserAgentData"
 
-export default async function CloneModifyPage({
-  params,
-}: {
-  params: { agentId: string }
-}) {
-  const { agentId } = params
-  const agent = await getFullUserAgentData(agentId)
-  
-  if (!agent) {
-    return <div>Agent not found</div>
+export default function CloneModifyPage() {
+  const { agentId } = useParams()
+  const [agent, setAgent] = useState<Agent | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const getAgent = async () => {
+      if (!agentId) return
+      try {
+        const fetchedAgent = await fetchAgent(agentId as string)
+        setAgent(fetchedAgent)
+      } catch (error) {
+        console.error("Error fetching agent:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    getAgent()
+  }, [agentId])
+
+  if (loading || !agent) {
+    return <div>Loading...</div>
   }
 
   const agentDefaultValues = {
-    linkedInURL: agent.backgroundData.linkedIn || "",
-    websiteURL: agent.backgroundData.website || "",
+    isAuthenticated: true, // Since we're cloning, we can set this to true
     name: `${agent.name} (Clone)`,
     bio: agent.character.bio,
     system: agent.character.systemPrompt,
@@ -32,9 +47,11 @@ export default async function CloneModifyPage({
     knowledge: agent.character.knowledge,
     topics: agent.character.topics,
     style: agent.character.generalStyle,
+    linkedInURL: agent.backgroundData.linkedIn || "",
+    websiteURL: agent.backgroundData.website || "",
     template: false,
     terms: true,
-    model: agent.modelProvider as Model,
+    model: agent.modelProvider,
     suggestedReplies: agent.agentBehaviorLimits.requiresPostAndReplyApproval,
     postRange: {
       min: agent.agentBehaviorLimits.twitter?.minPostsPerDay || 20,
@@ -52,12 +69,16 @@ export default async function CloneModifyPage({
         <Logo href="/dashboard/ai-agents" />
         <AgentNavigation />
       </SectionLayout>
-      <AgentBuildProvider
-        mode="clone"
+      <AgentCloneProvider
+        mode="build"
         agentDefaultValues={agentDefaultValues}
+        agentId={agentId as string}
       >
-        <AgentBuildForm />
-      </AgentBuildProvider>
+        <div className="flex flex-col gap-6">
+          <h1 className="text-2xl font-semibold">Clone Agent</h1>
+          <AgentBuildForm />
+        </div>
+      </AgentCloneProvider>
     </PageLayout>
   )
 }
