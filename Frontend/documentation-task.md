@@ -32,7 +32,7 @@
   - [x] Create functions that return arrays for sidebar content mapping.
   - [x] Create functions that fetch and return content for document pages and subpages.
   - [x] Ensure functions handle page hierarchy (page → subpage → sections).
-  - [ ] Create a function that returns the url slugs for next and previous pages.
+  - [x] Create a function that returns the url slugs for next and previous pages.
 
 - [ ] **Content Block and Section Block Components**
 
@@ -40,7 +40,7 @@
     - [x] Content Blocks
       - [ ] Text
       - [x] Image
-      - [x] Video
+      - [ ] Video
       - [x] List
       - [ ] Link
       - [x] Message Boxes
@@ -60,10 +60,10 @@
   - [ ] Add links to card components for navigation.
   - [ ] Redirect users to appropriate pages and subpages.
 
-- [ ] **Indexing and Navigation Links**
+- [x] **Indexing and Navigation Links**
 
-  - [ ] Create indexing links at the bottom of documentation pages.
-  - [ ] Provide "Next" and "Previous" navigation.
+  - [x] Create indexing links at the bottom of documentation pages.
+  - [x] Provide "Next" and "Previous" navigation.
 
 - [ ] **Page Scroll Effect**
 

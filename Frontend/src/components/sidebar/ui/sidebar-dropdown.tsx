@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ChevronDownIcon } from "@heroicons/react/24/outline"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { motion } from "motion/react"
 import { cn } from "@/lib/utils"
@@ -20,6 +20,12 @@ export function SidebarDropdown({
 
   const pathname = usePathname()
   const isDropdownActive = pathname === href
+
+  useEffect(() => {
+    if (pathname === href) {
+      setIsOpen(true)
+    }
+  }, [pathname, href])
 
   const handleDropdownClick = () => {
     if (isDropdownActive) {

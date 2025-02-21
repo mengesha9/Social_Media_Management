@@ -57,27 +57,147 @@ const buildSectionContent = (sectionId: number): SectionContent[] => {
   })
 }
 
+export type Indexing = {
+  pageSlug: string | null
+  pageTitle: string | null
+  subpageSlug: string | null
+  subpageTitle: string | null
+}
+
+export type PageIndexing = {
+  previous: Indexing
+  next: Indexing
+}
+
 // Function to get the content of a page or subpage by its slug
-export const getPageContent = (slug: string): PageContent => {
+export const getPageContent = (
+  slug: string
+): { content: PageContent; pageIndexing: PageIndexing } => {
+  // Initialize previous and next page variables
+  const pageIndexing: PageIndexing = {
+    previous: {
+      pageSlug: null,
+      subpageSlug: null,
+      pageTitle: null,
+      subpageTitle: null,
+    },
+    next: {
+      pageSlug: null,
+      subpageSlug: null,
+      pageTitle: null,
+      subpageTitle: null,
+    },
+  }
+
   // Determine if the slug corresponds to a page or subpage and get its id
-  const { id, isPage } = pages.reduce(
-    (acc: { id: number | null; isPage: boolean }, page) => {
+  const { id, isPage, index } = pages.reduce(
+    (acc: { id: number | null; isPage: boolean; index: number }, page, idx) => {
       if (page.slug === slug) {
         acc.id = page.id
         acc.isPage = true
+        acc.index = idx
       }
       return acc
     },
     subpages.reduce(
-      (acc: { id: number | null; isPage: boolean }, subpage) => {
+      (
+        acc: { id: number | null; isPage: boolean; index: number },
+        subpage,
+        idx
+      ) => {
         if (subpage.slug === slug) {
           acc.id = subpage.id
+          acc.index = idx
         }
         return acc
       },
-      { id: null, isPage: false }
+      { id: null, isPage: false, index: -1 }
     )
   )
+
+  // Store previous and next page information
+  if (isPage) {
+    const currentPage = pages[index]
+    const subpagesOfCurrent = subpages.filter(
+      (subpage) => subpage.pageId === currentPage.id
+    )
+
+    if (index > 0) {
+      const prevPage = pages[index - 1]
+      pageIndexing.previous = {
+        pageSlug: prevPage.slug,
+        subpageSlug: null,
+        pageTitle: prevPage.title,
+        subpageTitle: null,
+      }
+    }
+
+    if (subpagesOfCurrent.length > 0) {
+      const firstSubpage = subpagesOfCurrent[0]
+      pageIndexing.next = {
+        pageSlug: currentPage.slug,
+        subpageSlug: firstSubpage.slug,
+        pageTitle: currentPage.title,
+        subpageTitle: firstSubpage.title,
+      }
+    } else if (index < pages.length - 1) {
+      const nextPage = pages[index + 1]
+      pageIndexing.next = {
+        pageSlug: nextPage.slug,
+        subpageSlug: null,
+        pageTitle: nextPage.title,
+        subpageTitle: null,
+      }
+    }
+  } else {
+    const parentPage = pages.find((page) => page.id === subpages[index].pageId)
+    const subpagesOfParent = subpages.filter(
+      (subpage) => subpage.pageId === parentPage?.id
+    )
+    const subpageIndex = subpagesOfParent.findIndex(
+      (subpage) => subpage.id === id
+    )
+
+    if (subpageIndex > 0) {
+      const prevSubpage = subpagesOfParent[subpageIndex - 1]
+      pageIndexing.previous = {
+        pageSlug: parentPage?.slug || null,
+        subpageSlug: prevSubpage.slug,
+        pageTitle: parentPage?.title || null,
+        subpageTitle: prevSubpage.title,
+      }
+    } else if (parentPage) {
+      const prevPage = pages.find((page) => page.id === parentPage.id - 1)
+      if (prevPage) {
+        pageIndexing.previous = {
+          pageSlug: prevPage.slug,
+          subpageSlug: null,
+          pageTitle: prevPage.title,
+          subpageTitle: null,
+        }
+      }
+    }
+
+    if (subpageIndex < subpagesOfParent.length - 1) {
+      const nextSubpage = subpagesOfParent[subpageIndex + 1]
+      pageIndexing.next = {
+        pageSlug: parentPage?.slug || null,
+        subpageSlug: nextSubpage.slug,
+        pageTitle: parentPage?.title || null,
+        subpageTitle: nextSubpage.title,
+      }
+    } else if (parentPage) {
+      const nextPage = pages.find((page) => page.id === parentPage.id + 1)
+      if (nextPage) {
+        pageIndexing.next = {
+          pageSlug: nextPage.slug,
+          subpageSlug: null,
+          pageTitle: nextPage.title,
+          subpageTitle: null,
+        }
+      }
+    }
+  }
 
   // Filter section blocks that belong to the identified page or subpage
   const sections = sectionBlocks.filter(
@@ -96,7 +216,7 @@ export const getPageContent = (slug: string): PageContent => {
     })),
   }
 
-  return content // Return the constructed PageContent
+  return { content, pageIndexing } // Return the constructed PageContent
 }
 
 export type MenuItem = {

@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import { getPageContent } from "@/lib/utils/docs-transforms"
 import { SectionContent } from "@/lib/types/docs"
 
@@ -8,6 +9,7 @@ import BlockSection from "@/components/docs/sections/block-section"
 import GridSection from "@/components/docs/sections/grid-section"
 import PositiveMessageSection from "@/components/docs/sections/positive-message-section"
 import InfoMessageSection from "@/components/docs/sections/info-message-section"
+import { FooterNavigation } from "@/components/docs/footer-navigation"
 
 interface DocSubPageProps {
   params: Promise<{ page: string; subpage: string }>
@@ -33,19 +35,30 @@ export default async function DocSubPage({ params }: DocSubPageProps) {
     return <div>Page not found</div>
   }
 
+  const previousPage = content.pageIndexing.previous
+  const nextPage = content.pageIndexing.next
+
   console.log("Content: ", content)
 
   return (
-    <div className="animate-appear flex flex-col justify-between">
+    <div
+      className={cn("animate-appear flex flex-col justify-between", {
+        "gap-24": content.content.sections.length > 1,
+        "gap-10": content.content.sections.length === 1,
+      })}
+    >
       <div className="flex flex-col gap-8">
-        {content.sections.map((section: SectionContent, index: number) => {
-          const SectionComponent =
-            sectionComponents[section.type as keyof typeof sectionComponents]
-          return SectionComponent ? (
-            <SectionComponent key={index} section={section} />
-          ) : null
-        })}
+        {content.content.sections.map(
+          (section: SectionContent, index: number) => {
+            const SectionComponent =
+              sectionComponents[section.type as keyof typeof sectionComponents]
+            return SectionComponent ? (
+              <SectionComponent key={index} section={section} />
+            ) : null
+          }
+        )}
       </div>
+      <FooterNavigation previousPage={previousPage} nextPage={nextPage} />
     </div>
   )
 }
