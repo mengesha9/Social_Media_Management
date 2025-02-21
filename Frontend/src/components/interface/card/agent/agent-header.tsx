@@ -95,11 +95,15 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
             <TrashIcon className="w-4 h-4 text-red-500 stroke-2" />
             <span className="text-red-500 font-medium">Delete</span>
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={() => {
+                console.log("Agent id is", agent.id)
+                window.location.href = `/dashboard/ai-agents/cloneModify/${agent.id}`}}
+                >
             <Square2StackIcon className="w-4 h-4" />
             <span>Clone</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+
           {agentStatus[agent.id] === null ? (
             <DropdownMenuItem
               disabled={true}
