@@ -17,7 +17,7 @@
   - [x] Map through page and subpage data to render a nested structure.
   - [ ] Ensure responsive design for mobile and desktop views.
 
-- [ ] **Mock Data Update**
+- [x] **Mock Data Update**
 
   - [x] Create mock data for:
     - [x] Pages
@@ -25,7 +25,7 @@
     - [x] Section Blocks
     - [x] Content Blocks
   - [x] Structure the mock data with clear relationships between pages, subpages, and content.
-  - [ ] Include test content with markdown support.
+  - [x] Include test content with markdown support.
 
 - [x] **Functions for Data Mapping**
 
@@ -38,7 +38,7 @@
 
   - [x] Build reusable components:
     - [x] Content Blocks
-      - [ ] Text
+      - [x] Text
       - [x] Image
       - [ ] Video
       - [x] List
@@ -52,7 +52,7 @@
 
 - [ ] **Markdown Rendering**
 
-  - [ ] Implement markdown rendering with styles relative to markdown syntax.
+  - [x] Implement markdown rendering with styles relative to markdown syntax.
   - [ ] Support headers, lists, bold, and italics
 
 - [x] **Card Components with Links**
