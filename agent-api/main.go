@@ -8,8 +8,10 @@ import (
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
 	"agentapi/api/tweets"
+	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/services/agents"
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -33,10 +35,13 @@ func main() {
 	agentService := agents.NewAgentService()
 	supabaseService := supabase.NewAgentService(db)
 	tweetsService.Init(nil) // TODO: Update tweets service to use Supabase instead of Firestore
+	scraperService := scraper.NewScraperService()
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
 	scrapperHandler := scrapper.NewHandler()
+	twitterScraperHandler := twitter_scraper.NewHandler(scraperService)
+
 	m := mux.NewRouter()
 
 	// User agent routes
@@ -61,6 +66,18 @@ func main() {
 
 	// Add scrapper endpoint
 	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
+
+	// Twitter scraper routes
+	m.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
+
+	// Twitter analytics routes
+	m.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
 	log.Println("Starting agent API server on :8080...")
 
