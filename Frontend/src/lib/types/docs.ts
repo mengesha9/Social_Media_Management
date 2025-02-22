@@ -87,6 +87,10 @@ export type listContent = {
   items: (listItem | listItem[])[]
 }
 
+export type iconContent = {
+  iconName: string
+}
+
 export type imageContent = {
   url: string
   alt: string
@@ -105,12 +109,19 @@ export type ContentType =
   | "list"
   | "image"
   | "video"
+  | "icon"
 
 export type ContentBlock = {
   id: number
   sectionId: number | null
-  type: "text" | "list" | "image" | "video" | "FAQ"
+  type: "text" | "list" | "image" | "video" | "FAQ" | "icon"
   contentType: ContentType
-  content: textContent | imageContent | videoContent | listContent | faqContent
+  content:
+    | textContent
+    | imageContent
+    | videoContent
+    | listContent
+    | faqContent
+    | iconContent
   position: number
 }

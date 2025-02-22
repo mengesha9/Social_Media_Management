@@ -1,9 +1,15 @@
-import { SectionContent, ContentBlock, imageContent } from "@/lib/types/docs"
+import {
+  SectionContent,
+  ContentBlock,
+  imageContent,
+  iconContent,
+} from "@/lib/types/docs"
 
 import HeaderContent from "@/components/docs/contents/header-content"
 import ParagraphContent from "@/components/docs/contents/paragraph-content"
 import ListContent from "@/components/docs/contents/list-content"
 import ImageContent from "@/components/docs/contents/image-content"
+import IconContent from "../contents/ui/icon-content"
 
 type ContentSectionProps = {
   section: SectionContent
@@ -50,6 +56,8 @@ export default function ContentSection({ section }: ContentSectionProps) {
           return <ListContent key={index} data={contentData} />
         } else if ("url" in contentData && contentType === "image") {
           return <ImageContent key={index} data={contentData as imageContent} />
+        } else if ("iconName" in contentData && contentType === "icon") {
+          return <IconContent key={index} data={contentData as iconContent} />
         }
         return null
       })}

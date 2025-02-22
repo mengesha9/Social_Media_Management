@@ -47,6 +47,9 @@ const buildSectionContent = (sectionId: number): SectionContent[] => {
     // Retrieve all content blocks for the sub-section
     const sectionContent = contentBlockMap.get(subSection.id) || []
 
+    // Sort content blocks by their position attribute
+    sectionContent.sort((a, b) => a.position - b.position)
+
     // Return the SectionContent object with nested sections
     return {
       id: subSection.id,
@@ -231,13 +234,18 @@ export const getPageContent = (
 
   // Construct the PageContent object with all its sections
   const content: PageContent = {
-    sections: sections.map((section) => ({
-      id: section.id,
-      type: section.type,
-      slug: section.slug,
-      sectionContent: contentBlockMap.get(section.id) || [],
-      sections: buildSectionContent(section.id), // Build nested sections
-    })),
+    sections: sections.map((section) => {
+      const sectionContent = contentBlockMap.get(section.id) || []
+      // Sort content blocks by their position attribute
+      sectionContent.sort((a, b) => a.position - b.position)
+      return {
+        id: section.id,
+        type: section.type,
+        slug: section.slug,
+        sectionContent,
+        sections: buildSectionContent(section.id), // Build nested sections
+      }
+    }),
   }
 
   return { content, pageIndexing, headers } // Return the constructed PageContent

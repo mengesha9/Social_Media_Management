@@ -57,7 +57,7 @@ export const contentBlocks: ContentBlock[] = [
       text: `Terminal CAN'T...`,
       slug: "terminal-cant",
     },
-    position: 1,
+    position: 2,
   },
   {
     id: 6,
@@ -78,7 +78,7 @@ export const contentBlocks: ContentBlock[] = [
         },
       ],
     },
-    position: 2,
+    position: 3,
   },
   {
     id: 7,
@@ -627,5 +627,15 @@ export const contentBlocks: ContentBlock[] = [
       text: "This is a description for the subpage",
     },
     position: 2,
+  },
+  {
+    id: 52,
+    sectionId: 7,
+    type: "icon",
+    contentType: "icon",
+    content: {
+      iconName: "circle-stack ",
+    },
+    position: 1,
   },
 ]

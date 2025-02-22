@@ -42,10 +42,10 @@
       - [x] Image
       - [ ] Video
       - [x] List
-      - [ ] Link
+      - [x] Link
       - [x] Message Boxes
       - [ ] FAQ
-      - [ ] Icons
+      - [x] Icons
     - [x] Section Blocks
       - [x] Layout and organization of content blocks.
   - [x] Ensure consistent styling and props flexibility.

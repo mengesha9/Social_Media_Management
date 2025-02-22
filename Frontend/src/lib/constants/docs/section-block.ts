@@ -48,7 +48,6 @@ export const sectionBlocks: SectionBlock[] = [
     sectionId: 5,
     order: 1,
     type: "card",
-    slug: "how-it-works",
   },
   {
     id: 7,
