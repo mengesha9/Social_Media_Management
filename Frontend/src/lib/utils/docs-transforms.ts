@@ -51,6 +51,7 @@ const buildSectionContent = (sectionId: number): SectionContent[] => {
     return {
       id: subSection.id,
       type: subSection.type,
+      slug: subSection.slug,
       sectionContent,
       sections: buildSectionContent(subSection.id), // Recursively build nested sections
     }
@@ -233,6 +234,7 @@ export const getPageContent = (
     sections: sections.map((section) => ({
       id: section.id,
       type: section.type,
+      slug: section.slug,
       sectionContent: contentBlockMap.get(section.id) || [],
       sections: buildSectionContent(section.id), // Build nested sections
     })),

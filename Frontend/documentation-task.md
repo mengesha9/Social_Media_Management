@@ -55,10 +55,10 @@
   - [ ] Implement markdown rendering with styles relative to markdown syntax.
   - [ ] Support headers, lists, bold, and italics
 
-- [ ] **Card Components with Links**
+- [x] **Card Components with Links**
 
-  - [ ] Add links to card components for navigation.
-  - [ ] Redirect users to appropriate pages and subpages.
+  - [x] Add links to card components for navigation.
+  - [x] Redirect users to appropriate pages and subpages.
 
 - [x] **Indexing and Navigation Links**
 

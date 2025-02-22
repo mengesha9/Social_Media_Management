@@ -46,7 +46,7 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
     const handleScroll = () => {
       const activeHeader = Array.from(headers).find((header) => {
         const rect = header.getBoundingClientRect()
-        return rect.top <= 160 && rect.bottom <= 180 && rect.bottom >= 160
+        return rect.top >= 100 && rect.top <= 160
       })
       setActiveHeader((prev) => (activeHeader?.textContent || null) ?? prev)
     }

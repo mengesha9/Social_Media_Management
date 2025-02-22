@@ -48,6 +48,7 @@ export const sectionBlocks: SectionBlock[] = [
     sectionId: 5,
     order: 1,
     type: "card",
+    slug: "how-it-works",
   },
   {
     id: 7,
@@ -344,6 +345,7 @@ export const sectionBlocks: SectionBlock[] = [
     sectionId: 42,
     order: 1,
     type: "card",
+    slug: "automation/ai-agents",
   },
   {
     id: 44,
@@ -360,6 +362,7 @@ export const sectionBlocks: SectionBlock[] = [
     sectionId: 42,
     order: 2,
     type: "card",
+    slug: "automation/agent-swarms",
   },
   {
     id: 46,

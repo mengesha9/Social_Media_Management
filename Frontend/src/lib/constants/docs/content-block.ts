@@ -589,8 +589,8 @@ export const contentBlocks: ContentBlock[] = [
     contentType: "header-4",
     content: {
       format: "markdown",
-      text: "Crew",
-      slug: "crew",
+      text: "AI Agents",
+      slug: "ai-agents",
     },
     position: 1,
   },
@@ -601,7 +601,7 @@ export const contentBlocks: ContentBlock[] = [
     contentType: "paragraph",
     content: {
       format: "markdown",
-      text: "Markdown Bullet Points",
+      text: "This is a description for the subpage",
     },
     position: 2,
   },
@@ -612,8 +612,8 @@ export const contentBlocks: ContentBlock[] = [
     contentType: "header-4",
     content: {
       format: "markdown",
-      text: "AutoGen",
-      slug: "autogen",
+      text: "Agent Swarms",
+      slug: "agent-swarms",
     },
     position: 1,
   },
@@ -624,7 +624,7 @@ export const contentBlocks: ContentBlock[] = [
     contentType: "paragraph",
     content: {
       format: "markdown",
-      text: "Markdown Bullet Points",
+      text: "This is a description for the subpage",
     },
     position: 2,
   },

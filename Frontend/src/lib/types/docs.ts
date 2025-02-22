@@ -2,6 +2,7 @@
 export type SectionContent = {
   id: number
   type: BlockType
+  slug?: string
   sectionContent: ContentBlock[]
   sections: SectionContent[]
 }
@@ -52,6 +53,7 @@ export type SectionBlock = {
   sectionId: number | null
   order: number
   type: BlockType
+  slug?: string
 }
 
 // Content Blocks
