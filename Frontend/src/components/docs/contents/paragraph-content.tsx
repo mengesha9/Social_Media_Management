@@ -18,8 +18,8 @@ export default function ParagraphContent({
   className,
 }: ParagraphContentProps) {
   const paragraphClasses = {
-    paragraph: "text-base font-normal text-gray-700",
-    subtitle: "text-sm font-semibold text-gray-600",
+    paragraph: "text-sm font-normal text-gray-800",
+    subtitle: "text-xs font-semibold text-gray-600",
   }
 
   const Tag = paragraphTags[type as keyof typeof paragraphTags] || "div"

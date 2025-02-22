@@ -2,12 +2,13 @@ import { SidebarLink } from "./ui/sidebar-link"
 import { SidebarDropdown } from "./ui/sidebar-dropdown"
 import { SidebarIconLink } from "./ui/sidebar-icon-link"
 import { getMenuItems } from "@/lib/utils/docs-transforms"
+import { cn } from "@/lib/utils"
 
-export function Sidebar() {
+export function Sidebar({ className }: { className?: string }) {
   const menuItems = getMenuItems()
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4", className)}>
       {menuItems.map((group, index) => (
         <div key={index} className="flex flex-col gap-3">
           {group.header && (

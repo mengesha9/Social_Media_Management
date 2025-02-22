@@ -309,7 +309,7 @@ const TermsPage = () => {
   }
 
   return (
-    <div className="pt-48 pb-24">
+    <div className="pt-32 pb-24">
       <div className="flex flex-col gap-10 w-full max-w-screen-xl mx-auto px-4">
         <div className="flex flex-col gap-4">
           <h1 className="text-3xl font-medium text-gray-950">

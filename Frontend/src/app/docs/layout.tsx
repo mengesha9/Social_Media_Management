@@ -8,13 +8,18 @@ export default async function ResourcesLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col pt-20">
+    <div className="flex flex-col mt-32">
       <LandingNavigation />
-      <div className="grid grid-cols-5 gap-6 max-w-screen-xl mx-auto w-full px-4 py-16">
-        <div className="col-span-1">
-          <Sidebar />
+      <div className="relative grid grid-cols-5 gap-12 max-w-screen-xl mx-auto w-full px-4">
+        <div className="col-span-1 h-full pb-32">
+          <Sidebar className="sticky top-32 left-4" />
         </div>
-        <div className="col-span-4 mt-1">{children}</div>
+        <div
+          className="col-span-4 h-full pb-32"
+          style={{ minHeight: "calc(100vh - 180px)" }}
+        >
+          {children}
+        </div>
       </div>
       <LandingFooter />
     </div>

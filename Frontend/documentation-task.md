@@ -65,15 +65,13 @@
   - [x] Create indexing links at the bottom of documentation pages.
   - [x] Provide "Next" and "Previous" navigation.
 
-- [ ] **Page Scroll Effect**
+- [x] **Page Scroll Effect**
 
-  - [ ] Enable aside navigation to scroll to specific sections within a page.
+  - [x] Enable aside navigation to scroll to specific sections within a page.
   - [x] Implement smooth scrolling.
-  - [ ] Highlight active section in the aside.
+  - [x] Highlight active section in the aside.
 
-- [ ] **Header Index Buttons**
+- [x] **Header Index Buttons**
 
-  - [ ] Add buttons next to headers to:
-    - [ ] Allow quick copying of section links.
-    - [ ] Append hashtags and section names to the URL.
-  - [ ] Create a user experience for documentation referencing.
+  - [x] Add buttons next to headers to:
+    - [x] Append hashtags and section names to the URL.

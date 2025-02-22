@@ -10,6 +10,7 @@ import GridSection from "@/components/docs/sections/grid-section"
 import PositiveMessageSection from "@/components/docs/sections/positive-message-section"
 import InfoMessageSection from "@/components/docs/sections/info-message-section"
 import { FooterNavigation } from "@/components/docs/footer-navigation"
+import DocsAside from "@/components/sidebar/docs-aside"
 
 interface DocSubPageProps {
   params: Promise<{ page: string; subpage: string }>
@@ -41,24 +42,36 @@ export default async function DocSubPage({ params }: DocSubPageProps) {
   console.log("Content: ", content)
 
   return (
-    <div
-      className={cn("animate-appear flex flex-col justify-between", {
-        "gap-24": content.content.sections.length > 1,
-        "gap-10": content.content.sections.length === 1,
-      })}
-    >
-      <div className="flex flex-col gap-8">
-        {content.content.sections.map(
-          (section: SectionContent, index: number) => {
-            const SectionComponent =
-              sectionComponents[section.type as keyof typeof sectionComponents]
-            return SectionComponent ? (
-              <SectionComponent key={index} section={section} />
-            ) : null
+    <div className="grid grid-cols-12 gap-8">
+      <div
+        className={cn(
+          "animate-appear flex flex-col justify-between col-span-9",
+          {
+            "gap-16": content.content.sections.length > 1,
+            "gap-10": content.content.sections.length === 1,
           }
         )}
+      >
+        <div className="flex flex-col gap-10">
+          {content.content.sections.map(
+            (section: SectionContent, index: number) => {
+              const SectionComponent =
+                sectionComponents[
+                  section.type as keyof typeof sectionComponents
+                ]
+              return SectionComponent ? (
+                <SectionComponent key={index} section={section} />
+              ) : null
+            }
+          )}
+        </div>
+        <FooterNavigation previousPage={previousPage} nextPage={nextPage} />
       </div>
-      <FooterNavigation previousPage={previousPage} nextPage={nextPage} />
+      <div className="col-span-3">
+        <div className="sticky top-32">
+          <DocsAside headers={content.headers} />
+        </div>
+      </div>
     </div>
   )
 }

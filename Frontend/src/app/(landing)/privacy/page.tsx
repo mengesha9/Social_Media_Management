@@ -358,7 +358,7 @@ const PrivacyPage = () => {
   }
 
   return (
-    <div className="flex flex-col gap-10 pt-48 pb-24 w-full max-w-screen-xl mx-auto px-4">
+    <div className="flex flex-col gap-10 pt-32 pb-24 w-full max-w-screen-xl mx-auto px-4">
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-medium text-gray-950">Privacy Policy</h1>
         <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>

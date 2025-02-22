@@ -18,7 +18,7 @@ export default function ListContent({ data }: ListContentProps) {
       key={key}
       className={cn(
         data.ordered ? "list-decimal" : "list-disc",
-        "list-inside text-base font-normal text-gray-700"
+        "list-inside text-xs font-normal text-gray-700"
       )}
     >
       <span className="text-gray-700 font-medium">

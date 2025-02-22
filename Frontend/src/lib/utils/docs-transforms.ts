@@ -72,7 +72,11 @@ export type PageIndexing = {
 // Function to get the content of a page or subpage by its slug
 export const getPageContent = (
   slug: string
-): { content: PageContent; pageIndexing: PageIndexing } => {
+): {
+  content: PageContent
+  pageIndexing: PageIndexing
+  headers: ContentBlock[]
+} => {
   // Initialize previous and next page variables
   const pageIndexing: PageIndexing = {
     previous: {
@@ -199,6 +203,24 @@ export const getPageContent = (
     }
   }
 
+  const sectionIds = sectionBlocks.filter((block) =>
+    isPage ? block.pageId === id : block.subpageId === id
+  )
+
+  // Collect all header content blocks
+  const headers: ContentBlock[] = []
+  contentBlocks.forEach((block) => {
+    if (
+      block.sectionId !== null &&
+      (block.contentType === "header-1" ||
+        block.contentType === "header-2" ||
+        block.contentType === "header-3") &&
+      sectionIds.some((section) => section.id === block.sectionId)
+    ) {
+      headers.push(block)
+    }
+  })
+
   // Filter section blocks that belong to the identified page or subpage
   const sections = sectionBlocks.filter(
     (block) =>
@@ -216,7 +238,7 @@ export const getPageContent = (
     })),
   }
 
-  return { content, pageIndexing } // Return the constructed PageContent
+  return { content, pageIndexing, headers } // Return the constructed PageContent
 }
 
 export type MenuItem = {

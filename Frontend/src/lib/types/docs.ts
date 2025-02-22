@@ -58,6 +58,7 @@ export type SectionBlock = {
 export type textContent = {
   format: "markdown"
   text: string
+  slug?: string
 }
 
 export type videoContent = {

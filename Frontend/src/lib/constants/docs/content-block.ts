@@ -9,6 +9,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Introduction",
+      slug: "introduction",
     },
     position: 1,
   },
@@ -42,6 +43,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: `AgentOps solves what Terminal can't`,
+      slug: "agentops-solves-what-terminal-cant",
     },
     position: 1,
   },
@@ -53,6 +55,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: `Terminal CAN'T...`,
+      slug: "terminal-cant",
     },
     position: 1,
   },
@@ -85,6 +88,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: `AgentOps does it all and more...`,
+      slug: "agentops-does-it-all-and-more",
     },
     position: 1,
   },
@@ -117,6 +121,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "The AgentOps Dashboard",
+      slug: "the-agentops-dashboard",
     },
     position: 1,
   },
@@ -150,6 +155,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Session Drilldown",
+      slug: "session-drilldown",
     },
     position: 1,
   },
@@ -236,6 +242,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Session Overview",
+      slug: "session-overview",
     },
     position: 1,
   },
@@ -283,6 +290,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Core Concepts",
+      slug: "core-concepts",
     },
     position: 2,
   },
@@ -305,6 +313,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "The AgentOps SDK Client",
+      slug: "the-agentops-sdk-client",
     },
     position: 1,
   },
@@ -316,6 +325,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Principles",
+      slug: "principles",
     },
     position: 2,
   },
@@ -349,6 +359,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Sessions",
+      slug: "sessions",
     },
     position: 1,
   },
@@ -415,6 +426,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Session Management",
+      slug: "session-management",
     },
     position: 1,
   },
@@ -437,6 +449,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Single Session",
+      slug: "single-session",
     },
     position: 1,
   },
@@ -468,6 +481,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Multi-Session",
+      slug: "multi-session",
     },
     position: 1,
   },
@@ -541,6 +555,7 @@ export const contentBlocks: ContentBlock[] = [
     content: {
       format: "markdown",
       text: "Examples",
+      slug: "examples",
     },
     position: 2,
   },
@@ -557,39 +572,30 @@ export const contentBlocks: ContentBlock[] = [
   },
   {
     id: 47,
-    sectionId: 40,
-    type: "text",
-    contentType: "header-2",
-    content: {
-      format: "markdown",
-      text: "Explore our example code to see AgentOps in action!",
-    },
-    position: 1,
-  },
-  {
-    id: 48,
     sectionId: 41,
     type: "text",
     contentType: "header-3",
     content: {
       format: "markdown",
       text: "Agent Examples",
+      slug: "agent-examples",
     },
     position: 2,
   },
   {
-    id: 49,
+    id: 48,
     sectionId: 44,
     type: "text",
     contentType: "header-4",
     content: {
       format: "markdown",
       text: "Crew",
+      slug: "crew",
     },
     position: 1,
   },
   {
-    id: 50,
+    id: 49,
     sectionId: 44,
     type: "text",
     contentType: "paragraph",
@@ -600,18 +606,19 @@ export const contentBlocks: ContentBlock[] = [
     position: 2,
   },
   {
-    id: 51,
+    id: 50,
     sectionId: 46,
     type: "text",
     contentType: "header-4",
     content: {
       format: "markdown",
       text: "AutoGen",
+      slug: "autogen",
     },
     position: 1,
   },
   {
-    id: 52,
+    id: 51,
     sectionId: 46,
     type: "text",
     contentType: "paragraph",
