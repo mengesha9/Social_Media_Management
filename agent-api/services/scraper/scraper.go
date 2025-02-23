@@ -22,10 +22,10 @@ type AnalyticsJob struct {
 }
 
 type JobResponse struct {
-	Status  string      `json:"status"`
-	JobID   string      `json:"jobId,omitempty"`
-	Message string      `json:"message"`
-	Data    *JobStatus  `json:"data,omitempty"`
+	Status  string     `json:"status"`
+	JobID   string     `json:"jobId,omitempty"`
+	Message string     `json:"message"`
+	Data    *JobStatus `json:"data,omitempty"`
 }
 
 type JobStatus struct {
@@ -184,4 +184,4 @@ func (s *ScraperService) CancelAnalyticsJob(jobID string) (*JobResponse, error) 
 	}
 
 	return &response, nil
-} 
+}
