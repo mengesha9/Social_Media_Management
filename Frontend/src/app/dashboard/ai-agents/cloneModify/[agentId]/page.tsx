@@ -8,13 +8,11 @@ import { Model } from "@/lib/types/agent"
 import { getFullUserAgentData } from "@/lib/database/user/getFullUserAgentData"
 
 export default async function CloneModifyPage({
-  params,
-  searchParams,
+  params
 }: {
   params: { agentId: string }
-  searchParams: { platform?: string }
 }) {
-  const agentId = params.agentId
+  const agentId = (await params).agentId
   const agent = await getFullUserAgentData(agentId)
   
   if (!agent) {
@@ -57,7 +55,7 @@ export default async function CloneModifyPage({
         mode="clone"
         agentDefaultValues={agentDefaultValues}
       >
-        <AgentBuildForm platform={searchParams.platform || 'x'} />
+        <AgentBuildForm platform={'x'} />
       </AgentBuildProvider>
     </PageLayout>
   )
