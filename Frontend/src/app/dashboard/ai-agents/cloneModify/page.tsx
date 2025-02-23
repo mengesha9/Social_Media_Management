@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { Agent } from "@/lib/types/dbFetches"
-import { AgentCloneProvider } from "@/context/agent-clone-provider"
+import { AgentBuildProvider, AgentCloneProvider } from "@/context/agent-clone-provider"
 import AgentBuildForm from "@/components/agents/newBuild/agent-build-form"
 import { fetchAgent } from "@/lib/actions/agent"
 import Logo from "@/components/interface/logo/logo"
@@ -69,16 +69,13 @@ export default function CloneModifyPage() {
         <Logo href="/dashboard/ai-agents" />
         <AgentNavigation />
       </SectionLayout>
-      <AgentCloneProvider
-        mode="build"
+      <AgentBuildProvider
+        mode="edit"
         agentDefaultValues={agentDefaultValues}
-        agentId={agentId as string}
+        agentId={agentId}
       >
-        <div className="flex flex-col gap-6">
-          <h1 className="text-2xl font-semibold">Clone Agent</h1>
-          <AgentBuildForm />
-        </div>
-      </AgentCloneProvider>
+        <AgentBuildForm />
+      </AgentBuildProvider>
     </PageLayout>
   )
 }

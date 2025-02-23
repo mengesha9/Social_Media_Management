@@ -34,18 +34,7 @@ const AgentBuildForm = ({ platform = 'x' }: AgentBuildFormProps) => {
             <AgentBuildNavigation />
           </GridSection>
           <GridSection columns={3}>
-            {buildStep === 1 && (
-              <StepAuth
-                defaultData={defaultData}
-                onUpdateAuth={onUpdateAuth}
-                onUpdateBackground={onUpdateBackground}
-                onCancel={onCancel}
-                onContinue={onContinue}
-                mode={mode}
-                isLastStep={isLastStep}
-                platform={platform}
-              />
-            )}
+            {buildStep === 1}
             <AgentBuildFormRender />
 
             <AgentBuildNavigationButtons />

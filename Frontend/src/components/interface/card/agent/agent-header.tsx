@@ -40,7 +40,6 @@ const platformLogos: Record<string, string> = {
 
 // Map of platform names to their display names
 const platformNames: Record<string, string> = {
-  twitter: "X",
   x: "X",
   linkedin: "LinkedIn",
   facebook: "Facebook",
