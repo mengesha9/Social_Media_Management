@@ -1,3 +1,4 @@
+import AgentTimelineLoadingSkeleton from "@/components/agents/analytics/agent-timeline-skeleton"
 import AgentAnalytics from "@/features/agents/components/agent-analytics"
 import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
 import { getAgentActions } from "@/lib/database/agents/getAgentActions"
@@ -10,7 +11,7 @@ interface Params {
 
 export default async function page({ params }: Params) {
   return (
-    <Suspense fallback={<AgentAnalyticsSkeleton />}>
+    <Suspense fallback={<AgentTimelineLoadingSkeleton />}>
       <AgentAnalyticsFetch params={params} />
     </Suspense>
   )
@@ -23,6 +24,7 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     getAgentData(id),
     getAgentActions(id),
   ])
+  await new Promise((resolve) => setTimeout(resolve, 1000))
   if (!agentData) {
     return <div>Agent not found</div>
   }
@@ -37,20 +39,5 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     >
       <AgentAnalytics id={id} />
     </AgentAnalyticsProvider>
-  )
-}
-
-const AgentAnalyticsSkeleton = () => {
-  return (
-    <div className="flex items-center justify-between mb-8">
-      <div className="flex items-center gap-2">
-        <div className="w-48 h-8 bg-gray-200 rounded-full" />
-        <div className="w-16 h-5 bg-gray-200 rounded-full" />
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="h-9 rounded-md w-24 bg-gray-200" />
-        <div className="h-9 rounded-md w-32 bg-gray-200" />
-      </div>
-    </div>
   )
 }

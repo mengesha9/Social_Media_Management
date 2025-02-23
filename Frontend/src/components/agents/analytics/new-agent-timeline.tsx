@@ -40,7 +40,7 @@ const formatDayHeader = (timestamp: number) => {
 }
 
 export default function NewAgentTimeline() {
-  const { agentActions, agentStatus } = useAgentAnalytics()
+  const { agentActions } = useAgentAnalytics()
 
   const { days, data } = useMemo(
     () => groupAgentActionsByDay(agentActions),

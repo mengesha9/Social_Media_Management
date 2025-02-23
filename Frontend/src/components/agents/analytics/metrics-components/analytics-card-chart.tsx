@@ -3,14 +3,7 @@
 import { format, isToday } from "date-fns"
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react"
 import { useState } from "react"
-import {
-  LineChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  Area,
-  AreaChart,
-} from "recharts"
+import { ResponsiveContainer, Tooltip, Area, AreaChart } from "recharts"
 
 interface Params {
   title: string

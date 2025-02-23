@@ -6,7 +6,7 @@ import {
   useEffect,
   ReactNode,
 } from "react"
-import { toast, useToast } from "./use-toast"
+import { toast } from "./use-toast"
 import {
   AgentAction,
   AgentDataNoStatus,
