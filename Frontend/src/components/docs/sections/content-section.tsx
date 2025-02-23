@@ -3,6 +3,8 @@ import {
   ContentBlock,
   imageContent,
   iconContent,
+  videoContent,
+  faqContent,
 } from "@/lib/types/docs"
 
 import HeaderContent from "@/components/docs/contents/header-content"
@@ -10,6 +12,8 @@ import ParagraphContent from "@/components/docs/contents/paragraph-content"
 import ListContent from "@/components/docs/contents/list-content"
 import ImageContent from "@/components/docs/contents/image-content"
 import IconContent from "../contents/ui/icon-content"
+import VideoContent from "../contents/video-content"
+import FAQContent from "../contents/faq-content"
 
 type ContentSectionProps = {
   section: SectionContent
@@ -58,6 +62,10 @@ export default function ContentSection({ section }: ContentSectionProps) {
           return <ImageContent key={index} data={contentData as imageContent} />
         } else if ("iconName" in contentData && contentType === "icon") {
           return <IconContent key={index} data={contentData as iconContent} />
+        } else if ("url" in contentData && contentType === "video") {
+          return <VideoContent key={index} data={contentData as videoContent} />
+        } else if ("question" in contentData && contentType === "FAQ") {
+          return <FAQContent key={index} data={contentData as faqContent} />
         }
         return null
       })}

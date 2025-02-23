@@ -34,26 +34,26 @@
   - [x] Ensure functions handle page hierarchy (page → subpage → sections).
   - [x] Create a function that returns the url slugs for next and previous pages.
 
-- [ ] **Content Block and Section Block Components**
+- [x] **Content Block and Section Block Components**
 
   - [x] Build reusable components:
     - [x] Content Blocks
       - [x] Text
       - [x] Image
-      - [ ] Video
+      - [x] Video
       - [x] List
       - [x] Link
       - [x] Message Boxes
-      - [ ] FAQ
+      - [x] FAQ
       - [x] Icons
     - [x] Section Blocks
       - [x] Layout and organization of content blocks.
   - [x] Ensure consistent styling and props flexibility.
 
-- [ ] **Markdown Rendering**
+- [x] **Markdown Rendering**
 
   - [x] Implement markdown rendering with styles relative to markdown syntax.
-  - [ ] Support headers, lists, bold, and italics
+  - [x] Support headers, lists, bold, and italics
 
 - [x] **Card Components with Links**
 

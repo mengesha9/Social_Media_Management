@@ -110,6 +110,7 @@ export type ContentType =
   | "image"
   | "video"
   | "icon"
+  | "FAQ"
 
 export type ContentBlock = {
   id: number

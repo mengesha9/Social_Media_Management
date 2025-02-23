@@ -173,14 +173,15 @@ export const contentBlocks: ContentBlock[] = [
   {
     id: 14,
     sectionId: 14,
-    type: "image",
-    contentType: "image",
+    type: "video",
+    contentType: "video",
     content: {
-      url: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=3732&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      alt: "Session Summary",
+      title: "Session Summary",
+      url: "https://vimeo.com/1059279257",
+      duration: 120,
+      description: "A video about the AgentOps Dashboard",
       caption: "Session Summary",
-      width: 1703,
-      height: 958,
+      autoPlay: true,
     },
     position: 1,
   },
@@ -637,5 +638,17 @@ export const contentBlocks: ContentBlock[] = [
       iconName: "circle-stack ",
     },
     position: 1,
+  },
+  {
+    id: 53,
+    sectionId: 11,
+    type: "FAQ",
+    contentType: "FAQ",
+    content: {
+      question: "What is AgentOps?",
+      answer:
+        "With just two lines of code, you can free yourself from the chains of the terminal and, instead, visualize your agents’ behavior in your AgentOps Dashboard. After setting up AgentOps, each execution of your program is recorded as a session and the above data is automatically recorded for you.",
+    },
+    position: 3,
   },
 ]
