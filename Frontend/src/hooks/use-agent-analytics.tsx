@@ -13,6 +13,7 @@ import {
   DirectAgentAction,
 } from "@/lib/types/agent"
 import { createClient } from "@/lib/utils/supabase/client"
+import { parseISO } from "date-fns"
 
 interface AgentActivityFiltersType {
   actionType: string[]
@@ -57,6 +58,18 @@ interface RealtimePayload {
 }
 
 const BASE_URL = "http://localhost:8080"
+const parsePayload = (payload: RealtimePayload): AgentAction => {
+  return {
+    id: payload.new.id,
+    createdAt: new Date(payload.new.created_at + "Z"),
+    updatedAt: new Date(payload.new.updated_at + "Z"),
+    type: payload.new.type,
+    data: payload.new.data,
+    client: payload.new.client,
+    agentId: payload.new.agent_id,
+    status: payload.new.status,
+  }
+}
 
 export function AgentAnalyticsProvider({
   children,
@@ -79,33 +92,23 @@ export function AgentAnalyticsProvider({
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
 
   const handleRealtimeInsert = (payload: RealtimePayload) => {
-    const payloadWithParsedDate = {
-      ...payload.new,
-      agentId: payload.new.agent_id,
-      updatedAt: new Date(new Date(payload.new.updated_at).getTime() - 10000),
-      createdAt: new Date(new Date(payload.new.created_at).getTime() - 10000),
-    }
-    console.log("INSERT", payloadWithParsedDate)
-    setAgentActions((prev) => [...prev, payloadWithParsedDate])
+    const parsedPayload = parsePayload(payload)
+    console.log("INSERT", parsedPayload)
+    setAgentActions((prev) => [parsedPayload, ...prev])
   }
 
   const handleRealtimeUpdate = (payload: RealtimePayload) => {
+    console.log("UPDATE", payload)
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
-      const payloadWithParsedDate = {
-        ...payload.new,
-        agentId: payload.new.agent_id,
-        updatedAt: new Date(new Date(payload.new.updated_at).getTime() - 10000),
-        createdAt: new Date(new Date(payload.new.created_at).getTime() - 10000),
-      }
-      console.log("UPDATE", payloadWithParsedDate)
+      const parsedPayload = parsePayload(payload)
       if (index !== -1) {
         const updatedActions = [...prev]
-        updatedActions[index] = payloadWithParsedDate
+        updatedActions[index] = parsedPayload
         return updatedActions
       } else {
-        console.log("Action not found, adding it anyways", payload.new)
-        return [...prev, payloadWithParsedDate]
+        console.log("Action not found, adding it anyways", parsedPayload)
+        return [parsedPayload, ...prev]
       }
     })
   }

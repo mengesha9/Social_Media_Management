@@ -888,7 +888,7 @@ export class TwitterPostClient {
                                 "Registering like tweet with id: " + tweet.id
                             );
                             // first register to the firestore through the go api, then send tweet if valid
-                            elizaLogger.info("Registering like tweet: ", tweet);
+
                             const likeTweetStorageResponse = await fetch(
                                 `${this.agentApiUrl}/tweets/action`,
 

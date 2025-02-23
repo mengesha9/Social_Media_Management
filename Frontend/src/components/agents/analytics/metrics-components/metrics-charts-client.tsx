@@ -5,6 +5,7 @@ import AnalyticsCardChart from "@/components/agents/analytics/metrics-components
 export default function MetricsChartsClient({
   data,
   changePercentage,
+  currentSum,
 }: {
   data: {
     time: Date
@@ -12,6 +13,10 @@ export default function MetricsChartsClient({
     postsSentCount: number
   }[]
   changePercentage: {
+    repliesSentCount: number
+    postsSentCount: number
+  }
+  currentSum: {
     repliesSentCount: number
     postsSentCount: number
   }
@@ -31,12 +36,14 @@ export default function MetricsChartsClient({
         <AnalyticsCardChart
           title="Total replies"
           data={repliesData}
+          currentSum={currentSum.repliesSentCount}
           color={changePercentage.repliesSentCount > 0 ? "#17B26A" : "#F04438"}
           changePercentage={changePercentage.repliesSentCount}
         />
         <AnalyticsCardChart
           title="Total posts"
           data={postsData}
+          currentSum={currentSum.postsSentCount}
           color={changePercentage.postsSentCount > 0 ? "#17B26A" : "#F04438"}
           changePercentage={changePercentage.postsSentCount}
         />

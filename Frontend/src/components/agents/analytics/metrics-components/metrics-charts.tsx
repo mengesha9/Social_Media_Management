@@ -3,14 +3,15 @@ import MetricsChartsClient from "./metrics-charts-client"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default async function MetricsCharts({ id }: { id: string }) {
-  const { data, changePercentage } = await getAgentMetrics(id, {
+  const { data, changePercentage, currentSum } = await getAgentMetrics(id, {
     columns: ["repliesSentCount", "postsSentCount"],
     timePeriod: "hour",
     limit: 24,
     includeChangePercentage: true,
+    includeCurrentSum: true,
   })
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  if (!data || !changePercentage) {
+  console.log(data, changePercentage, currentSum)
+  if (!data || !changePercentage || !currentSum) {
     return <MetricsChartsSkeleton />
   }
 
@@ -18,6 +19,7 @@ export default async function MetricsCharts({ id }: { id: string }) {
     <MetricsChartsClient
       data={data.reverse()}
       changePercentage={changePercentage}
+      currentSum={currentSum}
     />
   )
 }

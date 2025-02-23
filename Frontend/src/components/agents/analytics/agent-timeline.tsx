@@ -8,7 +8,6 @@ import {
   RepostActionData,
 } from "@/lib/types/agent"
 import { format, isToday, isYesterday, startOfDay } from "date-fns"
-import { useMemo } from "react"
 import LikeEvent from "./event-components/like-event"
 import ReplyEvent from "./event-components/reply-event"
 import PostEvent from "./event-components/post-event"
@@ -42,10 +41,7 @@ const formatDayHeader = (timestamp: number) => {
 export default function NewAgentTimeline() {
   const { agentActions } = useAgentAnalytics()
 
-  const { days, data } = useMemo(
-    () => groupAgentActionsByDay(agentActions),
-    [agentActions.length]
-  )
+  const { days, data } = groupAgentActionsByDay(agentActions)
 
   return (
     <div className="flex flex-col gap-24">

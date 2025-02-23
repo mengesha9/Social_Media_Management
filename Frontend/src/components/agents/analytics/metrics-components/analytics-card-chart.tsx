@@ -9,6 +9,7 @@ interface Params {
   title: string
   color?: string
   changePercentage?: number
+  currentSum?: number
   data?: {
     time: Date
     value: number
@@ -20,6 +21,7 @@ export default function AnalyticsCardChart({
   color = "#2563eb",
   data,
   changePercentage,
+  currentSum,
 }: Params) {
   const [isHovering, setIsHovering] = useState(false)
   const [currentlyHoveredValue, setCurrentlyHoveredValue] = useState<{
@@ -73,7 +75,7 @@ export default function AnalyticsCardChart({
         <div
           className={`${isHovering ? "opacity-0 translate-y-1" : "opacity-100 delay-100"} transition-all duration-150 absolute top-3 w-full px-4 flex items-center gap-2`}
         >
-          <h3 className="text-3xl font-medium">2,357</h3>
+          <h3 className="text-3xl font-medium">{currentSum}</h3>
           <span
             style={{
               color: color,
@@ -104,7 +106,13 @@ export default function AnalyticsCardChart({
             }}
           >
             <defs>
-              <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient
+                id={`colorGradient-${title.split(" ").join("-")}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
                 <stop offset="0%" stopColor={color} stopOpacity={0.2} />
                 <stop offset="100%" stopColor={color} stopOpacity={0} />
               </linearGradient>
@@ -115,7 +123,7 @@ export default function AnalyticsCardChart({
               dataKey="value"
               stroke={color}
               fillOpacity={0.5}
-              fill="url(#colorGradient)"
+              fill={`url(#colorGradient-${title.split(" ").join("-")})`}
             />
             {/* <Line
               type="natural"
