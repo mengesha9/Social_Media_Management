@@ -3,7 +3,7 @@
 import PeriodSelector from "@/components/analytics/period-selector"
 import SectionLayout from "@/components/layout/section-layout"
 import AgentActivityFilters from "./agent-activity-filters"
-import NewAgentTimeline from "./new-agent-timeline"
+import NewAgentTimeline from "./agent-timeline"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 
 const periods = [
