@@ -151,6 +151,32 @@ export const evaluationArraySchema = z.object({
   ),
 })
 
+const testingDefaultValues: AgentBuildSchema = {
+  username: "JacobCleme30055",
+  password: "Rougay06!",
+  email: "jacobclement108@gmail.com",
+  isAuthenticated: true,
+  linkedInURL: "https://www.linkedin.com/in/test",
+  websiteURL: "https://www.test.com",
+  name: "Test Agent",
+  bio: ["Test bio"],
+  system: "Test system",
+  lore: ["Test lore"],
+  postExamples: ["Test post example"],
+  adjectives: ["Test adjective"],
+  knowledge: ["Test knowledge"],
+  topics: ["Test topic"],
+  style: ["Test style"],
+  template: false,
+  terms: true,
+  model: Model.CLAUDE_3_SONNET,
+  suggestedReplies: false,
+  postRange: {
+    min: 20,
+    max: 80,
+  },
+}
+
 const agentBuildFormDefaultValues = {
   username: "",
   password: "",
@@ -278,7 +304,8 @@ export function AgentBuildProvider({
 
   const form = useForm<AgentBuildSchema>({
     resolver: zodResolver(agentBuildSchema),
-    defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
+    defaultValues: testingDefaultValues,
+    // defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
   })
 
   useEffect(() => {
@@ -560,6 +587,7 @@ export function AgentBuildProvider({
         })
 
         if (!evalResponse.ok) {
+          console.log(evalResponse.statusText)
           throw new Error("Failed to evaluate character")
         }
 

@@ -83,7 +83,7 @@ export class TwitterPostClient {
     private stopProcessingActions = false;
     private isDryRun: boolean;
     private agentApiUrl: string;
-    
+
     // Store the timeout for the tweet loop
     private tweetTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -149,7 +149,9 @@ export class TwitterPostClient {
         const generateNewTweetLoop = async () => {
             // Check stop flag at the start of the loop
             if (this.stopProcessingActions) {
-                elizaLogger.info("Tweet generation loop stopped due to stopProcessingActions flag");
+                elizaLogger.info(
+                    "Tweet generation loop stopped due to stopProcessingActions flag"
+                );
                 return;
             }
 
@@ -190,14 +192,16 @@ export class TwitterPostClient {
                     `Next tweet check scheduled in ${randomMinutes} minutes`
                 );
             } else {
-                elizaLogger.info("Tweet generation loop stopped, not scheduling next iteration");
+                elizaLogger.info(
+                    "Tweet generation loop stopped, not scheduling next iteration"
+                );
             }
         };
 
         const processActionsLoop = async () => {
             elizaLogger.info("Starting action processing loop");
             const actionInterval = this.client.twitterConfig.ACTION_INTERVAL; // Defaults to 5 minutes
-            
+
             while (!this.stopProcessingActions) {
                 elizaLogger.info("Processing actions...");
 
@@ -222,9 +226,8 @@ export class TwitterPostClient {
                         );
                         // Check stop flag before waiting for next interval
                         if (!this.stopProcessingActions) {
-                            await new Promise(
-                                (resolve) =>
-                                    setTimeout(resolve, actionInterval * 60 * 1000)
+                            await new Promise((resolve) =>
+                                setTimeout(resolve, actionInterval * 60 * 1000)
                             );
                         }
                     } else {
@@ -245,11 +248,15 @@ export class TwitterPostClient {
                     );
                     // Add exponential backoff on error, but check stop flag first
                     if (!this.stopProcessingActions) {
-                        await new Promise((resolve) => setTimeout(resolve, 30000)); // Wait 30s on error
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, 30000)
+                        ); // Wait 30s on error
                     }
                 }
             }
-            elizaLogger.info("Action processing loop stopped due to stopProcessingActions flag");
+            elizaLogger.info(
+                "Action processing loop stopped due to stopProcessingActions flag"
+            );
         };
 
         if (this.client.twitterConfig.POST_IMMEDIATELY) {
@@ -568,12 +575,11 @@ export class TwitterPostClient {
                         },
                         body: JSON.stringify({
                             type: "post",
+                            status: "pending",
+                            client: "twitter",
                             agentId: this.runtime.agentId,
-                            userId: this.runtime.userId,
-                            content: cleanedContent,
-                            metadata: {
-                                agentName: this.runtime.character.name,
-                                twitterUsername: this.client.profile.username,
+                            data: {
+                                postContent: cleanedContent,
                             },
                         }),
                     }
@@ -882,21 +888,25 @@ export class TwitterPostClient {
                                 "Registering like tweet with id: " + tweet.id
                             );
                             // first register to the firestore through the go api, then send tweet if valid
+                            elizaLogger.info("Registering like tweet: ", tweet);
                             const likeTweetStorageResponse = await fetch(
-                                `${this.agentApiUrl}/tweets/action/${tweet.id}`,
+                                `${this.agentApiUrl}/tweets/action`,
 
                                 {
                                     method: "POST",
                                     headers: {
                                         "Content-Type": "application/json",
-                                        "X-User-ID": this.runtime.userId,
-                                        "X-Agent-ID": this.runtime.agentId,
                                     },
                                     body: JSON.stringify({
-                                        actionType: "like",
-                                        tweetAuthor: tweet.username,
-                                        tweetText: tweet.text,
-                                        tweetUrl: tweet.permanentUrl,
+                                        agentId: this.runtime.agentId,
+                                        client: "twitter",
+                                        type: "like",
+                                        status: "approved",
+                                        data: {
+                                            postId: tweet.id,
+                                            postAuthorId: tweet.username,
+                                            postContent: tweet.text,
+                                        },
                                     }),
                                 }
                             );
@@ -931,19 +941,22 @@ export class TwitterPostClient {
                         try {
                             elizaLogger.info("Registering retweet tweet");
                             const retweetTweetStorageResponse = await fetch(
-                                `${this.agentApiUrl}/tweets/action/${tweet.id}`,
+                                `${this.agentApiUrl}/tweets/action`,
                                 {
                                     method: "POST",
                                     headers: {
                                         "Content-Type": "application/json",
-                                        "X-User-ID": this.runtime.userId,
-                                        "X-Agent-ID": this.runtime.agentId,
                                     },
                                     body: JSON.stringify({
-                                        actionType: "retweet",
-                                        tweetAuthor: tweet.username,
-                                        tweetText: tweet.text,
-                                        tweetUrl: tweet.permanentUrl,
+                                        agentId: this.runtime.agentId,
+                                        client: "twitter",
+                                        type: "repost",
+                                        status: "approved",
+                                        data: {
+                                            postId: tweet.id,
+                                            postAuthorId: tweet.username,
+                                            postContent: tweet.text,
+                                        },
                                     }),
                                 }
                             );
@@ -1285,18 +1298,15 @@ export class TwitterPostClient {
                         "Content-Type": "application/json",
                     },
                     body: JSON.stringify({
-                        agentId: this.runtime.agentId,
-                        userId: this.runtime.userId,
-                        content: replyText,
                         type: "reply",
-                        metadata: {
-                            twitterUsername: this.client.profile.username,
-                            replyTo: {
-                                tweetId: tweet.id,
-                                content: tweet.text,
-                                author: tweet.username,
-                                url: tweet.permanentUrl,
-                            },
+                        status: "pending",
+                        client: "twitter",
+                        agentId: this.runtime.agentId,
+                        data: {
+                            postId: tweet.id,
+                            postAuthorId: tweet.username,
+                            postContent: tweet.text,
+                            replyContent: replyText,
                         },
                     }),
                 }
@@ -1328,31 +1338,35 @@ export class TwitterPostClient {
         }
     }
     async stop() {
-        elizaLogger.info(`Stopping Twitter post client for agent ${this.runtime.agentId}...`);
-    
+        elizaLogger.info(
+            `Stopping Twitter post client for agent ${this.runtime.agentId}...`
+        );
+
         // Flag to stop all loops
         this.stopProcessingActions = true;
         elizaLogger.info("Set stopProcessingActions flag to true");
-    
+
         // Clear the tweet generation timeout
         if (this.tweetTimeoutId) {
             clearTimeout(this.tweetTimeoutId);
             this.tweetTimeoutId = null;
             elizaLogger.info("Cleared tweet generation timeout");
         }
-    
+
         // Stop any ongoing tweet action processing
         if (this.isProcessing) {
             elizaLogger.info("Waiting for ongoing tweet actions to finish...");
             this.isProcessing = false;
         }
-    
+
         // Clear any pending tasks in the request queue
         if (this.client?.requestQueue) {
             elizaLogger.info("Clearing request queue...");
             await this.client.requestQueue.clearQueue();
         }
-    
-        elizaLogger.info(`Twitter post client for agent ${this.runtime.agentId} successfully stopped`);
+
+        elizaLogger.info(
+            `Twitter post client for agent ${this.runtime.agentId} successfully stopped`
+        );
     }
 }

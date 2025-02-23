@@ -324,7 +324,7 @@ export function createApiRouter(
 
     router.post("/approve/tweet", async (req, res) => {
         elizaLogger.info("Approving tweet with body", req.body);
-        const { agentId, content, metadata } = req.body;
+        const { agentId, type } = req.body;
 
         if (!agentId) {
             elizaLogger.error("AgentId is required", { agentId });
@@ -332,11 +332,19 @@ export function createApiRouter(
             return;
         }
 
+        if (!type) {
+            elizaLogger.error("Type is required", { type });
+            res.status(400).json({ error: "Type is required" });
+            return;
+        }
+
         const agent = agents.get(agentId);
 
         if (!agent) {
             elizaLogger.error("Agent not found", { agentId });
-            res.status(404).json({ error: "Agent not found" });
+            res.status(404).json({
+                error: "Agent not found, make sure it is started",
+            });
             return;
         }
 
@@ -354,20 +362,20 @@ export function createApiRouter(
             return;
         }
 
-        elizaLogger.info("Approving tweet:", content);
+        elizaLogger.info("Approving tweet:", type);
         try {
             // Use the post client to handle the tweet
             let posted = null;
             try {
                 elizaLogger.info("Attempting to post tweet: ");
-                if (metadata?.replyTo) {
+                if (type === "post") {
                     posted = await twitterClient.manager.post.sendReplyFromApi(
-                        content,
-                        metadata.replyTo
+                        req.body.postContent,
+                        req.body.postId
                     );
                 } else {
                     posted = await twitterClient.manager.post.sendTweetFromApi(
-                        content
+                        req.body.postContent
                     );
                 }
             } catch (error) {
@@ -388,7 +396,7 @@ export function createApiRouter(
                 return;
             } else {
                 elizaLogger.error("Failed to post tweet", {
-                    content,
+                    postContent: req.body.postContent,
                     posted: posted,
                 });
                 res.status(500).json({ error: "Failed to post tweet" });

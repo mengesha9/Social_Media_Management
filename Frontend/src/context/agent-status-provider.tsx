@@ -94,8 +94,9 @@ export function AgentStatusProvider({
   const handleStatusChange = async (agentId: string, status: boolean) => {
     setIsLoading(agentId)
     try {
+      console.log("Fetching agent data for agent ID:", agentId)
       const agentResponse = await fetch(
-        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        `http://localhost:8080/user/agent/${agentId}`,
         {
           method: "GET",
           headers: {
@@ -116,8 +117,10 @@ export function AgentStatusProvider({
         clients: status ? ["twitter"] : [],
       }
 
+      console.log("Updated data:", updatedData)
+
       const response = await fetch(
-        `http://agents.localhost.com:8080/user/agent/${agentId}`,
+        `http://localhost:8080/user/agent/${agentId}`,
         {
           method: "POST",
           headers: {

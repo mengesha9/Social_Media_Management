@@ -128,7 +128,6 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
               <span className="text-red-500 font-medium">Stop</span>
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
         </DropdownMenuContent>
       </DropdownMenu>
     </SectionLayout>

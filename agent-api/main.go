@@ -10,6 +10,7 @@ import (
 	"agentapi/api/tweets"
 	"agentapi/config"
 	"agentapi/services/agents"
+	"agentapi/services/analytics"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -32,10 +33,12 @@ func main() {
 	// Initialize services
 	agentService := agents.NewAgentService()
 	supabaseService := supabase.NewAgentService(db)
-	tweetsService.Init(nil) // TODO: Update tweets service to use Supabase instead of Firestore
+	analyticsService := analytics.NewAnalyticsService(db)
+	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
+	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	m := mux.NewRouter()
 
@@ -44,17 +47,16 @@ func main() {
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
+	// for starting and stopping agent (server is source of truth, client just reports response)
+	m.HandleFunc("/user/agent/{id}/toggle", userAgentHandler.ToggleUserAgentStatus).Methods("POST")
 	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// Tweet routes
-	m.HandleFunc("/tweets/pending", tweets.CreatePendingTweet).Methods("POST")
-	m.HandleFunc("/tweets/pending/{id}/status", tweets.GetTweetStatus).Methods("GET")
-	m.HandleFunc("/tweets/pending/{id}/approve", tweets.ApprovePendingTweet).Methods("POST")
-	m.HandleFunc("/tweets/pending/{id}/listen", tweets.ListenTweetStatus).Methods("GET")
-	m.HandleFunc("/tweets/pending/{id}/posted", tweets.UpdateTweetPosted).Methods("POST")
-	m.HandleFunc("/tweets/action/{id}", tweets.AddAction).Methods("POST")
+	m.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
+	m.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
+	m.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
 
 	// Template routes
 	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")

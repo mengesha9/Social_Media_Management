@@ -6,8 +6,12 @@ import {
   agentsTable,
 } from "./agent-schema"
 import { charactersTable } from "../character/character-schema"
+import { actionsTable } from "../actions/action-schema"
 
-export const agentsTableRelations = relations(agentsTable, ({ one }) => ({
+export const agentsTableRelations = relations(agentsTable, ({ one, many }) => ({
+  actions: many(actionsTable, {
+    relationName: "actions",
+  }),
   agentBehaviorLimits: one(agentBehaviorLimitsTable, {
     fields: [agentsTable.id],
     references: [agentBehaviorLimitsTable.agentId],
