@@ -26,7 +26,7 @@ const AgentBuildForm = ({ platform = 'x' }: AgentBuildFormProps) => {
       >
         <StandardHeader
           title={`${mode === "build" ? "Build" : "Modify"} your AI agent`}
-          subtitle={`${mode === "build" ? "Create your Twitter agent in easy steps" : "Easily update your {Twitter} agent to keep it current"}`}
+          subtitle={`${mode === "build" ? "Create your Twitter agent in easy steps" : "Easily update your agent to keep it current"}`}
           size="md"
         />
         <GridLayout fullScreen columns={4} gap="md">

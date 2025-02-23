@@ -20,63 +20,7 @@ import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
 
-const EXAMPLE_POSTS = [
-  {
-    content: "A simple guide to testing and development processes.",
-    tone: "Generic",
-    purpose: "To provide a clear overview of testing processes.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-  {
-    content:
-      "Exploring the benefits of experimentation in software development.",
-    tone: "Neutral",
-    purpose: "To discuss the advantages of experimentation in development.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-  {
-    content: "Testing the limits of a new development tool.",
-    tone: "Testy",
-    purpose: "To evaluate the effectiveness of a new tool.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-  {
-    content: "An overview of the development process for a typical project.",
-    tone: "Generic",
-    purpose: "To explain the general steps involved in development.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-  {
-    content: "The importance of experimentation in the testing process.",
-    tone: "Neutral",
-    purpose: "To highlight the role of experimentation in testing.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-  {
-    content: "A comparative analysis of different testing methods.",
-    tone: "Testy",
-    purpose: "To compare and contrast different testing approaches.",
-    styleTechniques: [
-      "My posts will be clear and concise.",
-      "I'll keep my posts organized and easy to read.",
-    ],
-  },
-]
+
 
 type ExamplePost = {
   content: string
