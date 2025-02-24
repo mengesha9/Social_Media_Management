@@ -11,8 +11,8 @@ import (
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/services/agents"
-	"agentapi/services/scraper"
 	"agentapi/services/analytics"
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
