@@ -568,6 +568,7 @@ export function AgentBuildProvider({
         })
 
         if (!evalResponse.ok) {
+          console.log(evalResponse.statusText)
           throw new Error("Failed to evaluate character")
         }
 
