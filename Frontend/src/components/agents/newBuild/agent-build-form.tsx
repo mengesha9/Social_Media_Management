@@ -8,9 +8,15 @@ import GridSection from "@/components/layout/grid/grid-section"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import AgentBuildFormRender from "./agent-build-form-render"
 import AgentBuildNavigationButtons from "./navigation/agent-build-navigation-buttons"
+import StepAuth from "../build/forms/step-auth"
 
-export default function AgentBuildForm() {
-  const { mode } = useAgentBuildForm()
+interface AgentBuildFormProps {
+  platform?: string
+}
+
+const AgentBuildForm = ({ platform = 'x' }: AgentBuildFormProps) => {
+  const { mode, buildStep, defaultData, onUpdateAuth, onUpdateBackground, onCancel, onContinue, isLastStep } = useAgentBuildForm()
+
   return (
     <div className="flex flex-col gap-6 mt-12">
       <SectionLayout
@@ -20,7 +26,7 @@ export default function AgentBuildForm() {
       >
         <StandardHeader
           title={`${mode === "build" ? "Build" : "Modify"} your AI agent`}
-          subtitle={`${mode === "build" ? "Create your Twitter agent in easy steps" : "Easily update your Twitter agent to keep it current"}`}
+          subtitle={`${mode === "build" ? "Create your Twitter agent in easy steps" : "Easily update your agent to keep it current"}`}
           size="md"
         />
         <GridLayout fullScreen columns={4} gap="md">
@@ -28,6 +34,7 @@ export default function AgentBuildForm() {
             <AgentBuildNavigation />
           </GridSection>
           <GridSection columns={3}>
+            {buildStep === 1}
             <AgentBuildFormRender />
 
             <AgentBuildNavigationButtons />
@@ -37,3 +44,5 @@ export default function AgentBuildForm() {
     </div>
   )
 }
+
+export default AgentBuildForm
