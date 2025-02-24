@@ -132,7 +132,7 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	agent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
+	agent, err := h.supabaseService.GetAgent(r.Context(), agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
@@ -192,6 +192,77 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 	json.NewEncoder(w).Encode(response)
 }
 
+func (h *UserAgentHandler) ToggleUserAgentStatus(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+	if agentID == "" {
+		http.Error(w, "Agent ID not provided", http.StatusBadRequest)
+		return
+	}
+	log.Printf("Toggling agent status for agent %s", agentID)
+
+	agentStatus, err := h.agentService.GetAgentStatus([]string{agentID})
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	log.Printf("Current agent status: %+v", agentStatus[agentID])
+	uid, err := uuid.Parse(agentID)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Invalid agent ID: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	if agentStatus[agentID] {
+		// agent is running, stop it
+		err = h.agentService.StopAgent(uid)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
+			return
+		}
+		log.Printf("Successfully stopped agent")
+		response := map[string]bool{
+			agentID: false,
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(response)
+	} else {
+		// agent is not running, start it, we have to get the rest of the agent data to do this
+		agentData, err := h.supabaseService.GetAgent(r.Context(), agentID)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
+			return
+		}
+		directAgentData := models.DirectAgentData{
+			Clients:       agentData.Clients,
+			Adjectives:    agentData.Adjectives,
+			Bio:           agentData.Bio,
+			Knowledge:     agentData.Knowledge,
+			Lore:          agentData.Lore,
+			Style:         agentData.Style,
+			Topics:        agentData.Topics,
+			PostExamples:  agentData.PostExamples,
+			Plugins:       agentData.Plugins,
+			System:        agentData.System,
+			ModelProvider: agentData.ModelProvider,
+			Name:          agentData.Name,
+			Settings:      agentData.Settings,
+		}
+		err = h.agentService.StartAgent(uid, directAgentData, agentData.UserID)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
+			return
+		}
+		log.Printf("Successfully started agent")
+		response := map[string]bool{
+			agentID: true,
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(response)
+	}
+}
+
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
@@ -213,7 +284,7 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Get current agent state
-	_, err = h.supabaseService.GetAgent(r.Context(), userID, agentID)
+	_, err = h.supabaseService.GetAgent(r.Context(), agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
@@ -258,7 +329,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	// Get current agent from Supabase
-	currentAgent, err := h.supabaseService.GetAgent(r.Context(), userID, agentID)
+	currentAgent, err := h.supabaseService.GetAgent(r.Context(), agentID)
 	if err != nil {
 		log.Printf("Failed to get agent from Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get agent from Supabase: %v", err), http.StatusInternalServerError)

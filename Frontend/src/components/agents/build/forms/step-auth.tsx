@@ -20,6 +20,18 @@ import {
 } from "@/hooks/use-agent"
 import AlertMessage from "@/components/interface/alert/alert-message"
 
+// Map of platform names to their display names
+const platformNames: Record<string, string> = {
+  twitter: "X",
+  x: "X",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  discord: "Discord",
+  telegram: "Telegram",
+  instagram: "Instagram",
+  slack: "Slack",
+}
+
 const authSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
@@ -40,8 +52,9 @@ interface StepAuthProps {
   onUpdateBackground: (values: BackgroundDataType) => void
   onCancel: () => void
   onContinue: () => void
-  mode: "build" | "modify"
+  mode: "build" | "modify" | "clone"
   isLastStep: boolean
+  platform?: string
 }
 
 const StepAuth = ({
@@ -52,7 +65,10 @@ const StepAuth = ({
   onContinue,
   mode,
   isLastStep,
+  platform = 'x'
 }: StepAuthProps) => {
+  const platformName = platformNames[platform] || 'X'
+
   const [isAuthenticated, setIsAuthenticated] = useState(
     defaultData?.authData.isComplete || false
   )
@@ -112,97 +128,7 @@ const StepAuth = ({
       horizontalPadding="none"
       paddingBottom="md"
     >
-      <Card className="h-full">
-        <StandardHeader
-          title="Autofill from X (formerly Twitter)"
-          subtitle="Enter your twitter account details to autofill key fields"
-          size="xs"
-        />
-        <Card>
-          <GridLayout columns={5} gap="md">
-            <GridSection columns={3} paddingTop="none" gap="sm">
-              <Form {...authForm}>
-                <form className="flex flex-col gap-6">
-                  <StandardInput
-                    label={"Username"}
-                    placeholder="Enter your username"
-                    control={authForm.control}
-                    name="username"
-                    required
-                  />
-                  <StandardInput
-                    label={"Password"}
-                    placeholder="Enter your password"
-                    control={authForm.control}
-                    name="password"
-                    type="password"
-                    required
-                  />
-                  <StandardInput
-                    label={"Email"}
-                    placeholder="Enter your email"
-                    control={authForm.control}
-                    name="email"
-                    type="email"
-                    required
-                  />
-                </form>
-              </Form>
-              {!isAuthenticated && (
-                <Button
-                  size="sm"
-                  variant="outline-primary"
-                  onClick={authForm.handleSubmit(onSubmitAuth)}
-                  className="w-fit"
-                >
-                  Authenticate Account
-                </Button>
-              )}
-            </GridSection>
-            <GridSection columns={2} paddingTop="none" className="h-fit">
-              <VideoTutorial
-                header="Don't know how to get cache cookies?"
-                subtitle="This short clip demonstrates step by step how to export and paste cache cookies from your X"
-                size="md"
-              />
-            </GridSection>
-          </GridLayout>
-          {isAuthenticated && (
-            <AlertMessage
-              header="Authentication successful"
-              subheading="We'll analyze data from your account to understand how you interact with content. This helps us personalize your AI agent to reflect your unique preferences."
-              variant="success"
-              horizontalPadding="none"
-              buttonText="Learn more"
-              buttonOnClick={() => {}}
-            />
-          )}
-        </Card>
-        <Card>
-          <Form {...dataForm}>
-            <form className="flex flex-col gap-6">
-              <StandardInput
-                label={"LinkedIn"}
-                labelDescription="Enter your LinkedIn URL to autofill key fields"
-                placeholder="Enter your LinkedIn URL"
-                control={dataForm.control}
-                name="linkedIn"
-                displayType="row"
-                required
-              />
-              <StandardInput
-                label={"Website"}
-                labelDescription="Enter your personal website URL to autofill key fields"
-                placeholder="Enter your personal website URL"
-                control={dataForm.control}
-                name="website"
-                displayType="row"
-                required
-              />
-            </form>
-          </Form>
-        </Card>
-      </Card>
+
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="outline" onClick={onCancelBuild}>
           Cancel

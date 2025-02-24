@@ -27,7 +27,7 @@ const AgentBody = ({ agent }: { agent: Agent | undefined }) => {
     return null
   }
   // Get the first platform from the agent's platforms list
-  const platform = agent.clients[0] || "x"
+  const platform = agent.clients[0]
   const platformName = platformNames[platform] || "AI"
 
   return (

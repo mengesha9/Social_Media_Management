@@ -19,6 +19,10 @@ import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSc
 import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
+import {
+  agentCloneFormDefaultValues,
+  AgentCloneSchema,
+} from "./agent-clone-provider"
 
 const EXAMPLE_POSTS = [
   {
@@ -180,7 +184,7 @@ const agentBuildFormDefaultValues = {
 
 export type AgentBuildContextType = {
   form: UseFormReturn<AgentBuildSchema>
-  mode: "build" | "edit"
+  mode: "build" | "edit" | "clone"
   progress: number
   buildStep: number
   setBuildStep: (step: number) => void
@@ -241,17 +245,19 @@ const getTemplatesFromCache = (): Template[] => {
   return cached ? JSON.parse(cached).data : []
 }
 
+interface AgentBuildProviderProps {
+  children: ReactNode
+  mode: "build" | "edit" | "clone"
+  agentDefaultValues?: AgentBuildSchema | AgentCloneSchema
+  agentId?: string
+}
+
 export function AgentBuildProvider({
   children,
   mode,
   agentDefaultValues,
   agentId,
-}: {
-  children: ReactNode
-  mode: "build" | "edit"
-  agentDefaultValues?: AgentBuildSchema
-  agentId?: string
-}) {
+}: AgentBuildProviderProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [templateId, setTemplateId] = useState<string | null>(null)
@@ -280,9 +286,33 @@ export function AgentBuildProvider({
   }>({})
   const { user } = useUser()
 
+  // If we're in clone mode, we use the clone schema default values
+  const defaultValues =
+    mode === "clone"
+      ? {
+          ...agentCloneFormDefaultValues,
+          isAuthenticated: true,
+          username: "",
+          password: "",
+          email: "",
+        }
+      : agentBuildFormDefaultValues
+
+  // Use different schema based on mode
+  const formSchema =
+    mode === "clone"
+      ? z.object({
+          ...dataSchema.shape,
+          ...profileSchema.shape,
+          ...voiceSchema.shape,
+          ...advancedSchema.shape,
+          isAuthenticated: z.boolean().optional(),
+        })
+      : agentBuildSchema
+
   const form = useForm<AgentBuildSchema>({
-    resolver: zodResolver(agentBuildSchema),
-    defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
+    resolver: zodResolver(formSchema),
+    defaultValues: agentDefaultValues || defaultValues,
   })
 
   useEffect(() => {
@@ -568,6 +598,7 @@ export function AgentBuildProvider({
         })
 
         if (!evalResponse.ok) {
+          console.log(evalResponse.statusText)
           throw new Error("Failed to evaluate character")
         }
 

@@ -16,6 +16,7 @@ import {
   PlayIcon,
   StopIcon,
   TrashIcon,
+  ChevronRightIcon,
 } from "@heroicons/react/24/outline"
 import Image from "next/image"
 import React from "react"
@@ -39,7 +40,6 @@ const platformLogos: Record<string, string> = {
 
 // Map of platform names to their display names
 const platformNames: Record<string, string> = {
-  twitter: "X",
   x: "X",
   linkedin: "LinkedIn",
   facebook: "Facebook",
@@ -56,6 +56,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
   // Get the first platform from the agent's platforms list
   const platform = agent.clients[0] || "x"
   const logoPath = platformLogos[platform] || "/branding/internal/logo.png"
+  const isXPlatform = platform === "x" || platform === "twitter"
 
   const handleDelete = async () => {
     try {
@@ -71,14 +72,19 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
       horizontalPadding="none"
       className="justify-between"
     >
-      <div className="w-12 h-14 rounded-lg overflow-hidden flex items-center justify-center">
+      <div className="relative w-12 h-14 rounded-lg overflow-hidden flex items-center justify-center">
         <Image
           src={logoPath}
           alt={`${platformNames[platform] || "AI"} Agent`}
           width={100}
           height={100}
-          className="object-contain"
+          className={`object-contain ${!isXPlatform ? "opacity-40 grayscale" : ""}`}
         />
+        {!isXPlatform && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-xs font-medium text-gray-600">Coming Soon</span>
+          </div>
+        )}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -95,40 +101,77 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
             <TrashIcon className="w-4 h-4 text-red-500 stroke-2" />
             <span className="text-red-500 font-medium">Delete</span>
           </DropdownMenuItem>
-          <DropdownMenuItem>
-            <Square2StackIcon className="w-4 h-4" />
-            <span>Clone</span>
-          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          {agentStatus[agent.id] === null ? (
-            <DropdownMenuItem
-              disabled={true}
-              className="focus:bg-red-500/5"
-              onClick={() => handleStatusChange(agent.id, true)}
-            >
-              <TriangleAlertIcon className="w-4 h-4 text-red-600 stroke-2" />
-              <span className="text-red-600 font-medium">Error</span>
-            </DropdownMenuItem>
-          ) : agentStatus[agent.id] === false ? (
-            <DropdownMenuItem
-              disabled={isLoading === agent.id}
-              className="focus:bg-green-600/5"
-              onClick={() => handleStatusChange(agent.id, true)}
-            >
-              <PlayIcon className="w-4 h-4 text-green-600 stroke-2" />
-              <span className="text-green-600 font-medium">Start</span>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={isLoading === agent.id}
-              className="focus:bg-red-500/5"
-              onClick={() => handleStatusChange(agent.id, false)}
-            >
-              <StopIcon className="w-4 h-4 text-red-500 stroke-2" />
-              <span className="text-red-500 font-medium">Stop</span>
-            </DropdownMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <DropdownMenuItem className="cursor-default">
+                <Square2StackIcon className="w-4 h-4" />
+                <span className="flex-1">Clone</span>
+                <ChevronRightIcon className="h-4 w-4 ml-2" />
+              </DropdownMenuItem>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" sideOffset={-5} align="start">
+              {Object.entries(platformNames).map(([key, name]) => (
+                <DropdownMenuItem
+                  key={key}
+                  onClick={() => {
+                    if (key === "x" || key === "twitter") {
+                      window.location.href = `/dashboard/ai-agents/cloneModify/${agent.id}?platform=${key}`
+                    }
+                  }}
+                  disabled={key !== "x" && key !== "twitter"}
+                  className={key !== "x" && key !== "twitter" ? "opacity-50" : ""}
+                >
+                  <Image
+                    src={platformLogos[key] || "/branding/internal/logo.png"}
+                    alt={name}
+                    width={16}
+                    height={16}
+                    className={`mr-2 ${key !== "x" && key !== "twitter" ? "grayscale" : ""}`}
+                  />
+                  <span>{name} Agent</span>
+                  {key !== "x" && key !== "twitter" && (
+                    <span className="ml-2 text-xs text-gray-500">Coming Soon</span>
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenuSeparator />
+
+          {isXPlatform && (
+            <>
+              {agentStatus[agent.id] === null ? (
+                <DropdownMenuItem
+                  disabled={true}
+                  className="focus:bg-red-500/5"
+                  onClick={() => handleStatusChange(agent.id, true)}
+                >
+                  <TriangleAlertIcon className="w-4 h-4 text-red-600 stroke-2" />
+                  <span className="text-red-600 font-medium">Error</span>
+                </DropdownMenuItem>
+              ) : agentStatus[agent.id] === false ? (
+                <DropdownMenuItem
+                  disabled={isLoading === agent.id}
+                  className="focus:bg-green-600/5"
+                  onClick={() => handleStatusChange(agent.id, true)}
+                >
+                  <PlayIcon className="w-4 h-4 text-green-600 stroke-2" />
+                  <span className="text-green-600 font-medium">Start</span>
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  disabled={isLoading === agent.id}
+                  className="focus:bg-red-500/5"
+                  onClick={() => handleStatusChange(agent.id, false)}
+                >
+                  <StopIcon className="w-4 h-4 text-red-500 stroke-2" />
+                  <span className="text-red-500 font-medium">Stop</span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+            </>
           )}
-          <DropdownMenuSeparator />
         </DropdownMenuContent>
       </DropdownMenu>
     </SectionLayout>
