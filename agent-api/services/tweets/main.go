@@ -2,113 +2,126 @@ package tweets
 
 import (
 	"agentapi/api/agent"
+	"agentapi/services/analytics"
 	"bytes"
-	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
 
-	"cloud.google.com/go/firestore"
 	"github.com/google/uuid"
 )
 
-type ReplyToMetadata struct {
-	TweetID string `firestore:"tweetId"`
-	Content string `firestore:"content"`
-	Author  string `firestore:"author"`
-	URL     string `firestore:"url"`
-}
-
 type PendingTweet struct {
-	AgentID   string    `firestore:"agentId"`
-	Content   string    `firestore:"content"`
-	Type      string    `firestore:"type"`
-	Status    string    `firestore:"status"`
-	CreatedAt time.Time `firestore:"createdAt"`
-	AgentName string    `firestore:"agentName"`
-	Metadata  struct {
-		TwitterUsername string           `firestore:"twitterUsername"`
-		ReplyTo         *ReplyToMetadata `firestore:"replyTo,omitempty"`
-	} `firestore:"metadata"`
-
-	TweetID  string    `firestore:"tweetId,omitempty"`
-	TweetURL string    `firestore:"tweetUrl,omitempty"`
-	PostedAt time.Time `firestore:"postedAt,omitempty"`
+	ID        uuid.UUID `json:"id"`
+	AgentID   string    `json:"agentId"`
+	Type      string    `json:"type"`
+	Status    string    `json:"status"`
+	Client    string    `json:"client"`
+	Data      TweetData `json:"data"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
-var firestoreClient *firestore.Client
-
-func Init(client *firestore.Client) {
-	firestoreClient = client
+type TweetData struct {
+	PostContent  string `json:"postContent,omitempty"`
+	PostID       string `json:"postId,omitempty"`
+	PostAuthorID string `json:"postAuthorId,omitempty"`
+	ReplyContent string `json:"replyContent,omitempty"`
 }
 
-func CreatePendingTweet(tweetID uuid.UUID, req agent.CreatePendingTweetRequest) error {
-	var replyTo *ReplyToMetadata
-	if req.Metadata.ReplyTo != nil {
-		replyTo = &ReplyToMetadata{
-			TweetID: req.Metadata.ReplyTo.TweetID,
-			Content: req.Metadata.ReplyTo.Content,
-			Author:  req.Metadata.ReplyTo.Author,
-			URL:     req.Metadata.ReplyTo.URL,
-		}
-	}
+type AgentService struct {
+	db               *sql.DB
+	analyticsService *analytics.AnalyticsService
+}
 
-	tweet := PendingTweet{
-		AgentID:   req.AgentID,
-		Content:   req.Content,
-		Type:      req.Type,
-		Status:    "pending",
-		CreatedAt: time.Now(),
-		Metadata: struct {
-			TwitterUsername string           `firestore:"twitterUsername"`
-			ReplyTo         *ReplyToMetadata `firestore:"replyTo,omitempty"`
-		}{
-			TwitterUsername: req.Metadata.TwitterUsername,
-			ReplyTo:         replyTo,
-		},
-	}
-
-	fmt.Printf("Creating pending tweet with ID %s for agent %s\n", tweetID.String(), req.AgentID)
-
-	ctx := context.Background()
-	docRef := firestoreClient.Collection("agent").Doc(req.UserID).Collection("agents").Doc(req.AgentID).Collection("actions").Doc(tweetID.String())
-
-	_, err := docRef.Set(ctx, tweet)
+func NewAgentService(db *sql.DB, analyticsService *analytics.AnalyticsService) *AgentService {
+	return &AgentService{db: db, analyticsService: analyticsService}
+}
+func (s *AgentService) CreatePendingTweet(req agent.CreatePendingTweetRequest) error {
+	// Convert the generic data map to our structured format
+	dataJSON, err := json.Marshal(req.Data)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to marshal tweet data: %v", err)
+	}
+
+	// SQL query to insert the pending tweet
+	query := `
+        INSERT INTO actions (
+            agent_id, type, status, client, data
+        ) VALUES (
+			$1, $2, $3, $4, $5	
+        )
+    `
+
+	_, err = s.db.Exec(query,
+		req.AgentID,
+		req.Type,
+		"pending",
+		req.Client,
+		dataJSON,
+	)
+
+	if err != nil {
+		return fmt.Errorf("error creating pending tweet: %v", err)
 	}
 
 	return nil
 }
 
-func ApprovePendingTweet(tweetID uuid.UUID, userID string, agentID string) error {
-	ctx := context.Background()
-	docRef := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String())
-
-	data, err := docRef.Get(ctx)
-	if err != nil {
-		return fmt.Errorf("tweet not found")
-	}
+func (s *AgentService) ApprovePendingTweet(rowId uuid.UUID) error {
+	row := s.db.QueryRow("SELECT id, agent_id, type, status, client, data, updated_at, created_at FROM actions WHERE id = $1", rowId)
 
 	var tweet PendingTweet
-	if err := data.DataTo(&tweet); err != nil {
-		return fmt.Errorf("error parsing tweet data: %v", err)
-	}
-
-	// Check if tweet is older than 24 hours
-	if time.Since(tweet.CreatedAt) > 24*time.Hour {
-		return fmt.Errorf("tweet has expired - tweets can only be approved within 24 hours")
-	}
-
-	jsonData, err := json.Marshal(data.Data())
+	var dataJSON []byte
+	err := row.Scan(
+		&tweet.ID,
+		&tweet.AgentID,
+		&tweet.Type,
+		&tweet.Status,
+		&tweet.Client,
+		&dataJSON,
+		&tweet.UpdatedAt,
+		&tweet.CreatedAt,
+	)
 	if err != nil {
-		return fmt.Errorf("error marshaling tweet data: %v", err)
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("tweet not found")
+		}
+		return fmt.Errorf("error scanning tweet data: %v", err)
 	}
 
-	fmt.Printf("Sending tweet data to Eliza: %s\n", string(jsonData))
+	if time.Since(tweet.CreatedAt) > 24*time.Hour {
+		return fmt.Errorf("tweet is more than 24 hours old and cannot be approved")
+	}
+	// Unmarshal the JSON data into the Data field
+	if err := json.Unmarshal(dataJSON, &tweet.Data); err != nil {
+		return fmt.Errorf("error unmarshaling tweet data: %v", err)
+	}
 
-	elizaResp, err := http.Post("http://eliza:3000/approve/tweet", "application/json", bytes.NewBuffer(jsonData))
+	// Check if tweet is more than 24 hours old
+
+	// Create the specific payload Eliza expects
+	elizaPayload := struct {
+		Type        string `json:"type"`
+		PostContent string `json:"postContent"`
+		PostID      string `json:"postId,omitempty"`
+		AgentID     string `json:"agentId"`
+	}{
+		Type:        tweet.Type,
+		PostContent: tweet.Data.PostContent,
+		PostID:      tweet.Data.PostID, // Will be omitted from JSON if empty
+		AgentID:     tweet.AgentID,
+	}
+
+	// Marshal the Eliza-specific payload
+	elizaData, err := json.Marshal(elizaPayload)
+	if err != nil {
+		return fmt.Errorf("error marshaling Eliza payload: %v", err)
+	}
+
+	elizaResp, err := http.Post("http://eliza:3000/approve/tweet", "application/json", bytes.NewBuffer(elizaData))
 	if err != nil {
 		return fmt.Errorf("error sending tweet to Eliza: %v", err)
 	}
@@ -125,116 +138,64 @@ func ApprovePendingTweet(tweetID uuid.UUID, userID string, agentID string) error
 		return fmt.Errorf("error decoding Eliza response: %v", err)
 	}
 
-	_, err = docRef.Update(ctx, []firestore.Update{
-		{Path: "status", Value: "posted"},
-		{Path: "tweetId", Value: respBody.TweetId},
-	})
+	_, err = s.db.Exec(`
+		UPDATE actions 
+		SET status = 'approved',
+		    data = jsonb_set(
+		        data,
+		        '{postId}',
+		        $1,
+		        true
+		    ),
+		    updated_at = NOW()
+		WHERE id = $2
+	`, fmt.Sprintf(`"%s"`, respBody.TweetId), tweet.ID)
 	if err != nil {
 		return fmt.Errorf("error updating tweet status: %v", err)
+	}
+
+	err = s.analyticsService.AddMetricToCurrentHour(uuid.MustParse(tweet.AgentID), tweet.Client, analytics.OperationType(tweet.Type))
+	if err != nil {
+		return fmt.Errorf("error adding metric to current hour: %v", err)
 	}
 
 	return nil
 }
 
-func GetTweetStatus(tweetID uuid.UUID, userID string, agentID string) (string, error) {
-	fmt.Printf("Getting status for tweet %s\n", tweetID.String())
-
-	tweetDoc, err := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String()).Get(context.Background())
-	if err != nil {
-
-		return "", fmt.Errorf("tweet not found")
-	}
-
-	var tweet PendingTweet
-	if err := tweetDoc.DataTo(&tweet); err != nil {
-		return "", fmt.Errorf("error parsing tweet data: %v", err)
-	}
-
-	fmt.Printf("Found tweet with status %s\n", tweet.Status)
-	return tweet.Status, nil
-}
-
-func UpdateTweetPosted(tweetID uuid.UUID, userID string, agentID string, postedTweetID, tweetURL string) error {
-	fmt.Printf("Updating tweet %s as posted\n", tweetID.String())
-
-	tweetRef := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String())
-	_, err := tweetRef.Get(context.Background())
-	if err != nil {
-		return fmt.Errorf("tweet not found")
-	}
-
-	_, err = tweetRef.Update(context.Background(), []firestore.Update{
-		{Path: "status", Value: "posted"},
-		{Path: "tweetId", Value: postedTweetID},
-		{Path: "tweetUrl", Value: tweetURL},
-		{Path: "postedAt", Value: time.Now()},
-	})
-	return err
-}
-
-func ListenForTweetUpdates(tweetID uuid.UUID, userID string, agentID string, statusCallback func(status string) error) error {
-	fmt.Printf("Setting up listener for tweet %s\n", tweetID.String())
-
-	ctx := context.Background()
-
-	docRef := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(tweetID.String())
-
-	iter := docRef.Snapshots(ctx)
-	defer iter.Stop()
-
-	for {
-		snap, err := iter.Next()
-
-		if err != nil {
-			fmt.Printf("Error getting next snapshot: %v\n", err)
-			return err
-		}
-
-		if !snap.Exists() {
-			fmt.Printf("Tweet document no longer exists: %s\n", tweetID.String())
-			return fmt.Errorf("tweet document not found")
-		}
-
-		var tweet PendingTweet
-		if err := snap.DataTo(&tweet); err != nil {
-			fmt.Printf("Error parsing tweet data: %v\n", err)
-			continue
-		}
-
-		if tweet.Status == "approved" || tweet.Status == "rejected" {
-			if err := statusCallback(tweet.Status); err != nil {
-				fmt.Printf("Error in status callback: %v\n", err)
-			}
-			return nil
-		}
-
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		default:
-			continue
-		}
-	}
-}
-
-func AddAction(tweetID string, userID string, agentID string, req agent.AddActionRequest) error {
+func (s *AgentService) AddAction(tweetID string, req agent.CreateActionRequest) error {
 	fmt.Printf("Adding action to tweet %s\n", tweetID)
 
 	actionID := uuid.New()
 
-	action := map[string]interface{}{
-		"type":        req.ActionType,
-		"tweetId":     tweetID,
-		"tweetAuthor": req.TweetAuthor,
-		"tweetText":   req.TweetText,
-		"tweetUrl":    req.TweetURL,
-		"createdAt":   time.Now(),
+	dataJSON, err := json.Marshal(req.Data)
+	if err != nil {
+		return fmt.Errorf("failed to marshal action data: %v", err)
 	}
 
-	_, err := firestoreClient.Collection("agent").Doc(userID).Collection("agents").Doc(agentID).Collection("actions").Doc(actionID.String()).Set(context.Background(), action)
+	query := `
+        INSERT INTO actions (
+            id, agent_id, type, status, client, data
+        ) VALUES (
+            $1, $2, $3, $4, $5, $6
+        )
+    `
+
+	_, err = s.db.Exec(query,
+		actionID,
+		req.AgentID,
+		req.Type,
+		req.Status,
+		req.Client,
+		dataJSON, // Now passing JSON instead of struct
+	)
 
 	if err != nil {
 		return fmt.Errorf("failed to create action document: %v", err)
+	}
+
+	err = s.analyticsService.AddMetricToCurrentHour(uuid.MustParse(req.AgentID), req.Client, analytics.OperationType(req.Type))
+	if err != nil {
+		return fmt.Errorf("error adding metric to current hour: %v", err)
 	}
 
 	return nil

@@ -25,8 +25,6 @@ func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
 
 func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error {
 	log.Printf("Starting agent with ID %s", id.String())
-	log.Printf("Received agent data: %+v", data)
-	log.Printf("Received user ID: %s", userId)
 
 	idStr := id.String()
 

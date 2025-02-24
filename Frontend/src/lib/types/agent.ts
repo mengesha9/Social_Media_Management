@@ -21,6 +21,73 @@ export interface AgentData {
   }
 }
 
+export interface AgentDataNoStatus {
+  name: string
+  id: string
+  createdAt: Date
+  userId: string
+  clients: string[]
+  modelProvider: string
+  voiceModel: string
+  characterId: string
+  updatedAt: Date
+}
+
+export type LikeActionData = {
+  postId: string
+  postAuthorId: string
+  postContent: string
+}
+
+export type RepostActionData = LikeActionData
+
+export type PostActionData = {
+  postId?: string
+  postContent: string
+}
+
+export type ReplyActionData = {
+  postId: string
+  postAuthorId: string
+  postContent: string
+  replyContent: string
+}
+
+export interface AgentAction {
+  id: string
+  agentId: string
+  client: string
+  type: "post" | "reply" | "like" | "repost"
+  status: "rejected" | "pending" | "approved"
+  data: LikeActionData | RepostActionData | PostActionData | ReplyActionData
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface AgentMetrics {
+  time: Date
+  agentId: string
+  client: string
+  likesSentCount: number
+  postsSentCount: number
+  repliesSentCount: number
+  repostsSentCount: number
+  likesReceivedCount: number
+  repliesReceivedCount: number
+  repostsReceivedCount: number
+}
+
+export interface DirectAgentAction {
+  id: string
+  agent_id: string
+  client: string
+  type: "post" | "reply" | "like" | "repost"
+  status: "rejected" | "pending" | "approved"
+  data: LikeActionData | RepostActionData | PostActionData | ReplyActionData
+  created_at: Date
+  updated_at: Date
+}
+
 export interface AgentBehaviorLimits {
   id: string
   agentId: string

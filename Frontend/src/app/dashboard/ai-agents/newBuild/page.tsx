@@ -13,9 +13,9 @@ import { Model } from "@/lib/types/agent"
 export default async function Page({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined }
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const templateId = searchParams.templateId as string
+  const templateId = (await searchParams).templateId as string
   let defaultValues: AgentBuildSchema | null = null
   if (templateId) {
     const template = await getTemplates({
