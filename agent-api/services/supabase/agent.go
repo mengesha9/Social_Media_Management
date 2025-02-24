@@ -185,11 +185,7 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 	return nil
 }
 
-func (s *AgentService) GetAgent(ctx context.Context, userID string, agentID string) (models.SupabaseAgent, error) {
-	if userID == "" || userID == "null" {
-		log.Printf("Invalid user ID: %s", userID)
-		return models.SupabaseAgent{}, fmt.Errorf("invalid user ID")
-	}
+func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.SupabaseAgent, error) {
 	if agentID == "" || agentID == "null" {
 		log.Printf("Invalid agent ID: %s", agentID)
 		return models.SupabaseAgent{}, fmt.Errorf("invalid agent ID")
@@ -227,12 +223,12 @@ func (s *AgentService) GetAgent(ctx context.Context, userID string, agentID stri
         LEFT JOIN agent_auth auth ON a.id = auth.agent_id
         LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
         LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
-        WHERE a.id = $1 AND a.user_id = $2`
+        WHERE a.id = $1`
 
 	var result models.SupabaseAgent
 	var twitterAuthJSON, twitterLimitsJSON []byte
 
-	err := s.db.QueryRowContext(ctx, query, agentID, userID).Scan(
+	err := s.db.QueryRowContext(ctx, query, agentID).Scan(
 		&result.ID,
 		&result.UserID,
 		&result.Name,

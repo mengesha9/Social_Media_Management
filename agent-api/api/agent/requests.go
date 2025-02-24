@@ -7,31 +7,44 @@ import (
 type CreateCharacterRequest = models.CharacterWrapper
 
 type ReplyToMetadata struct {
-	TweetID string `json:"tweetId"`
-	Content string `json:"content"`
-	Author  string `json:"author"`
-	URL     string `json:"url"`
+	PostID       string `json:"postId"`
+	PostAuthorID string `json:"postAuthorId"`
+	PostContent  string `json:"postContent"`
+	ReplyContent string `json:"replyContent"`
+}
+
+type PostMetadata struct {
+	PostContent string `json:"postContent"`
 }
 
 type PendingTweetMetadata struct {
-	AgentName       string           `json:"agentName"`
-	TwitterUsername string           `json:"twitterUsername"`
-	ReplyTo         *ReplyToMetadata `json:"replyTo,omitempty"`
+	Type    string      `json:"type"`   // "post" or "reply"
+	Status  string      `json:"status"` // "pending"
+	Client  string      `json:"client"` // "twitter"
+	AgentID string      `json:"agentId"`
+	Data    interface{} `json:"data"` // PostMetadata or ReplyToMetadata
 }
 
 type CreatePendingTweetRequest struct {
-	AgentID  string               `json:"agentId"`
-	UserID   string               `json:"userId"`
-	Content  string               `json:"content"`
-	Type     string               `json:"type,omitempty"` // "post" or "reply"
-	Metadata PendingTweetMetadata `json:"metadata"`
+	Type    string      `json:"type"`
+	Status  string      `json:"status"`
+	Client  string      `json:"client"`
+	AgentID string      `json:"agentId"`
+	Data    interface{} `json:"data"`
 }
 
-type AddActionRequest struct {
-	ActionType  string `json:"actionType"`
-	TweetAuthor string `json:"tweetAuthor"`
-	TweetText   string `json:"tweetText"`
-	TweetURL    string `json:"tweetUrl"`
+type CreateActionRequest struct {
+	Type    string                  `json:"type"`
+	Status  string                  `json:"status"`
+	Client  string                  `json:"client"`
+	AgentID string                  `json:"agentId"`
+	Data    CreateActionRequestData `json:"data"`
+}
+
+type CreateActionRequestData struct {
+	PostID       string `json:"postId"`
+	PostAuthorID string `json:"postAuthorId"`
+	PostContent  string `json:"postContent"`
 }
 
 type UpdateTweetStatusRequest struct {
