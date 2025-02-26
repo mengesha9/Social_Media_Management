@@ -37,7 +37,7 @@ func main() {
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 
 	// Initialize handlers
-	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
+	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	m := mux.NewRouter()

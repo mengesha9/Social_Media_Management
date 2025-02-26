@@ -263,45 +263,48 @@ func (h *UserAgentHandler) ToggleUserAgentStatus(w http.ResponseWriter, r *http.
 	}
 }
 
+// StopUserAgent handles the request to stop a user agent
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
-		return
-	}
-
+	// Extract agent ID from URL parameters
 	vars := mux.Vars(r)
 	agentID := vars["id"]
-	if agentID == "" {
-		http.Error(w, "Agent ID not provided", http.StatusBadRequest)
-		return
-	}
-
+	
+	// Parse the agent ID into a UUID
 	uid, err := uuid.Parse(agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Invalid agent ID: %v", err), http.StatusBadRequest)
 		return
 	}
-
-	// Get current agent state
-	_, err = h.supabaseService.GetAgent(r.Context(), agentID)
+	
+	// Call the service to stop the agent
+	err = h.agentService.StopAgent(uid)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
+		// Check if it's a "not found" error
+		if strings.Contains(err.Error(), "404") {
+			// Agent wasn't running, which is fine for a stop request
+			log.Printf("Agent %s was not running, nothing to stop", agentID)
+			
+			// Return success response since the end state is what was requested
+			w.WriteHeader(http.StatusOK)
+			json.NewEncoder(w).Encode(map[string]string{
+				"status": "success",
+				"message": "Agent is not running",
+			})
+			return
+		}
+		
+		// For other errors, return an error response
+		log.Printf("Error stopping agent %s: %v", agentID, err)
+		http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
 		return
 	}
-
-	// Try to stop the agent in the runner
-	if err := h.agentService.StopAgent(uid); err != nil {
-		// Only log as warning if it's not a 404 (not found) error
-		if !strings.Contains(err.Error(), "404") {
-			log.Printf("Warning: Failed to stop agent: %v", err)
-		} else {
-			log.Printf("Agent was not running, proceeding with update")
-		}
-	}
-
-	// TODO: Implement UpdateAgentStatus in Supabase service
-	http.Error(w, "Not implemented", http.StatusNotImplemented)
+	
+	// Return success response
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{
+		"status": "success",
+		"message": "Agent stopped successfully",
+	})
 }
 
 func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http.Request) {
