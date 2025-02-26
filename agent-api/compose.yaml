@@ -1,5 +1,6 @@
 services:
   vector:
+    image: magacek/vector:latest
     build:
       context: .
       dockerfile: config/vector.Dockerfile
@@ -18,15 +19,11 @@ services:
       - eliza
       - db
     restart: unless-stopped
+    platform: linux/amd64
 
   scrapper:
-    build:
-      context: ../scrapper
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+    image: magacek/scrapper:latest
     platform: linux/amd64
-    volumes:
-      - ../scrapper:/app
     environment:
       PORT: 5055
       OPENAI_API_KEY: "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"
@@ -49,16 +46,13 @@ services:
         max-file: "3"
 
   manager:
+    image: magacek/squib:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
     ports:
       - "8080:8080"
-    volumes:
-      - .:/go/src/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/go/build-cache
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -72,25 +66,30 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
+      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY
+      - NEXT_PUBLIC_SUPABASE_URL
     deploy:
       resources:
         limits:
-          cpus: "4"
-          memory: 8G
+          cpus: "1"
+          memory: 4G
         reservations:
-          cpus: "2"
+          cpus: "0.5"
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+    platform: linux/amd64
 
   eliza:
+    image: magacek/eliza:latest
     build:
       context: ../eliza
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
-    platform: linux/arm64
+    platform: linux/amd64
     volumes:
       - ../eliza:/app
       - /app/node_modules
@@ -136,11 +135,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "8"
-          memory: 16G
+          cpus: "2"
+          memory: 4G
         reservations:
-          cpus: "4"
-          memory: 8G
+          cpus: "1"
+          memory: 2G
     logging:
       driver: "json-file"
       options:
@@ -149,7 +148,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg17
-    platform: linux/arm64
+    platform: linux/amd64
     shm_size: 128mb
     networks:
       - backend

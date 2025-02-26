@@ -68,8 +68,9 @@ CMD ["/usr/local/bin/dev.sh"]
 FROM --platform=linux/amd64 node:23.1.0-slim AS prod
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends git python3 && \
-    npm install -g pnpm@9.13.0 && \
+    apt-get install -y --no-install-recommends \
+    git python3 make g++ pkg-config && \
+    npm install -g pnpm@9.13.0 tsup && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -83,6 +84,9 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/agent ./agent
 COPY --from=builder /app/packages ./packages
 
-RUN pnpm build-docker && pnpm prune --prod
+# Install dependencies and build
+RUN pnpm install --no-frozen-lockfile --force && \
+    pnpm build-docker && \
+    pnpm prune --prod
 
 CMD ["pnpm", "start"]
