@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 
 export default function EmailAlert({ userId }: { userId: string }) {
   const [isSending, setIsSending] = useState(false)
@@ -13,11 +13,11 @@ export default function EmailAlert({ userId }: { userId: string }) {
 
   const handleSendEmail = async () => {
     setIsSending(true)
-    
+
     try {
       // Your email sending logic here
       await new Promise((resolve) => setTimeout(resolve, 2000))
-      
+
       toast({
         title: "Success!",
         description: "Verification email has been sent.",
