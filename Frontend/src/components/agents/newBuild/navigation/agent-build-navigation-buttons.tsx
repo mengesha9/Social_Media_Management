@@ -32,7 +32,7 @@ export default function AgentBuildNavigationButtons() {
   }
 
   const handleCancelBuild = () => {
-    console.log("Cancel build")
+    window.location.href = "/dashboard/ai-agents"
   }
 
   let nextButton = (

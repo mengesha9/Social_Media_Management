@@ -3,9 +3,57 @@ import Logo from "@/components/interface/logo/logo"
 import PageLayout from "@/components/layout/page-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import AgentNavigation from "@/components/navigation/agent-navigation"
-import { AgentBuildProvider } from "@/context/agent-build-provider"
+import {
+  AgentBuildProvider,
+  AgentBuildSchema,
+} from "@/context/agent-build-provider"
+import getTemplates from "@/lib/database/templates/getTemplates"
+import { Model } from "@/lib/types/agent"
 
-export default function page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const templateId = (await searchParams).templateId as string
+  let defaultValues: AgentBuildSchema | null = null
+  if (templateId) {
+    const template = await getTemplates({
+      id: templateId,
+    })
+    if (!template) {
+      return <div>Template not found</div>
+    }
+    if (Array.isArray(template)) {
+      return <div>Template not found</div>
+    }
+
+    defaultValues = {
+      username: "",
+      password: "",
+      email: "",
+      linkedInURL: "",
+      websiteURL: "",
+      name: template.name,
+      bio: template.character.bio,
+      system: template.character.systemPrompt,
+      lore: template.character.lore,
+      postExamples: template.character.postExamples,
+
+      adjectives: template.character.adjectives,
+      knowledge: template.character.knowledge,
+      topics: template.character.topics,
+      style: template.character.generalStyle,
+      template: false,
+      terms: false,
+      model: Model.CLAUDE_3_SONNET,
+      suggestedReplies: false,
+      postRange: {
+        min: 20,
+        max: 80,
+      },
+    } as AgentBuildSchema
+  }
   return (
     <PageLayout>
       <SectionLayout
@@ -16,7 +64,10 @@ export default function page() {
         <Logo href="/dashboard/ai-agents" />
         <AgentNavigation />
       </SectionLayout>
-      <AgentBuildProvider mode="build">
+      <AgentBuildProvider
+        agentDefaultValues={defaultValues || undefined}
+        mode="build"
+      >
         <AgentBuildForm />
       </AgentBuildProvider>
     </PageLayout>

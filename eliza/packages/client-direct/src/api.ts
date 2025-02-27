@@ -126,6 +126,28 @@ export function createApiRouter(
         }
     });
 
+    router.get("/agent-status", (req, res) => {
+        const agentIds = req.query.agentIds;
+
+        if (!agentIds) {
+            res.status(400).json({
+                error: "agentIds query parameter is required",
+            });
+            return;
+        }
+        // Split the string if it contains commas
+        const idsArray = Array.isArray(agentIds)
+            ? agentIds
+            : agentIds.toString().split(",");
+
+        const statuses = idsArray.reduce((acc, id: string) => {
+            acc[id] = agents.has(id);
+            return acc;
+        }, {});
+
+        res.json(statuses);
+    });
+
     router.post("/agents/:agentId", async (req, res) => {
         const { agentId } = validateUUIDParams(req.params, res) ?? {
             agentId: null,
@@ -134,12 +156,18 @@ export function createApiRouter(
 
         let agent: AgentRuntime = agents.get(agentId);
 
-
         // stores the json data before it is modified with added data
         const characterJson = { ...req.body };
 
         // load character from body
-        const character = req.body;
+        const character = {
+            id: agentId,
+            ...req.body,
+            // Ensure these fields exist with defaults if not provided
+            plugins: req.body.plugins || [],
+            clients: req.body.clients || [],
+            style: req.body.style || { all: [], chat: [], post: [] },
+        };
         try {
             validateCharacterConfig(character);
         } catch (e) {
@@ -237,6 +265,7 @@ export function createApiRouter(
 
     router.post("/agent/start", async (req, res) => {
         const { characterPath, characterJson } = req.body;
+        elizaLogger.info("Got: ", req.body);
         try {
             let character: Character;
             if (characterJson) {
@@ -252,7 +281,7 @@ export function createApiRouter(
                 throw new Error("No character path or JSON provided");
             }
             await directClient.startAgent(character);
-            elizaLogger.log(`${character.name} started`);
+            elizaLogger.info(`${character.name} started`);
 
             res.json({
                 id: character.id,
@@ -276,16 +305,16 @@ export function createApiRouter(
             try {
                 // First stop the agent runtime which will stop all clients
                 await agent.stop();
-                
+
                 // Then unregister the agent from the direct client
                 directClient.unregisterAgent(agent);
-                
+
                 res.json({ success: true });
             } catch (error) {
                 elizaLogger.error(`Error stopping agent ${agentId}:`, error);
-                res.status(500).json({ 
+                res.status(500).json({
                     error: "Failed to stop agent",
-                    details: error.message 
+                    details: error.message,
                 });
             }
         } else {
@@ -295,7 +324,7 @@ export function createApiRouter(
 
     router.post("/approve/tweet", async (req, res) => {
         elizaLogger.info("Approving tweet with body", req.body);
-        const { agentId, content, metadata } = req.body;
+        const { agentId, type } = req.body;
 
         if (!agentId) {
             elizaLogger.error("AgentId is required", { agentId });
@@ -303,11 +332,19 @@ export function createApiRouter(
             return;
         }
 
+        if (!type) {
+            elizaLogger.error("Type is required", { type });
+            res.status(400).json({ error: "Type is required" });
+            return;
+        }
+
         const agent = agents.get(agentId);
 
         if (!agent) {
             elizaLogger.error("Agent not found", { agentId });
-            res.status(404).json({ error: "Agent not found" });
+            res.status(404).json({
+                error: "Agent not found, make sure it is started",
+            });
             return;
         }
 
@@ -325,20 +362,20 @@ export function createApiRouter(
             return;
         }
 
-        elizaLogger.info("Approving tweet:", content);
+        elizaLogger.info("Approving tweet:", type);
         try {
             // Use the post client to handle the tweet
             let posted = null;
             try {
                 elizaLogger.info("Attempting to post tweet: ");
-                if (metadata?.replyTo) {
+                if (type === "post") {
                     posted = await twitterClient.manager.post.sendReplyFromApi(
-                        content,
-                        metadata.replyTo
+                        req.body.postContent,
+                        req.body.postId
                     );
                 } else {
                     posted = await twitterClient.manager.post.sendTweetFromApi(
-                        content
+                        req.body.postContent
                     );
                 }
             } catch (error) {
@@ -359,7 +396,7 @@ export function createApiRouter(
                 return;
             } else {
                 elizaLogger.error("Failed to post tweet", {
-                    content,
+                    postContent: req.body.postContent,
                     posted: posted,
                 });
                 res.status(500).json({ error: "Failed to post tweet" });

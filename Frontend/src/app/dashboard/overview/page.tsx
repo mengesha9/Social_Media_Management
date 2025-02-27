@@ -5,9 +5,13 @@ import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import AsideDisplay from "@/components/templates/sections/main/aside-display"
-import TemplateFeed from "@/features/templates/components/template-feed"
 import AgentsOverview from "@/features/agents/components/agents-overview"
 import RecentActivities from "@/features/agents/components/recent-activities"
+import TemplateFetch from "@/features/templates/components/template-fetch"
+import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
+import { AgentStatusProvider } from "@/context/agent-status-provider"
+import { createClient } from "@/lib/utils/supabase/server"
+import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
 
 const templateConfig = {
   hot: {
@@ -40,41 +44,50 @@ export type OverviewData = {
   }
 }
 
-const content: OverviewData = {
-  deploymentData: {
-    totalAgents: 12,
-    percentageChange: 40,
-  },
-  interactionData: {
-    totalInteractions: 14000,
-    percentageChange: 12,
-  },
-  reliabilityData: {
-    uptime: 95,
-    percentageChange: -2,
-  },
-}
-
 const OverviewPage = () => {
   return (
-    <PageLayout gap="md">
-      <PageHeader title="Welcome, Donald">
-        <CreateAgent />
-      </PageHeader>
-      <AgentsOverview data={content} />
-      {/* <p>Make sure to refactor AgentsOverview component</p> */}
-      <GridLayout columns={4} fullScreen>
-        <TemplateFeed
-          config={templateConfig}
-          paddingTop="none"
-          paddingBottom="none"
-        />
-        <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
-      </GridLayout>
+    <PageLayout gap="md" paddingBottom="md">
+      <HeaderFetch />
+      <EmailVerifyAlert />
+      <AgentFetch />
       <GridLayout columns={4} fullScreen>
         <RecentActivities />
       </GridLayout>
+      <GridLayout columns={4} fullScreen>
+        <TemplateFetch displayEnvironment="overview" />
+        <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
+      </GridLayout>
     </PageLayout>
+  )
+}
+
+const HeaderFetch = async () => {
+  const client = await createClient()
+  const user = await client.auth.getUser()
+  if (!user.data.user) {
+    return null
+  }
+  return (
+    <PageHeader
+      title={`Welcome, ${user.data.user.user_metadata.full_name.split(" ")[0].charAt(0).toUpperCase() + user.data.user.user_metadata.full_name.split(" ")[0].slice(1)}`}
+    >
+      <CreateAgent />
+    </PageHeader>
+  )
+}
+
+const AgentFetch = async () => {
+  const agents = await getOverviewAgentsData()
+  if (!agents) {
+    return null
+  }
+
+  return (
+    <>
+      <AgentStatusProvider agentIds={agents.agents.map((agent) => agent.id)}>
+        <AgentsOverview agents={agents.agents} totalCount={agents.totalCount} />
+      </AgentStatusProvider>
+    </>
   )
 }
 

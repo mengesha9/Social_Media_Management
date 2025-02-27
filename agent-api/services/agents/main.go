@@ -5,7 +5,6 @@ import (
 	"agentapi/utils"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/http/httputil"
@@ -76,35 +75,6 @@ func StartAgent(id uuid.UUID, config models.Character) error {
 	return nil
 }
 
-type Agent struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Clients []string `json:"clients"`
-}
-
-func GetRunningAgents() (*[]Agent, error) {
-	r, err := http.Get("http://eliza:3000/agents")
-	if err != nil {
-		return nil, err
-	}
-	var response struct {
-		Agents []Agent `json:"agents"`
-	}
-
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	err = json.Unmarshal(data, &response)
-	if err != nil {
-		return nil, err
-	}
-
-	log.Printf("resp: %v", response)
-	return &response.Agents, nil
-}
-
 func StopAgent(id uuid.UUID) error {
 	client := &http.Client{}
 	req, err := http.NewRequest("DELETE", fmt.Sprintf("http://eliza:3000/agents/%s", id.String()), strings.NewReader(""))
@@ -122,6 +92,29 @@ func StopAgent(id uuid.UUID) error {
 	}
 
 	return nil
+}
+
+type Agent struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Clients []string `json:"clients"`
+}
+
+func GetRunningAgents() ([]Agent, error) {
+	r, err := http.Get("http://eliza:3000/agents")
+	if err != nil {
+		return nil, err
+	}
+
+	var response struct {
+		Agents []Agent `json:"agents"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&response); err != nil {
+		return nil, err
+	}
+
+	return response.Agents, nil
 }
 
 func AgentExists(id uuid.UUID) (*bool, error) {

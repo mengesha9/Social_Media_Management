@@ -19,6 +19,7 @@ import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSc
 import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
+import { agentCloneFormDefaultValues, AgentCloneSchema } from "./agent-clone-provider"
 
 const EXAMPLE_POSTS = [
   {
@@ -178,7 +179,7 @@ const agentBuildFormDefaultValues = {
 }
 
 interface AgentBuildContextType {
-  mode: "build" | "edit"
+  mode: "build" | "edit" | "clone"
   progress: number
   buildStep: number
   setBuildStep: (step: number) => void
@@ -232,9 +233,16 @@ const fieldsInVoice = [
 ]
 const fieldsInAdvanced = ["model", "suggestedReplies", "postRange"]
 
-const getTemplatesFromCache = (): Template[] => {
-  const cached = localStorage.getItem("templateCache")
-  return cached ? JSON.parse(cached).data : []
+  const getTemplatesFromCache = (): Template[] => {
+    const cached = localStorage.getItem("templateCache")
+    return cached ? JSON.parse(cached).data : []
+  }
+
+interface AgentBuildProviderProps {
+  children: ReactNode
+  mode: "build" | "edit" | "clone"
+  agentDefaultValues?: AgentBuildSchema | AgentCloneSchema
+  agentId?: string
 }
 
 export function AgentBuildProvider({
@@ -242,15 +250,9 @@ export function AgentBuildProvider({
   mode,
   agentDefaultValues,
   agentId,
-}: {
-  children: ReactNode
-  mode: "build" | "edit"
-  agentDefaultValues?: AgentBuildSchema
-  agentId?: string
-}) {
+}: AgentBuildProviderProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const templateId = searchParams.get("templateId")
   const supabase = createClient()
   const [progress, setProgress] = useState(20)
   const [buildStep, setBuildStep] = useState(1)
@@ -276,50 +278,32 @@ export function AgentBuildProvider({
   }>({})
   const { user } = useUser()
 
-  const form = useForm<AgentBuildSchema>({
-    resolver: zodResolver(agentBuildSchema),
-    defaultValues: agentDefaultValues || agentBuildFormDefaultValues,
-  })
-
-  useEffect(() => {
-    const initializeFromTemplate = () => {
-      if (!templateId) return
-
-      try {
-        const templates = getTemplatesFromCache()
-        const template = templates.find((t) => t.id === templateId)
-
-        if (!template) {
-          throw new Error("Template not found in cache")
-        }
-
-        const formValues = {
-          ...agentBuildFormDefaultValues,
-          name: template.character?.Data?.Name || "",
-          bio: template.character?.Data?.Bio || [],
-          system: template.character?.Data?.System || "",
-          lore: template.character?.Data?.Lore || [],
-          postExamples: template.character?.Data?.PostExamples || [],
-          adjectives: template.character?.Data?.Adjectives || [],
-          topics: template.character?.Data?.Topics || [],
-          style: template.character?.Data?.Style?.All || [],
-          knowledge: template.character?.Data?.Knowledge || [],
-        }
-
-        // Reset form with template values
-        form.reset(formValues)
-      } catch (error) {
-        console.error("Error loading template:", error)
-        toast({
-          title: "Error",
-          description: "Failed to load template data",
-          variant: "destructive",
-        })
+  // If we're in clone mode, we use the clone schema default values
+  const defaultValues = mode === "clone" 
+    ? { 
+        ...agentCloneFormDefaultValues,
+        isAuthenticated: true,
+        username: "",
+        password: "",
+        email: "",
       }
-    }
+    : agentBuildFormDefaultValues
 
-    initializeFromTemplate()
-  }, [templateId, form])
+  // Use different schema based on mode
+  const formSchema = mode === "clone" 
+    ? z.object({
+        ...dataSchema.shape,
+        ...profileSchema.shape,
+        ...voiceSchema.shape,
+        ...advancedSchema.shape,
+        isAuthenticated: z.boolean().optional(),
+      })
+    : agentBuildSchema
+
+  const form = useForm<AgentBuildSchema>({
+    resolver: zodResolver(formSchema),
+    defaultValues: agentDefaultValues || defaultValues,
+  })
 
   useEffect(() => {
     if (!triedSubmit) return
@@ -600,6 +584,7 @@ export function AgentBuildProvider({
         })
 
         if (!evalResponse.ok) {
+          console.log(evalResponse.statusText)
           throw new Error("Failed to evaluate character")
         }
 
@@ -634,7 +619,10 @@ export function AgentBuildProvider({
             )
 
             if (!updateResponse.ok) {
+              const json = await updateResponse.json()
+              console.log(json)
               console.log(updateResponse.statusText)
+
               throw new Error("Failed to update and start agent")
             }
 
@@ -681,7 +669,7 @@ export function AgentBuildProvider({
           console.log("Final data being sent: ", characterData)
 
           const response = await fetch(
-            "http://agents.localhost.com:8080/user/agent/create",
+            "http://localhost:8080/user/agent/create",
             {
               method: "POST",
               headers: {

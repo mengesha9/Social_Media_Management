@@ -20,17 +20,6 @@ func NewAgentService(db *sql.DB) *AgentService {
 	return &AgentService{db: db}
 }
 
-func (s *AgentService) GetAgentStatuses(ctx context.Context, agentIDs []string) (map[string]bool, error) {
-	// to be implemented
-	// for now just return an object with the key as the agents id and true as the data
-	log.Printf("Getting statuses for agents: %v in supabase", agentIDs)
-	statuses := make(map[string]bool)
-	for _, id := range agentIDs {
-		statuses[id] = true
-	}
-	return statuses, nil
-}
-
 func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID string, agent models.SupabaseAgent) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -196,11 +185,7 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 	return nil
 }
 
-func (s *AgentService) GetAgent(ctx context.Context, userID string, agentID string) (models.SupabaseAgent, error) {
-	if userID == "" || userID == "null" {
-		log.Printf("Invalid user ID: %s", userID)
-		return models.SupabaseAgent{}, fmt.Errorf("invalid user ID")
-	}
+func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.SupabaseAgent, error) {
 	if agentID == "" || agentID == "null" {
 		log.Printf("Invalid agent ID: %s", agentID)
 		return models.SupabaseAgent{}, fmt.Errorf("invalid agent ID")
@@ -238,12 +223,12 @@ func (s *AgentService) GetAgent(ctx context.Context, userID string, agentID stri
         LEFT JOIN agent_auth auth ON a.id = auth.agent_id
         LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
         LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
-        WHERE a.id = $1 AND a.user_id = $2`
+        WHERE a.id = $1`
 
 	var result models.SupabaseAgent
 	var twitterAuthJSON, twitterLimitsJSON []byte
 
-	err := s.db.QueryRowContext(ctx, query, agentID, userID).Scan(
+	err := s.db.QueryRowContext(ctx, query, agentID).Scan(
 		&result.ID,
 		&result.UserID,
 		&result.Name,
@@ -450,6 +435,77 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create behavior limits: %v", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %v", err)
+	}
+
+	return nil
+}
+
+func (s *AgentService) DeleteAgent(ctx context.Context, userID string, agentID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	var characterID string
+	err = tx.QueryRowContext(ctx, `
+		SELECT character_id 
+		FROM agent_data 
+		WHERE id = $1 AND user_id = $2`,
+		agentID, userID,
+	).Scan(&characterID)
+
+	if err != nil {
+		return fmt.Errorf("failed to get character ID: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_auth 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent auth: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_background_data 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent background data: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_behavior_limits 
+		WHERE agent_id = $1`,
+		agentID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent behavior limits: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM agent_data 
+		WHERE id = $1 AND user_id = $2`,
+		agentID, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete agent data: %v", err)
+	}
+
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM characters 
+		WHERE id = $1`,
+		characterID,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to delete character: %v", err)
 	}
 
 	if err = tx.Commit(); err != nil {

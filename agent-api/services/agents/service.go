@@ -2,18 +2,15 @@ package agents
 
 import (
 	"agentapi/models"
-	"fmt"
 	"log"
 
 	"github.com/google/uuid"
 )
 
 type AgentService interface {
-	StartAgent(id uuid.UUID, data models.AgentData, userId string) error
+	StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error
 	StopAgent(id uuid.UUID) error
-	GetRunningAgents() (*[]models.Agent, error)
-	GetAgentChannels(id uuid.UUID) (*models.ChannelsResponse, error)
-	GetAgentMemories(agentID uuid.UUID, roomID uuid.UUID) (*map[string]interface{}, error)
+	GetAgentStatus(id []string) (map[string]bool, error)
 }
 
 type agentService struct{}
@@ -22,55 +19,24 @@ func NewAgentService() AgentService {
 	return &agentService{}
 }
 
-func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId string) error {
+func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
+	return getAgentStatusFromRunner(id)
+}
+
+func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error {
 	log.Printf("Starting agent with ID %s", id.String())
-	log.Printf("Received agent data: %+v", data)
-	log.Printf("Received user ID: %s", userId)
 
 	idStr := id.String()
 
-	authData := data.AuthData.Data
-	log.Printf("Auth data received: %+v", authData)
+	twitterEmail := data.Settings.TWITTER_EMAIL
+	twitterPassword := data.Settings.TWITTER_PASSWORD
+	twitterUsername := data.Settings.TWITTER_USERNAME
 
-	twitterEmail := ""
-	twitterPassword := ""
-	twitterUsername := ""
-	if authData != nil {
-		if email, ok := authData["email"].(string); ok {
-			log.Printf("Found Twitter email: %s", email)
-			twitterEmail = email
-		}
-		if password, ok := authData["password"].(string); ok {
-			log.Printf("Found Twitter password: [REDACTED]")
-			twitterPassword = password
-		}
-		if username, ok := authData["username"].(string); ok {
-			log.Printf("Found Twitter username: %s", username)
-			twitterUsername = username
-		}
-	}
-
-	advanceData := data.AdvanceData.Data
-	log.Printf("Advance data received: %+v", advanceData)
-
-	postIntervalMin := "1"
-	postIntervalMax := "100"
-	if advanceData != nil {
-		if postRange, ok := advanceData["postRange"].(map[string]interface{}); ok {
-			log.Printf("Found post range: %+v", postRange)
-			if min, ok := postRange["min"].(float64); ok {
-				postIntervalMin = fmt.Sprintf("%d", int(min))
-				log.Printf("Set post interval min: %s", postIntervalMin)
-			}
-			if max, ok := postRange["max"].(float64); ok {
-				postIntervalMax = fmt.Sprintf("%d", int(max))
-				log.Printf("Set post interval max: %s", postIntervalMax)
-			}
-		}
-	}
+	postIntervalMin := data.Settings.POST_INTERVAL_MIN
+	postIntervalMax := data.Settings.POST_INTERVAL_MAX
 
 	settings := &models.Settings{
-		Model:             &data.Data.Settings.Model,
+		Model:             &data.Settings.Model,
 		POST_INTERVAL_MAX: &postIntervalMax,
 		POST_INTERVAL_MIN: &postIntervalMin,
 		TWITTER_EMAIL:     &twitterEmail,
@@ -83,23 +49,23 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId st
 	config := models.Character{
 		ID:              &idStr,
 		UserID:          &userId,
-		Name:            data.Data.Name,
-		System:          &data.Data.System,
+		Name:            data.Name,
+		System:          &data.System,
 		ModelProvider:   "together",
-		Bio:             data.Data.Bio,
-		Lore:            data.Data.Lore,
-		MessageExamples: data.Data.MessageExamples,
-		PostExamples:    data.Data.PostExamples,
-		Topics:          data.Data.Topics,
-		Adjectives:      data.Data.Adjectives,
-		Knowledge:       data.Data.Knowledge,
+		Bio:             data.Bio,
+		Lore:            data.Lore,
+		MessageExamples: data.MessageExamples,
+		PostExamples:    data.PostExamples,
+		Topics:          data.Topics,
+		Adjectives:      data.Adjectives,
+		Knowledge:       data.Knowledge,
 		Plugins:         []models.StringPluginPair{},
-		Clients:         data.Data.Clients,
+		Clients:         data.Clients,
 		Settings:        settings,
 		Style: models.Style{
-			All:  data.Data.Style.All,
-			Chat: data.Data.Style.Chat,
-			Post: data.Data.Style.Post,
+			All:  data.Style.All,
+			Chat: data.Style.Chat,
+			Post: data.Style.Post,
 		},
 	}
 
@@ -162,16 +128,4 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.AgentData, userId st
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
 	return stopAgentInRunner(id)
-}
-
-func (s *agentService) GetRunningAgents() (*[]models.Agent, error) {
-	return getRunningAgentsFromRunner()
-}
-
-func (s *agentService) GetAgentChannels(id uuid.UUID) (*models.ChannelsResponse, error) {
-	return getAgentChannelsFromRunner(id)
-}
-
-func (s *agentService) GetAgentMemories(agentID uuid.UUID, roomID uuid.UUID) (*map[string]interface{}, error) {
-	return getAgentMemoriesFromRunner(agentID, roomID)
 }

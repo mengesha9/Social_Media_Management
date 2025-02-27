@@ -38,7 +38,7 @@ export default async function NewModifyPage({
     style: agent.character.generalStyle,
     template: false,
     terms: true,
-    model: agent.modelProvider,
+    model: agent.modelProvider as Model,
     suggestedReplies: agent.agentBehaviorLimits.requiresPostAndReplyApproval,
     postRange: {
       min: agent.agentBehaviorLimits.twitter?.minPostsPerDay || 20,

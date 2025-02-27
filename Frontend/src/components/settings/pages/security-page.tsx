@@ -1,4 +1,6 @@
 import React from "react"
+import { createClient } from "@/lib/utils/supabase/client"
+import { useToast } from "@/hooks/use-toast"
 
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
@@ -16,6 +18,7 @@ const securitySchema = z.object({
 })
 
 const SecurityPage = () => {
+  const { toast } = useToast()
   const form = useForm<z.infer<typeof securitySchema>>({
     resolver: zodResolver(securitySchema),
     defaultValues: {
@@ -25,8 +28,58 @@ const SecurityPage = () => {
     },
   })
 
-  const onSubmit = (values: z.infer<typeof securitySchema>) => {
-    console.log(values)
+  const onSubmit = async (values: z.infer<typeof securitySchema>) => {
+    try {
+      // Validate the data using the Zod schema
+      const parsedData = securitySchema.safeParse(values)
+
+      if (!parsedData.success) {
+        toast({
+          title: "Validation Error",
+          description: "Please check your password requirements.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Check if newPassword and confirmPassword match
+      if (values.newPassword !== values.confirmPassword) {
+        toast({
+          title: "Passwords Don't Match",
+          description: "New password and confirm password must match.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const supabase = await createClient()
+
+      // Update the user's password using the validated data
+      const { error } = await supabase.auth.updateUser({
+        password: parsedData.data.newPassword,
+      })
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to update password.",
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: "Success",
+          description: "Your password has been updated successfully.",
+          variant: "default",
+        })
+        form.reset()
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      })
+    }
   }
 
   const onCancel = () => {

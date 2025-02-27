@@ -3,7 +3,6 @@ package models
 import (
 	"agentapi/utils"
 	"encoding/json"
-	"fmt"
 	"time"
 )
 
@@ -22,15 +21,6 @@ var (
 )
 
 type Model = string
-
-func getModelFromProvider(provider ModelProvider) (*Model, error) {
-	switch provider {
-	case TOGETHER:
-		return utils.Ptr("claude-3-opus-20240229"), nil
-	default:
-		return nil, fmt.Errorf("unsupported ModelProvider: %v", provider)
-	}
-}
 
 type Plugin struct {
 	Name        string        `json:"name"`

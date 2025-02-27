@@ -14,19 +14,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
   const isAgentsPage =
     pathname.includes("/dashboard/ai-agents/newBuild") ||
-    pathname.includes("/dashboard/ai-agents/build")
-  const isModifyPage =
-    pathname.includes("/dashboard/ai-agents/newModify") ||
+    pathname.includes("/dashboard/ai-agents/build") ||
+    pathname.includes("/dashboard/ai-agents/cloneModify") ||
     pathname.includes("/dashboard/ai-agents/newModify")
 
   useEffect(() => {
-    if (!isAgentsPage && !isModifyPage) {
+    if (!isAgentsPage) {
       localStorage.removeItem(LOCAL.AGENT_STATE)
       localStorage.removeItem(LOCAL.AGENT_SETUP)
     }
   }, [pathname])
 
-  if (isAgentsPage || isModifyPage) {
+  if (isAgentsPage) {
     return (
       <div className="relative flex flex-row min-h-screen w-full p-4">
         <div className="flex-1 max-w-screen-xl mx-auto z-10">{children}</div>
