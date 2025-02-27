@@ -20,6 +20,9 @@ export default function PositiveMessageSection({
         {section.sectionContent.map((content) => {
           const { contentType, content: contentData } = content
 
+          // Add null check
+          if (!contentData) return null
+
           if ("text" in contentData && contentType === "paragraph") {
             return (
               <ParagraphContent

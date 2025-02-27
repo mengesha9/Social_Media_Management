@@ -7,6 +7,8 @@ import {
   SectionContent,
   ContentBlock,
   SectionBlock,
+  ContentType,
+  BlockType,
 } from "@/lib/types/docs"
 
 // Preprocess contentBlocks into a map for faster access by sectionId
@@ -308,4 +310,61 @@ export const getMenuItems = (): MenuItemGroup[] => {
   })
 
   return Array.from(menuItemsMap.values())
+}
+
+interface SupabaseContent {
+  page_id: number
+  page_title: string
+  page_slug: string
+  category: string
+  icon: string
+  section_id: number
+  section_type: string
+  section_position: number
+  content_type: string
+  content_subtype: string
+  content: any
+  content_position: number
+}
+
+// Add this new function
+export const transformSupabaseData = (
+  pageData: SupabaseContent[]
+): SectionContent[] => {
+  return pageData
+    .reduce((acc: SectionContent[], item) => {
+      // Find existing section or create new one
+      let section = acc.find((s) => s.type === item.section_type)
+
+      if (!section) {
+        section = {
+          id: item.section_id,
+          type: item.section_type as BlockType,
+          sectionContent: [],
+          sections: [],
+        }
+        acc.push(section)
+      }
+
+      // Add content to sectionContent array
+      section.sectionContent.push({
+        id: item.content_block_id,
+        type: item.content_type as BlockType,
+        contentType: item.content_subtype as ContentType,
+        content: item.content,
+        position: item.content_position,
+      })
+
+      return acc
+    }, [])
+    .sort((a, b) => {
+      // Sort by section position
+      const aPos =
+        pageData.find((item) => item.section_type === a.type)
+          ?.section_position || 0
+      const bPos =
+        pageData.find((item) => item.section_type === b.type)
+          ?.section_position || 0
+      return aPos - bPos
+    })
 }
