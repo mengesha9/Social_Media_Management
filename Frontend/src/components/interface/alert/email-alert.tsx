@@ -14,7 +14,7 @@ export default function EmailAlert() {
 
   const handleSendEmail = async () => {
     setIsSending(true)
-    
+
     try {
       const supabase = createClient()
       const user = await supabase.auth.getUser()
