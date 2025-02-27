@@ -182,8 +182,7 @@ const agentBuildFormDefaultValues = {
   },
 }
 
-export type AgentBuildContextType = {
-  form: UseFormReturn<AgentBuildSchema>
+interface AgentBuildContextType {
   mode: "build" | "edit" | "clone"
   progress: number
   buildStep: number

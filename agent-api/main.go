@@ -12,6 +12,7 @@ import (
 	"agentapi/config"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -34,6 +35,7 @@ func main() {
 	// Initialize services
 	agentService := agents.NewAgentService()
 	supabaseService := supabase.NewAgentService(db)
+	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 
