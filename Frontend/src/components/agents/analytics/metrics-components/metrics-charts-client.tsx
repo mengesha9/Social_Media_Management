@@ -108,7 +108,7 @@ const EngagementRateChartSelectorWrapper = ({
   return (
     <AnalyticsCardChart
       changePercentage={changePercentage[selectedEngagementRate]}
-      currentSum={currentSum[selectedEngagementRate]}
+      currentSum={data[data.length - 1][selectedEngagementRate]}
       title="Engagement"
       selectorValues={[
         {
