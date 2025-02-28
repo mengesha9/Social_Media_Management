@@ -1,0 +1,44 @@
+import { cn } from "@/lib/utils"
+
+import { FormDescription, FormLabel } from "@/components/ui/form"
+
+type FieldLabelProps = {
+  label: string
+  description?: string
+  className?: string
+  direction?: "row" | "column"
+  required?: boolean
+  htmlFor?: string
+}
+
+export default function FieldLabel({
+  label,
+  description,
+  className,
+  direction = "row",
+  required = false,
+  htmlFor,
+}: FieldLabelProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1",
+        direction === "row" ? "w-1/4" : "w-full",
+        className
+      )}
+    >
+      <FormLabel
+        className="text-sm font-medium text-gray-950"
+        htmlFor={htmlFor}
+      >
+        {label}
+        {required && <span className="text-gray-700 pl-[2px]">*</span>}
+      </FormLabel>
+      {description && (
+        <FormDescription className="text-xs text-gray-700">
+          {description}
+        </FormDescription>
+      )}
+    </div>
+  )
+}
