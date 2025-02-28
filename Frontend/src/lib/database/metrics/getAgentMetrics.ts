@@ -18,18 +18,23 @@ export async function getAgentMetrics<
     limit?: number
     offset?: number
     includeChangePercentage?: boolean
+    includeCurrentSum?: boolean
     timePeriod?: "hour" | "6hour" | "day" | "week" // is like how long each datapoint spans, so "hour" is the actions over 1 hour
     columns?: T
   } = {
     limit: 100,
     offset: 0,
     includeChangePercentage: false,
+    includeCurrentSum: false,
     timePeriod: "hour",
     columns: undefined,
   }
 ): Promise<{
   data: PickedColumns<T>[] | null
   changePercentage?: T extends (keyof AllColumns)[]
+    ? Record<T[number], number>
+    : Record<keyof AllColumns, number>
+  currentSum?: T extends (keyof AllColumns)[]
     ? Record<T[number], number>
     : Record<keyof AllColumns, number>
 }> {
@@ -47,21 +52,33 @@ export async function getAgentMetrics<
         : undefined,
     })) as PickedColumns<T>[]
 
-    // If includeChangePercentage is true, get previous period metrics and calculate change
-    if (options.includeChangePercentage) {
-      const changePercentage = await getChangePercentage(
-        agentId,
-        metrics,
-        options
-      )
-      return {
-        data: metrics as PickedColumns<T>[],
-        changePercentage: changePercentage as T extends (keyof AllColumns)[]
-          ? Record<T[number], number>
-          : Record<keyof AllColumns, number>,
-      }
+    if (options.includeCurrentSum) {
+      const currentSum = await db.query.agentMetricsTable.findMany({
+        where: eq(agentMetricsTable.agentId, agentId),
+        orderBy: desc(agentMetricsTable.time),
+        limit: 1,
+        columns: options.columns
+          ? Object.fromEntries(
+              [...options.columns, "time"].map((col) => [col, true])
+            )
+          : undefined,
+      })
     }
-    return { data: metrics as PickedColumns<T>[] }
+
+    let currentSum: any
+    let changePercentage: any
+
+    // If includeChangePercentage is true, get previous period metrics and calculate change
+    if (options.includeChangePercentage || options.includeCurrentSum) {
+      const data = await getChangePercentage(agentId, metrics, options)
+      currentSum = data.currentSum
+      changePercentage = data.changePercentage
+    }
+    return {
+      data: metrics as PickedColumns<T>[],
+      changePercentage: changePercentage,
+      currentSum: currentSum,
+    }
   } catch (error) {
     console.error(error)
     return { data: null }
@@ -136,5 +153,5 @@ async function getChangePercentage<
     {} as Record<string, number>
   )
 
-  return changePercentage
+  return { changePercentage, currentSum: currentPeriodMetricsSums }
 }
