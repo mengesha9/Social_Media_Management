@@ -268,14 +268,14 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	// Extract agent ID from URL parameters
 	vars := mux.Vars(r)
 	agentID := vars["id"]
-	
+
 	// Parse the agent ID into a UUID
 	uid, err := uuid.Parse(agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Invalid agent ID: %v", err), http.StatusBadRequest)
 		return
 	}
-	
+
 	// Call the service to stop the agent
 	err = h.agentService.StopAgent(uid)
 	if err != nil {
@@ -283,26 +283,26 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 		if strings.Contains(err.Error(), "404") {
 			// Agent wasn't running, which is fine for a stop request
 			log.Printf("Agent %s was not running, nothing to stop", agentID)
-			
+
 			// Return success response since the end state is what was requested
 			w.WriteHeader(http.StatusOK)
 			json.NewEncoder(w).Encode(map[string]string{
-				"status": "success",
+				"status":  "success",
 				"message": "Agent is not running",
 			})
 			return
 		}
-		
+
 		// For other errors, return an error response
 		log.Printf("Error stopping agent %s: %v", agentID, err)
 		http.Error(w, fmt.Sprintf("Failed to stop agent: %v", err), http.StatusInternalServerError)
 		return
 	}
-	
+
 	// Return success response
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{
-		"status": "success",
+		"status":  "success",
 		"message": "Agent stopped successfully",
 	})
 }
