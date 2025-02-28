@@ -43,7 +43,7 @@ func main() {
 	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
-	twitterScraperHandler := twitter_scraper.NewHandler(scraperService)
+	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
 
 	m := mux.NewRouter()
 
@@ -80,6 +80,11 @@ func main() {
 	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
 	m.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
 	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
+
+	// Submits a special type of job, when its done, it sends the data to update-table
+	// this should be called hourly for all agents
+	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}", twitterScraperHandler.SubmitAgentAnalyticsJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 

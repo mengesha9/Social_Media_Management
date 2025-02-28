@@ -2,20 +2,24 @@ package twitter_scraper
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
+	"agentapi/services/analytics"
 	"agentapi/services/scraper"
 
 	"github.com/gorilla/mux"
 )
 
 type Handler struct {
-	scraperService *scraper.ScraperService
+	scraperService   *scraper.ScraperService
+	analyticsService *analytics.AnalyticsService
 }
 
-func NewHandler(scraperService *scraper.ScraperService) *Handler {
+func NewHandler(scraperService *scraper.ScraperService, analyticsService *analytics.AnalyticsService) *Handler {
 	return &Handler{
-		scraperService: scraperService,
+		scraperService:   scraperService,
+		analyticsService: analyticsService,
 	}
 }
 
@@ -139,4 +143,43 @@ func (h *Handler) CancelAnalyticsJob(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
+}
+
+func (h *Handler) SubmitAgentAnalyticsJob(w http.ResponseWriter, r *http.Request) {
+	var job scraper.RawAnalyticsJob
+	if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.scraperService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		log.Printf("Error submitting raw analytics job: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+}
+
+func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["agentId"]
+
+	var data scraper.RawAnalyticsResult
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	err := h.analyticsService.UpdateEngagementMetrics(r.Context(), agentID, data)
+	if err != nil {
+		log.Printf("Error updating analytics table: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics updated successfully"})
 }

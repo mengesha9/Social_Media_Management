@@ -1,11 +1,12 @@
-import dotenv from "dotenv";
+import dotenv from "dotenv"
 
-dotenv.config();
+dotenv.config()
 
 export const config = {
   server: {
     port: process.env.PORT || 3000,
     env: process.env.NODE_ENV || "development",
+    baseURL: process.env.BASE_URL || "http://manager:8080",
   },
   redis: {
     host: process.env.REDIS_HOST || "localhost",
@@ -35,4 +36,4 @@ export const config = {
     minDelay: parseInt(process.env.MIN_DELAY) || 1000,
     maxDelay: parseInt(process.env.MAX_DELAY) || 3000,
   },
-};
+}
