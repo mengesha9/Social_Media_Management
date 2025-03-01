@@ -2,7 +2,6 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/utils/supabase/client"
 import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
