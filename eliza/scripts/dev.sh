@@ -107,21 +107,21 @@ else
 fi
 
 if [ -d "./agent" ]; then
-  # Build the watch paths dynamically from WORKING_FOLDERS
-  WATCH_PATHS=()
-  for FOLDER in "${WORKING_FOLDERS[@]}"; do
-    WATCH_PATHS+=("--watch './packages/$FOLDER/dist'")
-  done
-
-  COMMANDS+=("nodemon ${WATCH_PATHS[@]} -e js,json,map --delay 2 --exec 'pnpm --dir agent dev -- $*'")
+  # Run the agent directly without nodemon watching
+  COMMANDS+=("pnpm --dir agent dev -- $*")
 else
   echo "Warning: 'agent' directory not found."
 fi
 
-# Run build command first
-if ! pnpm build; then
-  echo "Build failed. Exiting."
-  exit 1
+# Check if we need to run the build
+if [ -z "$SKIP_BUILD" ] || [ "$SKIP_BUILD" != "true" ]; then
+  # Run build command with optimizations
+  if ! TURBO_TELEMETRY_DISABLED=1 pnpm build --no-daemon --cache-dir=/app/.turbo; then
+    echo "Build failed. Exiting."
+    exit 1
+  fi
+else
+  echo "Skipping build step as SKIP_BUILD is set to true."
 fi
 
 # Run all commands concurrently
