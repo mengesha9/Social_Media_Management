@@ -2,6 +2,7 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/utils/supabase/client"
 import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
@@ -22,8 +23,13 @@ export default function EmailAlert() {
         throw new Error("No email found for user")
       }
 
-      // Send verification email using SendGrid API via fetch
-      const response = await fetch('/api/send-verification-email', {
+      
+      console.log(JSON.stringify({
+        email: user.data.user.email,
+        name: user.data.user.user_metadata?.name || 'User',
+        verificationUrl: `${window.location.origin}/auth/verify?token=${encodeURIComponent(user.data.user.id)}`
+      }))
+      const response = await fetch('/api/auth/send-verification-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -34,6 +40,8 @@ export default function EmailAlert() {
           verificationUrl: `${window.location.origin}/auth/verify?token=${encodeURIComponent(user.data.user.id)}`
         })
       });
+
+      console.log(response)
 
       if (response.ok) {
         setMessage("success")
