@@ -1,6 +1,7 @@
 import LandingNavigation from "@/components/landing/landing-navigation"
 import { Sidebar } from "@/components/sidebar/docs-sidebar"
 import LandingFooter from "@/components/landing/landing-footer"
+import CursorFix from "@/components/docs/cursor-fix"
 
 export default async function ResourcesLayout({
   children,
@@ -22,6 +23,7 @@ export default async function ResourcesLayout({
         </div>
       </div>
       <LandingFooter />
+      <CursorFix />
     </div>
   )
 }

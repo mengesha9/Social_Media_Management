@@ -1,11 +1,16 @@
+---
+title: Lead Generation
+category: Core Features
+icon: users
+---
+
 # Lead Generation
 
 ## Turn Engagement into Opportunity
 
-Squib’s Lead Generation feature transforms social media interactions into actionable customer insights. By tracking who engages with your brand, we provide advanced analytics on demographics, audience behavior, and key engagement patterns - helping you optimize for conversions.
+Squib's Lead Generation feature transforms social media interactions into actionable customer insights. By tracking who engages with your brand, we provide advanced analytics on demographics, audience behavior, and key engagement patterns - helping you optimize for conversions.
 
 Instead of manually sifting through comments, likes, and shares, Squib automates the process, giving you real-time data on potential leads and their interaction habits.
-
 
 ![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop) 400x300
 
@@ -29,7 +34,7 @@ Instead of manually sifting through comments, likes, and shares, Squib automates
 - **Boost Conversions** – Focus on high-value leads that are most likely to convert.
 - **Optimize Strategy** – Adjust content and posting schedules based on real audience data.
 
-## Seamless Integration with Squib’s Ecosystem
+## Seamless Integration with Squib's Ecosystem
 
 **Lead Generation** works alongside other Squib features to help you drive real business growth:
 
@@ -39,6 +44,6 @@ Instead of manually sifting through comments, likes, and shares, Squib automates
 
 ## Get Started
 
-📌 **Want to turn engagement into sales?** Activate Lead Generation today and let Squib’s AI uncover the best opportunities for your brand.
+**Want to turn engagement into sales?** Activate Lead Generation today and let Squib's AI uncover the best opportunities for your brand.
 
-🚀 **Try it now** and start building a smarter, data-driven customer pipeline!
+> **Try it now** and start building a smarter, data-driven customer pipeline!

@@ -14,6 +14,7 @@ import ImageContent from "@/components/docs/contents/image-content"
 import IconContent from "../contents/ui/icon-content"
 import VideoContent from "../contents/video-content"
 import FAQContent from "../contents/faq-content"
+import PricingCardsContent from "../contents/pricing-cards-content"
 
 type ContentSectionProps = {
   section: SectionContent
@@ -66,6 +67,8 @@ export default function ContentSection({ section }: ContentSectionProps) {
           return <VideoContent key={index} data={contentData as videoContent} />
         } else if ("question" in contentData && contentType === "FAQ") {
           return <FAQContent key={index} data={contentData as faqContent} />
+        } else if ("cards" in contentData && contentType === "pricing-cards") {
+          return <PricingCardsContent key={index} content={content} />
         }
         return null
       })}

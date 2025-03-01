@@ -1,6 +1,7 @@
 import { ContentType, textContent } from "@/lib/types/docs"
 import SectionLink from "./ui/section-link"
 import { cn } from "@/lib/utils"
+import ReactMarkdown from "react-markdown"
 
 const headerTags = {
   "header-1": "h1",
@@ -25,17 +26,50 @@ export default function HeaderContent({ type, data }: HeaderContentProps) {
   const slug = data.slug
 
   const Tag = headerTags[type as keyof typeof headerTags] || "div"
+
+  // Render content based on format
+  const renderContent = () => {
+    if (data.format === "markdown") {
+      return (
+        <ReactMarkdown
+          components={{
+            // Override the default components to use our styled headers
+            h1: ({ node, ...props }) => (
+              <span className={headerClasses["header-1"]} {...props} />
+            ),
+            h2: ({ node, ...props }) => (
+              <span className={headerClasses["header-2"]} {...props} />
+            ),
+            h3: ({ node, ...props }) => (
+              <span className={headerClasses["header-3"]} {...props} />
+            ),
+            h4: ({ node, ...props }) => (
+              <span className={headerClasses["header-4"]} {...props} />
+            ),
+            p: ({ node, ...props }) => <span {...props} />,
+          }}
+        >
+          {data.text}
+        </ReactMarkdown>
+      )
+    }
+
+    return data.text
+  }
+
   return (
     <div
       className={cn("relative w-fit h-fit group", {
         "cursor-default": type !== "header-4",
       })}
-      id={type !== "header-4" ? "section-header" : undefined}
     >
-      <Tag className={headerClasses[type as keyof typeof headerClasses]}>
-        {data.text}
+      <Tag
+        className={headerClasses[type as keyof typeof headerClasses]}
+        id={slug || undefined}
+        data-section-header
+      >
+        {renderContent()}
       </Tag>
-      <div id={slug} className="absolute -top-28 left-0 h-full w-full z-10" />
       {type !== "header-4" && (
         <SectionLink
           slug={slug || ""}

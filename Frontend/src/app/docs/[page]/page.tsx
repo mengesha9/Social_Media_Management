@@ -1,10 +1,6 @@
 import { cn } from "@/lib/utils"
-import {
-  getPageContent,
-  transformSupabaseData,
-} from "@/lib/utils/docs-transforms"
+import { getPageContent } from "@/lib/utils/docs-transforms"
 import { SectionContent } from "@/lib/types/docs"
-import { supabase } from "@/lib/supabase/client"
 
 import HeadingSection from "@/components/docs/sections/heading-section"
 import ContentSection from "@/components/docs/sections/content-section"
@@ -13,6 +9,7 @@ import BlockSection from "@/components/docs/sections/block-section"
 import GridSection from "@/components/docs/sections/grid-section"
 import PositiveMessageSection from "@/components/docs/sections/positive-message-section"
 import InfoMessageSection from "@/components/docs/sections/info-message-section"
+import PricingCardSection from "@/components/docs/sections/pricing-card-section"
 import { FooterNavigation } from "@/components/docs/footer-navigation"
 import DocsAside from "@/components/sidebar/docs-aside"
 
@@ -28,38 +25,32 @@ const sectionComponents = {
   grid: GridSection,
   "positive-message": PositiveMessageSection,
   "info-message": InfoMessageSection,
+  pricing: PricingCardSection,
 }
 
 export default async function DocPage({ params }: DocPageProps) {
   const slug = await params
   const page = slug.page
 
-  // Fetch page data from Supabase
-  const { data: pageData, error: pageError } = await supabase
-    .from("page_content")
-    .select("*")
-    .eq("page_slug", page)
-    .order("section_position", { ascending: true })
-    .order("content_position", { ascending: true })
+  // Add more detailed logging
+  console.log("Current page slug:", page)
 
-  if (pageError) {
-    console.error("Error fetching page:", pageError)
-    return <div>Error loading page</div>
-  }
+  // Get page content from markdown files
+  const content = await getPageContent(page)
 
-  console.log("Supabase Page Data:", pageData)
-  console.log(typeof pageData)
-  // Transform Supabase data into sections
-  const sections = transformSupabaseData(pageData || [])
-
-  // Get navigation data from static content for now
-  const content = getPageContent(page)
   if (!content) {
-    return <div>Page not found</div>
+    console.error("No page data found for slug:", page)
+    return <div>Page content not found</div>
   }
 
   const previousPage = content.pageIndexing.previous
   const nextPage = content.pageIndexing.next
+
+  // Log the sections for debugging
+  console.log(
+    "Sections:",
+    content.content.sections.map((s) => s.type)
+  )
 
   return (
     <div className="grid grid-cols-12 gap-8">
@@ -67,19 +58,23 @@ export default async function DocPage({ params }: DocPageProps) {
         className={cn(
           "animate-appear flex flex-col justify-between col-span-9",
           {
-            "gap-16": sections.length > 1,
-            "gap-10": sections.length === 1,
+            "gap-16": content.content.sections.length > 1,
+            "gap-10": content.content.sections.length === 1,
           }
         )}
       >
         <div className="flex flex-col gap-10">
-          {sections.map((section: SectionContent, index: number) => {
-            const SectionComponent =
-              sectionComponents[section.type as keyof typeof sectionComponents]
-            return SectionComponent ? (
-              <SectionComponent key={index} section={section} />
-            ) : null
-          })}
+          {content.content.sections.map(
+            (section: SectionContent, index: number) => {
+              const SectionComponent =
+                sectionComponents[
+                  section.type as keyof typeof sectionComponents
+                ]
+              return SectionComponent ? (
+                <SectionComponent key={index} section={section} />
+              ) : null
+            }
+          )}
         </div>
         <FooterNavigation previousPage={previousPage} nextPage={nextPage} />
       </div>

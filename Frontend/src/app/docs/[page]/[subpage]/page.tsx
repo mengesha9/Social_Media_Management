@@ -30,7 +30,8 @@ export default async function DocSubPage({ params }: DocSubPageProps) {
   const slug = await params
   const subpage = slug.subpage
 
-  const content = getPageContent(subpage)
+  // Get content from markdown files
+  const content = await getPageContent(subpage)
 
   if (!content) {
     return <div>Page not found</div>

@@ -2,12 +2,14 @@ import { SectionContent } from "@/lib/types/docs"
 
 import HeadingSection from "@/components/docs/sections/heading-section"
 import ContentSection from "@/components/docs/sections/content-section"
+import PricingCardSection from "@/components/docs/sections/pricing-card-section"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 
 const sectionComponents = {
   heading: HeadingSection,
   content: ContentSection,
+  pricing: PricingCardSection,
 }
 
 type CardSectionProps = {

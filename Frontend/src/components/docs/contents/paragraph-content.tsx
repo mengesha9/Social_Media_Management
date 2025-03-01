@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 import { ContentType, textContent } from "@/lib/types/docs"
-import { Markdown } from "@react-email/components"
+import ReactMarkdown from "react-markdown"
 
 const paragraphTags = {
   paragraph: "p",
@@ -25,17 +25,9 @@ export default function ParagraphContent({
 
   if (data.format === "markdown" && type === "paragraph") {
     return (
-      <Markdown
-        markdownCustomStyles={{
-          p: {
-            fontSize: "0.875rem",
-            lineHeight: "1.25rem",
-            color: "#1f2937",
-          },
-        }}
-      >
-        {data.text}
-      </Markdown>
+      <div className="prose prose-sm max-w-none">
+        <ReactMarkdown>{data.text}</ReactMarkdown>
+      </div>
     )
   }
 

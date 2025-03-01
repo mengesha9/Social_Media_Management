@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss"
 import animate from "tailwindcss-animate"
+import typography from "@tailwindcss/typography"
 
 export default {
   darkMode: ["class"],
@@ -113,8 +114,8 @@ export default {
           },
         },
         appear: {
-          from: { opacity: 0 },
-          to: { opacity: 1 },
+          from: { opacity: "0" },
+          to: { opacity: "1" },
         },
       },
       animation: {
@@ -130,5 +131,5 @@ export default {
       },
     },
   },
-  plugins: [animate],
+  plugins: [animate, typography],
 } satisfies Config

@@ -30,7 +30,7 @@ const links = [
   {
     icon: PaperClipIcon,
     label: "Docs",
-    href: "/docs/overview",
+    href: "/docs/get-started",
   },
 ]
 

@@ -19,7 +19,7 @@ const content = {
     },
     {
       label: "Docs",
-      href: "/docs/overview",
+      href: "/docs/get-started",
     },
     {
       label: "Contact Us",

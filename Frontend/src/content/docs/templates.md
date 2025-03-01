@@ -1,3 +1,9 @@
+---
+title: Content Templates
+category: Core Features
+icon: template
+---
+
 # Templates
 
 ## Pre-Trained Agent Templates
@@ -37,13 +43,13 @@ Additionally, for businesses looking to mirror industry leaders, the Mirror Comp
 
 Templates work seamlessly with other Squib features to maximize efficiency:
 
-- **Agent Swarms** – Deploy multiple agents across different platforms using templates that fit each network’s best practices.
+- **Agent Swarms** – Deploy multiple agents across different platforms using templates that fit each network's best practices.
 - **Trend Analysis** – Leverage real-time insights to refine and adjust agent templates for evolving market trends.
 - **Approve Before Posted** – Maintain control over AI-generated content by reviewing and approving posts before they go live.
 - **Know Your Audience** – Use audience insights to refine template-based interactions for higher engagement and conversion.
 
 ## Get Started
 
-Unlock the power of Templates and automate your brand’s engagement today. Whether you're a startup, a growing business, or an enterprise, Squib’s AI-driven templates provide the perfect foundation for scalable, intelligent brand automation.
+Unlock the power of Templates and automate your brand's engagement today. Whether you're a startup, a growing business, or an enterprise, Squib's AI-driven templates provide the perfect foundation for scalable, intelligent brand automation.
 
 > Ready to try it out? Select a template that fits your needs and start automating your social presence with Squib.

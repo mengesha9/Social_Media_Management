@@ -45,6 +45,7 @@ export type BlockType =
   | "grid"
   | "positive-message"
   | "info-message"
+  | "pricing"
 
 export type SectionBlock = {
   id: number
@@ -58,9 +59,10 @@ export type SectionBlock = {
 
 // Content Blocks
 export type textContent = {
-  format: "markdown"
+  format: "markdown" | "html"
   text: string
   slug?: string
+  cards?: PricingCardData[]
 }
 
 export type videoContent = {
@@ -99,6 +101,16 @@ export type imageContent = {
   height: number
 }
 
+export type PricingCardData = {
+  title: string
+  price: string
+  period?: string
+  features: string[]
+  isPopular?: boolean
+  ctaText?: string
+  ctaLink?: string
+}
+
 export type ContentType =
   | "header-1"
   | "header-2"
@@ -111,6 +123,8 @@ export type ContentType =
   | "video"
   | "icon"
   | "FAQ"
+  | "pricing-cards"
+  | "faq"
 
 export type ContentBlock = {
   id: number
@@ -126,3 +140,5 @@ export type ContentBlock = {
     | iconContent
   position: number
 }
+
+export type SectionType = "heading" | "content" | "pricing" | "faq"
