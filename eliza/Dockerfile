@@ -41,7 +41,7 @@ FROM --platform=linux/amd64 node:23.1.0-slim AS dev
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends git python3 && \
-    npm install -g pnpm@9.13.0 nodemon && \
+    npm install -g pnpm@9.13.0 && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -58,11 +58,12 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/agent ./agent
 COPY --from=builder /app/packages ./packages
 
-# Create development startup script with force flag
-RUN echo '#!/bin/sh\nset -e\npnpm install --no-frozen-lockfile --force\nCHOKIDAR_USEPOLLING=true nodemon --watch "packages/*/src/**/*" --watch "agent/src/**/*" --ignore "packages/*/dist/**" --ignore "**/node_modules/**" -e ts,json --exec "pnpm run dev"' > /usr/local/bin/dev.sh && \
-    chmod +x /usr/local/bin/dev.sh
+# Install dependencies and build
+RUN pnpm install --no-frozen-lockfile --force && \
+    pnpm build-docker && \
+    pnpm prune --dev
 
-CMD ["/usr/local/bin/dev.sh"]
+CMD ["pnpm", "start"]
 
 # Production stage
 FROM --platform=linux/amd64 node:23.1.0-slim AS prod
