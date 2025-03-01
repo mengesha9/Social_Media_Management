@@ -86,11 +86,6 @@ services:
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
     platform: linux/amd64
-    volumes:
-      - ../eliza:/app
-      - /app/node_modules
-      - /app/.pnpm-store
-      - /app/.turbo
     stdin_open: true
     tty: true
     environment:
@@ -123,7 +118,7 @@ services:
       ENABLE_ACTION_PROCESSING: "true"
       IQ_WALLET_ADDRESS: ""
       AGENT_API_URL: "http://manager:8080"
-      CHOKIDAR_USEPOLLING: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
     depends_on:
       - db
     networks:
@@ -131,11 +126,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2"
-          memory: 4G
+          cpus: "4"
+          memory: 16G
         reservations:
-          cpus: "1"
-          memory: 2G
+          cpus: "2"
+          memory: 8G
     logging:
       driver: "json-file"
       options:
@@ -171,6 +166,8 @@ volumes:
   go-mod-cache:
   go-build-cache:
   vector-data:
+  pnpm-store:
+    name: pnpm-store-cache
 
 networks:
   backend:
