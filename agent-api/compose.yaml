@@ -4,10 +4,6 @@ services:
     build:
       context: .
       dockerfile: config/vector.Dockerfile
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - vector-data:/var/lib/vector
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
