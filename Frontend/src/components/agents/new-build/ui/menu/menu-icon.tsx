@@ -5,6 +5,7 @@ import { LinkIcon, UserCircleIcon } from "lucide-react"
 type MenuIconProps = {
   icon: string
   isActive: boolean
+  showHighlight?: boolean
 }
 
 type IconMap = {
@@ -17,7 +18,11 @@ const iconMap: IconMap = {
   "cog-8-tooth": Cog8ToothIcon,
 }
 
-export default function MenuIcon({ icon, isActive }: MenuIconProps) {
+export default function MenuIcon({
+  icon,
+  isActive,
+  showHighlight,
+}: MenuIconProps) {
   if (!iconMap[icon as keyof typeof iconMap]) {
     return null
   }
@@ -26,11 +31,15 @@ export default function MenuIcon({ icon, isActive }: MenuIconProps) {
   return (
     <div
       className={cn(
-        "bg-white border border-gray-200 h-fit w-fit p-2 rounded-md group-hover:shadow-none transition-all duration-300",
-        !isActive && "shadow-sm"
+        "relative bg-white border border-gray-200 h-fit w-fit p-2 rounded-md group-hover:shadow-none transition-all duration-300",
+        !isActive && "shadow-sm",
+        showHighlight && "border-red-500"
       )}
     >
       <Icon className="w-5 h-5 text-gray-700 stroke-[1.5]" />
+      {showHighlight && (
+        <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full" />
+      )}
     </div>
   )
 }

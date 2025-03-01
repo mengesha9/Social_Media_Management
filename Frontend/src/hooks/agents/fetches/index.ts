@@ -7,11 +7,35 @@ import {
 import { BuildSchema, EvalPost } from "../types"
 import { HttpStatusCode } from "../enums"
 
+export const fetchData: () => Promise<{
+  status: number
+  data: null
+  error?: string
+}> = async () => {
+  try {
+    const response = await new Promise<null>((resolve) => {
+      setTimeout(() => {
+        resolve(null)
+      }, 1000)
+    })
+    return { status: HttpStatusCode.OK, data: response }
+  } catch (error) {
+    console.error("Error fetching posts:", error)
+    return {
+      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+      data: null,
+      error: String(error),
+    }
+  }
+}
+
 export const generateEvaluationPosts: (
   characterId?: string
 ) => Promise<{ status: number; data: EvalPost[]; error?: string }> = async (
   characterId
 ) => {
+  console.log("Generating evaluation posts: ", characterId)
+
   try {
     const response = await new Promise<EvalPost[]>((resolve) => {
       setTimeout(() => {
@@ -34,6 +58,8 @@ export const regenerateEvaluationPosts: (characterId?: string) => Promise<{
   data: Partial<EvalPost>[]
   error?: string
 }> = async (characterId) => {
+  console.log("Regenerating evaluation posts: ", characterId)
+
   try {
     const response = await new Promise<Partial<EvalPost>[]>((resolve) => {
       setTimeout(() => {
@@ -51,19 +77,25 @@ export const regenerateEvaluationPosts: (characterId?: string) => Promise<{
   }
 }
 
+type SocialSchemaFetch = {
+  username: string
+  password: string
+  email: string
+}
+
 export const authenticateAccount: (
   username: string,
   password: string,
   email: string
-) => Promise<{ status: number; data: any; error?: string }> = async (
-  username,
-  password,
-  email
-) => {
+) => Promise<{
+  status: number
+  data: SocialSchemaFetch
+  error?: string
+}> = async (username, password, email) => {
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<SocialSchemaFetch>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve({ username, password, email })
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -71,7 +103,7 @@ export const authenticateAccount: (
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: {} as SocialSchemaFetch,
       error: String(error),
     }
   }
@@ -79,13 +111,15 @@ export const authenticateAccount: (
 
 export const scrapeXProfile: (username: string) => Promise<{
   status: number
-  data: any
+  data: null
   error?: string
 }> = async (username) => {
+  console.log("Scraping X profile: ", username)
+
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -93,7 +127,7 @@ export const scrapeXProfile: (username: string) => Promise<{
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
@@ -101,13 +135,15 @@ export const scrapeXProfile: (username: string) => Promise<{
 
 export const scrapeWebsite: (urls: string[]) => Promise<{
   status: number
-  data: any
+  data: null
   error?: string
 }> = async (urls) => {
+  console.log("Scraping website: ", urls)
+
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -115,7 +151,7 @@ export const scrapeWebsite: (urls: string[]) => Promise<{
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
@@ -123,13 +159,15 @@ export const scrapeWebsite: (urls: string[]) => Promise<{
 
 export const scrapeCompetitors: (urls: string[]) => Promise<{
   status: number
-  data: any
+  data: null
   error?: string
 }> = async (urls) => {
+  console.log("Scraping competitors: ", urls)
+
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -137,7 +175,7 @@ export const scrapeCompetitors: (urls: string[]) => Promise<{
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
@@ -145,13 +183,15 @@ export const scrapeCompetitors: (urls: string[]) => Promise<{
 
 export const generateCharacter: (values: BuildSchema) => Promise<{
   status: number
-  data: any
+  data: null
   error?: string
 }> = async (values) => {
+  console.log("Generating character: ", values)
+
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -159,7 +199,7 @@ export const generateCharacter: (values: BuildSchema) => Promise<{
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
@@ -167,13 +207,15 @@ export const generateCharacter: (values: BuildSchema) => Promise<{
 
 export const buildAgent: (values: BuildSchema) => Promise<{
   status: number
-  data: any
+  data: null
   error?: string
 }> = async (values) => {
+  console.log("Building agent: ", values)
+
   try {
-    const response = await new Promise<any>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve({})
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -181,7 +223,7 @@ export const buildAgent: (values: BuildSchema) => Promise<{
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
@@ -192,6 +234,8 @@ export const getAgent: (agentId: string) => Promise<{
   data: BuildSchema
   error?: string
 }> = async (agentId) => {
+  console.log("Getting agent: ", agentId)
+
   try {
     const response = await new Promise<BuildSchema>((resolve) => {
       setTimeout(() => {
@@ -217,6 +261,8 @@ export const getTemplate: (templateId: string) => Promise<{
   data: BuildSchema
   error?: string
 }> = async (templateId) => {
+  console.log("Getting template: ", templateId)
+
   try {
     const response = await new Promise<BuildSchema>((resolve) => {
       setTimeout(() => {

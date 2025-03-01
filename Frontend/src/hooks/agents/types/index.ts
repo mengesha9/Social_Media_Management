@@ -2,12 +2,30 @@ import {
   buildSchema,
   evaluationResponseSchema,
   profileSchema,
-  scrapingSchema,
+  cloningSchema,
   socialSchema,
   voiceSchema,
   advancedSchema,
 } from "../zod"
 import { z } from "zod"
+
+export type LoadingStep = {
+  id: number
+  name: string
+  action: string
+  loading: boolean
+  complete: boolean
+}
+
+export type LoadingConfig = {
+  isLoading: boolean
+  isComplete: boolean
+  details: {
+    title: string
+    description: string
+  }
+  steps: LoadingStep[]
+}
 
 export type EvalPost = {
   id: string
@@ -33,7 +51,7 @@ export type BuildSchema = z.infer<typeof buildSchema>
 export type EvaluationResponse = z.infer<typeof evaluationResponseSchema>
 
 export type SocialSchema = z.infer<typeof socialSchema>
-export type ScrapingSchema = z.infer<typeof scrapingSchema>
+export type CloningSchema = z.infer<typeof cloningSchema>
 export type ProfileSchema = z.infer<typeof profileSchema>
 export type VoiceSchema = z.infer<typeof voiceSchema>
 export type AdvancedSchema = z.infer<typeof advancedSchema>

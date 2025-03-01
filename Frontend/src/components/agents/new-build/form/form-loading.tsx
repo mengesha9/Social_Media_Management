@@ -1,24 +1,11 @@
 "use client"
 
 import { ClipboardIcon } from "@heroicons/react/24/outline"
+import { useEffect, useState } from "react"
 
 import Separator from "@/components/interface/separator/separator"
 import { Button } from "@/components/ui/button"
-
-type LoadingConfig = {
-  isLoading: boolean
-  isComplete: boolean
-  details: {
-    title: string
-    description: string
-  }
-  steps: {
-    id: number
-    name: string
-    loading: boolean
-    complete: boolean
-  }[]
-}
+import { LoadingConfig } from "@/hooks/agents/types"
 
 type FormLoadingProps = {
   config: LoadingConfig
@@ -31,15 +18,21 @@ export default function FormLoading({
   onBack,
   onNext,
 }: FormLoadingProps) {
+  const [loadingState, setLoadingState] = useState<LoadingConfig>(config)
+
+  useEffect(() => {
+    setLoadingState(config)
+  }, [config])
+
   return (
     <FormLoadingWrapper>
       <FormLoadingHeader
-        title={config.details.title}
-        description={config.details.description}
+        title={loadingState.details.title}
+        description={loadingState.details.description}
       />
       <Separator />
       <div className="flex flex-col gap-8">
-        <FormLoadingSteps steps={config.steps} />
+        <FormLoadingSteps steps={loadingState.steps} />
         <div className="flex justify-between">
           <Button variant="outline" size="sm" onClick={onBack}>
             Cancel
@@ -47,7 +40,7 @@ export default function FormLoading({
           <Button
             size="sm"
             onClick={onNext}
-            disabled={!config.isComplete || config.isLoading}
+            disabled={!loadingState.isComplete || loadingState.isLoading}
           >
             Continue
           </Button>

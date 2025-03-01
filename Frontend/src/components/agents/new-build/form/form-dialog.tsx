@@ -1,7 +1,6 @@
 import {
   Dialog,
   DialogTitle,
-  DialogDescription,
   DialogHeader,
   DialogContent,
   DialogFooter,

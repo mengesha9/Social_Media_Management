@@ -6,9 +6,10 @@ export const HeaderInfo = {
     title: "Autofill from X (formerly Twitter)",
     subtitle: "Enter your twitter account details to autofill key fields.",
   },
-  SCRAPING: {
-    title: "Scraping",
-    subtitle: "Enter the URL of the website you want to scrape",
+  CLONING: {
+    title: "Cloning",
+    subtitle:
+      "Provide the URL of the website you want to mimic in style and content",
   },
   PROFILE: {
     title: "Agent profile",

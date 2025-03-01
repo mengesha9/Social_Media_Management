@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
-import { ScrapingSchema, BuildSchema } from "@/hooks/agents/types"
-import { scrapingSchema } from "@/hooks/agents/zod"
+import { CloningSchema, BuildSchema } from "@/hooks/agents/types"
+import { cloningSchema } from "@/hooks/agents/zod"
 
 import { Form, FormField } from "@/components/ui/form"
 import SectionWrapper from "@/components/agents/new-build/ui/form/section/section-wrapper"
@@ -15,22 +15,25 @@ import StandardHeader from "@/components/interface/header/standard-header"
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
 import { Button } from "@/components/ui/button"
 
-type StepTwoProps = {
+type StepCloningProps = {
   values: BuildSchema
-  onNext: (data: ScrapingSchema) => void
+  onNext: (data: CloningSchema) => void
   onBack: () => void
 }
 
-export default function StepTwo({ values, onNext, onBack }: StepTwoProps) {
-  const form = useForm<z.infer<typeof scrapingSchema>>({
-    resolver: zodResolver(scrapingSchema),
+export default function StepCloning({
+  values,
+  onNext,
+  onBack,
+}: StepCloningProps) {
+  const form = useForm<z.infer<typeof cloningSchema>>({
+    resolver: zodResolver(cloningSchema),
     defaultValues: {
       websites: values.websites,
-      competitors: values.competitors,
     },
   })
 
-  const onSubmit = (data: z.infer<typeof scrapingSchema>) => {
+  const onSubmit = (data: z.infer<typeof cloningSchema>) => {
     onNext(data)
   }
 
@@ -38,8 +41,8 @@ export default function StepTwo({ values, onNext, onBack }: StepTwoProps) {
     <GridSection columns={2} paddingTop="none" gap="sm" paddingBottom="lg">
       <SectionWrapper gap="md">
         <StandardHeader
-          title={HeaderInfo.SCRAPING.title}
-          subtitle={HeaderInfo.SCRAPING.subtitle}
+          title={HeaderInfo.CLONING.title}
+          subtitle={HeaderInfo.CLONING.subtitle}
           size="xs"
         />
         <Form {...form}>
@@ -54,18 +57,10 @@ export default function StepTwo({ values, onNext, onBack }: StepTwoProps) {
                     onChange={field.onChange}
                     values={field.value || []}
                     direction="column"
-                  />
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="competitors"
-                render={({ field }) => (
-                  <FieldCollection
-                    label="Competitors"
-                    onChange={field.onChange}
-                    values={field.value || []}
-                    direction="column"
+                    placeholder="Enter website URL"
+                    buttonMessage="Add Website"
+                    labelNote="(Maximum 2)"
+                    maxItems={2}
                   />
                 )}
               />

@@ -5,36 +5,48 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
-import { profileSchema } from "@/hooks/agents/zod"
-import { BuildSchema, ProfileSchema } from "@/hooks/agents/types"
+import { Model } from "@/hooks/agents/enums"
+import { advancedSchema } from "@/hooks/agents/zod"
+import { BuildSchema, AdvancedSchema } from "@/hooks/agents/types"
+
+import { useProgress } from "@/store/agents/use-progress"
 
 import { Form, FormField } from "@/components/ui/form"
 import SectionWrapper from "@/components/agents/new-build/ui/form/section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
-import FieldInput from "@/components/agents/new-build/ui/form/field/field-input"
-import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
+import FieldDropdown from "@/components/agents/new-build/ui/form/field/field-dropdown"
+import FieldSlider from "@/components/agents/new-build/ui/form/field/field-slider"
+import FieldSwitch from "@/components/agents/new-build/ui/form/field/field-switch"
 import { Button } from "@/components/ui/button"
 
-type StepThreeProps = {
+type StepAdvancedProps = {
   values: BuildSchema
-  onNext: (data: ProfileSchema) => void
+  onNext: (data: AdvancedSchema) => void
   onBack: () => void
 }
 
-export default function StepThree({ values, onNext, onBack }: StepThreeProps) {
-  const form = useForm<z.infer<typeof profileSchema>>({
-    resolver: zodResolver(profileSchema),
+export default function StepAdvanced({
+  values,
+  onNext,
+  onBack,
+}: StepAdvancedProps) {
+  const { updateStage, getStageComplete } = useProgress()
+  const form = useForm<z.infer<typeof advancedSchema>>({
+    resolver: zodResolver(advancedSchema),
     defaultValues: {
-      name: values.name,
-      bio: values.bio,
-      system: values.system,
-      lore: values.lore,
-      postExamples: values.postExamples,
+      model: values?.model || Model.CLAUDE_3_SONNET,
+      suggestedReplies: values?.suggestedReplies || true,
+      postRange: {
+        min: values?.postRange?.min || 20,
+        max: values?.postRange?.max || 80,
+      },
     },
   })
 
-  const onSubmit = (data: z.infer<typeof profileSchema>) => {
+  const onSubmit = (data: z.infer<typeof advancedSchema>) => {
+    updateStage("stage2", "advanced", true)
+    if (!getStageComplete("stage2")) return
     onNext(data)
   }
 
@@ -42,8 +54,8 @@ export default function StepThree({ values, onNext, onBack }: StepThreeProps) {
     <GridSection columns={3} paddingTop="none" gap="sm" paddingBottom="lg">
       <SectionWrapper gap="md">
         <StandardHeader
-          title={HeaderInfo.PROFILE.title}
-          subtitle={HeaderInfo.PROFILE.subtitle}
+          title={HeaderInfo.ADVANCED.title}
+          subtitle={HeaderInfo.ADVANCED.subtitle}
           size="xs"
         />
         <Form {...form}>
@@ -51,62 +63,46 @@ export default function StepThree({ values, onNext, onBack }: StepThreeProps) {
             <form className="flex flex-col gap-6">
               <FormField
                 control={form.control}
-                name="name"
+                name="model"
                 render={({ field }) => (
-                  <FieldInput
-                    label="Name"
+                  <FieldDropdown
+                    label="Model"
+                    description="Select the model to use for the agent"
                     onChange={field.onChange}
                     value={field.value}
-                    required
+                    options={Object.values(Model).map((model) => ({
+                      label: model,
+                      value: model,
+                    }))}
+                    placeholder="Select Model"
                   />
                 )}
               />
               <FormField
                 control={form.control}
-                name="bio"
+                name="postRange"
                 render={({ field }) => (
-                  <FieldCollection
-                    label="Biography"
-                    onChange={field.onChange}
-                    values={field.value}
-                    required
-                  />
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="system"
-                render={({ field }) => (
-                  <FieldInput
-                    label="System"
-                    description="What does your agent do?"
+                  <FieldSlider
+                    label="Post range"
+                    description="Select the model to use for the agent"
                     onChange={field.onChange}
                     value={field.value}
-                    required
                   />
                 )}
               />
+            </form>
+          </SectionWrapper>
+          <SectionWrapper>
+            <form className="flex flex-col gap-6">
               <FormField
                 control={form.control}
-                name="lore"
+                name="suggestedReplies"
                 render={({ field }) => (
-                  <FieldCollection
-                    label="Lore"
+                  <FieldSwitch
+                    label="Suggested replies"
+                    description="Enable suggested replies"
                     onChange={field.onChange}
-                    values={field.value}
-                    required
-                  />
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="postExamples"
-                render={({ field }) => (
-                  <FieldCollection
-                    label="Post examples"
-                    onChange={field.onChange}
-                    values={field.value}
-                    required
+                    value={field.value}
                   />
                 )}
               />
@@ -128,7 +124,7 @@ export default function StepThree({ values, onNext, onBack }: StepThreeProps) {
             Reset
           </Button>
           <Button onClick={form.handleSubmit(onSubmit)} size="sm" type="button">
-            Next
+            Generate Posts
           </Button>
         </div>
       </div>

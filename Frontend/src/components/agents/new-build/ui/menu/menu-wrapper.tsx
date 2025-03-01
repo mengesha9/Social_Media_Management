@@ -8,8 +8,9 @@ export default function MenuWrapper({ children }: MenuWrapperProps) {
   return (
     <GridSection
       columns={1}
-      className="bg-gray-50 p-2 rounded-md flex flex-col gap-2"
+      className="bg-gray-50 p-3 rounded-md flex flex-col gap-2"
       paddingTop="none"
+      gap="xs"
     >
       {children}
     </GridSection>

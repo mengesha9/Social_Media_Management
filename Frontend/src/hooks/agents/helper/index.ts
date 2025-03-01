@@ -28,8 +28,10 @@ export const getBuildRoute = (
 ) => {
   if (mode === "clone") {
     return getRoute(step, path, [{ templateId: templateId || "" }])
-  } else {
+  } else if (mode === "modify") {
     return getRoute(step, path, [{ agentId: agentId || "" }])
+  } else {
+    return getRoute(step, path)
   }
 }
 

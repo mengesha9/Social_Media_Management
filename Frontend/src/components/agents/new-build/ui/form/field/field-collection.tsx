@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 
 import {
@@ -22,6 +22,10 @@ type InputFieldProps = {
   values: string[]
   direction?: "row" | "column"
   required?: boolean
+  placeholder?: string
+  buttonMessage?: string
+  labelNote?: string
+  maxItems?: number
 }
 
 export default function FieldCollection({
@@ -31,12 +35,25 @@ export default function FieldCollection({
   values = [],
   direction = "row",
   required = false,
+  placeholder = "",
+  buttonMessage = "Create new item",
+  labelNote = "",
+  maxItems,
 }: InputFieldProps) {
   const [currentPage, setCurrentPage] = useState(0)
   const itemsPerPage = 3
 
+  useEffect(() => {
+    if (currentPage > 0 && values.length <= currentPage * itemsPerPage) {
+      setCurrentPage(currentPage - 1)
+    }
+  }, [values, currentPage])
+
   const handleAdd = () => {
-    const newValues = ["New item", ...values]
+    const newValues = ["", ...values]
+    if (maxItems && newValues.length > maxItems) {
+      return
+    }
     onChange(newValues)
     setCurrentPage(0)
   }
@@ -79,16 +96,19 @@ export default function FieldCollection({
         description={description}
         direction={direction}
         required={required}
+        labelNote={labelNote}
       />
       <div className="flex flex-col gap-2 w-full">
         <FormControl>
           <div className="flex flex-col gap-2 w-full">
             <button
               onClick={handleAdd}
-              className="h-10 flex items-center justify-between px-3 py-1 bg-white border border-dashed border-gray-200 rounded-md w-full focus-visible:outline-none focus-visible:border-solid focus-visible:border-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="group h-10 flex items-center justify-between px-3 py-1 bg-white border border-dashed border-gray-200 rounded-md w-full hover:border-solid hover:shadow-sm focus-visible:outline-none focus-visible:border-solid focus-visible:border-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
             >
-              <span className="text-sm text-gray-700">Create new item</span>
+              <span className="text-sm text-gray-500 group-hover:text-gray-700">
+                {buttonMessage}
+              </span>
               <PlusIcon className="w-4 h-4 text-gray-700" />
             </button>
             <div className="flex flex-col gap-2">
@@ -97,14 +117,17 @@ export default function FieldCollection({
                   <Input
                     value={value}
                     onChange={(e) => handleUpdate(index, e.target.value)}
+                    placeholder={placeholder}
                   />
-                  <button
+                  <Button
                     onClick={() => handleRemove(index)}
-                    className="flex items-center justify-center w-10 h-10 rounded-md border border-gray-200"
                     type="button"
+                    variant="outline"
+                    size="icon"
+                    className="w-10 h-10"
                   >
                     <TrashIcon className="w-4 h-4 text-gray-700" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

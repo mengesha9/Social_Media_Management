@@ -5,7 +5,7 @@ import { useState } from "react"
 import { HeaderInfo } from "@/hooks/agents/constants"
 import useEvaluation from "@/hooks/agents/use-evaluation"
 import { formatEvaluationPosts } from "@/hooks/agents/helper"
-import { BuildSchema, EvalPost, EvaluationResponse } from "@/hooks/agents/types"
+import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
 
 import SectionWrapper from "../section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
@@ -13,7 +13,7 @@ import StandardHeader from "@/components/interface/header/standard-header"
 import EvaluationPost from "../evaluation/evaluation-post"
 import { Button } from "@/components/ui/button"
 
-type StepSixProps = {
+type StepEvaluationProps = {
   onBack: () => void
   onDeploy: (evaluation: EvaluationResponse) => Promise<
     | {
@@ -24,11 +24,11 @@ type StepSixProps = {
   generatedPosts: EvalPost[]
 }
 
-export default function StepSix({
+export default function StepEvaluation({
   onDeploy,
   onBack,
   generatedPosts,
-}: StepSixProps) {
+}: StepEvaluationProps) {
   const [initialPosts, setInitialPosts] = useState<EvalPost[]>(
     formatEvaluationPosts(generatedPosts)
   )

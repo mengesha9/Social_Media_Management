@@ -9,6 +9,7 @@ type FieldLabelProps = {
   direction?: "row" | "column"
   required?: boolean
   htmlFor?: string
+  labelNote?: string
 }
 
 export default function FieldLabel({
@@ -18,6 +19,7 @@ export default function FieldLabel({
   direction = "row",
   required = false,
   htmlFor,
+  labelNote,
 }: FieldLabelProps) {
   return (
     <div
@@ -28,11 +30,20 @@ export default function FieldLabel({
       )}
     >
       <FormLabel
-        className="text-sm font-medium text-gray-950"
+        className="flex flex-row items-center gap-1 text-sm font-medium text-gray-950"
         htmlFor={htmlFor}
       >
-        {label}
-        {required && <span className="text-gray-700 pl-[2px]">*</span>}
+        <div className="flex flex-row items-center">
+          {label}
+          {required && <span className="text-gray-700 pl-[2px]">*</span>}
+        </div>
+        {labelNote && (
+          <div className="h-5">
+            <span className="text-xs font-light text-gray-600">
+              {labelNote}
+            </span>
+          </div>
+        )}
       </FormLabel>
       {description && (
         <FormDescription className="text-xs text-gray-700">

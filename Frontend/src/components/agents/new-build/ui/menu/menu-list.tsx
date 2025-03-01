@@ -1,21 +1,28 @@
+"use client"
+
+import { useProgress } from "@/store/agents/use-progress"
+
 import { StepNumber } from "@/hooks/agents/enums"
 import MenuItem from "./menu-item"
 
 const menuItems = [
   {
     step: StepNumber.PROFILE,
+    name: "profile",
     icon: "link",
     title: "Agent profile",
     description: "Build profile to personalize your agent",
   },
   {
     step: StepNumber.VOICE,
+    name: "voice",
     icon: "user-circle",
     title: "Define voice",
     description: "Tell us how you want your agent to interact with users",
   },
   {
     step: StepNumber.ADVANCED,
+    name: "advanced",
     icon: "cog-8-tooth",
     title: "Advanced settings",
     description: "Set preference for performance",
@@ -25,10 +32,16 @@ const menuItems = [
 export default function MenuList({
   step,
   templateId,
+  agentId,
 }: {
   step: number
-  templateId: string
+  templateId?: string
+  agentId?: string
 }) {
+  const { getStageStatus, isSubmitting } = useProgress()
+
+  const stageStatus = getStageStatus("stage2")
+
   return (
     <div className="flex flex-col gap-2">
       {menuItems.map((item, index) => (
@@ -37,6 +50,8 @@ export default function MenuList({
           {...item}
           isActive={item.step === step}
           templateId={templateId}
+          agentId={agentId}
+          showHighlight={isSubmitting && !stageStatus[item.name]}
         />
       ))}
     </div>

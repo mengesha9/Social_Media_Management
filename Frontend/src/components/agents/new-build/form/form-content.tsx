@@ -1,19 +1,17 @@
 "use client"
 
-import { useEffect } from "react"
-
 import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
 import { BuildSchema } from "@/hooks/agents/types"
 
-import StepOne from "@/components/agents/new-build/ui/form/content/step-one"
-import StepTwo from "@/components/agents/new-build/ui/form/content/step-two"
-import StepThree from "@/components/agents/new-build/ui/form/content/step-three"
-import StepFour from "@/components/agents/new-build/ui/form/content/step-four"
-import StepFive from "@/components/agents/new-build/ui/form/content/step-five"
-import StepSix from "@/components/agents/new-build/ui/form/content/step-six"
-import FormDialog from "./form-dialog"
-import FormLoading from "./form-loading"
+import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
+import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
+import StepProfile from "@/components/agents/new-build/ui/form/content/step-profile"
+import StepVoice from "@/components/agents/new-build/ui/form/content/step-voice"
+import StepAdvanced from "@/components/agents/new-build/ui/form/content/step-advanced"
+import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-evaluation"
+import FormDialog from "@/components/agents/new-build/form/form-dialog"
+import FormLoading from "@/components/agents/new-build/form/form-loading"
 
 type FormContentProps = {
   step: number
@@ -50,26 +48,24 @@ export default function FormContent({
     agentId,
   })
 
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ""
-    }
+  // useEffect(() => {
+  //   const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+  //     event.preventDefault()
+  //     event.returnValue = ""
+  //   }
 
-    window.addEventListener("beforeunload", handleBeforeUnload)
+  //   window.addEventListener("beforeunload", handleBeforeUnload)
 
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload)
-    }
-  }, [])
-
-  let content = null
+  //   return () => {
+  //     window.removeEventListener("beforeunload", handleBeforeUnload)
+  //   }
+  // }, [])
 
   const renderContent = () => {
     switch (step) {
       case StepNumber.SOCIAL:
         return (
-          <StepOne
+          <StepSocial
             onNext={onNext}
             onBack={onBack}
             onAuthenticate={onAuthenticate}
@@ -78,25 +74,25 @@ export default function FormContent({
             isAuthenticated={isAuthenticated}
           />
         )
-      case StepNumber.SCRAPING:
-        return <StepTwo onNext={onNext} onBack={onBack} values={values} />
+      case StepNumber.CLONING:
+        return <StepCloning onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.GENERATING_CHARACTER:
         return (
           <FormLoading config={loadingConfig} onBack={onBack} onNext={onNext} />
         )
       case StepNumber.PROFILE:
-        return <StepThree onNext={onNext} onBack={onBack} values={values} />
+        return <StepProfile onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.VOICE:
-        return <StepFour onNext={onNext} onBack={onBack} values={values} />
+        return <StepVoice onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.ADVANCED:
-        return <StepFive onNext={onNext} onBack={onBack} values={values} />
+        return <StepAdvanced onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.GENERATING_POSTS:
         return (
           <FormLoading config={loadingConfig} onBack={onBack} onNext={onNext} />
         )
       case StepNumber.EVALUATION:
         return (
-          <StepSix
+          <StepEvaluation
             onDeploy={onDeploy}
             onBack={onBack}
             generatedPosts={generatedPosts}
@@ -114,13 +110,11 @@ export default function FormContent({
   return (
     <>
       {renderContent()}
-      {showModal && (
-        <FormDialog
-          showModal={showModal}
-          setShowModal={setShowModal}
-          modalContent={modalContent}
-        />
-      )}
+      <FormDialog
+        showModal={showModal}
+        setShowModal={setShowModal}
+        modalContent={modalContent}
+      />
     </>
   )
 }

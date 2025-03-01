@@ -22,6 +22,7 @@ type InputFieldProps = {
   direction?: "row" | "column"
   options: { label: string; value: string }[]
   required?: boolean
+  placeholder?: string
 }
 
 export default function FieldDropdown({
@@ -32,6 +33,7 @@ export default function FieldDropdown({
   direction = "row",
   options,
   required = false,
+  placeholder = "Select an option",
 }: InputFieldProps) {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -58,16 +60,18 @@ export default function FieldDropdown({
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="flex justify-between items-center transition-all duration-300 text-left w-full"
+              className="px-3 flex justify-between items-center transition-all duration-300 text-left w-full"
             >
-              {getOptionLabel(value) || "Select an option"}
+              <span className="text-sm font-normal text-gray-700">
+                {getOptionLabel(value) || placeholder}
+              </span>
               {isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
             side="bottom"
-            className="w-[500px]"
+            className="w-[400px]"
           >
             {options.map((option, index) => (
               <DropdownMenuItem

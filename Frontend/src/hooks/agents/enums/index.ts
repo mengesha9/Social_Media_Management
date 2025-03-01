@@ -5,7 +5,7 @@ export enum Model {
 
 export enum Step {
   SOCIAL = "social",
-  SCRAPING = "scraping",
+  CLONING = "cloning",
   GENERATING_CHARACTER = "generating-character",
   PROFILE = "profile",
   VOICE = "voice",
@@ -17,7 +17,7 @@ export enum Step {
 
 export enum StepNumber {
   SOCIAL = 1,
-  SCRAPING = 2,
+  CLONING = 2,
   GENERATING_CHARACTER = 3,
   PROFILE = 4,
   VOICE = 5,

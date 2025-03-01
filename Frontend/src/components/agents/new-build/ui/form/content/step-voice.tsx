@@ -9,6 +9,8 @@ import { HeaderInfo } from "@/hooks/agents/constants"
 import { voiceSchema } from "@/hooks/agents/zod"
 import { BuildSchema, VoiceSchema } from "@/hooks/agents/types"
 
+import { useProgress } from "@/store/agents/use-progress"
+
 import { Form, FormField } from "@/components/ui/form"
 import SectionWrapper from "@/components/agents/new-build/ui/form/section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
@@ -18,13 +20,14 @@ import FieldCheckbox from "@/components/agents/new-build/ui/form/field/field-che
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
 import { Button } from "@/components/ui/button"
 
-type StepFourProps = {
+type StepVoiceProps = {
   values: BuildSchema
   onNext: (data: VoiceSchema) => void
   onBack: () => void
 }
 
-export default function StepFour({ values, onNext, onBack }: StepFourProps) {
+export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
+  const { updateStage } = useProgress()
   const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
     defaultValues: {
@@ -38,6 +41,7 @@ export default function StepFour({ values, onNext, onBack }: StepFourProps) {
   })
 
   const onSubmit = (data: z.infer<typeof voiceSchema>) => {
+    updateStage("stage2", "voice", true)
     onNext(data)
   }
 
@@ -62,6 +66,8 @@ export default function StepFour({ values, onNext, onBack }: StepFourProps) {
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
+                    placeholder="New Adjective"
+                    buttonMessage="Create Adjective"
                   />
                 )}
               />
@@ -75,6 +81,8 @@ export default function StepFour({ values, onNext, onBack }: StepFourProps) {
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
+                    placeholder="New Knowledge"
+                    buttonMessage="Create Knowledge"
                   />
                 )}
               />
@@ -88,6 +96,8 @@ export default function StepFour({ values, onNext, onBack }: StepFourProps) {
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
+                    placeholder="New Topic"
+                    buttonMessage="Create Topic"
                   />
                 )}
               />
@@ -101,6 +111,8 @@ export default function StepFour({ values, onNext, onBack }: StepFourProps) {
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
+                    placeholder="New Style"
+                    buttonMessage="Create Style"
                   />
                 )}
               />

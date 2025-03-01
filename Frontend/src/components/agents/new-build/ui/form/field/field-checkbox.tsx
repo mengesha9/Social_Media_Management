@@ -40,7 +40,7 @@ export default function FieldCheckbox({
         </FormControl>
         <FormLabel
           htmlFor={id}
-          className="w-fit ml-1 flex items-center h-6 text-sm"
+          className="w-fit ml-1 flex items-center h-6 text-sm font-normal text-gray-900"
         >
           {content}
         </FormLabel>
