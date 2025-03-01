@@ -12,7 +12,7 @@ export default async function EmailVerifyAlert() {
   if (user.data.user.user_metadata.email_verified) {
     return (
       <SectionLayout>
-        <EmailAlert userId={user.data.user.id} />
+        <EmailAlert />
       </SectionLayout>
     )
   }
