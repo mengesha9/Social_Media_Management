@@ -1,0 +1,152 @@
+name: Build and Push Development Images
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "agent-api/**"
+      - "scrapper/**"
+      - "eliza/**"
+      - ".github/workflows/build-and-push.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "agent-api/**"
+      - "scrapper/**"
+      - "eliza/**"
+      - ".github/workflows/build-and-push.yml"
+
+jobs:
+  build-and-push:
+    name: Build and Push Docker Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0 # Fetch all history for git commands
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Login to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Generate Version Tag
+        id: version
+        run: |
+          DATE_TAG=$(date +"%Y%m%d")
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)
+          VERSION_TAG="${DATE_TAG}-${SHORT_SHA}"
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
+
+      - name: Build Vector Image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./agent-api
+          file: ./agent-api/config/vector.Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            magacek/dev-vector:latest
+            magacek/dev-vector:${{ github.sha }}
+            magacek/dev-vector:${{ env.VERSION_TAG }}
+
+      - name: Build Manager Image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./agent-api
+          file: ./agent-api/Dockerfile
+          target: dev
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            magacek/dev-squib:latest
+            magacek/dev-squib:${{ github.sha }}
+            magacek/dev-squib:${{ env.VERSION_TAG }}
+
+      - name: Build Scrapper Image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./scrapper
+          file: ./scrapper/Dockerfile
+          target: dev
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            magacek/dev-scrapper:latest
+            magacek/dev-scrapper:${{ github.sha }}
+            magacek/dev-scrapper:${{ env.VERSION_TAG }}
+
+      - name: Build Eliza Image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./eliza
+          file: ./eliza/Dockerfile
+          target: dev
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            magacek/dev-eliza:latest
+            magacek/dev-eliza:${{ github.sha }}
+            magacek/dev-eliza:${{ env.VERSION_TAG }}
+
+      - name: Create Version File
+        run: |
+          echo "# Development Images Version" > VERSION.md
+          echo "Date: $(date)" >> VERSION.md
+          echo "Version Tag: ${{ env.VERSION_TAG }}" >> VERSION.md
+          echo "Commit: ${{ github.sha }}" >> VERSION.md
+          echo "Commit Message: $(git log -1 --pretty=%B)" >> VERSION.md
+          echo "Event: ${{ github.event_name }}" >> VERSION.md
+          echo "Branch: ${{ github.ref_name }}" >> VERSION.md
+
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "PR Number: ${{ github.event.pull_request.number }}" >> VERSION.md
+            echo "PR Title: ${{ github.event.pull_request.title }}" >> VERSION.md
+            echo "⚠️ PR BUILD - Images were built but NOT pushed to Docker Hub" >> VERSION.md
+          fi
+
+          # Add usage instructions
+          echo "" >> VERSION.md
+          echo "## Usage Instructions" >> VERSION.md
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "To use these images in your compose file, update the image tags to:" >> VERSION.md
+            echo "\`\`\`yaml" >> VERSION.md
+            echo "image: magacek/dev-vector:${{ env.VERSION_TAG }}" >> VERSION.md
+            echo "image: magacek/dev-squib:${{ env.VERSION_TAG }}" >> VERSION.md
+            echo "image: magacek/dev-scrapper:${{ env.VERSION_TAG }}" >> VERSION.md
+            echo "image: magacek/dev-eliza:${{ env.VERSION_TAG }}" >> VERSION.md
+            echo "\`\`\`" >> VERSION.md
+            echo "" >> VERSION.md
+            echo "Or run the update script:" >> VERSION.md
+            echo "\`\`\`bash" >> VERSION.md
+            echo "./agent-api/scripts/update-compose-version.sh ${{ env.VERSION_TAG }}" >> VERSION.md
+            echo "\`\`\`" >> VERSION.md
+          else
+            echo "This was a PR build. Images were not pushed to Docker Hub." >> VERSION.md
+            echo "When this PR is merged to main, images will be built and pushed automatically." >> VERSION.md
+          fi
+
+          # Add links
+          echo "" >> VERSION.md
+          echo "## Links" >> VERSION.md
+          echo "- [Workflow Run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> VERSION.md
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "- [Pull Request #${{ github.event.pull_request.number }}](https://github.com/${{ github.repository }}/pull/${{ github.event.pull_request.number }})" >> VERSION.md
+          fi
+          echo "- [Commit ${{ github.sha }}](https://github.com/${{ github.repository }}/commit/${{ github.sha }})" >> VERSION.md
+
+      - name: Upload Version File as Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: version-info
+          path: VERSION.md
