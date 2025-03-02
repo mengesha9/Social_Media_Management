@@ -16,7 +16,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     pathname.includes("/dashboard/ai-agents/newBuild") ||
     pathname.includes("/dashboard/ai-agents/build") ||
     pathname.includes("/dashboard/ai-agents/cloneModify") ||
-    pathname.includes("/dashboard/ai-agents/newModify")
+    pathname.includes("/dashboard/ai-agents/newModify") ||
+    pathname.includes("/dashboard/ai-agents/new-build")
 
   useEffect(() => {
     if (!isAgentsPage) {
