@@ -16,7 +16,6 @@ services:
       - db
     restart: unless-stopped
     platform: linux/amd64
-
   scrapper:
     image: magacek/scrapper:latest
     platform: linux/amd64
@@ -40,8 +39,8 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   twitter-scraper:
+    image: magacek/twitter-scraper:latest
     build:
       context: ../twitter-scraper-finetune
       dockerfile: Dockerfile
@@ -83,7 +82,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   redis:
     image: redis:7-alpine
     ports:
@@ -98,7 +96,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   manager:
     image: magacek/squib:latest
     build:
@@ -136,7 +133,6 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-
   eliza:
     image: magacek/eliza:latest
     build:
@@ -194,7 +190,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   db:
     image: pgvector/pgvector:pg17
     platform: linux/amd64
@@ -217,16 +212,16 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
 volumes:
   postgres_data:
     name: postgres17_data_squib
+  redis_data:
+    name: redis_data_squib
   go-mod-cache:
   go-build-cache:
   vector-data:
   pnpm-store:
     name: pnpm-store-cache
-
 networks:
   backend:
     name: backend

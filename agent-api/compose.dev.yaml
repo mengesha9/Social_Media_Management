@@ -16,7 +16,6 @@ services:
       - db
     restart: unless-stopped
     platform: linux/amd64
-
   scrapper:
     image: magacek/dev-scrapper:latest
     platform: linux/amd64
@@ -40,7 +39,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   manager:
     image: magacek/dev-squib:latest
     build:
@@ -62,7 +60,7 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable
       - SERVICE_KEY
       - NEXT_PUBLIC_SUPABASE_URL
     deploy:
@@ -78,7 +76,6 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-
   eliza:
     image: magacek/dev-eliza:latest
     build:
@@ -136,7 +133,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   db:
     image: pgvector/pgvector:pg17
     platform: linux/amd64
@@ -159,7 +155,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
 volumes:
   postgres_data:
     name: postgres17_data_squib
@@ -168,7 +163,6 @@ volumes:
   vector-data:
   pnpm-store:
     name: pnpm-store-cache
-
 networks:
   backend:
     name: backend
