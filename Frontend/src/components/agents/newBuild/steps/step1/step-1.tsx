@@ -2,7 +2,7 @@ import Card from "@/components/interface/card/card"
 import SectionLayout from "@/components/layout/section-layout"
 import StandardHeader from "@/components/interface/header/standard-header"
 import Step1AuthForm from "./step-1-auth-form"
-import Step1DataForm from "./step-1-data-form"
+
 export default function Step1() {
   return (
     <SectionLayout
@@ -18,7 +18,6 @@ export default function Step1() {
           size="xs"
         />
         <Step1AuthForm />
-        <Step1DataForm />
       </Card>
     </SectionLayout>
   )

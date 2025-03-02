@@ -8,9 +8,11 @@ import (
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
 	"agentapi/api/tweets"
+	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -33,13 +35,16 @@ func main() {
 	// Initialize services
 	agentService := agents.NewAgentService()
 	supabaseService := supabase.NewAgentService(db)
+	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 
 	// Initialize handlers
-	userAgentHandler := agent.NewUserAgentHandler(agentService, nil, supabaseService)
+	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
+	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
+
 	m := mux.NewRouter()
 
 	// User agent routes
@@ -64,6 +69,23 @@ func main() {
 	// Add scrapper endpoint
 	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
+	// Twitter scraper routes
+	m.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
+	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
+
+	// Twitter analytics routes
+	m.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
+	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
+
+	// Submits a special type of job, when its done, it sends the data to update-table
+	// this should be called hourly for all agents
+	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}", twitterScraperHandler.SubmitAgentAnalyticsJob).Methods("POST")
+	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
+
 	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
@@ -80,6 +102,7 @@ func main() {
 		"http://agents.localhost.com:3000",
 		"http://agents.localhost.com:8080",
 		"http://localhost:3000",
+		"http://localhost:3001",
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",

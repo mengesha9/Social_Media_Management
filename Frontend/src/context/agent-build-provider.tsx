@@ -19,7 +19,10 @@ import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSc
 import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
-import { agentCloneFormDefaultValues, AgentCloneSchema } from "./agent-clone-provider"
+import {
+  agentCloneFormDefaultValues,
+  AgentCloneSchema,
+} from "./agent-clone-provider"
 
 const EXAMPLE_POSTS = [
   {
@@ -88,8 +91,8 @@ type ExamplePost = {
 
 export const authSchema = z.object({
   username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
-  email: z.string().min(1, "Email is required").email("Invalid email address"),
+  password: z.string(), // Required but not validated for cloning
+  email: z.string().email("Invalid email address"), // Required but not validated for cloning
 })
 
 export const dataSchema = z.object({
@@ -103,6 +106,7 @@ export const profileSchema = z.object({
   system: z.string().min(1, "System is required"),
   lore: z.array(z.string()).min(1, "Lore is required"),
   postExamples: z.array(z.string()).min(1, "Post examples are required"),
+  people: z.array(z.string()).optional(),
 })
 
 export const voiceSchema = z.object({
@@ -179,17 +183,20 @@ const agentBuildFormDefaultValues = {
 }
 
 interface AgentBuildContextType {
+  form: UseFormReturn<AgentBuildSchema>
   mode: "build" | "edit" | "clone"
   progress: number
   buildStep: number
   setBuildStep: (step: number) => void
-  incompleteFields: number[] // represents if step 1,2,3,4 is done by index
-  form: UseFormReturn<AgentBuildSchema>
-  onSubmit: (values: AgentBuildSchema) => void
+  incompleteFields: number[]
   setTriedSubmit: Dispatch<SetStateAction<boolean>>
   isLoadingPosts: boolean
+  setIsLoadingPosts: (loading: boolean) => void
   loadingProgress: number
+  setLoadingProgress: (progress: number) => void
   loadingStatus: string
+  setLoadingStatus: (status: string) => void
+  onSubmit: (values: AgentBuildSchema) => void
   evaluationPosts: ExamplePost[]
   approvedPosts: number[]
   rejectedPostsVisible: Set<number>
@@ -233,10 +240,10 @@ const fieldsInVoice = [
 ]
 const fieldsInAdvanced = ["model", "suggestedReplies", "postRange"]
 
-  const getTemplatesFromCache = (): Template[] => {
-    const cached = localStorage.getItem("templateCache")
-    return cached ? JSON.parse(cached).data : []
-  }
+const getTemplatesFromCache = (): Template[] => {
+  const cached = localStorage.getItem("templateCache")
+  return cached ? JSON.parse(cached).data : []
+}
 
 interface AgentBuildProviderProps {
   children: ReactNode
@@ -253,6 +260,7 @@ export function AgentBuildProvider({
 }: AgentBuildProviderProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const [templateId, setTemplateId] = useState<string | null>(null)
   const supabase = createClient()
   const [progress, setProgress] = useState(20)
   const [buildStep, setBuildStep] = useState(1)
@@ -279,31 +287,37 @@ export function AgentBuildProvider({
   const { user } = useUser()
 
   // If we're in clone mode, we use the clone schema default values
-  const defaultValues = mode === "clone" 
-    ? { 
-        ...agentCloneFormDefaultValues,
-        isAuthenticated: true,
-        username: "",
-        password: "",
-        email: "",
-      }
-    : agentBuildFormDefaultValues
+  const defaultValues =
+    mode === "clone"
+      ? {
+          ...agentCloneFormDefaultValues,
+          isAuthenticated: true,
+          username: "",
+          password: "",
+          email: "",
+        }
+      : agentBuildFormDefaultValues
 
   // Use different schema based on mode
-  const formSchema = mode === "clone" 
-    ? z.object({
-        ...dataSchema.shape,
-        ...profileSchema.shape,
-        ...voiceSchema.shape,
-        ...advancedSchema.shape,
-        isAuthenticated: z.boolean().optional(),
-      })
-    : agentBuildSchema
+  const formSchema =
+    mode === "clone"
+      ? z.object({
+          ...dataSchema.shape,
+          ...profileSchema.shape,
+          ...voiceSchema.shape,
+          ...advancedSchema.shape,
+          isAuthenticated: z.boolean().optional(),
+        })
+      : agentBuildSchema
 
   const form = useForm<AgentBuildSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: agentDefaultValues || defaultValues,
   })
+
+  useEffect(() => {
+    setTemplateId(searchParams.get("templateId"))
+  }, [searchParams])
 
   useEffect(() => {
     if (!triedSubmit) return
@@ -721,14 +735,17 @@ export function AgentBuildProvider({
         form,
         mode,
         progress,
-        incompleteFields,
         buildStep,
         setBuildStep,
-        onSubmit,
+        incompleteFields,
         setTriedSubmit,
         isLoadingPosts,
+        setIsLoadingPosts,
         loadingProgress,
+        setLoadingProgress,
         loadingStatus,
+        setLoadingStatus,
+        onSubmit,
         evaluationPosts,
         approvedPosts,
         rejectedPostsVisible,
