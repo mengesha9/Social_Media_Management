@@ -1,10 +1,10 @@
 import {
-  jsonb,
   pgSchema,
   pgTable,
   text,
   timestamp,
   uuid,
+  boolean,
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
@@ -19,7 +19,8 @@ export const usersTable = pgTable("users", {
     .notNull(),
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),  
+  emailVerified: boolean("email_verified").notNull().default(false),
 })
 
 export const usersOnboardingTable = pgTable("user_onboarding", {
