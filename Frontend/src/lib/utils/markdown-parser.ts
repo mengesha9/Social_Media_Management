@@ -16,6 +16,16 @@ import {
   removePricingCardsDelimiters,
 } from "./pricing-cards-parser"
 
+// Helper function to generate consistent slugs
+const generateSlug = (text: string): string => {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "") // Remove all non-word chars except spaces and hyphens
+    .trim()
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
+    .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
+}
+
 // Define the directory where markdown files are stored
 const docsDirectory = path.join(process.cwd(), "src/content/docs")
 
@@ -75,10 +85,7 @@ export function extractHeaders(content: string): ContentBlock[] {
   while ((match = headerRegex.exec(content)) !== null) {
     const level = match[1].length
     const text = match[2].trim()
-    const slug = text
-      .toLowerCase()
-      .replace(/[^\w\s]/g, "")
-      .replace(/\s+/g, "-")
+    const slug = generateSlug(text)
 
     let contentType: ContentType
     switch (level) {
@@ -109,6 +116,32 @@ export function extractHeaders(content: string): ContentBlock[] {
     })
 
     id++
+  }
+
+  // Make sure we have a pricing header if there's a pricing section
+  const hasPricingHeader = headers.some(
+    (header) =>
+      header.type === "text" &&
+      "text" in header.content &&
+      header.content.text === "Pricing"
+  )
+
+  const hasPricingSection = content.includes("<!-- PRICING_SECTION -->")
+
+  if (hasPricingSection && !hasPricingHeader) {
+    // Add a pricing header if it doesn't exist
+    headers.push({
+      id: id++,
+      sectionId: id,
+      type: "text",
+      contentType: "header-2",
+      content: {
+        format: "markdown",
+        text: "Pricing",
+        slug: "pricing",
+      },
+      position: content.indexOf("## Pricing"),
+    })
   }
 
   return headers
@@ -150,10 +183,7 @@ export async function markdownToSections(filePath: string): Promise<{
           content: {
             format: "markdown",
             text: frontmatter.title,
-            slug: frontmatter.title
-              .toLowerCase()
-              .replace(/[^\w\s]/g, "")
-              .replace(/\s+/g, "-"),
+            slug: generateSlug(frontmatter.title),
           },
           position: 0,
         },
@@ -175,6 +205,18 @@ export async function markdownToSections(filePath: string): Promise<{
         {
           id: 2,
           sectionId: 2,
+          type: "text",
+          contentType: "header-2",
+          content: {
+            format: "markdown",
+            text: "Pricing",
+            slug: "pricing",
+          },
+          position: rawContent.indexOf("## Pricing"),
+        },
+        {
+          id: 3,
+          sectionId: 2,
           type: "text" as const,
           contentType: "pricing-cards" as const,
           content: {
@@ -192,6 +234,14 @@ export async function markdownToSections(filePath: string): Promise<{
   // Find the position of the FAQ section
   const faqPosition = rawContent.indexOf("## Frequently Asked Questions")
 
+  // Split content by horizontal rule markers (---) that are on their own line
+  // We need to exclude the frontmatter markers
+  const contentWithoutFrontmatter = removeFrontmatter(rawContent)
+
+  // Split by horizontal rule markers (---) that are on their own line
+  // The regex matches a line that contains only three dashes (with optional whitespace)
+  const sectionParts = contentWithoutFrontmatter.split(/^\s*---\s*$/m)
+
   // Create main content section with proper header handling
   const createMainContentSection = (
     content: string,
@@ -203,13 +253,32 @@ export async function markdownToSections(filePath: string): Promise<{
 
     // Create content blocks for the section
     const sectionContent: ContentBlock[] = []
-    let blockId = 1
+    let blockId = id * 100 // Use a multiplier to avoid ID conflicts
+
+    // Check if the content starts with a header
+    const startsWithHeader = headerRegex.test(content.trim().split("\n")[0])
+
+    // If the content doesn't start with a header and there's content before the first header,
+    // we need to handle it separately
+    if (!startsWithHeader && contentParts[0].trim()) {
+      sectionContent.push({
+        id: blockId++,
+        sectionId: id,
+        type: "text",
+        contentType: "paragraph",
+        content: {
+          format: "markdown",
+          text: contentParts[0].trim(),
+        },
+        position: blockId,
+      })
+    }
 
     // Process each part of the content
     for (let i = 0; i < contentParts.length; i++) {
       const part = contentParts[i]
 
-      if (i % 3 === 0 && part.trim()) {
+      if (i % 3 === 0 && part.trim() && i > 0) {
         // This is content before or between headers
         sectionContent.push({
           id: blockId++,
@@ -226,10 +295,7 @@ export async function markdownToSections(filePath: string): Promise<{
         // This is a header level (##)
         const level = part.length
         const headerText = contentParts[i + 1].trim()
-        const slug = headerText
-          .toLowerCase()
-          .replace(/[^\w\s]/g, "")
-          .replace(/\s+/g, "-")
+        const slug = generateSlug(headerText)
 
         let contentType: ContentType
         switch (level) {
@@ -272,126 +338,206 @@ export async function markdownToSections(filePath: string): Promise<{
     }
   }
 
-  // Create sections array based on content structure
-  if (faqPosition > -1 && pricingSection) {
-    // If both FAQ and pricing sections exist, split the content
-    const beforeFAQ = rawContent.substring(0, faqPosition)
-    const afterFAQ = rawContent.substring(faqPosition)
+  // Process each section part and create separate section blocks
+  if (sectionParts.length > 1) {
+    // If we have multiple sections divided by "---"
+    let sectionId = 1
 
-    // Create main content section (before FAQ)
-    const mainContentBeforeFAQ = createMainContentSection(
-      removeFrontmatter(
-        removePricingCardsDelimiters(
-          beforeFAQ.replace(/<!-- PRICING_SECTION -->/, "")
+    // Process each section part
+    for (let i = 0; i < sectionParts.length; i++) {
+      const sectionContent = sectionParts[i].trim()
+
+      // Skip empty sections
+      if (!sectionContent) continue
+
+      // Check if this section contains the pricing cards
+      const hasPricingInSection = sectionContent.includes(
+        "<!-- PRICING_SECTION -->"
+      )
+
+      // Check if this section contains the FAQ
+      const hasFAQInSection = sectionContent.includes(
+        "## Frequently Asked Questions"
+      )
+
+      if (hasPricingInSection && pricingSection) {
+        // Add the pricing section with the current section ID
+        pricingSection.id = sectionId++
+        pricingSection.sectionContent[0].sectionId = pricingSection.id
+        sections.push(pricingSection)
+      } else if (hasFAQInSection) {
+        // Extract FAQ questions and answers
+        const faqItems = extractFAQItems(sectionContent)
+        const currentSectionId = sectionId++
+
+        // Create FAQ section
+        const faqSection: SectionContent = {
+          id: currentSectionId,
+          type: "content",
+          sectionContent: [
+            {
+              id: currentSectionId * 100, // Use a multiplier to avoid ID conflicts
+              sectionId: currentSectionId,
+              type: "text",
+              contentType: "header-2",
+              content: {
+                format: "markdown",
+                text: "Frequently Asked Questions",
+                slug: "frequently-asked-questions",
+              },
+              position: sectionContent.indexOf("## Frequently Asked Questions"),
+            },
+            ...faqItems.map((item, index) => ({
+              id: currentSectionId * 100 + index + 1,
+              sectionId: currentSectionId,
+              type: "FAQ" as const,
+              contentType: "FAQ" as const,
+              content: {
+                question: item.question,
+                answer: item.answer,
+              },
+              position:
+                sectionContent.indexOf("## Frequently Asked Questions") +
+                index +
+                1,
+            })),
+          ],
+          sections: [],
+        }
+
+        sections.push(faqSection)
+      } else {
+        // Create a regular content section
+        const contentSection = createMainContentSection(
+          removePricingCardsDelimiters(sectionContent),
+          sectionId++
         )
-      ),
-      1
-    )
 
-    // Extract FAQ questions and answers
-    const faqItems = extractFAQItems(afterFAQ)
-
-    // Create FAQ section
-    const faqSection: SectionContent = {
-      id: 3,
-      type: "content",
-      sectionContent: [
-        {
-          id: 3,
-          sectionId: 3,
-          type: "text",
-          contentType: "header-2",
-          content: {
-            format: "markdown",
-            text: "Frequently Asked Questions",
-            slug: "frequently-asked-questions",
-          },
-          position: faqPosition,
-        },
-        ...faqItems.map((item, index) => ({
-          id: 4 + index,
-          sectionId: 3,
-          type: "FAQ" as const,
-          contentType: "FAQ" as const,
-          content: {
-            question: item.question,
-            answer: item.answer,
-          },
-          position: faqPosition + index + 1,
-        })),
-      ],
-      sections: [],
+        sections.push(contentSection)
+      }
     }
-
-    // Add sections in the correct order
-    sections.push(mainContentBeforeFAQ)
-    sections.push(pricingSection)
-    sections.push(faqSection)
-  } else if (faqPosition > -1) {
-    // If only FAQ section exists, split the content
-    const beforeFAQ = rawContent.substring(0, faqPosition)
-    const afterFAQ = rawContent.substring(faqPosition)
-
-    // Create main content section (before FAQ)
-    const mainContentBeforeFAQ = createMainContentSection(
-      removeFrontmatter(
-        removePricingCardsDelimiters(
-          beforeFAQ.replace(/<!-- PRICING_SECTION -->/, "")
-        )
-      ),
-      1
-    )
-
-    // Extract FAQ questions and answers
-    const faqItems = extractFAQItems(afterFAQ)
-
-    // Create FAQ section
-    const faqSection: SectionContent = {
-      id: 3,
-      type: "content",
-      sectionContent: [
-        {
-          id: 3,
-          sectionId: 3,
-          type: "text",
-          contentType: "header-2",
-          content: {
-            format: "markdown",
-            text: "Frequently Asked Questions",
-            slug: "frequently-asked-questions",
-          },
-          position: faqPosition,
-        },
-        ...faqItems.map((item, index) => ({
-          id: 4 + index,
-          sectionId: 3,
-          type: "FAQ" as const,
-          contentType: "FAQ" as const,
-          content: {
-            question: item.question,
-            answer: item.answer,
-          },
-          position: faqPosition + index + 1,
-        })),
-      ],
-      sections: [],
-    }
-
-    // Add sections in the correct order
-    sections.push(mainContentBeforeFAQ)
-    sections.push(faqSection)
   } else {
-    // Create a main content section with pricing cards removed
-    const mainSection = createMainContentSection(
-      removeFrontmatter(
-        removePricingCardsDelimiters(
-          rawContent.replace(/<!-- PRICING_SECTION -->/, "")
-        )
-      ),
-      1
-    )
+    // If there are no "---" separators, process as before
+    if (faqPosition > -1 && pricingSection) {
+      // If both FAQ and pricing sections exist, split the content
+      const beforeFAQ = rawContent.substring(0, faqPosition)
+      const afterFAQ = rawContent.substring(faqPosition)
 
-    sections.push(mainSection)
+      // Create main content section (before FAQ)
+      const mainContentBeforeFAQ = createMainContentSection(
+        removeFrontmatter(
+          removePricingCardsDelimiters(
+            beforeFAQ.replace(/<!-- PRICING_SECTION -->/, "")
+          )
+        ),
+        1
+      )
+
+      // Extract FAQ questions and answers
+      const faqItems = extractFAQItems(afterFAQ)
+
+      // Create FAQ section
+      const faqSection: SectionContent = {
+        id: 3,
+        type: "content",
+        sectionContent: [
+          {
+            id: 3,
+            sectionId: 3,
+            type: "text",
+            contentType: "header-2",
+            content: {
+              format: "markdown",
+              text: "Frequently Asked Questions",
+              slug: "frequently-asked-questions",
+            },
+            position: faqPosition,
+          },
+          ...faqItems.map((item, index) => ({
+            id: 4 + index,
+            sectionId: 3,
+            type: "FAQ" as const,
+            contentType: "FAQ" as const,
+            content: {
+              question: item.question,
+              answer: item.answer,
+            },
+            position: faqPosition + index + 1,
+          })),
+        ],
+        sections: [],
+      }
+
+      // Add sections in the correct order
+      sections.push(mainContentBeforeFAQ)
+      sections.push(pricingSection)
+      sections.push(faqSection)
+    } else if (faqPosition > -1) {
+      // If only FAQ section exists, split the content
+      const beforeFAQ = rawContent.substring(0, faqPosition)
+      const afterFAQ = rawContent.substring(faqPosition)
+
+      // Create main content section (before FAQ)
+      const mainContentBeforeFAQ = createMainContentSection(
+        removeFrontmatter(
+          removePricingCardsDelimiters(
+            beforeFAQ.replace(/<!-- PRICING_SECTION -->/, "")
+          )
+        ),
+        1
+      )
+
+      // Extract FAQ questions and answers
+      const faqItems = extractFAQItems(afterFAQ)
+
+      // Create FAQ section
+      const faqSection: SectionContent = {
+        id: 3,
+        type: "content",
+        sectionContent: [
+          {
+            id: 3,
+            sectionId: 3,
+            type: "text",
+            contentType: "header-2",
+            content: {
+              format: "markdown",
+              text: "Frequently Asked Questions",
+              slug: "frequently-asked-questions",
+            },
+            position: faqPosition,
+          },
+          ...faqItems.map((item, index) => ({
+            id: 4 + index,
+            sectionId: 3,
+            type: "FAQ" as const,
+            contentType: "FAQ" as const,
+            content: {
+              question: item.question,
+              answer: item.answer,
+            },
+            position: faqPosition + index + 1,
+          })),
+        ],
+        sections: [],
+      }
+
+      // Add sections in the correct order
+      sections.push(mainContentBeforeFAQ)
+      sections.push(faqSection)
+    } else {
+      // Create a main content section with pricing cards removed
+      const mainSection = createMainContentSection(
+        removeFrontmatter(
+          removePricingCardsDelimiters(
+            rawContent.replace(/<!-- PRICING_SECTION -->/, "")
+          )
+        ),
+        1
+      )
+
+      sections.push(mainSection)
+    }
   }
 
   // Function to extract FAQ items from markdown content
@@ -400,7 +546,7 @@ export async function markdownToSections(filePath: string): Promise<{
 
     // Remove the "## Frequently Asked Questions" header
     const faqContent = content
-      .replace("## Frequently Asked Questions", "")
+      .replace(/## Frequently Asked Questions.*?(\n|$)/, "")
       .trim()
 
     // Match questions and answers using regex
@@ -691,7 +837,7 @@ export function getMenuItemsFromMarkdown() {
           "Mirror Competitors",
           "Post Approval",
           "AI Agents",
-          "Content Templates",
+          "Templates",
         ]
 
         items.sort((a: any, b: any) => {

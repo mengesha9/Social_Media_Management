@@ -141,71 +141,7 @@ body {
   filter: blur(30px);
 }
 
-/* Pricing Cards Styles */
-.pricing-cards-container {
-  margin: 2rem 0;
-  width: 100%;
-}
-
-.pricing-cards-container .grid {
-  width: 100%;
-  display: grid;
-  gap: 1.5rem;
-}
-
-.pricing-cards-container .card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  transition: all 0.3s ease;
-  background-color: white;
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-
-.pricing-cards-container .card:hover {
-  transform: translateY(-5px);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.1),
-    0 8px 10px -6px rgba(0, 0, 0, 0.1);
-}
-
-.pricing-cards-container ul {
-  margin-bottom: 1rem;
-  padding-left: 0;
-  list-style: none;
-}
-
-.pricing-cards-container li {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 0.5rem;
-}
-
-.pricing-cards-container svg {
-  flex-shrink: 0;
-  margin-right: 0.5rem;
-  margin-top: 0.25rem;
-}
-
-/* Media queries for responsive layout */
-@media (max-width: 768px) {
-  .pricing-cards-container .grid {
-    grid-template-columns: 1fr !important;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .pricing-cards-container .grid.grid-cols-1.md\:grid-cols-3 {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-}
-
-@media (min-width: 1025px) {
-  .pricing-cards-container .grid.grid-cols-1.md\:grid-cols-3 {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
-}
+/* Removed Pricing Cards Styles - Converted to Tailwind */
 
 .cursor-pointer-important {
   cursor: pointer !important;

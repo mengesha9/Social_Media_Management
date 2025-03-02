@@ -46,10 +46,16 @@ export default async function DocPage({ params }: DocPageProps) {
   const previousPage = content.pageIndexing.previous
   const nextPage = content.pageIndexing.next
 
+  // Filter out the first heading section (title) from the sections array
+  const filteredSections = content.content.sections.filter((section, index) => {
+    // Skip the first section if it's a heading section
+    return !(index === 0 && section.type === "heading")
+  })
+
   // Log the sections for debugging
   console.log(
     "Sections:",
-    content.content.sections.map((s) => s.type)
+    filteredSections.map((s) => s.type)
   )
 
   return (
@@ -58,23 +64,19 @@ export default async function DocPage({ params }: DocPageProps) {
         className={cn(
           "animate-appear flex flex-col justify-between col-span-9",
           {
-            "gap-16": content.content.sections.length > 1,
-            "gap-10": content.content.sections.length === 1,
+            "gap-16": filteredSections.length > 1,
+            "gap-10": filteredSections.length === 1,
           }
         )}
       >
         <div className="flex flex-col gap-10">
-          {content.content.sections.map(
-            (section: SectionContent, index: number) => {
-              const SectionComponent =
-                sectionComponents[
-                  section.type as keyof typeof sectionComponents
-                ]
-              return SectionComponent ? (
-                <SectionComponent key={index} section={section} />
-              ) : null
-            }
-          )}
+          {filteredSections.map((section: SectionContent, index: number) => {
+            const SectionComponent =
+              sectionComponents[section.type as keyof typeof sectionComponents]
+            return SectionComponent ? (
+              <SectionComponent key={index} section={section} />
+            ) : null
+          })}
         </div>
         <FooterNavigation previousPage={previousPage} nextPage={nextPage} />
       </div>

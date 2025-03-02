@@ -1,16 +1,20 @@
 ---
-title: Content Templates
+title: Templates
 category: Core Features
 icon: template
 ---
 
 # Templates
 
+---
+
 ## Pre-Trained Agent Templates
 
 Squib's Templates allows you to streamline and optimize your brand's online presence by selecting from a collection of pre-trained AI agent templates. Designed for various industries, engagement styles, and online personas, these templates enable you to gain industry specific knowledge and tailor your posts to your audience while maintaining brand consistency.
 
 ![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
+
+---
 
 ## How Templates Work
 
@@ -20,6 +24,8 @@ Our Templates are designed to reduce setup time and provide a foundation for eff
 - **Brand Voice Adaptation** – Templates align with different tones, whether professional, friendly, or highly interactive.
 - **Optimized Engagement Strategies** – AI agents use proven engagement tactics, such as personalized replies, content recommendations, and strategic posting schedules.
 
+---
+
 ## Why Use Templates?
 
 Templates help businesses, influencers, and teams scale their automated brand engagement while maintaining an authentic, strategic presence across multiple platforms. With Templates, you can:
@@ -28,6 +34,8 @@ Templates help businesses, influencers, and teams scale their automated brand en
 - **Enhance Engagement** – Use best-practice-driven responses and posting strategies tailored to your audience.
 - **Ensure Consistency** – Maintain a cohesive brand voice across platforms, ensuring professionalism and alignment with your branding.
 - **Optimize Performance** – Leverage data-backed posting patterns and response styles that maximize interaction.
+
+---
 
 ## Customization and Flexibility
 
@@ -39,6 +47,8 @@ While Templates provide a strong foundation, users can fully customize them to m
 
 Additionally, for businesses looking to mirror industry leaders, the Mirror Competitors feature can complement Templates by analyzing competitor engagement strategies and refining agent responses accordingly.
 
+---
+
 ## Seamless Integration with Squib's Ecosystem
 
 Templates work seamlessly with other Squib features to maximize efficiency:
@@ -47,6 +57,8 @@ Templates work seamlessly with other Squib features to maximize efficiency:
 - **Trend Analysis** – Leverage real-time insights to refine and adjust agent templates for evolving market trends.
 - **Approve Before Posted** – Maintain control over AI-generated content by reviewing and approving posts before they go live.
 - **Know Your Audience** – Use audience insights to refine template-based interactions for higher engagement and conversion.
+
+---
 
 ## Get Started
 

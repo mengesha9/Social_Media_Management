@@ -6,6 +6,16 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState, useRef } from "react"
 import { cn } from "@/lib/utils"
 
+// Helper function to generate consistent slugs - must match the one in markdown-parser.ts
+const generateSlug = (text: string): string => {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "") // Remove all non-word chars except spaces and hyphens
+    .trim()
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
+    .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
+}
+
 type HeaderLinkProps = {
   header: ContentBlock
   activeHeader: string | null
@@ -18,10 +28,130 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
   const scrollToSection = (slug: string) => {
     console.log("Scrolling to section:", slug) // Add logging for debugging
 
-    // Try to find the element by ID
-    const element = document.getElementById(slug)
+    // Generate a normalized version of the slug for consistent matching
+    const normalizedSlug = generateSlug(slug)
 
-    if (element) {
+    // Try to find the element by ID first (using both original and normalized slug)
+    let element =
+      document.getElementById(slug) || document.getElementById(normalizedSlug)
+
+    // Special case for "Why Use Templates?" section
+    if (
+      slug === "why-use-templates" ||
+      normalizedSlug === "why-use-templates"
+    ) {
+      // Try to find the element by ID first
+      const whyUseTemplatesHeader = document.getElementById("why-use-templates")
+
+      if (whyUseTemplatesHeader instanceof HTMLElement) {
+        console.log("Found Why Use Templates header by ID")
+
+        // Calculate position with offset
+        const offset = 100
+        const elementPosition =
+          whyUseTemplatesHeader.getBoundingClientRect().top
+        const offsetPosition = elementPosition + window.scrollY - offset
+
+        // Scroll to the element
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        })
+
+        // Update URL hash
+        window.history.pushState({}, "", `${pathname}#why-use-templates`)
+        return true
+      }
+
+      // If we can't find it by ID, try to find by text content
+      const allHeaders = document.querySelectorAll("h1, h2, h3, h4, h5, h6")
+      for (const headerElement of Array.from(allHeaders)) {
+        if (headerElement instanceof HTMLElement && headerElement.textContent) {
+          // Generate slug from the header text for comparison
+          const headerTextSlug = generateSlug(headerElement.textContent.trim())
+
+          if (headerTextSlug === "why-use-templates") {
+            console.log("Found Why Use Templates header by text content")
+
+            // Set ID if not present
+            if (!headerElement.id) {
+              headerElement.id = "why-use-templates"
+            }
+
+            // Calculate position with offset
+            const offset = 100
+            const elementPosition = headerElement.getBoundingClientRect().top
+            const offsetPosition = elementPosition + window.scrollY - offset
+
+            // Scroll to the element
+            window.scrollTo({
+              top: offsetPosition,
+              behavior: "smooth",
+            })
+
+            // Update URL hash
+            window.history.pushState({}, "", `${pathname}#why-use-templates`)
+            return true
+          }
+        }
+      }
+    }
+
+    // Special case for pricing section
+    if (slug === "pricing" || normalizedSlug === "pricing") {
+      const pricingHeader = document.querySelector(
+        "h2[id='pricing'], h2#pricing"
+      )
+      if (pricingHeader instanceof HTMLElement) {
+        console.log("Found pricing header by special case")
+
+        // Calculate position with offset
+        const offset = 100
+        const elementPosition = pricingHeader.getBoundingClientRect().top
+        const offsetPosition = elementPosition + window.scrollY - offset
+
+        // Scroll to the element
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        })
+
+        // Update URL hash
+        window.history.pushState({}, "", `${pathname}#pricing`)
+        return true
+      }
+
+      // If we can't find the pricing header directly, look for the pricing section
+      const pricingSection = document.querySelector(
+        ".pricing-section, [data-section-type='pricing']"
+      )
+      if (pricingSection instanceof HTMLElement) {
+        console.log("Found pricing section by special case")
+
+        // Set ID if not present
+        if (!pricingSection.id) {
+          pricingSection.id = "pricing"
+        }
+
+        // Calculate position with offset
+        const offset = 100
+        const elementPosition = pricingSection.getBoundingClientRect().top
+        const offsetPosition = elementPosition + window.scrollY - offset
+
+        // Scroll to the element
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        })
+
+        // Update URL hash
+        window.history.pushState({}, "", `${pathname}#pricing`)
+        return true
+      }
+    }
+
+    // If we found the element by ID, scroll to it
+    if (element instanceof HTMLElement) {
       console.log("Found element by ID:", slug)
       // Calculate position with offset
       const offset = 100 // Adjust this value based on your header height
@@ -37,35 +167,118 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
       // Update URL hash
       window.history.pushState({}, "", `${pathname}#${slug}`)
       return true
-    } else {
-      console.log("Element not found by ID, trying fallback")
-      // Fallback: try to find by data-section-header attribute and matching text
-      const headers = document.querySelectorAll("[data-section-header]")
-      console.log("Found headers:", headers.length)
+    }
 
-      // Try to manually set IDs on headers if they don't have them
-      headers.forEach((header, index) => {
-        if (header instanceof HTMLElement && !header.id) {
-          const headerText = header.textContent?.trim() || ""
-          const headerSlug = headerText
-            .toLowerCase()
-            .replace(/[^\w\s]/g, "")
-            .replace(/\s+/g, "-")
+    // If we didn't find by ID, try to find by data-section-header attribute and matching text
+    const headers = document.querySelectorAll("[data-section-header]")
+    console.log("Found headers:", headers.length)
 
-          if (headerSlug) {
-            header.id = headerSlug
-          }
+    // Try to manually set IDs on headers if they don't have them
+    headers.forEach((header, index) => {
+      if (header instanceof HTMLElement && !header.id && header.textContent) {
+        const headerSlug = generateSlug(header.textContent.trim())
+        if (headerSlug) {
+          header.id = headerSlug
         }
+      }
+    })
+
+    // Try again with the element by ID after setting IDs
+    element =
+      document.getElementById(slug) || document.getElementById(normalizedSlug)
+    if (element instanceof HTMLElement) {
+      console.log("Found element by ID after setting IDs:", slug)
+      // Calculate position with offset
+      const offset = 100
+      const elementPosition = element.getBoundingClientRect().top
+      const offsetPosition = elementPosition + window.scrollY - offset
+
+      // Scroll to the element
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: "smooth",
       })
 
-      // Try again with the element by ID after setting IDs
-      const elementAfterSettingIds = document.getElementById(slug)
-      if (elementAfterSettingIds) {
-        console.log("Found element by ID after setting IDs:", slug)
+      // Update URL hash
+      window.history.pushState({}, "", `${pathname}#${slug}`)
+      return true
+    }
+
+    // Try to find by text content
+    for (const headerElement of Array.from(headers)) {
+      if (headerElement instanceof HTMLElement && headerElement.textContent) {
+        // Generate slug from the header text for comparison
+        const headerTextSlug = generateSlug(headerElement.textContent.trim())
+
+        if (headerTextSlug === normalizedSlug) {
+          console.log("Found matching header by text slug:", headerTextSlug)
+
+          // Set ID if not present
+          if (!headerElement.id) {
+            headerElement.id = normalizedSlug
+          }
+
+          // Calculate position with offset
+          const offset = 100
+          const elementPosition = headerElement.getBoundingClientRect().top
+          const offsetPosition = elementPosition + window.scrollY - offset
+
+          // Scroll to the element
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: "smooth",
+          })
+
+          // Update URL hash
+          window.history.pushState({}, "", `${pathname}#${headerElement.id}`)
+          return true
+        }
+      }
+    }
+
+    // Last resort: just scroll to an approximate position
+    console.log("No matching header found, trying to scroll to position")
+    const allHeaders = Array.from(headers)
+    if (allHeaders.length > 0) {
+      const headerIndex =
+        headers.length > 1
+          ? Math.min(Math.floor(headers.length * 0.2), headers.length - 1)
+          : 0
+
+      const targetHeader = allHeaders[headerIndex]
+      if (targetHeader instanceof HTMLElement) {
+        const offset = 100
+        const elementPosition = targetHeader.getBoundingClientRect().top
+        const offsetPosition = elementPosition + window.scrollY - offset
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        })
+        return true
+      }
+    }
+
+    return false
+  }
+
+  // Special handling for "Why Use Templates?" section
+  const handleWhyUseTemplatesClick = () => {
+    if (
+      "text" in header.content &&
+      (header.content.text === "Why Use Templates?" ||
+        header.content.text === "Why Use Templates")
+    ) {
+      // Try to find the element by ID first
+      const whyUseTemplatesHeader = document.getElementById("why-use-templates")
+
+      if (whyUseTemplatesHeader instanceof HTMLElement) {
+        console.log("Found Why Use Templates header by ID in HeaderLink")
+
         // Calculate position with offset
         const offset = 100
         const elementPosition =
-          elementAfterSettingIds.getBoundingClientRect().top
+          whyUseTemplatesHeader.getBoundingClientRect().top
         const offsetPosition = elementPosition + window.scrollY - offset
 
         // Scroll to the element
@@ -75,68 +288,26 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
         })
 
         // Update URL hash
-        window.history.pushState({}, "", `${pathname}#${slug}`)
+        window.history.pushState({}, "", `${pathname}#why-use-templates`)
         return true
       }
 
-      let foundHeader = false
+      // If we can't find it by ID, try to find by text content
+      const allHeaders = document.querySelectorAll("h1, h2, h3, h4, h5, h6")
+      for (const headerElement of Array.from(allHeaders)) {
+        if (headerElement instanceof HTMLElement && headerElement.textContent) {
+          // Generate slug from the header text for comparison
+          const headerTextSlug = generateSlug(headerElement.textContent.trim())
 
-      // First try: exact text match
-      for (const headerElement of Array.from(headers)) {
-        if (
-          headerElement instanceof HTMLElement &&
-          headerElement.textContent &&
-          "text" in header.content
-        ) {
-          // Try exact match first
-          const headerText = headerElement.textContent.trim()
-          const contentText = header.content.text.trim()
-
-          if (headerText === contentText) {
-            console.log("Found matching header by exact text:", headerText)
-            foundHeader = true
-
-            // Calculate position with offset
-            const offset = 100
-            const elementPosition = headerElement.getBoundingClientRect().top
-            const offsetPosition = elementPosition + window.scrollY - offset
-
-            // Scroll to the element
-            window.scrollTo({
-              top: offsetPosition,
-              behavior: "smooth",
-            })
-
-            // Update URL hash and set ID
-            if (!headerElement.id) {
-              headerElement.id = slug
-            }
-            window.history.pushState(
-              {},
-              "",
-              `${pathname}#${headerElement.id || slug}`
-            )
-            return true
-          }
-        }
-      }
-
-      // Second try: case-insensitive match
-      for (const headerElement of Array.from(headers)) {
-        if (
-          headerElement instanceof HTMLElement &&
-          headerElement.textContent &&
-          "text" in header.content
-        ) {
-          const headerText = headerElement.textContent.trim().toLowerCase()
-          const contentText = header.content.text.trim().toLowerCase()
-
-          if (headerText === contentText) {
+          if (headerTextSlug === "why-use-templates") {
             console.log(
-              "Found matching header by case-insensitive text:",
-              headerElement.textContent
+              "Found Why Use Templates header by text content in HeaderLink"
             )
-            foundHeader = true
+
+            // Set ID if not present
+            if (!headerElement.id) {
+              headerElement.id = "why-use-templates"
+            }
 
             // Calculate position with offset
             const offset = 100
@@ -149,146 +320,15 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
               behavior: "smooth",
             })
 
-            // Update URL hash and set ID
-            if (!headerElement.id) {
-              headerElement.id = slug
-            }
-            window.history.pushState(
-              {},
-              "",
-              `${pathname}#${headerElement.id || slug}`
-            )
+            // Update URL hash
+            window.history.pushState({}, "", `${pathname}#why-use-templates`)
             return true
           }
         }
       }
-
-      // Third try: partial match
-      for (const headerElement of Array.from(headers)) {
-        if (
-          headerElement instanceof HTMLElement &&
-          headerElement.textContent &&
-          "text" in header.content
-        ) {
-          const headerText = headerElement.textContent.trim().toLowerCase()
-          const contentText = header.content.text.trim().toLowerCase()
-
-          if (
-            headerText.includes(contentText) ||
-            contentText.includes(headerText)
-          ) {
-            console.log(
-              "Found matching header by partial text:",
-              headerElement.textContent
-            )
-            foundHeader = true
-
-            // Calculate position with offset
-            const offset = 100
-            const elementPosition = headerElement.getBoundingClientRect().top
-            const offsetPosition = elementPosition + window.scrollY - offset
-
-            // Scroll to the element
-            window.scrollTo({
-              top: offsetPosition,
-              behavior: "smooth",
-            })
-
-            // Update URL hash and set ID
-            if (!headerElement.id) {
-              headerElement.id = slug
-            }
-            window.history.pushState(
-              {},
-              "",
-              `${pathname}#${headerElement.id || slug}`
-            )
-            return true
-          }
-        }
-      }
-
-      // Fourth try: find by header position
-      if (!foundHeader) {
-        console.log(
-          "No matching header found by text, trying to find by position"
-        )
-
-        // Get all headers and find the one that matches the position in the sidebar
-        const allHeaders = Array.from(headers)
-        if (allHeaders.length > 0) {
-          // Find all sidebar headers
-          const sidebarHeaders = document.querySelectorAll(".docs-aside-header")
-          const sidebarHeadersArray = Array.from(sidebarHeaders)
-
-          // Find the index of the current header in the sidebar
-          let headerIndex = -1
-          for (let i = 0; i < sidebarHeadersArray.length; i++) {
-            if (
-              "text" in header.content &&
-              sidebarHeadersArray[i].textContent?.includes(header.content.text)
-            ) {
-              headerIndex = i
-              break
-            }
-          }
-
-          // If we found the index, use it to find the corresponding header in the document
-          if (headerIndex >= 0 && headerIndex < allHeaders.length) {
-            const targetHeader = allHeaders[headerIndex]
-            if (targetHeader instanceof HTMLElement) {
-              console.log("Found header by position:", headerIndex)
-
-              // Set the ID on the header element
-              if (!targetHeader.id) {
-                targetHeader.id = slug
-              }
-
-              const offset = 100
-              const elementPosition = targetHeader.getBoundingClientRect().top
-              const offsetPosition = elementPosition + window.scrollY - offset
-
-              window.scrollTo({
-                top: offsetPosition,
-                behavior: "smooth",
-              })
-
-              window.history.pushState(
-                {},
-                "",
-                `${pathname}#${targetHeader.id || slug}`
-              )
-              return true
-            }
-          }
-        }
-      }
-
-      // Last resort: just scroll to an approximate position
-      console.log("No matching header found, trying to scroll to position")
-      const allHeaders = Array.from(headers)
-      if (allHeaders.length > 0) {
-        const headerIndex =
-          headers.length > 1
-            ? Math.min(Math.floor(headers.length * 0.2), headers.length - 1)
-            : 0
-
-        const targetHeader = allHeaders[headerIndex]
-        if (targetHeader instanceof HTMLElement) {
-          const offset = 100
-          const elementPosition = targetHeader.getBoundingClientRect().top
-          const offsetPosition = elementPosition + window.scrollY - offset
-
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: "smooth",
-          })
-          return true
-        }
-      }
-
-      return false
     }
+
+    return false
   }
 
   const handleClick = (
@@ -296,6 +336,19 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
     slug: string
   ) => {
     e.preventDefault()
+
+    // Try special handling for Why Use Templates first
+    if (
+      "text" in header.content &&
+      (header.content.text === "Why Use Templates?" ||
+        header.content.text === "Why Use Templates")
+    ) {
+      if (handleWhyUseTemplatesClick()) {
+        return
+      }
+    }
+
+    // Fall back to regular scrollToSection
     scrollToSection(slug)
   }
 
@@ -357,14 +410,44 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
     return (
       <div
         className="w-full hover:bg-gray-50 rounded px-2 py-1 transition-colors docs-aside-header cursor-pointer-important"
-        onClick={() => scrollToSection(slug)}
+        onClick={() => {
+          // Try special handling for Why Use Templates first
+          if (
+            "text" in header.content &&
+            (header.content.text === "Why Use Templates?" ||
+              header.content.text === "Why Use Templates")
+          ) {
+            if (handleWhyUseTemplatesClick()) {
+              return
+            }
+          }
+
+          // Fall back to regular scrollToSection
+          scrollToSection(slug)
+        }}
         data-header-text={text}
         data-header-slug={slug}
         style={{ cursor: "pointer" }}
       >
         <button
           className="w-full text-left cursor-pointer-important"
-          onClick={() => scrollToSection(slug)}
+          onClick={(e) => {
+            e.stopPropagation()
+
+            // Try special handling for Why Use Templates first
+            if (
+              "text" in header.content &&
+              (header.content.text === "Why Use Templates?" ||
+                header.content.text === "Why Use Templates")
+            ) {
+              if (handleWhyUseTemplatesClick()) {
+                return
+              }
+            }
+
+            // Fall back to regular scrollToSection
+            scrollToSection(slug)
+          }}
           style={{ cursor: "pointer" }}
         >
           <h4
@@ -394,6 +477,34 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
       const headerElements = document.querySelectorAll("[data-section-header]")
       console.log("Found header elements:", headerElements.length)
 
+      // Special case for Why Use Templates section
+      const allHeaders = document.querySelectorAll("h1, h2, h3, h4, h5, h6")
+      let whyUseTemplatesHeader = null
+
+      for (const header of Array.from(allHeaders)) {
+        if (header instanceof HTMLElement && header.textContent) {
+          // Generate slug from the header text for comparison
+          const headerTextSlug = generateSlug(header.textContent.trim())
+
+          if (headerTextSlug === "why-use-templates") {
+            whyUseTemplatesHeader = header
+            if (!header.id) {
+              header.id = "why-use-templates"
+              console.log("Set ID on Why Use Templates header")
+            }
+            break
+          }
+        }
+      }
+
+      // Special case for pricing section
+      const pricingSection = document.querySelector(
+        ".pricing-section, [data-section-type='pricing']"
+      )
+      if (pricingSection instanceof HTMLElement && !pricingSection.id) {
+        pricingSection.id = "pricing"
+      }
+
       // Try to match headers with their slugs
       if (headers && headers.length > 0) {
         headers.forEach((header) => {
@@ -404,6 +515,7 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
             header.content.slug
           ) {
             const { text, slug } = header.content
+            const normalizedSlug = generateSlug(text)
 
             // Find matching header element
             for (const headerElement of Array.from(headerElements)) {
@@ -411,34 +523,13 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
                 headerElement instanceof HTMLElement &&
                 headerElement.textContent
               ) {
-                // Try exact match
-                if (headerElement.textContent.trim() === text.trim()) {
-                  // Set ID on the header element
-                  headerElement.id = slug
-                  break
-                }
+                // Generate slug from the header text for comparison
+                const headerTextSlug = generateSlug(
+                  headerElement.textContent.trim()
+                )
 
-                // Try case-insensitive match
-                if (
-                  headerElement.textContent.trim().toLowerCase() ===
-                  text.trim().toLowerCase()
-                ) {
-                  // Set ID on the header element
-                  headerElement.id = slug
-                  break
-                }
-
-                // Try partial match
-                if (
-                  headerElement.textContent
-                    .trim()
-                    .toLowerCase()
-                    .includes(text.trim().toLowerCase()) ||
-                  text
-                    .trim()
-                    .toLowerCase()
-                    .includes(headerElement.textContent.trim().toLowerCase())
-                ) {
+                // Try exact match with normalized slugs
+                if (headerTextSlug === normalizedSlug) {
                   // Set ID on the header element
                   headerElement.id = slug
                   break
@@ -451,13 +542,8 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
 
       // Set IDs on any headers that don't have them
       headerElements.forEach((header, index) => {
-        if (header instanceof HTMLElement && !header.id) {
-          const headerText = header.textContent?.trim() || ""
-          const headerSlug = headerText
-            .toLowerCase()
-            .replace(/[^\w\s]/g, "")
-            .replace(/\s+/g, "-")
-
+        if (header instanceof HTMLElement && !header.id && header.textContent) {
+          const headerSlug = generateSlug(header.textContent.trim())
           if (headerSlug) {
             header.id = headerSlug
           }
