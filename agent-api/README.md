@@ -31,6 +31,8 @@ A Go-based API service with hot-reloading development support and production-rea
    docker compose up
    ```
 
+   docker compose -f compose.dev.yaml down -v
+
    Alternatively, you can use the compose.dev.yaml file:
 
    ```bash
