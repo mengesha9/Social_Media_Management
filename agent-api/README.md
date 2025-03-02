@@ -31,6 +31,13 @@ A Go-based API service with hot-reloading development support and production-rea
    docker compose up
    ```
 
+   Alternatively, you can use the compose.dev.yaml file:
+
+   ```bash
+   # Build and start using the dev compose file
+   docker-compose -f compose.dev.yaml build && docker-compose -f compose.dev.yaml up
+   ```
+
 The development environment includes:
 
 - Hot reloading (automatically rebuilds when Go files change)
