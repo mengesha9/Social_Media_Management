@@ -64,6 +64,22 @@ export default function StepCloning({
                   />
                 )}
               />
+              <FormField
+                control={form.control}
+                name="websites"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Inspiration"
+                    onChange={field.onChange}
+                    values={field.value || []}
+                    direction="column"
+                    placeholder="Enter website URL"
+                    buttonMessage="Add Website"
+                    labelNote="(Maximum 2)"
+                    maxItems={2}
+                  />
+                )}
+              />
             </form>
           </SectionWrapper>
         </Form>

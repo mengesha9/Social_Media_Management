@@ -9,12 +9,19 @@ import {
 } from "../zod"
 import { z } from "zod"
 
+export type ScrapingBody = {
+  websites?: string[]
+  inspiration?: string[]
+  username?: string
+}
+
 export type LoadingStep = {
   id: number
   name: string
   action: string
   loading: boolean
   complete: boolean
+  body?: ScrapingBody
 }
 
 export type LoadingConfig = {

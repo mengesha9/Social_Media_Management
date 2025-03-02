@@ -7,27 +7,29 @@ import {
   BuildSchema,
   LoadingConfig,
   LoadingStep,
-  SocialSchema,
+  ScrapingBody,
 } from "@/hooks/agents/types"
 import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
 import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
 import {
-  authenticateAccount,
   fetchData,
   generateEvaluationPosts,
+  onAuth,
+  onScrape,
   regenerateEvaluationPosts,
 } from "./fetches"
 import { toast } from "../use-toast"
+import { LoadingSteps } from "./constants"
 
 const initialValues: BuildSchema = {
   username: "",
   password: "",
   email: "",
   scrape: false,
-  xUrl: "",
   websites: [],
+  inspiration: [],
   name: "",
   bio: [],
   system: "",
@@ -51,8 +53,8 @@ const initialLoadingConfig: LoadingConfig = {
   isLoading: false,
   isComplete: true,
   details: {
-    title: "Scraping Data",
-    description: "In the process of scraping profile information",
+    title: "",
+    description: "",
   },
   steps: [],
 }
@@ -121,9 +123,6 @@ const useBuild = ({
   const pathname = usePathname()
   const router = useRouter()
 
-  // Authentication
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-
   // Loading Config
   const [loadingConfig, dispatchLoading] = useReducer(
     loadingReducer,
@@ -141,7 +140,7 @@ const useBuild = ({
   })
 
   // Evaluation
-  const [generatedPosts, setGeneratedPosts] = useState<EvalPost[]>([])
+  const [generatedPosts, setGeneratedPosts] = useState<Partial<EvalPost>[]>([])
 
   // Character Values
   const [values, setValues] = useState<BuildSchema>(
@@ -159,10 +158,13 @@ const useBuild = ({
     dispatchLoading({ type: "UPDATE_LOADING_STEP", payload: { id, updates } })
   }
 
-  const onFetch = async (action: string) => {
+  const onFetch = async (action: string, body?: ScrapingBody) => {
     switch (action) {
       case "scraping":
-        return await fetchData()
+        if (body) {
+          return await onScrape(body)
+        }
+        break
       case "generating":
         return await generateEvaluationPosts()
       case "building":
@@ -182,15 +184,14 @@ const useBuild = ({
         updateLoadingConfigStep(step.id, { loading: true })
 
         try {
-          const response = await onFetch(step.action)
-          const { status, data: responseData } = response
+          const response = await onFetch(step.action, step.body)
 
           updateLoadingConfigStep(step.id, {
             loading: false,
-            complete: status === HttpStatusCode.OK,
+            complete: response?.status === HttpStatusCode.OK,
           })
 
-          if (status !== HttpStatusCode.OK) {
+          if (response?.status !== HttpStatusCode.OK) {
             toast({
               title: "Error",
               description: "Testing",
@@ -198,8 +199,12 @@ const useBuild = ({
             break
           }
 
-          if (step.action === "generating" && responseData) {
-            setGeneratedPosts(responseData)
+          if (step.action === "generating" && response?.data) {
+            setGeneratedPosts(response.data)
+          }
+
+          if (step.action === "scraping" && response?.data) {
+            console.log("Scraped Data")
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
@@ -222,6 +227,7 @@ const useBuild = ({
     items: {
       name: string
       action: string
+      body?: ScrapingBody
     }[]
   ) => {
     const loadingSteps: LoadingStep[] = []
@@ -233,6 +239,7 @@ const useBuild = ({
         loading: false,
         complete: false,
         action: item.action,
+        body: item.body,
       })
     })
 
@@ -242,22 +249,121 @@ const useBuild = ({
   const onNext = async (data?: Partial<BuildSchema>) => {
     switch (step) {
       case StepNumber.SOCIAL:
-        console.log("onNext Values: ", values)
-        if (mode !== "build") {
+        if (data) {
+          // Update Values
+          updateValues({
+            username: data.username,
+            password: data.password,
+            email: data.email,
+            scrape: data.scrape,
+          })
+
+          const response = await onAuth()
+
+          if (response?.status !== HttpStatusCode.OK) {
+            toast({
+              title: "Authentication Error",
+              description: response?.error,
+            })
+            return
+          }
+
+          if (mode !== "build") {
+            // If cloning, redirect to character modification step
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.PROFILE,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
+          } else if (data?.scrape) {
+            // Scraping Data
+            const { loadingSteps: socialLoadingSteps } = createLoadingSteps([
+              {
+                name: "Social Media Scraping",
+                action: "scraping",
+                body: {
+                  username: data.username,
+                },
+              },
+              {
+                name: "Generating Character",
+                action: "generating",
+              },
+            ])
+
+            dispatchLoading({
+              type: "SET_LOADING_CONFIG",
+              payload: {
+                ...loadingConfig,
+                isLoading: true,
+                isComplete: false,
+                details: {
+                  title: LoadingSteps.PREPARING_CHARACTER.title,
+                  description: LoadingSteps.PREPARING_CHARACTER.description,
+                },
+                steps: socialLoadingSteps,
+              },
+            })
+
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.GENERATING_CHARACTER,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
+
+            await completeSteps(socialLoadingSteps)
+          } else {
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.CLONING,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
+          }
+        }
+        break
+      case StepNumber.CLONING:
+        if (data) {
+          updateValues({
+            websites: data.websites,
+          })
+
           router.push(
             getBuildRoute(
               mode,
-              StepNumber.PROFILE,
+              StepNumber.GENERATING_CHARACTER,
               pathname,
               templateId,
               agentId
             )
           )
-        } else if (values.scrape && values.xUrl) {
-          const { loadingSteps: xProfileLoadingSteps } = createLoadingSteps([
+
+          // Scraping Data
+          const { loadingSteps: cloningLoadingSteps } = createLoadingSteps([
             {
-              name: "X Profile Scrape",
+              name: "Website Scraping",
               action: "scraping",
+              body: {
+                websites: data.websites,
+              },
+            },
+            {
+              name: "Influencer Scraping",
+              action: "scraping",
+              body: {
+                inspiration: data.inspiration,
+              },
             },
             {
               name: "Generating Character",
@@ -272,86 +378,20 @@ const useBuild = ({
               isLoading: true,
               isComplete: false,
               details: {
-                title: "Scraping Data",
-                description: "In the process of scraping profile information",
+                title: LoadingSteps.PREPARING_CHARACTER.title,
+                description: LoadingSteps.PREPARING_CHARACTER.description,
               },
-              steps: xProfileLoadingSteps,
+              steps: cloningLoadingSteps,
             },
           })
 
-          router.push(
-            getBuildRoute(
-              mode,
-              StepNumber.GENERATING_CHARACTER,
-              pathname,
-              templateId,
-              agentId
-            )
-          )
-
-          await completeSteps(xProfileLoadingSteps)
-        } else {
-          router.push(
-            getBuildRoute(
-              mode,
-              StepNumber.CLONING,
-              pathname,
-              templateId,
-              agentId
-            )
-          )
+          await completeSteps(cloningLoadingSteps)
         }
-        break
-      case StepNumber.CLONING:
-        if (data) {
-          updateValues({
-            websites: data.websites,
-          })
-        }
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.GENERATING_CHARACTER,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
-
-        // Scraping Data
-        const { loadingSteps: scrapingLoadingSteps } = createLoadingSteps([
-          {
-            name: "Website Scrape",
-            action: "scraping",
-          },
-          {
-            name: "Generating Character",
-            action: "generating",
-          },
-        ])
-
-        dispatchLoading({
-          type: "SET_LOADING_CONFIG",
-          payload: {
-            ...loadingConfig,
-            isLoading: true,
-            isComplete: false,
-            details: {
-              title: "Scraping Data",
-              description: "In the process of scraping profile information",
-            },
-            steps: scrapingLoadingSteps,
-          },
-        })
-
-        await completeSteps(scrapingLoadingSteps)
-
         break
       case StepNumber.GENERATING_CHARACTER:
         router.push(
           getBuildRoute(mode, StepNumber.PROFILE, pathname, templateId, agentId)
         )
-
         break
       case StepNumber.PROFILE:
         if (data) {
@@ -362,10 +402,10 @@ const useBuild = ({
             lore: data.lore,
             postExamples: data.postExamples,
           })
+          router.push(
+            getBuildRoute(mode, StepNumber.VOICE, pathname, templateId, agentId)
+          )
         }
-        router.push(
-          getBuildRoute(mode, StepNumber.VOICE, pathname, templateId, agentId)
-        )
         break
       case StepNumber.VOICE:
         if (data) {
@@ -376,16 +416,16 @@ const useBuild = ({
             style: data.style,
             template: data.template,
           })
-        }
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.ADVANCED,
-            pathname,
-            templateId,
-            agentId
+          router.push(
+            getBuildRoute(
+              mode,
+              StepNumber.ADVANCED,
+              pathname,
+              templateId,
+              agentId
+            )
           )
-        )
+        }
         break
       case StepNumber.ADVANCED:
         if (data) {
@@ -394,43 +434,41 @@ const useBuild = ({
             suggestedReplies: data.suggestedReplies,
             postRange: data.postRange,
           })
-        }
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.GENERATING_POSTS,
-            pathname,
-            templateId,
-            agentId
+          router.push(
+            getBuildRoute(
+              mode,
+              StepNumber.GENERATING_POSTS,
+              pathname,
+              templateId,
+              agentId
+            )
           )
-        )
 
-        // Generating Posts
-        const { loadingSteps: generatingPostsLoadingSteps } =
-          createLoadingSteps([
-            {
-              name: "Generating Posts",
-              action: "generating",
+          // Generating Posts
+          const { loadingSteps: generatingPostsLoadingSteps } =
+            createLoadingSteps([
+              {
+                name: "Generating Posts",
+                action: "generating",
+              },
+            ])
+
+          dispatchLoading({
+            type: "SET_LOADING_CONFIG",
+            payload: {
+              ...loadingConfig,
+              isLoading: true,
+              isComplete: false,
+              details: {
+                title: LoadingSteps.GENERATING_POSTS.title,
+                description: LoadingSteps.GENERATING_POSTS.description,
+              },
+              steps: generatingPostsLoadingSteps,
             },
-          ])
+          })
 
-        dispatchLoading({
-          type: "SET_LOADING_CONFIG",
-          payload: {
-            ...loadingConfig,
-            isLoading: true,
-            isComplete: false,
-            details: {
-              title: "Generating Posts",
-              description:
-                "In the process of generating post using the agent’s provided characteristics.",
-            },
-            steps: generatingPostsLoadingSteps,
-          },
-        })
-
-        await completeSteps(generatingPostsLoadingSteps)
-
+          await completeSteps(generatingPostsLoadingSteps)
+        }
         break
       case StepNumber.GENERATING_POSTS:
         router.push(
@@ -582,46 +620,41 @@ const useBuild = ({
     }
   }
 
-  const onAuthenticate = async (data: SocialSchema) => {
-    console.log("onAuthenticate Data: ", data)
+  // const onAuthenticate = async (data: SocialSchema) => {
+  //   updateValues({
+  //     username: data.username,
+  //     password: data.password,
+  //     email: data.email,
+  //     scrape: data.scrape,
+  //   })
+  //   const response = await authenticateAccount(
+  //     data.username,
+  //     data.password,
+  //     data.email
+  //   )
+  //   const { status, error } = response
 
-    updateValues({
-      username: data.username,
-      password: data.password,
-      email: data.email,
-      xUrl: data.scrape ? data.xUrl : "",
-      scrape: data.scrape,
-    })
-    const response = await authenticateAccount(
-      data.username,
-      data.password,
-      data.email
-    )
-    const { status, error } = response
+  //   if (status !== HttpStatusCode.OK) {
+  //     toast({
+  //       title: "Authentication Error",
+  //       description: error,
+  //     })
+  //     return
+  //   }
 
-    if (status !== HttpStatusCode.OK) {
-      toast({
-        title: "Authentication Error",
-        description: error,
-      })
-      return
-    }
-
-    setIsAuthenticated(true)
-  }
+  //   setIsAuthenticated(true)
+  // }
 
   return {
     step,
     onBack,
     onNext,
     onDeploy,
-    onAuthenticate,
     values,
     generatedPosts,
     showModal,
     setShowModal,
     modalContent,
-    isAuthenticated,
     loadingConfig,
   }
 }

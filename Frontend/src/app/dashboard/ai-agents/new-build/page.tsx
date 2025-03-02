@@ -58,7 +58,11 @@ export default function Page() {
   }, [step, setIsSubmitting])
 
   if (isLoading) {
-    return <div>Loading...</div>
+    return (
+      <div className="absolute inset-0 flex items-center justify-center">
+        <Logo href="/dashboard/ai-agents" />
+      </div>
+    )
   }
 
   return (

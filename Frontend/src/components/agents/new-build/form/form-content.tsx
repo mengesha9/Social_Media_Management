@@ -2,7 +2,7 @@
 
 import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
-import { BuildSchema } from "@/hooks/agents/types"
+import { BuildSchema, EvalPost } from "@/hooks/agents/types"
 
 import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
 import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
@@ -32,13 +32,11 @@ export default function FormContent({
     onNext,
     onBack,
     onDeploy,
-    onAuthenticate,
     values,
     generatedPosts,
     showModal,
     setShowModal,
     modalContent,
-    isAuthenticated,
     loadingConfig,
   } = useBuild({
     step,
@@ -68,10 +66,8 @@ export default function FormContent({
           <StepSocial
             onNext={onNext}
             onBack={onBack}
-            onAuthenticate={onAuthenticate}
             values={values}
             mode={mode}
-            isAuthenticated={isAuthenticated}
           />
         )
       case StepNumber.CLONING:
@@ -95,7 +91,7 @@ export default function FormContent({
           <StepEvaluation
             onDeploy={onDeploy}
             onBack={onBack}
-            generatedPosts={generatedPosts}
+            generatedPosts={generatedPosts as EvalPost[]}
           />
         )
       case StepNumber.BUILD:

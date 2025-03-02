@@ -1,24 +1,24 @@
 import { z } from "zod"
 import { Model } from "../enums"
 
-const baseSocialSchema = z.object({
+export const socialSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
   email: z.string().min(1, "Email is required").email("Invalid email address"),
   scrape: z.boolean(),
-  xUrl: z.string().optional(),
 })
 
-export const socialSchema = baseSocialSchema.refine(
-  (data) => !data.scrape || (data.scrape && data.xUrl),
-  {
-    message: "xUrl is required when scrape is true",
-    path: ["xUrl"],
-  }
-)
+// export const socialSchema = baseSocialSchema.refine(
+//   (data) => !data.scrape || (data.scrape && data.xUrl),
+//   {
+//     message: "xUrl is required when scrape is true",
+//     path: ["xUrl"],
+//   }
+// )
 
 export const cloningSchema = z.object({
   websites: z.array(z.string().url()).optional(),
+  inspiration: z.array(z.string().url()).optional(),
 })
 
 export const profileSchema = z.object({
@@ -50,7 +50,7 @@ export const advancedSchema = z.object({
 })
 
 export const buildSchema = z.object({
-  ...baseSocialSchema.shape,
+  ...socialSchema.shape,
   ...cloningSchema.shape,
   ...profileSchema.shape,
   ...voiceSchema.shape,

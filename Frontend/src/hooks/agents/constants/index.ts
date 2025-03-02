@@ -30,6 +30,18 @@ export const HeaderInfo = {
   },
 }
 
+export const LoadingSteps = {
+  PREPARING_CHARACTER: {
+    title: "Preparing Character",
+    description: "In the process of preparing agent character",
+  },
+  GENERATING_POSTS: {
+    title: "Generating Posts",
+    description:
+      "In the process of generating post using the agent’s provided characteristics.",
+  },
+}
+
 export const testPostsGeneration: Partial<EvalPost>[] = [
   {
     content:

@@ -4,10 +4,54 @@ import {
   testPost2Generation,
   testPostsGeneration,
 } from "../constants"
-import { BuildSchema, EvalPost } from "../types"
+import { BuildSchema, EvalPost, ScrapingBody } from "../types"
 import { HttpStatusCode } from "../enums"
 
 export const fetchData: () => Promise<{
+  status: number
+  data: null
+  error?: string
+}> = async () => {
+  try {
+    const response = await new Promise<null>((resolve) => {
+      setTimeout(() => {
+        resolve(null)
+      }, 1000)
+    })
+    return { status: HttpStatusCode.OK, data: response }
+  } catch (error) {
+    console.error("Error fetching:", error)
+    return {
+      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+      data: null,
+      error: String(error),
+    }
+  }
+}
+
+export const generateEvaluationPosts: () => Promise<{
+  status: number
+  data: Partial<EvalPost>[]
+  error?: string
+}> = async () => {
+  try {
+    const response = await new Promise<Partial<EvalPost>[]>((resolve) => {
+      setTimeout(() => {
+        resolve(testPostsGeneration)
+      }, 1000)
+    })
+    return { status: HttpStatusCode.OK, data: response }
+  } catch (error) {
+    console.error("Error generating evaluation posts:", error)
+    return {
+      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+      data: [],
+      error: String(error),
+    }
+  }
+}
+
+export const onAuth: () => Promise<{
   status: number
   data: null
   error?: string
@@ -29,17 +73,17 @@ export const fetchData: () => Promise<{
   }
 }
 
-export const generateEvaluationPosts: (
-  characterId?: string
-) => Promise<{ status: number; data: EvalPost[]; error?: string }> = async (
-  characterId
-) => {
-  console.log("Generating evaluation posts: ", characterId)
+export const onScrape: (body: ScrapingBody) => Promise<{
+  status: number
+  data: null
+  error?: string
+}> = async (body) => {
+  console.log("Scraping: ", body)
 
   try {
-    const response = await new Promise<EvalPost[]>((resolve) => {
+    const response = await new Promise<null>((resolve) => {
       setTimeout(() => {
-        resolve(testPostsGeneration as EvalPost[])
+        resolve(null)
       }, 1000)
     })
     return { status: HttpStatusCode.OK, data: response }
@@ -47,7 +91,7 @@ export const generateEvaluationPosts: (
     console.error("Error fetching posts:", error)
     return {
       status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: [],
+      data: null,
       error: String(error),
     }
   }
