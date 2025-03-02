@@ -68,7 +68,9 @@ const CreateAgent = () => {
         {types.map((type) => (
           <DropdownMenuItem key={type.name} disabled={!type.available}>
             <Link
-              href={type.available ? "/dashboard/ai-agents/build" : ""}
+              href={
+                type.available ? "/dashboard/ai-agents/new-build?step=1" : ""
+              }
               className="flex items-center justify-between gap-4 w-full"
             >
               <div className="flex items-center gap-2 text-gray-500">

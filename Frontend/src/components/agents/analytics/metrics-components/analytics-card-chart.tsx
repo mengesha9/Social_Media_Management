@@ -1,5 +1,12 @@
 "use client"
 
+import {
+  Select,
+  SelectItem,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { format, isToday } from "date-fns"
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react"
 import { useState } from "react"
@@ -14,6 +21,13 @@ interface Params {
     time: Date
     value: number
   }[]
+  selectorValues?: {
+    label: string
+    value: string
+    icon?: React.ReactNode
+  }[]
+  onSelectorChange?: (value: string) => void
+  selectorValue?: string
 }
 
 export default function AnalyticsCardChart({
@@ -22,6 +36,9 @@ export default function AnalyticsCardChart({
   data,
   changePercentage,
   currentSum,
+  selectorValues,
+  onSelectorChange,
+  selectorValue,
 }: Params) {
   const [isHovering, setIsHovering] = useState(false)
   const [currentlyHoveredValue, setCurrentlyHoveredValue] = useState<{
@@ -55,7 +72,26 @@ export default function AnalyticsCardChart({
 
   return (
     <div className="bg-gray-50 border border-gray-200 rounded-lg">
-      <h2 className="font-medium px-4 py-2">{title}</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="font-medium px-4 py-2">{title}</h2>
+        {selectorValues && (
+          <Select onValueChange={onSelectorChange} value={selectorValue}>
+            <SelectTrigger className="w-40 mr-0.5">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {selectorValues.map((value) => (
+                <SelectItem key={value.value} value={value.value}>
+                  <span className="flex items-center gap-2">
+                    {value.icon}
+                    {value.label}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
 
       <div className="bg-background relative h-40 rounded-lg border-t border-gray-200">
         <div

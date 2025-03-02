@@ -1,12 +1,9 @@
 services:
   vector:
+    image: magacek/vector:latest
     build:
       context: .
       dockerfile: config/vector.Dockerfile
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - vector-data:/var/lib/vector
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
@@ -18,15 +15,11 @@ services:
       - eliza
       - db
     restart: unless-stopped
+    platform: linux/amd64
 
   scrapper:
-    build:
-      context: ../scrapper
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+    image: magacek/scrapper:latest
     platform: linux/amd64
-    volumes:
-      - ../scrapper:/app
     environment:
       PORT: 5055
       OPENAI_API_KEY: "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"
@@ -48,17 +41,72 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  twitter-scraper:
+    build:
+      context: ../twitter-scraper-finetune
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    volumes:
+      - ../twitter-scraper-finetune:/app
+      - /app/node_modules
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      TWITTER_USERNAME: reuigbenrgeu
+      TWITTER_PASSWORD: boszit-burkyb-weqQa5
+      TWITTER_EMAIL: reuigbenrgeu@gmail.com
+      OPENAI_API_KEY: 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
+      TOGETHER_API_KEY: 70c575e2f463ea047b9a6100f85df45dc49652ccc87b273c5056adbeddc166be
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAX_TWEETS: 100
+      MIN_DELAY: 1000
+      MAX_DELAY: 3000
+      MAX_RETRIES: 5
+      RETRY_DELAY: 5000
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   manager:
+    image: magacek/squib:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
     ports:
       - "8080:8080"
-    volumes:
-      - .:/go/src/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/go/build-cache
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -72,30 +120,30 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
+      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY
+      - NEXT_PUBLIC_SUPABASE_URL
     deploy:
       resources:
         limits:
-          cpus: "4"
-          memory: 8G
+          cpus: "1"
+          memory: 4G
         reservations:
-          cpus: "2"
+          cpus: "0.5"
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+    platform: linux/amd64
 
   eliza:
+    image: magacek/eliza:latest
     build:
       context: ../eliza
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
-    platform: linux/arm64
-    volumes:
-      - ../eliza:/app
-      - /app/node_modules
-      - /app/.pnpm-store
-      - /app/.turbo
+    platform: linux/amd64
     stdin_open: true
     tty: true
     environment:
@@ -128,7 +176,7 @@ services:
       ENABLE_ACTION_PROCESSING: "true"
       IQ_WALLET_ADDRESS: ""
       AGENT_API_URL: "http://manager:8080"
-      CHOKIDAR_USEPOLLING: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
     depends_on:
       - db
     networks:
@@ -136,10 +184,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "8"
+          cpus: "4"
           memory: 16G
         reservations:
-          cpus: "4"
+          cpus: "2"
           memory: 8G
     logging:
       driver: "json-file"
@@ -149,7 +197,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg17
-    platform: linux/arm64
+    platform: linux/amd64
     shm_size: 128mb
     networks:
       - backend
@@ -176,6 +224,8 @@ volumes:
   go-mod-cache:
   go-build-cache:
   vector-data:
+  pnpm-store:
+    name: pnpm-store-cache
 
 networks:
   backend:

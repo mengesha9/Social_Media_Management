@@ -4,7 +4,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default async function MetricsCharts({ id }: { id: string }) {
   const { data, changePercentage, currentSum } = await getAgentMetrics(id, {
-    columns: ["repliesSentCount", "postsSentCount"],
+    columns: [
+      "repliesSentCount",
+      "postsSentCount",
+      "likesReceivedCount",
+      "repostsReceivedCount",
+      "repliesReceivedCount",
+    ],
     timePeriod: "hour",
     limit: 24,
     includeChangePercentage: true,

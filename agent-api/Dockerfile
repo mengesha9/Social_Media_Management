@@ -1,4 +1,4 @@
-FROM golang:1.22-bullseye as build
+FROM --platform=linux/amd64 golang:1.22-bullseye as build
 
 ENV GOCACHE=/go/build-cache
 ENV CGO_ENABLED=0
@@ -17,7 +17,7 @@ COPY . .
 RUN --mount=type=cache,target=/go/build-cache \
     go build -ldflags="-s -w" -o /go/bin/app
 
-FROM golang:1.22-bullseye as dev
+FROM --platform=linux/amd64 golang:1.22-bullseye as dev
 COPY --from=build /go/bin/reflex /usr/local/bin/reflex
 
 COPY .env /
@@ -30,7 +30,7 @@ RUN echo '#!/bin/sh\nset -e\ngo build -o /tmp/app && /tmp/app' > /usr/local/bin/
 
 CMD ["reflex", "-r", "\\.go$", "-s", "--", "/usr/local/bin/build-and-run.sh"]
 
-FROM gcr.io/distroless/static-debian11 as prod
+FROM --platform=linux/amd64 gcr.io/distroless/static-debian11 as prod
 COPY --from=build /go/bin/app /app
 COPY .env /
 EXPOSE 8080

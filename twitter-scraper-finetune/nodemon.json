@@ -1,0 +1,5 @@
+{
+  "ignore": ["pipeline/*", "cookies/*", "characters/*"],
+  "watch": ["src/"],
+  "ext": "js,json"
+}

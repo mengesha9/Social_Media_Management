@@ -87,6 +87,7 @@ const AlertMessage = ({
             className={cn("p-0 w-fit", buttonStyles)}
             variant="link"
             onClick={buttonOnClick}
+            type="button"
           >
             {buttonText}
           </Button>

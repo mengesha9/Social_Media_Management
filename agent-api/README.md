@@ -31,6 +31,13 @@ A Go-based API service with hot-reloading development support and production-rea
    docker compose up
    ```
 
+   Alternatively, you can use the compose.dev.yaml file:
+
+   ```bash
+   # Build and start using the dev compose file
+   docker-compose -f compose.dev.yaml build && docker-compose -f compose.dev.yaml up
+   ```
+
 The development environment includes:
 
 - Hot reloading (automatically rebuilds when Go files change)
@@ -127,3 +134,52 @@ The service is built using multi-stage Dockerfiles:
 ### Getting Help
 
 For additional help or to report issues, please contact the development team.
+
+## Deployment
+
+### Publishing to Docker Hub
+
+1. Build the production image with a tag:
+
+   ```bash
+   TAG=v1.0.0 DOCKER_BUILDKIT=1 BUILD_TARGET=prod docker compose build manager
+   ```
+
+2. Push to Docker Hub:
+   ```bash
+   docker push magacek/squib:v1.0.0
+   ```
+
+For latest version:
+
+```bash
+DOCKER_BUILDKIT=1 BUILD_TARGET=prod docker compose build manager
+docker push magacek/squib:latest
+```
+
+### Setting Up SSH Keys for Linode
+
+1. Generate a new SSH key pair:
+
+   ```bash
+   ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+   ```
+
+2. Display your public key:
+
+   ```bash
+   cat ~/.ssh/id_rsa.pub
+   ```
+
+3. Add the key to Linode:
+
+   - In Linode dashboard, click "Add An SSH Key"
+   - Enter a descriptive label
+   - Paste your public key
+   - Ensure the key follows format: `ssh-rsa [key-string] your_username@hostname`
+   - Click "Add Key"
+
+4. Connect to your Linode instance:
+   ```bash
+   ssh root@your-linode-ip -i ~/.ssh/id_rsa
+   ```
