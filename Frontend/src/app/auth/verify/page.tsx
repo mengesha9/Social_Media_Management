@@ -4,10 +4,6 @@ import { Card } from "@/components/ui/card"
 import { createClient } from "@/lib/utils/supabase/client"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
-import { eq } from "drizzle-orm"
-import { User } from "@supabase/supabase-js"
 
 export default function VerifyPage() {
   const router = useRouter()
@@ -43,14 +39,6 @@ export default function VerifyPage() {
           if (!response.ok) {
             throw new Error('Failed to verify email in database')
           }
-          
-          // Also update user metadata in Supabase
-               const updateUserVerified = (user:User) => { db.update(usersTable).set({ 
-                emailVerified: true,
-               }).where(eq(usersTable.id, user.id))
-              }
-              updateUserVerified(user)
-              
           
           setVerificationStatus('success')
           // Redirect to dashboard after 3 seconds
