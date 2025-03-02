@@ -6,10 +6,6 @@ import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/utils/supabase/client"
 import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
-<<<<<<< HEAD
-=======
-import { useToast } from "@/hooks/use-toast"
->>>>>>> origin/main
 
 export default function EmailAlert() {
   const [isSending, setIsSending] = useState(false)
@@ -20,7 +16,7 @@ export default function EmailAlert() {
     setIsSending(true)
 
     try {
-<<<<<<< HEAD
+
       const supabase = createClient()
       const user = await supabase.auth.getUser()
       
@@ -59,7 +55,7 @@ export default function EmailAlert() {
         const errorData = await response.json();
         throw new Error(errorData.error || "Failed to send email");
       }
-=======
+
       // Your email sending logic here
       await new Promise((resolve) => setTimeout(resolve, 2000))
 
@@ -69,7 +65,7 @@ export default function EmailAlert() {
         variant: "default",
       })
       setMessage("success")
->>>>>>> origin/main
+
     } catch (error) {
       console.error('Error sending verification email:', error)
       toast({
