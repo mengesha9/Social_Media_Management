@@ -8,10 +8,6 @@
     "start": "next start",
     "lint": "next lint"
   },
-  "browser": {
-    "fs": false,
-    "child_process": false
-  },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@hono/zod-validator": "^0.4.2",
