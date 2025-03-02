@@ -31,15 +31,15 @@ const Slider = React.forwardRef<
     const values = value || defaultValue || (twoThumbs ? [0, 0] : [0])
 
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 w-full">
         {displayBoundaries && (
           <span className="text-xs text-muted-foreground">{min}</span>
         )}
-        {previewValues && (
-          <div className="text-sm w-8 text-center py-0.5 rounded-md border bg-gray-100">
+        {/* {previewValues && (
+          <div className="text-sm w-8 text-center py-0.5 rounded-md border bg-white">
             {Array.isArray(values) ? values[0] : values}
           </div>
-        )}
+        )} */}
         <SliderPrimitive.Root
           ref={ref}
           className={cn(
@@ -58,18 +58,30 @@ const Slider = React.forwardRef<
 
           <SliderPrimitive.Thumb
             className={`h-6 w-6 relative block rounded-full border border-purple-950 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50`}
-          ></SliderPrimitive.Thumb>
+          >
+            {previewValues && (
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 text-sm w-8 text-center py-0.5 rounded-md border bg-white">
+                {Array.isArray(values) ? values[0] : values}
+              </div>
+            )}
+          </SliderPrimitive.Thumb>
           {twoThumbs && (
             <SliderPrimitive.Thumb
               className={`h-6 w-6 relative block rounded-full border border-purple-950 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50`}
-            ></SliderPrimitive.Thumb>
+            >
+              {previewValues && (
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 text-sm w-8 text-center py-0.5 rounded-md border bg-white">
+                  {Array.isArray(values) ? values[1] : values}
+                </div>
+              )}
+            </SliderPrimitive.Thumb>
           )}
         </SliderPrimitive.Root>
-        {previewValues && (
+        {/* {previewValues && (
           <div className="text-sm w-8 text-center py-0.5 rounded-md border bg-gray-100 ">
             {Array.isArray(values) ? values[1] : values}
           </div>
-        )}
+        )} */}
         {displayBoundaries && (
           <span className="text-xs text-muted-foreground">{max}</span>
         )}

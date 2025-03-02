@@ -64,7 +64,7 @@ body {
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
@@ -139,4 +139,8 @@ body {
     radial-gradient(circle at 85% 5%, hsl(320, 100%, 50%, 0.3), transparent 25%);
   z-index: 0;
   filter: blur(30px);
+}
+
+.cursor-pointer-important {
+  cursor: pointer !important;
 }

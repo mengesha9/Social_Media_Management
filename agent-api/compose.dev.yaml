@@ -1,13 +1,9 @@
 services:
   vector:
-    image: magacek/vector:latest
+    image: magacek/dev-vector:latest
     build:
       context: .
       dockerfile: config/vector.Dockerfile
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - vector-data:/var/lib/vector
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
@@ -20,9 +16,8 @@ services:
       - db
     restart: unless-stopped
     platform: linux/amd64
-
   scrapper:
-    image: magacek/scrapper:latest
+    image: magacek/dev-scrapper:latest
     platform: linux/amd64
     environment:
       PORT: 5055
@@ -35,18 +30,17 @@ services:
       resources:
         limits:
           cpus: "2"
-          memory: 4G
+          memory: 2G
         reservations:
           cpus: "1"
-          memory: 2G
+          memory: 1G
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
-
   manager:
-    image: magacek/squib:latest
+    image: magacek/dev-squib:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -82,19 +76,13 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-
   eliza:
-    image: magacek/eliza:latest
+    image: magacek/dev-eliza:latest
     build:
       context: ../eliza
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
     platform: linux/amd64
-    volumes:
-      - ../eliza:/app
-      - /app/node_modules
-      - /app/.pnpm-store
-      - /app/.turbo
     stdin_open: true
     tty: true
     environment:
@@ -127,7 +115,7 @@ services:
       ENABLE_ACTION_PROCESSING: "true"
       IQ_WALLET_ADDRESS: ""
       AGENT_API_URL: "http://manager:8080"
-      CHOKIDAR_USEPOLLING: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
     depends_on:
       - db
     networks:
@@ -145,7 +133,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
   db:
     image: pgvector/pgvector:pg17
     platform: linux/amd64
@@ -168,14 +155,14 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
 volumes:
   postgres_data:
     name: postgres17_data_squib
   go-mod-cache:
   go-build-cache:
   vector-data:
-
+  pnpm-store:
+    name: pnpm-store-cache
 networks:
   backend:
     name: backend
