@@ -50,87 +50,70 @@ const AgentsOverview = ({ agents, totalCount }: AgentsOverviewProps) => {
 
   return (
     <>
-      <GridLayout columns={4} fullScreen>
-        <GridSection columns={3} gap="sm" paddingTop="none">
-          <CardBackground className="mx-4">
-            <SectionLayout
-              flexDirection="column"
-              paddingTop="sm"
-              paddingBottom="sm"
-            >
-              <StandardHeader title="Overview" />
-              <CardGraph
-                title="Total agents deployed"
-                value={data?.deploymentData.totalAgents || 0}
-                trend={data?.deploymentData.percentageChange || 0}
-              />
-              <SectionLayout
-                flexDirection="row"
-                gap="sm"
-                horizontalPadding="none"
-              >
-                <CardTrend
-                  title="Total interactions"
-                  value={0}
-                  valueType="count"
-                  trend={data?.interactionData.percentageChange || 0}
-                />
-                <CardTrend
-                  title="Uptime and reliability"
-                  value={95}
-                  valueType="percentage"
-                  trend={data?.reliabilityData.percentageChange || 0}
-                />
-              </SectionLayout>
-            </SectionLayout>
-          </CardBackground>
-
-          {agents && agents.length > 0 && (
-            <CardBackground className="mx-4 mt-4">
-              <SectionLayout
-                flexDirection="column"
-                paddingTop="sm"
-                paddingBottom="sm"
-              >
-                <StandardHeader title="Your Agents" />
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {agents.map((agent) => (
-                    <AgentCard key={agent.id} agent={agent} />
-                  ))}
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                  {totalCount > 6 && (
-                    <>
-                      <Link
-                        href="/dashboard/ai-agents"
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "lg",
-                        })}
-                      >
-                        View all agents
-                      </Link>
-
-                      <p className="text-xs text-muted-foreground">
-                        Showing 6 of {totalCount} agents
-                      </p>
-                    </>
-                  )}
-                </div>
-              </SectionLayout>
-            </CardBackground>
-          )}
-        </GridSection>
-        <GridSection
-          columns={1}
-          gap="sm"
-          paddingTop="none"
-          className="mr-4"
-          fullHeight
+      <CardBackground className="mx-4">
+        <SectionLayout
+          flexDirection="column"
+          paddingTop="sm"
+          paddingBottom="sm"
         >
-          <PlanUpgrade className="h-full" />
-        </GridSection>
-      </GridLayout>
+          <StandardHeader title="Overview" />
+          <CardGraph
+            title="Total agents deployed"
+            value={data?.deploymentData.totalAgents || 0}
+            trend={data?.deploymentData.percentageChange || 0}
+          />
+          <SectionLayout flexDirection="row" gap="sm" horizontalPadding="none">
+            <CardTrend
+              title="Total interactions"
+              value={0}
+              valueType="count"
+              trend={data?.interactionData.percentageChange || 0}
+            />
+            <CardTrend
+              title="Uptime and reliability"
+              value={95}
+              valueType="percentage"
+              trend={data?.reliabilityData.percentageChange || 0}
+            />
+          </SectionLayout>
+        </SectionLayout>
+      </CardBackground>
+
+      {agents && agents.length > 0 && (
+        <CardBackground className="mx-4">
+          <SectionLayout
+            flexDirection="column"
+            paddingTop="sm"
+            paddingBottom="sm"
+          >
+            <StandardHeader title="Your Agents" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {agents.map((agent) => (
+                <AgentCard key={agent.id} agent={agent} />
+              ))}
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              {totalCount > 6 && (
+                <>
+                  <Link
+                    href="/dashboard/ai-agents"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "lg",
+                    })}
+                  >
+                    View all agents
+                  </Link>
+
+                  <p className="text-xs text-muted-foreground">
+                    Showing 6 of {totalCount} agents
+                  </p>
+                </>
+              )}
+            </div>
+          </SectionLayout>
+        </CardBackground>
+      )}
     </>
   )
 }

@@ -64,12 +64,7 @@ export const TemplateSkeleton = ({
   displayEnvironment?: "templates" | "overview"
 }) => {
   return (
-    <GridSection
-      columns={3}
-      gap="sm"
-      paddingBottom={displayEnvironment === "templates" ? "md" : "none"}
-      paddingTop={displayEnvironment === "templates" ? "default" : "none"}
-    >
+    <>
       <SectionLayout flexDirection="column">
         <StandardHeader
           title={"Hot Templates"}
@@ -144,6 +139,6 @@ export const TemplateSkeleton = ({
           ))}
         </GridLayout>
       </SectionLayout>
-    </GridSection>
+    </>
   )
 }

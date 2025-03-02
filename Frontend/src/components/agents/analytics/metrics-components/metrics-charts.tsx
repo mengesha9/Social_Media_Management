@@ -16,7 +16,6 @@ export default async function MetricsCharts({ id }: { id: string }) {
     includeChangePercentage: true,
     includeCurrentSum: true,
   })
-  console.log(data, changePercentage, currentSum)
   if (!data || !changePercentage || !currentSum) {
     return <MetricsChartsSkeleton />
   }
