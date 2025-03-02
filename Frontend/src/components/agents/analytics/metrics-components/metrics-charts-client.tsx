@@ -1,6 +1,12 @@
 "use client"
 
 import AnalyticsCardChart from "@/components/agents/analytics/metrics-components/analytics-card-chart"
+import {
+  ArrowPathIcon,
+  ChatBubbleBottomCenterTextIcon,
+  HeartIcon,
+} from "@heroicons/react/24/outline"
+import { useState } from "react"
 
 export default function MetricsChartsClient({
   data,
@@ -11,14 +17,23 @@ export default function MetricsChartsClient({
     time: Date
     repliesSentCount: number
     postsSentCount: number
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
   }[]
   changePercentage: {
     repliesSentCount: number
     postsSentCount: number
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
   }
   currentSum: {
     repliesSentCount: number
     postsSentCount: number
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
   }
 }) {
   const repliesData = data.map((metric) => ({
@@ -47,8 +62,77 @@ export default function MetricsChartsClient({
           color={changePercentage.postsSentCount > 0 ? "#17B26A" : "#F04438"}
           changePercentage={changePercentage.postsSentCount}
         />
-        <AnalyticsCardChart title="Engagement rate" />
+        <EngagementRateChartSelectorWrapper
+          data={data}
+          changePercentage={changePercentage}
+          currentSum={currentSum}
+        />
       </div>
     </div>
+  )
+}
+
+const EngagementRateChartSelectorWrapper = ({
+  data,
+  changePercentage,
+  currentSum,
+}: {
+  data: {
+    time: Date
+    repliesSentCount: number
+    postsSentCount: number
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
+  }[]
+  changePercentage: {
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
+  }
+  currentSum: {
+    likesReceivedCount: number
+    repostsReceivedCount: number
+    repliesReceivedCount: number
+  }
+}) => {
+  const [selectedEngagementRate, setSelectedEngagementRate] = useState<
+    "likesReceivedCount" | "repostsReceivedCount" | "repliesReceivedCount"
+  >("likesReceivedCount")
+
+  const chartData = data.map((metric) => ({
+    time: metric.time,
+    value: metric[selectedEngagementRate],
+  }))
+
+  return (
+    <AnalyticsCardChart
+      changePercentage={changePercentage[selectedEngagementRate]}
+      currentSum={data[data.length - 1][selectedEngagementRate]}
+      title="Engagement"
+      selectorValues={[
+        {
+          label: "Likes",
+          value: "likesReceivedCount",
+          icon: <HeartIcon className="h-4 w-4" />,
+        },
+        {
+          label: "Reposts",
+          value: "repostsReceivedCount",
+          icon: <ArrowPathIcon className="h-4 w-4" />,
+        },
+        {
+          label: "Replies",
+          value: "repliesReceivedCount",
+          icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
+        },
+      ]}
+      onSelectorChange={(value) => setSelectedEngagementRate(value as any)}
+      selectorValue={selectedEngagementRate}
+      color={
+        changePercentage[selectedEngagementRate] > 0 ? "#17B26A" : "#F04438"
+      }
+      data={chartData}
+    />
   )
 }
