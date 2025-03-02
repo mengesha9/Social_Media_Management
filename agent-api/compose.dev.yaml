@@ -1,0 +1,174 @@
+services:
+  vector:
+    image: magacek/dev-vector:latest
+    build:
+      context: .
+      dockerfile: config/vector.Dockerfile
+    environment:
+      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
+      - VECTOR_LOG=debug
+    user: root
+    networks:
+      - backend
+    depends_on:
+      - manager
+      - eliza
+      - db
+    restart: unless-stopped
+    platform: linux/amd64
+
+  scrapper:
+    image: magacek/dev-scrapper:latest
+    platform: linux/amd64
+    environment:
+      PORT: 5055
+      OPENAI_API_KEY: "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"
+    ports:
+      - "5055:5055"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "1"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  manager:
+    image: magacek/dev-squib:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - eliza
+    networks:
+      - backend
+    env_file:
+      - .env
+    environment:
+      - FIREBASE_ADMIN_PROJECT_ID
+      - FIREBASE_ADMIN_CLIENT_EMAIL
+      - FIREBASE_ADMIN_PRIVATE_KEY
+      - CLIENT_CERT_URL
+      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY
+      - NEXT_PUBLIC_SUPABASE_URL
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    platform: linux/amd64
+
+  eliza:
+    image: magacek/dev-eliza:latest
+    build:
+      context: ../eliza
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    platform: linux/amd64
+    stdin_open: true
+    tty: true
+    environment:
+      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
+      TOGETHER_API_KEY: "70c575e2f463ea047b9a6100f85df45dc49652ccc87b273c5056adbeddc166be"
+      USE_OPENAI_EMBEDDING: "true"
+      OPENAI_API_KEY: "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"
+      REDPILL_API_KEY: "<redpill-api-key>"
+      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
+      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
+      ELEVENLABS_VOICE_STABILITY: "0.5"
+      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+      ELEVENLABS_VOICE_STYLE: "0.66"
+      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+      TWITTER_DRY_RUN: "false"
+      X_SERVER_URL: "https://api.red-pill.ai/v1"
+      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
+      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
+      SLIPPAGE: "1"
+      RPC_URL: "https://api.mainnet-beta.solana.com"
+      HELIUS_API_KEY: "<helius-api-key>"
+      SERVER_PORT: "3000"
+      WALLET_SECRET_SALT: "secret_salt"
+      POST_INTERVAL_MIN: "10"
+      POST_INTERVAL_MAX: "20"
+      ENFORCE_POST_INTERVAL: "true"
+      IQSOlRPC: ""
+      ENABLE_ACTION_PROCESSING: "true"
+      IQ_WALLET_ADDRESS: ""
+      AGENT_API_URL: "http://manager:8080"
+      TURBO_TELEMETRY_DISABLED: "1"
+    depends_on:
+      - db
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: pgvector/pgvector:pg17
+    platform: linux/amd64
+    shm_size: 128mb
+    networks:
+      - backend
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: "password"
+      POSTGRES_USER: "user"
+      POSTGRES_DB: "dbname"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d dbname"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+    name: postgres17_data_squib
+  go-mod-cache:
+  go-build-cache:
+  vector-data:
+  pnpm-store:
+    name: pnpm-store-cache
+
+networks:
+  backend:
+    name: backend
