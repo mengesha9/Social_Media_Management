@@ -8,9 +8,9 @@ import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
 import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
-import { fetchData, regenerateEvaluationPosts } from "./fetches"
+import { fetchData } from "./fetches"
 import { toast } from "../use-toast"
-import { LoadingSteps } from "./constants"
+import { LoadingSteps, testPosts2 } from "./constants"
 
 const initialValues: BuildSchema = {
   username: "",
@@ -553,19 +553,8 @@ const useBuild = ({
   > => {
     if (evaluation.rejectedPosts.length > 0) {
       // Regenerate evaluation posts
-      const response = await regenerateEvaluationPosts()
-      const { status, data: evaluationPostsData, error } = response
-
-      if (status !== HttpStatusCode.OK) {
-        toast({
-          title: "Generation Error",
-          description: error,
-        })
-        return
-      }
-
       return {
-        posts: evaluationPostsData,
+        posts: testPosts2,
       }
     } else {
       router.push(
@@ -575,8 +564,8 @@ const useBuild = ({
       // Building Agent
       const { loadingSteps: buildingAgentLoadingSteps } = createLoadingSteps([
         {
-          name: "Building Agent",
-          action: "building",
+          name: "Deploying Agent",
+          action: "deploy",
         },
       ])
 
