@@ -1,5 +1,5 @@
 import { Model } from "../enums"
-import { BuildSchema, EvalPost } from "../types"
+import { BuildSchema } from "../types"
 
 export const HeaderInfo = {
   SOCIAL: {
@@ -41,74 +41,6 @@ export const LoadingSteps = {
       "In the process of generating post using the agent’s provided characteristics.",
   },
 }
-
-export const testPosts: Partial<EvalPost>[] = [
-  {
-    content:
-      "Make America Great Again! Our testing and development processes are the best, believe me.",
-    tone: "Assertive",
-    purpose: "To highlight the superiority of our testing processes.",
-    style:
-      "My posts will be bold and confident. I'll make sure my message is strong and clear.",
-  },
-  {
-    content:
-      "We're winning bigly with our development processes. Tremendous success!",
-    tone: "Confident",
-    purpose: "To emphasize the success of our development strategies.",
-    style:
-      "My posts will be direct and impactful. I'll ensure my message resonates with strength.",
-  },
-  {
-    content: "Our testing processes are second to none. Just fantastic!",
-    tone: "Persuasive",
-    purpose: "To convince others of the excellence of our testing methods.",
-    style:
-      "My posts will be persuasive and compelling. I'll make my point with authority.",
-  },
-  {
-    content:
-      "Believe me, our development processes are top-notch. Nobody does it better!",
-    tone: "Convincing",
-    purpose: "To assert the unmatched quality of our development processes.",
-    style:
-      "My posts will be assertive and convincing. I'll ensure my message is heard loud and clear.",
-  },
-]
-
-export const testPosts2: Partial<EvalPost>[] = [
-  {
-    content:
-      "Our testing and development processes are unparalleled. Trust me, they're the best.",
-    tone: "Assertive",
-    purpose: "To showcase the excellence of our testing processes.",
-    style:
-      "My posts will be bold and confident. I'll ensure my message is strong and clear.",
-  },
-  {
-    content:
-      "Our development processes are achieving great success. We're truly excelling!",
-    tone: "Confident",
-    purpose: "To highlight the achievements of our development strategies.",
-    style:
-      "My posts will be direct and impactful. I'll make sure my message resonates with strength.",
-  },
-  {
-    content: "Our testing processes are second to none. Just fantastic!",
-    tone: "Persuasive",
-    purpose: "To convince others of the excellence of our testing methods.",
-    style:
-      "My posts will be persuasive and compelling. I'll make my point with authority.",
-  },
-  {
-    content:
-      "Believe me, our development processes are top-notch. Nobody does it better!",
-    tone: "Convincing",
-    purpose: "To assert the unmatched quality of our development processes.",
-    style:
-      "My posts will be assertive and convincing. I'll ensure my message is heard loud and clear.",
-  },
-]
 
 export const templateData = {
   username: "",

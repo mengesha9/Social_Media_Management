@@ -1,17 +1,17 @@
 "use client"
 
-import { EvalPost } from "@/hooks/agents/types"
+import { EvaluationPostEdit } from "@/hooks/agents/types"
 
 import { TicketIcon } from "@heroicons/react/24/outline"
 
 import { Button } from "@/components/ui/button"
 
 type EvaluationContentProps = {
-  post: EvalPost
+  post: EvaluationPostEdit
   buttons?: boolean
   status?: "approved" | "rejected" | "pending"
   onEvaluation?: () => void
-  handleApprove?: (post: EvalPost) => void
+  handleApprove?: (post: EvaluationPostEdit) => void
 }
 
 export default function EvaluationContent({
@@ -21,7 +21,7 @@ export default function EvaluationContent({
   onEvaluation,
   handleApprove,
 }: EvaluationContentProps) {
-  const { content, tone, purpose, style } = post
+  const { content, tone, purpose, styleTechniques } = post
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,7 +41,8 @@ export default function EvaluationContent({
         </li>
         <li>
           <p className="text-xs">
-            <span className="font-medium">Style:</span> {style}
+            <span className="font-medium">Style:</span>{" "}
+            {styleTechniques.join(", ")}
           </p>
         </li>
       </ul>

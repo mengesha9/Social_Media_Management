@@ -2,7 +2,7 @@
 
 import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
-import { BuildSchema, EvalPost } from "@/hooks/agents/types"
+import { BuildSchema, EvaluationPost } from "@/hooks/agents/types"
 
 import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
 import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
@@ -91,7 +91,7 @@ export default function FormContent({
           <StepEvaluation
             onDeploy={onDeploy}
             onBack={onBack}
-            generatedPosts={generatedPosts as EvalPost[]}
+            generatedPosts={generatedPosts as EvaluationPost[]}
           />
         )
       case StepNumber.BUILD:

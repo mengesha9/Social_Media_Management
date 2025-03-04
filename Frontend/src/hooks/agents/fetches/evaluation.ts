@@ -1,6 +1,11 @@
 import fs from "fs/promises"
 import path from "path"
-import { CharacterData, EvaluationData, EvaluationPost } from "../types"
+import {
+  CharacterData,
+  CharacterEvaluation,
+  EvaluationData,
+  EvaluationPost,
+} from "../types"
 
 /**
  * Directory where character JSON files are stored
@@ -215,36 +220,38 @@ export const evaluationFunctions = {
       await fs.mkdir(CHARACTERS_DIR, { recursive: true })
     }
   },
-  isValidCharacterStructure(data: any): data is CharacterData {
+  isValidCharacterStructure(data: unknown): data is CharacterData {
     const validationSteps = {
       hasData: Boolean(data),
       isObject: typeof data === "object",
-      hasName: typeof data?.name === "string",
-      hasBio: Array.isArray(data?.bio),
-      hasSystem: typeof data?.system === "string",
-      hasLore: Array.isArray(data?.lore),
-      hasPostExamples: Array.isArray(data?.postExamples),
-      hasMessageExamples: Array.isArray(data?.messageExamples),
-      hasAdjectives: Array.isArray(data?.adjectives),
-      hasKnowledge: Array.isArray(data?.knowledge),
-      hasTopics: Array.isArray(data?.topics),
-      hasStyle: typeof data?.style === "object",
-      hasStyleAll: Array.isArray(data?.style?.all),
-      hasStyleChat: Array.isArray(data?.style?.chat),
-      hasStylePost: Array.isArray(data?.style?.post),
-      hasPlugins: Array.isArray(data?.plugins),
-      hasClients: Array.isArray(data?.clients),
-      hasModelProvider: typeof data?.modelProvider === "string",
-      hasSettings: typeof data?.settings === "object",
-      hasSecrets: typeof data?.settings?.secrets === "object",
-      hasVoiceSettings: typeof data?.settings?.voice === "object",
-      hasVoiceModel: typeof data?.settings?.voice?.model === "string",
+      hasName: typeof (data as CharacterData)?.name === "string",
+      hasBio: Array.isArray((data as CharacterData)?.bio),
+      hasSystem: typeof (data as CharacterData)?.system === "string",
+      hasLore: Array.isArray((data as CharacterData)?.lore),
+      hasPostExamples: Array.isArray((data as CharacterData)?.postExamples),
+      hasMessageExamples: Array.isArray(
+        (data as CharacterData)?.messageExamples
+      ),
+      hasAdjectives: Array.isArray((data as CharacterData)?.adjectives),
+      hasKnowledge: Array.isArray((data as CharacterData)?.knowledge),
+      hasTopics: Array.isArray((data as CharacterData)?.topics),
+      hasStyle: typeof (data as CharacterData)?.style === "object",
+      hasStyleAll: Array.isArray((data as CharacterData)?.style?.all),
+      hasStyleChat: Array.isArray((data as CharacterData)?.style?.chat),
+      hasStylePost: Array.isArray((data as CharacterData)?.style?.post),
+      hasPlugins: Array.isArray((data as CharacterData)?.plugins),
+      hasClients: Array.isArray((data as CharacterData)?.clients),
+      hasModelProvider: typeof (data as CharacterData)?.modelProvider === "string",
+      hasSettings: typeof (data as CharacterData)?.settings === "object",
+      hasSecrets: typeof (data as CharacterData)?.settings?.secrets === "object",
+      hasVoiceSettings: typeof (data as CharacterData)?.settings?.voice === "object",
+      hasVoiceModel: typeof (data as CharacterData)?.settings?.voice?.model === "string",
     }
 
     console.log("Character Validation Steps:", validationSteps)
     return Object.values(validationSteps).every(Boolean)
   },
-  validateCharacter(data: any): CharacterData {
+  validateCharacter(data: unknown): CharacterData {
     if (!evaluationFunctions.isValidCharacterStructure(data)) {
       console.error("Invalid character structure:", data)
       throw new Error("Invalid character structure")
@@ -257,18 +264,20 @@ export const evaluationFunctions = {
   getCharacterId: (name: string): string => {
     return name.toLowerCase().replace(/\s+/g, "-")
   },
-  isValidPost(data: any): data is EvaluationPost {
+  isValidPost(data: unknown): data is EvaluationPost {
     const validationSteps = {
-      hasContent: typeof data?.content === "string",
-      hasTone: typeof data?.tone === "string",
-      hasPurpose: typeof data?.purpose === "string",
-      hasStyleTechniques: Array.isArray(data?.styleTechniques),
+      hasContent: typeof (data as EvaluationPost)?.content === "string",
+      hasTone: typeof (data as EvaluationPost)?.tone === "string",
+      hasPurpose: typeof (data as EvaluationPost)?.purpose === "string",
+      hasStyleTechniques: Array.isArray(
+        (data as EvaluationPost)?.styleTechniques
+      ),
     }
 
     console.log("Post Validation Steps:", validationSteps)
     return Object.values(validationSteps).every(Boolean)
   },
-  validatePost(data: any): EvaluationPost {
+  validatePost(data: unknown): EvaluationPost {
     if (!evaluationFunctions.isValidPost(data)) {
       console.error("Invalid post structure:", data)
       throw new Error("Invalid post structure")
@@ -277,25 +286,32 @@ export const evaluationFunctions = {
   },
   create: async (formData: EvaluationData): Promise<CharacterData> => {
     await evaluationFunctions.ensureDirectory()
+    try {
+      const prompt = evaluationPrompt.character(formData)
+      const character = await promptFunctions.callPrompt<CharacterData>(prompt)
+      const validatedCharacter =
+        evaluationFunctions.validateCharacter(character)
 
-    const prompt = evaluationPrompt.character(formData)
-    const character = await promptFunctions.callPrompt<CharacterData>(prompt)
-    const validatedCharacter = evaluationFunctions.validateCharacter(character)
+      const filename = evaluationFunctions.getCharacterFilename(
+        validatedCharacter.name
+      )
+      const characterPath = path.join(CHARACTERS_DIR, filename)
+      const characterId = evaluationFunctions.getCharacterId(
+        validatedCharacter.name
+      )
 
-    const filename = evaluationFunctions.getCharacterFilename(
-      validatedCharacter.name
-    )
-    const characterPath = path.join(CHARACTERS_DIR, filename)
-    const characterId = evaluationFunctions.getCharacterId(
-      validatedCharacter.name
-    )
+      await fs.writeFile(
+        characterPath,
+        JSON.stringify(validatedCharacter, null, 2)
+      )
 
-    await fs.writeFile(
-      characterPath,
-      JSON.stringify(validatedCharacter, null, 2)
-    )
-
-    return { ...validatedCharacter, id: characterId }
+      return { ...validatedCharacter, id: characterId }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(`Failed to create character: ${error}`)
+      }
+      throw error
+    }
   },
   generate: async (characterId: string): Promise<EvaluationPost[]> => {
     const characterPath = path.join(CHARACTERS_DIR, `${characterId}.json`)
@@ -306,6 +322,34 @@ export const evaluationFunctions = {
       const prompt = evaluationPrompt.posts(characterData)
       const posts = await promptFunctions.callPrompt<EvaluationPost[]>(prompt)
       return posts.map(evaluationFunctions.validatePost)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(`Character not found with ID: ${characterId}`)
+      }
+      throw error
+    }
+  },
+  update: async (
+    characterId: string,
+    evaluation: CharacterEvaluation
+  ): Promise<CharacterData> => {
+    const characterPath = path.join(CHARACTERS_DIR, `${characterId}.json`)
+    try {
+      const characterData = JSON.parse(
+        await fs.readFile(characterPath, "utf-8")
+      )
+      const prompt = evaluationPrompt.review(characterData, evaluation)
+      const updatedCharacter =
+        await promptFunctions.callPrompt<CharacterData>(prompt)
+      const validatedCharacter =
+        evaluationFunctions.validateCharacter(updatedCharacter)
+
+      await fs.writeFile(
+        characterPath,
+        JSON.stringify(validatedCharacter, null, 2)
+      )
+
+      return { ...validatedCharacter, id: characterId }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         throw new Error(`Character not found with ID: ${characterId}`)
@@ -409,5 +453,80 @@ export const evaluationPrompt = {
     ]
     
     ONLY return the JSON array of posts, no additional text or explanation.`
+  },
+  review: (character: CharacterData, evaluation: CharacterEvaluation) => {
+    return `You are updating a character profile based on post feedback. Your task is to modify the character's traits, style, and constraints to ensure future posts reflect the desired changes.
+
+    Current Character Profile:
+    ${JSON.stringify(character, null, 2)}
+    
+    Feedback Analysis:
+    
+    Successful Posts (Keep these aspects):
+    ${evaluation.acceptedPosts
+      .map(
+        (post) => `
+    Content: ${post.content}
+    Tone: ${post.tone}
+    Purpose: ${post.purpose}
+    Style Techniques: ${post.styleTechniques.join(", ")}
+    `
+      )
+      .join("\n\n")}
+    
+    Posts Needing Improvement:
+    ${evaluation.improvements
+      .map(
+        (feedback) => `
+    Original Post: ${feedback.post.content}
+    Issues: ${feedback.metadata.join(", ")}
+    Feedback: ${feedback.feedback}
+    
+    Required Changes:
+    - If tone/style issues: Add specific traits and style rules
+    - If content issues: Update topics and content guidelines
+    - If structure issues: Add specific formatting constraints
+    `
+      )
+      .join("\n\n")}
+    
+    Instructions:
+    1. Analyze the successful posts to identify what works well
+    2. For each piece of feedback:
+       - Add specific traits that enforce the desired tone/style
+       - Add concrete style rules that prevent unwanted patterns
+       - Update topics to better reflect desired content
+       - Add formatting rules for structural requirements
+    3. Ensure all changes are specific and actionable
+    4. Preserve successful elements from the original profile
+    
+    Return an updated character profile that incorporates these changes in this exact JSON format:
+    {
+      "name": "${character.name}",
+      "plugins": ${JSON.stringify(character.plugins)},
+      "clients": ${JSON.stringify(character.clients)},
+      "modelProvider": "${character.modelProvider}",
+      "settings": {
+        "secrets": ${JSON.stringify(character.settings.secrets)},
+        "voice": {
+          "model": "${character.settings.voice.model}"
+        }
+      },
+      "system": "Updated system prompt that enforces new requirements",
+      "bio": ["Updated bio points that reflect changes"],
+      "lore": ["Updated lore that supports new requirements"],
+      "messageExamples": ["Updated example messages showing desired style"],
+      "postExamples": ["Updated example posts showing desired format"],
+      "adjectives": ["Specific traits that enforce tone/style"],
+      "knowledge": ["Updated knowledge that supports new requirements"],
+      "topics": ["Updated topics with clear boundaries"],
+      "style": {
+        "all": ["Specific style rules that enforce feedback"],
+        "chat": ["Chat-specific style requirements"],
+        "post": ["Post-specific format requirements"]
+      }
+    }
+    
+    ONLY return the JSON object, no additional text or explanation.`
   },
 }

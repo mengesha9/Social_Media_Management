@@ -1,5 +1,10 @@
 import { modifyAgentData, templateData } from "../constants"
-import { BuildSchema, EvaluationData } from "../types"
+import {
+  BuildSchema,
+  CharacterEvaluation,
+  EvaluationPost,
+  EvaluationData,
+} from "../types"
 import { HttpStatusCode } from "../enums"
 
 export const fetchData: () => Promise<{
@@ -82,7 +87,7 @@ export const buildAction = {
     characterId: string
   ): Promise<{
     status: number
-    data: string
+    data: EvaluationPost[]
     error?: string
   }> => {
     try {
@@ -110,7 +115,45 @@ export const buildAction = {
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: "",
+        data: [],
+        error: String(error),
+      }
+    }
+  },
+  onRevalidateCharacter: async (
+    characterId: string,
+    feedback: CharacterEvaluation
+  ): Promise<{
+    status: number
+    data: CharacterData
+    error?: string
+  }> => {
+    try {
+      const response = await fetch(
+        "http://localhost:3000/api/character/update",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ characterId, feedback }),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error("Failed to update character")
+      }
+
+      const updatedCharacter = await response.json()
+
+      return {
+        status: HttpStatusCode.OK,
+        data: updatedCharacter,
+      }
+    } catch (error) {
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        data: {} as CharacterData,
         error: String(error),
       }
     }

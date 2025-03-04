@@ -15,7 +15,7 @@ export type LoadingStep = {
   action: string
   loading: boolean
   complete: boolean
-  body?: Partial<BuildSchema> | any
+  body?: Partial<BuildSchema>
 }
 
 export type LoadingConfig = {
@@ -26,20 +26,6 @@ export type LoadingConfig = {
     description: string
   }
   steps: LoadingStep[]
-}
-
-export type EvalPost = {
-  id: string
-  content: string
-  tone: string
-  purpose: string
-  style: string
-}
-
-export type Evaluation = {
-  id: string
-  metadata: string[]
-  feedback: string
 }
 
 export type BuildSchema = z.infer<typeof buildSchema>
@@ -85,6 +71,7 @@ export type CharacterData = {
   messageExamples: string[]
   postExamples: string[]
   adjectives: string[]
+  knowledge: string[]
   topics: string[]
   style: {
     all: string[]
@@ -98,4 +85,30 @@ export type EvaluationPost = {
   tone: string
   purpose: string
   styleTechniques: string[]
+}
+
+export type EvaluationPostFeedback = {
+  post: EvaluationPost
+  metadata: string[]
+  feedback: string
+}
+
+export type CharacterEvaluation = {
+  acceptedPosts: EvaluationPost[]
+  rejectedPosts: EvaluationPost[]
+  improvements: EvaluationPostFeedback[]
+}
+
+export type EvaluationPostEdit = {
+  id: string
+  content: string
+  tone: string
+  purpose: string
+  styleTechniques: string[]
+}
+
+export type EvaluationPostEditFeedback = {
+  id: string
+  metadata: string[]
+  feedback: string
 }

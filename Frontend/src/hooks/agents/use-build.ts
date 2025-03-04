@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 
 import {
   BuildSchema,
+  CharacterEvaluation,
   EvaluationPost,
   LoadingConfig,
   LoadingStep,
@@ -12,10 +13,9 @@ import {
 import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
-import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
-import { buildAction, fetchData } from "./fetches"
+import { buildAction } from "./fetches"
 import { toast } from "../use-toast"
-import { LoadingSteps, templateData, testPosts2 } from "./constants"
+import { LoadingSteps, templateData } from "./constants"
 
 const initialValues: BuildSchema = {
   username: "",
@@ -138,6 +138,7 @@ const useBuild = ({
 
   // Evaluation
   const [generatedPosts, setGeneratedPosts] = useState<EvaluationPost[]>([])
+  const [evaluationCharacterId, setEvaluationCharacterId] = useState<string>("")
 
   // Character Values
   const [values, setValues] = useState<BuildSchema>(
@@ -160,30 +161,19 @@ const useBuild = ({
     body?: Partial<BuildSchema> | { characterId: string }
   ): Promise<{
     status: number
-    data: EvaluationPost[] | any
+    data: EvaluationPost[] | string
     error?: string
   }> => {
     switch (action) {
       case "scrape":
-        return await fetchData()
-      case "generate":
-        return await fetchData()
-      case "evaluate-posts":
-        if (!body || !("characterId" in body)) {
-          return {
-            status: HttpStatusCode.BAD_REQUEST,
-            data: "",
-            error: "No characterId provided",
-          }
-        }
-
-        const evaluatePostsData = await buildAction.onEvaluatePosts(
-          body.characterId
-        )
         return {
-          status: evaluatePostsData.status,
-          data: evaluatePostsData.data,
-          error: evaluatePostsData.error,
+          status: HttpStatusCode.OK,
+          data: [],
+        }
+      case "generate":
+        return {
+          status: HttpStatusCode.OK,
+          data: [],
         }
       case "evaluate-character":
         if (!body) {
@@ -202,8 +192,28 @@ const useBuild = ({
           data: evaluateCharacterData.data,
           error: evaluateCharacterData.error,
         }
+      case "evaluate-posts":
+        if (!body || !("characterId" in body)) {
+          return {
+            status: HttpStatusCode.BAD_REQUEST,
+            data: [],
+            error: "No characterId provided",
+          }
+        }
+
+        const evaluatePostsData = await buildAction.onEvaluatePosts(
+          body.characterId
+        )
+        return {
+          status: evaluatePostsData.status,
+          data: evaluatePostsData.data,
+          error: evaluatePostsData.error,
+        }
       case "deploy":
-        return await fetchData()
+        return {
+          status: HttpStatusCode.OK,
+          data: [],
+        }
       default:
         return {
           status: HttpStatusCode.BAD_REQUEST,
@@ -243,10 +253,11 @@ const useBuild = ({
 
           if (step.action === "evaluate-character") {
             const { data } = response
-            evaluationCharacterId = data
+            evaluationCharacterId = data as string
+            setEvaluationCharacterId(data as string)
           } else if (step.action === "evaluate-posts") {
             const { data } = response
-            setGeneratedPosts(data)
+            setGeneratedPosts(data as EvaluationPost[])
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
@@ -274,7 +285,7 @@ const useBuild = ({
     items: {
       name: string
       action: string
-      body?: Partial<BuildSchema> | any
+      body?: Partial<BuildSchema>
     }[]
   ) => {
     const loadingSteps: LoadingStep[] = []
@@ -625,19 +636,23 @@ const useBuild = ({
     }
   }
 
-  const onDeploy = async (
-    evaluation: EvaluationResponse
-  ): Promise<
-    | {
-        posts: Partial<EvalPost>[]
-      }
-    | undefined
-  > => {
+  const onDeploy = async (evaluation: CharacterEvaluation): Promise<void> => {
     if (evaluation.rejectedPosts.length > 0) {
       // Regenerate evaluation posts
-      return {
-        posts: testPosts2,
+      const revalidationData = await buildAction.onRevalidateCharacter(
+        evaluationCharacterId,
+        evaluation
+      )
+
+      if (revalidationData.status !== HttpStatusCode.OK) {
+        toast({
+          title: "Evaluation Error",
+          description: revalidationData.error,
+        })
+        return
       }
+
+      console.log("Revalidated Character: ", revalidationData.data)
     } else {
       router.push(
         getBuildRoute(mode, StepNumber.BUILD, pathname, templateId, agentId)

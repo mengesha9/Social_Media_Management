@@ -1,8 +1,11 @@
 "use client"
 
-import { useReducer } from "react"
+import { useEffect, useReducer } from "react"
 
-import { Evaluation, EvalPost } from "@/hooks/agents/types"
+import {
+  EvaluationPostEdit,
+  EvaluationPostEditFeedback,
+} from "@/hooks/agents/types"
 import {
   evaluationReducer,
   initialEvaluationState,
@@ -14,19 +17,26 @@ const useEvaluation = () => {
     initialEvaluationState
   )
 
-  const handleApprove = (post: EvalPost) => {
+  useEffect(() => {
+    console.log("State: ", state)
+  }, [state])
+
+  const handleApprove = (post: EvaluationPostEdit) => {
     dispatch({ type: "APPROVE_POST", post })
   }
 
-  const handleReject = (post: EvalPost, evaluation: Evaluation) => {
+  const handleReject = (
+    post: EvaluationPostEdit,
+    evaluation: EvaluationPostEditFeedback
+  ) => {
     dispatch({ type: "REJECT_POST", post, evaluation })
   }
 
-  const getCurrentEvaluation = (post: EvalPost) => {
-    return state.evaluations.find((evaluation) => evaluation.id === post.id)
+  const getCurrentEvaluation = (post: EvaluationPostEdit) => {
+    return state.improvements.find((evaluation) => evaluation.id === post.id)
   }
 
-  const getPostStatus = (post: EvalPost) => {
+  const getPostStatus = (post: EvaluationPostEdit) => {
     if (state.approvedPosts.find((p) => p.id === post.id)) {
       return "approved"
     } else if (state.rejectedPosts.find((p) => p.id === post.id)) {
@@ -49,7 +59,7 @@ const useEvaluation = () => {
   return {
     approvedPosts: state.approvedPosts,
     rejectedPosts: state.rejectedPosts,
-    evaluations: state.evaluations,
+    improvements: state.improvements,
     handleApprove,
     handleReject,
     getCurrentEvaluation,
