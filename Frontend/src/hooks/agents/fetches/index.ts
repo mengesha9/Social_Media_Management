@@ -7,28 +7,6 @@ import {
 } from "../types"
 import { HttpStatusCode } from "../enums"
 
-export const fetchData: () => Promise<{
-  status: number
-  data: null
-  error?: string
-}> = async () => {
-  try {
-    const response = await new Promise<null>((resolve) => {
-      setTimeout(() => {
-        resolve(null)
-      }, 1000)
-    })
-    return { status: HttpStatusCode.OK, data: response }
-  } catch (error) {
-    console.error("Error fetching:", error)
-    return {
-      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: null,
-      error: String(error),
-    }
-  }
-}
-
 export const buildAction = {
   onEvaluateCharacter: async (
     body: BuildSchema

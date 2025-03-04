@@ -15,7 +15,19 @@ const CHARACTERS_DIR = path.join(process.cwd(), "data", "characters")
 /**
  * Prompt functions
  */
-export const promptFunctions = {
+
+type PromptFunctions = {
+  withRetry: <T>(
+    operation: () => Promise<T>,
+    maxAttempts?: number,
+    onError?: (error: Error, attempt: number) => void
+  ) => Promise<T>
+  parseJsonSafely: <T>(jsonString: string) => T
+  cleanupJsonString: (str: string) => string
+  callPrompt: <T>(prompt: string) => Promise<T>
+}
+
+export const promptFunctions: PromptFunctions = {
   withRetry: async <T>(
     operation: () => Promise<T>,
     maxAttempts: number = 3,
@@ -212,7 +224,25 @@ export const promptFunctions = {
 /**
  * Evaluation functions
  */
-export const evaluationFunctions = {
+
+type EvaluationFunctions = {
+  ensureDirectory: () => Promise<void>
+  isValidCharacterStructure: (data: unknown) => data is CharacterData
+  validateCharacter: (data: unknown) => CharacterData
+  getCharacterFilename: (name: string) => string
+  getCharacterId: (name: string) => string
+  isValidPost: (data: unknown) => data is EvaluationPost
+  validatePost: (data: unknown) => EvaluationPost
+  create: (formData: EvaluationData) => Promise<CharacterData>
+  generate: (characterId: string) => Promise<EvaluationPost[]>
+  update: (
+    characterId: string,
+    evaluation: CharacterEvaluation
+  ) => Promise<CharacterData>
+  // regenerate: (characterId: string) => Promise<EvaluationPost[]>
+}
+
+export const evaluationFunctions: EvaluationFunctions = {
   ensureDirectory: async () => {
     try {
       await fs.access(CHARACTERS_DIR)
@@ -241,11 +271,15 @@ export const evaluationFunctions = {
       hasStylePost: Array.isArray((data as CharacterData)?.style?.post),
       hasPlugins: Array.isArray((data as CharacterData)?.plugins),
       hasClients: Array.isArray((data as CharacterData)?.clients),
-      hasModelProvider: typeof (data as CharacterData)?.modelProvider === "string",
+      hasModelProvider:
+        typeof (data as CharacterData)?.modelProvider === "string",
       hasSettings: typeof (data as CharacterData)?.settings === "object",
-      hasSecrets: typeof (data as CharacterData)?.settings?.secrets === "object",
-      hasVoiceSettings: typeof (data as CharacterData)?.settings?.voice === "object",
-      hasVoiceModel: typeof (data as CharacterData)?.settings?.voice?.model === "string",
+      hasSecrets:
+        typeof (data as CharacterData)?.settings?.secrets === "object",
+      hasVoiceSettings:
+        typeof (data as CharacterData)?.settings?.voice === "object",
+      hasVoiceModel:
+        typeof (data as CharacterData)?.settings?.voice?.model === "string",
     }
 
     console.log("Character Validation Steps:", validationSteps)
@@ -357,9 +391,19 @@ export const evaluationFunctions = {
       throw error
     }
   },
+  // regenerate: async (characterId: string): Promise<EvaluationPost[]> => {},
 }
 
-export const evaluationPrompt = {
+/**
+ * Evaluation prompts
+ */
+
+type EvaluationPrompts = {
+  character: (formData: EvaluationData) => string
+  posts: (character: CharacterData) => string
+  review: (character: CharacterData, evaluation: CharacterEvaluation) => string
+}
+export const evaluationPrompt: EvaluationPrompts = {
   character: (formData: EvaluationData) => {
     return `You are a character profile generator. Create a detailed character profile based on the following information:
     
