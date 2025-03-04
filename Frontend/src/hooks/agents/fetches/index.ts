@@ -1,5 +1,5 @@
 import { modifyAgentData, templateData } from "../constants"
-import { BuildSchema, CharacterData, EvaluationData } from "../types"
+import { BuildSchema, EvaluationData } from "../types"
 import { HttpStatusCode } from "../enums"
 
 export const fetchData: () => Promise<{
@@ -25,11 +25,11 @@ export const fetchData: () => Promise<{
 }
 
 export const buildAction = {
-  onEvaluate: async (
+  onEvaluateCharacter: async (
     body: BuildSchema
   ): Promise<{
     status: number
-    data: CharacterData
+    data: string
     error?: string
   }> => {
     const evaluationData: EvaluationData = {
@@ -49,7 +49,7 @@ export const buildAction = {
     }
 
     try {
-      const response = await fetch(
+      const characterResponse = await fetch(
         "http://localhost:3000/api/character/create",
         {
           method: "POST",
@@ -60,20 +60,57 @@ export const buildAction = {
         }
       )
 
-      if (!response.ok) {
+      if (!characterResponse.ok) {
         throw new Error("Failed to create character")
       }
 
-      const data = await response.json()
+      const characterData = await characterResponse.json()
 
       return {
         status: HttpStatusCode.OK,
-        data: data,
+        data: characterData.characterId,
       }
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: {} as CharacterData,
+        data: "",
+        error: String(error),
+      }
+    }
+  },
+  onEvaluatePosts: async (
+    characterId: string
+  ): Promise<{
+    status: number
+    data: string
+    error?: string
+  }> => {
+    try {
+      const postsResponse = await fetch(
+        "http://localhost:3000/api/character/eval",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ characterId }),
+        }
+      )
+
+      if (!postsResponse.ok) {
+        throw new Error("Failed to generate posts")
+      }
+
+      const postsData = await postsResponse.json()
+
+      return {
+        status: HttpStatusCode.OK,
+        data: postsData,
+      }
+    } catch (error) {
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        data: "",
         error: String(error),
       }
     }

@@ -297,6 +297,22 @@ export const evaluationFunctions = {
 
     return { ...validatedCharacter, id: characterId }
   },
+  generate: async (characterId: string): Promise<EvaluationPost[]> => {
+    const characterPath = path.join(CHARACTERS_DIR, `${characterId}.json`)
+    try {
+      const characterData = JSON.parse(
+        await fs.readFile(characterPath, "utf-8")
+      )
+      const prompt = evaluationPrompt.posts(characterData)
+      const posts = await promptFunctions.callPrompt<EvaluationPost[]>(prompt)
+      return posts.map(evaluationFunctions.validatePost)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(`Character not found with ID: ${characterId}`)
+      }
+      throw error
+    }
+  },
 }
 
 export const evaluationPrompt = {
@@ -353,5 +369,45 @@ export const evaluationPrompt = {
     
     Ensure the character profile is cohesive, detailed, and maintains the voice and style specified in the input data.
     ONLY return the JSON object, no additional text or explanation.`
+  },
+  posts: (character: CharacterData) => {
+    return `You are generating posts for a character with the following detailed profile. Pay careful attention to ALL style rules, traits, and constraints:
+
+    CHARACTER PROFILE:
+    ${JSON.stringify(character, null, 2)}
+    
+    REQUIREMENTS:
+    1. Style and Tone:
+       - Use ONLY the specified style techniques: ${character.style.post.join(", ")}
+       - Maintain character traits: ${character.adjectives.join(", ")}
+       - Follow ALL style rules consistently
+    
+    2. Content Guidelines:
+       - Stay within these topics: ${character.topics.join(", ")}
+       - Use examples as tone/style reference: ${character.postExamples.join(" | ")}
+       - Maintain character voice from bio: ${character.bio.join(" | ")}
+    
+    3. Format and Structure:
+       - Follow ALL formatting rules in style.post
+       - Maintain consistent structure across posts
+       - Use appropriate length and complexity
+    
+    Generate 4 unique posts that strictly follow these requirements. Each post must reflect:
+    - The exact style techniques specified
+    - The precise character traits listed
+    - The specific topics allowed
+    - All formatting rules
+    
+    Return the posts in this JSON array format:
+    [
+      {
+        "content": "The actual post content",
+        "tone": "Specific tone used from character traits",
+        "purpose": "Clear purpose aligned with topics",
+        "styleTechniques": ["Exact techniques used from style rules"]
+      }
+    ]
+    
+    ONLY return the JSON array of posts, no additional text or explanation.`
   },
 }

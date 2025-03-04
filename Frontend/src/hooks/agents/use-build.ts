@@ -3,7 +3,12 @@
 import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
-import { BuildSchema, LoadingConfig, LoadingStep } from "@/hooks/agents/types"
+import {
+  BuildSchema,
+  EvaluationPost,
+  LoadingConfig,
+  LoadingStep,
+} from "@/hooks/agents/types"
 import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
@@ -132,7 +137,7 @@ const useBuild = ({
   })
 
   // Evaluation
-  const [generatedPosts] = useState<Partial<EvalPost>[]>([])
+  const [generatedPosts, setGeneratedPosts] = useState<EvaluationPost[]>([])
 
   // Character Values
   const [values, setValues] = useState<BuildSchema>(
@@ -152,10 +157,10 @@ const useBuild = ({
 
   const onFetch = async (
     action: string,
-    body?: Partial<BuildSchema>
+    body?: Partial<BuildSchema> | { characterId: string }
   ): Promise<{
     status: number
-    data: CharacterData | any
+    data: EvaluationPost[] | any
     error?: string
   }> => {
     switch (action) {
@@ -163,7 +168,24 @@ const useBuild = ({
         return await fetchData()
       case "generate":
         return await fetchData()
-      case "evaluate":
+      case "evaluate-posts":
+        if (!body || !("characterId" in body)) {
+          return {
+            status: HttpStatusCode.BAD_REQUEST,
+            data: "",
+            error: "No characterId provided",
+          }
+        }
+
+        const evaluatePostsData = await buildAction.onEvaluatePosts(
+          body.characterId
+        )
+        return {
+          status: evaluatePostsData.status,
+          data: evaluatePostsData.data,
+          error: evaluatePostsData.error,
+        }
+      case "evaluate-character":
         if (!body) {
           return {
             status: HttpStatusCode.BAD_REQUEST,
@@ -172,11 +194,13 @@ const useBuild = ({
           }
         }
 
-        const data = await buildAction.onEvaluate(body as BuildSchema)
+        const evaluateCharacterData = await buildAction.onEvaluateCharacter(
+          body as BuildSchema
+        )
         return {
-          status: data.status,
-          data: data.data,
-          error: data.error,
+          status: evaluateCharacterData.status,
+          data: evaluateCharacterData.data,
+          error: evaluateCharacterData.error,
         }
       case "deploy":
         return await fetchData()
@@ -190,12 +214,19 @@ const useBuild = ({
   }
 
   const completeSteps = async (steps: LoadingStep[]) => {
+    let evaluationCharacterId = ""
+
     try {
       for (const step of steps) {
         updateLoadingConfigStep(step.id, { loading: true })
 
         try {
-          const response = await onFetch(step.action, step.body)
+          const response = await onFetch(
+            step.action,
+            step.action === "evaluate-posts" && evaluationCharacterId
+              ? { characterId: evaluationCharacterId }
+              : step.body
+          )
 
           updateLoadingConfigStep(step.id, {
             loading: false,
@@ -210,10 +241,12 @@ const useBuild = ({
             break
           }
 
-          if (step.action === "evaluate") {
+          if (step.action === "evaluate-character") {
             const { data } = response
-            console.log("Generated Character: ", data.character)
-            console.log("Generated Character ID: ", data.characterId)
+            evaluationCharacterId = data
+          } else if (step.action === "evaluate-posts") {
+            const { data } = response
+            setGeneratedPosts(data)
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
@@ -462,12 +495,16 @@ const useBuild = ({
           const { loadingSteps: generatingPostsLoadingSteps } =
             createLoadingSteps([
               {
-                name: "Generating Posts",
-                action: "evaluate",
+                name: "Generating Character",
+                action: "evaluate-character",
                 body: {
                   ...values,
                   ...data,
                 },
+              },
+              {
+                name: "Generating Posts",
+                action: "evaluate-posts",
               },
             ])
 
@@ -623,7 +660,7 @@ const useBuild = ({
           details: {
             title: "Deploying Agent",
             description:
-              "You’re almost there. Give us a few moments to get your agent up and running.",
+              "You're almost there. Give us a few moments to get your agent up and running.",
           },
           steps: buildingAgentLoadingSteps,
         },

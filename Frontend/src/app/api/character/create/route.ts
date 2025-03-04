@@ -36,8 +36,6 @@ export async function POST(request: Request) {
     const formData = (await request.json()) as EvaluationData
     const generatedCharacter = await evaluationFunctions.create(formData)
 
-    throw new Error("Test error")
-
     return NextResponse.json({
       character: generatedCharacter,
       characterId: generatedCharacter.id,
