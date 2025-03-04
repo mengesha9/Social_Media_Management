@@ -15,7 +15,7 @@ export type LoadingStep = {
   action: string
   loading: boolean
   complete: boolean
-  body?: any
+  body?: Partial<BuildSchema> | any
 }
 
 export type LoadingConfig = {
@@ -50,3 +50,52 @@ export type CloningSchema = z.infer<typeof cloningSchema>
 export type ProfileSchema = z.infer<typeof profileSchema>
 export type VoiceSchema = z.infer<typeof voiceSchema>
 export type AdvancedSchema = z.infer<typeof advancedSchema>
+
+export type EvaluationData = {
+  name: string
+  bio: string[]
+  system: string
+  lore: string[]
+  postExamples: string[]
+  messageExamples: string[]
+  adjectives: string[]
+  knowledge: string[]
+  topics: string[]
+  styleAll: string[]
+  stylePost: string[]
+  styleChat: string[]
+  model: string
+}
+
+export type CharacterData = {
+  id?: string
+  name: string
+  plugins: string[]
+  clients: string[]
+  modelProvider: string
+  settings: {
+    secrets: Record<string, string>
+    voice: {
+      model: string
+    }
+  }
+  system: string
+  bio: string[]
+  lore: string[]
+  messageExamples: string[]
+  postExamples: string[]
+  adjectives: string[]
+  topics: string[]
+  style: {
+    all: string[]
+    post: string[]
+    chat: string[]
+  }
+}
+
+export type EvaluationPost = {
+  content: string
+  tone: string
+  purpose: string
+  styleTechniques: string[]
+}

@@ -32,10 +32,14 @@ export default function StepSocial({
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: values.username,
-      password: values.password,
-      email: values.email,
-      scrape: values.scrape,
+      // username: values.username,
+      // password: values.password,
+      // email: values.email,
+      // scrape: values.scrape,
+      username: "djnash",
+      password: "Password123!",
+      email: "djnash@gmail.com",
+      scrape: true,
     },
   })
 

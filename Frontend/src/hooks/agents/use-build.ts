@@ -8,9 +8,9 @@ import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
 import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
-import { fetchData } from "./fetches"
+import { buildAction, fetchData } from "./fetches"
 import { toast } from "../use-toast"
-import { LoadingSteps, testPosts2 } from "./constants"
+import { LoadingSteps, templateData, testPosts2 } from "./constants"
 
 const initialValues: BuildSchema = {
   username: "",
@@ -24,10 +24,13 @@ const initialValues: BuildSchema = {
   system: "",
   lore: [],
   postExamples: [],
+  messageExamples: [],
   adjectives: [],
   knowledge: [],
   topics: [],
-  style: [],
+  styleAll: [],
+  stylePost: [],
+  styleChat: [],
   template: false,
   terms: false,
   model: Model.CLAUDE_3_SONNET,
@@ -147,14 +150,34 @@ const useBuild = ({
     dispatchLoading({ type: "UPDATE_LOADING_STEP", payload: { id, updates } })
   }
 
-  const onFetch = async (action: string) => {
+  const onFetch = async (
+    action: string,
+    body?: Partial<BuildSchema>
+  ): Promise<{
+    status: number
+    data: CharacterData | any
+    error?: string
+  }> => {
     switch (action) {
       case "scrape":
         return await fetchData()
       case "generate":
         return await fetchData()
       case "evaluate":
-        return await fetchData()
+        if (!body) {
+          return {
+            status: HttpStatusCode.BAD_REQUEST,
+            data: "",
+            error: "No body provided",
+          }
+        }
+
+        const data = await buildAction.onEvaluate(body as BuildSchema)
+        return {
+          status: data.status,
+          data: data.data,
+          error: data.error,
+        }
       case "deploy":
         return await fetchData()
       default:
@@ -172,7 +195,7 @@ const useBuild = ({
         updateLoadingConfigStep(step.id, { loading: true })
 
         try {
-          const response = await onFetch(step.action)
+          const response = await onFetch(step.action, step.body)
 
           updateLoadingConfigStep(step.id, {
             loading: false,
@@ -185,6 +208,12 @@ const useBuild = ({
               description: response?.error,
             })
             break
+          }
+
+          if (step.action === "evaluate") {
+            const { data } = response
+            console.log("Generated Character: ", data.character)
+            console.log("Generated Character ID: ", data.characterId)
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
@@ -212,7 +241,7 @@ const useBuild = ({
     items: {
       name: string
       action: string
-      body?: any
+      body?: Partial<BuildSchema> | any
     }[]
   ) => {
     const loadingSteps: LoadingStep[] = []
@@ -282,6 +311,12 @@ const useBuild = ({
                 },
                 steps: socialLoadingSteps,
               },
+            })
+
+            // TODO: Remove this once we have real character generation
+            setValues({
+              ...templateData,
+              ...data,
             })
 
             router.push(
@@ -429,6 +464,10 @@ const useBuild = ({
               {
                 name: "Generating Posts",
                 action: "evaluate",
+                body: {
+                  ...values,
+                  ...data,
+                },
               },
             ])
 
@@ -519,7 +558,13 @@ const useBuild = ({
         break
       case StepNumber.GENERATING_POSTS:
         router.push(
-          getBuildRoute(mode, StepNumber.PROFILE, pathname, templateId, agentId)
+          getBuildRoute(
+            mode,
+            StepNumber.ADVANCED,
+            pathname,
+            templateId,
+            agentId
+          )
         )
         break
       case StepNumber.EVALUATION:
