@@ -3,23 +3,12 @@
 import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
-import {
-  BuildSchema,
-  LoadingConfig,
-  LoadingStep,
-  ScrapingBody,
-} from "@/hooks/agents/types"
+import { BuildSchema, LoadingConfig, LoadingStep } from "@/hooks/agents/types"
 import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
 
 import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
-import {
-  fetchData,
-  generateEvaluationPosts,
-  onAuth,
-  onScrape,
-  regenerateEvaluationPosts,
-} from "./fetches"
+import { fetchData, regenerateEvaluationPosts } from "./fetches"
 import { toast } from "../use-toast"
 import { LoadingSteps } from "./constants"
 
@@ -140,7 +129,7 @@ const useBuild = ({
   })
 
   // Evaluation
-  const [generatedPosts, setGeneratedPosts] = useState<Partial<EvalPost>[]>([])
+  const [generatedPosts] = useState<Partial<EvalPost>[]>([])
 
   // Character Values
   const [values, setValues] = useState<BuildSchema>(
@@ -158,23 +147,22 @@ const useBuild = ({
     dispatchLoading({ type: "UPDATE_LOADING_STEP", payload: { id, updates } })
   }
 
-  const onFetch = async (action: string, body?: ScrapingBody) => {
+  const onFetch = async (action: string) => {
     switch (action) {
-      case "scraping":
-        if (body) {
-          return await onScrape(body)
-        }
-        break
-      case "generating":
-        return await generateEvaluationPosts()
-      case "building":
+      case "scrape":
         return await fetchData()
-      case "evaluating":
+      case "generate":
         return await fetchData()
-      case "deploying":
+      case "evaluate":
+        return await fetchData()
+      case "deploy":
         return await fetchData()
       default:
-        return await fetchData()
+        return {
+          status: HttpStatusCode.BAD_REQUEST,
+          data: "",
+          error: "Invalid action",
+        }
     }
   }
 
@@ -184,7 +172,7 @@ const useBuild = ({
         updateLoadingConfigStep(step.id, { loading: true })
 
         try {
-          const response = await onFetch(step.action, step.body)
+          const response = await onFetch(step.action)
 
           updateLoadingConfigStep(step.id, {
             loading: false,
@@ -193,25 +181,18 @@ const useBuild = ({
 
           if (response?.status !== HttpStatusCode.OK) {
             toast({
-              title: "Error",
-              description: "Testing",
+              title: "Fetch Error",
+              description: response?.error,
             })
             break
-          }
-
-          if (step.action === "generating" && response?.data) {
-            setGeneratedPosts(response.data)
-          }
-
-          if (step.action === "scraping" && response?.data) {
-            console.log("Scraped Data")
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
           console.log(error)
           toast({
-            title: "Error",
-            description: "Testing",
+            title: "Step Error",
+            description:
+              error instanceof Error ? error.message : "Unknown error",
           })
           break
         }
@@ -219,6 +200,10 @@ const useBuild = ({
       dispatchLoading({ type: "COMPLETE_LOADING_CONFIG" })
     } catch (error) {
       console.log(error)
+      toast({
+        title: "Complete Error",
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
       return
     }
   }
@@ -227,7 +212,7 @@ const useBuild = ({
     items: {
       name: string
       action: string
-      body?: ScrapingBody
+      body?: any
     }[]
   ) => {
     const loadingSteps: LoadingStep[] = []
@@ -258,16 +243,6 @@ const useBuild = ({
             scrape: data.scrape,
           })
 
-          const response = await onAuth()
-
-          if (response?.status !== HttpStatusCode.OK) {
-            toast({
-              title: "Authentication Error",
-              description: response?.error,
-            })
-            return
-          }
-
           if (mode !== "build") {
             // If cloning, redirect to character modification step
             router.push(
@@ -279,19 +254,19 @@ const useBuild = ({
                 agentId
               )
             )
-          } else if (data?.scrape) {
+          } else if (data.scrape) {
             // Scraping Data
             const { loadingSteps: socialLoadingSteps } = createLoadingSteps([
               {
-                name: "Social Media Scraping",
-                action: "scraping",
+                name: "X Profile Scraping",
+                action: "scrape",
                 body: {
                   username: data.username,
                 },
               },
               {
                 name: "Generating Character",
-                action: "generating",
+                action: "generate",
               },
             ])
 
@@ -337,6 +312,7 @@ const useBuild = ({
         if (data) {
           updateValues({
             websites: data.websites,
+            inspiration: data.inspiration,
           })
 
           router.push(
@@ -401,6 +377,7 @@ const useBuild = ({
             system: data.system,
             lore: data.lore,
             postExamples: data.postExamples,
+            messageExamples: data.messageExamples,
           })
           router.push(
             getBuildRoute(mode, StepNumber.VOICE, pathname, templateId, agentId)
@@ -413,7 +390,9 @@ const useBuild = ({
             adjectives: data.adjectives,
             knowledge: data.knowledge,
             topics: data.topics,
-            style: data.style,
+            styleAll: data.styleAll,
+            stylePost: data.stylePost,
+            styleChat: data.styleChat,
             template: data.template,
           })
           router.push(
@@ -449,7 +428,7 @@ const useBuild = ({
             createLoadingSteps([
               {
                 name: "Generating Posts",
-                action: "generating",
+                action: "evaluate",
               },
             ])
 
@@ -619,31 +598,6 @@ const useBuild = ({
       await completeSteps(buildingAgentLoadingSteps)
     }
   }
-
-  // const onAuthenticate = async (data: SocialSchema) => {
-  //   updateValues({
-  //     username: data.username,
-  //     password: data.password,
-  //     email: data.email,
-  //     scrape: data.scrape,
-  //   })
-  //   const response = await authenticateAccount(
-  //     data.username,
-  //     data.password,
-  //     data.email
-  //   )
-  //   const { status, error } = response
-
-  //   if (status !== HttpStatusCode.OK) {
-  //     toast({
-  //       title: "Authentication Error",
-  //       description: error,
-  //     })
-  //     return
-  //   }
-
-  //   setIsAuthenticated(true)
-  // }
 
   return {
     step,

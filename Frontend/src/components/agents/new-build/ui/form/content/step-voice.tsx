@@ -34,7 +34,9 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
       adjectives: values.adjectives,
       knowledge: values.knowledge,
       topics: values.topics,
-      style: values.style,
+      styleAll: values.styleAll,
+      stylePost: values.stylePost,
+      styleChat: values.styleChat,
       template: values.template,
       terms: values.terms,
     },
@@ -103,7 +105,7 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
               />
               <FormField
                 control={form.control}
-                name="style"
+                name="styleAll"
                 render={({ field }) => (
                   <FieldCollection
                     label="Styles"
@@ -113,6 +115,39 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
                     required={true}
                     placeholder="New Style"
                     buttonMessage="Create Style"
+                    labelNote="(All)"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="stylePost"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Styles"
+                    description="How your agent talks"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required={true}
+                    placeholder="New Style"
+                    buttonMessage="Create Style"
+                    labelNote="(Post)"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="styleChat"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Styles"
+                    description="How your agent talks"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required={true}
+                    placeholder="New Style"
+                    buttonMessage="Create Style"
+                    labelNote="(Chat)"
                   />
                 )}
               />

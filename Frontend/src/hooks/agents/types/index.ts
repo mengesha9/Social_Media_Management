@@ -9,19 +9,13 @@ import {
 } from "../zod"
 import { z } from "zod"
 
-export type ScrapingBody = {
-  websites?: string[]
-  inspiration?: string[]
-  username?: string
-}
-
 export type LoadingStep = {
   id: number
   name: string
   action: string
   loading: boolean
   complete: boolean
-  body?: ScrapingBody
+  body?: any
 }
 
 export type LoadingConfig = {
@@ -46,12 +40,6 @@ export type Evaluation = {
   id: string
   metadata: string[]
   feedback: string
-}
-
-export type ScrapeConfig = {
-  xProfile: boolean
-  competitors: boolean
-  websites: boolean
 }
 
 export type BuildSchema = z.infer<typeof buildSchema>

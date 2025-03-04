@@ -30,6 +30,7 @@ export default function StepCloning({
     resolver: zodResolver(cloningSchema),
     defaultValues: {
       websites: values.websites,
+      inspiration: values.inspiration,
     },
   })
 
@@ -66,7 +67,7 @@ export default function StepCloning({
               />
               <FormField
                 control={form.control}
-                name="websites"
+                name="inspiration"
                 render={({ field }) => (
                   <FieldCollection
                     label="Inspiration"

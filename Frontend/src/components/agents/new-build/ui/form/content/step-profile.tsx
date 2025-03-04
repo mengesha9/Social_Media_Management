@@ -38,6 +38,7 @@ export default function StepProfile({
       system: values.system,
       lore: values.lore,
       postExamples: values.postExamples,
+      messageExamples: values.messageExamples,
     },
   })
 
@@ -116,12 +117,28 @@ export default function StepProfile({
                 name="postExamples"
                 render={({ field }) => (
                   <FieldCollection
-                    label="Post examples"
+                    label="Examples"
                     onChange={field.onChange}
                     values={field.value}
                     required
                     placeholder="New Post Example"
                     buttonMessage="Create Post Example"
+                    labelNote="(Post)"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="messageExamples"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Examples"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required
+                    placeholder="New Message Example"
+                    buttonMessage="Create Message Example"
+                    labelNote="(Message)"
                   />
                 )}
               />
