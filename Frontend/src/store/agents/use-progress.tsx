@@ -36,6 +36,7 @@ interface ProgressStore {
   getStageStatus: (stage: keyof ProgressStore["stages"]) => {
     [key: string]: boolean
   }
+  resetProgress: () => void
 }
 
 export const useProgress = create<ProgressStore>((set, get) => ({
@@ -88,4 +89,12 @@ export const useProgress = create<ProgressStore>((set, get) => ({
   getStageStatus: (stage: keyof ProgressStore["stages"]) => {
     return get().stages[stage]
   },
+  resetProgress: () =>
+    set({
+      stages: {
+        stage1: { social: false, cloning: false },
+        stage2: { profile: false, voice: false, advanced: true },
+        stage3: { evaluation: false },
+      },
+    }),
 }))

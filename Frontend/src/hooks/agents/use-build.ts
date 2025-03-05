@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { useEffect, useReducer, useState } from "react"
+import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
 import {
@@ -144,10 +144,6 @@ const useBuild = ({
   const [values, setValues] = useState<BuildSchema>(
     mode === "build" ? initialValues : defaultValues || initialValues
   )
-
-  useEffect(() => {
-    console.log("Values: ", values)
-  }, [values])
 
   const updateValues = (values: Partial<BuildSchema>) => {
     setValues((prev) => ({ ...prev, ...values }))
@@ -412,21 +408,21 @@ const useBuild = ({
           const { loadingSteps: cloningLoadingSteps } = createLoadingSteps([
             {
               name: "Website Scraping",
-              action: "scraping",
+              action: "scrape",
               body: {
                 websites: data.websites,
               },
             },
             {
               name: "Influencer Scraping",
-              action: "scraping",
+              action: "scrape",
               body: {
                 inspiration: data.inspiration,
               },
             },
             {
               name: "Generating Character",
-              action: "generating",
+              action: "generate",
             },
           ])
 
@@ -442,6 +438,12 @@ const useBuild = ({
               },
               steps: cloningLoadingSteps,
             },
+          })
+
+          // TODO: Remove this once we have real character generation
+          setValues({
+            ...templateData,
+            ...data,
           })
 
           await completeSteps(cloningLoadingSteps)

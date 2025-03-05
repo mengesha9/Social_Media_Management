@@ -31,7 +31,8 @@ export default function FormContent({
   templateId,
   agentId,
 }: FormContentProps) {
-  const { getStageComplete, getStageStatus, updateStage } = useProgress()
+  const { getStageComplete, getStageStatus, updateStage, resetProgress } =
+    useProgress()
   const {
     onNext,
     onBack,
@@ -63,6 +64,33 @@ export default function FormContent({
   //     window.removeEventListener("beforeunload", handleBeforeUnload)
   //   }
   // }, [])
+
+  // Redirect to social if generating character and no steps. Redirect to profile if generating posts and no steps
+  useEffect(() => {
+    if (
+      step === StepNumber.GENERATING_CHARACTER &&
+      loadingConfig.steps.length === 0
+    ) {
+      onRedirect(StepNumber.SOCIAL)
+    } else if (
+      step === StepNumber.GENERATING_POSTS &&
+      loadingConfig.steps.length === 0
+    ) {
+      onRedirect(StepNumber.PROFILE)
+    }
+  }, [step, loadingConfig.steps, onRedirect])
+
+  // Reset progress if not modifying. Complete stages if modifying
+  useEffect(() => {
+    if (mode !== "modify") {
+      resetProgress()
+    } else {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+      updateStage("stage2", "profile", true)
+      updateStage("stage2", "voice", true)
+    }
+  }, [resetProgress, mode, updateStage])
 
   // Redirect to profile if generating character or cloning and not build
   useEffect(() => {
@@ -133,7 +161,14 @@ export default function FormContent({
       case StepNumber.PROFILE:
         return <StepProfile onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.VOICE:
-        return <StepVoice onNext={onNext} onBack={onBack} values={values} />
+        return (
+          <StepVoice
+            onNext={onNext}
+            onBack={onBack}
+            values={values}
+            mode={mode}
+          />
+        )
       case StepNumber.ADVANCED:
         return <StepAdvanced onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.GENERATING_POSTS:

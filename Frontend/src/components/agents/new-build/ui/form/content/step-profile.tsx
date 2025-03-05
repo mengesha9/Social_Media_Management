@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -41,6 +42,12 @@ export default function StepProfile({
       messageExamples: values.messageExamples,
     },
   })
+
+  useEffect(() => {
+    if (form.formState.isDirty) {
+      updateStage("stage2", "profile", false)
+    }
+  }, [form.formState.isDirty, updateStage])
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
     updateStage("stage2", "profile", true)
