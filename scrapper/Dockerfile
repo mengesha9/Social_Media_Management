@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1.4
 FROM python:3.11-slim AS builder
 
 # Set environment variables to avoid interactive prompts
@@ -10,9 +9,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 # Install system dependencies
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && \
+RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     wget \
     gnupg \
@@ -24,8 +21,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Install Python dependencies
 WORKDIR /app
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Install Playwright and browsers in a way that persists
 RUN pip install playwright && \
@@ -69,6 +65,8 @@ RUN apt-get update && \
     libasound2 \
     && rm -rf /var/lib/apt/lists/*
 
+RUN groupadd -r scrapperuser && useradd -r -g scrapperuser -m -d /home/scrapperuser scrapperuser
+
 # Copy installed packages and Playwright from builder
 COPY --from=builder /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
@@ -80,8 +78,12 @@ COPY . /app/
 # Set working directory
 WORKDIR /app
 
+RUN chown -R scrapperuser:scrapperuser /app /ms-playwright
+
 # Expose the port your application runs on
 EXPOSE 5055
+
+USER scrapperuser
 
 # Set the default command to run your application with hot reload in development
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5055", "--reload"]
@@ -122,6 +124,8 @@ RUN apt-get update && \
     libasound2 \
     && rm -rf /var/lib/apt/lists/*
 
+RUN groupadd -r scrapperuser && useradd -r -g scrapperuser -m -d /home/scrapperuser scrapperuser
+
 # Copy installed packages and Playwright from builder
 COPY --from=builder /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
@@ -133,8 +137,12 @@ COPY . /app/
 # Set working directory
 WORKDIR /app
 
+RUN chown -R scrapperuser:scrapperuser /app /ms-playwright
+
 # Expose the port your application runs on
 EXPOSE 5055
+
+USER scrapperuser
 
 # Set the default command to run your application
 CMD ["python", "server.py"]
