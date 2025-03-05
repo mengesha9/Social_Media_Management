@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
 import useEvaluation from "@/hooks/agents/use-evaluation"
@@ -14,8 +14,8 @@ import {
 import SectionWrapper from "../section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
+import EvaluationCard from "@/components/agents/new-build/ui/form/evaluation/evaluation-card"
 import { Button } from "@/components/ui/button"
-import EvaluationCard from "../evaluation/evaluation-card"
 
 type StepEvaluationProps = {
   onBack: () => void
@@ -28,9 +28,7 @@ export default function StepEvaluation({
   onBack,
   generatedPosts,
 }: StepEvaluationProps) {
-  const [initialPosts] = useState<EvaluationPostEdit[]>(
-    formatEvaluationPosts(generatedPosts)
-  )
+  const [initialPosts, setInitialPosts] = useState<EvaluationPostEdit[]>([])
 
   const {
     handleApprove,
@@ -43,6 +41,18 @@ export default function StepEvaluation({
     isDeployable,
     isEvaluations,
   } = useEvaluation()
+
+  useEffect(() => {
+    console.log("New Posts: ", generatedPosts)
+  }, [generatedPosts])
+
+  useEffect(() => {
+    if (generatedPosts.length > 0) {
+      setInitialPosts(formatEvaluationPosts(generatedPosts))
+    } else {
+      onBack()
+    }
+  }, [generatedPosts, onBack])
 
   const onSubmit = async () => {
     const newAcceptedPosts = approvedPosts.map((post) => ({
@@ -79,12 +89,7 @@ export default function StepEvaluation({
     console.log("Formatted Evaluation: ", formattedEvaluation)
 
     await onDeploy(formattedEvaluation)
-    // if (!response) return
-
-    // const formattedNewPosts = formatEvaluationPosts([...response.posts])
-
-    // setInitialPosts([...formattedNewPosts])
-    // resetEvaluations()
+    resetEvaluations()
   }
 
   const onReset = () => {

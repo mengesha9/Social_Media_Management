@@ -652,7 +652,8 @@ const useBuild = ({
         return
       }
 
-      console.log("Revalidated Character: ", revalidationData.data)
+      console.log("Revalidated Posts: ", revalidationData.data)
+      setGeneratedPosts(revalidationData.data)
     } else {
       router.push(
         getBuildRoute(mode, StepNumber.BUILD, pathname, templateId, agentId)

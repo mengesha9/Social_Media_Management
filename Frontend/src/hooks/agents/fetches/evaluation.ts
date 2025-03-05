@@ -238,8 +238,7 @@ type EvaluationFunctions = {
   update: (
     characterId: string,
     evaluation: CharacterEvaluation
-  ) => Promise<CharacterData>
-  // regenerate: (characterId: string) => Promise<EvaluationPost[]>
+  ) => Promise<EvaluationPost[]>
 }
 
 export const evaluationFunctions: EvaluationFunctions = {
@@ -366,9 +365,10 @@ export const evaluationFunctions: EvaluationFunctions = {
   update: async (
     characterId: string,
     evaluation: CharacterEvaluation
-  ): Promise<CharacterData> => {
+  ): Promise<EvaluationPost[]> => {
     const characterPath = path.join(CHARACTERS_DIR, `${characterId}.json`)
     try {
+      // update the character data
       const characterData = JSON.parse(
         await fs.readFile(characterPath, "utf-8")
       )
@@ -383,7 +383,9 @@ export const evaluationFunctions: EvaluationFunctions = {
         JSON.stringify(validatedCharacter, null, 2)
       )
 
-      return { ...validatedCharacter, id: characterId }
+      // return the updated posts based on the updated character
+      const updatedPosts = await evaluationFunctions.generate(characterId)
+      return updatedPosts
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         throw new Error(`Character not found with ID: ${characterId}`)
@@ -391,7 +393,6 @@ export const evaluationFunctions: EvaluationFunctions = {
       throw error
     }
   },
-  // regenerate: async (characterId: string): Promise<EvaluationPost[]> => {},
 }
 
 /**

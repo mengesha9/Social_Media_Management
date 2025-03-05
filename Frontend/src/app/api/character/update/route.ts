@@ -23,11 +23,11 @@ export async function POST(request: Request) {
       improvements: feedback.improvements || [],
     }
 
-    const updatedCharacter = await evaluationFunctions.update(
+    const updatedPosts = await evaluationFunctions.update(
       characterId,
       evaluation
     )
-    return NextResponse.json(updatedCharacter)
+    return NextResponse.json(updatedPosts)
   } catch (error) {
     console.error("Error in character update:", error)
     return NextResponse.json(

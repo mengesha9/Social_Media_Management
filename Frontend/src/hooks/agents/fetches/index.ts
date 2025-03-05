@@ -103,7 +103,7 @@ export const buildAction = {
     feedback: CharacterEvaluation
   ): Promise<{
     status: number
-    data: CharacterData
+    data: EvaluationPost[]
     error?: string
   }> => {
     try {
@@ -122,16 +122,16 @@ export const buildAction = {
         throw new Error("Failed to update character")
       }
 
-      const updatedCharacter = await response.json()
+      const updatedPosts = await response.json()
 
       return {
         status: HttpStatusCode.OK,
-        data: updatedCharacter,
+        data: updatedPosts,
       }
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: {} as CharacterData,
+        data: [] as EvaluationPost[],
         error: String(error),
       }
     }

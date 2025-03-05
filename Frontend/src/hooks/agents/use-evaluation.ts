@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useReducer } from "react"
+import { useReducer } from "react"
 
 import {
   EvaluationPostEdit,
@@ -16,10 +16,6 @@ const useEvaluation = () => {
     evaluationReducer,
     initialEvaluationState
   )
-
-  useEffect(() => {
-    console.log("State: ", state)
-  }, [state])
 
   const handleApprove = (post: EvaluationPostEdit) => {
     dispatch({ type: "APPROVE_POST", post })
