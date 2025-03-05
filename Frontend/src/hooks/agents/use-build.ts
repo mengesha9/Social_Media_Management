@@ -1,6 +1,6 @@
 "use client"
 
-import { useReducer, useState } from "react"
+import { useEffect, useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
 import {
@@ -144,6 +144,10 @@ const useBuild = ({
   const [values, setValues] = useState<BuildSchema>(
     mode === "build" ? initialValues : defaultValues || initialValues
   )
+
+  useEffect(() => {
+    console.log("Values: ", values)
+  }, [values])
 
   const updateValues = (values: Partial<BuildSchema>) => {
     setValues((prev) => ({ ...prev, ...values }))
@@ -636,6 +640,10 @@ const useBuild = ({
     }
   }
 
+  const onRedirect = (step: number) => {
+    router.push(getBuildRoute(mode, step, pathname, templateId, agentId))
+  }
+
   const onDeploy = async (evaluation: CharacterEvaluation): Promise<void> => {
     if (evaluation.rejectedPosts.length > 0) {
       // Regenerate evaluation posts
@@ -697,6 +705,7 @@ const useBuild = ({
     setShowModal,
     modalContent,
     loadingConfig,
+    onRedirect,
   }
 }
 

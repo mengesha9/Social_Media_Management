@@ -4,6 +4,7 @@ import { useProgress } from "@/store/agents/use-progress"
 
 import { StepNumber } from "@/hooks/agents/enums"
 import MenuItem from "./menu-item"
+import { useEffect } from "react"
 
 const menuItems = [
   {
@@ -41,6 +42,10 @@ export default function MenuList({
   const { getStageStatus, isSubmitting } = useProgress()
 
   const stageStatus = getStageStatus("stage2")
+
+  useEffect(() => {
+    console.log("isSubmitting: ", isSubmitting)
+  }, [isSubmitting])
 
   return (
     <div className="flex flex-col gap-2">

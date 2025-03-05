@@ -5,7 +5,7 @@ interface ProgressStore {
   stages: {
     stage1: {
       social: boolean
-      scraping: boolean
+      cloning: boolean
     }
     stage2: {
       profile: boolean
@@ -20,7 +20,7 @@ interface ProgressStore {
     stage: keyof ProgressStore["stages"],
     step:
       | "social"
-      | "scraping"
+      | "cloning"
       | "profile"
       | "voice"
       | "advanced"
@@ -43,7 +43,7 @@ export const useProgress = create<ProgressStore>((set, get) => ({
   stages: {
     stage1: {
       social: false,
-      scraping: false,
+      cloning: false,
     },
     stage2: {
       profile: false,
@@ -58,7 +58,7 @@ export const useProgress = create<ProgressStore>((set, get) => ({
     stage: keyof ProgressStore["stages"],
     step:
       | "social"
-      | "scraping"
+      | "cloning"
       | "profile"
       | "voice"
       | "advanced"
@@ -81,7 +81,6 @@ export const useProgress = create<ProgressStore>((set, get) => ({
     return { completed, totalSteps }
   },
   getStageComplete: (stage: keyof ProgressStore["stages"]) => {
-    get().setIsSubmitting(true)
     const steps = Object.values(get().stages[stage])
     return steps.every((step) => step)
   },

@@ -12,6 +12,9 @@ import StepAdvanced from "@/components/agents/new-build/ui/form/content/step-adv
 import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-evaluation"
 import FormDialog from "@/components/agents/new-build/form/form-dialog"
 import FormLoading from "@/components/agents/new-build/form/form-loading"
+import { useEffect } from "react"
+import { useProgress } from "@/store/agents/use-progress"
+import { toast } from "@/hooks/use-toast"
 
 type FormContentProps = {
   step: number
@@ -28,6 +31,7 @@ export default function FormContent({
   templateId,
   agentId,
 }: FormContentProps) {
+  const { getStageComplete, getStageStatus, updateStage } = useProgress()
   const {
     onNext,
     onBack,
@@ -38,6 +42,7 @@ export default function FormContent({
     setShowModal,
     modalContent,
     loadingConfig,
+    onRedirect,
   } = useBuild({
     step,
     defaultValues,
@@ -58,6 +63,55 @@ export default function FormContent({
   //     window.removeEventListener("beforeunload", handleBeforeUnload)
   //   }
   // }, [])
+
+  // Redirect to profile if generating character or cloning and not build
+  useEffect(() => {
+    if (
+      (step === StepNumber.GENERATING_CHARACTER ||
+        step === StepNumber.CLONING) &&
+      mode !== "build"
+    ) {
+      onRedirect(StepNumber.PROFILE)
+    }
+  }, [step, mode, onRedirect])
+
+  // Mode checks
+  useEffect(() => {
+    if (mode !== "build") {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+    }
+  }, [mode, updateStage])
+
+  // Stage checks
+  useEffect(() => {
+    const isStage1Complete = getStageComplete("stage1")
+    const isStage2Complete = getStageComplete("stage2")
+    const isSocialComplete = getStageStatus("stage1").social
+    const notStage1 = step !== StepNumber.SOCIAL && step !== StepNumber.CLONING
+    const evalOrGen =
+      step === StepNumber.GENERATING_POSTS || step === StepNumber.EVALUATION
+
+    if (!isStage1Complete && notStage1) {
+      onRedirect(StepNumber.SOCIAL)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    } else if (!isSocialComplete && step === StepNumber.CLONING) {
+      onRedirect(StepNumber.SOCIAL)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    } else if (!isStage2Complete && evalOrGen) {
+      onRedirect(StepNumber.PROFILE)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    }
+  }, [getStageComplete, getStageStatus, step, onRedirect])
 
   const renderContent = () => {
     switch (step) {

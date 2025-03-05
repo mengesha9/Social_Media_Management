@@ -4,6 +4,8 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
+import { useProgress } from "@/store/agents/use-progress"
+
 import { HeaderInfo } from "@/hooks/agents/constants"
 import { BuildSchema, SocialSchema } from "@/hooks/agents/types"
 import { socialSchema } from "@/hooks/agents/zod"
@@ -29,22 +31,26 @@ export default function StepSocial({
   onNext,
   onBack,
 }: StepSocialProps) {
+  const { updateStage } = useProgress()
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      // username: values.username,
-      // password: values.password,
-      // email: values.email,
-      // scrape: values.scrape,
-      username: "djnash",
-      password: "Password123!",
-      email: "djnash@gmail.com",
-      scrape: true,
+      username: values.username,
+      password: values.password,
+      email: values.email,
+      scrape: values.scrape,
     },
   })
 
   const onSubmit = (data: z.infer<typeof socialSchema>) => {
-    onNext(data)
+    if (data.scrape || mode !== "build") {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+      onNext(data)
+    } else {
+      updateStage("stage1", "social", true)
+      onNext(data)
+    }
   }
 
   return (

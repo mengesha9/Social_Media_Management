@@ -31,7 +31,7 @@ export default function StepAdvanced({
   onNext,
   onBack,
 }: StepAdvancedProps) {
-  const { getStageComplete } = useProgress()
+  const { getStageComplete, setIsSubmitting } = useProgress()
   const form = useForm<z.infer<typeof advancedSchema>>({
     resolver: zodResolver(advancedSchema),
     defaultValues: {
@@ -45,6 +45,7 @@ export default function StepAdvanced({
   })
 
   const onSubmit = (data: z.infer<typeof advancedSchema>) => {
+    setIsSubmitting(true)
     if (!getStageComplete("stage2")) return
     onNext(data)
   }
