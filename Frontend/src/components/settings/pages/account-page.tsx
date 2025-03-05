@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client"
 import React, { useState, useEffect } from "react"
 import StandardHeader from "@/components/interface/header/standard-header"
@@ -10,6 +11,7 @@ import { Form } from "@/components/ui/form"
 import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import SwitchInput from "@/components/agents/build/forms/items/switch-input"
 import {deleteUser} from "@/lib/utils/supabase/deleteUser"
+import {createClient} from "@/lib/utils/supabase/client"
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -21,9 +23,8 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
-import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
-
+import { User } from "@supabase/supabase-js"
 
 // Define the user data type using Zod
 const UserDataSchema = z.object({
@@ -35,109 +36,218 @@ const UserDataSchema = z.object({
 
 type UserData = z.infer<typeof UserDataSchema>;
 
-
 const AccountPage = () => {
-  const supabase = createClient()
   const { toast } = useToast();
+  const [userId, setUserId] = useState<string | null>(null);
   const [userData, setUserData] = useState<UserData>({
     name: "",
     email: "",
     country: "",
     shareData: true
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   const form = useForm<UserData>({
     resolver: zodResolver(UserDataSchema),
-    defaultValues: {
-      name: "",
-      email: "", 
-      country: "",
-      shareData: true
-    }
+    defaultValues: userData
   });
 
   useEffect(() => {
-    const loadUserData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+    const fetchUser = async () => {
+      try {
+        setIsInitializing(true);
+        const supabase = createClient();
+        
+        // First check for an active session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        console.log("Client-side session check:", {
+          hasSession: !!session,
+          error: sessionError?.message
+        });
+        
+        if (sessionError) {
+          console.error("Session error:", sessionError);
+          toast({
+            title: "Authentication Error",
+            description: "Please sign in to access this page",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (!session?.user) {
+          console.error("No active session found");
+          toast({
+            title: "Authentication Error",
+            description: "Please sign in to access this page",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        console.log("Session found:", {
+          id: session.user.id,
+          email: session.user.email,
+          role: session.user.role
+        });
+
+        setUserId(session.user.id);
+        await loadUserData(session.user);
+      } catch (err) {
+        console.error("Error fetching user:", err);
+        toast({
+          title: "Error",
+          description: "Failed to fetch user information",
+          variant: "destructive",
+        });
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+    
+    fetchUser();
+  }, []);
+
+  const loadUserData = async (user: User) => {
+    try {
       if (user) {
         const userData = UserDataSchema.parse({
-          name: user.user_metadata.full_name ?? "",
+          name: user.user_metadata?.full_name ?? "",
           email: user.email ?? "",
           country: user.user_metadata?.country ?? "",
           shareData: user.user_metadata?.shareData ?? true
         });
+        
         setUserData(userData);
         form.reset(userData);
       }
-    };
-    
-    loadUserData();
-  }, []);
+    } catch (error: unknown) {
+      console.error("Error loading user data:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load user data",
+        variant: "destructive",
+      });
+    }
+  };
 
   const onSave = async (values: z.infer<typeof UserDataSchema>) => {
     try {
+      setIsLoading(true);
+      
       // Validate the data using the Zod schema
-      const parsedData = UserDataSchema.safeParse(values)
+      const parsedData = UserDataSchema.safeParse(values);
 
       if (!parsedData.success) {
         toast({
           title: "Validation Error",
           description: "Please check your input values.",
           variant: "destructive",
-        })
-        return
+        });
+        return;
       }
 
-      // Get current user
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
+      // Check if user is authenticated
+      const supabase = createClient();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      console.log("Pre-update session check:", {
+        hasSession: !!session,
+        error: sessionError?.message
+      });
+
+      if (sessionError || !session?.user) {
+        console.error("Session error:", sessionError);
         toast({
-          title: "Error",
-          description: "No user found.",
+          title: "Authentication Error",
+          description: "Please sign in again to update your profile.",
           variant: "destructive",
-        })
-        return
+        });
+        return;
       }
 
-      // Update user's public profile in the database
-      const { error: profileError } = await supabase
-        .from('users')
-        .update({
-          full_name: parsedData.data.name,
-          email: parsedData.data.email,
-        })
-        .eq('id', user.id)
+      console.log("Sending update request with data:", parsedData.data);
+      console.log("Current session user:", session.user.id);
 
-      if (profileError) {
+      // Update user profile through the API
+      const response = await fetch("/api/user", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        credentials: "include", // Important for sending cookies
+        body: JSON.stringify(parsedData.data),
+      });
+
+      let result;
+      try {
+        result = await response.json();
+      } catch (parseError) {
+        console.error("Error parsing response:", parseError);
         toast({
           title: "Error",
-          description: profileError.message || "Failed to update profile.",
+          description: "Failed to parse server response.",
           variant: "destructive",
-        })
-        return
+        });
+        return;
+      }
+
+
+      if (!response.ok) {
+        toast({
+          title: "Error",
+          description: result?.error || "Failed to update profile.",
+          variant: "destructive",
+        });
+        return;
       }
 
       // Update successful
-      setUserData(parsedData.data)
+      setUserData(parsedData.data);
       toast({
         title: "Success",
         description: "Your profile has been updated successfully.",
         variant: "default",
-      })
-      form.reset(parsedData.data)
+      });
       
     } catch (error) {
+      console.error("Error saving user data:", error);
       toast({
         title: "Error",
         description: "An unexpected error occurred. Please try again.",
         variant: "destructive",
-      })
+      });
+    } finally {
+      setIsLoading(false);
     }
-  }
+  };
 
   const onCancel = async () => {
     form.reset(userData);
   };
+
+  if (isInitializing) {
+    return (
+      <SectionLayout flexDirection="column" gap="md">
+        <div className="flex items-center justify-center p-8">
+          <div className="text-gray-500">Loading user information...</div>
+        </div>
+      </SectionLayout>
+    );
+  }
+
+  if (!userId) {
+    return (
+      <SectionLayout flexDirection="column" gap="md">
+        <div className="flex items-center justify-center p-8">
+          <div className="text-gray-500">Please sign in to access this page</div>
+        </div>
+      </SectionLayout>
+    );
+  }
 
   return (
     <SectionLayout flexDirection="column" gap="md">
@@ -148,15 +258,21 @@ const AccountPage = () => {
         className="justify-between"
       >
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onCancel}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={onCancel}
+            disabled={isLoading}
+          >
             Cancel
           </Button>
           <Button
             variant="primary"
             size="sm"
             onClick={form.handleSubmit(onSave)}
+            disabled={isLoading}
           >
-            Save
+            {isLoading ? "Saving..." : "Save"}
           </Button>
         </div>
       </StandardHeader>
