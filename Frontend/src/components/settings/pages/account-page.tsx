@@ -61,13 +61,11 @@ const AccountPage = () => {
         
         // First check for an active session
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        console.log("Client-side session check:", {
-          hasSession: !!session,
-          error: sessionError?.message
-        });
-        
+
+        const { data: { user } } = await supabase.auth.getUser();
+
         if (sessionError) {
-          console.error("Session error:", sessionError);
+
           toast({
             title: "Authentication Error",
             description: "Please sign in to access this page",
@@ -77,7 +75,7 @@ const AccountPage = () => {
         }
 
         if (!session?.user) {
-          console.error("No active session found");
+
           toast({
             title: "Authentication Error",
             description: "Please sign in to access this page",
@@ -86,14 +84,10 @@ const AccountPage = () => {
           return;
         }
 
-        console.log("Session found:", {
-          id: session.user.id,
-          email: session.user.email,
-          role: session.user.role
-        });
-
         setUserId(session.user.id);
-        await loadUserData(session.user);
+        if (user) {
+          await loadUserData(user);
+        }
       } catch (err) {
         console.error("Error fetching user:", err);
         toast({

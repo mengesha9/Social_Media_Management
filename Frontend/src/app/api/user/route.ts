@@ -44,7 +44,7 @@ export async function PUT(request: Request) {
     // Get authenticated user from session using the token
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     
-    
+  
     if (authError || !user) {
       return NextResponse.json(
         { error: authError?.message || "Authentication failed" },
@@ -71,6 +71,7 @@ export async function PUT(request: Request) {
         .returning();
 
       
+
 
       if (!result || result.length === 0) {
         return NextResponse.json(
@@ -105,89 +106,3 @@ export async function PUT(request: Request) {
     );
   }
 } 
-export async function GET(request: Request) {
-  console.log("=== Starting GET request handling ===");
-  try {
-    const authHeader = request.headers.get('Authorization');
-    console.log("Auth header present:", !!authHeader);
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      console.error("No valid authorization header found");
-      return NextResponse.json(
-        { error: "No authorization header" },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.split(' ')[1];
-    const supabase = createRouteHandlerClient({ cookies });
-    
-    console.log("=== Checking authentication ===");
-    // Get authenticated user from session using the token
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    console.log("Auth check result:", {
-      hasUser: !!user,
-      hasError: !!authError,
-      errorMessage: authError?.message
-    });
-    
-    if (authError || !user) {
-      console.error("Authentication error:", authError);
-      return NextResponse.json(
-        { error: authError?.message || "Authentication failed" },
-        { status: 401 }
-      );
-    }
-
-    const userId = user.id;
-    console.log("=== Authentication successful ===");
-    console.log("User ID:", userId);
-
-    try {
-      console.log("=== Fetching user from database ===");
-      // Get user from the database using Drizzle
-      const result = await db.select()
-        .from(usersTable)
-        .where(eq(usersTable.id, userId));
-
-      console.log("=== Database query complete ===");
-      
-      if (!result || result.length === 0) {
-        console.error("No user found in database");
-        return NextResponse.json(
-          { error: "User not found in database" },
-          { status: 404 }
-        );
-      }
-
-      // Return user data
-      return NextResponse.json({ 
-        success: true,
-        user: {
-          id: result[0].id,
-          name: result[0].fullName,
-          email: result[0].email,
-          emailVerified: result[0].emailVerified,
-          createdAt: result[0].createdAt
-        }
-      });
-    } catch (error: unknown) {
-      console.error("Database query error:", error);
-      console.error("Full error details:", getErrorDetails(error));
-      
-      return NextResponse.json(
-        { error: "Failed to retrieve user information from database" },
-        { status: 500 }
-      );
-    }
-  } catch (error: unknown) {
-    console.error("Unexpected error:", error);
-    console.error("Full error details:", getErrorDetails(error));
-
-    return NextResponse.json(
-      { error: "An unexpected error occurred" },
-      { status: 500 }
-    );
-  }
-}
