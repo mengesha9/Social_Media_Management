@@ -71,6 +71,10 @@ export const buildAction: BuildActionFunctions = {
     console.log("Getting agent: ", agentId)
     console.log("User: ", user)
 
+    // TODO: Get the agent
+
+    // TODO: Refactor the data to match the build schema
+
     return {
       status: HttpStatusCode.OK,
       data: agentData as BuildSchema,
@@ -87,6 +91,12 @@ export const buildAction: BuildActionFunctions = {
     console.log("Getting template: ", templateId)
     console.log("User: ", user)
 
+    // TODO: Get the template
+
+    // TODO: Refactor the data to match the build schema
+
+    // TODO: Return the data
+
     return {
       status: HttpStatusCode.OK,
       data: templateData as BuildSchema,
@@ -101,6 +111,12 @@ export const buildAction: BuildActionFunctions = {
   }> => {
     try {
       console.log("Scraping body: ", body)
+
+      // TODO: Scrape the data (provide the username or the website / inspiration urls)
+
+      // TODO: Refactor the data to match the build schema
+
+      // TODO: Return the data
 
       return {
         status: HttpStatusCode.OK,
@@ -250,6 +266,11 @@ export const buildAction: BuildActionFunctions = {
     console.log("Deploying agent: ", body)
     console.log("User: ", user)
     console.log("Mode: ", mode)
+
+    // TODO: Deploy the agent based on the mode (update, clone, build)
+
+    // TODO: Return the agent id
+
     return {
       status: HttpStatusCode.OK,
       data: "",

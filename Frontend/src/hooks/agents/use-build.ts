@@ -277,13 +277,21 @@ const useBuild = ({
             break
           }
 
-          if (step.action === "evaluate-character") {
+          if (step.action === "scrape") {
+            const { data } = response
+            console.log("Scrape Data: ", data)
+            // TODO: Assign the data to the values
+          } else if (step.action === "evaluate-character") {
             const { data } = response
             evaluationCharacterId = data as string
             setEvaluationCharacterId(data as string)
           } else if (step.action === "evaluate-posts") {
             const { data } = response
             setGeneratedPosts(data as EvaluationPost[])
+          } else if (step.action === "deploy") {
+            const { data } = response
+            console.log("Agent ID: ", data)
+            // TODO: Redirect to the agent analytics page
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
