@@ -28,7 +28,7 @@ const content: {
     label: "Book a Call",
     note: "Let's talk shop",
     value: "Book Now",
-    href: "https://calendar.app.google/HRfTcGLrfStGBAUL8",
+    href: "https://cal.com/team/squib/demo",
   },
 ]
 
