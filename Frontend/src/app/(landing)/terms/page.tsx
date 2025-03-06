@@ -124,7 +124,7 @@ const content: {
         modify, sell, license, or otherwise exploit any collected data in any
         way we see fit, though users may opt out of certain data usage practices
         by emailing{" "}
-        <span className="text-purple-700 font-medium">info@heysquib.com</span>.
+        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>.
       </>
     ),
   },
@@ -309,7 +309,7 @@ const TermsPage = () => {
   }
 
   return (
-    <div className="pt-32 pb-24">
+    <div className="pt-48 pb-24">
       <div className="flex flex-col gap-10 w-full max-w-screen-xl mx-auto px-4">
         <div className="flex flex-col gap-4">
           <h1 className="text-3xl font-medium text-gray-950">
@@ -369,7 +369,7 @@ const TermsPage = () => {
                   <div className="w-fit h-fit">
                     <h2 className="text-lg font-medium text-gray-950 relative">
                       <motion.div
-                        className={`absolute top-0 left-0 w-full h-full bg-purple-500`}
+                        className={`absolute top-0 left-0 w-full h-full bg-[#9153C5]`}
                         initial={{ opacity: 0 }}
                         animate={{
                           opacity:
@@ -381,7 +381,11 @@ const TermsPage = () => {
                         }}
                         transition={{ duration: 0.5, delay: 1.5 }}
                       />
-                      {index > 0 && `${index}. `}
+                      {item.type === "section" &&
+                        item.sectionId > 0 &&
+                        `${item.sectionId}. `}
+                      {item.type === "sub-section" &&
+                        `${item.sectionId}.${item.subSectionId} `}
                       {item.header}
                     </h2>
                   </div>
@@ -398,9 +402,9 @@ const TermsPage = () => {
                 Contact Us
               </h2>
               <p className="text-sm md:text-base text-gray-800">
-                For terms of service questions or to exercise your rights, you
+                For privacy-related questions or to exercise your rights, you
                 can reach us at{" "}
-                <span className="text-purple-700 font-medium">
+                <span className="text-[#9153C5] font-medium">
                   info@heysquib.com
                 </span>
                 . Please include &quot;Terms of Service&quot; in your subject
@@ -411,7 +415,7 @@ const TermsPage = () => {
                 <p className="text-sm md:text-base text-gray-900 font-medium">
                   HeySquib, Inc.
                 </p>
-                <p className="text-sm md:text-base text-purple-700 font-medium">
+                <p className="text-sm md:text-base text-[#9153C5] font-medium">
                   info@heysquib.com
                 </p>
               </div>

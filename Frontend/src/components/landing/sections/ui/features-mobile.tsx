@@ -3,14 +3,12 @@
 import React, { useState } from "react"
 import Button from "../../ui/button"
 import {
-  ChatBubbleLeftRightIcon,
-  ClockIcon,
-  LightBulbIcon,
-  RectangleStackIcon,
-  SpeakerWaveIcon,
+  ClipboardIcon,
   WindowIcon,
+  MagnifyingGlassIcon,
+  CheckCircleIcon,
 } from "@heroicons/react/24/outline"
-import { motion } from "framer-motion"
+import { UserSearchIcon, Bot } from "lucide-react"
 
 const content: {
   icon: React.ElementType
@@ -18,40 +16,40 @@ const content: {
   description: string
 }[] = [
   {
-    icon: LightBulbIcon,
-    title: "Build Social Media Agents",
+    icon: Bot,
+    title: "Agent Swarms",
     description:
-      "Easily create intelligent agents for your favorite platforms. Tailor them to reflect your brand and manage your online presence effortlessly.",
+      "Deploy a network of AI agents that automates multi-channel interactions, scaling personalized outreach and optimizing engagement strategies.",
   },
   {
-    icon: SpeakerWaveIcon,
-    title: "Customize Agent Behavior",
+    icon: CheckCircleIcon,
+    title: "Approve Before Posted",
     description:
-      "Fine-tune your agents' posting style, tone, and schedule. Make them work exactly how you want for your unique strategy.",
+      "Use our proprietary evaluation framework to select your preferred posting styles. Review and approve posts before they go live on our platform.",
   },
   {
-    icon: ChatBubbleLeftRightIcon,
-    title: "Control Posts",
+    icon: MagnifyingGlassIcon,
+    title: "Trend Analysis",
     description:
-      "Approve or decline post requests from your agents. Maintain full control to ensure every post aligns with your standards.",
+      "Track emerging social media trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
   },
   {
-    icon: RectangleStackIcon,
-    title: "Use Marketing Templates",
+    icon: UserSearchIcon,
+    title: "Know Your Audience",
     description:
-      "Choose from ready-made templates to streamline campaigns. Create consistent, high-quality posts with minimal effort.",
+      "Gain deep insights into audience sentiment, interactions, demographic trends, and location data. Use this data to improve your sales pipeline and customer journey.",
   },
   {
     icon: WindowIcon,
-    title: "Track Trends",
+    title: "Templates",
     description:
-      "Analyze trending topics and competitors to plan strategic posts. Stay relevant and ahead on every platform.",
+      "Select from pre-trained agent templates designed for specific industries or online personas. Tailor your posts based on a selection that fits your brand's style and goals.",
   },
   {
-    icon: ClockIcon,
-    title: "Save Time",
+    icon: ClipboardIcon,
+    title: "Mirror Competitors",
     description:
-      "Simplify managing multiple platforms with one tool. Stay active and consistent while your agents handle the work.",
+      "Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success and enhance your own strategy.",
   },
 ]
 
@@ -66,13 +64,7 @@ const FeaturesMobile = () => {
     <div className="flex flex-col gap-8 sm:hidden">
       <div className="grid grid-cols-1 gap-10">
         {content.slice(0, showMore ? content.length : 3).map((item, index) => (
-          <motion.div
-            key={index}
-            className="flex flex-col gap-2"
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
-          >
+          <div key={index} className="flex flex-col gap-2">
             <div className="flex flex-row items-center gap-2">
               <div className="w-fit h-fit">
                 {React.createElement(item.icon, {
@@ -84,7 +76,7 @@ const FeaturesMobile = () => {
               </h6>
             </div>
             <p className="text-sm text-gray-600">{item.description}</p>
-          </motion.div>
+          </div>
         ))}
       </div>
       <Button
