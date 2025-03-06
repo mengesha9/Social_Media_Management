@@ -26,7 +26,13 @@ const PricingCardsContent: React.FC<PricingCardsContentProps> = ({
     return null
   }
 
-  return <PricingCards cards={cards} />
+  // Ensure each card has a features array
+  const processedCards = cards.map((card) => ({
+    ...card,
+    features: card.features || [],
+  }))
+
+  return <PricingCards cards={processedCards} />
 }
 
 export default PricingCardsContent

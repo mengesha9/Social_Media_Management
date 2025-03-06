@@ -6,6 +6,8 @@ icon: robot
 
 # Squib AI Agents
 
+---
+
 ## Fully Autonomous Brand Growth – Powered by AI
 
 Squib's AI Agents are designed to revolutionize brand management through true automation. Our agents handle posting, commenting, liking, direct messaging, and engagement across multiple platforms—completely autonomously. Whether you're looking to boost engagement, generate leads, analyze trends, or clone your brand's voice, Squib's AI-driven agents work 24/7 to grow your brand effortlessly.
@@ -25,6 +27,8 @@ Squib AI Agents work on all major social media platforms, including:
 - **Telegram**
 - **Discord**
 
+---
+
 ## What Squib AI Agents Can Do
 
 - **Autonomous Posting** – AI-powered agents create and schedule posts based on your brand's voice, industry trends, and engagement insights.
@@ -40,42 +44,46 @@ Squib AI Agents work on all major social media platforms, including:
 
 ## Key Features
 
-**Agent Swarms** – Scale Your Brand's Online Presence
+- **Agent Swarms** – Scale Your Brand's Online Presence
 
-Deploy multiple AI agents that work together across platforms, engaging with audiences, responding to conversations, and growing your influence at scale.
+  Deploy multiple AI agents that work together across platforms, engaging with audiences, responding to conversations, and growing your influence at scale.
 
-**Approve Before Posted** – Maintain Control While Automating
+- **Approve Before Posted** – Maintain Control While Automating
 
-For the first three days, all AI-generated posts go through a manual approval process, allowing you to fine-tune your agent's tone and engagement style. Over time, the AI adapts based on your feedback, becoming increasingly autonomous.
+  For the first three days, all AI-generated posts go through a manual approval process, allowing you to fine-tune your agent's tone and engagement style. Over time, the AI adapts based on your feedback, becoming increasingly autonomous.
 
-**Mirror Competitors** – Learn from the Best
+- **Mirror Competitors** – Learn from the Best
 
-Provide your top competitors, and Squib will scrape their social media to analyze their content, engagement strategies, and audience interactions. Our AI then builds an agent that mimics their success while allowing you to personalize it to fit your brand.
+  Provide your top competitors, and Squib will scrape their social media to analyze their content, engagement strategies, and audience interactions. Our AI then builds an agent that mimics their success while allowing you to personalize it to fit your brand.
 
-**Templates** – Pre-Trained AI Agents Ready to Go
+- **Templates** – Pre-Trained AI Agents Ready to Go
 
-Choose from a selection of industry-specific AI templates, optimized for different engagement styles and business needs. These templates save time and provide a proven framework for brand growth.
+  Choose from a selection of industry-specific AI templates, optimized for different engagement styles and business needs. These templates save time and provide a proven framework for brand growth.
 
-**Lead Generation** – Convert Engagement into Sales
+- **Lead Generation** – Convert Engagement into Sales
 
-Track who is interacting with your brand, analyze demographics, and identify high-value leads. Our AI automatically funnels customer data to your sales team, optimizing prospecting and conversion.
+  Track who is interacting with your brand, analyze demographics, and identify high-value leads. Our AI automatically funnels customer data to your sales team, optimizing prospecting and conversion.
 
-**Advanced Analytics** – Gain Data-Driven Insights
+- **Advanced Analytics** – Gain Data-Driven Insights
 
-Get real-time insights into engagement, audience sentiment, and content performance. Squib's analytics dashboard provides actionable data to refine your strategy and maximize ROI.
+  Get real-time insights into engagement, audience sentiment, and content performance. Squib's analytics dashboard provides actionable data to refine your strategy and maximize ROI.
 
 ---
 
 ## Why Use Squib AI Agents?
 
-- **Save Time** – Automate social media management and engagement so you can focus on strategy.
-- **Drive Real Growth** – AI agents work 24/7 to build your audience and improve brand visibility.
-- **Stay Competitive** – Use trend analysis and competitor intelligence to stay ahead in your industry.
-- **Scale Effortlessly** – Deploy as many AI agents as needed, each optimized for specific tasks.
-- **Optimize Engagement** – AI-powered interactions ensure personalized, strategic audience engagement.
+**Save Time** – Automate social media management and engagement so you can focus on strategy.
+
+**Drive Real Growth** – AI agents work 24/7 to build your audience and improve brand visibility.
+
+**Stay Competitive** – Use trend analysis and competitor intelligence to stay ahead in your industry.
+
+**Scale Effortlessly** – Deploy as many AI agents as needed, each optimized for specific tasks.
+
+**Optimize Engagement** – AI-powered interactions ensure personalized, strategic audience engagement.
 
 ---
 
 ## Get Started
 
-**Ready for true automation?** Squib AI Agents provide an end-to-end solution for brand growth - without the manual effort.
+**Ready for true automation?** Squib AI Agents provide an end-to-end solution for brand growth - without the manual effort. [Get Started Now](/accounts/sign-up)

@@ -64,24 +64,28 @@ export const PricingCard: React.FC<PricingCardProps> = ({
       </p>
       <div className="mt-4 border-t border-gray-100 pt-4">
         <ul className="space-y-3 mb-4 list-none p-0">
-          {features.map((feature, index) => (
-            <li key={index} className="flex items-start">
-              <svg
-                className="h-5 w-5 text-gray-700 mr-2 mt-0.5 flex-shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M5 13l4 4L19 7"
-                ></path>
-              </svg>
-              <span className="text-gray-600">{feature}</span>
-            </li>
-          ))}
+          {features && features.length > 0 ? (
+            features.map((feature, index) => (
+              <li key={index} className="flex items-start">
+                <svg
+                  className="h-5 w-5 text-gray-700 mr-2 mt-0.5 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+                <span className="text-gray-600">{feature}</span>
+              </li>
+            ))
+          ) : (
+            <li className="text-gray-500">No features available</li>
+          )}
         </ul>
       </div>
       {ctaText && (

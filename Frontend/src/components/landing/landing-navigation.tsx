@@ -46,7 +46,8 @@ const LandingNavigation = () => {
     pathname === "/" ||
     pathname.startsWith("/privacy") ||
     pathname.startsWith("/terms") ||
-    pathname.startsWith("/contact")
+    pathname.startsWith("/contact") ||
+    pathname.startsWith("/docs")
 
   return (
     <div className="bg-white shadow-sm fixed top-0 z-50 w-full border-b border-gray-200">
