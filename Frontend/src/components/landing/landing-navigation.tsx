@@ -42,7 +42,11 @@ const LandingNavigation = () => {
     setIsOpen((prev) => !prev)
   }
 
-  const isMain = pathname === "/"
+  const isMain =
+    pathname === "/" ||
+    pathname.startsWith("/privacy") ||
+    pathname.startsWith("/terms") ||
+    pathname.startsWith("/contact")
 
   return (
     <div className="bg-white shadow-sm fixed top-0 z-50 w-full border-b border-gray-200">
@@ -88,21 +92,8 @@ const LandingNavigation = () => {
             action="link"
             href="/accounts/sign-up"
           >
-            Sign Up
+            Sign up
           </Button>
-          {!isMain && (
-            <Button
-              variant="primary"
-              size="sm"
-              hoverEffect={false}
-              shadowEffect={false}
-              className="shadow-sm hover:shadow-md w-fit"
-              action="link"
-              href="/accounts/sign-in"
-            >
-              Get Started
-            </Button>
-          )}
         </div>
         {/* Mobile menu */}
         <div className="md:hidden">
@@ -165,7 +156,7 @@ const LandingNavigation = () => {
                 shadowEffect={false}
                 className="w-full justify-center mt-4"
               >
-                Sign Up
+                Sign up
               </Button>
             </li>
           </ul>
