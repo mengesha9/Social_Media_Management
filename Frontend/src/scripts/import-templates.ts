@@ -33,12 +33,16 @@ async function importTemplates() {
 
       const templateInsert = {
         id: characterData.AgentID,
-        name: characterData.Character.Data.Name,
+        name: characterData.Character.Data.Name.split("_")
+          .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" "),
         character: characterData.AgentID,
         description: characterData.Character.Data.Bio[0], // Using first bio entry as description
-        type: characterData.Character.Data.Clients[0], // Using first client as type
+        type: "X", // Using X client as type
         isHot: characterData.HotTemplate,
-        category: characterData.Category,
+        category:
+          characterData.Category.charAt(0).toUpperCase() +
+          characterData.Category.slice(1),
       }
 
       await db.transaction(async (tx) => {
