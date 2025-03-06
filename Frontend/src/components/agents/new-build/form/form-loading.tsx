@@ -9,7 +9,7 @@ import { LoadingConfig } from "@/hooks/agents/types"
 
 type FormLoadingProps = {
   config: LoadingConfig
-  onBack: () => void
+  onBack?: () => void
   onNext: () => void
 }
 
@@ -34,16 +34,20 @@ export default function FormLoading({
       <div className="flex flex-col gap-8">
         <FormLoadingSteps steps={loadingState.steps} />
         <div className="flex justify-between">
-          <Button variant="outline" size="sm" onClick={onBack}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            onClick={onNext}
-            disabled={!loadingState.isComplete || loadingState.isLoading}
-          >
-            Continue
-          </Button>
+          {onBack && (
+            <Button variant="outline" size="sm" onClick={onBack}>
+              Cancel
+            </Button>
+          )}
+          <div className="flex-1 flex justify-end">
+            <Button
+              size="sm"
+              onClick={onNext}
+              disabled={!loadingState.isComplete || loadingState.isLoading}
+            >
+              Continue
+            </Button>
+          </div>
         </div>
       </div>
     </FormLoadingWrapper>

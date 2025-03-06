@@ -237,7 +237,7 @@ export const templateData = {
   },
 } as BuildSchema
 
-export const modifyAgentData = {
+export const agentData = {
   username: "djnash",
   password: "Password123!",
   email: "djnash@gmail.com",

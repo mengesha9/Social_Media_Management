@@ -1,4 +1,4 @@
-import { modifyAgentData, templateData } from "../constants"
+import { agentData, templateData } from "../constants"
 import {
   BuildSchema,
   CharacterEvaluation,
@@ -6,13 +6,118 @@ import {
   EvaluationData,
 } from "../types"
 import { HttpStatusCode } from "../enums"
+import { User } from "@supabase/supabase-js"
 
-export const buildAction = {
+type BuildActionFunctions = {
+  getAgent: (
+    agentId: string,
+    user: User
+  ) => Promise<{
+    status: number
+    data?: BuildSchema
+    error?: string
+  }>
+  getTemplate: (
+    templateId: string,
+    user: User
+  ) => Promise<{
+    status: number
+    data?: BuildSchema
+    error?: string
+  }>
+  onScrape: (body: BuildSchema) => Promise<{
+    status: number
+    data?: BuildSchema | string
+    error?: string
+  }>
+  onEvaluateCharacter: (body: BuildSchema) => Promise<{
+    status: number
+    data?: string
+    error?: string
+  }>
+  onEvaluatePosts: (characterId: string) => Promise<{
+    status: number
+    data?: EvaluationPost[]
+    error?: string
+  }>
+  onRevalidateCharacter: (
+    characterId: string,
+    feedback: CharacterEvaluation
+  ) => Promise<{
+    status: number
+    data?: EvaluationPost[]
+    error?: string
+  }>
+  onDeploy: (
+    body: BuildSchema,
+    user: User,
+    mode: "build" | "clone" | "modify"
+  ) => Promise<{
+    status: number
+    data?: string
+    error?: string
+  }>
+}
+
+export const buildAction: BuildActionFunctions = {
+  getAgent: async (
+    agentId: string,
+    user: User
+  ): Promise<{
+    status: number
+    data?: BuildSchema
+    error?: string
+  }> => {
+    console.log("Getting agent: ", agentId)
+    console.log("User: ", user)
+
+    return {
+      status: HttpStatusCode.OK,
+      data: agentData as BuildSchema,
+    }
+  },
+  getTemplate: async (
+    templateId: string,
+    user: User
+  ): Promise<{
+    status: number
+    data?: BuildSchema
+    error?: string
+  }> => {
+    console.log("Getting template: ", templateId)
+    console.log("User: ", user)
+
+    return {
+      status: HttpStatusCode.OK,
+      data: templateData as BuildSchema,
+    }
+  },
+  onScrape: async (
+    body: BuildSchema
+  ): Promise<{
+    status: number
+    data?: BuildSchema | string
+    error?: string
+  }> => {
+    try {
+      console.log("Scraping body: ", body)
+
+      return {
+        status: HttpStatusCode.OK,
+        data: agentData,
+      }
+    } catch (error) {
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        error: String(error),
+      }
+    }
+  },
   onEvaluateCharacter: async (
     body: BuildSchema
   ): Promise<{
     status: number
-    data: string
+    data?: string
     error?: string
   }> => {
     const evaluationData: EvaluationData = {
@@ -32,19 +137,19 @@ export const buildAction = {
     }
 
     try {
-      const characterResponse = await fetch(
-        "http://localhost:3000/api/character/create",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(evaluationData),
-        }
-      )
+      const characterResponse = await fetch("/api/character/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(evaluationData),
+      })
 
       if (!characterResponse.ok) {
-        throw new Error("Failed to create character")
+        return {
+          status: HttpStatusCode.BAD_REQUEST,
+          error: "Failed to create character",
+        }
       }
 
       const characterData = await characterResponse.json()
@@ -56,7 +161,6 @@ export const buildAction = {
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: "",
         error: String(error),
       }
     }
@@ -65,23 +169,23 @@ export const buildAction = {
     characterId: string
   ): Promise<{
     status: number
-    data: EvaluationPost[]
+    data?: EvaluationPost[]
     error?: string
   }> => {
     try {
-      const postsResponse = await fetch(
-        "http://localhost:3000/api/character/eval",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ characterId }),
-        }
-      )
+      const postsResponse = await fetch("/api/character/eval", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ characterId }),
+      })
 
       if (!postsResponse.ok) {
-        throw new Error("Failed to generate posts")
+        return {
+          status: HttpStatusCode.BAD_REQUEST,
+          error: "Failed to generate posts",
+        }
       }
 
       const postsData = await postsResponse.json()
@@ -93,7 +197,6 @@ export const buildAction = {
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: [],
         error: String(error),
       }
     }
@@ -103,23 +206,23 @@ export const buildAction = {
     feedback: CharacterEvaluation
   ): Promise<{
     status: number
-    data: EvaluationPost[]
+    data?: EvaluationPost[]
     error?: string
   }> => {
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/character/update",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ characterId, feedback }),
-        }
-      )
+      const response = await fetch("/api/character/update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ characterId, feedback }),
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to update character")
+        return {
+          status: HttpStatusCode.BAD_REQUEST,
+          error: "Failed to update character",
+        }
       }
 
       const updatedPosts = await response.json()
@@ -131,63 +234,25 @@ export const buildAction = {
     } catch (error) {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: [] as EvaluationPost[],
         error: String(error),
       }
     }
   },
-}
-
-export const getAgent: (agentId: string) => Promise<{
-  status: number
-  data: BuildSchema
-  error?: string
-}> = async (agentId) => {
-  console.log("Getting agent: ", agentId)
-
-  try {
-    const response = await new Promise<BuildSchema>((resolve) => {
-      setTimeout(() => {
-        resolve({ ...modifyAgentData })
-      }, 1000)
-    })
+  onDeploy: async (
+    body: BuildSchema,
+    user: User,
+    mode: "build" | "clone" | "modify"
+  ): Promise<{
+    status: number
+    data?: string
+    error?: string
+  }> => {
+    console.log("Deploying agent: ", body)
+    console.log("User: ", user)
+    console.log("Mode: ", mode)
     return {
       status: HttpStatusCode.OK,
-      data: response,
+      data: "",
     }
-  } catch (error) {
-    console.error("Error fetching posts:", error)
-    return {
-      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: {} as BuildSchema,
-      error: String(error),
-    }
-  }
-}
-
-export const getTemplate: (templateId: string) => Promise<{
-  status: number
-  data: BuildSchema
-  error?: string
-}> = async (templateId) => {
-  console.log("Getting template: ", templateId)
-
-  try {
-    const response = await new Promise<BuildSchema>((resolve) => {
-      setTimeout(() => {
-        resolve({ ...templateData })
-      }, 1000)
-    })
-    return {
-      status: HttpStatusCode.OK,
-      data: response,
-    }
-  } catch (error) {
-    console.error("Error fetching posts:", error)
-    return {
-      status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-      data: {} as BuildSchema,
-      error: String(error),
-    }
-  }
+  },
 }

@@ -43,10 +43,6 @@ export default function StepEvaluation({
   } = useEvaluation()
 
   useEffect(() => {
-    console.log("New Posts: ", generatedPosts)
-  }, [generatedPosts])
-
-  useEffect(() => {
     if (generatedPosts.length > 0) {
       setInitialPosts(formatEvaluationPosts(generatedPosts))
     } else {

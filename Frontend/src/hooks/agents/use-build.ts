@@ -1,7 +1,9 @@
-'use client'
+"use client"
 
 import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
+
+import { User } from "@supabase/supabase-js"
 
 import {
   BuildSchema,
@@ -108,6 +110,7 @@ type useBuildProps = {
   mode: "build" | "clone" | "modify"
   templateId?: string
   agentId?: string
+  user?: User
 }
 
 const useBuild = ({
@@ -116,9 +119,12 @@ const useBuild = ({
   mode,
   templateId,
   agentId,
+  user,
 }: useBuildProps) => {
   const pathname = usePathname()
   const router = useRouter()
+
+  console.log("User: ", user)
 
   // Loading Config
   const [loadingConfig, dispatchLoading] = useReducer(
@@ -161,25 +167,31 @@ const useBuild = ({
     body?: Partial<BuildSchema> | { characterId: string }
   ): Promise<{
     status: number
-    data: EvaluationPost[] | string
+    data?: EvaluationPost[] | string | BuildSchema
     error?: string
   }> => {
     switch (action) {
       case "scrape":
-        return {
-          status: HttpStatusCode.OK,
-          data: [],
+        if (!body) {
+          console.log("User: ", user)
+
+          return {
+            status: HttpStatusCode.BAD_REQUEST,
+            error: "No body provided",
+          }
         }
-      case "generate":
+
+        const scrapeData = await buildAction.onScrape(body as BuildSchema)
+
         return {
-          status: HttpStatusCode.OK,
-          data: [],
+          status: scrapeData.status,
+          data: scrapeData.data,
+          error: scrapeData.error,
         }
       case "evaluate-character":
         if (!body) {
           return {
             status: HttpStatusCode.BAD_REQUEST,
-            data: "",
             error: "No body provided",
           }
         }
@@ -187,6 +199,7 @@ const useBuild = ({
         const evaluateCharacterData = await buildAction.onEvaluateCharacter(
           body as BuildSchema
         )
+
         return {
           status: evaluateCharacterData.status,
           data: evaluateCharacterData.data,
@@ -196,7 +209,6 @@ const useBuild = ({
         if (!body || !("characterId" in body)) {
           return {
             status: HttpStatusCode.BAD_REQUEST,
-            data: [],
             error: "No characterId provided",
           }
         }
@@ -204,20 +216,34 @@ const useBuild = ({
         const evaluatePostsData = await buildAction.onEvaluatePosts(
           body.characterId
         )
+
         return {
           status: evaluatePostsData.status,
           data: evaluatePostsData.data,
           error: evaluatePostsData.error,
         }
       case "deploy":
+        if (!body) {
+          return {
+            status: HttpStatusCode.BAD_REQUEST,
+            error: "No body provided",
+          }
+        }
+
+        const deployData = await buildAction.onDeploy(
+          body as BuildSchema,
+          user as User,
+          mode as "build" | "clone" | "modify"
+        )
+
         return {
-          status: HttpStatusCode.OK,
-          data: [],
+          status: deployData.status,
+          data: deployData.data,
+          error: deployData.error,
         }
       default:
         return {
           status: HttpStatusCode.BAD_REQUEST,
-          data: "",
           error: "Invalid action",
         }
     }
@@ -337,10 +363,6 @@ const useBuild = ({
                   username: data.username,
                 },
               },
-              {
-                name: "Generating Character",
-                action: "generate",
-              },
             ])
 
             dispatchLoading({
@@ -411,18 +433,8 @@ const useBuild = ({
               action: "scrape",
               body: {
                 websites: data.websites,
-              },
-            },
-            {
-              name: "Influencer Scraping",
-              action: "scrape",
-              body: {
                 inspiration: data.inspiration,
               },
-            },
-            {
-              name: "Generating Character",
-              action: "generate",
             },
           ])
 
@@ -612,30 +624,30 @@ const useBuild = ({
         break
       case StepNumber.GENERATING_POSTS:
         router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.ADVANCED,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
-        break
-      case StepNumber.EVALUATION:
-        router.push(
           getBuildRoute(mode, StepNumber.PROFILE, pathname, templateId, agentId)
         )
         break
-      case StepNumber.BUILD:
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.EVALUATION,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
+      case StepNumber.EVALUATION:
+        setShowModal(true)
+        setModalContent({
+          title: "Important Reminder",
+          header: "Are you sure you want to go back?",
+          description:
+            "You will lose all progress and have to regenerate posts.",
+          buttonText: "Back",
+          onButtonClick: () => {
+            setShowModal(false)
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.PROFILE,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
+          },
+        })
         break
       default:
         console.log("Invalid step")
@@ -662,8 +674,7 @@ const useBuild = ({
         return
       }
 
-      console.log("Revalidated Posts: ", revalidationData.data)
-      setGeneratedPosts(revalidationData.data)
+      setGeneratedPosts(revalidationData.data || [])
     } else {
       router.push(
         getBuildRoute(mode, StepNumber.BUILD, pathname, templateId, agentId)

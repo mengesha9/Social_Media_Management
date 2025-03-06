@@ -1,8 +1,15 @@
 "use client"
 
+import { useEffect } from "react"
+
+import { User } from "@supabase/supabase-js"
+
 import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
 import { BuildSchema, EvaluationPost } from "@/hooks/agents/types"
+import { toast } from "@/hooks/use-toast"
+
+import { useProgress } from "@/store/agents/use-progress"
 
 import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
 import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
@@ -12,9 +19,6 @@ import StepAdvanced from "@/components/agents/new-build/ui/form/content/step-adv
 import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-evaluation"
 import FormDialog from "@/components/agents/new-build/form/form-dialog"
 import FormLoading from "@/components/agents/new-build/form/form-loading"
-import { useEffect } from "react"
-import { useProgress } from "@/store/agents/use-progress"
-import { toast } from "@/hooks/use-toast"
 
 type FormContentProps = {
   step: number
@@ -22,6 +26,7 @@ type FormContentProps = {
   mode: "build" | "clone" | "modify"
   templateId?: string
   agentId?: string
+  user?: User
 }
 
 export default function FormContent({
@@ -30,6 +35,7 @@ export default function FormContent({
   mode,
   templateId,
   agentId,
+  user,
 }: FormContentProps) {
   const { getStageComplete, getStageStatus, updateStage, resetProgress } =
     useProgress()
@@ -50,6 +56,7 @@ export default function FormContent({
     mode,
     templateId,
     agentId,
+    user,
   })
 
   // useEffect(() => {
@@ -105,7 +112,9 @@ export default function FormContent({
 
   // Mode checks
   useEffect(() => {
-    if (mode !== "build") {
+    if (mode === "clone") {
+      updateStage("stage1", "cloning", true)
+    } else if (mode === "modify") {
       updateStage("stage1", "social", true)
       updateStage("stage1", "cloning", true)
     }
@@ -184,9 +193,7 @@ export default function FormContent({
           />
         )
       case StepNumber.BUILD:
-        return (
-          <FormLoading config={loadingConfig} onBack={onBack} onNext={onNext} />
-        )
+        return <FormLoading config={loadingConfig} onNext={onNext} />
       default:
         return <></>
     }
