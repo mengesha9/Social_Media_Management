@@ -232,7 +232,7 @@ export const models: Models = {
         endpoint: "https://api.llamacloud.com/v1",
         model: {
             [ModelClass.SMALL]: {
-                name: "deepseek-ai/DeepSeek-V3",
+                name: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
                 stop: [],
                 maxInputTokens: 128000,
                 maxOutputTokens: 8192,
@@ -268,7 +268,7 @@ export const models: Models = {
         endpoint: "https://api.together.ai/v1",
         model: {
             [ModelClass.SMALL]: {
-                name: "deepseek-ai/DeepSeek-V3",
+                name: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
                 stop: [],
                 maxInputTokens: 128000,
                 maxOutputTokens: 8192,
@@ -1131,13 +1131,13 @@ export const models: Models = {
 
 export function getModelSettings(
     provider: ModelProviderName,
-    type: ModelClass,
+    type: ModelClass
 ): ModelSettings | undefined {
     return models[provider]?.model[type] as ModelSettings | undefined;
 }
 
 export function getImageModelSettings(
-    provider: ModelProviderName,
+    provider: ModelProviderName
 ): ImageModelSettings | undefined {
     return models[provider]?.model[ModelClass.IMAGE] as
         | ImageModelSettings
@@ -1145,7 +1145,7 @@ export function getImageModelSettings(
 }
 
 export function getEmbeddingModelSettings(
-    provider: ModelProviderName,
+    provider: ModelProviderName
 ): EmbeddingModelSettings | undefined {
     return models[provider]?.model[ModelClass.EMBEDDING] as
         | EmbeddingModelSettings
