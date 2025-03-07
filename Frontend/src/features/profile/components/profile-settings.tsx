@@ -9,7 +9,6 @@ import AccountPage from "@/components/settings/pages/account-page"
 import SubscriptionPage from "@/components/settings/pages/subscription-page"
 import SecurityPage from "@/components/settings/pages/security-page"
 import NotificationsPage from "@/components/settings/pages/notifications-page"
-import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import SettingsMenu from "@/components/settings/settings-menu"
 
 export type SettingsPages =

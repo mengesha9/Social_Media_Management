@@ -11,6 +11,9 @@ RUN apt-get update && \
     fonts-freefont-ttf \
     libxss1 \
     ca-certificates \
+    iputils-ping \
+    net-tools \
+    dnsutils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -27,12 +30,19 @@ COPY . .
 # Development stage
 FROM builder AS dev
 
+RUN groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper
+
+RUN mkdir -p /app/node_modules/.cache && \
+    chown -R scraper:scraper /app
+
 # Set environment variables for Puppeteer
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # Expose port
 EXPOSE 3000
+
+USER scraper
 
 # Start development server
 CMD ["npm", "run", "server:dev"]
@@ -40,12 +50,19 @@ CMD ["npm", "run", "server:dev"]
 # Production stage
 FROM builder AS prod
 
+RUN groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper
+
+RUN mkdir -p /app/node_modules/.cache && \
+    chown -R scraper:scraper /app
+
 # Set environment variables for Puppeteer
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # Expose port
 EXPOSE 3000
+
+USER scraper
 
 # Start production server
 CMD ["npm", "run", "server"] 

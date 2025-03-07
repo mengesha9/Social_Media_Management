@@ -1,5 +1,5 @@
 "use client"
-import React from "react"
+import React, { useState, useEffect } from "react"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
@@ -21,34 +21,123 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
+import { createClient } from "@/lib/utils/supabase/client"
+import { useToast } from "@/hooks/use-toast"
 
-const accountSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  country: z.string().min(1),
-  shareData: z.boolean(),
-})
+
+// Define the user data type using Zod
+const UserDataSchema = z.object({
+  name: z.string().default(""),
+  email: z.string().email().optional().or(z.literal("")).default(""),
+  country: z.string().default(""),
+  shareData: z.boolean().default(true)
+});
+
+type UserData = z.infer<typeof UserDataSchema>;
+
 
 const AccountPage = () => {
-  const form = useForm<z.infer<typeof accountSchema>>({
-    resolver: zodResolver(accountSchema),
+  const supabase = createClient()
+  const { toast } = useToast();
+  const [userData, setUserData] = useState<UserData>({
+    name: "",
+    email: "",
+    country: "",
+    shareData: true
+  });
+
+  const form = useForm<UserData>({
+    resolver: zodResolver(UserDataSchema),
     defaultValues: {
       name: "",
-      email: "",
+      email: "", 
       country: "",
-      shareData: true,
-    },
-  })
+      shareData: true
+    }
+  });
 
+  useEffect(() => {
+    const loadUserData = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const userData = UserDataSchema.parse({
+          name: user.user_metadata.full_name ?? "",
+          email: user.email ?? "",
+          country: user.user_metadata?.country ?? "",
+          shareData: user.user_metadata?.shareData ?? true
+        });
+        setUserData(userData);
+        form.reset(userData);
+      }
+    };
+    
+    loadUserData();
+  }, []);
 
+  const onSave = async (values: z.infer<typeof UserDataSchema>) => {
+    try {
+      // Validate the data using the Zod schema
+      const parsedData = UserDataSchema.safeParse(values)
 
+      if (!parsedData.success) {
+        toast({
+          title: "Validation Error",
+          description: "Please check your input values.",
+          variant: "destructive",
+        })
+        return
+      }
 
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        toast({
+          title: "Error",
+          description: "No user found.",
+          variant: "destructive",
+        })
+        return
+      }
 
+      // Update user's public profile in the database
+      const { error: profileError } = await supabase
+        .from('users')
+        .update({
+          full_name: parsedData.data.name,
+          email: parsedData.data.email,
+        })
+        .eq('id', user.id)
 
-  const onCancel = () => {
-    console.log("Cancel")
-    form.reset()
+      if (profileError) {
+        toast({
+          title: "Error",
+          description: profileError.message || "Failed to update profile.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update successful
+      setUserData(parsedData.data)
+      toast({
+        title: "Success",
+        description: "Your profile has been updated successfully.",
+        variant: "default",
+      })
+      form.reset(parsedData.data)
+      
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      })
+    }
   }
+
+  const onCancel = async () => {
+    form.reset(userData);
+  };
 
   return (
     <SectionLayout flexDirection="column" gap="md">
@@ -65,13 +154,14 @@ const AccountPage = () => {
           <Button
             variant="primary"
             size="sm"
+            onClick={form.handleSubmit(onSave)}
           >
             Save
           </Button>
         </div>
       </StandardHeader>
       <Form {...form}>
-        <form className="flex flex-col gap-6">
+        <form onSubmit={form.handleSubmit(onSave)} className="flex flex-col gap-6">
           <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
