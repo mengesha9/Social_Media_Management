@@ -1,19 +1,45 @@
-# Ignore node_modules from the build context
-node_modules
-
-# Ignore logs and temporary files
-*.log
-*.tmp
-.DS_Store
-
-# Ignore Git files and metadata
+# Exclude version control files
+.git
 .gitignore
+.gitlab-ci.yml
+.github
 
-# Ignore IDE and editor config files
+# Exclude development files
+node_modules
+npm-debug.log
+.DS_Store
+*.pem
 .vscode
 .idea
 *.swp
+*.swo
 
-# Ignore build artifacts from the host
+# Exclude build outputs
 dist
+.next
+out
 build
+coverage
+.turbo
+
+# Exclude caches
+.npm
+.cache
+.pnpm-store
+.turbo
+
+# Exclude test files
+__tests__
+*.test.js
+*.spec.js
+test
+tests
+
+# Exclude documentation
+docs
+*.md
+LICENSE
+
+# Exclude environment files (except examples)
+.env*
+!.env.example

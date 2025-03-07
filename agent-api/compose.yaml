@@ -4,6 +4,8 @@ services:
     build:
       context: .
       dockerfile: config/vector.Dockerfile
+      cache_from:
+        - magacek/vector:latest
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
@@ -24,6 +26,12 @@ services:
   scrapper:
     image: magacek/scrapper:latest
     platform: linux/amd64
+    build:
+      context: ../scrapper
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/scrapper:latest
     environment:
       PORT: 5055
       OPENAI_API_KEY: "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"
@@ -56,6 +64,8 @@ services:
       context: ../twitter-scraper-finetune
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/twitter-scraper:latest
     volumes:
       - ../twitter-scraper-finetune:/app
       - /app/node_modules
@@ -107,7 +117,8 @@ services:
       - backend
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
+    user: redis
     logging:
       driver: "json-file"
       options:
@@ -122,12 +133,20 @@ services:
       - SETGID
       - SETUID
       - NET_BIND_SERVICE
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
   manager:
     image: magacek/squib:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/squib:latest
     ports:
       - "8080:8080"
     extra_hosts:
@@ -171,6 +190,8 @@ services:
       context: ../eliza
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/eliza:latest
     platform: linux/amd64
     stdin_open: true
     tty: true

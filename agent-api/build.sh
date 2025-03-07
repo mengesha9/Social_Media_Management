@@ -1,0 +1,147 @@
+set -e
+
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+export BUILDKIT_PROGRESS=plain
+export COMPOSE_IGNORE_PULL=1
+
+CLEAN_BUILD=false
+ELIZA_ONLY=false
+SHOW_HELP=false
+NO_CACHE=false
+FULL_CLEAN=false
+DEV_MODE=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --clean|-c)
+      CLEAN_BUILD=true
+      ;;
+    --eliza-only|-e)
+      ELIZA_ONLY=true
+      ;;
+    --no-cache|-n)
+      NO_CACHE=true
+      ;;
+    --full-clean|-f)
+      FULL_CLEAN=true
+      ;;
+    --dev|-d)
+      DEV_MODE=true
+      ;;
+    --help|-h)
+      SHOW_HELP=true
+      ;;
+  esac
+done
+
+if [ "$SHOW_HELP" = true ]; then
+  echo "Usage: $0 [options]"
+  echo "Options:"
+  echo "  --clean, -c        Perform a clean build by removing existing images and cache"
+  echo "  --eliza-only, -e   Build only the Eliza service for troubleshooting"
+  echo "  --no-cache, -n     Build without using Docker cache"
+  echo "  --full-clean, -f   Nuclear option: Stop everything, remove volumes, prune system, and rebuild"
+  echo "  --dev, -d          Build using the development configuration (compose.dev.yaml)"
+  echo "  --help, -h         Show this help message"
+  exit 0
+fi
+
+COMPOSE_FILE="compose.yaml"
+if [ "$DEV_MODE" = true ]; then
+  COMPOSE_FILE="compose.dev.yaml"
+  echo "Using development configuration file: $COMPOSE_FILE"
+fi
+
+if [ ! -f .env ]; then
+  echo "Creating default .env file"
+  touch .env
+fi
+
+if [ "$FULL_CLEAN" = true ]; then
+  echo "🧨 PERFORMING FULL CLEAN - THIS WILL REMOVE ALL DOCKER DATA 🧨"
+  echo "Stopping all containers..."
+  docker compose -f $COMPOSE_FILE down -v
+  
+  echo "Removing all project images..."
+  if [ "$DEV_MODE" = true ]; then
+    docker image rm magacek/dev-eliza:latest magacek/dev-squib:latest magacek/dev-vector:latest magacek/dev-scrapper:latest magacek/dev-twitter-scraper:latest 2>/dev/null || true
+  else
+    docker image rm magacek/eliza:latest magacek/squib:latest magacek/vector:latest magacek/scrapper:latest magacek/twitter-scraper:latest 2>/dev/null || true
+  fi
+  
+  echo "Removing all project volumes..."
+  docker volume rm postgres17_data_squib redis_data_squib pnpm-store-cache 2>/dev/null || true
+  
+  echo "Pruning Docker system..."
+  docker system prune -f
+  
+  echo "Pruning build cache..."
+  docker builder prune -f
+  
+  echo "🧹 Clean complete! Ready for fresh build."
+  CLEAN_BUILD=true
+  NO_CACHE=true
+fi
+
+if [ "$CLEAN_BUILD" = true ]; then
+  echo "Performing clean build - removing existing images..."
+  docker compose -f $COMPOSE_FILE down
+  
+  if [ "$ELIZA_ONLY" = true ]; then
+    if [ "$DEV_MODE" = true ]; then
+      docker image rm magacek/dev-eliza:latest 2>/dev/null || true
+    else
+      docker image rm magacek/eliza:latest 2>/dev/null || true
+    fi
+  else
+    if [ "$DEV_MODE" = true ]; then
+      docker image rm magacek/dev-eliza:latest magacek/dev-squib:latest magacek/dev-vector:latest magacek/dev-scrapper:latest magacek/dev-twitter-scraper:latest 2>/dev/null || true
+    else
+      docker image rm magacek/eliza:latest magacek/squib:latest magacek/vector:latest magacek/scrapper:latest magacek/twitter-scraper:latest 2>/dev/null || true
+    fi
+  fi
+  
+  echo "Pruning Docker build cache..."
+  docker builder prune -f
+fi
+
+BUILD_OPTS=""
+if [ "$NO_CACHE" = true ]; then
+  BUILD_OPTS="--no-cache"
+fi
+
+if [ "$ELIZA_ONLY" = true ]; then
+  echo "Building only Eliza service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza
+  echo "Eliza build completed. Check for any errors above."
+  exit 0
+fi
+
+echo "Building base services in parallel..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
+
+echo "Building manager service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS manager
+
+echo "Building scrapper service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS scrapper
+
+echo "Building twitter-scraper service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS twitter-scraper
+
+echo "Building eliza service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza
+
+echo "Build completed successfully!"
+if [ "$DEV_MODE" = true ]; then
+  echo "To start the development services, run: docker compose -f compose.dev.yaml up"
+  echo "For a clean dev build next time, use: ./build.sh --dev --clean"
+else
+  echo "To start the services, run: docker compose up"
+  echo "For a clean build next time, use: ./build.sh --clean"
+fi
+echo "For a complete reset, use: ./build.sh --full-clean"
+echo "To build without cache, use: ./build.sh --no-cache"
+echo "To troubleshoot Eliza service only, use: ./build.sh --eliza-only"
+echo "To build for development, use: ./build.sh --dev" 
