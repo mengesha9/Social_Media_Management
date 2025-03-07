@@ -1,6 +1,8 @@
 FROM node:20-slim AS builder
 
-# Install dependencies required for Puppeteer
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     chromium \
@@ -11,28 +13,28 @@ RUN apt-get update && \
     fonts-freefont-ttf \
     libxss1 \
     ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    iputils-ping \
+    net-tools \
+    dnsutils \
+    && rm -rf /var/lib/apt/lists/* && \
+    groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper && \
+    mkdir -p /app/node_modules/.cache && \
+    chown -R scraper:scraper /app
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
+COPY --chown=scraper:scraper package*.json ./
 RUN npm ci
-
-# Copy source code
-COPY . .
 
 # Development stage
 FROM builder AS dev
 
-# Set environment variables for Puppeteer
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+COPY --chown=scraper:scraper . .
 
 # Expose port
 EXPOSE 3000
+
+USER scraper
 
 # Start development server
 CMD ["npm", "run", "server:dev"]
@@ -40,12 +42,12 @@ CMD ["npm", "run", "server:dev"]
 # Production stage
 FROM builder AS prod
 
-# Set environment variables for Puppeteer
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+COPY --chown=scraper:scraper . .
 
 # Expose port
 EXPOSE 3000
+
+USER scraper
 
 # Start production server
 CMD ["npm", "run", "server"] 

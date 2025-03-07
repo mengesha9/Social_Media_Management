@@ -87,7 +87,7 @@ const SectionHelp = () => {
           </div>
           <div className="opacity-30 absolute h-[500px] w-[500px] overflow-hidden -left-[100px] -top-[50px] -rotate-12 border-[5px] border-black inline">
             <Image
-              src="/branding/internal/logo.png"
+              src="/branding/internal/agent-logo.png"
               alt="Logo"
               width={900}
               height={900}
