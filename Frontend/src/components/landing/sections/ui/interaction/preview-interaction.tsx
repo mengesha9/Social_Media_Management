@@ -26,23 +26,22 @@ export type InteractionContent = {
   }
 }
 
-const initialContent: InteractionContent[] = [
+export const initialContent: InteractionContent[] = [
   {
     id: 1,
     type: "reply-request",
     agentName: "AI Agent",
-    mediaName: "@shoecompany",
+    mediaName: "@squib",
     timestamp: new Date(Date.now() - 300000).toISOString(),
     post: {
-      author: "@djnash",
-      message:
-        "The bottom of my Example shoe started peeling off after just two hours of owning them. Very disappointed with the quality!",
-      likes: 100,
-      replies: 25,
-      retweets: 80,
+      author: "@camsaylor",
+      message: "Looking to hire a few social media managers. Know anyone?",
+      likes: 620,
+      replies: 364,
+      retweets: 218,
     },
     suggestedReply:
-      "We're sorry to hear about your experience, @djnash. We strive to provide the best quality and your feedback is important to us. Please message us privately, and we'll be happy to offer you a full refund.",
+      "Heard of Squib? Why not automate your brand growth with a network of agents?",
   },
   {
     id: 2,
@@ -51,12 +50,11 @@ const initialContent: InteractionContent[] = [
     mediaName: "@shoecompany",
     timestamp: new Date(Date.now() - 1800000).toISOString(),
     post: {
-      author: "@alecs",
-      message:
-        "I absolutely love my Example shoes! They are incredibly comfortable and stylish. I've received so many compliments on them!",
-      likes: 100,
-      replies: 25,
-      retweets: 80,
+      author: "@brianrosen",
+      message: "Running a business is hard. Do you agree?",
+      likes: 812,
+      replies: 302,
+      retweets: 94,
     },
   },
 ]

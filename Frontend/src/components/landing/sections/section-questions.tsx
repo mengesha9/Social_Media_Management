@@ -8,27 +8,32 @@ const content = [
   {
     header: "What is Squib?",
     content:
-      "Squib is an intelligent platform that helps you manage and analyze your data more effectively. It combines powerful analytics with an intuitive interface to make data management simple and efficient.",
+      "Squib is an AI-driven platform that automates social media engagement, lead generation, and data intelligence through a network of autonomous agents. Designed for businesses and brands, Squib streamlines outreach, optimizes engagement strategies, and provides real-time insights to drive growth and efficiency.",
   },
   {
-    header: "How do I get started?",
+    header: "Can I control the agent's actions?",
     content:
-      "Getting started with Squib is easy. Simply sign up for an account, connect your data sources, and our platform will guide you through the setup process. We offer comprehensive onboarding support to ensure you're up and running quickly.",
+      "Yes! Squib’s evaluation framework allows you to provide feedback on potential posts before they go live. Our post acceptance and rejection system ensures you have the final say - approve, revise, or reject any post before it’s published. This way, you stay in control while we learn what you like/dislike so your agents get better over time.",
+  },
+  {
+    header: "What types of agents do you offer?",
+    content:
+      "Squib offers a variety of AI agents, including social media agents (X, Instagram, LinkedIn, Facebook, Discord, and Reddit) for automated engagement, lead generation agents to funnel customer data and optimize outreach, data intelligence agents for competitor analysis and market insights.",
+  },
+  {
+    header: "How does pricing work?",
+    content:
+      "We offer two pricing tiers based on your business needs, hourly or monthly. For the hourly plan, each agent is billed $17 per hour and capped at 40 hours per week. For the monthly plan, each agent is priced individually at $2k per month and unlocked to run 24/7. Each plan is designed so you can scale your agent count based on your needs.",
+  },
+  {
+    header: "How can I track my agents?",
+    content:
+      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including engagement, demographic data, and customer sentiment.",
   },
   {
     header: "What kind of support do you offer?",
     content:
-      "We provide 24/7 customer support through multiple channels including email, chat, and phone. Our dedicated support team is always ready to help you with any headers or technical issues you may encounter.",
-  },
-  {
-    header: "Is my data secure?",
-    content:
-      "Yes, we take data security very seriously. We use industry-standard encryption protocols, regular security audits, and maintain strict data protection policies to ensure your information is always safe and secure.",
-  },
-  {
-    header: "Can I integrate Squib with other tools?",
-    content:
-      "Yes, Squib offers extensive integration capabilities with popular tools and platforms. We provide APIs and pre-built connectors for seamless integration with your existing workflow.",
+      "We provide priority support via email and free integration onboarding, along with detailed knowledge resources, tutorials, and guides to help you get the most out of Squib.",
   },
 ]
 

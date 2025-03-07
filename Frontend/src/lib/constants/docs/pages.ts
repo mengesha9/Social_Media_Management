@@ -25,7 +25,7 @@ export const pages: Page[] = [
   },
   {
     id: 5,
-    title: "Analytics Dashboard",
+    title: "Analytics",
     slug: "analytics",
     position: 3,
     published: true,
@@ -91,7 +91,7 @@ export const pages: Page[] = [
   },
   {
     id: 7,
-    title: "Content Templates",
+    title: "Templates",
     slug: "templates",
     position: 9,
     published: true,

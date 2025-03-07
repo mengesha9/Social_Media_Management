@@ -1,5 +1,6 @@
 import React from "react"
 import Button from "@/components/landing/ui/button"
+import { triggerConfetti } from "@/components/magicui/confetti"
 
 const CardActions = ({
   onAccept = () => {},
@@ -13,7 +14,10 @@ const CardActions = ({
       <Button
         variant="primary"
         size="xs"
-        onClick={onAccept}
+        onClick={async (e) => {
+          onAccept()
+          await triggerConfetti(e)
+        }}
         hoverEffect={false}
         shadowEffect={false}
         className="shadow-sm hover:shadow-md"

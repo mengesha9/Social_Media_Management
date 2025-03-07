@@ -1,6 +1,8 @@
 FROM node:20-slim AS builder
 
-# Install dependencies required for Puppeteer
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     chromium \
@@ -14,30 +16,20 @@ RUN apt-get update && \
     iputils-ping \
     net-tools \
     dnsutils \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* && \
+    groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper && \
+    mkdir -p /app/node_modules/.cache && \
+    chown -R scraper:scraper /app
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
+COPY --chown=scraper:scraper package*.json ./
 RUN npm ci
-
-# Copy source code
-COPY . .
 
 # Development stage
 FROM builder AS dev
 
-RUN groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper
-
-RUN mkdir -p /app/node_modules/.cache && \
-    chown -R scraper:scraper /app
-
-# Set environment variables for Puppeteer
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+COPY --chown=scraper:scraper . .
 
 # Expose port
 EXPOSE 3000
@@ -50,14 +42,7 @@ CMD ["npm", "run", "server:dev"]
 # Production stage
 FROM builder AS prod
 
-RUN groupadd -r scraper && useradd -r -g scraper -m -d /home/scraper scraper
-
-RUN mkdir -p /app/node_modules/.cache && \
-    chown -R scraper:scraper /app
-
-# Set environment variables for Puppeteer
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+COPY --chown=scraper:scraper . .
 
 # Expose port
 EXPOSE 3000

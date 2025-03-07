@@ -5,8 +5,8 @@ import Image from "next/image"
 const content = [
   {
     images: [
-        "/branding/external/landing/market/frame-2.svg",
-        "/branding/external/landing/market/frame-1.png",
+      "/branding/external/landing/market/frame-2.svg",
+      "/branding/external/landing/market/frame-1.png",
     ],
     title: "No coding required",
     description:

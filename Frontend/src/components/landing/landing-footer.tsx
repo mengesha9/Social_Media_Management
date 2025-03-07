@@ -1,7 +1,10 @@
+"use client"
+
 import React from "react"
 import Link from "next/link"
-import Logo from "../interface/logo/logo"
-import Newsletter from "@/features/landing/components/newsletter"
+import Image from "next/image"
+import { Dock, DockIcon } from "../magicui/dock"
+import { motion } from "framer-motion"
 
 const content = {
   main: [
@@ -16,10 +19,6 @@ const content = {
     {
       label: "Pricing",
       href: "/#pricing",
-    },
-    {
-      label: "Docs",
-      href: "/docs/get-started",
     },
     {
       label: "Contact Us",
@@ -38,18 +37,55 @@ const content = {
   ],
 }
 
+const socialIcons = [
+  {
+    src: "/branding/external/landing/team/x.svg",
+    alt: "X",
+    href: "https://x.com/heysquib",
+  },
+  {
+    src: "/branding/external/landing/team/linkedin.svg",
+    alt: "LinkedIn",
+    href: "https://www.linkedin.com/company/heysquib",
+  },
+  {
+    icon: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth="1.5"
+        stroke="currentColor"
+        className="w-full h-full"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
+        />
+      </svg>
+    ),
+    alt: "Email",
+    href: "mailto:founders@heysquib.com",
+  },
+]
+
 const LandingFooter = () => {
   return (
     <div className="bg-white w-full border-t border-gray-100 z-10 relative">
       <div id="resources" className="absolute -top-20 left-0 w-10 h-10 z-50" />
-      <footer className="flex flex-col gap-6 max-w-screen-xl mx-auto w-full px-4 pb-6 pt-12">
-        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-          <div className="flex flex-col gap-6 w-full">
-            <div className="flex flex-row gap-4 w-fit">
-              <Link href="/#hero">
-                <Logo />
-              </Link>
-            </div>
+      <footer className="flex flex-col gap-6 max-w-screen-xl mx-auto w-full pb-6 pt-12 px-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 w-full relative">
+          <div className="flex flex-col gap-6">
+            <Link href="/#hero">
+              <Image
+                src="/branding/internal/agent-logo.svg"
+                alt="Logo"
+                width={100}
+                height={24}
+                priority
+              />
+            </Link>
             <ul className="flex flex-col sm:flex-row gap-4">
               {content.main.map((item, index) => (
                 <li
@@ -61,10 +97,48 @@ const LandingFooter = () => {
               ))}
             </ul>
           </div>
-          <div className="block sm:hidden h-px w-full bg-gray-200 mt-2" />
-          <Newsletter />
+          <div className="absolute right-0 top-1/2 -translate-y-1/2">
+            <Dock
+              direction="middle"
+              iconMagnification={45}
+              iconDistance={70}
+              className="bg-white/10 dark:bg-black/10 border-gray-200"
+            >
+              {socialIcons.map((icon, index) => (
+                <DockIcon
+                  key={index}
+                  size={48}
+                  className="bg-gray-100/80 hover:bg-gray-200/80 dark:bg-white/10 rounded-lg"
+                >
+                  <a
+                    href={icon.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full h-full flex items-center justify-center"
+                  >
+                    <motion.div
+                      style={{ width: "100%", height: "100%" }}
+                      className="flex items-center justify-center"
+                    >
+                      {icon.icon ? (
+                        icon.icon
+                      ) : (
+                        <Image
+                          src={icon.src}
+                          alt={icon.alt}
+                          width={24}
+                          height={24}
+                          className="w-full h-full object-contain"
+                        />
+                      )}
+                    </motion.div>
+                  </a>
+                </DockIcon>
+              ))}
+            </Dock>
+          </div>
         </div>
-        <div className="h-px w-full bg-gray-200 mt-2 sm:mt-8" />
+        <div className="h-px w-full bg-gray-200 mt-8" />
         <div className="flex flex-col-reverse gap-4 sm:flex-row justify-between items-start sm:items-end w-full">
           <p className="text-sm text-gray-700">
             © 2025 Agents by Squib. All rights reserved.

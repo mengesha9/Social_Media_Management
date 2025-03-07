@@ -21,13 +21,15 @@ const content: {
     content: (
       <>
         HeySquib, Inc. (&quot;we,&quot; &quot;us,&quot; &quot;our,&quot; or
-        &quot;HeySquib&quot;) is committed to protecting your privacy. This
-        Privacy Policy explains how we collect, use, disclose, and safeguard
-        your information when you use our ecosystem of AI agents for operations,
+        &quot;HeySquib&quot;) provides an ecosystem of AI agents for operations,
         including social media, interviews, data scraping, sales calls, and
-        related services (collectively, the &quot;Service&quot;). By accessing
-        or using the Service, you agree to this Privacy Policy and our Terms of
-        Service.
+        related services (collectively, the &quot;Service&quot;). These Terms of
+        Service (&quot;Terms&quot;) govern your access to and use of our
+        Service. By accessing or using the Service, you agree to be bound by
+        these Terms and our Privacy Policy. The Service is not intended for
+        users outside the United States of America, and you shall not access or
+        use the Services if you reside or are located outside of the United
+        States of America.
       </>
     ),
   },
@@ -272,7 +274,7 @@ const content: {
       <>
         You have the right to access your account information, request a data
         export by emailing{" "}
-        <span className="text-purple-700 font-medium">info@heysquib.com</span>,
+        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>,
         request account deletion, and opt out of promotional communications. We
         provide users with control over their personal data to ensure
         transparency and compliance with privacy laws. These options allow you
@@ -304,7 +306,7 @@ const content: {
     content: (
       <>
         You may request complete account deletion by contacting{" "}
-        <span className="text-purple-700 font-medium">info@heysquib.com</span>.
+        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>.
         This process ensures that your personal data is removed from active
         systems and inaccessible for future use. While some records may remain
         for compliance purposes, they are securely stored and protected from
@@ -358,7 +360,7 @@ const PrivacyPage = () => {
   }
 
   return (
-    <div className="flex flex-col gap-10 pt-32 pb-24 w-full max-w-screen-xl mx-auto px-4">
+    <div className="flex flex-col gap-10 pt-24 lg:pt-36 pb-24 w-full max-w-screen-xl mx-auto px-4">
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-medium text-gray-950">Privacy Policy</h1>
         <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>
@@ -442,7 +444,7 @@ const PrivacyPage = () => {
                     }`}
                   >
                     <motion.div
-                      className={`absolute top-0 left-0 w-full h-full bg-purple-500`}
+                      className={`absolute top-0 left-0 w-full h-full bg-[#9153C5]`}
                       initial={{ opacity: 0 }}
                       animate={{
                         opacity: highlightedSection === section ? [0.2, 0] : 0,
@@ -453,10 +455,11 @@ const PrivacyPage = () => {
                       }}
                       transition={{ duration: 0.5, delay: 1.5 }}
                     />
-                    {item.sectionId > 0 &&
-                      `${item.sectionId}.` +
-                        (item.type === "section" ? " " : "")}
-                    {item.type === "sub-section" && `${item.subSectionId - 1} `}
+                    {item.type === "section" &&
+                      item.sectionId > 0 &&
+                      `${item.sectionId}. `}
+                    {item.type === "sub-section" &&
+                      `${item.sectionId}.${item.subSectionId} `}
                     {item.header}
                   </h2>
                 </div>
@@ -473,10 +476,10 @@ const PrivacyPage = () => {
             <p className="text-sm md:text-base text-gray-800">
               For privacy-related questions or to exercise your rights, you can
               reach us at{" "}
-              <span className="text-purple-700 font-medium">
+              <span className="text-[#9153C5] font-medium">
                 info@heysquib.com
               </span>
-              . Please include &quot;Privacy Policy&quot; in your subject line
+              . Please include &quot;Terms of Service&quot; in your subject line
               for faster processing. Our team is dedicated to addressing your
               concerns and ensuring transparency in data management.
             </p>
@@ -484,7 +487,7 @@ const PrivacyPage = () => {
               <p className="text-sm md:text-base text-gray-900 font-medium">
                 HeySquib, Inc.
               </p>
-              <p className="text-sm md:text-base text-purple-700 font-medium">
+              <p className="text-sm md:text-base text-[#9153C5] font-medium">
                 info@heysquib.com
               </p>
             </div>
@@ -494,5 +497,4 @@ const PrivacyPage = () => {
     </div>
   )
 }
-
 export default PrivacyPage

@@ -831,7 +831,7 @@ export function getMenuItemsFromMarkdown() {
       } else if (categoryName === "Core Features") {
         // Sort features in the specified order
         const featureOrder = [
-          "Analytics Dashboard",
+          "Analytics",
           "Competitor Intelligence",
           "Lead Generation",
           "Mirror Competitors",
