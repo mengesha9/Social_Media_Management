@@ -11,9 +11,12 @@ import { motion } from "motion/react"
 import { TypingAnimation } from "@/components/ui/typing-animation"
 import AnimatedText from "@/components/ui/animated-text"
 import "@/styles/rotating-text-box.css"
+import getPublicUrl from "@/lib/getPublicUrl"
+import { useRouter } from "next/navigation"
 
 const SectionHeader = () => {
   const [isMobile, setIsMobile] = useState(false)
+  const router = useRouter()
 
   useEffect(() => {
     const checkMobile = () => {
@@ -27,11 +30,7 @@ const SectionHeader = () => {
   }, [])
 
   const handleClick = () => {
-    window.open(
-      "https://cal.com/team/squib/demo",
-      "_blank",
-      "noopener,noreferrer"
-    )
+    router.push(getPublicUrl() + "/accounts/sign-up")
   }
 
   return (
@@ -106,7 +105,7 @@ const SectionHeader = () => {
                   makeTypos={false}
                   className="text-md font-normal text-white"
                 >
-                  Chat with founders
+                  Get Started
                 </TypingAnimation>
               </Button>
             </motion.div>
@@ -182,7 +181,7 @@ const SectionHeader = () => {
                   makeTypos={false}
                   className="text-md font-normal text-white"
                 >
-                  Chat with founders
+                  Get Started
                 </TypingAnimation>
               </Button>
             </motion.div>
