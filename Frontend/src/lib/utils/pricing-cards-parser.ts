@@ -63,7 +63,7 @@ export function extractPricingCardsData(
 
     // Extract features
     const featuresSection = entry.match(
-      /features:\s*([\s\S]*?)(?=^\s*-\s*\w+:|$)/m
+      /features:\s*([\s\S]*?)(?=^\s*(?:-\s*\w+:|$))/m
     )
     const features: string[] = []
 

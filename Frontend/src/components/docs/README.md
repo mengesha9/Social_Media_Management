@@ -160,7 +160,7 @@ Features in the "Core Features" category are displayed in a specific order defin
 
 ```typescript
 const featureOrder = [
-  "Analytics Dashboard",
+  "Analytics",
   "Competitor Intelligence",
   "Lead Generation",
   "Mirror Competitors",
