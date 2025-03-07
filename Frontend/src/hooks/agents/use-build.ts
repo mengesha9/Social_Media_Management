@@ -291,7 +291,16 @@ const useBuild = ({
           } else if (step.action === "deploy") {
             const { data } = response
             console.log("Agent ID: ", data)
-            // TODO: Redirect to the agent analytics page
+            // Redirect to the agent dashboard
+            if (data) {
+              toast({
+                title: "Success",
+                description: "Your agent has been successfully deployed!",
+              })
+              setTimeout(() => {
+                router.push(`/dashboard/ai-agents?success=true&agentId=${data}`)
+              }, 2000) // Add a small delay to show the success message
+            }
           }
         } catch (error) {
           updateLoadingConfigStep(step.id, { loading: false })
@@ -693,6 +702,7 @@ const useBuild = ({
         {
           name: "Deploying Agent",
           action: "deploy",
+          body: values,
         },
       ])
 

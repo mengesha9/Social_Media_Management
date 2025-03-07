@@ -263,17 +263,158 @@ export const buildAction: BuildActionFunctions = {
     data?: string
     error?: string
   }> => {
-    console.log("Deploying agent: ", body)
-    console.log("User: ", user)
-    console.log("Mode: ", mode)
+    try {
+      console.log("Deploying agent: ", body)
+      console.log("User: ", user)
+      console.log("Mode: ", mode)
+      console.log("Message Examples from form:", body.messageExamples)
 
-    // TODO: Deploy the agent based on the mode (update, clone, build)
+      if (!body) {
+        return {
+          status: HttpStatusCode.BAD_REQUEST,
+          error: "No form data provided",
+        }
+      }
 
-    // TODO: Return the agent id
+      // Prepare the data to be sent to the backend
+      const agentData = {
+        name: body.name,
+        bio: Array.isArray(body.bio) ? body.bio : [body.bio], // Ensure bio is an array
+        system: body.system,
+        lore: body.lore || [],
+        postExamples: body.postExamples || [],
+        messageExamples: [], // Always send an empty array to avoid unmarshal errors
+        adjectives: body.adjectives || [],
+        knowledge: body.knowledge || [],
+        topics: body.topics || [],
+        style: {
+          all:
+            body.styleAll && body.styleAll.length > 0
+              ? body.styleAll
+              : ["bold", "confident", "direct"],
+          chat:
+            body.styleChat && body.styleChat.length > 0
+              ? body.styleChat
+              : ["conversational", "helpful", "friendly"],
+          post:
+            body.stylePost && body.stylePost.length > 0
+              ? body.stylePost
+              : ["engaging", "informative", "concise"],
+        },
+        modelProvider:
+          body.model && body.model.includes("claude")
+            ? "anthropic"
+            : "together",
+        settings: {
+          model: body.model || "claude-3-sonnet-20240229",
+          POST_INTERVAL_MIN: body.postRange?.min?.toString() || "20",
+          POST_INTERVAL_MAX: body.postRange?.max?.toString() || "80",
+          TWITTER_USERNAME: body.username || "",
+          TWITTER_PASSWORD: body.password || "",
+          TWITTER_EMAIL: body.email || "",
+          TWITTER_DRY_RUN: "false",
+        },
+        clients: ["twitter"], // Default to Twitter client
+        plugins: [], // Empty plugins array
+        linkedin: "", // Empty LinkedIn field
+        website: "", // Empty website field
+      }
 
-    return {
-      status: HttpStatusCode.OK,
-      data: "",
+      console.log("Processed messageExamples:", agentData.messageExamples)
+      console.log(
+        "Final agent data being sent to backend:",
+        JSON.stringify(agentData, null, 2)
+      )
+
+      // Send the data to the backend
+      const requestBody = JSON.stringify(agentData)
+      console.log(
+        "Final agent data being sent to backend (stringified):",
+        requestBody
+      )
+      console.log("Request body length:", requestBody.length)
+
+      try {
+        const response = await fetch(
+          "http://localhost:8080/user/agent/create",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-User-ID": user.id,
+            },
+            body: requestBody,
+          }
+        )
+
+        console.log("Response status:", response.status)
+
+        if (!response.ok) {
+          const errorText = await response.text()
+          console.error("Error response text:", errorText)
+          console.error("Response status code:", response.status)
+
+          let errorMessage = "Failed to deploy agent"
+
+          try {
+            const errorData = JSON.parse(errorText)
+            errorMessage = errorData.message || errorMessage
+            console.error("Parsed error data:", errorData)
+          } catch (e) {
+            // If the response is not JSON, use the raw text
+            errorMessage = errorText || errorMessage
+            console.error("Error parsing error response:", e)
+          }
+
+          console.error("Deploy error:", errorMessage)
+
+          return {
+            status: response.status,
+            error: errorMessage,
+          }
+        }
+
+        const responseText = await response.text()
+        console.log("Response text:", responseText)
+
+        // Handle empty response
+        if (!responseText || responseText.trim() === "") {
+          console.log("Empty response received, but status was OK")
+          return {
+            status: HttpStatusCode.OK,
+            data: "Agent created successfully",
+          }
+        }
+
+        let responseData
+        try {
+          responseData = JSON.parse(responseText)
+          console.log("Parsed response data:", responseData)
+        } catch (e) {
+          console.error("Error parsing response:", e)
+          // If we can't parse the response but the status was OK, consider it a success
+          return {
+            status: HttpStatusCode.OK,
+            data: "Agent created successfully",
+          }
+        }
+
+        return {
+          status: HttpStatusCode.OK,
+          data: responseData.agentId || "Agent created successfully",
+        }
+      } catch (error) {
+        console.error("Fetch error:", error)
+        return {
+          status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+          error: String(error),
+        }
+      }
+    } catch (error) {
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        error: String(error),
+      }
     }
   },
 }
