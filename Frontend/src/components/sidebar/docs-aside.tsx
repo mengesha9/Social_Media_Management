@@ -454,7 +454,7 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
             className={cn(
               "text-sm font-regular text-gray-700 hover:text-gray-900 cursor-pointer-important",
               {
-                "text-gray-900 font-medium": isActive,
+                "text-gray-900 font-bold": isActive,
               }
             )}
             style={{ cursor: "pointer" }}
