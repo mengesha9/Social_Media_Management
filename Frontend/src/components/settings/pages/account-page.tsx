@@ -9,7 +9,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Form } from "@/components/ui/form"
 import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import SwitchInput from "@/components/agents/build/forms/items/switch-input"
-import {deleteUser} from "@/lib/utils/supabase/deleteUser"
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -23,7 +22,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
-
+import { deleteUser } from "@/lib/utils/supabase/deleteUser"
 
 // Define the user data type using Zod
 const UserDataSchema = z.object({
@@ -58,19 +57,32 @@ const AccountPage = () => {
 
   useEffect(() => {
     const loadUserData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const userData = UserDataSchema.parse({
-          name: user.user_metadata.full_name ?? "",
-          email: user.email ?? "",
-          country: user.user_metadata?.country ?? "",
-          shareData: user.user_metadata?.shareData ?? true
+      // Get the current authenticated user from auth
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      
+
+      
+      // Get the user's profile data from the users table
+      const { data: userData } = await supabase
+        .schema('public')
+        .from('users')
+        .select('*')
+        .eq('id', authUser?.id)
+        .single();
+      
+      if (userData) {
+        const formattedUserData = UserDataSchema.safeParse({
+          name: userData.full_name ?? "",
+          email: userData.email ?? ""
+          
         });
-        setUserData(userData);
-        form.reset(userData);
+
+        if (formattedUserData.success) {
+          setUserData(formattedUserData.data);
+          form.reset(formattedUserData.data);
+        }
       }
     };
-    
     loadUserData();
   }, []);
 
@@ -89,24 +101,26 @@ const AccountPage = () => {
       }
 
       // Get current user
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      
+      if (!authUser) {
         toast({
           title: "Error",
-          description: "No user found.",
+          description: "No authenticated user found.",
           variant: "destructive",
-        })
-        return
+        });
+        return;
       }
-
+      
       // Update user's public profile in the database
       const { error: profileError } = await supabase
+        .schema('public')
         .from('users')
         .update({
           full_name: parsedData.data.name,
           email: parsedData.data.email,
         })
-        .eq('id', user.id)
+        .eq('id', authUser.id);
 
       if (profileError) {
         toast({
@@ -126,10 +140,11 @@ const AccountPage = () => {
       })
       form.reset(parsedData.data)
       
-    } catch (error) {
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred";
       toast({
         title: "Error",
-        description: "An unexpected error occurred. Please try again.",
+        description: errorMessage || "An unexpected error occurred. Please try again.",
         variant: "destructive",
       })
     }
@@ -137,7 +152,73 @@ const AccountPage = () => {
 
   const onCancel = async () => {
     form.reset(userData);
+    
   };
+
+  const onDelete = async () => {
+    try {
+      // Get the current authenticated user
+      const { data } = await supabase.auth.getUser();
+      const authUser = data.user;
+      
+      if (!authUser) {
+        toast({
+          title: "Error",
+          description: "No authenticated user found.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      console.log("Starting account deletion process for user:", authUser.id);
+      
+      // Show loading toast
+      toast({
+        title: "Processing",
+        description: "Deleting your account. This may take a moment...",
+      });
+      
+      // Delete the user first, before signing out
+      const result = await deleteUser();
+      console.log("Delete user result:", result);
+      
+      if (result.error) {
+        console.error("Error deleting user:", result.error);
+        toast({
+          title: "Error",
+          description: typeof result.error === 'string' ? result.error : "Failed to delete account.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Sign out after successful deletion
+      console.log("User deleted successfully, signing out...");
+      
+      toast({
+        title: "Success",
+        description: "Your account has been deleted successfully. Redirecting to login page...",
+      });
+      
+      // Sign out and redirect
+      await supabase.auth.signOut();
+      
+      // Use a timeout to ensure the toast is seen before redirecting
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2000);
+      
+    } catch (error: unknown) {
+      console.error("Unexpected error during account deletion:", error);
+      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
+      toast({
+        title: "Error",
+        description: errorMessage || "An unexpected error occurred while deleting your account.",
+        variant: "destructive",
+      });
+    }
+  }
+  
 
   return (
     <SectionLayout flexDirection="column" gap="md">
@@ -227,9 +308,7 @@ const AccountPage = () => {
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={async () => {
-                    await deleteUser();
-                  }}
+                  onClick={onDelete}
                 >
                   Confirm
                 </AlertDialogAction>
