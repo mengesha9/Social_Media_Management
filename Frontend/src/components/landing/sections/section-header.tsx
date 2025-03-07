@@ -4,13 +4,11 @@ import React, { useState, useEffect } from "react"
 
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 
-// import Badge from "@/components/landing/ui/badge"
 import Button from "../ui/button"
 import Header from "../ui/header"
 import { ShimmerButton } from "@/components/magicui/shimmer-button"
 import { motion } from "motion/react"
 import { TypingAnimation } from "@/components/ui/typing-animation"
-// import RotatingTextBox from "@/components/ui/rotating-text-box";
 import AnimatedText from "@/components/ui/animated-text"
 import "@/styles/rotating-text-box.css"
 
@@ -19,7 +17,7 @@ const SectionHeader = () => {
 
   useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 640) // 640px is the 'sm' breakpoint in Tailwind
+      setIsMobile(window.innerWidth < 640)
     }
 
     checkMobile()
@@ -30,7 +28,7 @@ const SectionHeader = () => {
 
   const handleClick = () => {
     window.open(
-      "https://calendar.app.google/HRfTcGLrfStGBAUL8",
+      "https://cal.com/team/squib/demo",
       "_blank",
       "noopener,noreferrer"
     )
