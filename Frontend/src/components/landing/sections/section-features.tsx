@@ -1,11 +1,10 @@
 import {
-  ChatBubbleLeftRightIcon,
-  ClockIcon,
-  LightBulbIcon,
-  RectangleStackIcon,
-  SpeakerWaveIcon,
+  MagnifyingGlassIcon,
   WindowIcon,
+  ClipboardIcon,
+  CheckCircleIcon,
 } from "@heroicons/react/24/outline"
+import { UserSearchIcon, Bot } from "lucide-react"
 import React from "react"
 import Header from "../ui/header"
 import FeaturesMobile from "./ui/features-mobile"
@@ -17,49 +16,52 @@ const content: {
   description: string
 }[] = [
   {
-    icon: LightBulbIcon,
-    title: "Build Social Media Agents",
+    icon: Bot,
+    title: "Agent Swarms",
     description:
-      "Easily create intelligent agents for your favorite platforms. Tailor them to reflect your brand and manage your online presence effortlessly.",
+      "Deploy a network of AI agents that automates multi-channel interactions, scaling personalized outreach and optimizing engagement strategies.",
   },
   {
-    icon: SpeakerWaveIcon,
-    title: "Customize Agent Behavior",
+    icon: CheckCircleIcon,
+    title: "Approve Before Posted",
     description:
-      "Fine-tune your agents' posting style, tone, and schedule. Make them work exactly how you want for your unique strategy.",
+      "Use our proprietary evaluation framework to select your preferred posting styles. Review and approve posts before they go live on our platform.",
   },
   {
-    icon: ChatBubbleLeftRightIcon,
-    title: "Control Posts",
+    icon: MagnifyingGlassIcon,
+    title: "Trend Analysis",
     description:
-      "Approve or decline post requests from your agents. Maintain full control to ensure every post aligns with your standards.",
+      "Track emerging social media trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
   },
   {
-    icon: RectangleStackIcon,
-    title: "Use Marketing Templates",
+    icon: UserSearchIcon,
+    title: "Know Your Audience",
     description:
-      "Choose from ready-made templates to streamline campaigns. Create consistent, high-quality posts with minimal effort.",
+      "Gain deep insights into audience sentiment, interactions, demographic trends, and location data. Use this data to improve your sales pipeline and customer journey.",
   },
   {
     icon: WindowIcon,
-    title: "Track Trends",
+    title: "Templates",
     description:
-      "Analyze trending topics and competitors to plan strategic posts. Stay relevant and ahead on every platform.",
+      "Select from pre-trained agent templates designed for specific industries or online personas. Tailor your posts based on a selection that fits your brand's style and goals.",
   },
   {
-    icon: ClockIcon,
-    title: "Save Time",
+    icon: ClipboardIcon,
+    title: "Mirror Competitors",
     description:
-      "Simplify managing multiple platforms with one tool. Stay active and consistent while your agents handle the work.",
+      "Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success and enhance your own strategy.",
   },
 ]
 
 const SectionFeatures = () => {
   return (
-    <div className="flex flex-col gap-8 sm:gap-16 w-full sm:max-w-screen-lg sm:mx-auto px-4 z-10">
+    <div
+      id="features"
+      className="flex flex-col gap-8 sm:gap-16 w-full sm:max-w-screen-lg sm:mx-auto px-4 z-10 pt-20 sm:pt-24 scroll-mt-20"
+    >
       <Header
-        title="Operational features"
-        subtitle="Elevate your social media strategy"
+        title="Features That Drive Growth"
+        subtitle="A deeper dive into Agents by Squib"
         size="xl"
       />
       <FeaturesMobile />
@@ -74,7 +76,7 @@ const SectionFeatures = () => {
             <div className="flex flex-row gap-2">
               <div className="w-fit h-fit">
                 {React.createElement(item.icon, {
-                  className: "w-5 h-5 stroke-[1.5] text-gray-950",
+                  className: `${item.icon === Bot ? "w-6 h-6" : "w-5 h-5"} stroke-[1.5] text-gray-950`,
                 })}
               </div>
               <div className="flex flex-col gap-2">

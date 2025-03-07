@@ -9,7 +9,7 @@ import getPublicUrl from "@/lib/getPublicUrl"
 const AuthNavigation = ({ isSignIn }: { isSignIn?: boolean }) => {
   return (
     <nav className="flex items-center justify-between">
-      <Logo href={getPublicUrl()} />
+      <Logo href={getPublicUrl() + "/"} />
       <div className="hidden sm:flex items-center gap-2">
         {isSignIn ? (
           <>
