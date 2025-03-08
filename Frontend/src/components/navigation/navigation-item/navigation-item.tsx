@@ -2,8 +2,8 @@
 
 import React from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-
+import { usePathname, useRouter } from "next/navigation"
+import { createClient } from "@/lib/utils/supabase/client"
 import { cn } from "@/lib/utils"
 import { HomeIcon } from "@heroicons/react/24/outline"
 
@@ -19,6 +19,7 @@ export type NavigationItemType = {
     size?: "sm" | "md"
     variant?: "primary" | "danger"
     disabled?: boolean
+    isLogout?: boolean
     button?: {
       text?: string
       number?: number
@@ -28,6 +29,8 @@ export type NavigationItemType = {
 
 const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
   const pathname = usePathname()
+  const router = useRouter()
+  const supabase = createClient()
 
   if (divider) {
     return <div className="h-px bg-gray-200 w-full rounded-md" />
@@ -46,6 +49,7 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
     variant = "primary",
     size = "md",
     disabled = false,
+    isLogout = false,
     text = "",
   } = linkDetails
 
@@ -62,10 +66,22 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
 
   const isActive = pathname.startsWith(href)
 
+  const handleClick = async () => {
+    if (isLogout) {
+      // Handle logout
+      await supabase.auth.signOut()
+      router.push('/login')
+      router.refresh()
+    } else {
+      // Call the original onClick handler
+      onClick()
+    }
+  }
+
   if (type === "button" || disabled) {
     return (
       <button
-        onClick={onClick}
+        onClick={handleClick}
         disabled={disabled}
         className={cn(
           "group flex justify-between items-center px-2 py-2 rounded-md transition-all duration-300",
