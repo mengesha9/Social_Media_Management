@@ -5,6 +5,7 @@ import {
   timestamp,
   uuid,
   boolean,
+  integer,
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
@@ -19,8 +20,11 @@ export const usersTable = pgTable("users", {
     .notNull(),
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),  
+  createdAt: timestamp("created_at").notNull().defaultNow(),
   emailVerified: boolean("email_verified").notNull().default(false),
+  plan: text("plan").notNull().default("free"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  agentLimit: integer("agent_limit").notNull().default(1),
 })
 
 export const usersOnboardingTable = pgTable("user_onboarding", {
