@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
 
 import { ChevronUpDownIcon } from "@heroicons/react/24/outline"
 
@@ -10,6 +9,9 @@ import NavigationItem, {
 } from "@/components/navigation/navigation-item/navigation-item"
 import Avatar from "@/components/interface/avatar/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getAuthUser, getUserData } from "@/lib/database/user/getUserData"
+
+
 
 const ProfileItem = ({
   profileItems,
@@ -17,11 +19,29 @@ const ProfileItem = ({
   profileItems: NavigationItemType[]
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const pathname = usePathname()
+  const [userData, setUserData] = useState<UserData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    setIsOpen(false)
-  }, [pathname])
+    const fetchUser = async () => {
+      try {
+        setIsLoading(true)
+        const authUser = await getAuthUser()
+        if (authUser?.user?.id) {
+          const data = await getUserData(authUser.user.id)
+          if (data) {
+            setUserData(data)
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchUser()
+  }, [])
 
   const handleClick = () => {
     setIsOpen((prev) => !prev)
@@ -44,15 +64,22 @@ const ProfileItem = ({
         onClick={handleClick}
         className="flex justify-between border rounded-md p-2 w-full"
       >
-        {/* #todo: add supabase user */}
         <div className="flex items-center gap-2">
-          {/* <Avatar initials={user?.name?.charAt(0) || "DN"} /> */}
+          <Avatar initials={userData?.fullName?.charAt(0) || "?"} />
           <div className="flex flex-col items-start">
             <span className="text-sm font-medium text-gray-900">
-              {/* {user ? user.name : <Skeleton className="w-24 h-4" />} */}
+              {isLoading ? (
+                <Skeleton className="w-24 h-4" />
+              ) : (
+                <>Hey {userData?.fullName || "there"}!</>
+              )}
             </span>
             <span className="text-xs text-gray-500">
-              {/* {user?.email || <Skeleton className="w-16 h-3 mt-1" />} */}
+              {isLoading ? (
+                <Skeleton className="w-16 h-3 mt-1" />
+              ) : (
+                userData?.email || "No email"
+              )}
             </span>
           </div>
         </div>
