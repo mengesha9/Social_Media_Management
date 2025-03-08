@@ -24,6 +24,8 @@ import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
 import { deleteUser } from "@/lib/utils/supabase/deleteUser"
 
+
+
 // Define the user data type using Zod
 const UserDataSchema = z.object({
   name: z.string().default(""),
@@ -172,25 +174,14 @@ const AccountPage = () => {
       
       console.log("Starting account deletion process for user:", authUser.id);
       
+      // Now we can safely pass authUser.id as it's guaranteed to exist
+      await deleteUser(authUser.id);
+      
       // Show loading toast
       toast({
         title: "Processing",
         description: "Deleting your account. This may take a moment...",
       });
-      
-      // Delete the user first, before signing out
-      const result = await deleteUser();
-      console.log("Delete user result:", result);
-      
-      if (result.error) {
-        console.error("Error deleting user:", result.error);
-        toast({
-          title: "Error",
-          description: typeof result.error === 'string' ? result.error : "Failed to delete account.",
-          variant: "destructive",
-        });
-        return;
-      }
       
       // Sign out after successful deletion
       console.log("User deleted successfully, signing out...");
@@ -199,7 +190,7 @@ const AccountPage = () => {
         title: "Success",
         description: "Your account has been deleted successfully. Redirecting to login page...",
       });
-      
+
       // Sign out and redirect
       await supabase.auth.signOut();
       
