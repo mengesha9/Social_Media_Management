@@ -276,6 +276,56 @@ export const buildAction: BuildActionFunctions = {
         }
       }
 
+      const filteredMessageExamples =
+        body.messageExamples?.filter(
+          (example) => example && typeof example === "object"
+        ) || []
+
+      console.log("Filtered message examples:", filteredMessageExamples)
+
+      let formattedMessageExamples: any[][] = []
+
+      if (filteredMessageExamples.length > 0) {
+        console.log(
+          "Original message example format (first example):",
+          JSON.stringify(filteredMessageExamples[0], null, 2)
+        )
+
+        const fixedExamples = filteredMessageExamples.map((example, index) => {
+          const user =
+            index % 2 === 0 ? "community_member" : body.name || "itzsuds"
+
+          let content
+          if (
+            typeof example.content === "object" &&
+            example.content !== null &&
+            "text" in example.content
+          ) {
+            content = example.content
+          } else {
+            content = {
+              text:
+                typeof example.content === "string"
+                  ? example.content
+                  : String(example.content || ""),
+            }
+          }
+
+          return {
+            user: user,
+            content: content,
+          }
+        })
+
+        const formattedExamples = fixedExamples
+
+        formattedMessageExamples = [formattedExamples]
+        console.log(
+          "Final formatted message examples:",
+          JSON.stringify(formattedMessageExamples, null, 2)
+        )
+      }
+
       // Prepare the data to be sent to the backend
       const agentData = {
         name: body.name,
@@ -283,7 +333,7 @@ export const buildAction: BuildActionFunctions = {
         system: body.system,
         lore: body.lore || [],
         postExamples: body.postExamples || [],
-        messageExamples: [], // Always send an empty array to avoid unmarshal errors
+        messageExamples: formattedMessageExamples,
         adjectives: body.adjectives || [],
         knowledge: body.knowledge || [],
         topics: body.topics || [],
@@ -326,12 +376,93 @@ export const buildAction: BuildActionFunctions = {
         JSON.stringify(agentData, null, 2)
       )
 
-      // Send the data to the backend
-      const requestBody = JSON.stringify(agentData)
-      console.log(
-        "Final agent data being sent to backend (stringified):",
-        requestBody
-      )
+      const finalAgentData = { ...agentData }
+
+      if (
+        Array.isArray(finalAgentData.messageExamples) &&
+        finalAgentData.messageExamples.length > 0 &&
+        Array.isArray(finalAgentData.messageExamples[0])
+      ) {
+        finalAgentData.messageExamples = [
+          finalAgentData.messageExamples[0].map((example, index) => {
+            const userValue =
+              example.user ||
+              (index % 2 === 0
+                ? "community_member"
+                : finalAgentData.name || "itzsuds")
+
+            if (typeof example.content === "string") {
+              return {
+                user: userValue,
+                content: {
+                  text: example.content,
+                },
+              }
+            }
+
+            if (
+              example.content &&
+              typeof example.content === "object" &&
+              !example.content.text
+            ) {
+              return {
+                user: userValue,
+                content: {
+                  text: JSON.stringify(example.content),
+                },
+              }
+            }
+
+            return {
+              user: userValue,
+              content:
+                typeof example.content === "string"
+                  ? { text: example.content }
+                  : example.content &&
+                      typeof example.content === "object" &&
+                      example.content.text
+                    ? example.content
+                    : { text: JSON.stringify(example.content || "") },
+            }
+          }),
+        ]
+
+        console.log(
+          "Final messageExamples after second transformation:",
+          JSON.stringify(finalAgentData.messageExamples, null, 2)
+        )
+      }
+
+      let requestBody: string
+
+      if (
+        finalAgentData.messageExamples &&
+        Array.isArray(finalAgentData.messageExamples) &&
+        finalAgentData.messageExamples.length > 0 &&
+        Array.isArray(finalAgentData.messageExamples[0])
+      ) {
+        const stringified = JSON.stringify(finalAgentData)
+        requestBody = stringified.replace(
+          /"user":""/g,
+          `"user":"community_member"`
+        )
+
+        if (stringified !== requestBody) {
+          console.log("Applied emergency fix to ensure no empty user values")
+        }
+
+        console.log(
+          "Final agent data being sent (with user fix):",
+          requestBody.substring(0, 200) + "..."
+        )
+      } else {
+        requestBody = JSON.stringify(finalAgentData)
+        console.log(
+          "Final agent data being sent (stringified):",
+          requestBody.substring(0, 200) + "..."
+        )
+      }
+
       console.log("Request body length:", requestBody.length)
 
       try {

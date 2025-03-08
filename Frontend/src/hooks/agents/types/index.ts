@@ -6,6 +6,7 @@ import {
   socialSchema,
   voiceSchema,
   advancedSchema,
+  messageExampleSchema,
 } from "../zod"
 import { z } from "zod"
 
@@ -36,6 +37,7 @@ export type CloningSchema = z.infer<typeof cloningSchema>
 export type ProfileSchema = z.infer<typeof profileSchema>
 export type VoiceSchema = z.infer<typeof voiceSchema>
 export type AdvancedSchema = z.infer<typeof advancedSchema>
+export type MessageExample = z.infer<typeof messageExampleSchema>
 
 export type EvaluationData = {
   name: string
@@ -43,7 +45,7 @@ export type EvaluationData = {
   system: string
   lore: string[]
   postExamples: string[]
-  messageExamples: string[]
+  messageExamples: MessageExample[]
   adjectives: string[]
   knowledge: string[]
   topics: string[]
@@ -68,7 +70,7 @@ export type CharacterData = {
   system: string
   bio: string[]
   lore: string[]
-  messageExamples: string[]
+  messageExamples: MessageExample[]
   postExamples: string[]
   adjectives: string[]
   knowledge: string[]

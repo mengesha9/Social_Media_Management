@@ -13,13 +13,20 @@ export const cloningSchema = z.object({
   inspiration: z.array(z.string().url()).optional(),
 })
 
+export const messageExampleSchema = z.object({
+  user: z.string().min(1, "User is required"),
+  content: z.string().min(1, "Content is required"),
+})
+
 export const profileSchema = z.object({
   name: z.string().min(1, "Name is required"),
   bio: z.array(z.string()).min(1, "Biography is required"),
   system: z.string().min(1, "System is required"),
   lore: z.array(z.string()).min(1, "Lore is required"),
   postExamples: z.array(z.string()).min(1, "Post example is required"),
-  messageExamples: z.array(z.string()).min(1, "Message example is required"),
+  messageExamples: z
+    .array(messageExampleSchema)
+    .min(1, "Message example is required"),
 })
 
 export const voiceSchema = z.object({
