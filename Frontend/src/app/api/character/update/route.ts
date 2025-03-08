@@ -4,13 +4,9 @@
  */
 
 import { NextResponse } from "next/server"
-import { updateCharacter } from "../lib/character-service"
-import { CharacterEvaluation } from "../lib/types"
+import { evaluationFunctions } from "@/hooks/agents/fetches/evaluation"
+import { CharacterEvaluation } from "@/hooks/agents/types"
 
-/**
- * Expects: { characterId: string, feedback: CharacterEvaluation }
- * Returns updated character data
- */
 export async function POST(request: Request) {
   try {
     const { characterId, feedback } = await request.json()
@@ -27,8 +23,11 @@ export async function POST(request: Request) {
       improvements: feedback.improvements || [],
     }
 
-    const updatedCharacter = await updateCharacter(characterId, evaluation)
-    return NextResponse.json(updatedCharacter)
+    const updatedPosts = await evaluationFunctions.update(
+      characterId,
+      evaluation
+    )
+    return NextResponse.json(updatedPosts)
   } catch (error) {
     console.error("Error in character update:", error)
     return NextResponse.json(

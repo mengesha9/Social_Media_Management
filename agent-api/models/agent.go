@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
 type AgentData struct {
 	BuildStep      int           `json:"buildStep"`
@@ -30,6 +34,69 @@ type DirectAgentData struct {
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
 	Website         string             `json:"website"`
+}
+
+type DirectAgentDataRaw struct {
+	Adjectives      []string             `json:"adjectives"`
+	Bio             []string             `json:"bio"`
+	Clients         []string             `json:"clients"`
+	Knowledge       []string             `json:"knowledge"`
+	LinkedIn        string               `json:"linkedIn"`
+	Lore            []string             `json:"lore"`
+	MessageExamples json.RawMessage      `json:"messageExamples"`
+	ModelProvider   string               `json:"modelProvider"`
+	Name            string               `json:"name"`
+	Plugins         []interface{}        `json:"plugins"`
+	PostExamples    []string             `json:"postExamples"`
+	Settings        CharacterSettings    `json:"settings"`
+	Style           CharacterStyle       `json:"style"`
+	System          string               `json:"system"`
+	Topics          []string             `json:"topics"`
+	Website         string               `json:"website"`
+}
+
+func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
+	var raw DirectAgentDataRaw
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	d.Adjectives = raw.Adjectives
+	d.Bio = raw.Bio
+	d.Clients = raw.Clients
+	d.Knowledge = raw.Knowledge
+	d.LinkedIn = raw.LinkedIn
+	d.Lore = raw.Lore
+	d.ModelProvider = raw.ModelProvider
+	d.Name = raw.Name
+	d.Plugins = raw.Plugins
+	d.PostExamples = raw.PostExamples
+	d.Settings = raw.Settings
+	d.Style = raw.Style
+	d.System = raw.System
+	d.Topics = raw.Topics
+	d.Website = raw.Website
+
+	var messageExamples [][]MessageExample
+	err := json.Unmarshal(raw.MessageExamples, &messageExamples)
+	if err == nil {
+		d.MessageExamples = messageExamples
+		return nil
+	}
+
+	var simplifiedExamples []MessageExampleInput
+	err = json.Unmarshal(raw.MessageExamples, &simplifiedExamples)
+	if err != nil {
+		return fmt.Errorf("failed to parse messageExamples: %v", err)
+	}
+
+	for _, example := range simplifiedExamples {
+		d.MessageExamples = append(d.MessageExamples, []MessageExample{
+			example.ToMessageExample(),
+		})
+	}
+
+	return nil
 }
 
 type SupabaseAgent struct {
@@ -90,8 +157,22 @@ type Content struct {
 }
 
 type MessageExample struct {
-	Role    string  `json:"role"`
+	Role    string  `json:"user"`
 	Content Content `json:"content"`
+}
+
+type MessageExampleInput struct {
+	User    string `json:"user"`
+	Content string `json:"content"`
+}
+
+func (m *MessageExampleInput) ToMessageExample() MessageExample {
+	return MessageExample{
+		Role: m.User,
+		Content: Content{
+			Text: m.Content,
+		},
+	}
 }
 
 type CharacterSettings struct {

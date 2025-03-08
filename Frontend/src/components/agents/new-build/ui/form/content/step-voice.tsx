@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { z } from "zod"
 import { useForm } from "react-hook-form"
@@ -21,12 +22,18 @@ import FieldCollection from "@/components/agents/new-build/ui/form/field/field-c
 import { Button } from "@/components/ui/button"
 
 type StepVoiceProps = {
+  mode: "build" | "modify" | "clone"
   values: BuildSchema
   onNext: (data: VoiceSchema) => void
   onBack: () => void
 }
 
-export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
+export default function StepVoice({
+  values,
+  onNext,
+  onBack,
+  mode,
+}: StepVoiceProps) {
   const { updateStage } = useProgress()
   const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
@@ -34,11 +41,19 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
       adjectives: values.adjectives,
       knowledge: values.knowledge,
       topics: values.topics,
-      style: values.style,
+      styleAll: values.styleAll,
+      stylePost: values.stylePost,
+      styleChat: values.styleChat,
       template: values.template,
       terms: values.terms,
     },
   })
+
+  useEffect(() => {
+    if (form.formState.isDirty) {
+      updateStage("stage2", "voice", false)
+    }
+  }, [form.formState.isDirty, updateStage])
 
   const onSubmit = (data: z.infer<typeof voiceSchema>) => {
     updateStage("stage2", "voice", true)
@@ -103,7 +118,7 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
               />
               <FormField
                 control={form.control}
-                name="style"
+                name="styleAll"
                 render={({ field }) => (
                   <FieldCollection
                     label="Styles"
@@ -113,6 +128,39 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
                     required={true}
                     placeholder="New Style"
                     buttonMessage="Create Style"
+                    labelNote="(All)"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="stylePost"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Styles"
+                    description="How your agent talks"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required={true}
+                    placeholder="New Style"
+                    buttonMessage="Create Style"
+                    labelNote="(Post)"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="styleChat"
+                render={({ field }) => (
+                  <FieldCollection
+                    label="Styles"
+                    description="How your agent talks"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required={true}
+                    placeholder="New Style"
+                    buttonMessage="Create Style"
+                    labelNote="(Chat)"
                   />
                 )}
               />
@@ -135,31 +183,33 @@ export default function StepVoice({ values, onNext, onBack }: StepVoiceProps) {
               />
             </form>
           </SectionWrapper>
-          <form className="flex flex-col gap-6">
-            <FormField
-              control={form.control}
-              name="terms"
-              render={({ field }) => (
-                <FieldCheckbox
-                  content={
-                    <span>
-                      By completing this process, you accept our{" "}
-                      <Link
-                        href="/terms"
-                        className="text-gray-950 font-semibold hover:underline"
-                        target="_blank"
-                      >
-                        terms and conditions
-                      </Link>
-                    </span>
-                  }
-                  onChange={field.onChange}
-                  value={field.value}
-                  id="terms"
-                />
-              )}
-            />
-          </form>
+          {mode !== "modify" && (
+            <form className="flex flex-col gap-6">
+              <FormField
+                control={form.control}
+                name="terms"
+                render={({ field }) => (
+                  <FieldCheckbox
+                    content={
+                      <span>
+                        By completing this process, you accept our{" "}
+                        <Link
+                          href="/terms"
+                          className="text-gray-950 font-semibold hover:underline"
+                          target="_blank"
+                        >
+                          terms and conditions
+                        </Link>
+                      </span>
+                    }
+                    onChange={field.onChange}
+                    value={field.value}
+                    id="terms"
+                  />
+                )}
+              />
+            </form>
+          )}
         </Form>
       </SectionWrapper>
       <div className="flex flex-row justify-between">

@@ -4,6 +4,8 @@ import { useProgress } from "@/store/agents/use-progress"
 
 import { StepNumber } from "@/hooks/agents/enums"
 import MenuItem from "./menu-item"
+import { useEffect } from "react"
+import { toast } from "@/hooks/use-toast"
 
 const menuItems = [
   {
@@ -41,6 +43,27 @@ export default function MenuList({
   const { getStageStatus, isSubmitting } = useProgress()
 
   const stageStatus = getStageStatus("stage2")
+
+  useEffect(() => {
+    if (isSubmitting) {
+      if (!stageStatus["profile"] && !stageStatus["voice"]) {
+        toast({
+          title: "Incomplete Steps",
+          description: `Please complete the profile and voice steps before continuing`,
+        })
+      } else if (!stageStatus["profile"]) {
+        toast({
+          title: "Incomplete Steps",
+          description: `Please complete the profile step before continuing`,
+        })
+      } else if (!stageStatus["voice"]) {
+        toast({
+          title: "Incomplete Steps",
+          description: `Please complete the voice step before continuing`,
+        })
+      }
+    }
+  }, [isSubmitting, stageStatus])
 
   return (
     <div className="flex flex-col gap-2">

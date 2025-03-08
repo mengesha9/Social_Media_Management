@@ -4,6 +4,8 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
+import { useProgress } from "@/store/agents/use-progress"
+
 import { HeaderInfo } from "@/hooks/agents/constants"
 import { CloningSchema, BuildSchema } from "@/hooks/agents/types"
 import { cloningSchema } from "@/hooks/agents/zod"
@@ -26,14 +28,17 @@ export default function StepCloning({
   onNext,
   onBack,
 }: StepCloningProps) {
+  const { updateStage } = useProgress()
   const form = useForm<z.infer<typeof cloningSchema>>({
     resolver: zodResolver(cloningSchema),
     defaultValues: {
       websites: values.websites,
+      inspiration: values.inspiration,
     },
   })
 
   const onSubmit = (data: z.infer<typeof cloningSchema>) => {
+    updateStage("stage1", "cloning", true)
     onNext(data)
   }
 
@@ -66,7 +71,7 @@ export default function StepCloning({
               />
               <FormField
                 control={form.control}
-                name="websites"
+                name="inspiration"
                 render={({ field }) => (
                   <FieldCollection
                     label="Inspiration"

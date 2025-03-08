@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { z } from "zod"
+import { User } from "@supabase/supabase-js"
 
-import { getAgent, getTemplate } from "@/hooks/agents/fetches"
+import { buildAction } from "@/hooks/agents/fetches"
 import { buildSchema } from "@/hooks/agents/zod"
+import useUser from "@/hooks/use-user"
 
 import { useProgress } from "@/store/agents/use-progress"
 
@@ -32,19 +34,20 @@ export default function Page() {
   const [defaultValues, setDefaultValues] = useState<
     z.infer<typeof buildSchema> | undefined
   >(undefined)
+  const { user } = useUser()
   const [isLoading, setIsLoading] = useState(true)
   const { setIsSubmitting } = useProgress()
 
   const fetchData = useCallback(async () => {
     if (templateId) {
-      const data = await getTemplate(templateId)
+      const data = await buildAction.getTemplate(templateId, user as User)
       return data.data
     } else if (agentId) {
-      const data = await getAgent(agentId)
+      const data = await buildAction.getAgent(agentId, user as User)
       return data.data
     }
     return undefined
-  }, [templateId, agentId])
+  }, [templateId, agentId, user])
 
   useEffect(() => {
     fetchData().then((data) => {
@@ -57,7 +60,7 @@ export default function Page() {
     setIsSubmitting(false)
   }, [step, setIsSubmitting])
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
       <div className="absolute inset-0 flex items-center justify-center">
         <Logo href="/dashboard/ai-agents" />
@@ -93,6 +96,7 @@ export default function Page() {
             mode={mode as "clone" | "modify" | "build"}
             templateId={templateId || undefined}
             agentId={agentId || undefined}
+            user={user || undefined}
           />
         </BuildWrapper>
       </SectionLayout>
