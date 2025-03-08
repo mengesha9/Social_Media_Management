@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm"
 
 export const getFullUserAgentData = async (agentId: string) => {
   const supabase = await createClient()
-  const {data, error } = await supabase.auth.getUser()
+  const { data, error } = await supabase.auth.getUser()
   if (error) {
     return null
   }
