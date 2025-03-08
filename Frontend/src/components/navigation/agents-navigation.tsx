@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/command"
 import { DialogTitle } from "../ui/dialog"
 import { useRouter } from "next/navigation"
+import { supabase } from "@/lib/supabase/client"
 
 const AgentsNavigation = () => {
   const router = useRouter()
@@ -112,7 +113,11 @@ const AgentsNavigation = () => {
       linkDetails: {
         icon: ArrowLeftEndOnRectangleIcon,
         name: "Logout",
-        // todo: add signOut
+        onClick: async () => {
+          await supabase.auth.signOut()
+          router.push("/login")
+        },
+        isLogout: true,
         type: "button",
         variant: "danger",
         size: "sm",

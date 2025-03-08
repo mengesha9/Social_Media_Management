@@ -8,7 +8,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
-const users = authSchema.table("users", {
+export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
 
