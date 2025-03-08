@@ -4,6 +4,7 @@ import {
   DialogHeader,
   DialogContent,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
@@ -31,6 +32,7 @@ export default function FormDialog({
       <DialogContent>
         <DialogHeader className="hidden">
           <DialogTitle>{modalContent.title}</DialogTitle>
+          <DialogDescription>{modalContent.description}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 mb-4 -mt-2">
           <p className="text-base font-medium text-gray-900">

@@ -4,20 +4,18 @@
  */
 
 import { NextResponse } from "next/server"
-import { createCharacter } from "../lib/character-service"
-import { FormData } from "../lib/types"
+import { EvaluationData } from "@/hooks/agents/types"
+import { evaluationFunctions } from "@/hooks/agents/fetches/evaluation"
 
-/**
- * Returns: { characterId: string, character: CharacterData }
- * Error: { error: string } with 500 status
- */
 export async function POST(request: Request) {
   try {
-    const formData = (await request.json()) as FormData
-    const character = await createCharacter(formData)
-    const characterId = character.name.toLowerCase().replace(/\s+/g, "-")
+    const formData = (await request.json()) as EvaluationData
+    const generatedCharacter = await evaluationFunctions.create(formData)
 
-    return NextResponse.json({ characterId, character })
+    return NextResponse.json({
+      character: generatedCharacter,
+      characterId: generatedCharacter.id,
+    })
   } catch (error) {
     console.error("Error in character creation:", error)
     return NextResponse.json(
