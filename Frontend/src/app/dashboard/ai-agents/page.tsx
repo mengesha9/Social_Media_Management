@@ -11,17 +11,37 @@ import { db } from "@/db"
 import { eq } from "drizzle-orm"
 import { usersTable } from "@/db/schema/user/user-schema"
 import { Button } from "@/components/ui/button"
+import VideoTutorial from "@/features/branding/components/video-tutorial"
+import ProfileCompletion from "@/features/profile/components/profile-completion"
+import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
 
 const AiAgentsPage = () => {
   return (
     <PageLayout gap="md" paddingBottom="sm">
-      <Suspense fallback={<AgentHeaderSkeleton />}>
-        <AgentHeader />
-      </Suspense>
-      <EmailVerifyAlert />
-      <Suspense fallback={<AllAgentsSkeleton />}>
-        <AgentFetch />
-      </Suspense>
+      <div className="flex">
+        <div className="flex-grow flex flex-col gap-4">
+          <Suspense fallback={<AgentHeaderSkeleton />}>
+            <AgentHeader />
+          </Suspense>
+          <EmailVerifyAlert />
+          <Suspense fallback={<AllAgentsSkeleton />}>
+            <AgentFetch />
+          </Suspense>
+        </div>
+        <AsideDisplayViewControl>
+          <CreateAgent />
+          <ProfileCompletion />
+          <VideoTutorial
+            header="Learn about templates"
+            subtitle="Get started with how to clone and modify agents on Squib"
+            footer={true}
+            footerContent={{
+              message: "Docs",
+              link: "/dashboard/templates",
+            }}
+          />
+        </AsideDisplayViewControl>
+      </div>
     </PageLayout>
   )
 }

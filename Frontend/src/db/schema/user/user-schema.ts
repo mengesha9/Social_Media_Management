@@ -36,4 +36,6 @@ export const usersOnboardingTable = pgTable("user_onboarding", {
   hours: text("hours").notNull(),
   socialChannels: text("social_channels").array().notNull(),
   priorities: text("priorities").array().notNull(),
+  hasViewedTemplates: boolean("has_viewed_templates").notNull().default(false),
+  hasMonitoredAgent: boolean("has_monitored_agent").notNull().default(false),
 })
