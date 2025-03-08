@@ -16,11 +16,7 @@ import { withRetry } from "./utils/retry"
 /**
  * Directory where character JSON files are stored
  */
-const CHARACTERS_DIR = path.join(
-  process.cwd(),
-  "data",
-  "characters"
-)
+const CHARACTERS_DIR = path.join(process.cwd(), "data", "characters")
 
 async function ensureCharactersDir() {
   try {
@@ -45,7 +41,7 @@ async function generateFromPrompt<T>(prompt: string): Promise<T> {
             Authorization: `Bearer ${process.env.TOGETHER_API_KEY}`,
           },
           body: JSON.stringify({
-            model: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo-128K",
+            model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
             messages: [
               {
                 role: "system",
