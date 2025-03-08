@@ -16,6 +16,7 @@ export default async function getUserAgents(userId?: string) {
       return []
     }
     userId = data.user.id
+    console.log("data", data)
     console.log("Got user ID:", userId)
   }
 

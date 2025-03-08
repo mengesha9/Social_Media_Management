@@ -35,7 +35,12 @@ export default function FormMenu({
   return (
     <MenuWrapper>
       <MenuProgress completed={completed} totalSteps={totalSteps} />
-      <MenuList step={step} templateId={templateId} agentId={agentId} />
+      <MenuList
+        step={step}
+        templateId={templateId}
+        agentId={agentId}
+        variant="payment"
+      />
     </MenuWrapper>
   )
 }

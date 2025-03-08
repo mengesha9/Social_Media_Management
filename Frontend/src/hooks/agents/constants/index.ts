@@ -28,6 +28,18 @@ export const HeaderInfo = {
     subtitle:
       "Review and provide feedback on the generated posts to ensure they meet your requirements",
   },
+  SUBSCRIPTION: {
+    title: "Subscription selection",
+    subtitle: "Select a monthly or hourly plan",
+  },
+  PAYMENT: {
+    title: "Payment process",
+    subtitle: "Enter your details and complete the purchase",
+  },
+  COMPLETE: {
+    title: "Payment successful",
+    subtitle: "Your purchase is complete",
+  },
 }
 
 export const LoadingSteps = {

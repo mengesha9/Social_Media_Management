@@ -7,7 +7,7 @@ import MenuItem from "./menu-item"
 import { useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
-const menuItems = [
+const buildMenuItems = [
   {
     step: StepNumber.PROFILE,
     name: "profile",
@@ -31,14 +31,45 @@ const menuItems = [
   },
 ]
 
+const paymentMenuItems = [
+  {
+    step: StepNumber.SUBSCRIPTION,
+    name: "subscription",
+    icon: "cube-transparent",
+    title: "Subscription selection",
+    description: "Select a monthly or hourly plan",
+  },
+  {
+    step: StepNumber.PAYMENT,
+    name: "payment",
+    icon: "credit-card",
+    title: "Payment process",
+    description: "Enter your details and complete the purchase",
+  },
+  {
+    step: StepNumber.COMPLETE,
+    name: "complete",
+    icon: "rocket-launch",
+    title: "Payment successful",
+    description: "Your purchase is complete",
+  },
+]
+
+const menuVariants = {
+  build: buildMenuItems,
+  payment: paymentMenuItems,
+}
+
 export default function MenuList({
   step,
   templateId,
   agentId,
+  variant,
 }: {
   step: number
   templateId?: string
   agentId?: string
+  variant: "build" | "payment"
 }) {
   const { getStageStatus, isSubmitting } = useProgress()
 
@@ -67,7 +98,7 @@ export default function MenuList({
 
   return (
     <div className="flex flex-col gap-2">
-      {menuItems.map((item, index) => (
+      {menuVariants[variant].map((item, index) => (
         <MenuItem
           key={index}
           {...item}

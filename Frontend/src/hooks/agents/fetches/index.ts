@@ -57,6 +57,11 @@ type BuildActionFunctions = {
     data?: string
     error?: string
   }>
+  onPayment: (plan: "monthly" | "hourly") => Promise<{
+    status: number
+    data?: boolean
+    error?: string
+  }>
 }
 
 export const buildAction: BuildActionFunctions = {
@@ -414,6 +419,34 @@ export const buildAction: BuildActionFunctions = {
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
         error: String(error),
+      }
+    }
+  },
+  onPayment: async (
+    plan: "monthly" | "hourly"
+  ): Promise<{
+    status: number
+    data?: boolean
+    error?: string
+  }> => {
+    console.log("Payment", plan)
+
+    try {
+      const response = await new Promise<boolean>((resolve) => {
+        setTimeout(() => {
+          resolve(true)
+        }, 1000)
+      })
+      return {
+        status: HttpStatusCode.OK,
+        data: response,
+      }
+    } catch (error) {
+      console.error("Error fetching:", error)
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        data: false,
+        error: String(error) || "Something went wrong",
       }
     }
   },

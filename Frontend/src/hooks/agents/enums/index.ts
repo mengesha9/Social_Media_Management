@@ -13,6 +13,9 @@ export enum Step {
   GENERATING_POSTS = "generating-posts",
   EVALUATION = "evaluation",
   BUILD = "build",
+  SUBSCRIPTION = "subscription",
+  PAYMENT = "payment",
+  COMPLETE = "complete",
 }
 
 export enum StepNumber {
@@ -25,6 +28,9 @@ export enum StepNumber {
   GENERATING_POSTS = 7,
   EVALUATION = 8,
   BUILD = 9,
+  SUBSCRIPTION = 10,
+  PAYMENT = 11,
+  COMPLETE = 12,
 }
 
 export enum HttpStatusCode {

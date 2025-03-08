@@ -583,7 +583,34 @@ const useBuild = ({
         )
         break
       case StepNumber.BUILD:
-        router.push("/dashboard/ai-agents")
+        router.push(
+          getBuildRoute(
+            mode,
+            StepNumber.SUBSCRIPTION,
+            pathname,
+            templateId,
+            agentId
+          )
+        )
+        break
+      case StepNumber.SUBSCRIPTION:
+        router.push(
+          getBuildRoute(mode, StepNumber.PAYMENT, pathname, templateId, agentId)
+        )
+        break
+      case StepNumber.PAYMENT:
+        router.push(
+          getBuildRoute(
+            mode,
+            StepNumber.COMPLETE,
+            pathname,
+            templateId,
+            agentId
+          )
+        )
+        break
+      case StepNumber.COMPLETE:
+        console.log("Complete")
         break
       default:
         console.log("Invalid step")
@@ -666,6 +693,23 @@ const useBuild = ({
           },
         })
         break
+      case StepNumber.SUBSCRIPTION:
+        console.log("Going back to evaluation")
+        break
+      case StepNumber.PAYMENT:
+        router.push(
+          getBuildRoute(
+            mode,
+            StepNumber.SUBSCRIPTION,
+            pathname,
+            templateId,
+            agentId
+          )
+        )
+        break
+      case StepNumber.COMPLETE:
+        console.log("Going back to payment")
+        break
       default:
         console.log("Invalid step")
     }
@@ -725,6 +769,52 @@ const useBuild = ({
     }
   }
 
+  const onPayment = async (plan: "monthly" | "hourly"): Promise<boolean> => {
+    try {
+      const response = await buildAction.onPayment(plan)
+
+      if (response.status !== HttpStatusCode.OK) {
+        toast({
+          title: "Payment Error",
+          description: response.error,
+        })
+        return false
+      }
+
+      if (response.data && response.data === true) {
+        toast({
+          title: "Payment Success",
+          description: response.data,
+        })
+
+        router.push(
+          getBuildRoute(
+            mode,
+            StepNumber.COMPLETE,
+            pathname,
+            templateId,
+            agentId
+          )
+        )
+        return true
+      } else if (response.data && response.data === false) {
+        toast({
+          title: "Payment Error",
+          description: response.error,
+        })
+        return false
+      }
+
+      throw new Error("Something went wrong")
+    } catch (error) {
+      toast({
+        title: "Payment Error",
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+      return false
+    }
+  }
+
   return {
     step,
     onBack,
@@ -737,6 +827,7 @@ const useBuild = ({
     modalContent,
     loadingConfig,
     onRedirect,
+    onPayment,
   }
 }
 
