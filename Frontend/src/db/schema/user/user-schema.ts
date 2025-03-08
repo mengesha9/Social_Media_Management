@@ -19,7 +19,7 @@ export const usersTable = pgTable("users", {
     .notNull(),
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),  
+  createdAt: timestamp("created_at").notNull().defaultNow(),
   emailVerified: boolean("email_verified").notNull().default(false),
 })
 
@@ -32,4 +32,6 @@ export const usersOnboardingTable = pgTable("user_onboarding", {
   hours: text("hours").notNull(),
   socialChannels: text("social_channels").array().notNull(),
   priorities: text("priorities").array().notNull(),
+  hasViewedTemplates: boolean("has_viewed_templates").notNull().default(false),
+  hasMonitoredAgent: boolean("has_monitored_agent").notNull().default(false),
 })

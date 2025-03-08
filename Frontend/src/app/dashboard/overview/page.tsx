@@ -1,10 +1,7 @@
 import React from "react"
-
 import CreateAgent from "@/components/agents/create-agent"
 import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
-import GridLayout from "@/components/layout/grid/grid-layout"
-import AsideDisplay from "@/components/templates/sections/main/aside-display"
 import AgentsOverview from "@/features/agents/components/agents-overview"
 import RecentActivities from "@/features/agents/components/recent-activities"
 import TemplateFetch from "@/features/templates/components/template-fetch"
@@ -12,22 +9,9 @@ import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import { AgentStatusProvider } from "@/context/agent-status-provider"
 import { createClient } from "@/lib/utils/supabase/server"
 import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
-
-const templateConfig = {
-  hot: {
-    display: false,
-  },
-  categories: {
-    display: false,
-  },
-  all: {
-    display: true,
-    title: "Ready-to-go Agents",
-    subtitle: "Deploy one of our flagship agents",
-    filter: true,
-    count: 4,
-  },
-}
+import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
+import VideoTutorial from "@/features/branding/components/video-tutorial"
+import ProfileCompletion from "@/features/profile/components/profile-completion"
 
 export type OverviewData = {
   deploymentData: {
@@ -47,16 +31,28 @@ export type OverviewData = {
 const OverviewPage = () => {
   return (
     <PageLayout gap="md" paddingBottom="md">
-      <HeaderFetch />
-      <EmailVerifyAlert />
-      <AgentFetch />
-      <GridLayout columns={4} fullScreen>
-        <RecentActivities />
-      </GridLayout>
-      <GridLayout columns={4} fullScreen>
-        <TemplateFetch displayEnvironment="overview" />
-        <AsideDisplay navigation={false} paddingTop="none" fullHeight={true} />
-      </GridLayout>
+      <div className="flex">
+        <div className="flex-grow flex flex-col gap-4">
+          <HeaderFetch />
+          <EmailVerifyAlert />
+          <AgentFetch />
+          <RecentActivities />
+          <TemplateFetch displayEnvironment="overview" />
+        </div>
+        <AsideDisplayViewControl>
+          <CreateAgent />
+          <ProfileCompletion />
+          <VideoTutorial
+            header="Learn about templates"
+            subtitle="Get started with how to clone and modify agents on Squib"
+            footer={true}
+            footerContent={{
+              message: "Docs",
+              link: "/dashboard/templates",
+            }}
+          />
+        </AsideDisplayViewControl>
+      </div>
     </PageLayout>
   )
 }
@@ -70,9 +66,7 @@ const HeaderFetch = async () => {
   return (
     <PageHeader
       title={`Welcome, ${user.data.user.user_metadata.full_name.split(" ")[0].charAt(0).toUpperCase() + user.data.user.user_metadata.full_name.split(" ")[0].slice(1)}`}
-    >
-      <CreateAgent />
-    </PageHeader>
+    ></PageHeader>
   )
 }
 

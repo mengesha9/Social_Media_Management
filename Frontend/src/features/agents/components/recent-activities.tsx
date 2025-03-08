@@ -77,38 +77,30 @@ const RecentActivities = () => {
   }
 
   return (
-    <GridSection columns={3} gap="sm" paddingBottom="md" paddingTop="none">
-      <SectionLayout flexDirection="column" gap="sm">
-        <CardBackground className="bg-white">
-          <SectionLayout
-            flexDirection="column"
-            gap="md"
-            paddingBottom="md"
-            paddingTop="md"
-          >
-            <StandardHeader
-              title="Recent Activities"
-              className="justify-between"
-            >
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm">
-                  <CalendarIcon className="w-4 h-4" />
-                  Today
-                </Button>
-                <Button variant="outline" size="sm">
-                  <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                  Filters
-                </Button>
-              </div>
-            </StandardHeader>
-            <RecentActivitiesList
-              activities={activities}
-              isLoading={isLoading}
-            />
-          </SectionLayout>
-        </CardBackground>
-      </SectionLayout>
-    </GridSection>
+    <SectionLayout flexDirection="column" gap="sm">
+      <CardBackground className="bg-white">
+        <SectionLayout
+          flexDirection="column"
+          gap="md"
+          paddingBottom="md"
+          paddingTop="md"
+        >
+          <StandardHeader title="Recent Activities" className="justify-between">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                <CalendarIcon className="w-4 h-4" />
+                Today
+              </Button>
+              <Button variant="outline" size="sm">
+                <AdjustmentsHorizontalIcon className="w-4 h-4" />
+                Filters
+              </Button>
+            </div>
+          </StandardHeader>
+          <RecentActivitiesList activities={activities} isLoading={isLoading} />
+        </SectionLayout>
+      </CardBackground>
+    </SectionLayout>
   )
 }
 

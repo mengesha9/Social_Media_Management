@@ -3,6 +3,7 @@ import AgentAnalytics from "@/features/agents/components/agent-analytics"
 import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
 import { getAgentActions } from "@/lib/database/agents/getAgentActions"
 import { getAgentData } from "@/lib/database/agents/getAgentData"
+import setUserViewedPage from "@/lib/database/user/setUserViewedPage"
 import { AgentDataNoStatus } from "@/lib/types/agent"
 import { Suspense } from "react"
 
@@ -19,6 +20,8 @@ export default async function page({ params }: Params) {
 }
 
 const AgentAnalyticsFetch = async ({ params }: Params) => {
+  // await new Promise((resolve) => setTimeout(resolve, 1000))
+  setUserViewedPage("hasMonitoredAgent")
   try {
     const id = (await params).agent_id
 
