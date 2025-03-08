@@ -1,37 +1,31 @@
-FROM --platform=linux/amd64 golang:1.22-bullseye as build
+FROM --platform=linux/amd64 golang:1.22-alpine as build
 
-ENV GOCACHE=/go/build-cache
-ENV CGO_ENABLED=0
+RUN apk add --no-cache git
 
 WORKDIR /go/src/app
 
-RUN --mount=type=cache,target=/go/pkg/mod \
-    go install github.com/cespare/reflex@latest
-
-COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download
+COPY go.* ./
+RUN go mod download
 
 COPY . .
 
-RUN --mount=type=cache,target=/go/build-cache \
-    go build -ldflags="-s -w" -o /go/bin/app
+RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/app
 
-FROM --platform=linux/amd64 golang:1.22-bullseye as dev
-COPY --from=build /go/bin/reflex /usr/local/bin/reflex
+FROM --platform=linux/amd64 alpine:3.19 as dev
 
-COPY .env /
-WORKDIR /go/src/app
-COPY . .
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+COPY --from=build --chown=appuser:appgroup /go/bin/app /app
+COPY --chown=appuser:appgroup .env /
+
+USER appuser:appgroup
 EXPOSE 8080
-
-RUN echo '#!/bin/sh\nset -e\ngo build -o /tmp/app && /tmp/app' > /usr/local/bin/build-and-run.sh && \
-    chmod +x /usr/local/bin/build-and-run.sh
-
-CMD ["reflex", "-r", "\\.go$", "-s", "--", "/usr/local/bin/build-and-run.sh"]
+CMD ["/app"]
 
 FROM --platform=linux/amd64 gcr.io/distroless/static-debian11 as prod
-COPY --from=build /go/bin/app /app
-COPY .env /
+
+COPY --from=build --chown=65532:65532 /go/bin/app /app
+COPY --chown=65532:65532 .env /
+USER 65532:65532
 EXPOSE 8080
 CMD ["/app"]

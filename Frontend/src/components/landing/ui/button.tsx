@@ -17,10 +17,10 @@ const Button = ({
   children: React.ReactNode
   variant: "primary" | "outline" | "black"
   size: "xs" | "sm" | "md" | "lg" | "icon"
-  action?: "button" | "link" | "submit"
+  action?: "button" | "link"
   href?: string
   icon?: React.ElementType
-  onClick?: () => void
+  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>
   hoverEffect?: boolean
   shadowEffect?: boolean
   className?: string
@@ -80,11 +80,7 @@ const Button = ({
   }
 
   return (
-    <button
-      className={buttonClasses}
-      onClick={onClick}
-      type={action === "submit" ? "submit" : "button"}
-    >
+    <button className={buttonClasses} onClick={onClick}>
       <span className={fontSizeClasses[size]}>{children}</span>
       {icon && React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
     </button>

@@ -1,93 +1,62 @@
-# syntax=docker/dockerfile:1.4
-FROM --platform=linux/amd64 node:23.1.0-slim AS builder
+FROM --platform=linux/amd64 node:23.3.0-slim AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV PNPM_STORE_PATH=/root/.pnpm-store
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl bash aria2 ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
-
-RUN echo 'DOWNLOAD_ATTEMPTS=3' > /etc/apt-fast.conf && \
-    echo 'MAX_CONCURRENT=4' >> /etc/apt-fast.conf
-
-RUN curl -sL https://raw.githubusercontent.com/ilikenwf/apt-fast/master/apt-fast -o /usr/local/bin/apt-fast && \
-    chmod +x /usr/local/bin/apt-fast
-
-RUN --mount=type=cache,target=/var/lib/apt/lists \
-    bash -c "/usr/local/bin/apt-fast update && \
-             /usr/local/bin/apt-fast install -y --no-install-recommends \
-             git python3 make g++ pkg-config libpixman-1-dev libcairo2-dev \
-             libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev libopus-dev libopus0" && \
+RUN groupadd -r elizauser && useradd -r -g elizauser -m -d /home/elizauser elizauser && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+    git python3 make g++ pkg-config && \
+    npm install -g pnpm@10.1.0 tsup typescript && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN ln -s /usr/bin/python3 /usr/bin/python
+FROM base AS builder
 
-RUN npm install -g pnpm@9.13.0
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    curl bash aria2 ca-certificates \
+    libpixman-1-dev libcairo2-dev \
+    libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev libopus-dev libopus0 && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* && \
+    ln -s /usr/bin/python3 /usr/bin/python
 
 WORKDIR /app
+RUN chown elizauser:elizauser /app
+USER elizauser
 
-COPY package.json pnpm-workspace.yaml .npmrc ./
-COPY turbo.json tsconfig.json ./
+COPY --chown=elizauser:elizauser package.json pnpm-workspace.yaml .npmrc ./
+COPY --chown=elizauser:elizauser turbo.json tsconfig.json ./
 
-RUN --mount=type=cache,target=/root/.pnpm-store,sharing=locked \
-    pnpm install --no-frozen-lockfile --force
+RUN pnpm install --no-frozen-lockfile --force
 
-COPY agent ./agent
-COPY packages ./packages
+COPY --chown=elizauser:elizauser agent ./agent
+COPY --chown=elizauser:elizauser packages ./packages
+
+RUN pnpm build-docker || (echo "Build failed, checking package.json files:" && \
+    find . -name "package.json" -exec cat {} \; && \
+    echo "Attempting to install any missing dependencies..." && \
+    pnpm install --no-frozen-lockfile --force && \
+    pnpm build-docker)
 
 # Development stage
-FROM --platform=linux/amd64 node:23.1.0-slim AS dev
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends git python3 && \
-    npm install -g pnpm@9.13.0 && \
-    apt-get clean && rm -rf /var/lib/apt/lists/*
+FROM base AS dev
 
 WORKDIR /app
+RUN chown elizauser:elizauser /app
+USER elizauser
 
-# Copy all configuration files
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/.npmrc ./
-COPY --from=builder /app/turbo.json ./
-COPY --from=builder /app/tsconfig.json ./
-
-# Copy node_modules for faster development
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/agent ./agent
-COPY --from=builder /app/packages ./packages
-
-# Install dependencies and build
-RUN pnpm install --no-frozen-lockfile --force && \
-    pnpm build-docker && \
-    pnpm prune --dev
+COPY --from=builder --chown=elizauser:elizauser /app /app
 
 CMD ["pnpm", "start"]
 
 # Production stage
-FROM --platform=linux/amd64 node:23.1.0-slim AS prod
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    git python3 make g++ pkg-config && \
-    npm install -g pnpm@9.13.0 tsup && \
-    apt-get clean && rm -rf /var/lib/apt/lists/*
+FROM base AS prod
 
 WORKDIR /app
+RUN chown elizauser:elizauser /app
+USER elizauser
 
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/.npmrc ./
-COPY --from=builder /app/turbo.json ./
-COPY --from=builder /app/tsconfig.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/agent ./agent
-COPY --from=builder /app/packages ./packages
+COPY --from=builder --chown=elizauser:elizauser /app /app
 
-# Install dependencies and build
-RUN pnpm install --no-frozen-lockfile --force && \
-    pnpm build-docker && \
-    pnpm prune --prod
+RUN pnpm prune --prod
 
 CMD ["pnpm", "start"]

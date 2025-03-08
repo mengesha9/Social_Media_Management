@@ -13,12 +13,11 @@ const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {
         backgroundBlendMode: "overlay",
         zIndex: -9999,
       }}
+      className="min-h-screen"
     >
-      <div className="flex flex-col">
-        <LandingNavigation />
-        {children}
-        <LandingFooter />
-      </div>
+      <LandingNavigation />
+      <main className="pt-[4rem]">{children}</main>
+      <LandingFooter />
     </div>
   )
 }

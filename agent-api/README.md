@@ -21,21 +21,27 @@ A Go-based API service with hot-reloading development support and production-rea
 2. Build and start the development environment:
 
    ```bash
-   # Clean up any existing containers and volumes
-   docker compose down -v
-
-   # Build services for development (default)
-   DOCKER_BUILDKIT=1 docker compose build --parallel
+   # Build all services for development using the build script
+   ./build.sh --dev
 
    # Start the development environment
-   docker compose up
+   docker compose -f compose.dev.yaml up
    ```
 
-   Alternatively, you can use the compose.dev.yaml file:
+   Or to build and start in one command:
 
    ```bash
-   # Build and start using the dev compose file
-   docker-compose -f compose.dev.yaml build && docker-compose -f compose.dev.yaml up
+   ./build.sh --dev && docker compose -f compose.dev.yaml up
+   ```
+
+3. For a clean development build:
+
+   ```bash
+   # Clean up any existing containers and volumes before building
+   ./build.sh --dev --clean
+
+   # Or for a complete reset (removes volumes, prunes system)
+   ./build.sh --dev --full-clean
    ```
 
 The development environment includes:
@@ -49,14 +55,17 @@ The development environment includes:
 
 ### Building for Production
 
-1. Clean up and build for production:
+1. Build for production using the build script:
 
    ```bash
-   # Clean up any existing containers and volumes
-   docker compose down -v
+   # Build all services for production (uses compose.yaml)
+   ./build.sh
 
-   # Build all services for production
-   BUILD_TARGET=prod DOCKER_BUILDKIT=1 docker compose build --parallel
+   # For a clean production build
+   ./build.sh --clean
+
+   # For a complete reset and production build
+   ./build.sh --full-clean
    ```
 
 2. Run in production mode:
@@ -71,17 +80,36 @@ The development environment includes:
 - No development tools included in production image
 - Proper production startup commands
 
+## Build Script Options
+
+The `build.sh` script supports several options:
+
+```bash
+./build.sh [options]
+```
+
+Options:
+
+- `--dev, -d` Build using the development configuration (compose.dev.yaml)
+- `--clean, -c` Perform a clean build by removing existing images and cache
+- `--eliza-only, -e` Build only the Eliza service for troubleshooting
+- `--no-cache, -n` Build without using Docker cache
+- `--full-clean, -f` Nuclear option: Stop everything, remove volumes, prune system, and rebuild
+- `--help, -h` Show help message
+
 ## Environment Differences
 
-### Development Build (`BUILD_TARGET=dev` or not set)
+### Development Build (`--dev` flag or using compose.dev.yaml)
 
+- Uses dev-specific Docker images with "dev-" prefix: `magacek/dev-squib`, etc.
 - Includes hot reloading for both Go and Node.js services
 - Mounts local volumes for live code updates
 - Includes development tools and debugging support
 - Uses development-specific startup scripts
 
-### Production Build (`BUILD_TARGET=prod`)
+### Production Build (default, using compose.yaml)
 
+- Uses production Docker images: `magacek/squib`, etc.
 - Optimized container sizes
 - No development tools or source code
 - Production-ready startup commands
@@ -122,11 +150,24 @@ The service is built using multi-stage Dockerfiles:
 
 3. **Hot Reload Not Working**
 
-   - Ensure you're running in development mode (default when using `docker compose up`)
+   - Ensure you're running in development mode (using `./build.sh --dev`)
    - Check if file changes are being detected (you should see rebuild messages)
    - Verify that the volumes are properly mounted
 
-4. **Production Build Issues**
+4. **"Target stage could not be found" Error**
+
+   - Some services like Vector don't have a "dev" target in their Dockerfile
+   - This is expected behavior and won't affect functionality
+   - The compose.dev.yaml has been configured to handle these services correctly
+
+5. **Redis Persistence Issues**
+
+   - Redis is configured to use AOF (Append-Only File) persistence in both environments
+   - The volume name `redis_data_squib` ensures data persists between restarts
+   - If Redis data isn't persisting, check that the command includes `--appendonly yes --appendfilename "appendonly.aof" --dir /data`
+   - Both development and production environments should use the same Redis persistence configuration
+
+6. **Production Build Issues**
    - Ensure all required dependencies are in package.json
    - Check that build scripts are properly defined
    - Verify that no development-only commands are being used
@@ -142,7 +183,7 @@ For additional help or to report issues, please contact the development team.
 1. Build the production image with a tag:
 
    ```bash
-   TAG=v1.0.0 DOCKER_BUILDKIT=1 BUILD_TARGET=prod docker compose build manager
+   TAG=v1.0.0 ./build.sh
    ```
 
 2. Push to Docker Hub:
@@ -153,7 +194,7 @@ For additional help or to report issues, please contact the development team.
 For latest version:
 
 ```bash
-DOCKER_BUILDKIT=1 BUILD_TARGET=prod docker compose build manager
+./build.sh
 docker push magacek/squib:latest
 ```
 

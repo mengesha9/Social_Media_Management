@@ -1,59 +1,60 @@
-import { adminAuth } from "@/lib/firebase/firebase-admin"
-import { resend } from "@/lib/resend"
-import { NextRequest, NextResponse } from "next/server"
-import { z } from "zod"
+import { NextResponse } from 'next/server'
 
-const emailSchema = z.object({
-  email: z.string().email({ message: "Email address required" }),
-})
-
-const actionCodeSettings = {
-  url: `${process.env.NEXT_PUBLIC_APP_URL}/verify-email`,
-  handleCodeInApp: true,
-}
-
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   try {
-    // Get email from request body
-    const { email } = await request.json()
+    const { email, name, verificationUrl } = await request.json()
 
-    const { error } = emailSchema.safeParse({ email })
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 })
-    }
-
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 })
-    }
-
-    const link = await adminAuth.generateEmailVerificationLink(
-      email,
-      actionCodeSettings
-    )
-
-    // Send the email
-    await resend.emails.send({
-      from: "Agents by Squib <agents@heysquib.com>",
-      to: email,
-      subject: "Verify your email address",
-      html: `
-                <h1>Verify your email address</h1>
-                <p>Click the link below to verify your email address:</p>
-                <a href="${link}">Verify Email</a>
-                <p>If you didn't request this, please ignore this email.</p>
-            `,
+    // SendGrid API request using fetch
+    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.SENDGRID_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        personalizations: [
+          {
+            to: [{ email, name }],
+            subject: 'Verify Your Email Address'
+          }
+        ],
+        from: {
+          email: 'matt@heysquib.com',
+          name: 'Agents by Squib'
+        },
+        content: [
+          {
+            type: 'text/html',
+            value: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2>Email Verification</h2>
+                <p>Hello ${name},</p>
+                <p>Please verify your email address by clicking the button below:</p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${verificationUrl}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">
+                    Verify Email
+                  </a>
+                </div>
+                <p>If you didn't request this verification, you can safely ignore this email.</p>
+                <p>This link will expire in 24 hours.</p>
+              </div>
+            `
+          }
+        ]
+      })
     })
 
-    return NextResponse.json(
-      { message: "Verification email sent successfully" },
-      { status: 200 }
-    )
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Failed to send email');
+    }
+
+    return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error sending verification email:", error)
+    console.error('Error sending email:', error)
     return NextResponse.json(
-      { error: "Failed to send verification email" },
+      { error: 'Failed to send verification email' },
       { status: 500 }
     )
   }
-}
+} 

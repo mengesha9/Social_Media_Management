@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 interface PageLayoutProps {
   children: React.ReactNode
-  gap?: "sm" | "md" | "lg" | "none"
+  gap?: "xs" | "sm" | "md" | "lg" | "none"
   paddingBottom?: "sm" | "md" | "lg" | "none"
   paddingTop?: "lg" | "default" | "none"
 }
@@ -17,6 +17,7 @@ const PageLayout = ({
 }: PageLayoutProps) => {
   const gapClasses = {
     none: "",
+    xs: "gap-3",
     sm: "gap-6",
     md: "gap-8",
     lg: "gap-10",

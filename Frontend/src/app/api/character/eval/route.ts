@@ -5,16 +5,12 @@
  */
 
 import { NextResponse } from "next/server"
-import { generatePosts } from "../lib/character-service"
+import { evaluationFunctions } from "@/hooks/agents/fetches/evaluation"
 
-/**
- *
- * @param: { characterId: string }
- * @returns: { posts: Post[] } or error with 400/500 status
- */
 export async function POST(request: Request) {
   try {
     const { characterId } = await request.json()
+
     if (!characterId) {
       return NextResponse.json(
         { error: "Character ID is required" },
@@ -22,7 +18,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const posts = await generatePosts(characterId)
+    const posts = await evaluationFunctions.generate(characterId)
     return NextResponse.json(posts)
   } catch (error) {
     console.error("Error in post generation:", error)

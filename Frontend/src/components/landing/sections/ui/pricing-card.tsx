@@ -4,7 +4,7 @@ import React from "react"
 import { PricingCardProps } from "../section-pricing"
 import Button from "../../ui/button"
 import { CheckIcon } from "@heroicons/react/24/outline"
-import { NumberTicker } from "@/components/magicui/number-ticker"
+import { useRouter } from "next/navigation"
 
 const PricingCard = ({
   type,
@@ -15,6 +15,13 @@ const PricingCard = ({
   onClick,
   isPopular,
 }: PricingCardProps & { onClick: () => void }) => {
+  const router = useRouter()
+
+  const handleClick = () => {
+    button.onClick()
+    onClick?.()
+  }
+
   return (
     <div className="group rounded-xl flex flex-col h-full shadow-sm border border-white/10 bg-[#0D1015]">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
@@ -43,15 +50,14 @@ const PricingCard = ({
                 Custom
               </span>
             ) : (
-              <NumberTicker
-                value={cost.amount ?? 0}
-                className="text-white font-medium text-5xl h-12"
-              />
+              <span className="text-white font-medium text-5xl h-12">
+                {cost.amount}
+              </span>
             )}
           </div>
           {type !== "enterprise" && (
             <span className="text-[rgb(164,167,174)] font-medium text-sm pb-1">
-              /billed {cost.billed}
+              billed {cost.billed}
             </span>
           )}
         </div>
@@ -87,7 +93,7 @@ const PricingCard = ({
           size="md"
           action="button"
           className="flex flex-row justify-center mt-6 bg-gradient-to-t from-[rgba(137,108,255,0.1)] to-[rgba(243,238,255,0.02)] hover:from-[rgba(137,108,255,0.15)] hover:to-[rgba(243,238,255,0.04)] border-white/20 shadow-[0_2px_8px_rgba(0,0,0,0.2),inset_0_1px_1px_rgba(255,255,255,0.1)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.15)]"
-          onClick={onClick}
+          onClick={handleClick}
         >
           {button.text}
         </Button>

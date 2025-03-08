@@ -3,30 +3,54 @@ import MetricsChartsClient from "./metrics-charts-client"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default async function MetricsCharts({ id }: { id: string }) {
-  const { data, changePercentage, currentSum } = await getAgentMetrics(id, {
-    columns: [
-      "repliesSentCount",
-      "postsSentCount",
-      "likesReceivedCount",
-      "repostsReceivedCount",
-      "repliesReceivedCount",
-    ],
-    timePeriod: "hour",
-    limit: 24,
-    includeChangePercentage: true,
-    includeCurrentSum: true,
-  })
-  if (!data || !changePercentage || !currentSum) {
-    return <MetricsChartsSkeleton />
-  }
+  try {
+    const { data, changePercentage, currentSum } = await getAgentMetrics(id, {
+      columns: [
+        "repliesSentCount",
+        "postsSentCount",
+        "likesReceivedCount",
+        "repostsReceivedCount",
+        "repliesReceivedCount",
+      ],
+      timePeriod: "hour",
+      limit: 24,
+      includeChangePercentage: true,
+      includeCurrentSum: true,
+    })
 
-  return (
-    <MetricsChartsClient
-      data={data.reverse()}
-      changePercentage={changePercentage}
-      currentSum={currentSum}
-    />
-  )
+    console.log(data, changePercentage, currentSum)
+
+    if (!data || !changePercentage || !currentSum) {
+      // If no data, use the client component with empty arrays
+      // The client component will generate fake data
+      return (
+        <MetricsChartsClient
+          data={[]}
+          changePercentage={{} as any}
+          currentSum={{} as any}
+        />
+      )
+    }
+
+    return (
+      <MetricsChartsClient
+        data={data.reverse()}
+        changePercentage={changePercentage}
+        currentSum={currentSum}
+      />
+    )
+  } catch (error) {
+    console.error("Error fetching metrics:", error)
+    // On error, use the client component with empty arrays
+    // The client component will generate fake data
+    return (
+      <MetricsChartsClient
+        data={[]}
+        changePercentage={{} as any}
+        currentSum={{} as any}
+      />
+    )
+  }
 }
 
 export const MetricsChartsSkeleton = () => {

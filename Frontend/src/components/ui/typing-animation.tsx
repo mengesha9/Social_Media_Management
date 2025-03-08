@@ -1,90 +1,151 @@
-"use client";
+"use client"
 
-import { cn } from "@/lib/utils";
-import { motion, MotionProps } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react"
+import { motion } from "framer-motion"
+import { cn } from "@/lib/utils"
+import { motion as motionFramer, MotionProps } from "framer-motion"
+import { useRef } from "react"
 
 interface TypingAnimationProps extends MotionProps {
-  children: string;
-  className?: string;
-  duration?: number;
-  delay?: number;
-  as?: React.ElementType;
-  startOnView?: boolean;
+  children: string
+  className?: string
+  delay?: number
+  as?: React.ElementType
+  startOnView?: boolean
+  makeTypos?: boolean
 }
 
-export function TypingAnimation({
+export const TypingAnimation: React.FC<TypingAnimationProps> = ({
   children,
   className,
-  duration = 100,
   delay = 0,
   as: Component = "div",
   startOnView = false,
+  makeTypos = true,
   ...props
-}: TypingAnimationProps) {
-  const MotionComponent = motion.create(Component, {
+}) => {
+  const MotionComponent = motionFramer.create(Component, {
     forwardMotionProps: true,
-  });
+  })
 
-  const [displayedText, setDisplayedText] = useState<string>("");
-  const [started, setStarted] = useState(false);
-  const elementRef = useRef<HTMLElement | null>(null);
+  const [text, setText] = useState("")
+  const [isTyping, setIsTyping] = useState(true)
+  const elementRef = useRef<HTMLElement | null>(null)
+
+  // Function to generate random two-letter mistake
+  const getRandomMistake = () => {
+    const letters = "abcdefghijklmnopqrstuvwxyz"
+    return (
+      letters.charAt(Math.floor(Math.random() * letters.length)) +
+      letters.charAt(Math.floor(Math.random() * letters.length))
+    )
+  }
 
   useEffect(() => {
     if (!startOnView) {
       const startTimeout = setTimeout(() => {
-        setStarted(true);
-      }, delay);
-      return () => clearTimeout(startTimeout);
+        setIsTyping(true)
+      }, delay)
+      return () => clearTimeout(startTimeout)
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setTimeout(() => {
-            setStarted(true);
-          }, delay);
-          observer.disconnect();
+            setIsTyping(true)
+          }, delay)
+          observer.disconnect()
         }
       },
-      { threshold: 0.1 },
-    );
+      { threshold: 0.1 }
+    )
 
     if (elementRef.current) {
-      observer.observe(elementRef.current);
+      observer.observe(elementRef.current)
     }
 
-    return () => observer.disconnect();
-  }, [delay, startOnView]);
+    return () => observer.disconnect()
+  }, [delay, startOnView])
 
   useEffect(() => {
-    if (!started) return;
+    // Create typing sequence letter by letter
+    const letters = children.split("")
+    const sequence: { text: string; delay: number }[] = []
+    let currentText = ""
 
-    let i = 0;
-    const typingEffect = setInterval(() => {
-      if (i < children.length) {
-        setDisplayedText(children.substring(0, i + 1));
-        i++;
+    // Add typing sequence for each letter
+    letters.forEach((letter, index) => {
+      currentText += letter
+
+      // Add a mistake after random letters only if makeTypos is true
+      if (makeTypos && Math.random() < 0.03 && index < letters.length - 1) {
+        const mistakeLetters = getRandomMistake().split("")
+        let mistakeText = currentText
+
+        // Type out mistake letter by letter
+        mistakeLetters.forEach((mistakeLetter) => {
+          mistakeText += mistakeLetter
+          sequence.push({ text: mistakeText, delay: 100 })
+        })
+
+        // Pause before starting to delete
+        sequence.push({ text: mistakeText, delay: 600 })
+
+        // Delete mistake letter by letter
+        mistakeLetters.forEach(() => {
+          mistakeText = mistakeText.slice(0, -1)
+          sequence.push({ text: mistakeText, delay: 100 })
+        })
+
+        // Small pause after correction before continuing
+        sequence.push({ text: currentText, delay: 150 })
       } else {
-        clearInterval(typingEffect);
+        sequence.push({ text: currentText, delay: 50 })
       }
-    }, duration);
+    })
+
+    let currentIndex = 0
+    let timeoutId: NodeJS.Timeout
+
+    const typeSequence = () => {
+      if (currentIndex < sequence.length) {
+        const { text, delay } = sequence[currentIndex]
+        setText(text)
+        currentIndex++
+        timeoutId = setTimeout(typeSequence, delay)
+      } else {
+        setIsTyping(false)
+      }
+    }
+
+    typeSequence()
 
     return () => {
-      clearInterval(typingEffect);
-    };
-  }, [children, duration, started]);
+      clearTimeout(timeoutId)
+    }
+  }, [children, makeTypos])
 
   return (
     <MotionComponent
       ref={elementRef}
       className={cn(
-        "text-4xl font-bold leading-[5rem] tracking-[-0.02em]",
-        className,
+        "text-4xl font-bold leading-[5rem] tracking-[-0.02em] text-black",
+        className
       )}
       {...props}
     >
-      {displayedText}
+      {text}
+      {isTyping && (
+        <motion.span
+          className="text-black"
+          style={{ color: "#000000" }}
+          animate={{ opacity: [0, 1] }}
+          transition={{ duration: 0.5, repeat: Infinity }}
+        >
+          |
+        </motion.span>
+      )}
     </MotionComponent>
-  );
+  )
 }

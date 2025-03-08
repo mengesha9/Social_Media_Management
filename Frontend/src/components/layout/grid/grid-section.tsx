@@ -8,7 +8,7 @@ interface GridSectionProps {
   children: React.ReactNode
   columns?: 0 | 1 | 2 | 3 | 4
   className?: string
-  gap?: "sm" | "md" | "lg" | "none"
+  gap?: "xs" | "sm" | "md" | "lg" | "none"
   paddingBottom?: "sm" | "md" | "lg" | "none"
   paddingTop?: "default" | "none"
   marginTop?: "none" | "sm"

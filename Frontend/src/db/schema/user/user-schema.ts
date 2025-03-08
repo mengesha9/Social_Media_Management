@@ -1,14 +1,14 @@
 import {
-  boolean,
   pgSchema,
   pgTable,
   text,
   timestamp,
   uuid,
+  boolean,
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
-const users = authSchema.table("users", {
+export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
 
@@ -20,6 +20,7 @@ export const usersTable = pgTable("users", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  emailVerified: boolean("email_verified").notNull().default(false),
 })
 
 export const usersOnboardingTable = pgTable("user_onboarding", {

@@ -39,7 +39,6 @@ export default async function Page({
       system: template.character.systemPrompt,
       lore: template.character.lore,
       postExamples: template.character.postExamples,
-
       adjectives: template.character.adjectives,
       knowledge: template.character.knowledge,
       topics: template.character.topics,
@@ -54,6 +53,7 @@ export default async function Page({
       },
     } as AgentBuildSchema
   }
+
   return (
     <PageLayout>
       <SectionLayout

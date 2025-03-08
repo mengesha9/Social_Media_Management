@@ -4,10 +4,11 @@ services:
     build:
       context: .
       dockerfile: config/vector.Dockerfile
+      cache_from:
+        - magacek/vector:latest
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
-    user: root
     networks:
       - backend
     depends_on:
@@ -16,10 +17,21 @@ services:
       - db
     restart: unless-stopped
     platform: linux/amd64
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   scrapper:
     image: magacek/scrapper:latest
     platform: linux/amd64
+    build:
+      context: ../scrapper
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/scrapper:latest
     environment:
       PORT: 5055
       OPENAI_API_KEY: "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"
@@ -40,21 +52,29 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   twitter-scraper:
+    image: magacek/twitter-scraper:latest
     build:
       context: ../twitter-scraper-finetune
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/twitter-scraper:latest
     volumes:
       - ../twitter-scraper-finetune:/app
       - /app/node_modules
     environment:
       PORT: 3000
       NODE_ENV: ${NODE_ENV:-development}
-      TWITTER_USERNAME: reuigbenrgeu
-      TWITTER_PASSWORD: boszit-burkyb-weqQa5
-      TWITTER_EMAIL: reuigbenrgeu@gmail.com
+      TWITTER_USERNAME: tuyrgvbvdfege
+      TWITTER_PASSWORD: zicmi4-paPwup-rothov
+      TWITTER_EMAIL: squib-tuyrgvbvdfege@keshavbabu.com
       OPENAI_API_KEY: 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
       TOGETHER_API_KEY: 70c575e2f463ea047b9a6100f85df45dc49652ccc87b273c5056adbeddc166be
       REDIS_HOST: redis
@@ -83,7 +103,12 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   redis:
     image: redis:7-alpine
     ports:
@@ -92,19 +117,36 @@ services:
       - backend
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
+    user: redis
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
   manager:
     image: magacek/squib:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/squib:latest
     ports:
       - "8080:8080"
     extra_hosts:
@@ -120,7 +162,7 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - SERVICE_KEY
       - NEXT_PUBLIC_SUPABASE_URL
     deploy:
@@ -136,13 +178,20 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   eliza:
     image: magacek/eliza:latest
     build:
       context: ../eliza
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
+      cache_from:
+        - magacek/eliza:latest
     platform: linux/amd64
     stdin_open: true
     tty: true
@@ -194,7 +243,12 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   db:
     image: pgvector/pgvector:pg17
     platform: linux/amd64
@@ -202,13 +256,18 @@ services:
     networks:
       - backend
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_PASSWORD: "password"
       POSTGRES_USER: "user"
       POSTGRES_DB: "dbname"
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      POSTGRES_PORT: "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d dbname"]
+      test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -217,16 +276,26 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - FOWNER
+      - DAC_OVERRIDE
 volumes:
   postgres_data:
     name: postgres17_data_squib
+  redis_data:
+    name: redis_data_squib
   go-mod-cache:
   go-build-cache:
   vector-data:
   pnpm-store:
     name: pnpm-store-cache
-
 networks:
   backend:
     name: backend

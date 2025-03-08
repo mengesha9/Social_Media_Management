@@ -124,7 +124,7 @@ const content: {
         modify, sell, license, or otherwise exploit any collected data in any
         way we see fit, though users may opt out of certain data usage practices
         by emailing{" "}
-        <span className="text-purple-700 font-medium">info@heysquib.com</span>.
+        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>.
       </>
     ),
   },
@@ -309,112 +309,109 @@ const TermsPage = () => {
   }
 
   return (
-    <div className="pt-48 pb-24">
-      <div className="flex flex-col gap-10 w-full max-w-screen-xl mx-auto px-4">
-        <div className="flex flex-col gap-4">
-          <h1 className="text-3xl font-medium text-gray-950">
-            Terms of Service
-          </h1>
-          <p className="text-sm text-gray-500">
-            Last updated: February 11, 2025
-          </p>
-          <p className="text-sm text-gray-500">Version 1.0.0</p>
-        </div>
-        <div className="flex flex-row gap-8">
-          <div className="hidden lg:flex w-1/4 relative flex-col">
-            <div className="flex flex-col gap-4 top-0 left-0 w-full h-fit sticky pt-32 -mt-32">
-              <div className="flex flex-row">
-                <div className="w-px h-full bg-gray-200" />
-                <ul className="flex flex-col gap-4 -ml-[1px]">
-                  {content.map((item, index) => {
-                    const section = `${item.sectionId}.${item.subSectionId}`
+    <div className="flex flex-col gap-10 pt-24 lg:pt-36 pb-24 w-full max-w-screen-xl mx-auto px-4">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-3xl font-medium text-gray-950">Terms of Service</h1>
+        <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>
+        <p className="text-sm text-gray-500">Version 1.0.0</p>
+      </div>
+      <div className="flex flex-row gap-8">
+        <div className="hidden lg:flex w-1/4 relative flex-col">
+          <div className="flex flex-col gap-4 top-0 left-0 w-full h-fit sticky pt-32 -mt-32">
+            <div className="flex flex-row">
+              <div className="w-px h-full bg-gray-200" />
+              <ul className="flex flex-col gap-4 -ml-[1px]">
+                {content.map((item, index) => {
+                  const section = `${item.sectionId}.${item.subSectionId}`
 
-                    return (
-                      <li
-                        key={index}
-                        className={`cursor-pointer border-l pl-4 text-sm ${
-                          activeSection === section ? "border-gray-500" : ""
-                        }`}
+                  return (
+                    <li
+                      key={index}
+                      className={`cursor-pointer border-l pl-4 text-sm ${
+                        activeSection === section ? "border-gray-500" : ""
+                      }`}
+                    >
+                      <Link
+                        href={`#section-${section}`}
+                        onClick={() =>
+                          handleScroll(item.sectionId, item.subSectionId)
+                        }
                       >
-                        <Link
-                          href={`#section-${section}`}
-                          onClick={() =>
-                            handleScroll(item.sectionId, item.subSectionId)
-                          }
-                        >
-                          {item.header}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
+                        {item.header}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           </div>
-          <div className="flex-1 flex flex-col gap-4">
-            {content.map((item, index) => {
-              const section = `${item.sectionId}.${item.subSectionId}`
+        </div>
+        <div className="flex-1 flex flex-col gap-4">
+          {content.map((item, index) => {
+            const section = `${item.sectionId}.${item.subSectionId}`
 
-              return (
+            return (
+              <div
+                key={index}
+                className={`flex flex-col gap-2 relative ${
+                  item.type === "section" && index > 0 ? "mt-3" : ""
+                }`}
+              >
                 <div
-                  key={index}
-                  className={`flex flex-col gap-2 relative ${
-                    item.type === "section" && index > 0 ? "mt-3" : ""
-                  }`}
-                >
-                  <div
-                    id={`section-${section}`}
-                    className="absolute -top-64 left-0"
-                  />
-                  <div className="w-fit h-fit">
-                    <h2 className="text-lg font-medium text-gray-950 relative">
-                      <motion.div
-                        className={`absolute top-0 left-0 w-full h-full bg-purple-500`}
-                        initial={{ opacity: 0 }}
-                        animate={{
-                          opacity:
-                            highlightedSection === section ? [0.2, 0] : 0,
-                          width:
-                            highlightedSection === section
-                              ? ["100%", "0%"]
-                              : "0%",
-                        }}
-                        transition={{ duration: 0.5, delay: 1.5 }}
-                      />
-                      {index > 0 && `${index}. `}
-                      {item.header}
-                    </h2>
-                  </div>
-                  {item.content && (
-                    <p className="text-sm md:text-base text-gray-800">
-                      {item.content}
-                    </p>
-                  )}
+                  id={`section-${section}`}
+                  className="absolute -top-64 left-0"
+                />
+                <div className="w-fit h-fit">
+                  <h2 className="text-lg font-medium text-gray-950 relative">
+                    <motion.div
+                      className={`absolute top-0 left-0 w-full h-full bg-[#9153C5]`}
+                      initial={{ opacity: 0 }}
+                      animate={{
+                        opacity: highlightedSection === section ? [0.2, 0] : 0,
+                        width:
+                          highlightedSection === section
+                            ? ["100%", "0%"]
+                            : "0%",
+                      }}
+                      transition={{ duration: 0.5, delay: 1.5 }}
+                    />
+                    {item.type === "section" &&
+                      item.sectionId > 0 &&
+                      `${item.sectionId}. `}
+                    {item.type === "sub-section" &&
+                      `${item.sectionId}.${item.subSectionId} `}
+                    {item.header}
+                  </h2>
                 </div>
-              )
-            })}
-            <div className="flex flex-col gap-2 mt-8 p-4 border border-gray-200 rounded-lg bg-white shadow-sm">
-              <h2 className="text-lg font-medium text-gray-950 relative">
-                Contact Us
-              </h2>
-              <p className="text-sm md:text-base text-gray-800">
-                For terms of service questions or to exercise your rights, you
-                can reach us at{" "}
-                <span className="text-purple-700 font-medium">
-                  info@heysquib.com
-                </span>
-                . Please include &quot;Terms of Service&quot; in your subject
-                line for faster processing. Our team is dedicated to addressing
-                your concerns and ensuring transparency in data management.
-              </p>
-              <div className="flex flex-col gap-1 mt-4">
-                <p className="text-sm md:text-base text-gray-900 font-medium">
-                  HeySquib, Inc.
-                </p>
-                <p className="text-sm md:text-base text-purple-700 font-medium">
-                  info@heysquib.com
-                </p>
+                {item.content && (
+                  <p className="text-sm md:text-base text-gray-800">
+                    {item.content}
+                  </p>
+                )}
               </div>
+            )
+          })}
+          <div className="flex flex-col gap-2 mt-8 p-4 border border-gray-200 rounded-lg bg-white shadow-sm">
+            <h2 className="text-lg font-medium text-gray-950 relative">
+              Contact Us
+            </h2>
+            <p className="text-sm md:text-base text-gray-800">
+              For privacy-related questions or to exercise your rights, you can
+              reach us at{" "}
+              <span className="text-[#9153C5] font-medium">
+                info@heysquib.com
+              </span>
+              . Please include &quot;Terms of Service&quot; in your subject line
+              for faster processing. Our team is dedicated to addressing your
+              concerns and ensuring transparency in data management.
+            </p>
+            <div className="flex flex-col gap-1 mt-4">
+              <p className="text-sm md:text-base text-gray-900 font-medium">
+                HeySquib, Inc.
+              </p>
+              <p className="text-sm md:text-base text-[#9153C5] font-medium">
+                info@heysquib.com
+              </p>
             </div>
           </div>
         </div>

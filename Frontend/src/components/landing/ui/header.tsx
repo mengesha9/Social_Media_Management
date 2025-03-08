@@ -3,7 +3,7 @@ import { motion } from "motion/react"
 import React from "react"
 
 type HeaderProps = {
-  title: string
+  title: React.ReactNode
   subtitle?: string
   size?: "2xl" | "xl" | "lg"
   mode?: "default" | "white"
@@ -33,25 +33,21 @@ const Header = ({
     "2xl": {
       title:
         "text-5xl font-medium sm:text-7xl sm:max-w-5xl sm:font-normal mb-4 sm:mb-0",
-      subtitle: "text-md sm:text-md sm:max-w-xl",
     },
     xl: {
       title: "text-2xl sm:text-4xl font-semibold max-w-5xl",
-      subtitle: "text-md sm:text-md sm:max-w-xl",
     },
     lg: {
       title: "text-2xl font-semibold max-w-2xl",
-      subtitle: "text-md max-w-xl",
     },
   }
 
   const titleClasses = sizeClasses[size].title
-  const subtitleClasses = sizeClasses[size].subtitle
 
   return (
     <div
       className={cn(
-        "flex gap-2 sm:gap-4",
+        "flex gap-2 sm:gap-4 w-full",
         direction === "column" && "flex-col",
         direction === "row" && "flex-col lg:flex-row lg:justify-between",
         align === "center" && "items:start sm:items-center",
@@ -66,7 +62,7 @@ const Header = ({
           transition={{ duration: 0.75 }}
           className={cn(
             titleClasses,
-            "text-gray-900 w-full tracking-tight",
+            "text-gray-900 tracking-tight",
             mode === "default" && "text-gray-900",
             mode === "white" && "text-white",
             align === "left" && "text-left",
@@ -85,7 +81,7 @@ const Header = ({
           transition={{ duration: 0.75 }}
           className={cn(
             titleClasses,
-            "text-gray-900 w-full tracking-tight",
+            "text-gray-900 tracking-tight",
             mode === "default" && "text-gray-900",
             mode === "white" && "text-white",
             align === "left" && "text-left",
@@ -100,8 +96,8 @@ const Header = ({
       )}
       <div
         className={cn(
-          "flex flex-col gap-4",
-          direction === "row" && "mx-0 sm:mx-auto lg:w-[40%] lg:mx-0"
+          "flex flex-col gap-4 max-w-full",
+          direction === "row" && "mx-0 sm:mx-auto lg:mx-0"
         )}
       >
         {defaultView ? (
@@ -110,11 +106,10 @@ const Header = ({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.25 }}
             className={cn(
-              subtitleClasses,
-              "text-gray-600 text-center w-full",
+              "text-md text-gray-600 max-w-full overflow-hidden break-words hyphens-auto",
               mode === "default" && "text-gray-600",
               mode === "white" && "text-gray-300",
-              align === "left" && "text-left sm:text-center lg:text-left",
+              align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
               subtitleClassName
             )}
@@ -127,11 +122,10 @@ const Header = ({
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.25 }}
             className={cn(
-              subtitleClasses,
-              "text-gray-600 text-center w-full",
+              "text-md text-gray-600 max-w-full overflow-hidden break-words hyphens-auto",
               mode === "default" && "text-gray-600",
               mode === "white" && "text-gray-300",
-              align === "left" && "text-left sm:text-center lg:text-left",
+              align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
               subtitleClassName
             )}

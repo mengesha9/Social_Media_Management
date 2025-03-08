@@ -38,11 +38,23 @@ export const updateSession = async (request: NextRequest) => {
   // public routes that don't require authentication
   const publicRoutes = [
     "/",
+    "/contact",
+    "/terms",
+    "/privacy",
+    "/docs",
+    "/docs/*",
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
   ]
-  const isPublicRoute = publicRoutes.includes(request.nextUrl.pathname)
+
+  const isPublicRoute = publicRoutes.some((route) => {
+    const regex = new RegExp(`^${route.replace("*", ".*")}$`)
+    return regex.test(request.nextUrl.pathname)
+  })
+
+  // Note: This is the old way of checking if a route is public
+  // const isPublicRoute = publicRoutes.includes(request.nextUrl.pathname)
 
   if (!isPublicRoute && user.error) {
     console.log("redirecting to sign in", request.nextUrl.pathname)

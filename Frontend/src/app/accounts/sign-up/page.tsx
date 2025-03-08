@@ -10,7 +10,7 @@ export default function page() {
         <div className="flex flex-col items-center gap-2">
           <h3 className="text-2xl font-semibold">Create an account</h3>
           <p className="text-base text-gray-500">
-            Start your 30-day free trial
+            Start building your agents today
           </p>
         </div>
         <Tabs defaultValue="sign-up" className="w-full flex flex-col gap-4">
