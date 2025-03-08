@@ -46,6 +46,7 @@ export const updateSession = async (request: NextRequest) => {
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/api/stripe/webhook",
   ]
 
   const isPublicRoute = publicRoutes.some((route) => {

@@ -771,7 +771,15 @@ const useBuild = ({
 
   const onPayment = async (plan: "monthly" | "hourly"): Promise<boolean> => {
     try {
-      const response = await buildAction.onPayment(plan)
+      if (!user?.email) {
+        toast({
+          title: "Payment Error",
+          description: "Please login to continue",
+        })
+        return false
+      }
+
+      const response = await buildAction.onPayment(plan, user.email)
 
       if (response.status !== HttpStatusCode.OK) {
         toast({

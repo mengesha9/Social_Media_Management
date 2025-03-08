@@ -37,7 +37,7 @@ export default function StepPayment({
             type="button"
             onClick={() => handlePayment(planType)}
           >
-            Pay
+            Pay with Stripe
           </Button>
         </div>
       </div>

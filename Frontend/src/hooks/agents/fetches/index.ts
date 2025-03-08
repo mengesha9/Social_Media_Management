@@ -7,6 +7,8 @@ import {
 } from "../types"
 import { HttpStatusCode } from "../enums"
 import { User } from "@supabase/supabase-js"
+import { checkout } from "@/features/stripe/stripe"
+import { loadStripe, StripeCheckoutSession } from "@stripe/stripe-js"
 
 type BuildActionFunctions = {
   getAgent: (
@@ -57,7 +59,10 @@ type BuildActionFunctions = {
     data?: string
     error?: string
   }>
-  onPayment: (plan: "monthly" | "hourly") => Promise<{
+  onPayment: (
+    plan: "monthly" | "hourly",
+    email: string
+  ) => Promise<{
     status: number
     data?: boolean
     error?: string
@@ -423,7 +428,8 @@ export const buildAction: BuildActionFunctions = {
     }
   },
   onPayment: async (
-    plan: "monthly" | "hourly"
+    plan: "monthly" | "hourly",
+    email: string
   ): Promise<{
     status: number
     data?: boolean
@@ -431,23 +437,55 @@ export const buildAction: BuildActionFunctions = {
   }> => {
     console.log("Payment", plan)
 
-    try {
-      const response = await new Promise<boolean>((resolve) => {
-        setTimeout(() => {
-          resolve(true)
-        }, 1000)
-      })
+    const redirectUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=12&payment=true`
+    const cancelUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=12&payment=false`
+    let priceId = ""
+
+    if (plan === "monthly") {
+      priceId = "price_1QpI9kFfI2kt71w5oQnT28Gp"
+    } else {
+      priceId = "price_1QpICwFfI2kt71w5FcgG6pso"
+    }
+
+    const response = await checkout(
+      JSON.stringify({ email, priceId, redirectUrl, cancelUrl })
+    )
+
+    const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
+
+    if (!stripePk) {
       return {
-        status: HttpStatusCode.OK,
-        data: response,
+        status: HttpStatusCode.BAD_REQUEST,
+        error: "Stripe public key not found",
       }
-    } catch (error) {
-      console.error("Error fetching:", error)
+    }
+
+    const parsedResponse = JSON.parse(response) as StripeCheckoutSession
+
+    const stripe = await loadStripe(stripePk)
+
+    if (!stripe) {
       return {
-        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-        data: false,
-        error: String(error) || "Something went wrong",
+        status: HttpStatusCode.BAD_REQUEST,
+        error: "Failed to load Stripe",
       }
+    }
+
+    const res = await stripe.redirectToCheckout({
+      sessionId: parsedResponse.id,
+    })
+
+    console.log("Res", res)
+
+    if (res?.error) {
+      return {
+        status: HttpStatusCode.BAD_REQUEST,
+        error: res.error.message,
+      }
+    }
+    return {
+      status: HttpStatusCode.OK,
+      data: true,
     }
   },
 }
