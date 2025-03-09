@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Cog8ToothIcon } from "@heroicons/react/24/outline"
 import Image from "next/image"
 import { ActivityContent } from "@/features/agents/components/recent-activities"
+import Link from "next/link"
 
 // Map of platform names to their logo paths
 const platformLogos: Record<string, string> = {
@@ -92,8 +93,10 @@ const RecentActivitiesList = ({
             <div className="flex flex-row gap-3 items-center">
               <div className="w-12 h-14 rounded-lg overflow-hidden flex items-center justify-center">
                 <Image
-                  src={platformLogos["x"]}
-                  alt={`${platformNames["x"] || "AI"} Agent`}
+                  src={
+                    platformLogos[item.platform || "x"] || platformLogos["x"]
+                  }
+                  alt={`${platformNames[item.platform || "x"] || "AI"} Agent`}
                   width={40}
                   height={40}
                   className="object-contain"
@@ -110,15 +113,19 @@ const RecentActivitiesList = ({
                   <p className="text-xs text-gray-700">
                     action carried out to{" "}
                     <span className="font-semibold text-gray-950">
-                      {item.profile}
+                      {platformNames[item.platform || "x"] ||
+                        item.platform ||
+                        "X"}
                     </span>
                   </p>
                 </div>
               </div>
             </div>
-            <Button variant="outline" size="icon">
-              <Cog8ToothIcon className="w-4 h-4" />
-            </Button>
+            <Link href={`/dashboard/ai-agents/analytics/${item.agentId || ""}`}>
+              <Button variant="outline" size="icon">
+                <Cog8ToothIcon className="w-4 h-4" />
+              </Button>
+            </Link>
           </div>
           {index !== activities.length - 1 && (
             <div className="h-[1px] bg-gray-200" />
