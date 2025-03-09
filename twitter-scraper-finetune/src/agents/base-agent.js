@@ -32,48 +32,30 @@ export class BaseAgent {
 
   optimizeForAgentType() {
     const agentName = this.constructor.name;
+    const agentConfigs = {
+      LoreAgent: { max_tokens: 4000, temperature: 0.4 },
+      StyleAgent: { max_tokens: 3000, temperature: 0.75 },
+      MessageExamplesAgent: { max_tokens: 4000, temperature: 0.4, top_p: 0.8 },
+      PeopleAgent: { temperature: 0.6, max_tokens: 3000 },
+      TopicsAgent: { temperature: 0.6, max_tokens: 3000 },
+    };
 
-    if (agentName === "LoreAgent") {
-      this.config.max_tokens = 4000;
-      this.config.temperature = 0.4;
-      this.config.top_p = 0.9;
-      this.config.frequency_penalty = 0.5;
-    } else if (agentName === "StyleAgent") {
-      this.config.max_tokens = 3000;
-      this.config.temperature = 0.75;
-    } else if (agentName === "MessageExamplesAgent") {
-      this.config.max_tokens = 4000;
-      this.config.temperature = 0.4;
-      this.config.top_p = 0.8;
-      this.config.frequency_penalty = 0.5;
-    } else if (agentName === "PeopleAgent" || agentName === "TopicsAgent") {
-      this.config.temperature = 0.6;
-      this.config.max_tokens = 3000;
+    if (agentConfigs[agentName]) {
+      Object.assign(this.config, agentConfigs[agentName]);
     }
   }
 
   cleanResponse(content) {
-    // Remove any markdown code block indicators
-    content = content.replace(/```json/g, "").replace(/```/g, "");
+    content = content.replace(/```json|```/g, "").trim();
+    if (content.startsWith("\n")) content = content.substring(1);
 
-    // Remove any leading/trailing whitespace
-    content = content.trim();
-
-    // If the content starts with a newline, remove it
-    if (content.startsWith("\n")) {
-      content = content.substring(1);
-    }
-
-    // Enhanced JSON fixing for MessageExamplesAgent
     if (this.constructor.name === "MessageExamplesAgent") {
       try {
-        // Remove any text before the first { and after the last }
         content = content.substring(
           content.indexOf("{"),
           content.lastIndexOf("}") + 1
         );
 
-        // Remove any duplicate response text
         const firstResponse = content.indexOf('{"messageExamples"');
         if (firstResponse !== -1) {
           content = content.substring(firstResponse);
@@ -83,31 +65,18 @@ export class BaseAgent {
           }
         }
 
-        // Properly escape quotes in message content
-        content = content.replace(
-          /("content"\s*:\s*)"([^"]*)"(?=\s*[,}])/g,
-          (match, prefix, text) => {
-            // Escape any quotes in the content text
-            const escapedText = text.replace(/"/g, '\\"');
-            return `${prefix}"${escapedText}"`;
-          }
-        );
+        // Fix escaping in fields
+        ["content", "user"].forEach((field) => {
+          content = content.replace(
+            new RegExp(`("${field}"\\s*:\\s*)"([^"]*)"(?=\\s*[,}])`, "g"),
+            (match, prefix, text) => {
+              return `${prefix}"${text.replace(/"/g, '\\"')}"`;
+            }
+          );
+        });
 
-        // Properly escape quotes in user field
-        content = content.replace(
-          /("user"\s*:\s*)"([^"]*)"(?=\s*[,}])/g,
-          (match, prefix, text) => {
-            // Escape any quotes in the user text
-            const escapedText = text.replace(/"/g, '\\"');
-            return `${prefix}"${escapedText}"`;
-          }
-        );
-
-        // Fix any malformed JSON structure
         content = content.replace(/\}\s*\{/g, "},{");
         content = content.replace(/\n\s*\n/g, "\n");
-
-        // Ensure proper array formatting
         content = content.replace(/\[\s*\n\s*\{/g, "[{");
         content = content.replace(/\}\s*\n\s*\]/g, "}]");
       } catch (e) {
@@ -115,27 +84,16 @@ export class BaseAgent {
       }
     }
 
-    // Fix common JSON issues
-    content = content.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":'); // Ensure property names are quoted
-    content = content.replace(/:\s*'([^']*)'/g, ':"$1"'); // Replace single-quoted values with double-quoted
-    content = content.replace(/,\s*}/g, "}"); // Remove trailing commas in objects
-    content = content.replace(/,\s*]/g, "]"); // Remove trailing commas in arrays
-    content = content.replace(/:\s*"/g, ':"'); // Fix spacing after colons
-    content = content.replace(/"\s*,/g, '",'); // Fix spacing before commas
-
-    // Remove any control characters that might cause JSON parsing issues
+    // Standard JSON fixes
+    content = content.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":');
+    content = content.replace(/:\s*'([^']*)'/g, ':"$1"');
+    content = content.replace(/,\s*[}\]]/g, (m) => m.charAt(m.length - 1));
+    content = content.replace(/:\s*"/g, ':"');
+    content = content.replace(/"\s*,/g, '",');
     content = content.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
-    // Ensure the content starts with { and ends with }
-    if (!content.startsWith("{")) {
-      content = "{" + content;
-      this.logger.warn("Added missing opening brace to JSON");
-    }
-
-    if (!content.endsWith("}")) {
-      content = content + "}";
-      this.logger.warn("Added missing closing brace to JSON");
-    }
+    if (!content.startsWith("{")) content = "{" + content;
+    if (!content.endsWith("}")) content += "}";
 
     return content;
   }
@@ -147,60 +105,15 @@ export class BaseAgent {
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
       try {
         this.logger.attempt(attempt, this.maxRetries);
-        this.logger.info("Building messages");
 
-        // Build the schema example based on the provided schema
-        let schemaExample = {};
-        if (schema?.properties) {
-          Object.entries(schema.properties).forEach(([key, value]) => {
-            if (value.type === "array") {
-              schemaExample[key] = ["example_item_1", "example_item_2"];
-            } else if (value.type === "object") {
-              schemaExample[key] = {
-                example_key: "example_value",
-              };
+        // Build schema example dynamically
+        let schemaExample = this.buildSchemaExample(schema);
 
-              // If the object has properties, add them to the example
-              if (value.properties) {
-                schemaExample[key] = {};
-                Object.entries(value.properties).forEach(
-                  ([nestedKey, nestedValue]) => {
-                    if (nestedValue.type === "array") {
-                      schemaExample[key][nestedKey] = [
-                        "example_item_1",
-                        "example_item_2",
-                      ];
-                    } else if (nestedValue.type === "object") {
-                      schemaExample[key][nestedKey] = {
-                        example_key: "example_value",
-                      };
-                    } else {
-                      schemaExample[key][nestedKey] = "example_value";
-                    }
-                  }
-                );
-              }
-            }
-          });
-        }
-
-        // Add special instructions for MessageExamplesAgent and LoreAgent
-        let systemPromptAddition = "";
-        if (
-          this.constructor.name === "MessageExamplesAgent" ||
-          this.constructor.name === "LoreAgent"
-        ) {
-          systemPromptAddition = `
-CRITICAL JSON FORMATTING RULES:
-1. Use ONLY double quotes (") for all strings and property names
-2. Do NOT use single quotes (') anywhere in the JSON
-3. Do NOT use special characters or control characters in strings
-4. Make sure all strings are properly escaped
-5. Each object must have the required properties and nothing else
-6. Each array item must be separated by a comma
-7. The last item in an array must NOT have a trailing comma
-8. The JSON must be complete and properly closed with all brackets matched`;
-        }
+        // Add specialized formatting instructions for specific agents
+        const specialAgents = ["MessageExamplesAgent", "LoreAgent"];
+        let systemPromptAddition = specialAgents.includes(this.constructor.name)
+          ? "\nCRITICAL JSON FORMATTING RULES:\n1. Use ONLY double quotes (\") for all strings and property names\n2. Do NOT use single quotes (') anywhere in the JSON\n3. Do NOT use special characters or control characters in strings\n4. Make sure all strings are properly escaped\n5. Each object must have the required properties and nothing else\n6. Each array item must be separated by a comma\n7. The last item in an array must NOT have a trailing comma\n8. The JSON must be complete and properly closed with all brackets matched"
+          : "";
 
         const messages = [
           {
@@ -235,8 +148,6 @@ ${JSON.stringify(schemaExample, null, 2)}`,
         ];
 
         this.logger.info("Calling Together AI API");
-
-        // Use the optimized configuration for this agent type
         const response = await this.together.chat.completions.create({
           model: this.config.model,
           messages,
@@ -250,278 +161,29 @@ ${JSON.stringify(schemaExample, null, 2)}`,
         try {
           this.logger.info("Parsing response");
           let content = response.choices[0].message.content;
-
-          // Clean and validate the response
           content = this.cleanResponse(content);
 
-          // Specialized handling for specific agent types that often have JSON issues
-          if (this.constructor.name === "MessageExamplesAgent") {
-            // Try to manually extract and reconstruct message examples
-            const result = this.extractMessageExamples(content);
-            if (
-              result &&
-              result.messageExamples &&
-              result.messageExamples.length >= 4
-            ) {
-              this.logger.info(
-                `Successfully extracted ${result.messageExamples.length} message examples`
-              );
-              return result;
-            }
-          }
+          // Apply specialized recovery for problem agents
+          const result = await this.parseAndRecoverContent(content);
 
-          if (this.constructor.name === "LoreAgent") {
-            // Try to manually extract and reconstruct lore items
-            const result = this.extractLoreItems(content);
-            if (result && result.lore && result.lore.length >= 15) {
-              this.logger.info(
-                `Successfully extracted ${result.lore.length} lore items`
-              );
-              return result;
-            }
-          }
-
-          let result;
-          try {
-            result = JSON.parse(content);
-          } catch (parseError) {
-            // Enhanced recovery for problematic agents
-            if (
-              this.constructor.name === "MessageExamplesAgent" ||
-              this.constructor.name === "LoreAgent" ||
-              this.constructor.name === "StyleAgent"
-            ) {
-              this.logger.error(
-                "Initial JSON parsing failed, attempting recovery"
-              );
-
-              // Try to fix common JSON issues with a more aggressive approach
-              try {
-                // For MessageExamplesAgent, try to extract and rebuild the message examples array
-                if (this.constructor.name === "MessageExamplesAgent") {
-                  // Extract all objects that look like message examples
-                  const messageRegex =
-                    /{[\s\S]*?"user"[\s\S]*?"content"[\s\S]*?}/g;
-                  const messageMatches = content.match(messageRegex);
-
-                  if (messageMatches && messageMatches.length > 0) {
-                    // Parse each message individually and rebuild the array
-                    const validMessages = [];
-
-                    for (const msgText of messageMatches) {
-                      try {
-                        // Clean up each individual message object
-                        let cleanMsg = msgText.replace(
-                          /(['"])?([a-zA-Z0-9_]+)(['"])?:/g,
-                          '"$2":'
-                        );
-                        cleanMsg = cleanMsg.replace(/:\s*'([^']*)'/g, ':"$1"');
-                        cleanMsg = cleanMsg.replace(/\\+"/g, '\\"'); // Fix escaped quotes
-
-                        // Try to parse it
-                        const msgObj = JSON.parse(cleanMsg);
-                        if (msgObj.user && msgObj.content) {
-                          validMessages.push({
-                            user: msgObj.user,
-                            content: msgObj.content,
-                          });
-                        }
-                      } catch (e) {
-                        // Skip invalid messages
-                        continue;
-                      }
-                    }
-
-                    // If we found valid messages, construct a new content with them
-                    if (validMessages.length >= 4) {
-                      result = {
-                        messageExamples: validMessages,
-                      };
-                      this.logger.info(
-                        `Recovery successful - rebuilt array with ${validMessages.length} valid messages`
-                      );
-                    } else {
-                      throw new Error(
-                        `Could only recover ${validMessages.length} valid messages, need at least 4`
-                      );
-                    }
-                  } else {
-                    throw new Error(
-                      "Could not find message objects in response"
-                    );
-                  }
-                }
-                // For LoreAgent, try to extract and rebuild the lore array
-                else if (this.constructor.name === "LoreAgent") {
-                  // Extract each lore item individually
-                  const loreRegex = /"([^"]*?)"/g;
-                  const matches = content.match(loreRegex);
-
-                  if (matches && matches.length > 0) {
-                    // Filter out property names and keep only string values that look like lore items
-                    const loreItems = matches
-                      .map((match) => match.slice(1, -1)) // Remove quotes
-                      .filter(
-                        (item) => item.length > 20 && !item.includes('":"')
-                      ); // Likely lore items
-
-                    if (loreItems.length >= 15) {
-                      result = {
-                        lore: loreItems,
-                      };
-                      this.logger.info(
-                        `Recovery successful - extracted ${loreItems.length} lore items`
-                      );
-                    } else {
-                      throw new Error(
-                        `Could only extract ${loreItems.length} lore items, need at least 15`
-                      );
-                    }
-                  } else {
-                    throw new Error("Could not find lore items in response");
-                  }
-                }
-                // For StyleAgent, try to extract and rebuild the style object
-                else if (this.constructor.name === "StyleAgent") {
-                  // Extract sections of the style object
-                  const allRegex = /"all"\s*:\s*\[[\s\S]*?\]/;
-                  const chatRegex = /"chat"\s*:\s*\[[\s\S]*?\]/;
-                  const postRegex = /"post"\s*:\s*\[[\s\S]*?\]/;
-
-                  const allMatch = content.match(allRegex);
-                  const chatMatch = content.match(chatRegex);
-                  const postMatch = content.match(postRegex);
-
-                  if (allMatch && chatMatch && postMatch) {
-                    // Rebuild the style object
-                    const newContent = `{
-                      "style": {
-                        ${allMatch[0]},
-                        ${chatMatch[0]},
-                        ${postMatch[0]}
-                      }
-                    }`;
-
-                    // Clean up and parse
-                    const cleanContent = newContent
-                      .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":')
-                      .replace(/:\s*'([^']*)'/g, ':"$1"')
-                      .replace(/",\s*}/g, '"}')
-                      .replace(/",\s*]/g, '"]');
-
-                    result = JSON.parse(cleanContent);
-                    this.logger.info(
-                      "Recovery successful - rebuilt style object"
-                    );
-                  } else {
-                    throw new Error(
-                      "Could not find all required style sections"
-                    );
-                  }
-                }
-              } catch (recoveryError) {
-                this.logger.error("Advanced recovery failed", recoveryError);
-
-                // Last-ditch effort - try basic fixes
-                content = content.replace(
-                  /([{,]\s*)(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g,
-                  '$1"$3":'
-                ); // Ensure property names are quoted
-                content = content.replace(/:\s*'([^']*)'/g, ':"$1"'); // Replace single-quoted values with double-quoted
-                content = content.replace(/,\s*}/g, "}"); // Remove trailing commas
-                content = content.replace(/,\s*]/g, "]"); // Remove trailing commas in arrays
-                content = content.replace(/\n/g, " "); // Remove newlines
-
-                try {
-                  result = JSON.parse(content);
-                  this.logger.info("Basic recovery successful");
-                } catch (basicRecoveryError) {
-                  throw parseError; // If all recovery fails, throw the original error
-                }
-              }
-            } else {
-              throw parseError;
-            }
-          }
-
-          // Validate against schema if provided
-          if (schema) {
-            // Basic schema validation
-            for (const required of schema.required || []) {
-              if (!(required in result)) {
-                const error = `Missing required field: ${required}`;
-                console.log(
-                  `\n[${this.constructor.name}] Schema Validation Error:`,
-                  error
-                );
-                throw new Error(error);
-              }
-            }
-
-            // Validate nested properties if they exist
-            if (schema.properties) {
-              Object.entries(schema.properties).forEach(([key, propSchema]) => {
-                if (result[key]) {
-                  // Check if the property is supposed to be an object but is an array
-                  if (
-                    propSchema.type === "object" &&
-                    Array.isArray(result[key])
-                  ) {
-                    // Property is an array but should be an object - will be handled by the agent
-                  }
-
-                  // If it's an object and has properties defined, validate those
-                  if (
-                    propSchema.type === "object" &&
-                    propSchema.properties &&
-                    !Array.isArray(result[key])
-                  ) {
-                    Object.entries(propSchema.properties).forEach(
-                      ([nestedKey, nestedPropSchema]) => {
-                        // Check if required nested property exists
-                        if (
-                          propSchema.required &&
-                          propSchema.required.includes(nestedKey) &&
-                          (!result[key][nestedKey] ||
-                            (nestedPropSchema.type === "array" &&
-                              result[key][nestedKey].length <
-                                (nestedPropSchema.minItems || 0)))
-                        ) {
-                          const error = `Invalid or missing nested property: ${key}.${nestedKey}`;
-                          console.log(
-                            `\n[${this.constructor.name}] Schema Validation Error: ${error} (Expected minItems: ${nestedPropSchema.minItems}, Got: ${result[key][nestedKey] ? result[key][nestedKey].length : 0})`
-                          );
-                        }
-                      }
-                    );
-                  }
-                }
-              });
-            }
+          // Basic schema validation if schema is provided
+          if (schema && result) {
+            this.validateAgainstSchema(result, schema);
           }
 
           this.logger.success("Successfully generated and parsed content");
-          console.log(
-            `\n[${this.constructor.name}] Success: Content parsed and validated successfully`
-          );
           return result;
         } catch (parseError) {
-          // Log the raw API response only when there's a failure
-          console.log(
-            `\n[${this.constructor.name}] Raw API Response (ERROR):`,
-            response.choices[0].message.content
-          );
-
           lastError = new Error(
-            `Invalid JSON response from ${this.constructor.name}: ${parseError.message}\nResponse: ${response.choices[0].message.content}`
+            `Invalid JSON response from ${this.constructor.name}: ${parseError.message}`
           );
           this.logger.error("Failed to parse JSON response", parseError);
+
           if (attempt === this.maxRetries) throw lastError;
 
           const nextAttemptDelay = Math.pow(2, attempt) * 1000;
           this.logger.retrying(parseError, nextAttemptDelay);
           await new Promise((resolve) => setTimeout(resolve, nextAttemptDelay));
-          continue;
         }
       } catch (error) {
         lastError = error;
@@ -547,142 +209,228 @@ ${JSON.stringify(schemaExample, null, 2)}`,
     );
   }
 
-  // New helper method for extracting message examples directly
-  extractMessageExamples(content) {
+  async parseAndRecoverContent(content) {
     try {
-      // First try direct JSON parsing
-      try {
-        const parsed = JSON.parse(content);
-        if (parsed.messageExamples && Array.isArray(parsed.messageExamples)) {
-          // Validate and escape quotes in each message
-          const validatedExamples = parsed.messageExamples.map((msg) => ({
-            user: String(msg.user).replace(/"/g, '\\"'),
-            content: String(msg.content).replace(/"/g, '\\"'),
-          }));
-
-          if (validatedExamples.length === 4) {
-            return { messageExamples: validatedExamples };
-          }
+      // First try standard parsing
+      return JSON.parse(content);
+    } catch (parseError) {
+      // Agent-specific recovery attempts
+      if (this.constructor.name === "MessageExamplesAgent") {
+        return this.recoverMessageExamples(content);
+      } else if (this.constructor.name === "LoreAgent") {
+        const result = this.extractLoreItems(content);
+        if (result && result.lore && result.lore.length > 0) {
+          return result;
         }
-      } catch (e) {
-        this.logger.warn("Direct JSON parsing failed, attempting recovery");
-      }
-
-      // Looking for patterns that might contain message examples
-      const userRegex = /"user"\s*:\s*"([^"]*)"/g;
-      const contentRegex = /"content"\s*:\s*"([^"]*)"/g;
-
-      const users = [];
-      const contents = [];
-
-      let match;
-      while ((match = userRegex.exec(content)) !== null) {
-        users.push(match[1].replace(/"/g, '\\"'));
-      }
-
-      while ((match = contentRegex.exec(content)) !== null) {
-        contents.push(match[1].replace(/"/g, '\\"'));
-      }
-
-      // If we have equal numbers of users and contents, pair them up
-      if (users.length === contents.length && users.length === 4) {
-        const messageExamples = [];
-
-        for (let i = 0; i < users.length; i++) {
-          messageExamples.push({
-            user: users[i],
-            content: contents[i],
-          });
+      } else if (this.constructor.name === "PeopleAgent") {
+        const peopleMatches = content.match(/"[^"]+"/g);
+        if (peopleMatches && peopleMatches.length > 0) {
+          return { people: peopleMatches.map((p) => p.replace(/^"|"$/g, "")) };
         }
-
-        return { messageExamples };
+      } else if (this.constructor.name === "StyleAgent") {
+        return this.recoverStyleObject(content);
       }
 
-      return null;
-    } catch (error) {
-      this.logger.error("Failed to extract message examples", error);
-      return null;
+      // If all recovery attempts fail, rethrow the original error
+      throw parseError;
     }
   }
 
-  // New helper method for extracting lore items directly
-  extractLoreItems(content) {
-    try {
-      // Find all strings that might be lore items
-      const loreItems = [];
+  recoverStyleObject(content) {
+    const allMatch = content.match(/"all"\s*:\s*\[[\s\S]*?\]/);
+    const chatMatch = content.match(/"chat"\s*:\s*\[[\s\S]*?\]/);
+    const postMatch = content.match(/"post"\s*:\s*\[[\s\S]*?\]/);
 
-      // Try to match the lore array pattern first
-      const loreArrayMatch = content.match(/"lore"\s*:\s*\[([\s\S]*?)\]/);
+    if (allMatch && chatMatch && postMatch) {
+      const newContent = `{"style":{${allMatch[0]},${chatMatch[0]},${postMatch[0]}}}`;
+      const cleanContent = newContent
+        .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":')
+        .replace(/:\s*'([^']*)'/g, ':"$1"')
+        .replace(/",\s*[}\]]/g, (m) => m.charAt(0) + m.charAt(m.length - 1));
 
-      if (loreArrayMatch) {
-        // Split the array content by commas, but avoid splitting within quotes
-        const arrayContent = loreArrayMatch[1];
-        let inQuote = false;
-        let currentItem = "";
-        let items = [];
-
-        // Manually parse the array
-        for (let i = 0; i < arrayContent.length; i++) {
-          const char = arrayContent[i];
-
-          if (char === '"' && (i === 0 || arrayContent[i - 1] !== "\\")) {
-            inQuote = !inQuote;
-          }
-
-          currentItem += char;
-
-          if (char === "," && !inQuote) {
-            items.push(currentItem.trim());
-            currentItem = "";
-          }
-        }
-
-        if (currentItem.trim()) {
-          items.push(currentItem.trim());
-        }
-
-        // Process each item
-        items.forEach((item) => {
-          // Extract the quoted text from each item
-          const match = item.match(/"([\s\S]*?)"/);
-          if (match) {
-            loreItems.push(match[1]);
-          }
-        });
+      try {
+        return JSON.parse(cleanContent);
+      } catch (e) {
+        this.logger.error("Style recovery failed", e);
+        return { style: { all: [], chat: [], post: [] } };
       }
-
-      // If we couldn't extract from the array pattern, try a more aggressive approach
-      if (loreItems.length < 15) {
-        // Look for quoted text that's likely to be lore items
-        const quotedTextRegex = /"([^"]{20,})"/g;
-        let match;
-
-        while ((match = quotedTextRegex.exec(content)) !== null) {
-          // Skip if it looks like a property name
-          if (
-            !match[1].includes(":") &&
-            !match[1].includes("{") &&
-            !match[1].includes("}")
-          ) {
-            loreItems.push(match[1]);
-          }
-        }
-      }
-
-      // Remove duplicates and filter out very short items
-      const uniqueLoreItems = [...new Set(loreItems)].filter(
-        (item) => item.length > 20
-      );
-
-      if (uniqueLoreItems.length >= 15) {
-        return { lore: uniqueLoreItems };
-      }
-
-      return null;
-    } catch (error) {
-      this.logger.error("Failed to extract lore items", error);
-      return null;
     }
+    return { style: { all: [], chat: [], post: [] } };
+  }
+
+  recoverMessageExamples(content) {
+    // Try using regex to extract conversations
+    const regex = /"user"\s*:\s*"([^"]+)"\s*,\s*"content"\s*:\s*"([^"]*)"/g;
+    let matches = [];
+    let match;
+
+    while ((match = regex.exec(content)) !== null) {
+      matches.push({
+        user: match[1],
+        content: match[2],
+      });
+    }
+
+    if (matches.length > 0) {
+      this.logger.info(`Found ${matches.length} message pairs`);
+      return { messageExamples: matches };
+    }
+
+    // Secondary recovery method using the recoverMessageExamplesFromText function
+    const recoveredMessages = this.recoverMessageExamplesFromText(content);
+    if (recoveredMessages.length > 0) {
+      return { messageExamples: recoveredMessages };
+    }
+
+    return { messageExamples: [] };
+  }
+
+  extractLoreItems(content) {
+    const loreItems = [];
+    const loreArrayMatch = content.match(/"lore"\s*:\s*\[([\s\S]*?)\]/);
+
+    if (loreArrayMatch) {
+      // Extract quoted text from the array
+      const arrayContent = loreArrayMatch[1];
+      const quotedItemsRegex = /"([^"]+)"/g;
+      let itemMatch;
+
+      while ((itemMatch = quotedItemsRegex.exec(arrayContent)) !== null) {
+        loreItems.push(itemMatch[1]);
+      }
+    } else {
+      // Fallback: look for any quoted text that seems like lore
+      const quotedTextRegex = /"([^"]{20,})"/g;
+      let match;
+
+      while ((match = quotedTextRegex.exec(content)) !== null) {
+        if (
+          !match[1].includes(":") &&
+          !match[1].includes("{") &&
+          !match[1].includes("}")
+        ) {
+          loreItems.push(match[1]);
+        }
+      }
+    }
+
+    // Remove duplicates
+    const uniqueLoreItems = [...new Set(loreItems)].filter(
+      (item) => item.length > 20
+    );
+    return uniqueLoreItems.length > 0 ? { lore: uniqueLoreItems } : null;
+  }
+
+  buildSchemaExample(schema) {
+    if (!schema?.properties) return {};
+
+    const example = {};
+
+    Object.entries(schema.properties).forEach(([key, value]) => {
+      if (value.type === "array") {
+        example[key] = ["example_item_1", "example_item_2"];
+      } else if (value.type === "object") {
+        example[key] = this.buildNestedObject(value);
+      } else {
+        example[key] = "example_value";
+      }
+    });
+
+    return example;
+  }
+
+  buildNestedObject(schema) {
+    if (!schema.properties) return { example_key: "example_value" };
+
+    const obj = {};
+    Object.entries(schema.properties).forEach(([key, value]) => {
+      if (value.type === "array") {
+        obj[key] = ["example_item_1", "example_item_2"];
+      } else if (value.type === "object") {
+        obj[key] = this.buildNestedObject(value);
+      } else {
+        obj[key] = "example_value";
+      }
+    });
+
+    return obj;
+  }
+
+  validateAgainstSchema(result, schema) {
+    // Basic validation for required fields
+    for (const required of schema.required || []) {
+      if (!(required in result)) {
+        throw new Error(`Missing required field: ${required}`);
+      }
+    }
+  }
+
+  recoverMessageExamplesFromText(text) {
+    if (!text) return [];
+
+    try {
+      // Try to extract user and content pairs using regex
+      const regex =
+        /user:?\s*["']?([^"',\n]+)["']?[,\s]*content:?\s*["']?([^"']+)["']?/gi;
+      const matches = [];
+      let match;
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match[1] && match[2]) {
+          matches.push({
+            user: match[1].trim(),
+            content: match[2].trim(),
+          });
+        }
+      }
+
+      if (matches.length > 0) return matches;
+
+      // Try to extract messageExamples format
+      if (
+        text.includes("messageExamples") &&
+        (text.includes("[") || text.includes("{"))
+      ) {
+        let examplesSection = text.split("messageExamples")[1];
+        const startIdx =
+          examplesSection.indexOf("[") !== -1
+            ? examplesSection.indexOf("[")
+            : examplesSection.indexOf("{");
+
+        if (startIdx !== -1) {
+          examplesSection = examplesSection.slice(startIdx);
+          // Find closing bracket
+          const closeChar = examplesSection[0] === "[" ? "]" : "}";
+          let openCount = 1;
+          let closeIdx = -1;
+
+          for (let i = 1; i < examplesSection.length; i++) {
+            if (examplesSection[i] === examplesSection[0]) openCount++;
+            if (examplesSection[i] === closeChar) openCount--;
+
+            if (openCount === 0) {
+              closeIdx = i;
+              break;
+            }
+          }
+
+          if (closeIdx !== -1) {
+            try {
+              const parsed = JSON.parse(examplesSection.slice(0, closeIdx + 1));
+              if (Array.isArray(parsed)) return parsed;
+            } catch (e) {
+              this.logger.error(
+                `Failed to parse extracted JSON section: ${e.message}`
+              );
+            }
+          }
+        }
+      }
+    } catch (e) {
+      this.logger.error(`Error in recovery function: ${e.message}`);
+    }
+
+    return [];
   }
 
   getSystemPrompt() {

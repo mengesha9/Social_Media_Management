@@ -52,6 +52,12 @@ Look for:
 - Interests and hobbies
 - Memorable quotes or recurring themes
 - Values and beliefs
+- Fun facts about the user
+- Random facts about the user
+- Unusual facts about the user
+
+No spelling mistakes.
+
 
 VALID Example format (this is exactly how your entire response should be structured):
 {
@@ -97,6 +103,6 @@ Ensure your response contains ONLY the JSON object with the lore array.`;
       schema
     );
 
-    return result.lore;
+    return { lore: result.lore || [] };
   }
 }

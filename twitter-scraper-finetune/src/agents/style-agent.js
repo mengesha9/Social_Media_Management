@@ -85,6 +85,7 @@ Each guideline must:
 - Avoid examples or evidence
 
 IMPORTANT: Your response MUST be a JSON object with a 'style' field containing an object with three arrays named 'all', 'chat', and 'post'. You must respond in this EXACT JSON format - and nothing else.
+No spelling mistakes.
 
 The format you need to respond in is:
 {
@@ -132,22 +133,16 @@ This is INCORRECT. The correct format has three separate arrays inside an object
               type: "array",
               items: { type: "string" },
               description: "Array of general writing style guidelines",
-              minItems: 4,
-              maxItems: 12,
             },
             chat: {
               type: "array",
               items: { type: "string" },
               description: "Array of chat/response style guidelines",
-              minItems: 4,
-              maxItems: 10,
             },
             post: {
               type: "array",
               items: { type: "string" },
               description: "Array of post/content style guidelines",
-              minItems: 4,
-              maxItems: 10,
             },
           },
           required: ["all", "chat", "post"],
@@ -164,85 +159,78 @@ This is INCORRECT. The correct format has three separate arrays inside an object
       schema
     );
 
-    // Check if the result has the expected structure
-    if (result.style && Array.isArray(result.style)) {
+    // Normalize and validate the style object
+    const normalizedStyle = this.normalizeStyleObject(result);
+
+    // Return the result as-is since it's already in the correct format
+    return normalizedStyle;
+  }
+
+  // Helper method to normalize and validate style object
+  normalizeStyleObject(result) {
+    // If the result isn't what we expected, return empty structure
+    if (!result || !result.style || typeof result.style !== "object") {
       console.log(
-        `\n[StyleAgent] Detected flat array response instead of nested object. Restructuring...`
+        `\n[StyleAgent] Invalid result format. Returning empty style object.`
       );
-
-      // The API returned a flat array instead of the expected nested structure
-      // Let's restructure it to match our expected format
-      const guidelines = result.style;
-      const totalGuidelines = guidelines.length;
-
-      // Calculate how many guidelines to allocate to each category
-      // We'll aim for a 40/30/30 split for all/chat/post if possible
-      const allCount = Math.min(Math.ceil(totalGuidelines * 0.4), 12);
-      const remainingGuidelines = totalGuidelines - allCount;
-      const chatCount = Math.min(Math.ceil(remainingGuidelines / 2), 10);
-      const postCount = Math.min(remainingGuidelines - chatCount, 10);
-
-      // Create the restructured object
-      const restructuredStyle = {
-        all: guidelines.slice(0, allCount),
-        chat: guidelines.slice(allCount, allCount + chatCount),
-        post: guidelines.slice(
-          allCount + chatCount,
-          allCount + chatCount + postCount
-        ),
+      return {
+        style: {
+          all: [],
+          chat: [],
+          post: [],
+        },
       };
-
-      console.log(
-        `\n[StyleAgent] Restructured Result:`,
-        JSON.stringify(restructuredStyle, null, 2)
-      );
-
-      // Check if the restructured arrays meet the minimum requirements
-      if (restructuredStyle.all.length < 4) {
-        console.log(
-          `\n[StyleAgent] Warning: Restructured 'all' array has fewer than 4 items (${restructuredStyle.all.length})`
-        );
-      }
-
-      if (restructuredStyle.chat.length < 4) {
-        console.log(
-          `\n[StyleAgent] Warning: Restructured 'chat' array has fewer than 4 items (${restructuredStyle.chat.length})`
-        );
-      }
-
-      if (restructuredStyle.post.length < 4) {
-        console.log(
-          `\n[StyleAgent] Warning: Restructured 'post' array has fewer than 4 items (${restructuredStyle.post.length})`
-        );
-      }
-
-      return restructuredStyle;
     }
 
-    // Validate the result against our expectations
+    // Create a new style object to ensure correct structure
+    const normalizedStyle = {
+      style: {
+        all: [],
+        chat: [],
+        post: [],
+      },
+    };
+
+    // Check if style is already an object with the correct properties
     if (result.style) {
-      const { all, chat, post } = result.style;
+      const style = result.style;
 
-      // Check if arrays meet the minimum requirements
-      if (all && all.length < 4) {
-        console.log(
-          `\n[StyleAgent] Warning: 'all' array has fewer than 4 items (${all.length})`
-        );
+      // Handle the 'all' array
+      if (Array.isArray(style.all)) {
+        normalizedStyle.style.all = [...style.all];
       }
 
-      if (chat && chat.length < 4) {
+      // Handle the 'chat' array - also check for common typos like 'Bat' or 'Chat'
+      if (Array.isArray(style.chat)) {
+        normalizedStyle.style.chat = [...style.chat];
+      } else if (Array.isArray(style.Chat)) {
         console.log(
-          `\n[StyleAgent] Warning: 'chat' array has fewer than 4 items (${chat.length})`
+          `\n[StyleAgent] Found 'Chat' property instead of 'chat'. Fixing...`
         );
+        normalizedStyle.style.chat = [...style.Chat];
+      } else if (Array.isArray(style.Bat)) {
+        console.log(
+          `\n[StyleAgent] Found 'Bat' property instead of 'chat'. Fixing...`
+        );
+        normalizedStyle.style.chat = [...style.Bat];
+      } else if (Array.isArray(style.bat)) {
+        console.log(
+          `\n[StyleAgent] Found 'bat' property instead of 'chat'. Fixing...`
+        );
+        normalizedStyle.style.chat = [...style.bat];
       }
 
-      if (post && post.length < 4) {
+      // Handle the 'post' array
+      if (Array.isArray(style.post)) {
+        normalizedStyle.style.post = [...style.post];
+      } else if (Array.isArray(style.Post)) {
         console.log(
-          `\n[StyleAgent] Warning: 'post' array has fewer than 4 items (${post.length})`
+          `\n[StyleAgent] Found 'Post' property instead of 'post'. Fixing...`
         );
+        normalizedStyle.style.post = [...style.Post];
       }
     }
 
-    return result.style;
+    return normalizedStyle;
   }
 }

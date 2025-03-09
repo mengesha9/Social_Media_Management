@@ -9,28 +9,60 @@ export class CharacterGenerator {
 
   async generateCharacterCard(
     username,
-    profile,
-    topTweets,
-    recentTweets,
-    websiteData = null
+    profile = null,
+    topTweets = "",
+    recentTweets = "",
+    websiteData = null,
+    options = {}
   ) {
-    this.logger.start(`Starting character card generation for ${username}`);
+    this.logger.start(
+      `Starting character card generation ${
+        username ? `for ${username}` : "for websites"
+      }`
+    );
 
-    if (websiteData) {
+    if (!profile && username) {
+      profile = { name: username };
+    } else if (!profile) {
+      profile = { name: "Website User" };
+    }
+
+    if (websiteData && websiteData.length > 0) {
       this.logger.info(`Including data from ${websiteData.length} websites`);
-      // Combine website content into a single string for analysis
-      const websiteContent = websiteData
-        .map((site) => `Website: ${site.url}\n${site.content}`)
-        .join("\n\n");
       this.logger.info("Website content prepared for analysis");
     }
 
+    if (
+      !topTweets &&
+      !recentTweets &&
+      (!websiteData || websiteData.length === 0)
+    ) {
+      this.logger.warn("Insufficient data for character generation");
+      return {
+        name: profile.name,
+        bio: [],
+        lore: [],
+        knowledge: [],
+        messageExamples: [],
+        adjectives: [],
+        topics: [],
+        style: {
+          all: [],
+          chat: [],
+          post: [],
+        },
+      };
+    }
+
     const virtualsCharacter = await this.coordinator.generateCharacter(
-      username,
+      username || "website_user",
       profile,
       topTweets,
       recentTweets,
-      websiteData
+      websiteData,
+      {
+        onAgentComplete: options.onAgentComplete || (() => {}),
+      }
     );
 
     this.logger.success("Character card generation completed");
@@ -41,7 +73,6 @@ export class CharacterGenerator {
     this.logger.start("Processing character data and tweets");
     this.logger.info("Filtering and processing tweets");
 
-    // Filter tweets for post examples
     const filteredTweets = tweets
       .filter((tweet) => tweet.text)
       .filter((tweet) => !tweet.text.startsWith("RT @"))
@@ -60,7 +91,6 @@ export class CharacterGenerator {
 
     this.logger.info(`Found ${postExamples.length} suitable post examples`);
 
-    // Add website information if available
     let websiteSummary = null;
     if (websiteData && websiteData.length > 0) {
       this.logger.info("Processing website data");
@@ -77,12 +107,19 @@ export class CharacterGenerator {
       this.logger.info(`Processed ${websiteSummary.length} website summaries`);
     }
 
-    this.logger.success("Character data processing completed");
+    const result = JSON.parse(JSON.stringify(virtualsCharacter));
 
-    return {
-      ...virtualsCharacter,
-      postExamples,
-      websites: websiteSummary,
-    };
+    result.bio = Array.isArray(result.bio) ? result.bio : [];
+    result.lore = Array.isArray(result.lore) ? result.lore : [];
+    result.knowledge = Array.isArray(result.knowledge) ? result.knowledge : [];
+    result.adjectives = Array.isArray(result.adjectives)
+      ? result.adjectives
+      : [];
+    result.topics = Array.isArray(result.topics) ? result.topics : [];
+
+    result.postExamples = postExamples;
+    result.websites = websiteSummary;
+
+    return result;
   }
 }
