@@ -1,6 +1,6 @@
 {
   "id": "0971549f-4582-4b91-8571-fac6c8af0ad3",
-  "prevId": "12ad025b-44e3-4476-9e61-e9089cf0396e",
+  "prevId": "b919aa6b-9e69-4d00-a6ca-1f3a542b7f42",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -140,12 +140,8 @@
           "tableFrom": "user_onboarding",
           "tableTo": "users",
           "schemaTo": "auth",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -200,12 +196,8 @@
           "tableFrom": "users",
           "tableTo": "users",
           "schemaTo": "auth",
-          "columnsFrom": [
-            "id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -246,12 +238,8 @@
           "name": "agent_auth_agent_id_agent_data_id_fk",
           "tableFrom": "agent_auth",
           "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -298,12 +286,8 @@
           "name": "agent_background_data_agent_id_agent_data_id_fk",
           "tableFrom": "agent_background_data",
           "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -351,12 +335,8 @@
           "name": "agent_behavior_limits_agent_id_agent_data_id_fk",
           "tableFrom": "agent_behavior_limits",
           "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -435,12 +415,8 @@
           "name": "agent_data_user_id_users_id_fk",
           "tableFrom": "agent_data",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -448,12 +424,8 @@
           "name": "agent_data_character_id_characters_id_fk",
           "tableFrom": "agent_data",
           "tableTo": "characters",
-          "columnsFrom": [
-            "character_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["character_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -533,12 +505,8 @@
           "name": "templates_character_characters_id_fk",
           "tableFrom": "templates",
           "tableTo": "characters",
-          "columnsFrom": [
-            "character"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["character"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -611,12 +579,8 @@
           "name": "actions_agent_id_agent_data_id_fk",
           "tableFrom": "actions",
           "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -705,12 +669,8 @@
           "name": "agent_metrics_agent_id_agent_data_id_fk",
           "tableFrom": "agent_metrics",
           "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

@@ -1,5 +1,7 @@
 import { integer, uuid, timestamp, pgTable, text } from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
+import { usersTable } from "../user/user-schema"
+import { subscriptionsTable } from "../stripe/subscriptions-schema"
 
 export const agentMetricsTable = pgTable("agent_metrics", {
   time: timestamp("time").notNull(),
@@ -14,4 +16,18 @@ export const agentMetricsTable = pgTable("agent_metrics", {
   likesReceivedCount: integer("likes_received_count").notNull().default(0),
   repliesReceivedCount: integer("replies_received_count").notNull().default(0),
   repostsReceivedCount: integer("reposts_received_count").notNull().default(0),
+})
+
+export const agentDailyUsageTable = pgTable("agent_daily_usage", {
+  time: timestamp("time").notNull(),
+  agentId: uuid("agent_id")
+    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .notNull(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id, { onDelete: "cascade" })
+    .notNull(),
+  subscriptionId: uuid("subscription_id")
+    .references(() => subscriptionsTable.id, { onDelete: "cascade" })
+    .notNull(),
+  hoursUsed: integer("hours_used").notNull().default(0),
 })

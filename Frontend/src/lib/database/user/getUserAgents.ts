@@ -1,5 +1,6 @@
 import { db } from "@/db"
 import { agentsTable } from "@/db/schema/agent/agent-schema"
+import { usersTable } from "@/db/schema/user/user-schema"
 import { createClient } from "@/lib/utils/supabase/server"
 import { eq } from "drizzle-orm"
 
@@ -9,11 +10,11 @@ export default async function getUserAgents(userId?: string) {
     const { data, error } = await supabase.auth.getUser()
     if (error) {
       console.error("Error getting user:", error)
-      throw new Error(error.message)
+      return { agents: [], plan: "free" }
     }
     if (!data.user) {
       console.warn("No user found")
-      return []
+      return { agents: [], plan: "free" }
     }
     userId = data.user.id
     console.log("data", data)
@@ -21,13 +22,17 @@ export default async function getUserAgents(userId?: string) {
   }
 
   try {
-    const agents = await db.query.agentsTable.findMany({
-      where: eq(agentsTable.userId, userId),
-    })
-    console.log("Found agents:", agents)
-    return agents
+    const [user, agents] = await Promise.all([
+      db.query.usersTable.findFirst({
+        where: eq(usersTable.id, userId),
+      }),
+      db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, userId),
+      }),
+    ])
+    return { agents, plan: user?.plan || "free" }
   } catch (error) {
     console.error("Error fetching agents:", error)
-    throw error
+    return { agents: [], plan: "free" }
   }
 }

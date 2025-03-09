@@ -12,7 +12,7 @@ const stripe = new Stripe(stripeSecretKey)
 
 interface CheckoutData {
   email: string
-  priceId: string
+  type: "hourly" | "monthly"
   redirectUrl: string
   cancelUrl: string
 }
@@ -23,9 +23,22 @@ export async function checkout(data: string) {
     success_url: parsedData.redirectUrl,
     cancel_url: parsedData.cancelUrl,
     mode: "subscription",
-    line_items: [{ price: parsedData.priceId, quantity: 1 }],
+    line_items: [
+      {
+        price:
+          parsedData.type === "hourly"
+            ? "price_1R0YiTFfI2kt71w5sBwhuwVm"
+            : "price_1QpI9kFfI2kt71w5oQnT28Gp",
+        quantity: parsedData.type === "hourly" ? undefined : 1,
+      },
+    ],
     customer_email: parsedData.email,
   })
-
   return JSON.stringify(session)
+}
+
+export async function cancelSubscription(subscriptionId: string) {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+  await stripe.subscriptions.cancel(subscriptionId)
+  return JSON.stringify(subscription)
 }

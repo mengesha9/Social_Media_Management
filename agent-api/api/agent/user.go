@@ -199,7 +199,7 @@ func (h *UserAgentHandler) ToggleUserAgentStatus(w http.ResponseWriter, r *http.
 		http.Error(w, "Agent ID not provided", http.StatusBadRequest)
 		return
 	}
-	log.Printf("Toggling agent status for agent %s", agentID)
+	log.Printf("Toggling agent status for agent, we will also track it's hourly usage: %s", agentID)
 
 	agentStatus, err := h.agentService.GetAgentStatus([]string{agentID})
 	if err != nil {

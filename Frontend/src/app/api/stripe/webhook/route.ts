@@ -1,7 +1,7 @@
 import { db } from "@/db"
 import { subscriptionsTable } from "@/db/schema/stripe/subscriptions-schema"
 import { usersTable } from "@/db/schema/user/user-schema"
-import { eq, Placeholder, SQL } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 import { buffer } from "node:stream/consumers"
 import Stripe from "stripe"
@@ -38,8 +38,8 @@ export async function POST(req: any) {
         const invoice = event.data.object
         addSubscriptionToDB(invoice)
       case "customer.subscription.deleted":
-        const subscription = event.data.object
-        console.log(subscription)
+        const subscription = event.data.object as Stripe.Subscription
+        handleCancelSubscription(subscription)
       default:
         console.log(`Unhandled event type ${event.type}`)
     }
@@ -51,31 +51,71 @@ export async function POST(req: any) {
   }
 }
 
+const handleCancelSubscription = async (subscription: Stripe.Subscription) => {
+  const subscriptionId = subscription.id
+  const subscriptionDb = await db.query.subscriptionsTable.findFirst({
+    where: eq(subscriptionsTable.subscriptionId, subscriptionId),
+  })
+  if (!subscriptionDb) {
+    console.log("Subscription not found")
+    throw new Error("Subscription not found")
+  }
+  const userId = subscriptionDb.userId
+  await db
+    .delete(subscriptionsTable)
+    .where(eq(subscriptionsTable.subscriptionId, subscriptionId))
+  await db
+    .update(usersTable)
+    .set({
+      plan: "free",
+      stripeSubscriptionId: null,
+    })
+    .where(eq(usersTable.id, userId))
+}
+
 const addSubscriptionToDB = async (invoice: Stripe.Invoice) => {
   if (!invoice.customer_email) {
+    console.log("Customer email not found")
     throw new Error("Customer email not found")
   }
-
-  console.log("This is the invoice", invoice)
 
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.email, invoice.customer_email),
   })
 
   if (!user) {
+    console.log("User not found")
     throw new Error("User not found")
   }
 
   try {
-    await db.insert(subscriptionsTable).values({
-      userId: user.id,
-      email: invoice.customer_email,
-      subscriptionId: invoice.subscription as string,
-      customerId: invoice.customer as string,
-      subscriptionItemId: invoice.lines.data[0].id as string,
-      status: invoice.status as string,
-      endAt: new Date(invoice.lines.data[0].period.end * 1000),
-    })
+    const [subscription] = await db
+      .insert(subscriptionsTable)
+      .values({
+        userId: user.id,
+        email: invoice.customer_email,
+        subscriptionId: invoice.subscription as string,
+        customerId: invoice.customer as string,
+        subscriptionItemId: invoice.lines.data[0].id as string,
+        status: invoice.status as string,
+        endAt: new Date(invoice.lines.data[0].period.end * 1000),
+      })
+      .returning({ id: subscriptionsTable.id })
+
+    console.log(invoice.lines.data[0].price!.id)
+
+    await db
+      .update(usersTable)
+      .set({
+        plan:
+          invoice.lines.data[0].price!.id === "price_1QpI9kFfI2kt71w5oQnT28Gp"
+            ? "monthly"
+            : "hourly",
+        stripeSubscriptionId: invoice.subscription as string,
+      })
+      .where(eq(usersTable.id, user.id))
+
+    return subscription.id
   } catch (error) {
     console.error(error)
     throw new Error("Error adding subscription to DB")

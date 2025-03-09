@@ -1,0 +1,1 @@
+ALTER TABLE "subscriptions" ADD COLUMN "hours_used" integer DEFAULT 0 NOT NULL;

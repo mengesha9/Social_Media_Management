@@ -22,9 +22,16 @@ const platformNames: Record<string, string> = {
 interface AgentCardProps {
   agent: Agent
   className?: string
+  runningAgent: Agent | undefined
+  canRunAnyAgent: boolean
 }
 
-const AgentCard = ({ agent, className }: AgentCardProps) => {
+const AgentCard = ({
+  agent,
+  className,
+  runningAgent,
+  canRunAnyAgent,
+}: AgentCardProps) => {
   // Get the platform type for the label
   const platform = agent.clients[0] || "x"
   const platformName = platformNames[platform] || "AI"
@@ -38,7 +45,11 @@ const AgentCard = ({ agent, className }: AgentCardProps) => {
     >
       <AgentHeader agent={agent} />
       <AgentBody agent={agent} />
-      <AgentActions agent={agent} />
+      <AgentActions
+        agent={agent}
+        runningAgent={runningAgent}
+        canRunAnyAgent={canRunAnyAgent}
+      />
     </Card>
   )
 }

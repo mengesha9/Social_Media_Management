@@ -5,31 +5,20 @@ import GridLayout from "@/components/layout/grid/grid-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import React from "react"
 import { Agent } from "@/lib/types/dbFetches"
+import { useAgentStatus } from "@/context/agent-status-provider"
 
 const AllAgents = ({
   agents,
   filteredAgents,
+  plan,
 }: {
   agents: Agent[]
   filteredAgents: Agent[] | undefined
+  plan: string
 }) => {
-  let agentFeed
+  const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
 
-  if (
-    agents &&
-    agents.length > 0 &&
-    filteredAgents &&
-    filteredAgents.length > 0
-  ) {
-    agentFeed = filteredAgents.map((agent, index) => (
-      <AgentCard agent={agent} key={index} />
-    ))
-  } else if (
-    agents &&
-    agents.length > 0 &&
-    filteredAgents &&
-    filteredAgents.length === 0
-  ) {
+  if (!filteredAgents || !agents) {
     return (
       <SectionLayout flexDirection="column" gap="sm">
         <CardBackground className="h-[400px] flex items-center justify-center">
@@ -52,11 +41,20 @@ const AllAgents = ({
     )
   }
 
+  const canRunAnyAgent =
+    filteredAgents.filter((agent) => agentStatus[agent.id]).length === 0
+  const runningAgent = filteredAgents.find((agent) => agentStatus[agent.id])
+
   return (
     <SectionLayout>
       <GridLayout columns={3} gap="md">
         {filteredAgents?.map((agent, index) => (
-          <AgentCard agent={agent} key={agent.id || index} />
+          <AgentCard
+            agent={agent}
+            key={agent.id || index}
+            canRunAnyAgent={canRunAnyAgent}
+            runningAgent={runningAgent}
+          />
         ))}
       </GridLayout>
     </SectionLayout>
