@@ -9,16 +9,9 @@ import NavigationItem, {
 } from "@/components/navigation/navigation-item/navigation-item"
 import Avatar from "@/components/interface/avatar/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { createClient } from "@/lib/utils/supabase/client"
+import { getAuthUser, getUserData } from "@/lib/database/user/getUserData"
 
-// Match the schema from @/db/schema/user/user-schema.ts
-interface UserData {
-  id: string
-  fullName: string
-  email: string
-  emailVerified: boolean
-  createdAt: Date
-}
+
 
 const ProfileItem = ({
   profileItems,
@@ -28,34 +21,20 @@ const ProfileItem = ({
   const [isOpen, setIsOpen] = useState(false)
   const [userData, setUserData] = useState<UserData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
         setIsLoading(true)
-        setError(null)
-        const supabase = createClient()
-        
-        // First check if we're authenticated
-        const { data: { user }, error: authError } = await supabase.auth.getUser()
-        
-        if (authError || !user) {
-          setError("Not authenticated")
-          return
+        const authUser = await getAuthUser()
+        if (authUser?.user?.id) {
+          const data = await getUserData(authUser.user.id)
+          if (data) {
+            setUserData(data)
+          }
         }
-
-        // Then fetch user data from our API
-        const response = await fetch("/api/user/getData")
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || "Failed to fetch user data")
-        }
-        const data = await response.json()
-        setUserData(data)
       } catch (error) {
-        console.error("Error fetching user data:", error)
-        setError(error instanceof Error ? error.message : "Failed to fetch user data")
+        console.error('Error fetching user data:', error)
       } finally {
         setIsLoading(false)
       }
@@ -91,8 +70,6 @@ const ProfileItem = ({
             <span className="text-sm font-medium text-gray-900">
               {isLoading ? (
                 <Skeleton className="w-24 h-4" />
-              ) : error ? (
-                "Not signed in"
               ) : (
                 <>Hey {userData?.fullName || "there"}!</>
               )}
@@ -100,8 +77,6 @@ const ProfileItem = ({
             <span className="text-xs text-gray-500">
               {isLoading ? (
                 <Skeleton className="w-16 h-3 mt-1" />
-              ) : error ? (
-                "Please sign in"
               ) : (
                 userData?.email || "No email"
               )}
