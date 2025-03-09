@@ -11,14 +11,6 @@ import Avatar from "@/components/interface/avatar/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { createClient } from "@/lib/utils/supabase/client"
 
-// Match the schema from @/db/schema/user/user-schema.ts
-interface UserData {
-  id: string
-  fullName: string
-  email: string
-  emailVerified: boolean
-  createdAt: Date
-}
 
 const ProfileItem = ({
   profileItems,
@@ -26,7 +18,7 @@ const ProfileItem = ({
   profileItems: NavigationItemType[]
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const [userData, setUserData] = useState<UserData | null>(null)
+  const [userData, setUserData] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
