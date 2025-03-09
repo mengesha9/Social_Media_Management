@@ -166,23 +166,6 @@ export default function StepVoice({
               />
             </form>
           </SectionWrapper>
-          <SectionWrapper>
-            <form className="flex flex-col gap-6">
-              <FormField
-                control={form.control}
-                name="template"
-                render={({ field }) => (
-                  <FieldSwitch
-                    id="template"
-                    label="Template"
-                    description="Save this build as a template"
-                    onChange={field.onChange}
-                    value={field.value}
-                  />
-                )}
-              />
-            </form>
-          </SectionWrapper>
           {mode !== "modify" && (
             <form className="flex flex-col gap-6">
               <FormField

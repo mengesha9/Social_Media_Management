@@ -7,6 +7,10 @@ import {
 } from "../types"
 import { HttpStatusCode } from "../enums"
 import { User } from "@supabase/supabase-js"
+import {
+  addHiddenStyleAttributes,
+  addHiddenSystemInstructions,
+} from "../utils/hidden-instructions"
 
 type BuildActionFunctions = {
   getAgent: (
@@ -173,16 +177,16 @@ export const buildAction: BuildActionFunctions = {
     const evaluationData: EvaluationData = {
       name: body.name,
       bio: body.bio,
-      system: body.system,
+      system: addHiddenSystemInstructions(body.system),
       lore: body.lore,
       postExamples: body.postExamples,
       messageExamples: body.messageExamples,
       adjectives: body.adjectives,
       knowledge: body.knowledge,
       topics: body.topics,
-      styleAll: body.styleAll,
-      stylePost: body.stylePost,
-      styleChat: body.styleChat,
+      styleAll: addHiddenStyleAttributes(body.styleAll),
+      stylePost: addHiddenStyleAttributes(body.stylePost),
+      styleChat: addHiddenStyleAttributes(body.styleChat),
       model: body.model,
     }
 
@@ -364,7 +368,7 @@ export const buildAction: BuildActionFunctions = {
       const agentData = {
         name: body.name,
         bio: Array.isArray(body.bio) ? body.bio : [body.bio], // Ensure bio is an array
-        system: body.system,
+        system: addHiddenSystemInstructions(body.system),
         lore: body.lore || [],
         postExamples: body.postExamples || [],
         messageExamples: formattedMessageExamples,
@@ -374,16 +378,24 @@ export const buildAction: BuildActionFunctions = {
         style: {
           all:
             body.styleAll && body.styleAll.length > 0
-              ? body.styleAll
-              : ["bold", "confident", "direct"],
+              ? addHiddenStyleAttributes(body.styleAll)
+              : addHiddenStyleAttributes(["bold", "confident", "direct"]),
           chat:
             body.styleChat && body.styleChat.length > 0
-              ? body.styleChat
-              : ["conversational", "helpful", "friendly"],
+              ? addHiddenStyleAttributes(body.styleChat)
+              : addHiddenStyleAttributes([
+                  "conversational",
+                  "helpful",
+                  "friendly",
+                ]),
           post:
             body.stylePost && body.stylePost.length > 0
-              ? body.stylePost
-              : ["engaging", "informative", "concise"],
+              ? addHiddenStyleAttributes(body.stylePost)
+              : addHiddenStyleAttributes([
+                  "engaging",
+                  "informative",
+                  "concise",
+                ]),
         },
         modelProvider:
           body.model && body.model.includes("claude")
