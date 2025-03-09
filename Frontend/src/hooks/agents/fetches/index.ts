@@ -437,8 +437,8 @@ export const buildAction: BuildActionFunctions = {
   }> => {
     console.log("Payment", plan)
 
-    const redirectUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=12&payment=true`
-    const cancelUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=12&payment=false`
+    const redirectUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=11&payment=true`
+    const cancelUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=11&payment=false`
     let priceId = ""
 
     if (plan === "monthly") {

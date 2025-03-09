@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils"
 import {
   Cog8ToothIcon,
-  CreditCardIcon,
   CubeTransparentIcon,
   RocketLaunchIcon,
 } from "@heroicons/react/24/outline"
@@ -22,7 +21,6 @@ const iconMap: IconMap = {
   "user-circle": UserCircleIcon,
   "cog-8-tooth": Cog8ToothIcon,
   "cube-transparent": CubeTransparentIcon,
-  "credit-card": CreditCardIcon,
   "rocket-launch": RocketLaunchIcon,
 }
 

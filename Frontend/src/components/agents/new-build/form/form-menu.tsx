@@ -34,12 +34,14 @@ export default function FormMenu({
 
   return (
     <MenuWrapper>
-      <MenuProgress completed={completed} totalSteps={totalSteps} />
+      {step < StepNumber.SUBSCRIPTION && (
+        <MenuProgress completed={completed} totalSteps={totalSteps} />
+      )}
       <MenuList
         step={step}
         templateId={templateId}
         agentId={agentId}
-        variant="payment"
+        variant={step < StepNumber.SUBSCRIPTION ? "build" : "payment"}
       />
     </MenuWrapper>
   )

@@ -17,9 +17,7 @@ import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-e
 import FormDialog from "@/components/agents/new-build/form/form-dialog"
 import FormLoading from "@/components/agents/new-build/form/form-loading"
 import StepSubscription from "../ui/form/content/step-subscription"
-import StepPayment from "../ui/form/content/step-payment"
 import StepComplete from "../ui/form/content/step-complete"
-import { useState } from "react"
 
 type FormContentProps = {
   step: number
@@ -38,14 +36,6 @@ export default function FormContent({
   agentId,
   user,
 }: FormContentProps) {
-  const [selectedPlan, setSelectedPlan] = useState<"monthly" | "hourly">(
-    "monthly"
-  )
-
-  const handlePlanChange = (plan: "monthly" | "hourly") => {
-    setSelectedPlan(plan)
-  }
-
   // const { getStageComplete, getStageStatus, updateStage, resetProgress } =
   //   useProgress()
   const {
@@ -205,22 +195,7 @@ export default function FormContent({
       case StepNumber.BUILD:
         return <FormLoading config={loadingConfig} onNext={onNext} />
       case StepNumber.SUBSCRIPTION:
-        return (
-          <StepSubscription
-            selectedPlan={selectedPlan}
-            handlePlanChange={handlePlanChange}
-            onNext={onNext}
-            onBack={onBack}
-          />
-        )
-      case StepNumber.PAYMENT:
-        return (
-          <StepPayment
-            onBack={onBack}
-            onPayment={onPayment}
-            planType={selectedPlan}
-          />
-        )
+        return <StepSubscription onBack={onBack} onPayment={onPayment} />
       case StepNumber.COMPLETE:
         return <StepComplete onNext={onNext} onBack={onBack} />
       default:
