@@ -6,7 +6,7 @@ export class KnowledgeAgent extends BaseAgent {
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
-    return `Analyze this Twitter user's profile and tweets to identify 15-20 specific areas of knowledge and expertise:
+    return `Analyze this Twitter user's profile and tweets to identify 20-25 specific areas of knowledge and expertise:
 
 Handler: ${username}
 Name: ${profile?.name || username}
@@ -29,6 +29,11 @@ Extract knowledge areas that cover:
 6. Methodologies & Approaches
 7. Market Understanding
 8. Thought Leadership
+9. Personal Interests
+10. Hobbies
+11. Fun Facts
+12. Random Facts
+13. Unusual Facts
 
 Each knowledge entry must:
 - Be specific and focused (not broad categories)
@@ -38,6 +43,7 @@ Each knowledge entry must:
 - Capture actionable expertise
 
 IMPORTANT: Your response MUST be a valid JSON object with a 'knowledge' array containing string items. Do not include any special characters or formatting that might break the JSON structure.
+No spelling mistakes.
 
 Example format:
 {
@@ -102,7 +108,8 @@ Example format:
         schema
       );
 
-      return result.knowledge;
+      // Return an object with a knowledge property
+      return { knowledge: result.knowledge || [] };
     } catch (error) {
       console.log(`\n[KnowledgeAgent] Error in generate:`, error.message);
 
@@ -137,7 +144,8 @@ Example format:
                 console.log(
                   `\n[KnowledgeAgent] Successfully extracted ${items.length} knowledge items`
                 );
-                return items;
+                // Return properly structured object
+                return { knowledge: items };
               }
             }
           }
@@ -151,23 +159,25 @@ Example format:
 
       // Return a minimal set of knowledge areas as a fallback
       console.log(`\n[KnowledgeAgent] Returning fallback knowledge areas`);
-      return [
-        "Sales automation",
-        "LinkedIn outreach",
-        "B2B marketing",
-        "Customer acquisition",
-        "Revenue operations",
-        "Growth strategies",
-        "Sales productivity",
-        "Lead generation",
-        "Business development",
-        "Marketing automation",
-        "CRM management",
-        "Sales analytics",
-        "Customer relationship management",
-        "Sales team leadership",
-        "Business strategy",
-      ];
+      return {
+        knowledge: [
+          "Sales automation",
+          "LinkedIn outreach",
+          "B2B marketing",
+          "Customer acquisition",
+          "Revenue operations",
+          "Growth strategies",
+          "Sales productivity",
+          "Lead generation",
+          "Business development",
+          "Marketing automation",
+          "CRM management",
+          "Sales analytics",
+          "Customer relationship management",
+          "Sales team leadership",
+          "Business strategy",
+        ],
+      };
     }
   }
 }

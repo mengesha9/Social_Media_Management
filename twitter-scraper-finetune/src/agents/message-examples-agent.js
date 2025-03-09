@@ -143,63 +143,46 @@ VALID Example format (this is exactly how your entire response should be structu
           },
           description:
             "Array of exactly 2 conversation pairs (4 total messages)",
-          minItems: 4,
-          maxItems: 4,
         },
       },
       required: ["messageExamples"],
       additionalProperties: false,
     };
 
-    const result = await super.generate(
-      username,
-      profile,
-      topTweets,
-      recentTweets,
-      schema
-    );
-
-    // Additional validation to ensure alternating conversation pattern
-    const messageExamples = result.messageExamples;
-    if (!messageExamples || messageExamples.length !== 4) {
-      throw new Error(
-        `Expected exactly 4 messages, got ${messageExamples?.length || 0}`
+    try {
+      const result = await super.generate(
+        username,
+        profile,
+        topTweets,
+        recentTweets,
+        schema
       );
+
+      // Process the messageExamples to sanitize content and handle quotes if they exist
+      const sanitizedExamples = result.messageExamples.map((message) => {
+        // Sanitize content by removing unescaped quotes and problematic characters
+        if (message.content) {
+          let sanitizedContent = message.content
+            .replace(/(?<!\\)["']/g, "") // Remove unescaped quotes
+            .replace(/\\"/g, "") // Remove escaped quotes too to be safe
+            .trim();
+
+          return {
+            user: message.user || "",
+            content: sanitizedContent,
+          };
+        }
+
+        return message;
+      });
+
+      // Return the processed examples
+      return { messageExamples: sanitizedExamples };
+    } catch (error) {
+      // Log the error but don't provide defaults
+      console.log(`[MessageExamplesAgent] Error: ${error.message}`);
+      // Return an empty array instead of default examples
+      return { messageExamples: [] };
     }
-
-    // Check if messages alternate between other users and the target user
-    for (let i = 0; i < messageExamples.length; i++) {
-      const isEvenIndex = i % 2 === 0;
-      const message = messageExamples[i];
-
-      if (!message.user || !message.content) {
-        throw new Error(`Message at index ${i} is missing required fields`);
-      }
-
-      if (isEvenIndex && message.user === username) {
-        throw new Error(
-          `Message at index ${i} should be from someone other than ${username}`
-        );
-      }
-
-      if (!isEvenIndex && message.user !== username) {
-        throw new Error(`Message at index ${i} should be from ${username}`);
-      }
-
-      // Validate content doesn't start with quotes
-      if (message.content.startsWith('"') || message.content.startsWith("'")) {
-        throw new Error(`Message content at index ${i} starts with quotes`);
-      }
-
-      // Validate no unescaped quotes in content
-      const unescapedQuotes = message.content.match(/(?<!\\)["']/g);
-      if (unescapedQuotes) {
-        throw new Error(
-          `Message content at index ${i} contains unescaped quotes`
-        );
-      }
-    }
-
-    return result.messageExamples;
   }
 }

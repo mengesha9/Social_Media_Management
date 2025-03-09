@@ -1,6 +1,6 @@
 export enum Model {
-  CLAUDE_3_OPUS = "claude-3-opus-20240229",
-  CLAUDE_3_SONNET = "claude-3-sonnet-20240229",
+  LLAMA_3_3_70B_INSTRUCT_TURBO = "Llama-3.3-70B-Instruct-Turbo",
+  DEEPSEEK_V3 = "DeepSeek-V3",
 }
 
 export enum Step {
