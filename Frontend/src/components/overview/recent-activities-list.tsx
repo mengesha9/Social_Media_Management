@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Cog8ToothIcon } from "@heroicons/react/24/outline"
 import Image from "next/image"
 import { ActivityContent } from "@/features/agents/components/recent-activities"
+import Link from "next/link"
 
 // Map of platform names to their logo paths
 const platformLogos: Record<string, string> = {
@@ -120,9 +121,11 @@ const RecentActivitiesList = ({
                 </div>
               </div>
             </div>
-            <Button variant="outline" size="icon">
-              <Cog8ToothIcon className="w-4 h-4" />
-            </Button>
+            <Link href={`/dashboard/ai-agents/analytics/${item.agentId || ""}`}>
+              <Button variant="outline" size="icon">
+                <Cog8ToothIcon className="w-4 h-4" />
+              </Button>
+            </Link>
           </div>
           {index !== activities.length - 1 && (
             <div className="h-[1px] bg-gray-200" />

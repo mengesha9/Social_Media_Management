@@ -6,10 +6,10 @@ import {
   ArrowLeftEndOnRectangleIcon,
   BellIcon,
   Cog8ToothIcon,
-  LifebuoyIcon,
   MagnifyingGlassIcon,
   RectangleStackIcon,
   ShoppingCartIcon,
+  DocumentTextIcon,
   Squares2X2Icon,
   UserCircleIcon,
   UserIcon,
@@ -87,10 +87,11 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: LifebuoyIcon,
-        name: "Help",
-        href: "/dashboard/help",
-        disabled: true,
+        icon: DocumentTextIcon,
+        name: "Docs",
+        href: "/docs/what-is-squib",
+        disabled: false,
+        target: "_blank",
       },
     },
   ]

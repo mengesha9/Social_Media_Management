@@ -10,7 +10,7 @@ icon: info-circle
 
 At Squib, we help you scale your social media presence effortlessly with AI agents that are digital clones of you - automating posting, engagement, and real-time insights so brands can drive more conversions.
 
-![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
+![](/branding/internal/landing/dashboard-preview.png)
 
 ## About Us
 
