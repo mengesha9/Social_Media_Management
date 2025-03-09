@@ -9,11 +9,12 @@ export const submitScrapingJob = async (req, res) => {
     logger.info(`Received scraping request: ${JSON.stringify(req.body)}`);
     const { username, websites = [] } = req.body;
 
-    if (!username) {
-      logger.warn("Request missing username");
+    // Check if at least one of username or websites is provided
+    if (!username && (!websites || websites.length === 0)) {
+      logger.warn("Request missing both username and websites");
       return res.status(400).json({
         status: "error",
-        message: "Username is required",
+        message: "At least one of username or websites is required",
       });
     }
 
@@ -31,7 +32,9 @@ export const submitScrapingJob = async (req, res) => {
 
     // Add job to queue with custom ID in the job options
     logger.info(
-      `Adding job to queue for ${username} with ${websites.length} websites`
+      `Adding job to queue ${username ? `for ${username}` : ""} with ${
+        websites.length
+      } websites`
     );
     const job = await scraperQueue.add(
       "scrape", // Job type

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { Model } from "../enums"
+import { twitterAccountArraySchema } from "../utils/twitter-validation"
 
 export const socialSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -10,7 +11,7 @@ export const socialSchema = z.object({
 
 export const cloningSchema = z.object({
   websites: z.array(z.string().url()).optional(),
-  inspiration: z.array(z.string().url()).optional(),
+  twitterAccount: twitterAccountArraySchema,
 })
 
 export const messageExampleSchema = z.object({

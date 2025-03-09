@@ -6,7 +6,7 @@ export class AdjectivesAgent extends BaseAgent {
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
-    return `Analyze this Twitter user's profile and tweets to identify 15-20 specific, demonstrable adjectives:
+    return `Analyze this Twitter user's profile and tweets to identify 20-25 specific, demonstrable adjectives - that covers profesional and personal anectodes :
 
 Handler: ${username}
 Name: ${profile?.name || username}
@@ -91,6 +91,6 @@ Instead use specific, demonstrable traits.`;
       recentTweets,
       schema
     );
-    return result.adjectives;
+    return { adjectives: result.adjectives || [] };
   }
 }

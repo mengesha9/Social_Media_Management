@@ -6,10 +6,10 @@ import {
   ArrowLeftEndOnRectangleIcon,
   BellIcon,
   Cog8ToothIcon,
-  LifebuoyIcon,
   MagnifyingGlassIcon,
   RectangleStackIcon,
   ShoppingCartIcon,
+  DocumentTextIcon,
   Squares2X2Icon,
   UserCircleIcon,
   UserIcon,
@@ -32,11 +32,12 @@ import {
 } from "@/components/ui/command"
 import { DialogTitle } from "../ui/dialog"
 import { useRouter } from "next/navigation"
-import { supabase } from "@/lib/supabase/client"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const AgentsNavigation = () => {
   const router = useRouter()
-  // todo: add signOut
+  const supabase = createClient()
+
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const agentsItems: NavigationItemType[] = [
     {
@@ -86,10 +87,11 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: LifebuoyIcon,
-        name: "Help",
-        href: "/dashboard/help",
-        disabled: true,
+        icon: DocumentTextIcon,
+        name: "Docs",
+        href: "/docs/what-is-squib",
+        disabled: false,
+        target: "_blank",
       },
     },
   ]

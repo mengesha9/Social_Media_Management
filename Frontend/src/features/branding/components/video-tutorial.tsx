@@ -62,6 +62,8 @@ const VideoTutorial = ({
       {footer && footerContent && (
         <Link
           href={footerContent?.link || "/"}
+          target="_blank"
+          rel="noopener noreferrer"
           className={cn(
             buttonVariants({ variant: "link" }),
             "w-fit px-0 text-sm text-gray-500 hover:text-gray-700"

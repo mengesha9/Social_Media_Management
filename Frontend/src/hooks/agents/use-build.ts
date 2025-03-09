@@ -25,7 +25,7 @@ const initialValues: BuildSchema = {
   email: "",
   scrape: false,
   websites: [],
-  inspiration: [],
+  twitterAccount: [],
   name: "",
   bio: [],
   system: "",
@@ -351,7 +351,6 @@ const useBuild = ({
     switch (step) {
       case StepNumber.SOCIAL:
         if (data) {
-          // Update Values
           updateValues({
             username: data.username,
             password: data.password,
@@ -360,7 +359,6 @@ const useBuild = ({
           })
 
           if (mode !== "build") {
-            // If cloning, redirect to character modification step
             router.push(
               getBuildRoute(
                 mode,
@@ -371,48 +369,67 @@ const useBuild = ({
               )
             )
           } else if (data.scrape) {
-            // Scraping Data
-            const { loadingSteps: socialLoadingSteps } = createLoadingSteps([
-              {
-                name: "X Profile Scraping",
-                action: "scrape",
-                body: {
-                  username: data.username,
-                },
-              },
-            ])
+            if (
+              data.bio ||
+              data.lore ||
+              data.postExamples ||
+              data.messageExamples
+            ) {
+              updateValues(data)
 
-            dispatchLoading({
-              type: "SET_LOADING_CONFIG",
-              payload: {
-                ...loadingConfig,
-                isLoading: true,
-                isComplete: false,
-                details: {
-                  title: LoadingSteps.PREPARING_CHARACTER.title,
-                  description: LoadingSteps.PREPARING_CHARACTER.description,
-                },
-                steps: socialLoadingSteps,
-              },
-            })
-
-            // TODO: Remove this once we have real character generation
-            setValues({
-              ...templateData,
-              ...data,
-            })
-
-            router.push(
-              getBuildRoute(
-                mode,
-                StepNumber.GENERATING_CHARACTER,
-                pathname,
-                templateId,
-                agentId
+              router.replace(
+                getBuildRoute(
+                  mode,
+                  StepNumber.PROFILE,
+                  pathname,
+                  templateId,
+                  agentId
+                )
               )
-            )
 
-            await completeSteps(socialLoadingSteps)
+              return
+            } else {
+              const { loadingSteps: socialLoadingSteps } = createLoadingSteps([
+                {
+                  name: "X Profile Scraping",
+                  action: "scrape",
+                  body: {
+                    username: data.username,
+                  },
+                },
+              ])
+
+              dispatchLoading({
+                type: "SET_LOADING_CONFIG",
+                payload: {
+                  ...loadingConfig,
+                  isLoading: true,
+                  isComplete: false,
+                  details: {
+                    title: LoadingSteps.PREPARING_CHARACTER.title,
+                    description: LoadingSteps.PREPARING_CHARACTER.description,
+                  },
+                  steps: socialLoadingSteps,
+                },
+              })
+
+              setValues({
+                ...templateData,
+                ...data,
+              })
+
+              router.push(
+                getBuildRoute(
+                  mode,
+                  StepNumber.GENERATING_CHARACTER,
+                  pathname,
+                  templateId,
+                  agentId
+                )
+              )
+
+              await completeSteps(socialLoadingSteps)
+            }
           } else {
             router.push(
               getBuildRoute(
@@ -430,52 +447,88 @@ const useBuild = ({
         if (data) {
           updateValues({
             websites: data.websites,
-            inspiration: data.inspiration,
+            twitterAccount: data.twitterAccount,
           })
 
-          router.push(
-            getBuildRoute(
-              mode,
-              StepNumber.GENERATING_CHARACTER,
-              pathname,
-              templateId,
-              agentId
+          const hasWebsites =
+            Array.isArray(data.websites) && data.websites.length > 0
+          const hasTwitterAccount =
+            Array.isArray(data.twitterAccount) && data.twitterAccount.length > 0
+          const isScrapedData =
+            data.bio || data.lore || data.postExamples || data.messageExamples
+
+          if (isScrapedData) {
+            updateValues(data)
+            router.replace(
+              getBuildRoute(
+                mode,
+                StepNumber.PROFILE,
+                pathname,
+                templateId,
+                agentId
+              )
             )
-          )
+            return
+          } else if (hasWebsites || hasTwitterAccount) {
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.GENERATING_CHARACTER,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
 
-          // Scraping Data
-          const { loadingSteps: cloningLoadingSteps } = createLoadingSteps([
-            {
-              name: "Website Scraping",
-              action: "scrape",
-              body: {
-                websites: data.websites,
-                inspiration: data.inspiration,
+            const { loadingSteps: cloningLoadingSteps } = createLoadingSteps([
+              {
+                name: hasTwitterAccount
+                  ? "Twitter Profile Scraping"
+                  : "Website Scraping",
+                action: "scrape",
+                body: {
+                  websites: data.websites,
+                  twitterAccount: data.twitterAccount,
+                },
               },
-            },
-          ])
+            ])
 
-          dispatchLoading({
-            type: "SET_LOADING_CONFIG",
-            payload: {
-              ...loadingConfig,
-              isLoading: true,
-              isComplete: false,
-              details: {
-                title: LoadingSteps.PREPARING_CHARACTER.title,
-                description: LoadingSteps.PREPARING_CHARACTER.description,
+            // Configure loading with scraper type
+            dispatchLoading({
+              type: "SET_LOADING_CONFIG",
+              payload: {
+                ...loadingConfig,
+                isLoading: true,
+                isComplete: false,
+                details: {
+                  title: LoadingSteps.PREPARING_CHARACTER.title,
+                  description: LoadingSteps.PREPARING_CHARACTER.description,
+                },
+                steps: cloningLoadingSteps,
+                // Add loading type for scraper
+                loadingType: "scraper",
               },
-              steps: cloningLoadingSteps,
-            },
-          })
+            })
 
-          // TODO: Remove this once we have real character generation
-          setValues({
-            ...templateData,
-            ...data,
-          })
+            // TODO: Remove this once we have real character generation
+            setValues({
+              ...templateData,
+              ...data,
+            })
 
-          await completeSteps(cloningLoadingSteps)
+            await completeSteps(cloningLoadingSteps)
+          } else {
+            // No scraping needed, proceed to profile step
+            router.push(
+              getBuildRoute(
+                mode,
+                StepNumber.PROFILE,
+                pathname,
+                templateId,
+                agentId
+              )
+            )
+          }
         }
         break
       case StepNumber.GENERATING_CHARACTER:

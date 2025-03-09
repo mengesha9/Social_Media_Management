@@ -17,7 +17,6 @@ import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
 import FieldDropdown from "@/components/agents/new-build/ui/form/field/field-dropdown"
 import FieldSlider from "@/components/agents/new-build/ui/form/field/field-slider"
-import FieldSwitch from "@/components/agents/new-build/ui/form/field/field-switch"
 import { Button } from "@/components/ui/button"
 
 type StepAdvancedProps = {
@@ -35,7 +34,7 @@ export default function StepAdvanced({
   const form = useForm<z.infer<typeof advancedSchema>>({
     resolver: zodResolver(advancedSchema),
     defaultValues: {
-      model: values?.model || Model.CLAUDE_3_SONNET,
+      model: values?.model || Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
       suggestedReplies: values?.suggestedReplies || true,
       postRange: {
         min: values?.postRange?.min || 20,
@@ -89,22 +88,6 @@ export default function StepAdvanced({
                   <FieldSlider
                     label="Post range"
                     description="Select the model to use for the agent"
-                    onChange={field.onChange}
-                    value={field.value}
-                  />
-                )}
-              />
-            </form>
-          </SectionWrapper>
-          <SectionWrapper>
-            <form className="flex flex-col gap-6">
-              <FormField
-                control={form.control}
-                name="suggestedReplies"
-                render={({ field }) => (
-                  <FieldSwitch
-                    label="Suggested replies"
-                    description="Enable suggested replies"
                     onChange={field.onChange}
                     value={field.value}
                   />
