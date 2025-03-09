@@ -19,7 +19,7 @@ const ProfileItem = ({
   profileItems: NavigationItemType[]
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const [userData, setUserData] = useState<UserData | null>(null)
+  const [userData, setUserData] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
