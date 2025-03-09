@@ -29,7 +29,7 @@ class TwitterPipeline {
     this.onProgress = options.onProgress || (() => {});
     this.dateRange = options.dateRange || null;
     this.maxTweets =
-      options.maxTweets || parseInt(process.env.MAX_TWEETS) || 50000;
+      options.maxTweets || parseInt(process.env.MAX_TWEETS) || 500;
     this.profile = null;
 
     if (!this.inMemoryMode) {
@@ -48,8 +48,8 @@ class TwitterPipeline {
     // Enhanced configuration with fallback handling
     this.config = {
       twitter: {
-        maxTweets: parseInt(process.env.MAX_TWEETS) || 50000,
-        maxRetries: parseInt(process.env.MAX_RETRIES) || 5,
+        maxTweets: parseInt(process.env.MAX_TWEETS) || 500,
+        maxRetries: parseInt(process.env.MAX_RETRIES) || 3,
         retryDelay: parseInt(process.env.RETRY_DELAY) || 5000,
         minDelayBetweenRequests: parseInt(process.env.MIN_DELAY) || 1000,
         maxDelayBetweenRequests: parseInt(process.env.MAX_DELAY) || 3000,
@@ -57,7 +57,7 @@ class TwitterPipeline {
       },
       fallback: {
         enabled: true,
-        sessionDuration: 30 * 60 * 1000, // 30 minutes
+        sessionDuration: 8 * 60 * 1000, // 8 minutes
         viewport: {
           width: 1366,
           height: 768,
@@ -544,6 +544,7 @@ class TwitterPipeline {
                   (allTweets.size / totalExpectedTweets) *
                   100
                 ).toFixed(1);
+
                 Logger.info(
                   `📊 Progress: ${allTweets.size.toLocaleString()} unique tweets (${completion}%)`
                 );

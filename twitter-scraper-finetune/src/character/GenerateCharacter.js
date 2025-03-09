@@ -2,17 +2,58 @@ import fs from "fs/promises";
 import path from "path";
 import readline from "readline";
 import { createReadStream } from "fs";
-import OpenAI from "openai";
+import Together from "together-ai";
 import dotenv from "dotenv";
 import chalk from "chalk";
 import ora from "ora";
 import { fileURLToPath } from "url";
 import TwitterPipeline from "../twitter/TwitterPipeline.js";
+import { CharacterCoordinator } from "../agents/character-coordinator.js";
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Performance tracking utility
+class PerformanceTracker {
+  constructor() {
+    this.startTimes = new Map();
+    this.durations = new Map();
+  }
+
+  start(label) {
+    this.startTimes.set(label, Date.now());
+    return label;
+  }
+
+  end(label) {
+    if (!this.startTimes.has(label)) {
+      console.warn(`No start time found for ${label}`);
+      return 0;
+    }
+    const duration = Date.now() - this.startTimes.get(label);
+    this.durations.set(label, duration);
+    return duration;
+  }
+
+  getDuration(label) {
+    return this.durations.get(label) || 0;
+  }
+
+  logSummary() {
+    console.log(chalk.cyan("\n===== Performance Summary ====="));
+    const sortedEntries = [...this.durations.entries()].sort(
+      (a, b) => b[1] - a[1]
+    );
+
+    sortedEntries.forEach(([label, duration]) => {
+      const seconds = (duration / 1000).toFixed(2);
+      console.log(`${chalk.yellow(label)}: ${chalk.green(seconds + "s")}`);
+    });
+    console.log(chalk.cyan("==============================\n"));
+  }
+}
 
 class TweetProcessor {
   constructor(username, date) {
@@ -20,6 +61,7 @@ class TweetProcessor {
     this.originalUsername = username;
     this.date = date || new Date().toISOString().split("T")[0];
     this.characterFile = path.join("characters", `${this.username}.json`);
+    this.performanceTracker = new PerformanceTracker();
   }
 
   async ensureDirectoryExists(dirPath) {
@@ -31,10 +73,14 @@ class TweetProcessor {
   }
 
   async generateVirtualsCharacter() {
+    const totalTimer = this.performanceTracker.start(
+      "Total Character Generation"
+    );
     try {
       const statsPath = path.join(this.baseDir, "analytics", "stats.json");
       const tweetsPath = path.join(this.baseDir, "raw", "tweets.json");
 
+      const dataLoadTimer = this.performanceTracker.start("Data Loading");
       const stats = JSON.parse(await fs.readFile(statsPath, "utf8"));
       const tweets = JSON.parse(await fs.readFile(tweetsPath, "utf8"));
       const recentTweets = tweets.slice(0, 20);
@@ -44,6 +90,7 @@ class TweetProcessor {
       const topTweets = stats.engagement.topTweets
         .map((tweet) => tweet.text)
         .join("\n");
+      this.performanceTracker.end(dataLoadTimer);
 
       // Use the profile data from the pipeline
       if (!this.profile) {
@@ -52,157 +99,37 @@ class TweetProcessor {
         );
       }
 
-      const prompt = `You are tasked with creating a detailed character card based on a user's Twitter profile and tweets. This character card will be used to generate AI responses that mimic the user's personality and writing style. Your goal is to create a comprehensive and accurate representation of the user as a fictional character.
-
-The output should be a JSON object with the following structure:
-
-{
-    "name": string,
-    "bio": string[],
-    "lore": string[],
-    "knowledge": string[],
-    "messageExamples": array,
-    "adjectives": string[],
-    "people": string[],
-    "topics": string[],
-    "style": {
-        "all": string[],
-        "chat": string[],
-        "post": string[]
-    }
-}
-
-Here is the user information you'll be working with:
-
-Handler: ${this.username}
-Name: ${this.profile.name}
-
-User Profile:
-<profile>
-${JSON.stringify(this.profile, null, 2)}
-</profile>
-
-Top Tweets:
-<top_tweets>
-${topTweets}
-</top_tweets>
-
-Recent Tweets:
-<recent_tweets>
-${recentTweetsText}
-</recent_tweets>
-
-To create the character card, follow these steps and provide EXTENSIVE data for each category:
-*Remember to make it personable to the user*
-
-1. Name: Use the user's display name from their profile.
-
-2. Handler: Use the provided username.
-
-3. Bio: Create 4-6 detailed biography sentences that capture the essence of the user's online persona. Each sentence should focus on a different aspect (career, interests, achievements, personality). Return as array.
-
-4. Lore: Create 5-7 rich background story elements or unique experiences that fit the character's persona. Include:
-   - Career milestones
-   - Personal achievements
-   - Interesting anecdotes
-   - Memorable interactions
-   - Defining moments
-   Return as array.
-
-5. Knowledge: List 15-20 specific areas of expertise or topics the user appears knowledgeable about. Include:
-   - Technical skills
-   - Industry knowledge
-   - Personal interests
-   - Methodologies
-   - Tools and platforms
-   Return as array.
-
-6. Message Examples: Create 6-8 detailed example message exchanges that demonstrate the character's typical interactions. Include a mix of:
-   - Professional discussions
-   - Casual conversations
-   - Advice giving
-   - Problem-solving
-   - Networking
-   Each example should be an array with "user" and "content" objects, showing both sides of the conversation.
-
-7. Adjectives: List 15-20 specific adjectives that best describe the character's personality. Include traits related to:
-   - Professional demeanor
-   - Personal style
-   - Communication approach
-   - Problem-solving style
-   - Social interactions
-   Return as array.
-
-8. People: Extract and list any frequently mentioned people or accounts (without @ symbol). Include:
-   - Industry peers
-   - Collaborators
-   - Influencers
-   - Friends
-   - Companies/brands
-   Aim for 20-25 entries. Return as array.
-
-9. Topics: List 20-25 specific topics the user frequently discusses. Include:
-   - Professional subjects
-   - Industry trends
-   - Personal interests
-   - Technical topics
-   - Current events
-   - Methodologies
-   - Tools and platforms
-   Return as array.
-
-10. Style: Create comprehensive writing style guidelines in three categories:
-    all: [10-12 rules] General writing style rules covering tone, vocabulary, structure
-    chat: [8-10 rules] Detailed rules for chat/message interactions
-    post: [8-10 rules] Specific rules for social media posts
-
-Each style category should include:
-- Tone and voice characteristics
-- Vocabulary preferences
-- Structural patterns
-- Common phrases or expressions
-- Response patterns
-- Interaction styles
-- Content preferences
-- Format preferences
-
-Pay special attention to:
-- Writing style nuances, including specific vocabulary and phrase patterns
-- Recurring themes and how they're discussed
-- Detailed interaction patterns with different types of users
-- Strong opinions and how they're expressed
-- Overall personality traits and how they manifest in communication
-- Use of humor, emojis, and informal language
-- Professional vs casual communication styles
-- Response patterns to different types of content
-
-Format your response as a valid JSON object with each field containing appropriate arrays or objects. Make sure each category is thoroughly populated with specific, detailed entries. Do not include any additional commentary outside the JSON structure.`;
-
-      const openai = new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
-      });
-
-      const spinner = ora("Generating character...").start();
+      const spinner = ora(
+        "Generating character using prioritized parallel agents..."
+      ).start();
 
       try {
-        const response = await openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
-        });
+        const agentTimer = this.performanceTracker.start("Agent Execution");
+        // Use the CharacterCoordinator to run all agents in parallel with prioritization
+        const coordinator = new CharacterCoordinator();
+        const characterData = await coordinator.generateCharacter(
+          this.username,
+          this.profile,
+          topTweets,
+          recentTweetsText
+        );
+        const agentDuration = this.performanceTracker.end(agentTimer);
 
-        const responseJson = JSON.parse(response.choices[0].message.content);
-        spinner.succeed("Character generated successfully!");
+        spinner.succeed(
+          `Character generated successfully in ${(agentDuration / 1000).toFixed(2)}s!`
+        );
 
+        const saveTimer = this.performanceTracker.start("File Saving");
         // Save the virtuals character file
         const virtualsDir = path.join(this.baseDir, "character");
         await fs.mkdir(virtualsDir, { recursive: true });
         await fs.writeFile(
           path.join(virtualsDir, "character.json"),
-          JSON.stringify(responseJson, null, 2)
+          JSON.stringify(characterData, null, 2)
         );
+        this.performanceTracker.end(saveTimer);
 
-        return responseJson;
+        return characterData;
       } catch (error) {
         spinner.fail("Failed to generate character");
         console.error(chalk.red("Error:"), error.message);
@@ -211,6 +138,9 @@ Format your response as a valid JSON object with each field containing appropria
     } catch (error) {
       console.error(`Failed to generate virtuals character: ${error.message}`);
       throw error;
+    } finally {
+      this.performanceTracker.end(totalTimer);
+      this.performanceTracker.logSummary();
     }
   }
 
