@@ -34,7 +34,7 @@ const TemplatesPage = () => {
             footer={true}
             footerContent={{
               message: "Docs",
-              link: "/dashboard/templates",
+              link: "/docs/",
             }}
           />
         </AsideDisplayViewControl>
