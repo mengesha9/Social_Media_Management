@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
 import { cn } from "@/lib/utils"
 import { HomeIcon } from "@heroicons/react/24/outline"
+import { ExternalLink } from "lucide-react"
 
 export type NavigationItemType = {
   divider: boolean
@@ -20,6 +21,7 @@ export type NavigationItemType = {
     variant?: "primary" | "danger"
     disabled?: boolean
     isLogout?: boolean
+    target?: string
     button?: {
       text?: string
       number?: number
@@ -51,6 +53,7 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
     disabled = false,
     isLogout = false,
     text = "",
+    target,
   } = linkDetails
 
   const sizeClass = {
@@ -70,7 +73,7 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
     if (isLogout) {
       // Handle logout
       await supabase.auth.signOut()
-      router.push('/login')
+      router.push("/login")
       router.refresh()
     } else {
       // Call the original onClick handler
@@ -133,23 +136,31 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
   return (
     <Link
       href={href}
+      target={target}
       className={cn(
-        "group flex items-center gap-2 px-2 py-2 rounded-md",
+        "group flex items-center justify-between px-2 py-2 rounded-md",
         isActive ? "bg-gray-50" : "bg-white hover:bg-gray-50"
       )}
     >
-      {React.createElement(Icon, {
-        className: cn(sizeClass[size].icon, "text-gray-800"),
-      })}
-      <span
-        className={cn(
-          sizeClass[size].text,
-          "font-medium",
-          isActive ? "text-gray-900" : "text-gray-600 group-hover:text-gray-900"
-        )}
-      >
-        {name}
-      </span>
+      <div className="flex items-center gap-2">
+        {React.createElement(Icon, {
+          className: cn(sizeClass[size].icon, "text-gray-800"),
+        })}
+        <span
+          className={cn(
+            sizeClass[size].text,
+            "font-medium",
+            isActive
+              ? "text-gray-900"
+              : "text-gray-600 group-hover:text-gray-900"
+          )}
+        >
+          {name}
+        </span>
+      </div>
+      {target === "_blank" && (
+        <ExternalLink className="w-5 h-5 text-gray-500" />
+      )}
     </Link>
   )
 }
