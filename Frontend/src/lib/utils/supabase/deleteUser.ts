@@ -1,47 +1,23 @@
-
 "use server"
-import { createServerClient } from "@supabase/ssr"
-import { redirect } from "next/navigation"
-import { cookies } from "next/headers"
+import { db } from "@/db"
+import { usersTable, users as authUsers } from "@/db/schema/user/user-schema"
+import { eq } from "drizzle-orm"
 
+export const deleteUser = async (id: string) => {    
+    try {
+        // Delete the user's data from the users table
+        await db
+            .delete(usersTable)
+            .where(eq(usersTable.id, id))
 
-
-export async function deleteUser() {
-
-  const cookieStore = await cookies()
-  const client =  createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-      },
+        // Delete the user's data from the auth.users table
+        await db
+            .delete(authUsers)
+            .where(eq(authUsers.id, id))
+        
+        return { success: true }
+    } catch (error) {
+        console.error("Error deleting user:", error)
+        throw new Error(`Failed to delete user data: ${error instanceof Error ? error.message : String(error)}`)
     }
-    
-  )
-
-
-    const user_id = await client.auth.getUser()
-  
-  if (!user_id.data.user?.id) {
-    console.error("User ID is undefined or null.")
-    return { error: "User ID is undefined or null." }
-  }
-
-  const { data, error } = await client.auth.admin.deleteUser(user_id.data.user.id)
-  console.log("Delete user response data:", data)
-
-  if (error) {
-    console.error("Error deleting user:", error)
-    return { error }
-  }
-  redirect('/login')
-
 }
-
-
-
-
-

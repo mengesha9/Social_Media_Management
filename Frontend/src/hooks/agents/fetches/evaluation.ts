@@ -179,7 +179,7 @@ export const promptFunctions: PromptFunctions = {
               Authorization: `Bearer ${process.env.TOGETHER_API_KEY}`,
             },
             body: JSON.stringify({
-              model: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo-128K",
+              model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
               messages: [
                 {
                   role: "system",
