@@ -124,8 +124,6 @@ const useBuild = ({
   const pathname = usePathname()
   const router = useRouter()
 
-  console.log("User: ", user)
-
   // Loading Config
   const [loadingConfig, dispatchLoading] = useReducer(
     loadingReducer,
@@ -647,20 +645,7 @@ const useBuild = ({
         )
         break
       case StepNumber.SUBSCRIPTION:
-        router.push(
-          getBuildRoute(mode, StepNumber.PAYMENT, pathname, templateId, agentId)
-        )
-        break
-      case StepNumber.PAYMENT:
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.COMPLETE,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
+        console.log("Subscription")
         break
       case StepNumber.COMPLETE:
         console.log("Complete")
@@ -749,17 +734,6 @@ const useBuild = ({
       case StepNumber.SUBSCRIPTION:
         console.log("Going back to evaluation")
         break
-      case StepNumber.PAYMENT:
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.SUBSCRIPTION,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
-        break
       case StepNumber.COMPLETE:
         console.log("Going back to payment")
         break
@@ -822,7 +796,9 @@ const useBuild = ({
     }
   }
 
-  const onPayment = async (plan: "monthly" | "hourly"): Promise<boolean> => {
+  const onPayment = async (
+    chosenPlan: "monthly" | "hourly"
+  ): Promise<boolean> => {
     try {
       if (!user?.email) {
         toast({
@@ -832,7 +808,8 @@ const useBuild = ({
         return false
       }
 
-      const response = await buildAction.onPayment(plan, user.email)
+      console.log("Selected Plan: ", chosenPlan)
+      const response = await buildAction.onPayment(chosenPlan, user.email)
 
       if (response.status !== HttpStatusCode.OK) {
         toast({

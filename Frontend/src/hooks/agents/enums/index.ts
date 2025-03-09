@@ -14,7 +14,6 @@ export enum Step {
   EVALUATION = "evaluation",
   BUILD = "build",
   SUBSCRIPTION = "subscription",
-  PAYMENT = "payment",
   COMPLETE = "complete",
 }
 
@@ -29,8 +28,7 @@ export enum StepNumber {
   EVALUATION = 8,
   BUILD = 9,
   SUBSCRIPTION = 10,
-  PAYMENT = 11,
-  COMPLETE = 12,
+  COMPLETE = 11,
 }
 
 export enum HttpStatusCode {

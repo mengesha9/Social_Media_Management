@@ -40,13 +40,6 @@ const paymentMenuItems = [
     description: "Select a monthly or hourly plan",
   },
   {
-    step: StepNumber.PAYMENT,
-    name: "payment",
-    icon: "credit-card",
-    title: "Payment process",
-    description: "Enter your details and complete the purchase",
-  },
-  {
     step: StepNumber.COMPLETE,
     name: "complete",
     icon: "rocket-launch",
