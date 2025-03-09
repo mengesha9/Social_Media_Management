@@ -52,6 +52,27 @@ Extract topics in these categories:
 - Community building
 - Professional relationships
 
+6. Personal Interests
+- Hobbies
+- Fun facts
+- Random facts
+- Unusual facts
+
+7. Humor
+- Jokes
+- Funny stories
+- Funny quotes
+- Funny memes
+- Funny videos
+- Funny images
+
+8. Personal Life
+- Family
+- Friends
+- Pets
+- Home life
+- Travel
+
 Each topic must:
 - Be specific and focused (not broad categories)
 - Have clear evidence in their tweets
@@ -71,6 +92,8 @@ Avoid topics that are:
 - Not evidenced in content
 - Generic or common
 - Personal/non-professional
+
+No spelling mistakes.
 
 Format each topic as:
 "Topic Name (specific stance or approach)"`;
@@ -99,6 +122,8 @@ Format each topic as:
       recentTweets,
       schema
     );
-    return result.topics;
+
+    // Return an object with a topics property instead of just the array
+    return { topics: result.topics || [] };
   }
 }

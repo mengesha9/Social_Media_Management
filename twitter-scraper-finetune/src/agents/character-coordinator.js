@@ -7,20 +7,22 @@ import { PeopleAgent } from "./people-agent.js";
 import { TopicsAgent } from "./topics-agent.js";
 import { StyleAgent } from "./style-agent.js";
 import { AgentLogger } from "./utils/logger.js";
-// Import other agents as they're created
 
 export class CharacterCoordinator {
   constructor() {
-    this.bioAgent = new BioAgent();
-    this.knowledgeAgent = new KnowledgeAgent();
-    this.loreAgent = new LoreAgent();
-    this.messageExamplesAgent = new MessageExamplesAgent();
-    this.adjectivesAgent = new AdjectivesAgent();
-    this.peopleAgent = new PeopleAgent();
-    this.topicsAgent = new TopicsAgent();
-    this.styleAgent = new StyleAgent();
+    this.agents = {
+      bio: new BioAgent(),
+      knowledge: new KnowledgeAgent(),
+      lore: new LoreAgent(),
+      messageExamples: new MessageExamplesAgent(),
+      adjectives: new AdjectivesAgent(),
+      people: new PeopleAgent(),
+      topics: new TopicsAgent(),
+      style: new StyleAgent(),
+    };
+
     this.logger = new AgentLogger("CharacterCoordinator");
-    this.maxRetries = 2; // Number of retries for the entire parallel execution
+    this.maxRetries = 2;
 
     this.agentPriorities = {
       lore: 10,
@@ -32,6 +34,8 @@ export class CharacterCoordinator {
       bio: 2,
       knowledge: 1,
     };
+
+    this.progressCallback = () => {};
   }
 
   async generateCharacter(
@@ -39,92 +43,120 @@ export class CharacterCoordinator {
     profile,
     topTweets,
     recentTweets,
-    websiteData = null
+    websiteData = null,
+    options = {}
   ) {
     let retryCount = 0;
     let lastError = null;
 
+    if (
+      options.onAgentComplete &&
+      typeof options.onAgentComplete === "function"
+    ) {
+      this.progressCallback = options.onAgentComplete;
+    }
+
+    const hasTwitterData = username && (topTweets || recentTweets);
+    const hasWebsiteData = websiteData && websiteData.length > 0;
+
     while (retryCount <= this.maxRetries) {
       try {
         this.logger.start(
-          `Generating character for user: ${username} (Attempt ${retryCount + 1}/${this.maxRetries + 1})`
+          `Generating character ${
+            username ? `for ${username}` : "from websites"
+          } (Attempt ${retryCount + 1}/${this.maxRetries + 1})`
         );
 
-        // Prepare website content if available
-        let websiteContent = "";
-        if (websiteData && websiteData.length > 0) {
-          this.logger.info(
-            `Processing ${websiteData.length} websites for analysis`
-          );
-          websiteContent = websiteData
-            .map((site) => `Website: ${site.url}\n${site.content}`)
-            .join("\n\n");
+        const websiteContent = this.prepareWebsiteContent(websiteData);
+
+        if (!hasTwitterData && !hasWebsiteData) {
+          this.logger.warn("Insufficient data for character generation");
+          return {
+            name: profile?.name || "Unknown",
+            bio: [],
+            lore: [],
+            knowledge: [],
+            messageExamples: [],
+            adjectives: [],
+            topics: [],
+            style: {
+              all: [],
+              chat: [],
+              post: [],
+            },
+          };
         }
 
-        this.logger.info("Initializing agents with prioritized execution");
-
-        // Create agent execution groups based on priority
-        const highPriorityAgents = this.createPriorityGroup(
-          username,
-          profile,
-          topTweets,
-          recentTweets,
-          websiteContent,
-          7,
-          10
-        );
-        const mediumPriorityAgents = this.createPriorityGroup(
-          username,
-          profile,
-          topTweets,
-          recentTweets,
-          websiteContent,
-          4,
-          6
-        );
-        const lowPriorityAgents = this.createPriorityGroup(
-          username,
-          profile,
-          topTweets,
-          recentTweets,
-          websiteContent,
-          1,
-          3
+        this.logger.info(
+          `Initializing agents with data source(s): ${
+            hasTwitterData ? "Twitter" : ""
+          }${hasTwitterData && hasWebsiteData ? " + " : ""}${
+            hasWebsiteData ? "Websites" : ""
+          }`
         );
 
-        // Start high priority agents immediately
-        const highPriorityPromises = highPriorityAgents.map(
+        if (!hasTwitterData && hasWebsiteData) {
+          this.logger.info(
+            "Only website data available, adjusting agent priorities"
+          );
+        }
+
+        const priorityGroups = {
+          high: this.createPriorityGroup(
+            username,
+            profile,
+            topTweets,
+            recentTweets,
+            websiteContent,
+            7,
+            10
+          ),
+          medium: this.createPriorityGroup(
+            username,
+            profile,
+            topTweets,
+            recentTweets,
+            websiteContent,
+            4,
+            6
+          ),
+          low: this.createPriorityGroup(
+            username,
+            profile,
+            topTweets,
+            recentTweets,
+            websiteContent,
+            1,
+            3
+          ),
+        };
+
+        const highPriorityPromises = priorityGroups.high.map(
           (agent) => agent.promise
         );
 
-        // Start medium priority agents after a short delay
-        setTimeout(() => {
-          mediumPriorityAgents.forEach((agent) => agent.start());
-        }, 500);
+        setTimeout(
+          () => priorityGroups.medium.forEach((agent) => agent.start()),
+          500
+        );
+        setTimeout(
+          () => priorityGroups.low.forEach((agent) => agent.start()),
+          1000
+        );
 
-        // Start low priority agents after a longer delay
-        setTimeout(() => {
-          lowPriorityAgents.forEach((agent) => agent.start());
-        }, 1000);
-
-        // Combine all promises
         const allAgentPromises = [
           ...highPriorityPromises,
-          ...mediumPriorityAgents.map((agent) => agent.promise),
-          ...lowPriorityAgents.map((agent) => agent.promise),
+          ...priorityGroups.medium.map((agent) => agent.promise),
+          ...priorityGroups.low.map((agent) => agent.promise),
         ];
 
-        // Wait for all agents to complete
         const results = await Promise.allSettled(allAgentPromises);
-
-        // Map results back to their original order for processing
         const orderedResults = this.mapResultsToOriginalOrder([
-          ...highPriorityAgents,
-          ...mediumPriorityAgents,
-          ...lowPriorityAgents,
+          ...priorityGroups.high,
+          ...priorityGroups.medium,
+          ...priorityGroups.low,
         ]);
 
-        // Check for any failures
         const failedAgents = orderedResults
           .filter((result) => result.status === "rejected")
           .map((result) => result.agentName);
@@ -132,94 +164,62 @@ export class CharacterCoordinator {
         if (failedAgents.length > 0) {
           this.logger.warn(`Failed agents: ${failedAgents.join(", ")}`);
 
-          // If we've reached max retries, use default values for failed agents
           if (retryCount === this.maxRetries) {
-            this.logger.warn("Using default values for failed agents");
-
-            // Process results and provide defaults for failed ones
             const processedResults = await this.processResults(orderedResults);
-
-            // Create the character data with whatever we have
-            const characterData = {
-              name: profile?.name || username,
-              plugins: [],
-              clients: [],
-              modelProvider: "anthropic",
-              settings: {
-                secrets: {},
-                voice: {
-                  model: "en_US-hfc_female-medium",
-                },
-              },
-              system: `Roleplay and generate interesting content on behalf of ${
-                profile?.name || username
-              }.`,
-              ...processedResults,
-            };
-
-            this.logger.success(
-              "Character generation completed with some default values"
+            return this.buildCharacterData(
+              profile,
+              username || "website_user",
+              processedResults
             );
-            return characterData;
           }
 
-          // Otherwise, retry
           retryCount++;
-          const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff
+          const delay = Math.pow(2, retryCount) * 1000;
           this.logger.warn(`Retrying in ${delay / 1000} seconds...`);
           await new Promise((resolve) => setTimeout(resolve, delay));
           continue;
         }
 
-        // All agents succeeded
         const processedResults = await this.processResults(orderedResults);
-
-        this.logger.info("All agents completed successfully");
-        this.logger.info("Building final character data");
-
-        // Create the character data
-        const characterData = {
-          name: profile?.name || username,
-          plugins: [],
-          clients: [],
-          modelProvider: "anthropic",
-          settings: {
-            secrets: {},
-            voice: {
-              model: "en_US-hfc_female-medium",
-            },
-          },
-          system: `Roleplay and generate interesting content on behalf of ${
-            profile?.name || username
-          }.`,
-          ...processedResults,
-        };
-
-        this.logger.success("Character generation completed");
-        return characterData;
+        this.logProcessedResults(processedResults);
+        return this.buildCharacterData(
+          profile,
+          username || "website_user",
+          processedResults
+        );
       } catch (error) {
         lastError = error;
-        this.logger.error("Character generation failed", error);
+        this.logger.error("Error generating character", error);
 
         if (retryCount === this.maxRetries) {
-          throw new Error(
-            `Character generation failed after ${this.maxRetries + 1} attempts: ${error.message}`
-          );
+          this.logger.error(`Failed after ${this.maxRetries} attempts`);
+          throw error;
         }
 
         retryCount++;
-        const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff
+        const delay = Math.pow(2, retryCount) * 1000;
         this.logger.warn(`Retrying in ${delay / 1000} seconds...`);
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
 
     throw (
-      lastError || new Error("Character generation failed for unknown reasons")
+      lastError ||
+      new Error(
+        `Failed to generate character after ${this.maxRetries} attempts`
+      )
     );
   }
 
-  // Create a group of agents within a priority range
+  prepareWebsiteContent(websiteData) {
+    if (!websiteData || websiteData.length === 0) return "";
+
+    this.logger.info(`Processing ${websiteData.length} websites for analysis`);
+    return websiteData
+      .map((site) => `Website: ${site.url}\n${site.content}`)
+      .join("\n\n");
+  }
+
   createPriorityGroup(
     username,
     profile,
@@ -231,137 +231,152 @@ export class CharacterCoordinator {
   ) {
     const agents = [];
 
-    // Helper to add agent if it falls within the priority range
-    const addIfInRange = (agent, agentInstance, agentName, priority) => {
+    Object.entries(this.agentPriorities).forEach(([agentName, priority]) => {
       if (priority >= minPriority && priority <= maxPriority) {
-        let resolver;
-        const promise = new Promise((resolve) => {
-          resolver = resolve;
-        });
+        const agentInstance = this.agents[agentName];
 
-        agents.push({
-          name: agentName,
+        const agentExecutor = {
+          agentName,
           priority,
-          promise,
-          start: () => {
-            // Execute the agent and resolve the promise with the result
-            agentInstance
-              .generate(
-                username,
-                profile,
-                topTweets,
-                recentTweets + "\n\n" + websiteContent
-              )
-              .then((result) => {
-                resolver({ status: "fulfilled", value: result, agentName });
-              })
-              .catch((error) => {
-                resolver({ status: "rejected", reason: error, agentName });
-              });
-          },
-        });
+          instance: agentInstance,
+          start: null,
+          promise: null,
+        };
 
-        // If this is a high priority agent, start it immediately
-        if (priority >= 7) {
-          agents[agents.length - 1].start();
+        agentExecutor.start = () => {
+          agentExecutor.promise = agentInstance
+            .generate(username, profile, topTweets, recentTweets)
+            .catch((error) => {
+              this.logger.error(`${agentName} agent failed:`, error);
+              throw error;
+            });
+        };
+
+        if (minPriority >= 7) {
+          agentExecutor.start();
         }
-      }
-    };
 
-    // Add agents based on their priority
-    addIfInRange("lore", this.loreAgent, "lore", this.agentPriorities.lore);
-    addIfInRange("style", this.styleAgent, "style", this.agentPriorities.style);
-    addIfInRange(
-      "messageExamples",
-      this.messageExamplesAgent,
-      "messageExamples",
-      this.agentPriorities.messageExamples
-    );
-    addIfInRange(
-      "people",
-      this.peopleAgent,
-      "people",
-      this.agentPriorities.people
-    );
-    addIfInRange(
-      "topics",
-      this.topicsAgent,
-      "topics",
-      this.agentPriorities.topics
-    );
-    addIfInRange(
-      "adjectives",
-      this.adjectivesAgent,
-      "adjectives",
-      this.agentPriorities.adjectives
-    );
-    addIfInRange("bio", this.bioAgent, "bio", this.agentPriorities.bio);
-    addIfInRange(
-      "knowledge",
-      this.knowledgeAgent,
-      "knowledge",
-      this.agentPriorities.knowledge
-    );
+        agents.push(agentExecutor);
+      }
+    });
 
     return agents;
   }
 
-  // Map results back to their original order
   mapResultsToOriginalOrder(agentGroups) {
-    return agentGroups.map((agent) => agent.promise);
+    return agentGroups.map((agent) => ({
+      agentName: agent.agentName,
+      priority: agent.priority,
+      promise: agent.promise,
+      status: "pending",
+    }));
   }
 
-  // Process results and provide defaults for failed ones
-  async processResults(results) {
+  async processResults(orderedResults) {
     const processedData = {};
 
-    // Helper function to get default values based on agent name
-    const getDefaultValue = (agentName) => {
-      switch (agentName) {
-        case "bio":
-          return { bio: ["A passionate individual with diverse interests."] };
-        case "knowledge":
-          return { knowledge: ["Social media", "Communication"] };
-        case "lore":
-          return { lore: ["Has been active on social media for years."] };
-        case "messageExamples":
-          return { messageExamples: [] };
-        case "adjectives":
-          return { adjectives: ["thoughtful", "engaged"] };
-        case "people":
-          return { people: [] };
-        case "topics":
-          return { topics: ["social media"] };
-        case "style":
-          return {
-            style: {
-              all: ["Communicates clearly and directly."],
-              chat: ["Responds in a friendly manner."],
-              post: ["Keeps posts concise and informative."],
-            },
-          };
-        default:
-          return {};
-      }
-    };
+    let completedAgents = 0;
+    const totalAgents = orderedResults.length;
 
-    // Process each result - properly handling promises
-    for (const resultPromise of results) {
+    for (const result of orderedResults) {
       try {
-        const result = await resultPromise;
-        if (result.status === "fulfilled") {
-          Object.assign(processedData, result.value);
-        } else {
-          this.logger.error(
-            `${result.agentName} agent failed: ${result.reason}`
+        if (result.promise) {
+          const data = await result.promise;
+          result.status = "fulfilled";
+
+          if (result.agentName === "style") {
+            processedData.style = data.style;
+          } else {
+            processedData[result.agentName] = data[result.agentName];
+          }
+
+          completedAgents++;
+          this.logger.info(
+            `Agent ${result.agentName} completed (${completedAgents}/${totalAgents})`
           );
-          Object.assign(processedData, getDefaultValue(result.agentName));
+          this.progressCallback(result.agentName, completedAgents, totalAgents);
         }
       } catch (error) {
-        this.logger.error(`Error processing result: ${error.message}`);
+        result.status = "rejected";
+        this.logger.error(`Error processing ${result.agentName}:`, error);
+
+        completedAgents++;
+        this.progressCallback(
+          result.agentName,
+          completedAgents,
+          totalAgents,
+          error
+        );
       }
     }
 
     return processedData;
+  }
+
+  logProcessedResults(processedResults) {
+    this.logger.info("All agents completed successfully");
+    this.logger.info(
+      `Processed results fields: ${Object.keys(processedResults).join(", ")}`
+    );
+
+    const fieldsToLog = ["bio", "lore", "knowledge", "adjectives"];
+    fieldsToLog.forEach((field) => {
+      if (processedResults[field]) {
+        this.logger.info(`${field} items: ${processedResults[field].length}`);
+      }
+    });
+
+    if (processedResults.style) {
+      this.logger.info("Style object found in processed results");
+      this.logger.info(
+        `Style all: ${processedResults.style.all?.length || 0} items`
+      );
+      this.logger.info(
+        `Style chat: ${processedResults.style.chat?.length || 0} items`
+      );
+      this.logger.info(
+        `Style post: ${processedResults.style.post?.length || 0} items`
+      );
+    } else {
+      this.logger.warn("No style object found in processed results");
+    }
+  }
+
+  buildCharacterData(profile, username, processedResults) {
+    const characterData = {
+      name: profile?.name || username,
+      plugins: [],
+      clients: [],
+      modelProvider: "anthropic",
+      settings: {
+        secrets: {},
+        voice: {
+          model: "en_US-hfc_female-medium",
+        },
+      },
+      system: `Roleplay and generate interesting content on behalf of ${
+        profile?.name || username
+      }.`,
+      ...processedResults,
+    };
+
+    const fieldsToRemove = [
+      "styleAll",
+      "styleChat",
+      "stylePost",
+      "all",
+      "chat",
+      "post",
+    ];
+    fieldsToRemove.forEach((field) => delete characterData[field]);
+
+    Object.keys(characterData).forEach((key) => {
+      if (!isNaN(parseInt(key)) && parseInt(key).toString() === key) {
+        delete characterData[key];
+      }
+    });
+
+    this.logger.success("Character generation completed successfully");
+    return characterData;
   }
 }
