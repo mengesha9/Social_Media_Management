@@ -76,8 +76,15 @@ const AgentFetch = async () => {
     return null
   }
 
-  const { agents, totalCount, totalInteractions, interactionPercentageChange } =
-    agentsData
+  const {
+    agents,
+    totalCount,
+    totalInteractions,
+    interactionPercentageChange,
+    agentPercentageChange,
+    reliabilityPercentageChange,
+    currentReliability,
+  } = agentsData
 
   return (
     <>
@@ -87,6 +94,9 @@ const AgentFetch = async () => {
           totalCount={totalCount}
           totalInteractions={totalInteractions}
           interactionPercentageChange={interactionPercentageChange}
+          agentPercentageChange={agentPercentageChange}
+          reliabilityPercentageChange={reliabilityPercentageChange}
+          currentReliability={currentReliability}
         />
       </AgentStatusProvider>
     </>

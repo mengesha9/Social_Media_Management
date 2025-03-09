@@ -32,11 +32,12 @@ import {
 } from "@/components/ui/command"
 import { DialogTitle } from "../ui/dialog"
 import { useRouter } from "next/navigation"
-import { supabase } from "@/lib/supabase/client"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const AgentsNavigation = () => {
   const router = useRouter()
-  // todo: add signOut
+  const supabase = createClient()
+
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const agentsItems: NavigationItemType[] = [
     {

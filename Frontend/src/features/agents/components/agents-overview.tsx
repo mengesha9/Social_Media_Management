@@ -15,6 +15,9 @@ interface AgentsOverviewProps {
   totalCount: number
   totalInteractions?: number
   interactionPercentageChange?: number
+  agentPercentageChange?: number
+  reliabilityPercentageChange?: number
+  currentReliability?: number
 }
 
 const AgentsOverview = ({
@@ -22,21 +25,25 @@ const AgentsOverview = ({
   totalCount,
   totalInteractions = 0,
   interactionPercentageChange = 0,
+  agentPercentageChange = 0,
+  reliabilityPercentageChange = 0,
+  currentReliability = 95,
 }: AgentsOverviewProps) => {
+  // Create data object with actual values
   const data: OverviewData | null =
     agents.length > 0
       ? {
           deploymentData: {
             totalAgents: totalCount,
-            percentageChange: 0,
+            percentageChange: agentPercentageChange,
           },
           interactionData: {
             totalInteractions: totalInteractions,
             percentageChange: interactionPercentageChange,
           },
           reliabilityData: {
-            uptime: 95,
-            percentageChange: 0,
+            uptime: currentReliability,
+            percentageChange: reliabilityPercentageChange,
           },
         }
       : null
@@ -75,7 +82,7 @@ const AgentsOverview = ({
             />
             <CardTrend
               title="Uptime and reliability"
-              value={95}
+              value={data?.reliabilityData.uptime || 95}
               valueType="percentage"
               trend={data?.reliabilityData.percentageChange || 0}
             />

@@ -10,6 +10,7 @@ import NavigationItem, {
 } from "@/components/navigation/navigation-item/navigation-item"
 import Avatar from "@/components/interface/avatar/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const ProfileItem = ({
   profileItems,
@@ -18,6 +19,35 @@ const ProfileItem = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const supabase = createClient()
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      setIsLoading(true)
+      try {
+        // Get user authentication data
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser()
+
+        if (authUser) {
+          // Get user profile from metadata or users table
+          const name = authUser.user_metadata?.full_name || "User"
+          const email = authUser.email || ""
+
+          setUser({ name, email })
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchUserData()
+  }, [])
 
   useEffect(() => {
     setIsOpen(false)
@@ -25,6 +55,16 @@ const ProfileItem = ({
 
   const handleClick = () => {
     setIsOpen((prev) => !prev)
+  }
+
+  const getInitials = (name: string) => {
+    if (!name) return "U"
+    return name
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .substring(0, 2)
   }
 
   return (
@@ -44,15 +84,26 @@ const ProfileItem = ({
         onClick={handleClick}
         className="flex justify-between border rounded-md p-2 w-full"
       >
-        {/* #todo: add supabase user */}
         <div className="flex items-center gap-2">
-          {/* <Avatar initials={user?.name?.charAt(0) || "DN"} /> */}
+          {isLoading ? (
+            <Skeleton className="w-8 h-8 rounded-full" />
+          ) : (
+            <Avatar initials={user ? getInitials(user.name) : "U"} />
+          )}
           <div className="flex flex-col items-start">
             <span className="text-sm font-medium text-gray-900">
-              {/* {user ? user.name : <Skeleton className="w-24 h-4" />} */}
+              {isLoading ? (
+                <Skeleton className="w-24 h-4" />
+              ) : (
+                user?.name || "User"
+              )}
             </span>
             <span className="text-xs text-gray-500">
-              {/* {user?.email || <Skeleton className="w-16 h-3 mt-1" />} */}
+              {isLoading ? (
+                <Skeleton className="w-16 h-3 mt-1" />
+              ) : (
+                user?.email || "No email"
+              )}
             </span>
           </div>
         </div>

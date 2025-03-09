@@ -19,7 +19,6 @@ export type ActivityContent = {
   profile: string
   type?: string
   platform?: string
-  agentId?: string
 }
 
 interface RecentActivitiesProps {
@@ -33,22 +32,26 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
   )
 
   useEffect(() => {
+    // If we have initial activities from the server, use those
     if (initialActivities) {
       setActivities(initialActivities)
       setIsLoading(false)
       return
     }
 
+    // Otherwise, fetch activities from the client side
     const fetchRecentActivities = async () => {
       try {
         const supabase = createClient()
 
+        // Get the current user
         const { data: userData } = await supabase.auth.getUser()
         if (!userData.user) {
           setIsLoading(false)
           return
         }
 
+        // Fetch agents for this user to get their IDs
         const { data: agentsData } = await supabase
           .from("agents")
           .select("id, name")
@@ -61,6 +64,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
 
         const agentIds = agentsData.map((agent) => agent.id)
 
+        // Fetch recent actions for these agents
         const { data: actionsData } = await supabase
           .from("actions")
           .select("id, agent_id, type, data, created_at")
@@ -73,17 +77,22 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
           return
         }
 
+        // Map the actions to ActivityContent format
         const formattedActivities = actionsData.map((action) => {
+          // Find the agent name for this action
           const agent = agentsData.find((a) => a.id === action.agent_id)
 
-          let platform = "x"
+          // Determine platform from data or client field
+          let platform = "x" // Default to X/Twitter
           if (action.data && typeof action.data === "object") {
+            // Try to extract platform information from data
             const data = action.data as any
             if (data.client && typeof data.client === "string") {
               platform = data.client.toLowerCase()
             }
           }
 
+          // Get profile name
           let profileName
           if (action.data && typeof action.data === "object") {
             const data = action.data as any
@@ -99,7 +108,6 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
             profile: profileName,
             type: action.type,
             platform: platform,
-            agentId: action.agent_id,
           }
         })
 
