@@ -27,9 +27,13 @@ export type LoadingConfig = {
     description: string
   }
   steps: LoadingStep[]
+  loadingType?: "agent" | "posts" | "scraper"
 }
 
-export type BuildSchema = z.infer<typeof buildSchema>
+export type BuildSchema = z.infer<typeof buildSchema> & {
+  // Add explicit typing for the twitterAccount field in case it's not fully inferred from the schema
+  twitterAccount?: string[]
+}
 export type EvaluationResponse = z.infer<typeof evaluationResponseSchema>
 
 export type SocialSchema = z.infer<typeof socialSchema>

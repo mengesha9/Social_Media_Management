@@ -29,6 +29,7 @@ type BuildActionFunctions = {
     status: number
     data?: BuildSchema | string
     error?: string
+    jobId?: string
   }>
   onEvaluateCharacter: (body: BuildSchema) => Promise<{
     status: number
@@ -56,6 +57,13 @@ type BuildActionFunctions = {
     status: number
     data?: string
     error?: string
+  }>
+  pollScrapeJob: (jobId: string) => Promise<{
+    status: number
+    data?: BuildSchema | any
+    error?: string
+    progress?: number
+    state?: string
   }>
 }
 
@@ -108,19 +116,45 @@ export const buildAction: BuildActionFunctions = {
     status: number
     data?: BuildSchema | string
     error?: string
+    jobId?: string
   }> => {
     try {
-      console.log("Scraping body: ", body)
+      const twitterUsername =
+        body.twitterAccount && body.twitterAccount.length > 0
+          ? body.twitterAccount[0]
+          : body.username
 
-      // TODO: Scrape the data (provide the username or the website / inspiration urls)
+      const requestData = {
+        username: twitterUsername,
+        websites: body.websites || [],
+      }
 
-      // TODO: Refactor the data to match the build schema
+      const response = await fetch(
+        "http://localhost:8080/twitter-scraper/jobs",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-ID": "e2b4af4f-28a9-4fe5-8b30-f40105efbbdf",
+          },
+          body: JSON.stringify(requestData),
+        }
+      )
 
-      // TODO: Return the data
+      if (!response.ok) {
+        const errorText = await response.text()
+        return {
+          status: response.status,
+          error: `Failed to submit scraping job: ${errorText}`,
+        }
+      }
+
+      const jobData = await response.json()
 
       return {
         status: HttpStatusCode.OK,
-        data: agentData,
+        jobId: jobData.jobId,
+        data: "Scraping job submitted successfully",
       }
     } catch (error) {
       return {
@@ -542,6 +576,99 @@ export const buildAction: BuildActionFunctions = {
         }
       }
     } catch (error) {
+      return {
+        status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+        error: String(error),
+      }
+    }
+  },
+  pollScrapeJob: async (
+    jobId: string
+  ): Promise<{
+    status: number
+    data?: BuildSchema | any
+    error?: string
+    progress?: number
+    state?: string
+  }> => {
+    try {
+      const response = await fetch(
+        `http://localhost:3000/api/scrape/${jobId}`,
+        {
+          method: "GET",
+        }
+      )
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        return {
+          status: response.status,
+          error: `Failed to poll scraping job: ${errorText}`,
+        }
+      }
+
+      const pollData = await response.json()
+
+      if (pollData.data?.state === "completed") {
+        try {
+          const resultData = pollData.data?.result?.data
+          if (!resultData || !resultData.character) {
+            return {
+              status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+              error: "Invalid response structure from scraper service",
+            }
+          }
+
+          const characterData = resultData.character
+
+          const formattedData: Partial<BuildSchema> = {
+            name: characterData.name,
+            bio: characterData.bio,
+            system: characterData.system,
+            lore: characterData.lore,
+            postExamples: characterData.postExamples,
+            messageExamples:
+              characterData.messageExamples?.map(
+                (example: { user?: string; content: string }) => ({
+                  user: example.user || "community_member",
+                  content: example.content,
+                })
+              ) || [],
+            adjectives: characterData.adjectives,
+            knowledge: characterData.knowledge,
+            topics: characterData.topics,
+            styleAll: characterData.style?.all || [],
+            stylePost: characterData.style?.post || [],
+            styleChat: characterData.style?.chat || [],
+            websites:
+              characterData.websites?.map(
+                (site: { url: string }) => site.url
+              ) || [],
+          }
+
+          return {
+            status: HttpStatusCode.OK,
+            data: formattedData,
+            progress: 100,
+            state: "completed",
+          }
+        } catch (error) {
+          console.error("Error parsing poll data:", error)
+          return {
+            status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+            error: String(error),
+          }
+        }
+      }
+
+      // Still processing
+      return {
+        status: HttpStatusCode.OK,
+        progress: pollData.data.progress,
+        state: pollData.data.state,
+      }
+    } catch (error) {
+      console.error("Error polling scrape job:", error)
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
         error: String(error),
