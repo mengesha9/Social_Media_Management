@@ -35,7 +35,7 @@ const platformLogos: Record<string, string> = {
   discord: `${getPublicUrl()}/branding/external/illustrations/discord-illustration.svg`,
   telegram: `${getPublicUrl()}/branding/external/illustrations/telegram-illustration.svg`,
   instagram: `${getPublicUrl()}/branding/external/types/instagram.svg`,
-  slack: `${getPublicUrl()}/branding/external/types/slack.svg`,
+  slack: `${getPublicUrl()}/branding/external/illustrations/slack.svg`,
 }
 
 // Map of platform names to their display names
@@ -82,7 +82,9 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
         />
         {!isXPlatform && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-xs font-medium text-gray-600">Coming Soon</span>
+            <span className="text-xs font-medium text-gray-600">
+              Coming Soon
+            </span>
           </div>
         )}
       </div>
@@ -120,7 +122,9 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
                     }
                   }}
                   disabled={key !== "x" && key !== "twitter"}
-                  className={key !== "x" && key !== "twitter" ? "opacity-50" : ""}
+                  className={
+                    key !== "x" && key !== "twitter" ? "opacity-50" : ""
+                  }
                 >
                   <Image
                     src={platformLogos[key] || "/branding/internal/logo.png"}
@@ -131,7 +135,9 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
                   />
                   <span>{name} Agent</span>
                   {key !== "x" && key !== "twitter" && (
-                    <span className="ml-2 text-xs text-gray-500">Coming Soon</span>
+                    <span className="ml-2 text-xs text-gray-500">
+                      Coming Soon
+                    </span>
                   )}
                 </DropdownMenuItem>
               ))}
