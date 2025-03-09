@@ -92,8 +92,10 @@ const RecentActivitiesList = ({
             <div className="flex flex-row gap-3 items-center">
               <div className="w-12 h-14 rounded-lg overflow-hidden flex items-center justify-center">
                 <Image
-                  src={platformLogos["x"]}
-                  alt={`${platformNames["x"] || "AI"} Agent`}
+                  src={
+                    platformLogos[item.platform || "x"] || platformLogos["x"]
+                  }
+                  alt={`${platformNames[item.platform || "x"] || "AI"} Agent`}
                   width={40}
                   height={40}
                   className="object-contain"
@@ -110,7 +112,9 @@ const RecentActivitiesList = ({
                   <p className="text-xs text-gray-700">
                     action carried out to{" "}
                     <span className="font-semibold text-gray-950">
-                      {item.profile}
+                      {platformNames[item.platform || "x"] ||
+                        item.platform ||
+                        "X"}
                     </span>
                   </p>
                 </div>

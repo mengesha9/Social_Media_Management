@@ -36,7 +36,7 @@ const OverviewPage = () => {
           <HeaderFetch />
           <EmailVerifyAlert />
           <AgentFetch />
-          <RecentActivities />
+          <RecentActivitiesFetch />
           <TemplateFetch displayEnvironment="overview" />
         </div>
         <AsideDisplayViewControl>
@@ -71,18 +71,45 @@ const HeaderFetch = async () => {
 }
 
 const AgentFetch = async () => {
-  const agents = await getOverviewAgentsData()
-  if (!agents) {
+  const agentsData = await getOverviewAgentsData()
+  if (!agentsData) {
     return null
   }
 
+  const {
+    agents,
+    totalCount,
+    totalInteractions,
+    interactionPercentageChange,
+    agentPercentageChange,
+    reliabilityPercentageChange,
+    currentReliability,
+  } = agentsData
+
   return (
     <>
-      <AgentStatusProvider agentIds={agents.agents.map((agent) => agent.id)}>
-        <AgentsOverview agents={agents.agents} totalCount={agents.totalCount} />
+      <AgentStatusProvider agentIds={agents.map((agent) => agent.id)}>
+        <AgentsOverview
+          agents={agents}
+          totalCount={totalCount}
+          totalInteractions={totalInteractions}
+          interactionPercentageChange={interactionPercentageChange}
+          agentPercentageChange={agentPercentageChange}
+          reliabilityPercentageChange={reliabilityPercentageChange}
+          currentReliability={currentReliability}
+        />
       </AgentStatusProvider>
     </>
   )
+}
+
+const RecentActivitiesFetch = async () => {
+  const agentsData = await getOverviewAgentsData()
+  if (!agentsData || !agentsData.recentActivities) {
+    return <RecentActivities />
+  }
+
+  return <RecentActivities initialActivities={agentsData.recentActivities} />
 }
 
 export default OverviewPage
