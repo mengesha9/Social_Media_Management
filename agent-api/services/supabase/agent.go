@@ -38,7 +38,7 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 			return fmt.Errorf("failed to marshal message examples: %v", err)
 		}
 	}
-	
+
 	characterQuery := `
         UPDATE characters c
         SET 
@@ -322,7 +322,7 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 
 	// First, create the character entry
 	var characterID string
-	
+
 	var messageExamplesJSON []byte
 	if len(data.MessageExamples) > 0 {
 		var err error
@@ -331,7 +331,7 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 			return fmt.Errorf("failed to marshal message examples: %v", err)
 		}
 	}
-	
+
 	characterQuery := `
         INSERT INTO characters (
             adjectives, bio, knowledge, lore, 
@@ -546,4 +546,40 @@ func (s *AgentService) DeleteAgent(ctx context.Context, userID string, agentID s
 	}
 
 	return nil
+}
+
+func (s *AgentService) GetUserPlan(ctx context.Context, userID string) (string, error) {
+	var plan string
+	query := `SELECT plan FROM users WHERE id = $1`
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&plan)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", fmt.Errorf("user not found")
+		}
+		return "", fmt.Errorf("error getting user plan: %v", err)
+	}
+
+	// If user is on free plan, return immediately
+	if plan == "free" {
+		return plan, nil
+	}
+
+	// For paid plans, check subscription status
+	var status string
+	subQuery := `SELECT status FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`
+	err = s.db.QueryRowContext(ctx, subQuery, userID).Scan(&status)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			// No subscription found for paid plan, default to free
+			return "free", nil
+		}
+		return "", fmt.Errorf("error checking subscription status: %v", err)
+	}
+
+	// If payment failed, return free plan
+	if status == "payment_failed" {
+		return "free", nil
+	}
+
+	return plan, nil
 }

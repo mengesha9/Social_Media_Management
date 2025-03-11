@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "has_subscription_failed" boolean DEFAULT false NOT NULL;

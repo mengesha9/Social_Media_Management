@@ -71,6 +71,20 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+	case "invoice.payment_failed":
+		var invoice stripe.Invoice
+		err := json.Unmarshal(event.Data.Raw, &invoice)
+		if err != nil {
+			log.Printf("Error parsing failed invoice: %v", err)
+			http.Error(w, "Error parsing failed invoice", http.StatusBadRequest)
+			return
+		}
+		if err := h.stripeService.HandleFailedPayment(&invoice); err != nil {
+			log.Printf("Error handling failed payment: %v", err)
+			http.Error(w, "Error handling failed payment", http.StatusInternalServerError)
+			return
+		}
+
 	case "customer.subscription.deleted":
 		var subscription stripe.Subscription
 		err := json.Unmarshal(event.Data.Raw, &subscription)

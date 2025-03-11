@@ -130,3 +130,44 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 
 	return tx.Commit()
 }
+
+func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
+	// Find user by email
+	log.Printf("Handling failed payment for: %s", invoice.CustomerEmail)
+	var userID uuid.UUID
+	err := s.db.QueryRow(
+		"SELECT id FROM users WHERE email = $1",
+		invoice.CustomerEmail,
+	).Scan(&userID)
+	if err != nil {
+		return fmt.Errorf("error finding user: %v", err)
+	}
+
+	// Begin transaction
+	tx, err := s.db.Begin()
+	if err != nil {
+		return fmt.Errorf("error starting transaction: %v", err)
+	}
+	defer tx.Rollback()
+
+	// Update subscription status
+	_, err = tx.Exec(
+		"UPDATE subscriptions SET status = 'payment_failed', end_at = NULL WHERE user_id = $1",
+		userID,
+	)
+	if err != nil {
+		return fmt.Errorf("error updating subscription status: %v", err)
+	}
+
+	// Update user plan to free
+	_, err = tx.Exec(
+		"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
+		models.PlanFree,
+		userID,
+	)
+	if err != nil {
+		return fmt.Errorf("error updating user plan: %v", err)
+	}
+
+	return tx.Commit()
+}

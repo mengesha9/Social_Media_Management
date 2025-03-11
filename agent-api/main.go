@@ -53,6 +53,11 @@ func main() {
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 	stripeService := stripeService.NewStripeService(db)
 
+	// Initialize and start the scheduler service
+	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
+	schedulerService.Start()
+	defer schedulerService.Stop()
+
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
