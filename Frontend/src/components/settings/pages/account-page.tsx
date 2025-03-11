@@ -238,7 +238,7 @@ const AccountPage = () => {
           onSubmit={form.handleSubmit(onSave)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
+          <div className="flex flex-col gap-4 border-t border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
                 label="Name"
@@ -260,7 +260,7 @@ const AccountPage = () => {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
+          <div className="flex flex-col gap-4 border-t border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
                 label="Country"
@@ -280,7 +280,7 @@ const AccountPage = () => {
               />
             </div>
           </div>
-          <div className="flex flex-col border-y border-gray-200 py-4">
+          <div className="flex flex-col border-t border-gray-200 py-4">
             <div className="flex flex-row">
               <div className="w-[25%] pr-5">
                 <p className="text-sm font-medium text-gray-800">Legal</p>
@@ -305,7 +305,7 @@ const AccountPage = () => {
           </div>
         </form>
       </Form>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 pt-4 border-t">
         <p className="text-sm font-medium text-gray-800">
           Delete account or data?
         </p>
