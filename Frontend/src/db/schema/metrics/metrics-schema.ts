@@ -1,4 +1,11 @@
-import { integer, uuid, timestamp, pgTable, text } from "drizzle-orm/pg-core"
+import {
+  integer,
+  uuid,
+  timestamp,
+  pgTable,
+  text,
+  decimal,
+} from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
 import { usersTable } from "../user/user-schema"
 import { subscriptionsTable } from "../stripe/subscriptions-schema"
@@ -18,16 +25,20 @@ export const agentMetricsTable = pgTable("agent_metrics", {
   repostsReceivedCount: integer("reposts_received_count").notNull().default(0),
 })
 
-export const agentDailyUsageTable = pgTable("agent_daily_usage", {
-  time: timestamp("time").notNull(),
+export const agentRuntimeSessionsTable = pgTable("agent_runtime_sessions", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
     .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
-  userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
-  subscriptionId: uuid("subscription_id")
-    .references(() => subscriptionsTable.id, { onDelete: "cascade" })
-    .notNull(),
-  hoursUsed: integer("hours_used").notNull().default(0),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  status: text("status").notNull().default("running"),
+  lastHealthCheck: timestamp("last_health_check").notNull(),
+  healthCheckFailures: integer("health_check_failures").notNull().default(0),
+  customerId: text("customer_id"),
+  hoursLogged: decimal("hours_logged", { precision: 10, scale: 2 })
+    .notNull()
+    .default("0"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })

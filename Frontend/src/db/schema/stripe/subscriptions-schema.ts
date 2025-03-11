@@ -4,7 +4,7 @@ import { usersTable } from "../user/user-schema"
 export const subscriptionsTable = pgTable("subscriptions", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   userId: uuid("user_id")
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, { onDelete: "cascade" })
     .notNull(),
   email: text("email").notNull(),
   subscriptionId: text("subscription_id").notNull(),
@@ -13,6 +13,6 @@ export const subscriptionsTable = pgTable("subscriptions", {
   status: text("status").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  endAt: timestamp("end_at").notNull(),
+  endAt: timestamp("end_at"),
   hoursUsed: integer("hours_used").notNull().default(0),
 })

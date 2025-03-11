@@ -2,6 +2,7 @@ package agents
 
 import (
 	"agentapi/models"
+	"database/sql"
 	"log"
 
 	"github.com/google/uuid"
@@ -13,10 +14,14 @@ type AgentService interface {
 	GetAgentStatus(id []string) (map[string]bool, error)
 }
 
-type agentService struct{}
+type agentService struct {
+	runtimeTracker *RuntimeTracker
+}
 
-func NewAgentService() AgentService {
-	return &agentService{}
+func NewAgentService(db *sql.DB, stripeKey string, hourlyMeterID string) AgentService {
+	return &agentService{
+		runtimeTracker: NewRuntimeTracker(db, stripeKey, hourlyMeterID),
+	}
 }
 
 func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
@@ -69,7 +74,7 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 		},
 	}
 
-	log.Printf("Created character config: %+v", config)
+	// log.Printf("Created character config: %+v", config)
 
 	if config.Bio == nil {
 		log.Printf("Initializing Bio array")
@@ -122,10 +127,24 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 		return err
 	}
 
-	log.Printf("Sending config to agent runner: %s", *by)
-	return startAgentInRunner(id, *by)
+	// log.Printf("Sending config to agent runner: %s", *by)
+	if err := startAgentInRunner(id, *by); err != nil {
+		return err
+	}
+
+	// Start runtime tracking
+	log.Printf("Starting runtime tracking for agent %s", id.String())
+	if err := s.runtimeTracker.StartTracking(id); err != nil {
+		log.Printf("Warning: Failed to start runtime tracking: %v", err)
+	}
+
+	return nil
 }
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
+	log.Printf("Stopping runtime tracking for agent %s", id.String())
+	if err := s.runtimeTracker.StopTracking(id); err != nil {
+		log.Printf("Warning: Failed to stop runtime tracking: %v", err)
+	}
 	return stopAgentInRunner(id)
 }

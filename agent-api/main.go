@@ -3,28 +3,41 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
+	stripeApi "agentapi/api/stripe"
 	"agentapi/api/tweets"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
+	stripeService "agentapi/services/stripe"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
+	"github.com/stripe/stripe-go/v81"
 )
 
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
+
+	stripeKey := os.Getenv("STRIPE_SK")
+	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
+	if stripeKey == "" {
+		log.Fatalf("STRIPE_SK is not set")
+	}
+
+	// Initialize Stripe client
+	stripe.Key = stripeKey
 
 	db, err := config.InitializeDatabase()
 	if err != nil {
@@ -33,17 +46,24 @@ func main() {
 	defer db.Close()
 
 	// Initialize services
-	agentService := agents.NewAgentService()
+	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
 	supabaseService := supabase.NewAgentService(db)
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
+	stripeService := stripeService.NewStripeService(db)
+
+	// Initialize and start the scheduler service
+	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
+	schedulerService.Start()
+	defer schedulerService.Stop()
 
 	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
+	stripeWebhookHandler := stripeApi.NewWebhookHandler(stripeService)
 
 	m := mux.NewRouter()
 
@@ -86,6 +106,9 @@ func main() {
 	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}", twitterScraperHandler.SubmitAgentAnalyticsJob).Methods("POST")
 	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
+	// Stripe webhook route
+	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
+
 	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
@@ -95,6 +118,7 @@ func main() {
 		"authorization",
 		"accept",
 		"origin",
+		"Stripe-Signature",
 		"access-control-request-method",
 		"access-control-request-headers",
 	})

@@ -7,6 +7,7 @@ import {
   boolean,
   integer,
 } from "drizzle-orm/pg-core"
+import { subscriptionsTable } from "../stripe/subscriptions-schema"
 
 const authSchema = pgSchema("auth")
 export const users = authSchema.table("users", {

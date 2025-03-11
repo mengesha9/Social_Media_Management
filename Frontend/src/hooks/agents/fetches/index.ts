@@ -621,7 +621,7 @@ export const buildAction: BuildActionFunctions = {
     if (plan === "monthly") {
       priceId = "price_1QpI9kFfI2kt71w5oQnT28Gp"
     } else {
-      priceId = "price_1QpICwFfI2kt71w5FcgG6pso"
+      priceId = "price_1R1LQ3FfI2kt71w5GrJd61sY"
     }
 
     const response = await checkout(
