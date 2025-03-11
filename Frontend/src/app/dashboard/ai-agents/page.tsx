@@ -6,7 +6,7 @@ import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import { AllAgentsSkeleton } from "@/components/agents/sections/main/all-agents-skeleton"
 import getUserAgents from "@/lib/database/user/getUserAgents"
 import AgentFeedClient from "@/features/agents/components/agent-feed-client"
-import VideoTutorial from "@/features/branding/components/video-tutorial"
+// import VideoTutorial from "@/features/branding/components/video-tutorial"
 import ProfileCompletion from "@/features/profile/components/profile-completion"
 import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
 
@@ -24,7 +24,7 @@ const AiAgentsPage = () => {
         <AsideDisplayViewControl>
           <CreateAgent />
           <ProfileCompletion />
-          <VideoTutorial
+          {/* <VideoTutorial
             header="Learn about templates"
             subtitle="Get started with how to clone and modify agents on Squib"
             footer={true}
@@ -32,7 +32,7 @@ const AiAgentsPage = () => {
               message: "Docs",
               link: "/docs/",
             }}
-          />
+          /> */}
         </AsideDisplayViewControl>
       </div>
     </PageLayout>

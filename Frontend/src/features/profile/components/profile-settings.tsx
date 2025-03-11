@@ -8,14 +8,11 @@ import PageHeader from "@/components/interface/header/page-header"
 import AccountPage from "@/components/settings/pages/account-page"
 import SubscriptionPage from "@/components/settings/pages/subscription-page"
 import SecurityPage from "@/components/settings/pages/security-page"
-import NotificationsPage from "@/components/settings/pages/notifications-page"
+// import NotificationsPage from "@/components/settings/pages/notifications-page"
 import SettingsMenu from "@/components/settings/settings-menu"
 
-export type SettingsPages =
-  | "account"
-  | "subscription"
-  | "security"
-  | "notifications"
+export type SettingsPages = "account" | "subscription" | "security"
+// | "notifications"
 
 const ProfileSettings = () => {
   const router = useRouter()
@@ -77,17 +74,17 @@ const ProfileSettings = () => {
         </>
       )
       break
-    case "notifications":
-      formContent = (
-        <>
-          <SettingsMenu
-            activePage={activePage}
-            setActivePageContent={setActivePageContent}
-          />
-          <NotificationsPage />
-        </>
-      )
-      break
+    // case "notifications":
+    //   formContent = (
+    //     <>
+    //       <SettingsMenu
+    //         activePage={activePage}
+    //         setActivePageContent={setActivePageContent}
+    //       />
+    //       <NotificationsPage />
+    //     </>
+    //   )
+    //   break
   }
 
   return (
