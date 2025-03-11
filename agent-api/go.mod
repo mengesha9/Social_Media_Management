@@ -1,6 +1,6 @@
 module agentapi
 
-go 1.22
+go 1.21.1
 
 require (
 	github.com/google/uuid v1.6.0
@@ -11,4 +11,4 @@ require (
 	github.com/stripe/stripe-go/v81 v81.4.0
 )
 
-require github.com/felixge/httpsnoop v1.0.4 // indirect
+require github.com/felixge/httpsnoop v1.0.3 // indirect

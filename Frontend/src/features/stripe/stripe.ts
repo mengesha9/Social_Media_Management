@@ -27,7 +27,7 @@ export async function checkout(data: string) {
       {
         price:
           parsedData.type === "hourly"
-            ? "price_1R1IkbFfI2kt71w59K5SL7uB"
+            ? "price_1R1LQ3FfI2kt71w5GrJd61sY"
             : "price_1QpI9kFfI2kt71w5oQnT28Gp",
         quantity: parsedData.type === "hourly" ? undefined : 1,
       },
