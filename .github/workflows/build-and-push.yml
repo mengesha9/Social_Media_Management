@@ -41,6 +41,13 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
 
+      # Create dummy .env file for agent-api (Squib) build
+      - name: Create dummy .env file for agent-api
+        run: |
+          echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
+          echo "# In production, real environment variables should be configured" >> ./agent-api/.env
+          echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
+
       # Build and push Vector image
       - name: Build and push Vector image
         uses: docker/build-push-action@v5
