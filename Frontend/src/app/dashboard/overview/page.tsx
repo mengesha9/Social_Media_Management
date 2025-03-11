@@ -4,13 +4,13 @@ import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
 import AgentsOverview from "@/features/agents/components/agents-overview"
 import RecentActivities from "@/features/agents/components/recent-activities"
-import TemplateFetch from "@/features/templates/components/template-fetch"
+// import TemplateFetch from "@/features/templates/components/template-fetch"
 import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import { AgentStatusProvider } from "@/context/agent-status-provider"
 import { createClient } from "@/lib/utils/supabase/server"
 import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
 import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
-import VideoTutorial from "@/features/branding/components/video-tutorial"
+// import VideoTutorial from "@/features/branding/components/video-tutorial"
 import ProfileCompletion from "@/features/profile/components/profile-completion"
 
 export type OverviewData = {
@@ -37,12 +37,12 @@ const OverviewPage = () => {
           <EmailVerifyAlert />
           <AgentFetch />
           <RecentActivitiesFetch />
-          <TemplateFetch displayEnvironment="overview" />
+          {/* <TemplateFetch displayEnvironment="overview" /> */}
         </div>
         <AsideDisplayViewControl>
           <CreateAgent />
           <ProfileCompletion />
-          <VideoTutorial
+          {/* <VideoTutorial
             header="Learn about templates"
             subtitle="Get started with how to clone and modify agents on Squib"
             footer={true}
@@ -50,7 +50,7 @@ const OverviewPage = () => {
               message: "Docs",
               link: "/docs/",
             }}
-          />
+          /> */}
         </AsideDisplayViewControl>
       </div>
     </PageLayout>
