@@ -99,6 +99,7 @@ const addSubscriptionToDB = async (invoice: Stripe.Invoice) => {
         subscriptionItemId: invoice.lines.data[0].id as string,
         status: invoice.status as string,
         endAt: new Date(invoice.lines.data[0].period.end * 1000),
+        hoursUsed: invoice.lines.data[0].quantity as number,
       })
       .returning({ id: subscriptionsTable.id })
 

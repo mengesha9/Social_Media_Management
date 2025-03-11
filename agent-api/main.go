@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"agentapi/api/agent"
@@ -26,6 +27,12 @@ func main() {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
 
+	stripeKey := os.Getenv("STRIPE_SK")
+	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
+	if stripeKey == "" {
+		log.Fatalf("STRIPE_SK is not set")
+	}
+
 	db, err := config.InitializeDatabase()
 	if err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
@@ -33,7 +40,7 @@ func main() {
 	defer db.Close()
 
 	// Initialize services
-	agentService := agents.NewAgentService()
+	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
 	supabaseService := supabase.NewAgentService(db)
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
