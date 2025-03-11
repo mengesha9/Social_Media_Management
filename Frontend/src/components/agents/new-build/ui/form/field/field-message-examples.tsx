@@ -69,6 +69,10 @@ export default function FieldMessageExamples({
     }
   }, [values, currentPage])
 
+  useEffect(() => {
+    console.log("values:", values)
+  }, [values])
+
   const handleAdd = () => {
     if (maxItems && values.length >= maxItems - 1) return
 
@@ -100,6 +104,7 @@ export default function FieldMessageExamples({
       "customer",
       "investor",
     ]
+
     const isUserMessage = userOptions.includes(newValues[absoluteIndex].user)
 
     if (isUserMessage) {

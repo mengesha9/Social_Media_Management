@@ -21,7 +21,7 @@ import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
 import FieldInput from "@/components/agents/new-build/ui/form/field/field-input"
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
-import FieldMessageExamples from "@/components/agents/new-build/ui/form/field/field-message-examples"
+import FieldMessage from "@/components/agents/new-build/ui/form/field/field-message"
 import { Button } from "@/components/ui/button"
 
 type StepProfileProps = {
@@ -36,6 +36,8 @@ export default function StepProfile({
   onBack,
 }: StepProfileProps) {
   const { updateStage } = useProgress()
+
+  console.log("values: ", values)
 
   const prepareMessageExamples = (): MessageExample[] => {
     if (
@@ -87,9 +89,14 @@ export default function StepProfile({
       system: values.system,
       lore: values.lore,
       postExamples: values.postExamples,
-      messageExamples: prepareMessageExamples(),
+      // messageExamples: prepareMessageExamples(),
+      messageExamples: [],
     },
   })
+
+  useEffect(() => {
+    console.log("messageExamples: ", form.getValues("messageExamples"))
+  }, [form])
 
   useEffect(() => {
     if (form.formState.isDirty) {
@@ -186,6 +193,29 @@ export default function StepProfile({
                 control={form.control}
                 name="messageExamples"
                 render={({ field }) => (
+                  <FieldMessage
+                    label="Examples"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required
+                    options={[
+                      { label: "Community Member", value: "community_member" },
+                      { label: "Industry Peer", value: "industry_peer" },
+                      { label: "New Founder", value: "new_founder" },
+                      { label: "Friend", value: "friend" },
+                      { label: "Customer", value: "customer" },
+                      { label: "Investor", value: "investor" },
+                    ]}
+                    labelNote="(Message)"
+                    placeholder="Create Message Example"
+                    dropdownMessage="Select an user"
+                  />
+                )}
+              />
+              {/* <FormField
+                control={form.control}
+                name="messageExamples"
+                render={({ field }) => (
                   <FieldMessageExamples
                     label="Examples"
                     onChange={field.onChange}
@@ -195,19 +225,19 @@ export default function StepProfile({
                     agentName={form.watch("name")}
                   />
                 )}
-              />
-              <div className="flex justify-between">
-                <Button type="button" variant="outline" onClick={onBack}>
-                  Back
-                </Button>
-                <Button type="button" onClick={form.handleSubmit(onSubmit)}>
-                  Next
-                </Button>
-              </div>
+              /> */}
             </form>
           </SectionWrapper>
         </Form>
       </SectionWrapper>
+      <div className="flex justify-between">
+        <Button type="button" variant="outline" onClick={onBack}>
+          Back
+        </Button>
+        <Button type="button" onClick={form.handleSubmit(onSubmit)}>
+          Next
+        </Button>
+      </div>
     </GridSection>
   )
 }

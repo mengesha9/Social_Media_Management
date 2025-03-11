@@ -10,6 +10,7 @@ type FieldLabelProps = {
   required?: boolean
   htmlFor?: string
   labelNote?: string
+  size?: "small" | "medium"
 }
 
 export default function FieldLabel({
@@ -20,6 +21,7 @@ export default function FieldLabel({
   required = false,
   htmlFor,
   labelNote,
+  size = "medium",
 }: FieldLabelProps) {
   return (
     <div
@@ -30,7 +32,10 @@ export default function FieldLabel({
       )}
     >
       <FormLabel
-        className="flex flex-row items-center gap-1 text-sm font-medium text-gray-950"
+        className={cn(
+          "flex flex-row items-center gap-1 text-sm font-medium text-gray-950",
+          size === "small" && "text-xs"
+        )}
         htmlFor={htmlFor}
       >
         <div className="flex flex-row items-center">
