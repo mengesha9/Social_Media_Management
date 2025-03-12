@@ -96,18 +96,18 @@ const ProfileCompletion = async () => {
           </span>
         </div>
       </div>
-      {userOnboardProgress === 2 && (
+      {/* {userOnboardProgress === 2 && (
         <Link
           className={buttonVariants({ variant: "outline" })}
           href="/dashboard/templates"
         >
           See templates
         </Link>
-      )}
+      )} */}
       {userOnboardProgress === 3 && (
         <Link
           className={buttonVariants({ variant: "outline" })}
-          href="/dashboard/agents"
+          href="/dashboard/ai-agents"
         >
           Build agent
         </Link>

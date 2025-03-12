@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/ui/password-input"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import { authSchema, useAgentBuildForm } from "@/context/agent-build-provider"
 import { useState, useEffect } from "react"
-import VideoTutorial from "@/features/branding/components/video-tutorial"
+// import VideoTutorial from "@/features/branding/components/video-tutorial"
 import { Button } from "@/components/ui/button"
 import AlertMessage from "@/components/interface/alert/alert-message"
 import Card from "@/components/interface/card/card"
@@ -337,13 +337,13 @@ export default function Step1AuthForm() {
             </Button>
           )}
         </GridSection>
-        <GridSection columns={2} paddingTop="none" className="h-fit">
+        {/* <GridSection columns={2} paddingTop="none" className="h-fit">
           <VideoTutorial
             header="Don't know how to get cache cookies?"
             subtitle="This short clip demonstrates step by step how to export and paste cache cookies from your X"
             size="md"
           />
-        </GridSection>
+        </GridSection> */}
       </GridLayout>
       {isAuthenticated && (
         <AlertMessage

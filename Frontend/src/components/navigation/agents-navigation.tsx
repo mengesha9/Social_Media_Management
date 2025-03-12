@@ -4,11 +4,11 @@ import React, { useEffect, useState } from "react"
 
 import {
   ArrowLeftEndOnRectangleIcon,
-  BellIcon,
+  // BellIcon,
   Cog8ToothIcon,
   MagnifyingGlassIcon,
-  RectangleStackIcon,
-  ShoppingCartIcon,
+  // RectangleStackIcon,
+  // ShoppingCartIcon,
   DocumentTextIcon,
   Squares2X2Icon,
   UserCircleIcon,
@@ -56,26 +56,26 @@ const AgentsNavigation = () => {
         href: "/dashboard/ai-agents",
       },
     },
-    {
-      divider: false,
-      linkDetails: {
-        icon: RectangleStackIcon,
-        name: "Templates",
-        href: "/dashboard/templates",
-      },
-    },
+    // {
+    //   divider: false,
+    //   linkDetails: {
+    //     icon: RectangleStackIcon,
+    //     name: "Templates",
+    //     href: "/dashboard/templates",
+    //   },
+    // },
     {
       divider: true,
     },
-    {
-      divider: false,
-      linkDetails: {
-        icon: BellIcon,
-        name: "Notifications",
-        href: "/dashboard/notifications",
-        disabled: true,
-      },
-    },
+    // {
+    //   divider: false,
+    //   linkDetails: {
+    //     icon: BellIcon,
+    //     name: "Notifications",
+    //     href: "/dashboard/notifications",
+    //     disabled: true,
+    //   },
+    // },
     {
       divider: false,
       linkDetails: {
