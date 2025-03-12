@@ -58,6 +58,15 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 		if err != nil {
 			return fmt.Errorf("error updating subscription: %v", err)
 		}
+	} else if subscription.Items.Data[0].Price.ID == HourlyPriceID {
+		log.Printf("Deleting hourly subscription: %s", subscription.ID)
+		_, err = tx.Exec(
+			"DELETE FROM subscriptions WHERE subscription_id = $1",
+			subscription.ID,
+		)
+		if err != nil {
+			return fmt.Errorf("error updating subscription: %v", err)
+		}
 	} else {
 		log.Printf("Marking main subscription as canceled: %s", subscription.ID)
 		// This is a main subscription cancellation

@@ -120,7 +120,7 @@ export function AgentStatusProvider({
       console.log("Updated data:", updatedData)
 
       const response = await fetch(
-        `http://localhost:8080/user/agent/${agentId}`,
+        `http://localhost:8080/user/agent/${agentId}${status ? "" : "/stop"}`,
         {
           method: "POST",
           headers: {
