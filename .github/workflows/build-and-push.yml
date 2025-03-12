@@ -154,15 +154,13 @@ jobs:
         with:
           name: version-info
 
-      - name: Set up SSH
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: Add host key
+      - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Prepare docker-compose file
         run: |
@@ -187,9 +185,9 @@ jobs:
           echo "Deploying version $VERSION to Linode server"
 
           # Copy the new docker-compose file to the server
-          scp ./docker-compose.yml.new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml.new
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml.new
 
           # Run the deployment script on the server
-          ssh -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deploy/deploy.sh"
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deploy/deploy.sh"
 
           echo "Deployment completed successfully!"
