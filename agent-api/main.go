@@ -58,7 +58,6 @@ func main() {
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
-	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
@@ -67,7 +66,6 @@ func main() {
 
 	m := mux.NewRouter()
 
-	// User agent routes
 	m.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
