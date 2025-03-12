@@ -3,6 +3,9 @@ import PageLayout from "@/components/layout/page-layout"
 import { redirect } from "next/navigation"
 import Buttons from "./buttons"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { db } from "@/db"
+import { eq } from "drizzle-orm"
+import { subscriptionsTable } from "@/db/schema/stripe/subscriptions-schema"
 
 export default async function page({
   searchParams,
@@ -11,6 +14,9 @@ export default async function page({
 }) {
   const params = await searchParams
   const user = await getUserInfo()
+  const subscriptions = await db.query.subscriptionsTable.findMany({
+    where: eq(subscriptionsTable.userId, user!.id),
+  })
 
   if (!user) {
     redirect("/login")
@@ -33,6 +39,7 @@ export default async function page({
           email={user.email}
           agentLimit={user.agentLimit}
           activeAgents={0}
+          subscriptions={subscriptions}
         />
       </div>
     </PageLayout>

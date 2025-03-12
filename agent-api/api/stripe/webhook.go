@@ -85,6 +85,23 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+	case "customer.subscription.updated":
+		var subscription stripe.Subscription
+		err := json.Unmarshal(event.Data.Raw, &subscription)
+		if err != nil {
+			log.Printf("Error parsing subscription: %v", err)
+			http.Error(w, "Error parsing subscription", http.StatusBadRequest)
+			return
+		}
+		// If subscription is set to cancel at period end, mark it as canceled in our database
+		if subscription.CancelAtPeriodEnd {
+			if err := h.stripeService.HandleCancelSubscription(&subscription); err != nil {
+				log.Printf("Error handling subscription cancellation: %v", err)
+				http.Error(w, "Error handling subscription cancellation", http.StatusInternalServerError)
+				return
+			}
+		}
+
 	case "customer.subscription.deleted":
 		var subscription stripe.Subscription
 		err := json.Unmarshal(event.Data.Raw, &subscription)

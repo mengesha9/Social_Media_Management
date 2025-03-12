@@ -1,0 +1,1 @@
+ALTER TABLE "subscriptions" ADD COLUMN "price_id" text NOT NULL;

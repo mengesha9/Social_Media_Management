@@ -50,35 +50,25 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 
 	// Check if this is an additional agent subscription
 	if subscription.Items.Data[0].Price.ID == AdditionalAgentPriceID {
-		log.Printf("Deleting additional agent subscription: %s", subscription.ID)
-		// Decrement the agent limit
+		log.Printf("Marking additional agent subscription as canceled: %s", subscription.ID)
 		_, err = tx.Exec(
-			"DELETE FROM subscriptions WHERE subscription_id = $1;"+
-				"UPDATE users SET agent_limit = agent_limit - 1 WHERE id = $2 AND agent_limit > 1",
-			subscription.ID, userID,
+			"UPDATE subscriptions SET canceled_at = NOW() WHERE subscription_id = $1",
+			subscription.ID,
 		)
 		if err != nil {
-			return fmt.Errorf("error updating agent limit: %v", err)
+			return fmt.Errorf("error updating subscription: %v", err)
 		}
 	} else {
-		log.Printf("Deleting main subscription: %s", subscription.ID)
+		log.Printf("Marking main subscription as canceled: %s", subscription.ID)
 		// This is a main subscription cancellation
 		_, err = tx.Exec(
-			"DELETE FROM subscriptions WHERE subscription_id = $1",
+			"UPDATE subscriptions SET canceled_at = NOW() WHERE subscription_id = $1",
 			subscriptionID,
 		)
 		if err != nil {
-			return fmt.Errorf("error deleting subscription: %v", err)
+			return fmt.Errorf("error updating subscription: %v", err)
 		}
 
-		_, err = tx.Exec(
-			"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
-			models.PlanFree,
-			userID,
-		)
-		if err != nil {
-			return fmt.Errorf("error updating user plan: %v", err)
-		}
 	}
 
 	return tx.Commit()
@@ -130,10 +120,10 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 	err = tx.QueryRow(
 		`INSERT INTO subscriptions (
 			id, user_id, email, subscription_id, customer_id, 
-			subscription_item_id, status, created_at, updated_at, 
+			subscription_item_id, price_id, status, created_at, updated_at, 
 			end_at, minutes_used, last_usage_sync
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 		) RETURNING id`,
 		uuid.New(),
 		userID,
@@ -141,6 +131,7 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		invoice.Subscription.ID,
 		invoice.Customer.ID,
 		invoice.Lines.Data[0].ID,
+		invoice.Lines.Data[0].Price.ID,
 		invoice.Status,
 		time.Now(),
 		time.Now(),

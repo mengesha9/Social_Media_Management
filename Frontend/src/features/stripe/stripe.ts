@@ -184,10 +184,33 @@ export async function cancelSubscription(subscriptionId: string) {
     status: "active",
   })
 
-  // Cancel all active subscriptions (main subscription and any additional agents)
+  // Set all active subscriptions to not renew at period end
   for (const sub of subscriptions.data) {
-    await stripe.subscriptions.cancel(sub.id)
+    await stripe.subscriptions.update(sub.id, {
+      cancel_at_period_end: true,
+    })
   }
 
   return JSON.stringify(subscription)
+}
+
+export async function getRemainingDays(
+  subscriptionId: string
+): Promise<number | null> {
+  try {
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+    if (!subscription.cancel_at_period_end) {
+      return null
+    }
+
+    const currentPeriodEnd = subscription.current_period_end * 1000 // Convert to milliseconds
+    const now = Date.now()
+    const remainingDays = Math.ceil(
+      (currentPeriodEnd - now) / (1000 * 60 * 60 * 24)
+    )
+    return remainingDays > 0 ? remainingDays : 0
+  } catch (error) {
+    console.error("Error getting remaining days:", error)
+    return null
+  }
 }
