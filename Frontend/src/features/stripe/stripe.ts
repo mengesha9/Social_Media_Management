@@ -10,6 +10,13 @@ if (!stripeSecretKey) {
 
 const stripe = new Stripe(stripeSecretKey)
 
+// Price IDs for different subscription types
+const PRICE_IDS = {
+  MONTHLY: "price_1QpI9kFfI2kt71w5oQnT28Gp",
+  HOURLY: "price_1R1LQ3FfI2kt71w5GrJd61sY",
+  ADDITIONAL_AGENT: "price_1R1hQsFfI2kt71w5I2uZjimh",
+}
+
 interface CheckoutData {
   email: string
   type: "hourly" | "monthly"
@@ -18,27 +25,9 @@ interface CheckoutData {
   currentSubscriptionId?: string
 }
 
-type LineItem = {
-  price?: string
-  quantity?: number
-  price_data?: {
-    currency: string
-    product_data: {
-      name: string
-      description?: string
-    }
-    unit_amount: number
-    tax_behavior?: "exclusive" | "inclusive" | "unspecified"
-  }
-}
-
 async function getSubscriptionUsage(subscriptionId: string): Promise<number> {
   const subscription = await stripe.subscriptions.retrieve(subscriptionId)
   const subscriptionItem = subscription.items.data[0]
-
-  // Get current period usage
-  const now = Math.floor(Date.now() / 1000)
-  const startOfPeriod = subscription.current_period_start
 
   const usage = await stripe.invoices.retrieveUpcoming({
     customer: subscription.customer as string,
@@ -57,6 +46,71 @@ async function getSubscriptionUsage(subscriptionId: string): Promise<number> {
   )
 
   return usageLineItem?.quantity || 0
+}
+
+export async function addAdditionalAgent(data: string) {
+  const parsedData = JSON.parse(data) as {
+    email: string
+    redirectUrl: string
+    cancelUrl: string
+  }
+
+  const customers = await stripe.customers.list({
+    email: parsedData.email,
+    limit: 1,
+  })
+
+  const session = await stripe.checkout.sessions.create({
+    success_url: parsedData.redirectUrl,
+    cancel_url: parsedData.cancelUrl,
+    mode: "subscription",
+    line_items: [
+      {
+        price: PRICE_IDS.ADDITIONAL_AGENT,
+        quantity: 1,
+      },
+    ],
+    ...(customers.data.length > 0
+      ? { customer: customers.data[0].id }
+      : { customer_email: parsedData.email }),
+  })
+
+  return JSON.stringify(session)
+}
+
+export async function removeAdditionalAgent(data: string) {
+  const parsedData = JSON.parse(data) as {
+    email: string
+  }
+
+  // Find the customer
+  const customers = await stripe.customers.list({
+    email: parsedData.email,
+    limit: 1,
+  })
+
+  if (customers.data.length === 0) {
+    throw new Error("Customer not found")
+  }
+
+  // Get all subscriptions for the customer
+  const subscriptions = await stripe.subscriptions.list({
+    customer: customers.data[0].id,
+  })
+
+  // Find additional agent subscriptions
+  const additionalAgentSubs = subscriptions.data.filter(
+    (sub) => sub.items.data[0].price.id === PRICE_IDS.ADDITIONAL_AGENT
+  )
+
+  if (additionalAgentSubs.length === 0) {
+    throw new Error("No additional agent subscriptions found")
+  }
+
+  // Cancel the most recent additional agent subscription
+  await stripe.subscriptions.cancel(additionalAgentSubs[0].id)
+
+  return JSON.stringify({ success: true })
 }
 
 export async function checkout(data: string) {
@@ -102,9 +156,7 @@ export async function checkout(data: string) {
     line_items: [
       {
         price:
-          parsedData.type === "hourly"
-            ? "price_1R1LQ3FfI2kt71w5GrJd61sY"
-            : "price_1QpI9kFfI2kt71w5oQnT28Gp",
+          parsedData.type === "hourly" ? PRICE_IDS.HOURLY : PRICE_IDS.MONTHLY,
         quantity: parsedData.type === "hourly" ? undefined : 1,
       },
     ],
@@ -122,7 +174,20 @@ export async function checkout(data: string) {
 }
 
 export async function cancelSubscription(subscriptionId: string) {
+  // Get the main subscription and customer ID
   const subscription = await stripe.subscriptions.retrieve(subscriptionId)
-  await stripe.subscriptions.cancel(subscriptionId)
+  const customerId = subscription.customer as string
+
+  // Get all subscriptions for this customer
+  const subscriptions = await stripe.subscriptions.list({
+    customer: customerId,
+    status: "active",
+  })
+
+  // Cancel all active subscriptions (main subscription and any additional agents)
+  for (const sub of subscriptions.data) {
+    await stripe.subscriptions.cancel(sub.id)
+  }
+
   return JSON.stringify(subscription)
 }

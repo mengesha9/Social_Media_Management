@@ -31,6 +31,8 @@ export default async function page({
           subscriptionId={user.subscription?.subscriptionId}
           hoursUsed={user.subscription?.hoursUsed}
           email={user.email}
+          agentLimit={user.agentLimit}
+          activeAgents={0}
         />
       </div>
     </PageLayout>

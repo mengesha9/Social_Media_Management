@@ -30,8 +30,6 @@ const (
 )
 
 const (
-	MonthlyPriceID = "price_1QpI9kFfI2kt71w5oQnT28Gp"
-	HourlyPriceID  = "price_1R1LQ3FfI2kt71w5GrJd61sY"
-	MinuteRate     = 0.28333 // $17/hour = $0.28333/minute
-	BaseFee        = 50      // $50 base fee for hourly plan
+	MinuteRate = 0.28333 // $17/hour = $0.28333/minute
+	BaseFee    = 50      // $50 base fee for hourly plan
 )

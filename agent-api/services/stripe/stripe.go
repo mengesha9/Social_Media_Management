@@ -14,6 +14,12 @@ import (
 	"github.com/stripe/stripe-go/v81/usagerecordsummary"
 )
 
+const (
+	MonthlyPriceID         = "price_1QpI9kFfI2kt71w5oQnT28Gp"
+	HourlyPriceID          = "price_1R1LQ3FfI2kt71w5GrJd61sY"
+	AdditionalAgentPriceID = "price_1R1hQsFfI2kt71w5I2uZjimh"
+)
+
 type StripeService struct {
 	db *sql.DB
 }
@@ -42,21 +48,37 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(
-		"DELETE FROM subscriptions WHERE subscription_id = $1",
-		subscriptionID,
-	)
-	if err != nil {
-		return fmt.Errorf("error deleting subscription: %v", err)
-	}
+	// Check if this is an additional agent subscription
+	if subscription.Items.Data[0].Price.ID == AdditionalAgentPriceID {
+		log.Printf("Deleting additional agent subscription: %s", subscription.ID)
+		// Decrement the agent limit
+		_, err = tx.Exec(
+			"DELETE FROM subscriptions WHERE subscription_id = $1;"+
+				"UPDATE users SET agent_limit = agent_limit - 1 WHERE id = $2 AND agent_limit > 1",
+			subscription.ID, userID,
+		)
+		if err != nil {
+			return fmt.Errorf("error updating agent limit: %v", err)
+		}
+	} else {
+		log.Printf("Deleting main subscription: %s", subscription.ID)
+		// This is a main subscription cancellation
+		_, err = tx.Exec(
+			"DELETE FROM subscriptions WHERE subscription_id = $1",
+			subscriptionID,
+		)
+		if err != nil {
+			return fmt.Errorf("error deleting subscription: %v", err)
+		}
 
-	_, err = tx.Exec(
-		"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
-		models.PlanFree,
-		userID,
-	)
-	if err != nil {
-		return fmt.Errorf("error updating user plan: %v", err)
+		_, err = tx.Exec(
+			"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
+			models.PlanFree,
+			userID,
+		)
+		if err != nil {
+			return fmt.Errorf("error updating user plan: %v", err)
+		}
 	}
 
 	return tx.Commit()
@@ -81,7 +103,7 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 
 	// For hourly plans, we track minutes used from the usage record
 	var minutesUsed int64
-	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == models.HourlyPriceID {
+	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == HourlyPriceID {
 		// Get usage records for the subscription item
 		params := &stripe.UsageRecordSummaryListParams{
 			SubscriptionItem: stripe.String(invoice.Lines.Data[0].ID),
@@ -89,6 +111,18 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		i := usagerecordsummary.List(params)
 		if i.Next() {
 			minutesUsed = i.UsageRecordSummary().TotalUsage
+		}
+	}
+
+	// Handle additional agent subscription
+	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == AdditionalAgentPriceID {
+		// Increment the agent limit for the user
+		_, err = tx.Exec(
+			"UPDATE users SET agent_limit = agent_limit + 1 WHERE id = $1",
+			userID,
+		)
+		if err != nil {
+			return fmt.Errorf("error updating agent limit: %v", err)
 		}
 	}
 
@@ -119,20 +153,23 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 	}
 
 	var plan models.UserPlan
-	if invoice.Lines.Data[0].Price.ID == models.MonthlyPriceID {
+	if invoice.Lines.Data[0].Price.ID == MonthlyPriceID {
 		plan = models.PlanMonthly
-	} else {
+	} else if invoice.Lines.Data[0].Price.ID == HourlyPriceID {
 		plan = models.PlanHourly
 	}
 
-	_, err = tx.Exec(
-		"UPDATE users SET plan = $1, stripe_subscription_id = $2 WHERE id = $3",
-		plan,
-		invoice.Subscription.ID,
-		userID,
-	)
-	if err != nil {
-		return fmt.Errorf("error updating user plan: %v", err)
+	// Only update the user's plan if this is not an additional agent subscription
+	if invoice.Lines.Data[0].Price.ID != AdditionalAgentPriceID {
+		_, err = tx.Exec(
+			"UPDATE users SET plan = $1, stripe_subscription_id = $2 WHERE id = $3",
+			plan,
+			invoice.Subscription.ID,
+			userID,
+		)
+		if err != nil {
+			return fmt.Errorf("error updating user plan: %v", err)
+		}
 	}
 
 	return tx.Commit()
