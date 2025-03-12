@@ -40,7 +40,7 @@ const initialValues: BuildSchema = {
   styleChat: [],
   template: false,
   terms: false,
-  model: Model.CLAUDE_3_SONNET,
+  model: Model.DEEPSEEK_V3,
   suggestedReplies: true,
   postRange: {
     min: 20,
