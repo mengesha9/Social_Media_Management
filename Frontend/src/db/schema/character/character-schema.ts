@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { pgTable, text, uuid } from "drizzle-orm/pg-core"
+import { pgTable, text, uuid, jsonb } from "drizzle-orm/pg-core"
 
 export const charactersTable = pgTable("characters", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -18,6 +18,8 @@ export const charactersTable = pgTable("characters", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+
+  messageExamples: jsonb("message_examples"),
 
   systemPrompt: text("system_prompt").notNull(), // Maybe not allow the user to change this (no george droyd posts, etc.)
 })

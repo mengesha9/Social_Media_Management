@@ -1,21 +1,28 @@
-import { Evaluation, EvalPost } from "@/hooks/agents/types"
+import {
+  EvaluationPostEdit,
+  EvaluationPostEditFeedback,
+} from "@/hooks/agents/types"
 
 // evaluation reducer
 type State = {
-  approvedPosts: EvalPost[]
-  rejectedPosts: EvalPost[]
-  evaluations: Evaluation[]
+  approvedPosts: EvaluationPostEdit[]
+  rejectedPosts: EvaluationPostEdit[]
+  improvements: EvaluationPostEditFeedback[]
 }
 
 type Action =
-  | { type: "APPROVE_POST"; post: EvalPost }
-  | { type: "REJECT_POST"; post: EvalPost; evaluation: Evaluation }
+  | { type: "APPROVE_POST"; post: EvaluationPostEdit }
+  | {
+      type: "REJECT_POST"
+      post: EvaluationPostEdit
+      evaluation: EvaluationPostEditFeedback
+    }
   | { type: "RESET" }
 
 export const initialEvaluationState: State = {
   approvedPosts: [],
   rejectedPosts: [],
-  evaluations: [],
+  improvements: [],
 }
 
 export const evaluationReducer = (state: State, action: Action): State => {
@@ -28,7 +35,7 @@ export const evaluationReducer = (state: State, action: Action): State => {
           post,
         ],
         rejectedPosts: state.rejectedPosts.filter((p) => p.id !== post.id),
-        evaluations: state.evaluations.filter((e) => e.id !== post.id),
+        improvements: state.improvements.filter((e) => e.id !== post.id),
       }
     }
     case "REJECT_POST": {
@@ -39,8 +46,8 @@ export const evaluationReducer = (state: State, action: Action): State => {
           ...state.rejectedPosts.filter((p) => p.id !== post.id),
           post,
         ],
-        evaluations: [
-          ...state.evaluations.filter((e) => e.id !== post.id),
+        improvements: [
+          ...state.improvements.filter((e) => e.id !== post.id),
           evaluation,
         ],
       }

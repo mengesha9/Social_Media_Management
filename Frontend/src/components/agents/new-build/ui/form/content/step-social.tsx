@@ -1,8 +1,11 @@
 "use client"
 
 import { z } from "zod"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+
+import { useProgress } from "@/store/agents/use-progress"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
 import { BuildSchema, SocialSchema } from "@/hooks/agents/types"
@@ -15,6 +18,8 @@ import StandardHeader from "@/components/interface/header/standard-header"
 import FieldInput from "@/components/agents/new-build/ui/form/field/field-input"
 import FieldSwitch from "@/components/agents/new-build/ui/form/field/field-switch"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
+import ScraperHandler from "@/components/agents/new-build/ui/scraper/scraper-handler"
 
 type StepSocialProps = {
   mode: "build" | "clone" | "modify"
@@ -29,6 +34,11 @@ export default function StepSocial({
   onNext,
   onBack,
 }: StepSocialProps) {
+  const { updateStage } = useProgress()
+  const { toast } = useToast()
+  const [isScrapingActive, setIsScrapingActive] = useState(false)
+  const [formData, setFormData] = useState<BuildSchema | null>(null)
+
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
@@ -40,7 +50,62 @@ export default function StepSocial({
   })
 
   const onSubmit = (data: z.infer<typeof socialSchema>) => {
-    onNext(data)
+    if (data.scrape && mode === "build") {
+      setFormData({
+        ...values,
+        ...data,
+      })
+      setIsScrapingActive(true)
+      return
+    }
+
+    if (data.scrape || mode !== "build") {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+      onNext(data)
+    } else {
+      updateStage("stage1", "social", true)
+      onNext(data)
+    }
+  }
+
+  const handleScrapingComplete = (scrapedData: Partial<BuildSchema>) => {
+    const mergedData = {
+      ...formData,
+      ...scrapedData,
+      scrape: true,
+    }
+
+    updateStage("stage1", "social", true)
+    updateStage("stage1", "cloning", true)
+
+    toast({
+      title: "Scraping Complete",
+      description:
+        "Your agent data has been successfully populated from your Twitter profile.",
+    })
+
+    onNext(mergedData as SocialSchema)
+  }
+
+  const handleScrapingError = (error: string) => {
+    setIsScrapingActive(false)
+
+    toast({
+      title: "Scraping Failed",
+      description: error,
+      variant: "destructive",
+    })
+  }
+
+  if (isScrapingActive && formData) {
+    return (
+      <ScraperHandler
+        formData={formData}
+        onScrapingComplete={handleScrapingComplete}
+        onScrapingError={handleScrapingError}
+      />
+    )
   }
 
   return (

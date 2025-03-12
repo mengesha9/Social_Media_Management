@@ -1,12 +1,17 @@
 "use client"
 
+import { useEffect } from "react"
 import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
 import { profileSchema } from "@/hooks/agents/zod"
-import { BuildSchema, ProfileSchema } from "@/hooks/agents/types"
+import {
+  BuildSchema,
+  ProfileSchema,
+  MessageExample,
+} from "@/hooks/agents/types"
 
 import { useProgress } from "@/store/agents/use-progress"
 
@@ -16,6 +21,7 @@ import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
 import FieldInput from "@/components/agents/new-build/ui/form/field/field-input"
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
+import FieldMessageExamples from "@/components/agents/new-build/ui/form/field/field-message-examples"
 import { Button } from "@/components/ui/button"
 
 type StepProfileProps = {
@@ -30,6 +36,49 @@ export default function StepProfile({
   onBack,
 }: StepProfileProps) {
   const { updateStage } = useProgress()
+
+  const prepareMessageExamples = (): MessageExample[] => {
+    if (
+      !Array.isArray(values.messageExamples) ||
+      values.messageExamples.length === 0
+    ) {
+      return []
+    }
+
+    const agentName = values.name || "itzsuds"
+
+    return values.messageExamples.map((example, index) => {
+      const user = index % 2 === 0 ? "community_member" : agentName
+
+      let content = ""
+      if (typeof example === "string") {
+        content = example
+      } else if (example && typeof example === "object") {
+        if (typeof example.content === "string") {
+          content = example.content
+        } else if (
+          example.content &&
+          typeof example.content === "object" &&
+          example.content !== null
+        ) {
+          const objContent = example.content as Record<string, any>
+          if ("text" in objContent) {
+            content = String(objContent.text)
+          } else {
+            content = JSON.stringify(objContent)
+          }
+        } else if (example.content) {
+          content = String(example.content)
+        }
+      }
+
+      return {
+        user: user,
+        content: content,
+      }
+    })
+  }
+
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -38,8 +87,15 @@ export default function StepProfile({
       system: values.system,
       lore: values.lore,
       postExamples: values.postExamples,
+      messageExamples: prepareMessageExamples(),
     },
   })
+
+  useEffect(() => {
+    if (form.formState.isDirty) {
+      updateStage("stage2", "profile", false)
+    }
+  }, [form.formState.isDirty, updateStage])
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
     updateStage("stage2", "profile", true)
@@ -116,37 +172,42 @@ export default function StepProfile({
                 name="postExamples"
                 render={({ field }) => (
                   <FieldCollection
-                    label="Post examples"
+                    label="Examples"
                     onChange={field.onChange}
                     values={field.value}
                     required
                     placeholder="New Post Example"
                     buttonMessage="Create Post Example"
+                    labelNote="(Post)"
                   />
                 )}
               />
+              <FormField
+                control={form.control}
+                name="messageExamples"
+                render={({ field }) => (
+                  <FieldMessageExamples
+                    label="Examples"
+                    onChange={field.onChange}
+                    values={field.value}
+                    required
+                    labelNote="(Message)"
+                    agentName={form.watch("name")}
+                  />
+                )}
+              />
+              <div className="flex justify-between">
+                <Button type="button" variant="outline" onClick={onBack}>
+                  Back
+                </Button>
+                <Button type="button" onClick={form.handleSubmit(onSubmit)}>
+                  Next
+                </Button>
+              </div>
             </form>
           </SectionWrapper>
         </Form>
       </SectionWrapper>
-      <div className="flex flex-row justify-between">
-        <Button variant="outline" onClick={onBack} size="sm" type="button">
-          Back
-        </Button>
-        <div className="flex flex-row gap-2">
-          <Button
-            variant="outline"
-            onClick={() => form.reset()}
-            size="sm"
-            type="button"
-          >
-            Reset
-          </Button>
-          <Button onClick={form.handleSubmit(onSubmit)} size="sm" type="button">
-            Next
-          </Button>
-        </div>
-      </div>
     </GridSection>
   )
 }

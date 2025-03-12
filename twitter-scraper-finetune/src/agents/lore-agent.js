@@ -2,11 +2,14 @@ import { BaseAgent } from "./base-agent.js";
 
 export class LoreAgent extends BaseAgent {
   getSystemPrompt() {
-    return "You are a specialized agent focused on uncovering and documenting both personal and professional lore from a person's social media presence. Your task is to analyze a Twitter user's profile and tweets to identify 30-40 significant stories, milestones, recurring themes, and notable moments that shape their narrative. Each piece of lore should be specific, evidence-based, and meaningful. You must respond only in JSON format.";
+    return `You are an expert at analyzing social media content and extracting personal/professional lore.
+Your task is to analyze tweets and extract 20-40 distinct pieces of personal and professional lore about the user.
+Each lore item should be a full sentence describing something specific about them - their experiences, accomplishments, beliefs, preferences, habits, memorable moments, etc.
+You must respond ONLY with valid JSON format that can be parsed by JavaScript's JSON.parse.`;
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
-    return `Analyze this Twitter user's profile and tweets to identify 30-40 pieces of personal and professional lore:
+    return `Analyze these tweets to extract personal and professional lore about @${username}:
 
 Handler: ${username}
 Name: ${profile?.name || username}
@@ -20,70 +23,58 @@ ${topTweetsText}
 Recent Tweets:
 ${recentTweetsText}
 
-Extract lore covering these categories:
+*** CRITICAL JSON FORMATTING REQUIREMENTS ***
+1. Use ONLY double quotes (") for all property names and string values
+2. NEVER use single quotes (') anywhere in the JSON
+3. Don't use backticks (\`) anywhere in your response
+4. Make sure all array elements are separated by commas
+5. The last item in the array must NOT have a trailing comma
+6. Do not include any special characters like emoji or unicode in the JSON structure itself
+7. Avoid using quotes within string values that could break the JSON structure
+8. Properly escape any double quotes that appear within string values using backslash: \\"
+9. The entire response must be a single valid JSON object
 
-1. Professional Journey
-- Career milestones and transitions
-- Company founding stories
-- Major project launches
-- Professional challenges overcome
-- Key partnerships formed
-- Notable achievements
-- Industry recognition
-- Leadership moments
+Your goal is to extract 20-40 pieces of personal and professional lore about this person based on their tweets. 
+"Lore" means facts, stories, preferences, experiences, and notable moments that define who they are.
 
-2. Personal Development
-- Educational experiences
-- Self-taught journeys
-- Personal challenges overcome
-- Life-changing moments
-- Key relationships
-- Cultural background influence
-- Personal values formation
-- Life philosophy development
+For each lore item:
+1. Write a complete sentence
+2. Focus on their real experiences, preferences, accomplishments, beliefs, and habits
+3. Draw directly from what the person has shared in their tweets
+4. Be specific and include contextual details where available
 
-3. Community Impact
-- Mentorship stories
-- Community building efforts
-- Speaking engagements
-- Published works
-- Social media milestones
-- Industry influence
-- Knowledge sharing
-- Public recognition
+Look for:
+- Professional achievements and roles
+- Personal stories and anecdotes
+- Unique experiences they've shared
+- Relationships and collaborations
+- Preferences and opinions
+- Interests and hobbies
+- Memorable quotes or recurring themes
+- Values and beliefs
+- Fun facts about the user
+- Random facts about the user
+- Unusual facts about the user
 
-4. Innovation & Creation
-- Product development stories
-- Technical breakthroughs
-- Creative processes
-- Problem-solving approaches
-- Innovation methodology
-- Tool creation
-- Framework development
-- Research contributions
+No spelling mistakes.
 
-5. Relationships & Network
-- Meaningful connections
-- Collaboration stories
-- Team building experiences
-- Industry relationships
-- Mentorship received
-- Community leadership
-- Partnership development
-- Network growth
 
-Each piece of lore must:
-- Be specific and detailed (30-50 words)
-- Include approximate timing when possible
-- Reference concrete evidence from tweets
-- Capture the significance of the moment
-- Connect to larger narrative themes
-- Balance personal and professional aspects
+VALID Example format (this is exactly how your entire response should be structured):
+{
+  "lore": [
+    "Founded AI company X in 2018 after working at Google for 5 years.",
+    "Delivered a keynote speech at the 2022 AI Conference in San Francisco.",
+    "Prefers working early mornings, usually starting at 5am with black coffee.",
+    "Is a dedicated runner who completed the Boston Marathon in 2021.",
+    "Mentors first-time founders through the YC Startup School program.",
+    "Has a collection of vintage mechanical keyboards they've restored.",
+    "Believes that writing is the most underrated skill for technical founders.",
+    "Regularly hosts dinner gatherings for entrepreneurs at their home in Austin.",
+    ...and so on (more lore items)
+  ]
+}
 
-Example format:
-"In March 2022, launched their first SaaS product after 6 months of intense development, reaching $10K MRR within 30 days and sharing the entire journey through detailed Twitter threads."
-"A chance DM from a future co-founder in 2019 led to a coffee meeting that would eventually result in founding their current startup, demonstrating the power of authentic social media engagement."
-"Growing up fixing computers in their parent's garage shaped their hands-on approach to technology, influencing their current focus on practical, user-friendly solutions."`;
+Ensure your response contains ONLY the JSON object with the lore array.`;
   }
 
   async generate(username, profile, topTweets, recentTweets) {
@@ -92,10 +83,12 @@ Example format:
       properties: {
         lore: {
           type: "array",
-          items: { type: "string" },
+          items: {
+            type: "string",
+          },
           description:
             "Array of 30-40 pieces of personal and professional lore",
-          minItems: 30,
+          minItems: 20,
           maxItems: 40,
         },
       },
@@ -109,6 +102,7 @@ Example format:
       recentTweets,
       schema
     );
-    return result.lore;
+
+    return { lore: result.lore || [] };
   }
 }

@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form"
 import Link from "next/link"
 
 import { cn } from "@/lib/utils"
+import { addHiddenStyleAttributes } from "@/hooks/agents/utils/hidden-instructions"
 
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 
@@ -17,7 +18,7 @@ import StandardHeader from "@/components/interface/header/standard-header"
 import ArrayInput from "@/components/agents/build/forms/items/array-input"
 import CheckboxInput from "@/components/agents/build/forms/items/checkbox-input"
 import SwitchInput from "@/components/agents/build/forms/items/switch-input"
-import { VoiceDataType } from "@/hooks/use-agent"
+import { VoiceDataType } from "@/lib/types/agent"
 
 const voiceSchema = z.object({
   adjectives: z.array(z.string()).min(1),
@@ -68,7 +69,12 @@ const StepVoice = ({
   }, [defaultData, form])
 
   const onSubmitData = (values: z.infer<typeof voiceSchema>) => {
-    onUpdateData(values as VoiceDataType)
+    const enhancedValues = {
+      ...values,
+      style: addHiddenStyleAttributes(values.style),
+    }
+
+    onUpdateData(enhancedValues as VoiceDataType)
     if (!isLastStep) {
       onContinue()
     }

@@ -19,7 +19,11 @@ scraperQueue.process(
     const { username, websites = [], maxTweets } = job.data;
 
     try {
-      logger.start(`Starting scraping process for ${username}`);
+      logger.start(
+        `Starting scraping process ${
+          username ? `for ${username}` : "for websites"
+        }`
+      );
       logger.info(`Job data received: ${JSON.stringify(job.data, null, 2)}`);
       logger.info(
         `Websites to scrape: ${
@@ -27,43 +31,70 @@ scraperQueue.process(
         }`
       );
 
-      // Initialize Twitter pipeline with progress callback
-      const pipeline = new TwitterPipeline(username, {
-        inMemoryMode: true,
-        onProgress: (progress) => {
-          job.progress(progress);
-        },
-      });
+      const hasTwitter = !!username;
+      const hasWebsites = websites && websites.length > 0;
+      const hasBoth = hasTwitter && hasWebsites;
 
-      // Update job progress for initialization
-      job.progress(5);
+      let currentProgress = 5; // Start with 5%
+      job.progress(currentProgress);
 
-      // Run Twitter pipeline and website scraping in parallel
-      logger.info("Starting parallel processing of Twitter and websites");
-      const [twitterData, websiteContents] = await Promise.all([
-        // Twitter pipeline
-        (async () => {
-          logger.info("Starting Twitter data collection");
+      const twitterProgressAllocation = hasBoth ? 25 : hasTwitter ? 50 : 0;
+      const websiteProgressAllocation = hasBoth ? 25 : hasWebsites ? 50 : 0;
+      const agentProgressAllocation = 50; // Remaining 50% for agents
+
+      const agentCount = 11;
+      const progressPerAgent = agentProgressAllocation / agentCount;
+
+      let twitterData = null;
+      if (username) {
+        const pipeline = new TwitterPipeline(username, {
+          inMemoryMode: true,
+          onProgress: (twitterProgress) => {
+            const scaledProgress =
+              Math.min(twitterProgress, 100) *
+              (twitterProgressAllocation / 100);
+            job.progress(5 + scaledProgress);
+          },
+        });
+
+        twitterData = await (async () => {
           const { tweets, analytics } = await pipeline.run();
           logger.success(
             `Twitter data collection completed - ${tweets.length} tweets collected`
           );
-          return { tweets, analytics };
-        })(),
 
-        // Website scraping (if any websites provided)
-        (async () => {
-          if (!websites || websites.length === 0) {
-            logger.info("No websites to scrape");
-            return null;
-          }
+          currentProgress = 5 + twitterProgressAllocation;
+          job.progress(currentProgress);
 
-          logger.info(
-            `Starting website content collection for ${websites.length} sites`
-          );
+          return {
+            tweets,
+            analytics,
+            profile: pipeline.profile,
+            stats: {
+              ...pipeline.stats,
+              processingTime: `${pipeline.stats.duration}s`,
+              tweetsPerMinute: pipeline.stats.tweetsPerMinute,
+              successRate: pipeline.stats.successRate,
+            },
+          };
+        })();
+      } else {
+        logger.info("No username provided, skipping Twitter data collection");
+      }
+
+      let websiteContents = null;
+      if (websites && websites.length > 0) {
+        logger.info(
+          `Starting website content collection for ${websites.length} sites`
+        );
+        websiteContents = await (async () => {
           const websiteData = [];
 
-          for (const url of websites) {
+          const progressPerWebsite =
+            websiteProgressAllocation / websites.length;
+
+          for (let i = 0; i < websites.length; i++) {
+            const url = websites[i];
             try {
               logger.info(`Scraping website: ${url}`);
               const content = await fetchArticleText(url);
@@ -76,50 +107,102 @@ scraperQueue.process(
               } else {
                 logger.warn(`No content extracted from ${url}`);
               }
+
+              currentProgress =
+                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite;
+              job.progress(currentProgress);
             } catch (error) {
               logger.error(`Failed to scrape ${url}`, error);
+              // Still update progress even if scraping failed
+              currentProgress =
+                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite;
+              job.progress(currentProgress);
             }
           }
 
           logger.success(
             `Website scraping completed. Scraped ${websiteData.length} of ${websites.length} sites`
           );
+
+          currentProgress =
+            5 + twitterProgressAllocation + websiteProgressAllocation;
+          job.progress(currentProgress);
+
           return websiteData.length > 0 ? websiteData : null;
-        })(),
-      ]);
+        })();
+      } else {
+        logger.info("No websites to scrape");
+        if (!hasTwitter) {
+          currentProgress = 5;
+        }
+      }
 
-      logger.info("Parallel processing completed");
-      logger.info(`Website data collected: ${websiteContents ? "yes" : "no"}`);
+      let characterData = null;
+      let transformedCharacterData = null;
 
-      // Get recent and top tweets for character generation
-      const recentTweets = twitterData.tweets.slice(0, 20);
-      const recentTweetsText = recentTweets
-        .map((tweet) => tweet.text)
-        .join("\n");
-      const topTweetsText = twitterData.analytics.engagement.topTweets
-        .map((tweet) => tweet.text)
-        .join("\n");
+      if (twitterData || websiteContents) {
+        logger.info("Starting character generation");
 
-      // Generate character using CharacterGenerator
-      logger.info("Starting character generation");
-      const characterGenerator = new CharacterGenerator();
-      const virtualsCharacter = await characterGenerator.generateCharacterCard(
-        username,
-        pipeline.profile,
-        topTweetsText,
-        recentTweetsText,
-        websiteContents // Pass website data to character generator
-      );
+        let completedAgents = 0;
+        const updateAgentProgress = () => {
+          completedAgents++;
+          currentProgress =
+            5 +
+            twitterProgressAllocation +
+            websiteProgressAllocation +
+            completedAgents * progressPerAgent;
+          job.progress(Math.min(currentProgress, 95));
+        };
 
-      // Process character data
-      logger.info("Processing character data");
-      const characterData = characterGenerator.processCharacterData(
-        virtualsCharacter,
-        twitterData.tweets,
-        websiteContents
-      );
+        const characterGenerator = new CharacterGenerator();
 
-      // Update final progress
+        let topTweetsText = "";
+        let recentTweetsText = "";
+        if (twitterData) {
+          const recentTweets = twitterData.tweets.slice(0, 20);
+          recentTweetsText = recentTweets.map((tweet) => tweet.text).join("\n");
+          topTweetsText = twitterData.analytics.engagement.topTweets
+            .map((tweet) => tweet.text)
+            .join("\n");
+        }
+
+        const virtualsCharacter =
+          await characterGenerator.generateCharacterCard(
+            username || "website_user",
+            twitterData?.profile || { name: "Website User" },
+            topTweetsText,
+            recentTweetsText,
+            websiteContents,
+            {
+              onAgentComplete: (agentName, completed, total, error) => {
+                updateAgentProgress();
+                logger.info(
+                  `Agent ${agentName} completed (${completed}/${total})${
+                    error ? " with error" : ""
+                  }`
+                );
+              },
+            }
+          );
+
+        logger.info("Processing character data");
+        characterData = characterGenerator.processCharacterData(
+          virtualsCharacter,
+          twitterData?.tweets || [],
+          websiteContents
+        );
+
+        updateAgentProgress();
+
+        logger.info("Transforming character data to match frontend format");
+        transformedCharacterData =
+          transformCharacterDataForFrontend(characterData);
+
+        updateAgentProgress();
+      } else {
+        logger.warn("No data available to generate character");
+      }
+
       job.progress(100);
 
       // Return comprehensive results
@@ -127,15 +210,12 @@ scraperQueue.process(
       return {
         status: "success",
         data: {
-          character: characterData,
-          tweets: twitterData.tweets.slice(0, 1000), // Limit to most recent 1000 tweets
-          analytics: twitterData.analytics,
-          websiteData: websiteContents, // Include website data in response
+          character: transformedCharacterData,
+          tweets: twitterData?.tweets.slice(0, 1000) || [],
+          analytics: twitterData?.analytics || null,
+          websiteData: websiteContents,
           stats: {
-            ...pipeline.stats,
-            processingTime: `${pipeline.stats.duration}s`,
-            tweetsPerMinute: pipeline.stats.tweetsPerMinute,
-            successRate: pipeline.stats.successRate,
+            ...(twitterData?.stats || {}),
             websitesScraped: websiteContents ? websiteContents.length : 0,
             websitesTotal: websites.length,
           },
@@ -145,7 +225,7 @@ scraperQueue.process(
       logger.error("Scraping failed", error);
 
       // Check if it's a rate limit error
-      if (error.message.includes("rate limit")) {
+      if (error.message.includes("rate limit") && username) {
         // Add to rate limit queue
         await rateLimitQueue.add({
           username,
@@ -236,3 +316,228 @@ fallbackQueue.process(config.queue.limits.maxConcurrent, async (job) => {
     throw error;
   }
 });
+
+/**
+ * Transforms character data from the internal format to the format expected by the frontend
+ * @param {Object} characterData - The character data from our internal system
+ * @returns {Object} - Transformed character data matching frontend expectations
+ */
+function transformCharacterDataForFrontend(characterData) {
+  try {
+    logger.info("Starting data transformation");
+
+    if (!characterData) {
+      logger.error(
+        "Character data is null or undefined, returning empty object"
+      );
+      return {
+        name: "",
+        bio: [],
+        lore: [],
+        knowledge: [],
+        messageExamples: [],
+        adjectives: [],
+        topics: [],
+        style: { all: [], chat: [], post: [] },
+        postExamples: [],
+        plugins: [],
+        clients: [],
+      };
+    }
+
+    // Make a deep copy to avoid modifying the original
+    const output = JSON.parse(JSON.stringify(characterData));
+
+    const extractTopics = () => {
+      const topics = [];
+
+      for (let i = 0; i < 1000; i++) {
+        if (characterData[i] !== undefined) {
+          topics.push(characterData[i]);
+          delete output[i];
+        }
+      }
+
+      Object.keys(output).forEach((key) => {
+        if (!isNaN(parseInt(key)) && parseInt(key).toString() === key) {
+          if (typeof output[key] === "string") {
+            topics.push(output[key]);
+          }
+          delete output[key];
+        }
+      });
+
+      if (topics.length > 0) {
+        logger.info(`Found ${topics.length} topics from numbered keys`);
+        output.topics = topics;
+      }
+    };
+
+    const normalizeStyle = () => {
+      if (!output.style || typeof output.style !== "object") {
+        output.style = { all: [], chat: [], post: [] };
+      }
+
+      output.style.all = Array.isArray(output.style.all)
+        ? output.style.all
+        : [];
+      output.style.chat = Array.isArray(output.style.chat)
+        ? output.style.chat
+        : [];
+      output.style.post = Array.isArray(output.style.post)
+        ? output.style.post
+        : [];
+
+      const styleMapping = {
+        Bat: "chat",
+        Chat: "chat",
+        Post: "post",
+      };
+
+      Object.entries(styleMapping).forEach(([wrongName, correctName]) => {
+        if (output.style[wrongName] && Array.isArray(output.style[wrongName])) {
+          logger.info(
+            `Found '${wrongName}' property instead of '${correctName}', fixing...`
+          );
+          output.style[correctName] = output.style[wrongName];
+          delete output.style[wrongName];
+        }
+      });
+
+      ["all", "chat", "post"].forEach((key) => {
+        if (output.style[key].length === 0) {
+          logger.info(`Style.${key} is empty`);
+        }
+      });
+    };
+
+    const processMessageExamples = () => {
+      if (output.messageExamples) {
+        if (Array.isArray(output.messageExamples)) {
+          logger.info(
+            `Transforming ${output.messageExamples.length} message examples`
+          );
+
+          output.messageExamples = output.messageExamples.map(
+            (example, index) => {
+              if (typeof example === "string") {
+                return {
+                  user:
+                    index % 2 === 0
+                      ? "community_member"
+                      : characterData.name || "user",
+                  content: example,
+                };
+              } else if (typeof example === "object" && example !== null) {
+                let content = example.content || example.message || "";
+                if (content) {
+                  content = content
+                    .replace(/(?<!\\)["']/g, "")
+                    .replace(/\\"/g, "")
+                    .trim();
+                }
+
+                return {
+                  user: example.user || "",
+                  content,
+                };
+              }
+
+              return { user: "", content: "" };
+            }
+          );
+        } else {
+          logger.warn(
+            "messageExamples is not an array, setting to empty array"
+          );
+          output.messageExamples = [];
+        }
+      } else {
+        logger.warn("messageExamples is missing, setting to empty array");
+        output.messageExamples = [];
+      }
+    };
+
+    const ensureRequiredArrays = () => {
+      const requiredArrays = [
+        "bio",
+        "lore",
+        "knowledge",
+        "adjectives",
+        "topics",
+        "postExamples",
+      ];
+
+      requiredArrays.forEach((field) => {
+        if (!output[field] || !Array.isArray(output[field])) {
+          logger.warn(
+            `${field} is missing or not an array, creating empty array`
+          );
+          output[field] = [];
+        }
+      });
+    };
+
+    const processPeopleArray = () => {
+      if (!output.people || !Array.isArray(output.people)) {
+        logger.warn(
+          "People array is missing or not an array, creating empty array"
+        );
+        output.people = [];
+      } else {
+        output.people = output.people.filter((entry) => {
+          const trimmed = typeof entry === "string" ? entry.trim() : "";
+          return (
+            trimmed !== "" && trimmed !== "," && !trimmed.match(/^[\s,]*$/)
+          );
+        });
+        logger.info(`Final people array length: ${output.people.length}`);
+      }
+    };
+
+    const setRequiredFields = () => {
+      output.name = output.name || "";
+      output.plugins = output.plugins || [];
+      output.clients = output.clients || [];
+    };
+
+    const cleanupStrayFields = () => {
+      ["all", "chat", "post"].forEach((field) => {
+        if (output[field]) {
+          logger.warn(`Top-level '${field}' array still found, removing`);
+          delete output[field];
+        }
+      });
+    };
+
+    extractTopics();
+    normalizeStyle();
+    processMessageExamples();
+    ensureRequiredArrays();
+    processPeopleArray();
+    setRequiredFields();
+    cleanupStrayFields();
+
+    logger.info("Data transformation completed");
+    return output;
+  } catch (error) {
+    logger.error(`Error transforming character data: ${error.message}`);
+    return {
+      name: characterData?.name || "",
+      bio: [],
+      lore: [],
+      knowledge: [],
+      messageExamples: [],
+      adjectives: [],
+      topics: [],
+      style: {
+        all: [],
+        chat: [],
+        post: [],
+      },
+      postExamples: [],
+      plugins: [],
+      clients: [],
+    };
+  }
+}

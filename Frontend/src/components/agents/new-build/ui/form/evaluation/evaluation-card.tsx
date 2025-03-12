@@ -2,20 +2,28 @@
 
 import { useState } from "react"
 
-import { EvalPost, Evaluation } from "@/hooks/agents/types"
+import {
+  EvaluationPostEdit,
+  EvaluationPostEditFeedback,
+} from "@/hooks/agents/types"
 
 import EvaluationContent from "@/components/agents/new-build/ui/form/evaluation/evaluation-content"
 import EvaluationDialog from "@/components/agents/new-build/ui/form/evaluation/evaluation-dialog"
 
 type EvaluationPostProps = {
-  post: EvalPost
-  handleApprove: (post: EvalPost) => void
-  handleReject: (post: EvalPost, evaluation: Evaluation) => void
-  getCurrentEvaluation: (post: EvalPost) => Evaluation | undefined
+  post: EvaluationPostEdit
+  handleApprove: (post: EvaluationPostEdit) => void
+  handleReject: (
+    post: EvaluationPostEdit,
+    evaluation: EvaluationPostEditFeedback
+  ) => void
+  getCurrentEvaluation: (
+    post: EvaluationPostEdit
+  ) => EvaluationPostEditFeedback | undefined
   status: "approved" | "rejected" | "pending"
 }
 
-export default function EvaluationPost({
+export default function EvaluationCard({
   post,
   handleApprove,
   handleReject,

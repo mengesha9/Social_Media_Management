@@ -1,8 +1,15 @@
 "use client"
 
+import { useEffect } from "react"
+
+import { User } from "@supabase/supabase-js"
+
 import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
-import { BuildSchema, EvalPost } from "@/hooks/agents/types"
+import { BuildSchema, EvaluationPost } from "@/hooks/agents/types"
+import { toast } from "@/hooks/use-toast"
+
+import { useProgress } from "@/store/agents/use-progress"
 
 import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
 import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
@@ -19,6 +26,7 @@ type FormContentProps = {
   mode: "build" | "clone" | "modify"
   templateId?: string
   agentId?: string
+  user?: User
 }
 
 export default function FormContent({
@@ -27,7 +35,10 @@ export default function FormContent({
   mode,
   templateId,
   agentId,
+  user,
 }: FormContentProps) {
+  const { getStageComplete, getStageStatus, updateStage, resetProgress } =
+    useProgress()
   const {
     onNext,
     onBack,
@@ -38,12 +49,14 @@ export default function FormContent({
     setShowModal,
     modalContent,
     loadingConfig,
+    onRedirect,
   } = useBuild({
     step,
     defaultValues,
     mode,
     templateId,
     agentId,
+    user,
   })
 
   // useEffect(() => {
@@ -58,6 +71,84 @@ export default function FormContent({
   //     window.removeEventListener("beforeunload", handleBeforeUnload)
   //   }
   // }, [])
+
+  // Redirect to social if generating character and no steps. Redirect to profile if generating posts and no steps
+  useEffect(() => {
+    if (
+      step === StepNumber.GENERATING_CHARACTER &&
+      loadingConfig.steps.length === 0
+    ) {
+      onRedirect(StepNumber.SOCIAL)
+    } else if (
+      step === StepNumber.GENERATING_POSTS &&
+      loadingConfig.steps.length === 0
+    ) {
+      onRedirect(StepNumber.PROFILE)
+    }
+  }, [step, loadingConfig.steps, onRedirect])
+
+  // Reset progress if not modifying. Complete stages if modifying
+  useEffect(() => {
+    if (mode !== "modify") {
+      resetProgress()
+    } else {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+      updateStage("stage2", "profile", true)
+      updateStage("stage2", "voice", true)
+    }
+  }, [resetProgress, mode, updateStage])
+
+  // Redirect to profile if generating character or cloning and not build
+  useEffect(() => {
+    if (
+      (step === StepNumber.GENERATING_CHARACTER ||
+        step === StepNumber.CLONING) &&
+      mode !== "build"
+    ) {
+      onRedirect(StepNumber.PROFILE)
+    }
+  }, [step, mode, onRedirect])
+
+  // Mode checks
+  useEffect(() => {
+    if (mode === "clone") {
+      updateStage("stage1", "cloning", true)
+    } else if (mode === "modify") {
+      updateStage("stage1", "social", true)
+      updateStage("stage1", "cloning", true)
+    }
+  }, [mode, updateStage])
+
+  // Stage checks
+  useEffect(() => {
+    const isStage1Complete = getStageComplete("stage1")
+    const isStage2Complete = getStageComplete("stage2")
+    const isSocialComplete = getStageStatus("stage1").social
+    const notStage1 = step !== StepNumber.SOCIAL && step !== StepNumber.CLONING
+    const evalOrGen =
+      step === StepNumber.GENERATING_POSTS || step === StepNumber.EVALUATION
+
+    if (!isStage1Complete && notStage1) {
+      onRedirect(StepNumber.SOCIAL)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    } else if (!isSocialComplete && step === StepNumber.CLONING) {
+      onRedirect(StepNumber.SOCIAL)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    } else if (!isStage2Complete && evalOrGen) {
+      onRedirect(StepNumber.PROFILE)
+      toast({
+        title: "Incomplete Steps",
+        description: "Please complete the previous steps before continuing",
+      })
+    }
+  }, [getStageComplete, getStageStatus, step, onRedirect])
 
   const renderContent = () => {
     switch (step) {
@@ -79,7 +170,14 @@ export default function FormContent({
       case StepNumber.PROFILE:
         return <StepProfile onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.VOICE:
-        return <StepVoice onNext={onNext} onBack={onBack} values={values} />
+        return (
+          <StepVoice
+            onNext={onNext}
+            onBack={onBack}
+            values={values}
+            mode={mode}
+          />
+        )
       case StepNumber.ADVANCED:
         return <StepAdvanced onNext={onNext} onBack={onBack} values={values} />
       case StepNumber.GENERATING_POSTS:
@@ -91,13 +189,11 @@ export default function FormContent({
           <StepEvaluation
             onDeploy={onDeploy}
             onBack={onBack}
-            generatedPosts={generatedPosts as EvalPost[]}
+            generatedPosts={generatedPosts as EvaluationPost[]}
           />
         )
       case StepNumber.BUILD:
-        return (
-          <FormLoading config={loadingConfig} onBack={onBack} onNext={onNext} />
-        )
+        return <FormLoading config={loadingConfig} onNext={onNext} />
       default:
         return <></>
     }

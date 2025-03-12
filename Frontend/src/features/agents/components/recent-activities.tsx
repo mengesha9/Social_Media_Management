@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import GridSection from "@/components/layout/grid/grid-section"
 import SectionLayout from "@/components/layout/section-layout"
 import CardBackground from "@/components/interface/card/card-background"
 import StandardHeader from "@/components/interface/header/standard-header"
@@ -11,104 +10,147 @@ import {
   AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline"
 import RecentActivitiesList from "@/components/overview/recent-activities-list"
-
-const currentDate = new Date()
-
-const randomTimestamps = [
-  new Date(
-    currentDate.getTime() - Math.random() * 2 * 60 * 60 * 1000
-  ).toISOString(),
-  new Date(
-    currentDate.getTime() - Math.random() * 2 * 60 * 60 * 1000
-  ).toISOString(),
-  new Date(
-    currentDate.getTime() - Math.random() * 2 * 60 * 60 * 1000
-  ).toISOString(),
-  new Date(
-    currentDate.getTime() - Math.random() * 2 * 60 * 60 * 1000
-  ).toISOString(),
-].sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
+import { createClient } from "@/lib/utils/supabase/client"
 
 export type ActivityContent = {
   actionId: string
   timestamp: string
   agentName: string
   profile: string
+  type?: string
+  platform?: string
 }
 
-const content: ActivityContent[] = [
-  {
-    actionId: "1",
-    timestamp: randomTimestamps[0],
-    agentName: "Agent 1",
-    profile: "John Doe",
-  },
-  {
-    actionId: "2",
-    timestamp: randomTimestamps[1],
-    agentName: "Agent 2",
-    profile: "Jane Doe",
-  },
-  {
-    actionId: "3",
-    timestamp: randomTimestamps[2],
-    agentName: "Agent 3",
-    profile: "John Doe",
-  },
-  {
-    actionId: "4",
-    timestamp: randomTimestamps[3],
-    agentName: "Agent 4",
-    profile: "Jane Doe",
-  },
-]
+interface RecentActivitiesProps {
+  initialActivities?: ActivityContent[]
+}
 
-const RecentActivities = () => {
-  const [isLoading, setIsLoading] = useState(true)
-  const [activities, setActivities] = useState<ActivityContent[]>([])
+const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
+  const [isLoading, setIsLoading] = useState(!initialActivities)
+  const [activities, setActivities] = useState<ActivityContent[]>(
+    initialActivities || []
+  )
 
   useEffect(() => {
-    setActivities(content)
-    setIsLoading(false)
-  }, [])
+    // If we have initial activities from the server, use those
+    if (initialActivities) {
+      setActivities(initialActivities)
+      setIsLoading(false)
+      return
+    }
+
+    // Otherwise, fetch activities from the client side
+    const fetchRecentActivities = async () => {
+      try {
+        const supabase = createClient()
+
+        // Get the current user
+        const { data: userData } = await supabase.auth.getUser()
+        if (!userData.user) {
+          setIsLoading(false)
+          return
+        }
+
+        // Fetch agents for this user to get their IDs
+        const { data: agentsData } = await supabase
+          .from("agents")
+          .select("id, name")
+          .eq("user_id", userData.user.id)
+
+        if (!agentsData || agentsData.length === 0) {
+          setIsLoading(false)
+          return
+        }
+
+        const agentIds = agentsData.map((agent) => agent.id)
+
+        // Fetch recent actions for these agents
+        const { data: actionsData } = await supabase
+          .from("actions")
+          .select("id, agent_id, type, data, created_at")
+          .in("agent_id", agentIds)
+          .order("created_at", { ascending: false })
+          .limit(4)
+
+        if (!actionsData) {
+          setIsLoading(false)
+          return
+        }
+
+        // Map the actions to ActivityContent format
+        const formattedActivities = actionsData.map((action) => {
+          // Find the agent name for this action
+          const agent = agentsData.find((a) => a.id === action.agent_id)
+
+          // Determine platform from data or client field
+          let platform = "x" // Default to X/Twitter
+          if (action.data && typeof action.data === "object") {
+            // Try to extract platform information from data
+            const data = action.data as any
+            if (data.client && typeof data.client === "string") {
+              platform = data.client.toLowerCase()
+            }
+          }
+
+          // Get profile name
+          let profileName
+          if (action.data && typeof action.data === "object") {
+            const data = action.data as any
+            profileName = data.username || data.name || data.user || platform
+          } else {
+            profileName = platform
+          }
+
+          return {
+            actionId: action.id,
+            timestamp: action.created_at,
+            agentName: agent?.name || "Unknown Agent",
+            profile: profileName,
+            type: action.type,
+            platform: platform,
+          }
+        })
+
+        setActivities(formattedActivities)
+        setIsLoading(false)
+      } catch (error) {
+        console.error("Error fetching activities:", error)
+        setIsLoading(false)
+      }
+    }
+
+    fetchRecentActivities()
+  }, [initialActivities])
 
   if (!isLoading && activities?.length === 0) {
     return null
   }
 
   return (
-    <GridSection columns={3} gap="sm" paddingBottom="md" paddingTop="none">
-      <SectionLayout flexDirection="column" gap="sm">
-        <CardBackground className="bg-white">
-          <SectionLayout
-            flexDirection="column"
-            gap="md"
-            paddingBottom="md"
-            paddingTop="md"
-          >
-            <StandardHeader
-              title="Recent Activities"
-              className="justify-between"
-            >
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm">
-                  <CalendarIcon className="w-4 h-4" />
-                  Today
-                </Button>
-                <Button variant="outline" size="sm">
-                  <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                  Filters
-                </Button>
-              </div>
-            </StandardHeader>
-            <RecentActivitiesList
-              activities={activities}
-              isLoading={isLoading}
-            />
-          </SectionLayout>
-        </CardBackground>
-      </SectionLayout>
-    </GridSection>
+    <SectionLayout flexDirection="column" gap="sm">
+      <CardBackground className="bg-white">
+        <SectionLayout
+          flexDirection="column"
+          gap="md"
+          paddingBottom="md"
+          paddingTop="md"
+        >
+          <StandardHeader title="Recent Activities" className="justify-between">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                <CalendarIcon className="w-4 h-4" />
+                Today
+              </Button>
+              <Button variant="outline" size="sm">
+                <AdjustmentsHorizontalIcon className="w-4 h-4" />
+                Filters
+              </Button>
+            </div>
+          </StandardHeader>
+          <RecentActivitiesList activities={activities} isLoading={isLoading} />
+        </SectionLayout>
+      </CardBackground>
+    </SectionLayout>
   )
 }
 

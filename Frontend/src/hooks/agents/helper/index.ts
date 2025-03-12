@@ -1,5 +1,5 @@
 import { StepNumber } from "../enums"
-import { EvalPost } from "../types"
+import { EvaluationPost, EvaluationPostEdit } from "../types"
 
 export const getRoute = (
   step: StepNumber | number,
@@ -36,13 +36,13 @@ export const getBuildRoute = (
 }
 
 export const formatEvaluationPosts = (
-  posts: Partial<EvalPost>[]
-): EvalPost[] => {
+  posts: EvaluationPost[]
+): EvaluationPostEdit[] => {
   return posts.map((post, index) => ({
     id: index.toString(),
     content: post.content || "",
     tone: post.tone || "",
     purpose: post.purpose || "",
-    style: post.style || "",
+    styleTechniques: post.styleTechniques || "",
   }))
 }

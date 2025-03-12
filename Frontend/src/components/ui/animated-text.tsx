@@ -22,7 +22,7 @@ const AnimatedText: React.FC<AnimatedTextProps> = ({
 
   return (
     <div
-      className={`relative h-[clamp(1.2rem,min(9vw,calc(95vw/6)),6rem)] overflow-hidden flex items-center w-full ${className}`}
+      className={`relative h-[clamp(2rem,min(14vw,calc(95vw/4)),8rem)] overflow-hidden flex items-center w-full ${className}`}
     >
       <AnimatePresence initial={false}>
         <motion.div
@@ -34,7 +34,7 @@ const AnimatedText: React.FC<AnimatedTextProps> = ({
             duration: 0.5,
             ease: "easeInOut",
           }}
-          className="absolute w-full text-[clamp(1rem,min(8vw,calc(95vw/7)),5rem)] font-regular whitespace-nowrap text-left sm:text-center"
+          className="absolute w-full text-[clamp(1.5rem,min(12vw,calc(95vw/6)),5rem)] font-regular whitespace-nowrap text-left sm:text-center"
         >
           {texts[currentIndex]}
         </motion.div>
