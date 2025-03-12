@@ -7,11 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
 import { profileSchema } from "@/hooks/agents/zod"
-import {
-  BuildSchema,
-  ProfileSchema,
-  MessageExample,
-} from "@/hooks/agents/types"
+import { BuildSchema, ProfileSchema } from "@/hooks/agents/types"
+import { transformMessageExamples } from "@/hooks/agents/helper"
 
 import { useProgress } from "@/store/agents/use-progress"
 
@@ -37,50 +34,6 @@ export default function StepProfile({
 }: StepProfileProps) {
   const { updateStage } = useProgress()
 
-  console.log("values: ", values)
-
-  const prepareMessageExamples = (): MessageExample[] => {
-    if (
-      !Array.isArray(values.messageExamples) ||
-      values.messageExamples.length === 0
-    ) {
-      return []
-    }
-
-    const agentName = values.name || "itzsuds"
-
-    return values.messageExamples.map((example, index) => {
-      const user = index % 2 === 0 ? "community_member" : agentName
-
-      let content = ""
-      if (typeof example === "string") {
-        content = example
-      } else if (example && typeof example === "object") {
-        if (typeof example.content === "string") {
-          content = example.content
-        } else if (
-          example.content &&
-          typeof example.content === "object" &&
-          example.content !== null
-        ) {
-          const objContent = example.content as Record<string, any>
-          if ("text" in objContent) {
-            content = String(objContent.text)
-          } else {
-            content = JSON.stringify(objContent)
-          }
-        } else if (example.content) {
-          content = String(example.content)
-        }
-      }
-
-      return {
-        user: user,
-        content: content,
-      }
-    })
-  }
-
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -89,10 +42,18 @@ export default function StepProfile({
       system: values.system,
       lore: values.lore,
       postExamples: values.postExamples,
-      // messageExamples: prepareMessageExamples(),
-      messageExamples: [],
+      messageExamples: transformMessageExamples({
+        messageExamples: values.messageExamples,
+        agentName: values.name,
+      }),
     },
   })
+
+  const agentName = form.watch("name")
+
+  // useEffect(() => {
+  //   console.log("Errors: ", form.formState.errors)
+  // }, [form.formState.errors])
 
   useEffect(() => {
     console.log("messageExamples: ", form.getValues("messageExamples"))
@@ -105,8 +66,15 @@ export default function StepProfile({
   }, [form.formState.isDirty, updateStage])
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
+    const transformedMessageExamples = transformMessageExamples({
+      messageExamples: data.messageExamples,
+      agentName: agentName,
+    })
     updateStage("stage2", "profile", true)
-    onNext(data)
+    onNext({
+      ...data,
+      messageExamples: transformedMessageExamples,
+    })
   }
 
   return (
@@ -209,6 +177,8 @@ export default function StepProfile({
                     labelNote="(Message)"
                     placeholder="Create Message Example"
                     dropdownMessage="Select an user"
+                    agentName={agentName}
+                    errors={form.formState.errors}
                   />
                 )}
               />

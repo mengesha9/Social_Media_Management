@@ -18,6 +18,9 @@ import { Button } from "@/components/ui/button"
 import { ChevronUpIcon } from "@heroicons/react/24/outline"
 import { useEffect, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
+import { FieldErrors } from "react-hook-form"
+import { profileSchema } from "@/hooks/agents/zod"
+import { z } from "zod"
 
 type MessageExample = {
   user: string
@@ -35,6 +38,8 @@ type InputFieldProps = {
   options: { label: string; value: string }[]
   placeholder?: string
   dropdownMessage?: string
+  agentName?: string
+  errors: FieldErrors<z.infer<typeof profileSchema>> | undefined
 }
 
 export default function FieldMessage({
@@ -48,13 +53,27 @@ export default function FieldMessage({
   options,
   placeholder,
   dropdownMessage,
+  agentName,
+  errors,
 }: InputFieldProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(0)
   const itemsPerPage = 2
 
   useEffect(() => {
-    console.log("values: ", values)
+    console.log("FieldMessage errors: ", errors)
+    console.log(
+      "FieldMessage errors.messageExamples: ",
+      errors?.messageExamples
+    )
+    console.log(
+      "FieldMessage typeof errors.messageExamples: ",
+      typeof errors?.messageExamples
+    )
+  }, [errors])
+
+  useEffect(() => {
+    console.log("FieldMessage values: ", values)
   }, [values])
 
   useEffect(() => {
@@ -70,12 +89,14 @@ export default function FieldMessage({
         content: "",
       },
       {
-        user: "",
+        user: agentName || "agent name",
         content: "",
       },
     ]
     const updatedValues = [...values, ...newValues]
     onChange(updatedValues)
+    const lastPage = Math.ceil(updatedValues.length / itemsPerPage)
+    setCurrentPage(lastPage - 1)
   }
 
   const handleRemove = () => {
@@ -96,6 +117,27 @@ export default function FieldMessage({
     const updatedValues = [...values]
     updatedValues[index].content = content
     onChange(updatedValues)
+  }
+
+  const fieldErrorMessage = errors?.messageExamples &&
+    errors?.messageExamples.message && (
+      <div className="text-[0.8rem] font-medium text-destructive">
+        {errors?.messageExamples?.message || "Error"}
+      </div>
+    )
+
+  const contentErrorMessage = (index: number) => {
+    if (
+      errors?.messageExamples &&
+      errors?.messageExamples[index] &&
+      errors?.messageExamples[index].content
+    ) {
+      return (
+        <div className="text-[0.8rem] font-medium text-destructive">
+          {errors?.messageExamples[index].content.message || "Error"}
+        </div>
+      )
+    }
   }
 
   return (
@@ -134,8 +176,6 @@ export default function FieldMessage({
                 )
                 .map((value, index) => {
                   const itemIndex = index + currentPage * itemsPerPage
-                  console.log("itemIndex: ", itemIndex)
-
                   return (
                     <div key={index} className="flex flex-col gap-2">
                       <FieldLabel
@@ -203,11 +243,13 @@ export default function FieldMessage({
                           index === 0 ? "Enter Message" : "Enter Response"
                         }
                       />
+                      {contentErrorMessage(itemIndex)}
                     </div>
                   )
                 })}
             </div>
           )}
+          {fieldErrorMessage}
           {values.length > itemsPerPage && (
             <div className="flex items-center justify-end gap-2 w-full">
               <Button
