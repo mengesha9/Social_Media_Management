@@ -15,4 +15,6 @@ export const subscriptionsTable = pgTable("subscriptions", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   endAt: timestamp("end_at"),
   hoursUsed: integer("hours_used").notNull().default(0),
+  minutesUsed: integer("minutes_used").notNull().default(0),
+  lastUsageSync: timestamp("last_usage_sync").notNull().defaultNow(),
 })

@@ -52,6 +52,7 @@ export default function Buttons({
         type: "monthly",
         redirectUrl: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/upgrade-account`,
         cancelUrl: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/upgrade-account`,
+        currentSubscriptionId: plan === "hourly" ? subscriptionId : undefined,
       })
     )
     const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!

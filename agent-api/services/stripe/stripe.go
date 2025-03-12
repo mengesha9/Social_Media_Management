@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v81"
+	"github.com/stripe/stripe-go/v81/usagerecord"
+	"github.com/stripe/stripe-go/v81/usagerecordsummary"
 )
 
 type StripeService struct {
@@ -23,7 +25,6 @@ func NewStripeService(db *sql.DB) *StripeService {
 }
 
 func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscription) error {
-	// First find the subscription in our database
 	log.Printf("Handling cancel subscription: %s", subscription.ID)
 	var subscriptionID string
 	var userID uuid.UUID
@@ -35,14 +36,12 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 		return fmt.Errorf("error finding subscription: %v", err)
 	}
 
-	// Begin transaction
 	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting transaction: %v", err)
 	}
 	defer tx.Rollback()
 
-	// Delete subscription
 	_, err = tx.Exec(
 		"DELETE FROM subscriptions WHERE subscription_id = $1",
 		subscriptionID,
@@ -51,7 +50,6 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 		return fmt.Errorf("error deleting subscription: %v", err)
 	}
 
-	// Update user plan
 	_, err = tx.Exec(
 		"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
 		models.PlanFree,
@@ -65,7 +63,6 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 }
 
 func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
-	// Find user by email
 	log.Printf("Adding subscription to DB: %s", invoice.CustomerEmail)
 	var userID uuid.UUID
 	err := s.db.QueryRow(
@@ -76,22 +73,33 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		return fmt.Errorf("error finding user: %v", err)
 	}
 
-	// Begin transaction
 	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting transaction: %v", err)
 	}
 	defer tx.Rollback()
 
-	// Insert subscription
+	// For hourly plans, we track minutes used from the usage record
+	var minutesUsed int64
+	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == models.HourlyPriceID {
+		// Get usage records for the subscription item
+		params := &stripe.UsageRecordSummaryListParams{
+			SubscriptionItem: stripe.String(invoice.Lines.Data[0].ID),
+		}
+		i := usagerecordsummary.List(params)
+		if i.Next() {
+			minutesUsed = i.UsageRecordSummary().TotalUsage
+		}
+	}
+
 	var subscriptionID uuid.UUID
 	err = tx.QueryRow(
 		`INSERT INTO subscriptions (
 			id, user_id, email, subscription_id, customer_id, 
 			subscription_item_id, status, created_at, updated_at, 
-			end_at, hours_used
+			end_at, minutes_used, last_usage_sync
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 		) RETURNING id`,
 		uuid.New(),
 		userID,
@@ -103,13 +111,13 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		time.Now(),
 		time.Now(),
 		time.Unix(invoice.Lines.Data[0].Period.End, 0),
-		invoice.Lines.Data[0].Quantity,
+		minutesUsed,
+		time.Now(),
 	).Scan(&subscriptionID)
 	if err != nil {
 		return fmt.Errorf("error inserting subscription: %v", err)
 	}
 
-	// Determine plan type based on price ID
 	var plan models.UserPlan
 	if invoice.Lines.Data[0].Price.ID == models.MonthlyPriceID {
 		plan = models.PlanMonthly
@@ -117,7 +125,6 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		plan = models.PlanHourly
 	}
 
-	// Update user plan
 	_, err = tx.Exec(
 		"UPDATE users SET plan = $1, stripe_subscription_id = $2 WHERE id = $3",
 		plan,
@@ -132,7 +139,6 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 }
 
 func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
-	// Find user by email
 	log.Printf("Handling failed payment for: %s", invoice.CustomerEmail)
 	var userID uuid.UUID
 	err := s.db.QueryRow(
@@ -143,14 +149,12 @@ func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
 		return fmt.Errorf("error finding user: %v", err)
 	}
 
-	// Begin transaction
 	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting transaction: %v", err)
 	}
 	defer tx.Rollback()
 
-	// Update subscription status
 	_, err = tx.Exec(
 		"UPDATE subscriptions SET status = 'payment_failed', end_at = NULL WHERE user_id = $1",
 		userID,
@@ -159,7 +163,6 @@ func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
 		return fmt.Errorf("error updating subscription status: %v", err)
 	}
 
-	// Update user plan to free
 	_, err = tx.Exec(
 		"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
 		models.PlanFree,
@@ -170,4 +173,45 @@ func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
 	}
 
 	return tx.Commit()
+}
+
+// UpdateUsageRecord updates the usage record in Stripe and our database
+func (s *StripeService) UpdateUsageRecord(subscriptionID string, minutesUsed int64) error {
+	var subscription models.Subscription
+	err := s.db.QueryRow(
+		`SELECT id, subscription_item_id, minutes_used, last_usage_sync 
+		FROM subscriptions WHERE subscription_id = $1`,
+		subscriptionID,
+	).Scan(&subscription.ID, &subscription.SubscriptionItemID, &subscription.MinutesUsed, &subscription.LastUsageSync)
+	if err != nil {
+		return fmt.Errorf("error finding subscription: %v", err)
+	}
+
+	// Create usage record
+	params := &stripe.UsageRecordParams{
+		SubscriptionItem: stripe.String(subscription.SubscriptionItemID),
+		Quantity:         stripe.Int64(minutesUsed),
+		Timestamp:        stripe.Int64(time.Now().Unix()),
+		Action:           stripe.String("set"),
+	}
+
+	_, err = usagerecord.New(params)
+	if err != nil {
+		return fmt.Errorf("error updating stripe usage record: %v", err)
+	}
+
+	// Update our database
+	_, err = s.db.Exec(
+		`UPDATE subscriptions 
+		SET minutes_used = $1, last_usage_sync = $2 
+		WHERE id = $3`,
+		minutesUsed,
+		time.Now(),
+		subscription.ID,
+	)
+	if err != nil {
+		return fmt.Errorf("error updating subscription usage: %v", err)
+	}
+
+	return nil
 }
