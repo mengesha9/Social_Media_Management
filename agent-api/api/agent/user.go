@@ -380,15 +380,15 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 
 	// Check time restrictions for hourly users
 	if userPlan == "hourly" {
-		// now := time.Now().Local()
-		// hour := now.Hour()
+		now := time.Now().Local()
+		hour := now.Hour()
 
 		// Check if current time is between 9 AM and 5 PM
-		// if hour < 9 || hour >= 17 {
-		// 	log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
-		// 	http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
-		// 	return
-		// }
+		if hour < 9 || hour >= 17 {
+			log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
+			http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
+			return
+		}
 	}
 
 	userLimit, err := h.supabaseService.GetUserAgentLimits(r.Context(), userID)

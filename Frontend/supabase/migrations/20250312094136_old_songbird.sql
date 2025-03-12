@@ -1,1 +1,0 @@
-ALTER TABLE "subscriptions" ADD COLUMN "canceled_at" timestamp;

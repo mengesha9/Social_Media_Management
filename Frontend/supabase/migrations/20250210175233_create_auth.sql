@@ -3,7 +3,11 @@ create table public.users (
   id uuid references auth.users on delete cascade not null primary key,
   email text not null,
   full_name text not null,
-  created_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now() not null,
+  email_verified boolean DEFAULT false NOT NULL,
+  plan text DEFAULT 'free' NOT NULL,
+  stripe_subscription_id text,
+  agent_limit integer DEFAULT 1 NOT NULL
 );
 -- Set up Row Level Security (RLS)
 -- See https://supabase.com/docs/guides/auth/row-level-security for more details.
