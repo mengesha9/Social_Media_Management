@@ -4,6 +4,7 @@ import (
 	"agentapi/models"
 	"agentapi/services/agents"
 	"agentapi/services/supabase"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -310,6 +311,42 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	})
 }
 
+// getUsersRunningAgents returns a list of running agent IDs for a given user
+func (h *UserAgentHandler) getUsersRunningAgents(userID string) ([]string, error) {
+	// First get all agents for this user from Supabase
+	agents, err := h.supabaseService.GetUserAgents(context.Background(), userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user agents: %v", err)
+	}
+
+	// Extract agent IDs
+	agentIDs := make([]string, len(agents))
+	for i, agent := range agents {
+		agentIDs[i] = agent.ID
+	}
+
+	// If no agents found, return empty list
+	if len(agentIDs) == 0 {
+		return []string{}, nil
+	}
+
+	// Get status of all agents
+	agentStatuses, err := h.agentService.GetAgentStatus(agentIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get agent statuses: %v", err)
+	}
+
+	// Filter to only running agents
+	runningAgents := []string{}
+	for agentID, isRunning := range agentStatuses {
+		if isRunning {
+			runningAgents = append(runningAgents, agentID)
+		}
+	}
+
+	return runningAgents, nil
+}
+
 func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Received request to update or start user agent")
 	userID := r.Header.Get("X-User-ID")
@@ -335,15 +372,52 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		return
 	}
 
+	if userPlan == "free" {
+		log.Printf("Free user attempting to start agent")
+		http.Error(w, "Free users cannot start agents", http.StatusForbidden)
+		return
+	}
+
 	// Check time restrictions for hourly users
 	if userPlan == "hourly" {
-		now := time.Now().Local()
-		hour := now.Hour()
+		// now := time.Now().Local()
+		// hour := now.Hour()
 
 		// Check if current time is between 9 AM and 5 PM
-		if hour < 9 || hour >= 17 {
-			log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
-			http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
+		// if hour < 9 || hour >= 17 {
+		// 	log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
+		// 	http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
+		// 	return
+		// }
+	}
+
+	userLimit, err := h.supabaseService.GetUserAgentLimits(r.Context(), userID)
+	if err != nil {
+		log.Printf("Failed to get user agent limit: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get user agent limit: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	runningAgents, err := h.getUsersRunningAgents(userID)
+	if err != nil {
+		log.Printf("Failed to check running agents: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to check running agents: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	// If there are running agents and none of them is the current agent being updated
+	if len(runningAgents) >= userLimit {
+		isCurrentAgentRunning := false
+		for _, runningAgentID := range runningAgents {
+			if runningAgentID == agentID {
+				isCurrentAgentRunning = true
+				break
+			}
+		}
+
+		if !isCurrentAgentRunning {
+			log.Printf("Agent concurrency limit reached")
+			http.Error(w, "Agent concurrency limit reached", http.StatusForbidden)
 			return
 		}
 	}

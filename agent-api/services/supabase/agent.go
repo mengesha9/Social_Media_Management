@@ -583,3 +583,131 @@ func (s *AgentService) GetUserPlan(ctx context.Context, userID string) (string, 
 
 	return plan, nil
 }
+
+// GetUserAgentLimits returns the amount of agents a user can run at once, this is done by checking the
+// users agent_limit column on the users table in supabase
+func (s *AgentService) GetUserAgentLimits(ctx context.Context, userID string) (int, error) {
+	var limit int
+	query := `SELECT agent_limit FROM users WHERE id = $1`
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&limit)
+	if err != nil {
+		return 0, fmt.Errorf("error getting user agent limit: %v", err)
+	}
+	return limit, nil
+}
+
+// GetUserAgents retrieves all agents for a given user
+func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]models.SupabaseAgent, error) {
+	query := `
+        SELECT 
+            a.id,
+            a.user_id,
+            a.name,
+            a.clients,
+            a.model_provider,
+            a.created_at,
+            a.updated_at,
+            -- Character data
+            c.adjectives,
+            c.bio,
+            c.knowledge,
+            c.lore,
+            c.general_style,
+            c.chat_style,
+            c.post_style,
+            c.topics,
+            c.post_examples,
+            c.plugins,
+            c.system_prompt,
+            c.message_examples,
+            -- Auth data
+            auth.twitter as twitter_auth,
+            -- Background data
+            bg.linked_in,
+            bg.website,
+            -- Behavior limits
+            bl.twitter as twitter_limits
+        FROM agent_data a
+        JOIN characters c ON a.character_id = c.id
+        LEFT JOIN agent_auth auth ON a.id = auth.agent_id
+        LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
+        LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
+        WHERE a.user_id = $1`
+
+	rows, err := s.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query agents: %v", err)
+	}
+	defer rows.Close()
+
+	var agents []models.SupabaseAgent
+	for rows.Next() {
+		var agent models.SupabaseAgent
+		var twitterAuthJSON, twitterLimitsJSON, messageExamplesJSON []byte
+
+		err := rows.Scan(
+			&agent.ID,
+			&agent.UserID,
+			&agent.Name,
+			pq.Array(&agent.Clients),
+			&agent.ModelProvider,
+			&agent.CreatedAt,
+			&agent.UpdatedAt,
+			pq.Array(&agent.Adjectives),
+			pq.Array(&agent.Bio),
+			pq.Array(&agent.Knowledge),
+			pq.Array(&agent.Lore),
+			pq.Array(&agent.Style.All),
+			pq.Array(&agent.Style.Chat),
+			pq.Array(&agent.Style.Post),
+			pq.Array(&agent.Topics),
+			pq.Array(&agent.PostExamples),
+			pq.Array(&agent.Plugins),
+			&agent.System,
+			&messageExamplesJSON,
+			&twitterAuthJSON,
+			&agent.LinkedIn,
+			&agent.Website,
+			&twitterLimitsJSON,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan agent: %v", err)
+		}
+
+		// Parse Twitter auth settings
+		if twitterAuthJSON != nil {
+			var twitterAuth map[string]interface{}
+			if err := json.Unmarshal(twitterAuthJSON, &twitterAuth); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal twitter auth: %v", err)
+			}
+			agent.Settings.TWITTER_USERNAME = twitterAuth["username"].(string)
+			agent.Settings.TWITTER_PASSWORD = twitterAuth["password"].(string)
+			agent.Settings.TWITTER_EMAIL = twitterAuth["email"].(string)
+		}
+
+		// Parse Twitter limits
+		if twitterLimitsJSON != nil {
+			var twitterLimits map[string]interface{}
+			if err := json.Unmarshal(twitterLimitsJSON, &twitterLimits); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal twitter limits: %v", err)
+			}
+			agent.Settings.POST_INTERVAL_MAX = fmt.Sprintf("%d", int(twitterLimits["maxPostsPerDay"].(float64)))
+			agent.Settings.POST_INTERVAL_MIN = fmt.Sprintf("%d", int(twitterLimits["minPostsPerDay"].(float64)))
+		}
+
+		// Parse message examples
+		if messageExamplesJSON != nil {
+			if err := json.Unmarshal(messageExamplesJSON, &agent.MessageExamples); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal message examples: %v", err)
+			}
+		}
+
+		agents = append(agents, agent)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over rows: %v", err)
+	}
+
+	return agents, nil
+}
