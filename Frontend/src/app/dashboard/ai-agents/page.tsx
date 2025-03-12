@@ -15,7 +15,7 @@ const AiAgentsPage = () => {
     <PageLayout gap="md" paddingBottom="sm">
       <div className="flex">
         <div className="flex-grow flex flex-col gap-4">
-          <PageHeader title="AI Agents"></PageHeader>
+          <PageHeader title="Agent Suite"></PageHeader>
           <EmailVerifyAlert />
           <Suspense fallback={<AllAgentsSkeleton />}>
             <AgentFetch />

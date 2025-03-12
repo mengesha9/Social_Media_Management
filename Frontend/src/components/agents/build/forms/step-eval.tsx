@@ -120,7 +120,7 @@ const StepEval = ({
         <Card className="h-full">
           <StandardHeader
             title="Evaluate Generated Posts"
-            subtitle="Review and provide feedback on the generated posts to ensure they meet your requirements"
+            subtitle="Review and provide feedback on the following posts to ensure they match your brand"
             size="xs"
           />
           <AgentLoading
@@ -134,7 +134,7 @@ const StepEval = ({
           <Card className="h-full">
             <StandardHeader
               title="Evaluate Generated Posts"
-              subtitle="Review and provide feedback on the generated posts to ensure they meet your requirements"
+              subtitle="Review and provide feedback on the following posts to ensure they match your brand"
               size="xs"
             />
             <Card className="border-none">
@@ -195,7 +195,7 @@ const StepEval = ({
                         <div className="mt-4 space-y-4 border-t pt-4">
                           <div>
                             <h3 className="text-sm font-medium mb-2">
-                              What changes would you like?
+                              What could be improved?
                               <span className="text-red-500">*</span>
                             </h3>
                             <div className="flex flex-wrap gap-1.5">
@@ -238,7 +238,7 @@ const StepEval = ({
                           </div>
                           <div>
                             <h3 className="text-sm font-medium mb-2">
-                              How can we improve?
+                              What specific changes would you like?
                               <span className="text-red-500">*</span>
                             </h3>
                             <textarea

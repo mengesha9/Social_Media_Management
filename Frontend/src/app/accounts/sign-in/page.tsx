@@ -10,7 +10,7 @@ export default function page() {
         <div className="flex flex-col items-center gap-2">
           <h3 className="text-2xl font-semibold">Log in to your account</h3>
           <p className="text-base text-gray-500">
-            Sign in to your account to continue
+            Enter the world of Agents by Squib
           </p>
         </div>
         <Tabs defaultValue="log-in" className="w-full flex flex-col gap-4">

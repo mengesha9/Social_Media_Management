@@ -124,7 +124,7 @@ const Auth = () => {
             type="submit"
             className="w-full mt-4"
           >
-            Sign in
+            Log in
           </Button>
         </form>
       </Form>

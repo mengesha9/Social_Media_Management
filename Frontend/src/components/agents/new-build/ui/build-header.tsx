@@ -13,7 +13,7 @@ export default function BuildHeader({ step }: { step: number }) {
     <div>
       <StandardHeader
         title="Build your AI agent"
-        subtitle="Create your AI agent in easy steps"
+        subtitle="Deploy your agent in a few steps"
         size="md"
       />
     </div>

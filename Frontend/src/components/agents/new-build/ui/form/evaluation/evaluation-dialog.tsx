@@ -102,7 +102,7 @@ export default function EvaluationDialog({
               name="metadata"
               render={({ field }) => (
                 <FieldBadges
-                  label="What changes would you like?"
+                  label="What could be improved?"
                   required={true}
                   options={[
                     "Tone",
@@ -126,7 +126,7 @@ export default function EvaluationDialog({
               name="feedback"
               render={({ field }) => (
                 <FieldInput
-                  label="How can we improve?"
+                  label="What specific changes would you like?"
                   required={true}
                   value={field.value}
                   onChange={(value) => field.onChange(value)}
