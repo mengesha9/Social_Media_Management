@@ -119,28 +119,105 @@ class TwitterPipeline {
 
   async validateEnvironment() {
     Logger.startSpinner("Validating environment");
-    const required = ["TWITTER_USERNAME", "TWITTER_PASSWORD"];
-    const missing = required.filter((var_) => !process.env[var_]);
+    const hasCookies =
+      process.env.TWITTER_COOKIES && process.env.TWITTER_COOKIES.trim() !== "";
 
-    if (missing.length > 0) {
-      Logger.stopSpinner(false);
-      Logger.error("Missing required environment variables:");
-      missing.forEach((var_) => Logger.error(`- ${var_}`));
-      console.log("\n📝 Create a .env file with your Twitter credentials:");
-      console.log(`TWITTER_USERNAME=your_username`);
-      console.log(`TWITTER_PASSWORD=your_password`);
-      process.exit(1);
+    // If no cookies, check for username and password
+    if (!hasCookies) {
+      const required = ["TWITTER_USERNAME", "TWITTER_PASSWORD"];
+      const missing = required.filter((var_) => !process.env[var_]);
+
+      if (missing.length > 0) {
+        Logger.stopSpinner(false);
+        Logger.error("Missing required environment variables:");
+        missing.forEach((var_) => Logger.error(`- ${var_}`));
+        Logger.error(
+          "Either provide TWITTER_COOKIES or both TWITTER_USERNAME and TWITTER_PASSWORD"
+        );
+        console.log("\n📝 Create a .env file with your Twitter credentials:");
+        console.log(`TWITTER_USERNAME=your_username`);
+        console.log(`TWITTER_PASSWORD=your_password`);
+        console.log(`TWITTER_COOKIES=your_cookies_json_string`);
+        process.exit(1);
+      }
+    } else {
+      Logger.info("Using cookies from environment variable for authentication");
     }
+
     Logger.stopSpinner();
   }
 
   async loadCookies() {
     try {
-      if (await fs.access(this.paths.cookies).catch(() => false)) {
-        const cookiesData = await fs.readFile(this.paths.cookies, "utf-8");
-        const cookies = JSON.parse(cookiesData);
-        await this.scraper.setCookies(cookies);
-        return true;
+      // First try to load cookies from environment variable
+      if (
+        process.env.TWITTER_COOKIES &&
+        process.env.TWITTER_COOKIES.trim() !== ""
+      ) {
+        try {
+          // Parse the cookies from the environment variable
+          let cookiesString = process.env.TWITTER_COOKIES;
+
+          // Remove any extra quotes at the beginning and end
+          if (cookiesString.startsWith('"') && cookiesString.endsWith('"')) {
+            cookiesString = cookiesString.slice(1, -1);
+          }
+
+          // Replace escaped quotes with actual quotes
+          cookiesString = cookiesString.replace(/\\"/g, '"');
+
+          let cookiesArray = JSON.parse(cookiesString);
+
+          // Convert x.com domains to twitter.com for compatibility
+          cookiesArray = cookiesArray.map((cookie) => {
+            if (cookie.domain && cookie.domain.includes("x.com")) {
+              cookie.domain = cookie.domain.replace("x.com", "twitter.com");
+            }
+            return cookie;
+          });
+
+          // Format cookies as simple strings (name=value)
+          const cookieStrings = cookiesArray.map(
+            (cookie) => `${cookie.name}=${cookie.value}`
+          );
+
+          // Set the cookies
+          await this.scraper.setCookies(cookieStrings);
+
+          Logger.success(
+            "✅ Successfully loaded cookies from environment variable"
+          );
+          return true;
+        } catch (error) {
+          Logger.warn(
+            `Failed to parse cookies from environment variable: ${error.message}`
+          );
+        }
+      }
+
+      // Fall back to loading from file
+      if (
+        this.paths &&
+        this.paths.cookies &&
+        (await fs.access(this.paths.cookies).catch(() => false))
+      ) {
+        try {
+          const cookiesData = await fs.readFile(this.paths.cookies, "utf-8");
+          const cookiesArray = JSON.parse(cookiesData);
+
+          // Format cookies as simple strings (name=value)
+          const cookieStrings = cookiesArray.map(
+            (cookie) => `${cookie.name}=${cookie.value}`
+          );
+
+          // Set the cookies
+          await this.scraper.setCookies(cookieStrings);
+
+          Logger.success("✅ Successfully loaded cookies from file");
+          return true;
+        } catch (error) {
+          Logger.warn(`Failed to parse cookies from file: ${error.message}`);
+        }
       }
     } catch (error) {
       Logger.warn(`Failed to load cookies: ${error.message}`);
@@ -150,7 +227,26 @@ class TwitterPipeline {
 
   async saveCookies() {
     try {
+      // Check if scraper and getCookies method exist
+      if (!this.scraper || typeof this.scraper.getCookies !== "function") {
+        Logger.warn("getCookies method not available on scraper object");
+        return;
+      }
+
+      // Check if paths is defined
+      if (!this.paths || !this.paths.cookies) {
+        Logger.warn("Cookie path not defined, cannot save cookies");
+        return;
+      }
+
       const cookies = await this.scraper.getCookies();
+
+      // Check if cookies exist and are valid
+      if (!cookies || !Array.isArray(cookies)) {
+        Logger.warn("No valid cookies to save");
+        return;
+      }
+
       // Create cookies directory if it doesn't exist
       await fs.mkdir(path.dirname(this.paths.cookies), { recursive: true });
       await fs.writeFile(this.paths.cookies, JSON.stringify(cookies));
@@ -164,19 +260,21 @@ class TwitterPipeline {
     Logger.startSpinner("Initializing Twitter scraper");
     let retryCount = 0;
 
-    // Try loading cookies first
+    // Try loading cookies first (from env or file)
     if (await this.loadCookies()) {
       try {
         if (await this.scraper.isLoggedIn()) {
-          Logger.success("✅ Successfully authenticated with saved cookies");
+          Logger.success("✅ Successfully authenticated with cookies");
           Logger.stopSpinner();
           return true;
         }
       } catch (error) {
-        Logger.warn("Saved cookies are invalid, attempting fresh login");
+        Logger.warn(`Cookie authentication failed: ${error.message}`);
+        Logger.warn("Attempting fresh login");
       }
     }
 
+    // If cookies didn't work or aren't available, try username/password login
     // Verify all required credentials are present
     const username = process.env.TWITTER_USERNAME;
     const password = process.env.TWITTER_PASSWORD;
@@ -184,7 +282,7 @@ class TwitterPipeline {
 
     if (!username || !password || !email) {
       Logger.error(
-        "Missing required credentials. Need username, password, AND email"
+        "Missing required credentials. Need username, password, AND email for fresh login"
       );
       Logger.stopSpinner(false);
       return false;

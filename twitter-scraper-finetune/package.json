@@ -11,7 +11,9 @@
     "finetune": "node ./scripts/finetune.js",
     "finetune:test": "node ./scripts/finetune.js --test",
     "server": "node src/server/index.js",
-    "server:dev": "nodemon src/server/index.js"
+    "server:dev": "nodemon src/server/index.js",
+    "get-cookies": "node scripts/get-twitter-cookies.js",
+    "debug-cookies": "node scripts/debug-cookies.js"
   },
   "keywords": [],
   "author": "dreaminglucid",
