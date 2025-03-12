@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import Link from "next/link"
 import React, { useState } from "react"
+import { ChevronDown, ChevronUp } from "lucide-react"
 
 const content: {
   id: number
@@ -315,6 +316,7 @@ const TermsPage = () => {
         <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>
         <p className="text-sm text-gray-500">Version 1.0.0</p>
       </div>
+
       <div className="flex flex-row gap-8">
         <div className="hidden lg:flex w-1/4 relative flex-col">
           <div className="flex flex-col gap-4 top-0 left-0 w-full h-fit sticky pt-32 -mt-32">
@@ -346,7 +348,7 @@ const TermsPage = () => {
             </div>
           </div>
         </div>
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="w-full lg:flex-1 flex flex-col gap-4">
           {content.map((item, index) => {
             const section = `${item.sectionId}.${item.subSectionId}`
 

@@ -397,7 +397,7 @@ const PrivacyPage = () => {
             </div>
           </div>
         </div>
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="w-full lg:flex-1 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <p className="text-sm text-gray-800">
               THE SERVICES ARE NOT A PRODUCT OR SERVICE OF LINKEDIN, TWITTER,
