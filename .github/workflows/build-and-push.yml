@@ -139,3 +139,57 @@ jobs:
           name: version-info
           path: version.txt
           retention-days: 30
+
+  deploy:
+    name: Deploy to Linode
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download version info
+        uses: actions/download-artifact@v4
+        with:
+          name: version-info
+
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Prepare docker-compose file
+        run: |
+          # Copy the compose.dev.yaml to a temporary file
+          cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
+
+          # Update the file with any necessary changes for production
+          # For example, you might want to remove build contexts since we're using pre-built images
+          sed -i 's/build:/# build:/g' ./docker-compose.yml.new
+          sed -i 's/context:/# context:/g' ./docker-compose.yml.new
+          sed -i 's/dockerfile:/# dockerfile:/g' ./docker-compose.yml.new
+          sed -i 's/target:/# target:/g' ./docker-compose.yml.new
+
+          # Add version tag to the file
+          VERSION=$(grep VERSION version.txt | cut -d= -f2)
+          echo "# Deployed version: $VERSION" >> ./docker-compose.yml.new
+          echo "# Deployment date: $(date)" >> ./docker-compose.yml.new
+
+      - name: Deploy to Linode
+        run: |
+          VERSION=$(grep VERSION version.txt | cut -d= -f2)
+          echo "Deploying version $VERSION to Linode server"
+
+          # Copy the new docker-compose file to the server
+          scp ./docker-compose.yml.new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml.new
+
+          # Run the deployment script on the server
+          ssh -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deploy/deploy.sh"
+
+          echo "Deployment completed successfully!"
