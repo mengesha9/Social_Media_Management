@@ -42,6 +42,7 @@ func (s *SchedulerService) runScheduler() {
 		select {
 		case <-ticker.C:
 			s.checkAndShutdownAgents()
+			s.checkSubscriptionValidity()
 		case <-s.stopChan:
 			return
 		}
@@ -97,6 +98,62 @@ func (s *SchedulerService) checkAndShutdownAgents() {
 			}
 
 			log.Printf("Successfully stopped hourly agent %s at end of business hours", agentID)
+		}
+	}
+}
+
+// checkSubscriptionValidity checks all running agents to ensure their users have valid subscriptions
+func (s *SchedulerService) checkSubscriptionValidity() {
+	now := time.Now().Local()
+	minute := now.Minute()
+
+	// Only run at the start of each hour
+	if minute != 0 {
+		return
+	}
+
+	log.Printf("Running subscription validity check for all agents")
+
+	// Get all running agents
+	runningAgents, err := s.agentService.GetAgentStatus([]string{})
+	if err != nil {
+		log.Printf("Error getting running agents: %v", err)
+		return
+	}
+
+	for agentID, isRunning := range runningAgents {
+		if !isRunning {
+			continue
+		}
+
+		// Get the agent details to find the user
+		agent, err := s.supabaseService.GetAgent(context.Background(), agentID)
+		if err != nil {
+			log.Printf("Error getting agent details for %s: %v", agentID, err)
+			continue
+		}
+
+		// Check if the user's subscription is still valid
+		userPlan, err := s.supabaseService.GetUserPlan(context.Background(), agent.UserID)
+		if err != nil {
+			log.Printf("Error getting user plan for agent %s: %v", agentID, err)
+			continue
+		}
+
+		// If the user is on a free plan or their subscription is invalid, stop their agent
+		if userPlan == "free" {
+			uid, err := uuid.Parse(agentID)
+			if err != nil {
+				log.Printf("Error parsing agent ID %s: %v", agentID, err)
+				continue
+			}
+
+			if err := s.agentService.StopAgent(uid); err != nil {
+				log.Printf("Error stopping agent %s: %v", agentID, err)
+				continue
+			}
+
+			log.Printf("Stopped agent %s due to invalid subscription for user %s", agentID, agent.UserID)
 		}
 	}
 }
