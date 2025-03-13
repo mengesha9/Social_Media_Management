@@ -166,7 +166,7 @@ const Register = () => {
             >
               Get started
             </Button>
-            <Button type="button" variant="outline" className="w-full">
+            {/* <Button type="button" variant="outline" className="w-full">
               <Image
                 src={`${getPublicUrl()}/branding/external/google.svg`}
                 alt="Google"
@@ -174,7 +174,7 @@ const Register = () => {
                 height={16}
               />
               Sign up with Google
-            </Button>
+            </Button> */}
           </div>
         </form>
       </Form>

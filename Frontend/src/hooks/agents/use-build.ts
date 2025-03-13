@@ -592,7 +592,7 @@ const useBuild = ({
           const { loadingSteps: generatingPostsLoadingSteps } =
             createLoadingSteps([
               {
-                name: "Generating Character",
+                name: "Generating Persona",
                 action: "evaluate-character",
                 body: {
                   ...values,

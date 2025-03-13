@@ -92,7 +92,7 @@ const SecurityPage = () => {
     <SectionLayout flexDirection="column" gap="md">
       <StandardHeader
         title="Security"
-        subtitle="Please enter your current password to change your password."
+        subtitle="Enter your current password and choose a new one"
         size="xs"
         className="justify-between"
       >

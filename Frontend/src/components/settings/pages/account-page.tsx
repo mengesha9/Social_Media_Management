@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
-import {  z } from "zod"
+import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Form } from "@/components/ui/form"
@@ -24,69 +24,65 @@ import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
 import { deleteUser } from "@/lib/utils/supabase/deleteUser"
 
-
-
 // Define the user data type using Zod
 const UserDataSchema = z.object({
   name: z.string().default(""),
   email: z.string().email().optional().or(z.literal("")).default(""),
   country: z.string().default(""),
-  shareData: z.boolean().default(true)
-});
+  shareData: z.boolean().default(true),
+})
 
-type UserData = z.infer<typeof UserDataSchema>;
-
+type UserData = z.infer<typeof UserDataSchema>
 
 const AccountPage = () => {
   const supabase = createClient()
-  const { toast } = useToast();
+  const { toast } = useToast()
   const [userData, setUserData] = useState<UserData>({
     name: "",
     email: "",
     country: "",
-    shareData: true
-  });
+    shareData: true,
+  })
 
   const form = useForm<UserData>({
     resolver: zodResolver(UserDataSchema),
     defaultValues: {
       name: "",
-      email: "", 
+      email: "",
       country: "",
-      shareData: true
-    }
-  });
+      shareData: true,
+    },
+  })
 
   useEffect(() => {
     const loadUserData = async () => {
       // Get the current authenticated user from auth
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser()
 
-      
       // Get the user's profile data from the users table
       const { data: userData } = await supabase
-        .schema('public')
-        .from('users')
-        .select('*')
-        .eq('id', authUser?.id)
-        .single();
-      
+        .schema("public")
+        .from("users")
+        .select("*")
+        .eq("id", authUser?.id)
+        .single()
+
       if (userData) {
         const formattedUserData = UserDataSchema.safeParse({
           name: userData.full_name ?? "",
-          email: userData.email ?? ""
-          
-        });
+          email: userData.email ?? "",
+        })
 
         if (formattedUserData.success) {
-          setUserData(formattedUserData.data);
-          form.reset(formattedUserData.data);
+          setUserData(formattedUserData.data)
+          form.reset(formattedUserData.data)
         }
       }
-    };
-    loadUserData();
-  }, []);
+    }
+    loadUserData()
+  }, [])
 
   const onSave = async (values: z.infer<typeof UserDataSchema>) => {
     try {
@@ -103,26 +99,28 @@ const AccountPage = () => {
       }
 
       // Get current user
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser()
+
       if (!authUser) {
         toast({
           title: "Error",
           description: "No authenticated user found.",
           variant: "destructive",
-        });
-        return;
+        })
+        return
       }
-      
+
       // Update user's public profile in the database
       const { error: profileError } = await supabase
-        .schema('public')
-        .from('users')
+        .schema("public")
+        .from("users")
         .update({
           full_name: parsedData.data.name,
           email: parsedData.data.email,
         })
-        .eq('id', authUser.id);
+        .eq("id", authUser.id)
 
       if (profileError) {
         toast({
@@ -141,81 +139,83 @@ const AccountPage = () => {
         variant: "default",
       })
       form.reset(parsedData.data)
-      
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred";
+      const errorMessage =
+        err instanceof Error ? err.message : "An unexpected error occurred"
       toast({
         title: "Error",
-        description: errorMessage || "An unexpected error occurred. Please try again.",
+        description:
+          errorMessage || "An unexpected error occurred. Please try again.",
         variant: "destructive",
       })
     }
   }
 
   const onCancel = async () => {
-    form.reset(userData);
-    
-  };
+    form.reset(userData)
+  }
 
   const onDelete = async () => {
     try {
       // Get the current authenticated user
-      const { data } = await supabase.auth.getUser();
-      const authUser = data.user;
-      
+      const { data } = await supabase.auth.getUser()
+      const authUser = data.user
+
       if (!authUser) {
         toast({
           title: "Error",
           description: "No authenticated user found.",
           variant: "destructive",
-        });
-        return;
+        })
+        return
       }
-      
-      console.log("Starting account deletion process for user:", authUser.id);
-      
+
+      console.log("Starting account deletion process for user:", authUser.id)
+
       // Now we can safely pass authUser.id as it's guaranteed to exist
-      await deleteUser(authUser.id);
-      
+      await deleteUser(authUser.id)
+
       // Show loading toast
       toast({
         title: "Processing",
         description: "Deleting your account. This may take a moment...",
-      });
-      
+      })
+
       // Sign out after successful deletion
-      console.log("User deleted successfully, signing out...");
-      
+      console.log("User deleted successfully, signing out...")
+
       toast({
         title: "Success",
-        description: "Your account has been deleted successfully. Redirecting to login page...",
-      });
+        description:
+          "Your account has been deleted successfully. Redirecting to login page...",
+      })
 
       // Sign out and redirect
-      await supabase.auth.signOut();
-      
+      await supabase.auth.signOut()
+
       // Use a timeout to ensure the toast is seen before redirecting
       setTimeout(() => {
-        window.location.href = '/login';
-      }, 2000);
-      
+        window.location.href = "/login"
+      }, 2000)
     } catch (error: unknown) {
-      console.error("Unexpected error during account deletion:", error);
-      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
+      console.error("Unexpected error during account deletion:", error)
+      const errorMessage =
+        error instanceof Error ? error.message : "An unexpected error occurred"
       toast({
         title: "Error",
-        description: errorMessage || "An unexpected error occurred while deleting your account.",
+        description:
+          errorMessage ||
+          "An unexpected error occurred while deleting your account.",
         variant: "destructive",
-      });
+      })
     }
   }
-  
 
   return (
     <SectionLayout flexDirection="column" gap="md">
       <StandardHeader
         title="Personal info"
-        subtitle="Update your photo and personal details here."
+        subtitle="Update you personal details below"
         size="xs"
         className="justify-between"
       >
@@ -233,11 +233,14 @@ const AccountPage = () => {
         </div>
       </StandardHeader>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSave)} className="flex flex-col gap-6">
+        <form
+          onSubmit={form.handleSubmit(onSave)}
+          className="flex flex-col gap-6"
+        >
           <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
-                label="Name"
+                label="Full Name"
                 control={form.control}
                 name="name"
                 type="text"
@@ -270,7 +273,7 @@ const AccountPage = () => {
             <div>
               <SwitchInput
                 label="Share data for training purposes"
-                labelDescription="Agents by Squib use your data to improve agent's response and experience"
+                labelDescription="Let Agents by Squib use your data to improve your agents' responses and experiences"
                 control={form.control}
                 name="shareData"
               />
@@ -293,14 +296,13 @@ const AccountPage = () => {
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete your account? This action cannot be undone.
+                  Are you sure you want to delete your account? This action
+                  cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={onDelete}
-                >
+                <AlertDialogAction onClick={onDelete}>
                   Confirm
                 </AlertDialogAction>
               </AlertDialogFooter>

@@ -4,16 +4,16 @@ import { BuildSchema } from "../types"
 export const HeaderInfo = {
   SOCIAL: {
     title: "Autofill from X (formerly Twitter)",
-    subtitle: "Enter your twitter account details to autofill key fields.",
+    subtitle: "Enter your twitter account details to autofill key fields",
   },
   CLONING: {
-    title: "Cloning",
+    title: "Mirror Competitors",
     subtitle:
-      "Provide the URL of the website you want to mimic in style and content",
+      "Provide the names of your top competitors, and we'll mimick their style and tone",
   },
   PROFILE: {
     title: "Agent profile",
-    subtitle: "Build profile to personalize your agent",
+    subtitle: "Core details about your agent",
   },
   VOICE: {
     title: "Define voice",
@@ -26,7 +26,7 @@ export const HeaderInfo = {
   EVALUATION: {
     title: "Evaluate Generated Posts",
     subtitle:
-      "Review and provide feedback on the generated posts to ensure they meet your requirements",
+      "Review and provide feedback on the following posts to ensure they match your brand",
   },
   SUBSCRIPTION: {
     title: "Subscription selection",
@@ -50,7 +50,7 @@ export const LoadingSteps = {
   GENERATING_POSTS: {
     title: "Generating Posts",
     description:
-      "In the process of generating post using the agent's provided characteristics.",
+      "We are creating your agent. Once ready, use our evaluation framework to ensure it performs as expected.",
   },
 }
 

@@ -91,8 +91,8 @@ type ExamplePost = {
 
 export const authSchema = z.object({
   username: z.string().min(1, "Username is required"),
-  password: z.string(), // Required but not validated for cloning
-  email: z.string().email("Invalid email address"), // Required but not validated for cloning
+  password: z.string().min(1, "Password is required"),
+  email: z.string().min(1, "Email is required").email("Invalid email address"),
 })
 
 export const dataSchema = z.object({

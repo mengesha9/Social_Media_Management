@@ -78,7 +78,7 @@ export default function FieldMessageExamples({
 
     const newValues = [
       ...values,
-      { user: "community_member", content: "" },
+      { user: "Community Member", content: "" },
       { user: agentName || "", content: "" },
     ]
 
@@ -97,12 +97,14 @@ export default function FieldMessageExamples({
     const absoluteIndex = startIndex + index
 
     const userOptions = [
-      "community_member",
-      "industry_peer",
-      "new_founder",
-      "friend",
-      "customer",
-      "investor",
+      "Community Member",
+      "Investor",
+      "Industry Peer",
+      "New Founder",
+      "Friend",
+      "Customer",
+      "Competitor",
+      "Celebrity",
     ]
 
     const isUserMessage = userOptions.includes(newValues[absoluteIndex].user)
@@ -127,7 +129,7 @@ export default function FieldMessageExamples({
   const handleUpdateUser = (index: number, user: string) => {
     const newValues = [...values]
     const selectedUser =
-      user || (index % 2 === 0 ? "community_member" : agentName || "")
+      user || (index % 2 === 0 ? "Community Member" : agentName || "")
     newValues[startIndex + index] = {
       ...newValues[startIndex + index],
       user: selectedUser,
@@ -140,7 +142,7 @@ export default function FieldMessageExamples({
     const currentItem = newValues[startIndex + index]
     if (!currentItem.user) {
       if ((startIndex + index) % 2 === 0) {
-        currentItem.user = "community_member"
+        currentItem.user = "Community Member"
       } else {
         currentItem.user = agentName || "itzsuds"
       }
@@ -163,12 +165,14 @@ export default function FieldMessageExamples({
   }
 
   const userOptions = [
-    "community_member",
-    "industry_peer",
-    "new_founder",
-    "friend",
-    "customer",
-    "investor",
+    "Community Member",
+    "Investor",
+    "Industry Peer",
+    "New Founder",
+    "Friend",
+    "Customer",
+    "Competitor",
+    "Celebrity",
   ]
 
   const EmptyState = () => (
@@ -222,7 +226,8 @@ export default function FieldMessageExamples({
             <>
               {currentItems.map((item, index) => {
                 const isAgentResponse =
-                  item.user === agentName || !userOptions.includes(item.user)
+                  item.user === agentName ||
+                  (item.user && !userOptions.includes(item.user))
 
                 const isFirstInPair = index % 2 === 0
 

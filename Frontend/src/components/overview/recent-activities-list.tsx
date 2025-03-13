@@ -111,7 +111,7 @@ const RecentActivitiesList = ({
                 </div>
                 <div>
                   <p className="text-xs text-gray-700">
-                    action carried out to{" "}
+                    action taken on{" "}
                     <span className="font-semibold text-gray-950">
                       {platformNames[item.platform || "x"] ||
                         item.platform ||

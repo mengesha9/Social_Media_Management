@@ -93,7 +93,7 @@ export default function StepProfile({
                 name="name"
                 render={({ field }) => (
                   <FieldInput
-                    label="Name"
+                    label="Agent Name"
                     onChange={field.onChange}
                     value={field.value}
                     required
@@ -105,12 +105,13 @@ export default function StepProfile({
                 name="bio"
                 render={({ field }) => (
                   <FieldCollection
-                    label="Biography"
+                    label="Who is this agent?"
                     onChange={field.onChange}
+                    description="If your agent were a person, what would they do? Where would they live? Hobbies? Interests?"
                     values={field.value}
                     required
                     placeholder="New Biography"
-                    buttonMessage="Create Biography"
+                    buttonMessage="Agent Details (1-2 sentences)"
                   />
                 )}
               />
@@ -119,8 +120,8 @@ export default function StepProfile({
                 name="system"
                 render={({ field }) => (
                   <FieldInput
-                    label="System"
-                    description="What does your agent do?"
+                    label="Agent Role & Purpose"
+                    description="What do you want this agent to do? Talking about a product? Sell your services? Provide industry specific advice?"
                     onChange={field.onChange}
                     value={field.value}
                     required
@@ -133,12 +134,13 @@ export default function StepProfile({
                 name="lore"
                 render={({ field }) => (
                   <FieldCollection
-                    label="Lore"
+                    label="Agent History & Achievements"
                     onChange={field.onChange}
                     values={field.value}
                     required
                     placeholder="New Lore"
-                    buttonMessage="Create Lore"
+                    buttonMessage="Agent Achievements (6+ entries)"
+                    description="What professional or personal accomplishments has your agent achieved? Awards won? Certifications?"
                   />
                 )}
               />
@@ -147,13 +149,14 @@ export default function StepProfile({
                 name="postExamples"
                 render={({ field }) => (
                   <FieldCollection
-                    label="Examples"
+                    label="Example Posts"
+                    description="What are some posts your agent would write?"
                     onChange={field.onChange}
                     values={field.value}
                     required
                     placeholder="New Post Example"
                     buttonMessage="Create Post Example"
-                    labelNote="(Post)"
+                    labelNote="(5+ posts)"
                   />
                 )}
               />

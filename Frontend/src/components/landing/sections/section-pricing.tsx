@@ -11,14 +11,15 @@ import { useRouter } from "next/navigation"
 export type PricingCardProps = {
   type: "basic" | "growth" | "enterprise"
   isPopular?: boolean
-  onAction?: () => void
   header: {
     title: string
     description: string
   }
   cost: {
     available: boolean
-    amount?: number
+    amount?: string
+    subAmount?: number
+    subAmountText?: string
     per?: string
     billed?: string
   }
@@ -26,6 +27,7 @@ export type PricingCardProps = {
     text: string
     onClick: () => void
   }
+  featuresHeader: string
   features: {
     content: string
     available?: boolean
@@ -40,18 +42,15 @@ const SectionPricing = () => {
     {
       type: "basic",
       isPopular: false,
-      onAction: () => {
-        router.push("/accounts/sign-up")
-      },
       header: {
         title: "Basic",
         description: "To test the power of agents",
       },
       cost: {
         available: true,
-        amount: 17,
-        per: "hour",
-        billed: "hourly",
+        amount: "50",
+        subAmountText: "$17/hour when your agent is running",
+        billed: "monthly",
       },
       button: {
         text: "Get Started",
@@ -59,9 +58,14 @@ const SectionPricing = () => {
           router.push("/accounts/sign-up")
         },
       },
+      featuresHeader: "Features in Basic:",
       features: [
         {
-          content: "Access to one agent",
+          content: "Deploy one agent",
+          available: true,
+        },
+        {
+          content: "Save up to 3 templates",
           available: true,
         },
         {
@@ -83,11 +87,12 @@ const SectionPricing = () => {
       isPopular: true,
       header: {
         title: "Growth",
-        description: "For small-to-medium teams scaling up",
+        description: "For teams ready to unlock the power of agents",
       },
       cost: {
         available: true,
-        amount: 2000,
+        amount: "2,000",
+        subAmountText: "$750 for each additional agent",
         per: "agent",
         billed: "monthly",
       },
@@ -97,9 +102,10 @@ const SectionPricing = () => {
           router.push("/accounts/sign-up")
         },
       },
+      featuresHeader: "Features in Growth:",
       features: [
         {
-          content: "Access to one agent",
+          content: "Deploy unlimited agents",
           available: true,
         },
         {
@@ -108,6 +114,10 @@ const SectionPricing = () => {
         },
         {
           content: "Advanced analytics",
+          available: true,
+        },
+        {
+          content: "Lead generation",
           available: true,
         },
         {
@@ -125,7 +135,8 @@ const SectionPricing = () => {
       },
       cost: {
         available: false,
-        amount: 10,
+        amount: "Custom",
+        subAmountText: "Custom solutions for your team",
         per: "bundle",
         billed: "quarterly",
       },
@@ -135,21 +146,22 @@ const SectionPricing = () => {
           router.push("/contact")
         },
       },
+      featuresHeader: "Everything in Growth plus:",
       features: [
         {
-          content: "As many agents as needed",
+          content: "Agent swarms",
           available: true,
         },
         {
-          content: "24/7 uncapped usage",
+          content: "Competitor intelligence",
+          available: true,
+        },
+        {
+          content: "Trend analysis",
           available: true,
         },
         {
           content: "SSO login",
-          available: true,
-        },
-        {
-          content: "Enterprise level analytics",
           available: true,
         },
         {
