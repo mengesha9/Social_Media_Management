@@ -23,8 +23,8 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
       text: "text-gray-500",
     },
     stopped: {
-      badge: "bg-yellow-500/10 border-yellow-500/20",
-      text: "text-yellow-500",
+      badge: "bg-red-500/10 border-red-500/20",
+      text: "text-red-500",
     },
     error: {
       badge: "bg-red-500/10 border-red-500/20",
@@ -63,7 +63,7 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
   } else if (runningState === "stopped") {
     content = (
       <>
-        <div className="w-[6px] h-[6px] rounded-full bg-yellow-500 mr-[1px]" />
+        <div className="w-[6px] h-[6px] rounded-full bg-red-500 mr-[1px]" />
         <span className={cn(textClasses, colorClasses.stopped.text)}>
           {statusLabel}
         </span>

@@ -93,7 +93,7 @@ const StepProfile = ({
       <Card className="h-full">
         <StandardHeader
           title="Agent profile"
-          subtitle="Build profile to personalize your agent"
+          subtitle="Core details about your agent"
           size="xs"
         />
         <Card>

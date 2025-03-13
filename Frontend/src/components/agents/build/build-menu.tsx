@@ -30,7 +30,7 @@ const BuildMenu = ({
       step: 1,
       icon: UserCircleIcon,
       title: "Agent profile",
-      description: "Build profile to personalize your agent",
+      description: "Core details about your agent",
     },
     {
       step: 2,

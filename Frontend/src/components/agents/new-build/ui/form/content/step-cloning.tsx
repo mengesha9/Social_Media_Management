@@ -178,7 +178,7 @@ export default function StepCloning({
           Back
         </Button>
         <Button onClick={form.handleSubmit(onSubmit)} size="sm" type="button">
-          Begin Build
+          Continue
         </Button>
       </div>
     </GridSection>
