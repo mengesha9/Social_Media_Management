@@ -14,8 +14,6 @@ Squib's Lead Generation feature transforms social media interactions into action
 
 Instead of manually sifting through comments, likes, and shares, Squib automates the process, giving you real-time data on potential leads and their interaction habits.
 
-![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
-
 ## How It Works
 
 1. **Track Engagement** – Our agents monitor every interaction - likes, comments, shares, and mentions - to identify potential leads.

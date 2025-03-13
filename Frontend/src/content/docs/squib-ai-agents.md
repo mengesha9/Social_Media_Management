@@ -12,8 +12,6 @@ icon: robot
 
 Squib's AI Agents revolutionize brand growth with true automation, handling posting, commenting, liking, direct messaging, and engagement across multiple social media platforms—all completely hands-free. Whether you're looking to boost engagement, generate leads, analyze trends, or clone your brand's voice, Squib's AI agents work 24/7 to boost your brand effortlessly.
 
-![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
-
 ---
 
 ## Seamless Integration Across Platforms

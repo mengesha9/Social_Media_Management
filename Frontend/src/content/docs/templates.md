@@ -12,8 +12,6 @@ icon: template
 
 Squib's Templates allows you to streamline and optimize your brand's online presence by selecting from a collection of pre-trained AI agent templates. Designed for various industries, engagement styles, and online personas, these templates enable you to gain industry specific knowledge and tailor your posts to your audience while maintaining brand consistency.
 
-![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
-
 ---
 
 ## How Templates Work
