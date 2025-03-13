@@ -4,12 +4,12 @@ import React, { useEffect, useState } from "react"
 
 import {
   ArrowLeftEndOnRectangleIcon,
-  BellIcon,
+  // BellIcon,
   Cog8ToothIcon,
-  LifebuoyIcon,
   MagnifyingGlassIcon,
-  RectangleStackIcon,
-  ShoppingCartIcon,
+  // RectangleStackIcon,
+  // ShoppingCartIcon,
+  DocumentTextIcon,
   Squares2X2Icon,
   UserCircleIcon,
   UserIcon,
@@ -32,10 +32,12 @@ import {
 } from "@/components/ui/command"
 import { DialogTitle } from "../ui/dialog"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const AgentsNavigation = () => {
   const router = useRouter()
-  // todo: add signOut
+  const supabase = createClient()
+
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const agentsItems: NavigationItemType[] = [
     {
@@ -54,26 +56,26 @@ const AgentsNavigation = () => {
         href: "/dashboard/ai-agents",
       },
     },
-    {
-      divider: false,
-      linkDetails: {
-        icon: RectangleStackIcon,
-        name: "Templates",
-        href: "/dashboard/templates",
-      },
-    },
+    // {
+    //   divider: false,
+    //   linkDetails: {
+    //     icon: RectangleStackIcon,
+    //     name: "Templates",
+    //     href: "/dashboard/templates",
+    //   },
+    // },
     {
       divider: true,
     },
-    {
-      divider: false,
-      linkDetails: {
-        icon: BellIcon,
-        name: "Notifications",
-        href: "/dashboard/notifications",
-        disabled: true,
-      },
-    },
+    // {
+    //   divider: false,
+    //   linkDetails: {
+    //     icon: BellIcon,
+    //     name: "Notifications",
+    //     href: "/dashboard/notifications",
+    //     disabled: true,
+    //   },
+    // },
     {
       divider: false,
       linkDetails: {
@@ -85,10 +87,11 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: LifebuoyIcon,
-        name: "Help",
-        href: "/dashboard/help",
-        disabled: true,
+        icon: DocumentTextIcon,
+        name: "Docs",
+        href: "/docs/what-is-squib",
+        disabled: false,
+        target: "_blank",
       },
     },
   ]
@@ -112,7 +115,11 @@ const AgentsNavigation = () => {
       linkDetails: {
         icon: ArrowLeftEndOnRectangleIcon,
         name: "Logout",
-        // todo: add signOut
+        onClick: async () => {
+          await supabase.auth.signOut()
+          router.push("/login")
+        },
+        isLogout: true,
         type: "button",
         variant: "danger",
         size: "sm",

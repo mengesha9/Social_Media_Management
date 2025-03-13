@@ -16,10 +16,10 @@ const menuItems = [
     name: "Security",
     value: "security",
   },
-  {
-    name: "Notifications",
-    value: "notifications",
-  },
+  // {
+  //   name: "Notifications",
+  //   value: "notifications",
+  // },
 ]
 
 interface SettingsMenuProps {

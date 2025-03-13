@@ -5,7 +5,10 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
-import { EvalPost, Evaluation } from "@/hooks/agents/types"
+import {
+  EvaluationPostEdit,
+  EvaluationPostEditFeedback,
+} from "@/hooks/agents/types"
 import { evaluationSchema } from "@/hooks/agents/zod"
 
 import {
@@ -24,11 +27,16 @@ import Separator from "@/components/interface/separator/separator"
 import { Button } from "@/components/ui/button"
 
 type EvaluationDialogProps = {
-  post: EvalPost
+  post: EvaluationPostEdit
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
-  handleReject: (post: EvalPost, evaluation: Evaluation) => void
-  getCurrentEvaluation: (post: EvalPost) => Evaluation | undefined
+  handleReject: (
+    post: EvaluationPostEdit,
+    evaluation: EvaluationPostEditFeedback
+  ) => void
+  getCurrentEvaluation: (
+    post: EvaluationPostEdit
+  ) => EvaluationPostEditFeedback | undefined
 }
 
 export default function EvaluationDialog({
@@ -49,15 +57,17 @@ export default function EvaluationDialog({
   useEffect(() => {
     if (isOpen) {
       const currentEvaluation = getCurrentEvaluation(post)
-      currentEvaluation
-        ? form.reset({
-            metadata: currentEvaluation.metadata,
-            feedback: currentEvaluation.feedback,
-          })
-        : form.reset({
-            metadata: [],
-            feedback: "",
-          })
+      if (currentEvaluation) {
+        form.reset({
+          metadata: currentEvaluation.metadata,
+          feedback: currentEvaluation.feedback,
+        })
+      } else {
+        form.reset({
+          metadata: [],
+          feedback: "",
+        })
+      }
     }
   }, [isOpen, form, getCurrentEvaluation, post])
 

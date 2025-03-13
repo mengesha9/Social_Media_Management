@@ -1,27 +1,26 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { HeaderInfo } from "@/hooks/agents/constants"
 import useEvaluation from "@/hooks/agents/use-evaluation"
 import { formatEvaluationPosts } from "@/hooks/agents/helper"
-import { EvalPost, EvaluationResponse } from "@/hooks/agents/types"
+import {
+  CharacterEvaluation,
+  EvaluationPost,
+  EvaluationPostEdit,
+} from "@/hooks/agents/types"
 
 import SectionWrapper from "../section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
-import EvaluationPost from "../evaluation/evaluation-post"
+import EvaluationCard from "@/components/agents/new-build/ui/form/evaluation/evaluation-card"
 import { Button } from "@/components/ui/button"
 
 type StepEvaluationProps = {
   onBack: () => void
-  onDeploy: (evaluation: EvaluationResponse) => Promise<
-    | {
-        posts: Partial<EvalPost>[]
-      }
-    | undefined
-  >
-  generatedPosts: EvalPost[]
+  onDeploy: (evaluation: CharacterEvaluation) => Promise<void>
+  generatedPosts: EvaluationPost[]
 }
 
 export default function StepEvaluation({
@@ -29,9 +28,7 @@ export default function StepEvaluation({
   onBack,
   generatedPosts,
 }: StepEvaluationProps) {
-  const [initialPosts, setInitialPosts] = useState<EvalPost[]>(
-    formatEvaluationPosts(generatedPosts)
-  )
+  const [initialPosts, setInitialPosts] = useState<EvaluationPostEdit[]>([])
 
   const {
     handleApprove,
@@ -45,26 +42,49 @@ export default function StepEvaluation({
     isEvaluations,
   } = useEvaluation()
 
+  useEffect(() => {
+    if (generatedPosts.length > 0) {
+      setInitialPosts(formatEvaluationPosts(generatedPosts))
+    } else {
+      onBack()
+    }
+  }, [generatedPosts, onBack])
+
   const onSubmit = async () => {
-    const formattedEvaluation: EvaluationResponse = {
-      approvedPosts: approvedPosts.map((post) => ({
-        ...post,
-      })),
-      rejectedPosts: rejectedPosts.map((post) => ({
-        ...post,
-        evaluation: {
-          metadata: getCurrentEvaluation(post)?.metadata || [],
-          feedback: getCurrentEvaluation(post)?.feedback || "",
-        },
-      })),
+    const newAcceptedPosts = approvedPosts.map((post) => ({
+      content: post.content,
+      tone: post.tone,
+      purpose: post.purpose,
+      styleTechniques: post.styleTechniques,
+    }))
+
+    const newRejectedPosts = rejectedPosts.map((post) => ({
+      content: post.content,
+      tone: post.tone,
+      purpose: post.purpose,
+      styleTechniques: post.styleTechniques,
+    }))
+
+    const newImprovements = rejectedPosts.map((post) => ({
+      post: {
+        content: post.content,
+        tone: post.tone,
+        purpose: post.purpose,
+        styleTechniques: post.styleTechniques,
+      },
+      metadata: getCurrentEvaluation(post)?.metadata || [],
+      feedback: getCurrentEvaluation(post)?.feedback || "",
+    }))
+
+    const formattedEvaluation: CharacterEvaluation = {
+      acceptedPosts: newAcceptedPosts,
+      rejectedPosts: newRejectedPosts,
+      improvements: newImprovements,
     }
 
-    const response = await onDeploy(formattedEvaluation)
-    if (!response) return
+    console.log("Formatted Evaluation: ", formattedEvaluation)
 
-    const formattedNewPosts = formatEvaluationPosts([...response.posts])
-
-    setInitialPosts([...formattedNewPosts])
+    await onDeploy(formattedEvaluation)
     resetEvaluations()
   }
 
@@ -83,7 +103,7 @@ export default function StepEvaluation({
         <SectionWrapper>
           <div className="grid grid-cols-2 gap-4">
             {initialPosts.map((post) => (
-              <EvaluationPost
+              <EvaluationCard
                 key={post.id}
                 post={post}
                 handleApprove={handleApprove}

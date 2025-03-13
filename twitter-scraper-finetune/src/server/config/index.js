@@ -30,7 +30,7 @@ export const config = {
     },
   },
   twitter: {
-    maxTweets: parseInt(process.env.MAX_TWEETS) || 50000,
+    maxTweets: parseInt(process.env.MAX_TWEETS) || 500,
     maxRetries: parseInt(process.env.MAX_RETRIES) || 5,
     retryDelay: parseInt(process.env.RETRY_DELAY) || 5000,
     minDelay: parseInt(process.env.MIN_DELAY) || 1000,

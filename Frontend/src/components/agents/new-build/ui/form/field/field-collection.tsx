@@ -26,6 +26,7 @@ type InputFieldProps = {
   buttonMessage?: string
   labelNote?: string
   maxItems?: number
+  validateInput?: (value: string) => { valid: boolean; error?: string }
 }
 
 export default function FieldCollection({
@@ -39,43 +40,52 @@ export default function FieldCollection({
   buttonMessage = "Create new item",
   labelNote = "",
   maxItems,
+  validateInput,
 }: InputFieldProps) {
   const [currentPage, setCurrentPage] = useState(0)
   const itemsPerPage = 3
+  const [validationErrors, setValidationErrors] = useState<
+    Record<number, string>
+  >({})
 
   useEffect(() => {
     if (currentPage > 0 && values.length <= currentPage * itemsPerPage) {
-      setCurrentPage(currentPage - 1)
+      setCurrentPage(Math.max(0, currentPage - 1))
     }
   }, [values, currentPage])
 
   const handleAdd = () => {
-    const newValues = ["", ...values]
-    if (maxItems && newValues.length > maxItems) {
-      return
-    }
-    onChange(newValues)
+    if (maxItems && values.length >= maxItems) return
+    onChange(["", ...values])
     setCurrentPage(0)
   }
 
   const handleRemove = (index: number) => {
     const globalIndex = currentPage * itemsPerPage + index
+    const newErrors = { ...validationErrors }
+    delete newErrors[globalIndex]
+    setValidationErrors(newErrors)
+
     onChange(values.filter((_, i) => i !== globalIndex))
   }
 
   const handleUpdate = (index: number, value: string) => {
     const globalIndex = currentPage * itemsPerPage + index
+
+    if (validateInput) {
+      const result = validateInput(value)
+      const newErrors = { ...validationErrors }
+
+      if (!result.valid) {
+        newErrors[globalIndex] = result.error || "Invalid input"
+      } else {
+        delete newErrors[globalIndex]
+      }
+
+      setValidationErrors(newErrors)
+    }
+
     onChange(values.map((item, i) => (i === globalIndex ? value : item)))
-  }
-
-  const handlePreviousPage = () => {
-    setCurrentPage((prev) => Math.max(prev - 1, 0))
-  }
-
-  const handleNextPage = () => {
-    setCurrentPage((prev) =>
-      Math.min(prev + 1, Math.floor(values.length / itemsPerPage))
-    )
   }
 
   const paginatedValues = values.slice(
@@ -105,6 +115,7 @@ export default function FieldCollection({
               onClick={handleAdd}
               className="group h-10 flex items-center justify-between px-3 py-1 bg-white border border-dashed border-gray-200 rounded-md w-full hover:border-solid hover:shadow-sm focus-visible:outline-none focus-visible:border-solid focus-visible:border-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
+              disabled={maxItems !== undefined && values.length >= maxItems}
             >
               <span className="text-sm text-gray-500 group-hover:text-gray-700">
                 {buttonMessage}
@@ -112,31 +123,42 @@ export default function FieldCollection({
               <PlusIcon className="w-4 h-4 text-gray-700" />
             </button>
             <div className="flex flex-col gap-2">
-              {paginatedValues.map((value, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Input
-                    value={value}
-                    onChange={(e) => handleUpdate(index, e.target.value)}
-                    placeholder={placeholder}
-                  />
-                  <Button
-                    onClick={() => handleRemove(index)}
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="w-10 h-10"
-                  >
-                    <TrashIcon className="w-4 h-4 text-gray-700" />
-                  </Button>
-                </div>
-              ))}
+              {paginatedValues.map((value, index) => {
+                const globalIndex = currentPage * itemsPerPage + index
+                const error = validationErrors[globalIndex]
+
+                return (
+                  <div key={index} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={value}
+                        onChange={(e) => handleUpdate(index, e.target.value)}
+                        placeholder={placeholder}
+                        className={error ? "border-red-500" : ""}
+                      />
+                      <Button
+                        onClick={() => handleRemove(index)}
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="w-10 h-10"
+                      >
+                        <TrashIcon className="w-4 h-4 text-gray-700" />
+                      </Button>
+                    </div>
+                    {error && (
+                      <p className="text-xs text-red-500 px-1">{error}</p>
+                    )}
+                  </div>
+                )
+              })}
             </div>
             {values.length > itemsPerPage && (
               <div className="flex items-center justify-end gap-2 w-full">
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  onClick={handlePreviousPage}
+                  onClick={() => setCurrentPage(Math.max(0, currentPage - 1))}
                   disabled={currentPage === 0}
                   type="button"
                 >
@@ -145,7 +167,14 @@ export default function FieldCollection({
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  onClick={handleNextPage}
+                  onClick={() =>
+                    setCurrentPage(
+                      Math.min(
+                        Math.floor((values.length - 1) / itemsPerPage),
+                        currentPage + 1
+                      )
+                    )
+                  }
                   disabled={(currentPage + 1) * itemsPerPage >= values.length}
                   type="button"
                 >

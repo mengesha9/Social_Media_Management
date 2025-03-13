@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { Model } from "../enums"
+import { twitterAccountArraySchema } from "../utils/twitter-validation"
 
 export const socialSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -8,17 +9,14 @@ export const socialSchema = z.object({
   scrape: z.boolean(),
 })
 
-// export const socialSchema = baseSocialSchema.refine(
-//   (data) => !data.scrape || (data.scrape && data.xUrl),
-//   {
-//     message: "xUrl is required when scrape is true",
-//     path: ["xUrl"],
-//   }
-// )
-
 export const cloningSchema = z.object({
   websites: z.array(z.string().url()).optional(),
-  inspiration: z.array(z.string().url()).optional(),
+  twitterAccount: twitterAccountArraySchema,
+})
+
+export const messageExampleSchema = z.object({
+  user: z.string().min(1, "User is required"),
+  content: z.string().min(1, "Content is required"),
 })
 
 export const profileSchema = z.object({
@@ -27,13 +25,18 @@ export const profileSchema = z.object({
   system: z.string().min(1, "System is required"),
   lore: z.array(z.string()).min(1, "Lore is required"),
   postExamples: z.array(z.string()).min(1, "Post example is required"),
+  messageExamples: z
+    .array(messageExampleSchema)
+    .min(1, "Message example is required"),
 })
 
 export const voiceSchema = z.object({
   adjectives: z.array(z.string()).min(1, "Adjectives are required"),
   knowledge: z.array(z.string()).min(1, "Knowledge is required"),
   topics: z.array(z.string()).min(1, "Topics are required"),
-  style: z.array(z.string()).min(1, "Style is required"),
+  styleAll: z.array(z.string()).min(1, "Style is required"),
+  stylePost: z.array(z.string()).min(1, "Style is required"),
+  styleChat: z.array(z.string()).min(1, "Style is required"),
   template: z.boolean(),
   terms: z.boolean().refine((data) => data === true, {
     message: "You must agree to the terms and conditions",

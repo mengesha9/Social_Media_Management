@@ -4,7 +4,7 @@ import GridSection from "@/components/layout/grid/grid-section"
 import SectionLayout from "@/components/layout/section-layout"
 
 import ProfileCompletion from "@/features/profile/components/profile-completion"
-import VideoTutorial from "@/features/branding/components/video-tutorial"
+// import VideoTutorial from "@/features/branding/components/video-tutorial"
 import AsideNavigation from "@/components/navigation/aside-navigation"
 import { useIntroControl } from "@/store/layout/intro-control"
 
@@ -42,7 +42,7 @@ const AsideDisplay = ({
         >
           {navigation && <AsideNavigation openButton={false} />}
         </SectionLayout>
-        <SectionLayout flexDirection="column" horizontalPadding="none">
+        {/* <SectionLayout flexDirection="column" horizontalPadding="none">
           <ProfileCompletion />
           <VideoTutorial
             header="Learn about templates"
@@ -50,10 +50,10 @@ const AsideDisplay = ({
             footer={true}
             footerContent={{
               message: "Docs",
-              link: "/dashboard/templates",
+              link: "/docs/",
             }}
           />
-        </SectionLayout>
+        </SectionLayout> */}
       </SectionLayout>
     </GridSection>
   )

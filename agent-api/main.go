@@ -39,7 +39,6 @@ func main() {
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 
-	// Initialize handlers
 	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
@@ -47,12 +46,10 @@ func main() {
 
 	m := mux.NewRouter()
 
-	// User agent routes
 	m.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
-	// for starting and stopping agent (server is source of truth, client just reports response)
 	m.HandleFunc("/user/agent/{id}/toggle", userAgentHandler.ToggleUserAgentStatus).Methods("POST")
 	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")

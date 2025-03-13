@@ -29,6 +29,16 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 	defer tx.Rollback()
 
 	// First, update the character data
+	var messageExamplesJSON []byte
+	if len(agent.MessageExamples) > 0 {
+		var err error
+		messageExamplesJSON, err = json.Marshal(agent.MessageExamples)
+		if err != nil {
+			log.Printf("Failed to marshal message examples: %v", err)
+			return fmt.Errorf("failed to marshal message examples: %v", err)
+		}
+	}
+	
 	characterQuery := `
         UPDATE characters c
         SET 
@@ -42,11 +52,12 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
             topics = $8,
             post_examples = $9,
             plugins = $10,
-            system_prompt = $11
+            system_prompt = $11,
+            message_examples = $12
         FROM agent_data a
         WHERE a.character_id = c.id
-        AND a.id = $12 
-        AND a.user_id = $13`
+        AND a.id = $13 
+        AND a.user_id = $14`
 
 	_, err = tx.ExecContext(ctx, characterQuery,
 		pq.Array(agent.Adjectives),
@@ -60,6 +71,7 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 		pq.Array(agent.PostExamples),
 		pq.Array(agent.Plugins),
 		agent.System,
+		messageExamplesJSON,
 		agentID,
 		userID,
 	)
@@ -211,6 +223,7 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
             c.post_examples,
             c.plugins,
             c.system_prompt,
+            c.message_examples,
             -- Auth data
             auth.twitter as twitter_auth,
             -- Background data
@@ -226,7 +239,7 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
         WHERE a.id = $1`
 
 	var result models.SupabaseAgent
-	var twitterAuthJSON, twitterLimitsJSON []byte
+	var twitterAuthJSON, twitterLimitsJSON, messageExamplesJSON []byte
 
 	err := s.db.QueryRowContext(ctx, query, agentID).Scan(
 		&result.ID,
@@ -247,6 +260,7 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
 		pq.Array(&result.PostExamples),
 		pq.Array(&result.Plugins),
 		&result.System,
+		&messageExamplesJSON,
 		&twitterAuthJSON,
 		&result.LinkedIn,
 		&result.Website,
@@ -260,6 +274,13 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
 	if err != nil {
 		log.Printf("Error querying agent: %v", err)
 		return models.SupabaseAgent{}, fmt.Errorf("error querying agent: %v", err)
+	}
+
+	if len(messageExamplesJSON) > 0 {
+		if err := json.Unmarshal(messageExamplesJSON, &result.MessageExamples); err != nil {
+			log.Printf("Error parsing message examples: %v", err)
+			return models.SupabaseAgent{}, fmt.Errorf("error parsing message examples: %v", err)
+		}
 	}
 
 	// Parse Twitter auth data
@@ -301,13 +322,24 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 
 	// First, create the character entry
 	var characterID string
+	
+	var messageExamplesJSON []byte
+	if len(data.MessageExamples) > 0 {
+		var err error
+		messageExamplesJSON, err = json.Marshal(data.MessageExamples)
+		if err != nil {
+			return fmt.Errorf("failed to marshal message examples: %v", err)
+		}
+	}
+	
 	characterQuery := `
         INSERT INTO characters (
             adjectives, bio, knowledge, lore, 
             general_style, chat_style, post_style,
-            topics, post_examples, plugins, system_prompt
+            topics, post_examples, plugins, system_prompt,
+            message_examples
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         RETURNING id`
 
 	err = tx.QueryRowContext(ctx, characterQuery,
@@ -322,6 +354,7 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 		pq.Array(data.PostExamples),
 		pq.Array(data.Plugins),
 		data.System,
+		messageExamplesJSON,
 	).Scan(&characterID)
 
 	if err != nil {
