@@ -69,7 +69,7 @@ const AgentsOverview = ({
         >
           <StandardHeader title="Overview" />
           <CardGraph
-            title="Total agents deployed"
+            title="Total agents running"
             value={data?.deploymentData.totalAgents || 0}
             trend={data?.deploymentData.percentageChange || 0}
           />

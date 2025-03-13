@@ -24,7 +24,7 @@ export default function AgentBuildNavigation() {
       step: 2,
       icon: UserCircleIcon,
       title: "Agent profile",
-      description: "Build profile to personalize your agent",
+      description: "Core details about your agent",
       missingFields: incompleteFields[1],
     },
     {

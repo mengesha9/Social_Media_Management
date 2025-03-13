@@ -216,7 +216,7 @@ const AccountPage = () => {
     <SectionLayout flexDirection="column" gap="md">
       <StandardHeader
         title="Personal info"
-        subtitle="Update your photo and personal details here."
+        subtitle="Update you personal details below"
         size="xs"
         className="justify-between"
       >
@@ -241,7 +241,7 @@ const AccountPage = () => {
           <div className="flex flex-col gap-4 border-t border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
-                label="Name"
+                label="Full Name"
                 control={form.control}
                 name="name"
                 type="text"
@@ -274,7 +274,7 @@ const AccountPage = () => {
             <div>
               <SwitchInput
                 label="Share data for training purposes"
-                labelDescription="Agents by Squib use your data to improve agent's response and experience"
+                labelDescription="Let Agents by Squib use your data to improve your agents' responses and experiences"
                 control={form.control}
                 name="shareData"
               />
