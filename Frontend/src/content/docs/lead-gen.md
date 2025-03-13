@@ -27,7 +27,7 @@ Instead of manually sifting through comments, likes, and shares, Squib automates
    - **Engagement Frequency**
    - **Engagement Behavior**
 3. **Identify High-Value Leads** – Squib prioritizes users who interact frequently, show interest in your brand, or align with your target customer profile.
-4. **Export & Integrate** – Send this data to your CRM or sales team for targeted outreach.
+4. **Export & Integrate** – Send this data to your CRM or sales team for targeted outreach to these newly discovered social media warm leads.
 
 ---
 
@@ -35,23 +35,23 @@ Instead of manually sifting through comments, likes, and shares, Squib automates
 
 - **Save Time** – Automate lead tracking instead of manually reviewing interactions.
 - **Improve Targeting** – Use demographic and engagement insights to personalize outreach.
-- **Boost Conversions** – Focus on high-value leads that are most likely to convert.
+- **Boost Conversions** – Focus on high-value leads that are mmore likely to convert.
 - **Optimize Strategy** – Adjust content and posting schedules based on real audience data.
 
 ---
 
 ## Seamless Integration with Squib's Ecosystem
 
-**Lead Generation** works alongside other Squib features to help you drive real business growth:
+**Lead Generation** works alongside the other Squib features to help you now only drive business growth, but reach higher conversion rates:
 
 - **Know Your Audience** – Use demographic insights to refine your marketing and sales efforts.
 - **Trend Analysis** – Track evolving audience behaviors to stay ahead of shifts in engagement.
-- **Agent Swarms** – Deploy AI agents that interact strategically with high-value leads.
+- **Agent Swarms** – Deploy multiple AI agents that interact strategically with high-value leads across platforms.
 
 ---
 
 ## Get Started
 
-**Want to turn engagement into sales?** Activate Lead Generation today and let Squib's AI uncover the best opportunities for your brand.
+**Want to turn engagement into sales?** Activate Lead Generation today and let Squib's AI uncover high-value opportunities, delivering warm leads directly to your sales team for higher conversions and faster deal closures.
 
-> **Try it now** and start building a smarter, data-driven customer pipeline!
+> **Try it now** to start building a smarter, data-driven customer pipeline!

@@ -10,7 +10,7 @@ icon: search
 
 ## Stay Ahead of the Competition
 
-Squib's Competitor Intelligence feature provides deep insights into your competitors' social media strategies, content performance, and audience engagement. By analyzing their online presence, you can identify opportunities, benchmark your performance, and refine your own strategy.
+Squib's Competitor Intelligence feature allows you to gain deep insights into your competitors' social media strategies, content performance, and audience engagement. By analyzing their online presence, you can identify opportunities, benchmark your performance, and refine your own strategy.
 
 ---
 
@@ -40,4 +40,4 @@ Squib's Competitor Intelligence feature provides deep insights into your competi
 - **Refine Strategy**: Learn from competitors' successes and failures
 - **Stay Informed**: Keep up with industry trends and shifts
 
-Start using Competitor Intelligence today to gain the strategic advantage your brand needs!
+Start using Competitor Intelligence today to unlock the strategic edge your brand needs!

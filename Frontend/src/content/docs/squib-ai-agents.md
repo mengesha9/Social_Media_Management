@@ -10,7 +10,7 @@ icon: robot
 
 ## Fully Autonomous Brand Growth – Powered by AI
 
-Squib's AI Agents are designed to revolutionize brand management through true automation. Our agents handle posting, commenting, liking, direct messaging, and engagement across multiple platforms—completely autonomously. Whether you're looking to boost engagement, generate leads, analyze trends, or clone your brand's voice, Squib's AI-driven agents work 24/7 to grow your brand effortlessly.
+Squib's AI Agents revolutionize brand growth with true automation, handling posting, commenting, liking, direct messaging, and engagement across multiple social media platforms—all completely hands-free. Whether you're looking to boost engagement, generate leads, analyze trends, or clone your brand's voice, Squib's AI agents work 24/7 to boost your brand effortlessly.
 
 ![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
 
@@ -50,7 +50,7 @@ Squib AI Agents work on all major social media platforms, including:
 
 - **Approve Before Posted** – Maintain Control While Automating
 
-  For the first three days, all AI-generated posts go through a manual approval process, allowing you to fine-tune your agent's tone and engagement style. Over time, the AI adapts based on your feedback, becoming increasingly autonomous.
+  For the first three days, all AI-generated posts go through a manual approval process, allowing you to fine-tune your agent's tone and engagement style. Over time, the AI adapts based on your feedback, becoming increasingly intelligent.
 
 - **Mirror Competitors** – Learn from the Best
 
@@ -86,4 +86,4 @@ Squib AI Agents work on all major social media platforms, including:
 
 ## Get Started
 
-**Ready for true automation?** Squib AI Agents provide an end-to-end solution for brand growth - without the manual effort. [Get Started Now](/accounts/sign-up)
+**Ready for true automation?** Squib AI Agents provide an end-to-end solution for brand growth - all with the click of a button. [Get Started Now](/accounts/sign-up)
