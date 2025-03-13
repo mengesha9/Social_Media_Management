@@ -41,7 +41,7 @@ const EvaluationConfig = ({
         render={({ field }) => (
           <div className="flex flex-col gap-1">
             <FormLabel className="text-xs text-gray-700">
-              What changes would you like?
+              What could be improved?
             </FormLabel>
             <div className="flex flex-row flex-wrap gap-1">
               {defaultMetaData.map((item) => {
@@ -71,7 +71,7 @@ const EvaluationConfig = ({
         render={({ field }) => (
           <div className="flex flex-col gap-2">
             <FormLabel className="text-xs text-gray-700">
-              How can we improve?
+              What specific changes would you like?
             </FormLabel>
             <FormControl>
               <Textarea
