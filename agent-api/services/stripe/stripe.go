@@ -10,8 +10,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v81"
+	"github.com/stripe/stripe-go/v81/invoice"
+	"github.com/stripe/stripe-go/v81/subscription"
 	"github.com/stripe/stripe-go/v81/usagerecord"
-	"github.com/stripe/stripe-go/v81/usagerecordsummary"
 )
 
 const (
@@ -65,8 +66,28 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 			subscription.ID,
 		)
 		if err != nil {
+			return fmt.Errorf("error deleting subscription: %v", err)
+		}
+		// check if there is another subscription in the db, that means they upgraded to monthly, if not, we need to set the user's plan to free
+		var anotherSubscriptionID string
+		err = tx.QueryRow(
+			"SELECT subscription_id FROM subscriptions WHERE user_id = $1",
+			userID,
+		).Scan(&anotherSubscriptionID)
+		if err != nil && err != sql.ErrNoRows {
 			return fmt.Errorf("error updating subscription: %v", err)
 		}
+		if anotherSubscriptionID == "" {
+			_, err = tx.Exec(
+				"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
+				models.PlanFree,
+				userID,
+			)
+			if err != nil {
+				return fmt.Errorf("error updating user plan: %v", err)
+			}
+		}
+
 	} else {
 		log.Printf("Marking main subscription as canceled: %s", subscription.ID)
 		// This is a main subscription cancellation
@@ -83,12 +104,12 @@ func (s *StripeService) HandleCancelSubscription(subscription *stripe.Subscripti
 	return tx.Commit()
 }
 
-func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
-	log.Printf("Adding subscription to DB: %s", invoice.CustomerEmail)
+func (s *StripeService) AddSubscriptionToDB(incomingInvoice *stripe.Invoice) error {
+	log.Printf("Adding subscription to DB: %s", incomingInvoice.CustomerEmail)
 	var userID uuid.UUID
 	err := s.db.QueryRow(
 		"SELECT id FROM users WHERE email = $1",
-		invoice.CustomerEmail,
+		incomingInvoice.CustomerEmail,
 	).Scan(&userID)
 	if err != nil {
 		return fmt.Errorf("error finding user: %v", err)
@@ -100,21 +121,38 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 	}
 	defer tx.Rollback()
 
-	// For hourly plans, we track minutes used from the usage record
-	var minutesUsed int64
-	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == HourlyPriceID {
-		// Get usage records for the subscription item
-		params := &stripe.UsageRecordSummaryListParams{
-			SubscriptionItem: stripe.String(invoice.Lines.Data[0].ID),
-		}
-		i := usagerecordsummary.List(params)
-		if i.Next() {
-			minutesUsed = i.UsageRecordSummary().TotalUsage
-		}
+	// check if user is upgrading from hourly to monthly by checking if there is a subscription in DB
+	var oldSubscriptionID string
+	var oldSubscriptionPriceID string
+	err = tx.QueryRow(
+		"SELECT subscription_id, price_id FROM subscriptions WHERE user_id = $1",
+		userID,
+	).Scan(&oldSubscriptionID, &oldSubscriptionPriceID)
+	if err != nil && err != sql.ErrNoRows {
+		return fmt.Errorf("error finding subscription: %v", err)
 	}
 
+	if oldSubscriptionID != "" && oldSubscriptionPriceID == HourlyPriceID {
+		// First create a final invoice for the usage
+		invoiceParams := &stripe.InvoiceParams{
+			Customer:     stripe.String(incomingInvoice.Customer.ID),
+			Subscription: stripe.String(oldSubscriptionID),
+			AutoAdvance:  stripe.Bool(true),
+		}
+		_, err := invoice.New(invoiceParams)
+		if err != nil {
+			return fmt.Errorf("error creating final invoice: %v", err)
+		}
+
+		// Then cancel the subscription
+		params := &stripe.SubscriptionCancelParams{}
+		_, err = subscription.Cancel(oldSubscriptionID, params)
+		if err != nil {
+			return fmt.Errorf("error canceling subscription: %v", err)
+		}
+	}
 	// Handle additional agent subscription
-	if len(invoice.Lines.Data) > 0 && invoice.Lines.Data[0].Price.ID == AdditionalAgentPriceID {
+	if len(incomingInvoice.Lines.Data) > 0 && incomingInvoice.Lines.Data[0].Price.ID == AdditionalAgentPriceID {
 		// Increment the agent limit for the user
 		_, err = tx.Exec(
 			"UPDATE users SET agent_limit = agent_limit + 1 WHERE id = $1",
@@ -136,16 +174,16 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 		) RETURNING id`,
 		uuid.New(),
 		userID,
-		invoice.CustomerEmail,
-		invoice.Subscription.ID,
-		invoice.Customer.ID,
-		invoice.Lines.Data[0].ID,
-		invoice.Lines.Data[0].Price.ID,
-		invoice.Status,
+		incomingInvoice.CustomerEmail,
+		incomingInvoice.Subscription.ID,
+		incomingInvoice.Customer.ID,
+		incomingInvoice.Lines.Data[0].ID,
+		incomingInvoice.Lines.Data[0].Price.ID,
+		incomingInvoice.Status,
 		time.Now(),
 		time.Now(),
-		time.Unix(invoice.Lines.Data[0].Period.End, 0),
-		minutesUsed,
+		time.Unix(incomingInvoice.Lines.Data[0].Period.End, 0),
+		0,
 		time.Now(),
 	).Scan(&subscriptionID)
 	if err != nil {
@@ -153,18 +191,19 @@ func (s *StripeService) AddSubscriptionToDB(invoice *stripe.Invoice) error {
 	}
 
 	var plan models.UserPlan
-	if invoice.Lines.Data[0].Price.ID == MonthlyPriceID {
+	if incomingInvoice.Lines.Data[0].Price.ID == MonthlyPriceID {
 		plan = models.PlanMonthly
-	} else if invoice.Lines.Data[0].Price.ID == HourlyPriceID {
+	} else if incomingInvoice.Lines.Data[0].Price.ID == HourlyPriceID {
 		plan = models.PlanHourly
 	}
 
 	// Only update the user's plan if this is not an additional agent subscription
-	if invoice.Lines.Data[0].Price.ID != AdditionalAgentPriceID {
+	if incomingInvoice.Lines.Data[0].Price.ID != AdditionalAgentPriceID {
 		_, err = tx.Exec(
-			"UPDATE users SET plan = $1, stripe_subscription_id = $2 WHERE id = $3",
+			"UPDATE users SET plan = $1, stripe_subscription_id = $2, stripe_customer_id = $3 WHERE id = $4",
 			plan,
-			invoice.Subscription.ID,
+			incomingInvoice.Subscription.ID,
+			incomingInvoice.Customer.ID,
 			userID,
 		)
 		if err != nil {

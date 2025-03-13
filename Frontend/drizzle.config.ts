@@ -10,6 +10,7 @@ const SCHEMA_ROUTES = [
   "./src/db/schema/actions/action-schema.ts",
   "./src/db/schema/metrics/metrics-schema.ts",
   "./src/db/schema/stripe/subscriptions-schema.ts",
+  "./src/db/schema/blog/blog-schema.ts",
 ]
 
 export default defineConfig({

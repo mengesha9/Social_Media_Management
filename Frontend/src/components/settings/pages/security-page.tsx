@@ -1,3 +1,4 @@
+"use client"
 import React from "react"
 import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"

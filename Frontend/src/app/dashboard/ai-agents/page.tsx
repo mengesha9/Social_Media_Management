@@ -9,6 +9,8 @@ import AgentFeedClient, {
 } from "@/features/agents/components/agent-feed-client"
 import DashboardSidebar from "@/components/ui/sidebar/dashboard-sidebar"
 import { AgentStatusProvider } from "@/context/agent-status-provider"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { redirect } from "next/navigation"
 
 const AiAgentsPage = async () => {
   return (
@@ -26,20 +28,24 @@ const AiAgentsPage = async () => {
 }
 
 const AgentFetch = async () => {
-  const { agents, plan } = await getUserAgents()
+  const user = await getUserInfo()
+
+  if (!user) {
+    redirect("/accounts/sign-in")
+  }
 
   return (
     <>
-      <AgentStatusProvider agentIds={agents.map((agent) => agent.id)}>
-        <AgentPageHeader plan={plan} />
+      <AgentStatusProvider
+        agentIds={user.agents.map((agent) => agent.id)}
+        user={user}
+      >
+        <AgentPageHeader />
         <EmailVerifyAlert />
-        <AgentFeedClient agents={agents} plan={plan} />
+        <AgentFeedClient agents={user.agents} />
       </AgentStatusProvider>
     </>
   )
-}
-const AgentHeaderSkeleton = () => {
-  return <PageHeader title="AI Agents"></PageHeader>
 }
 
 export default AiAgentsPage

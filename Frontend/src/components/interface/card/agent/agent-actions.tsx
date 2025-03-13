@@ -13,24 +13,16 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { useAgentStatus } from "@/context/agent-status-provider"
 import { Agent } from "@/lib/types/dbFetches"
 import { ArrowRightIcon, StopIcon } from "@heroicons/react/24/outline"
-import { PlayIcon } from "lucide-react"
 import Link from "next/link"
 import React, { useState } from "react"
 
-const AgentActions = ({
-  agent,
-  runningAgent,
-  canRunAnyAgent,
-}: {
-  agent: Agent
-  runningAgent: Agent | undefined
-  canRunAnyAgent: boolean
-}) => {
-  const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
-  const [buttonText, setButtonText] = useState(
-    "Stop {agent_name} and start this one"
-  )
+const AgentActions = ({ agent }: { agent: Agent }) => {
+  const { agentStatus, handleStatusChange, isLoading, user } = useAgentStatus()
   const [isOpen, setIsOpen] = useState(false)
+
+  const totalRunningAgents = Object.values(agentStatus).filter(
+    (status) => status
+  ).length
 
   return (
     <div className="flex flex-col gap-2">
@@ -58,57 +50,63 @@ const AgentActions = ({
             Stop agent
             <StopIcon className="w-4 h-4" />
           </Button>
-        ) : canRunAnyAgent ? (
+        ) : totalRunningAgents >= user.agentLimit ? (
+          <AlertDialogTrigger asChild>
+            <Button>Start agent</Button>
+          </AlertDialogTrigger>
+        ) : (
           <Button
             loading={isLoading === agent.id}
             onClick={() => handleStatusChange(agent.id, true)}
           >
             Start agent
-            <PlayIcon className="w-4 h-4" />
           </Button>
-        ) : (
-          <AlertDialogTrigger asChild>
-            <Button loading={isLoading === agent.id}>
-              Start agent
-              <PlayIcon className="w-4 h-4" />
-            </Button>
-          </AlertDialogTrigger>
         )}
-
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              You already have an agent running
+              You can only run {user.agentLimit} agents at a time
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Running this agent will stop the other agent.
+              You must stop an agent before starting a new one.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="flex justify-between gap-2 px-4 py-1.5 rounded border border-gray-200">
-            Agent information about agent to be stopped{" "}
-          </div>
+          {user.agents.map((e, i) => {
+            if (agentStatus[e.id]) {
+              return (
+                <div
+                  className="flex justify-between gap-2 px-4 py-1.5 rounded border border-gray-200"
+                  key={e.id}
+                >
+                  <span>{e.name}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    loading={isLoading === e.id}
+                    onClick={() => handleStatusChange(e.id, false)}
+                  >
+                    Stop agent
+                    <StopIcon className="w-4 h-4" />
+                  </Button>
+                </div>
+              )
+            }
+          })}
           <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={
-                isLoading === agent.id || isLoading === runningAgent?.id
-              }
-            >
+            <AlertDialogCancel disabled={isLoading !== null}>
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={
-                isLoading === agent.id || isLoading === runningAgent?.id
-              }
-              onClick={async (e) => {
-                e.preventDefault()
-                setButtonText(`Stopping ${runningAgent?.name}...`)
-                await handleStatusChange(runningAgent!.id, false)
-                setButtonText(`Starting ${agent.name}...`)
-                await handleStatusChange(agent.id, true)
-                setIsOpen(false)
-              }}
-            >
-              {buttonText}
+            <AlertDialogAction asChild>
+              <Button
+                disabled={totalRunningAgents >= user.agentLimit}
+                loading={isLoading === agent.id}
+                onClick={async () => {
+                  await handleStatusChange(agent.id, true)
+                  setIsOpen(false)
+                }}
+              >
+                Start agent
+              </Button>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

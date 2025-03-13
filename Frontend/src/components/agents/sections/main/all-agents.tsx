@@ -5,19 +5,14 @@ import GridLayout from "@/components/layout/grid/grid-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import React from "react"
 import { Agent } from "@/lib/types/dbFetches"
-import { useAgentStatus } from "@/context/agent-status-provider"
 
 const AllAgents = ({
   agents,
   filteredAgents,
-  plan,
 }: {
   agents: Agent[]
   filteredAgents: Agent[] | undefined
-  plan: string
 }) => {
-  const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
-
   if (!filteredAgents || !agents) {
     return (
       <SectionLayout flexDirection="column" gap="sm">
@@ -41,20 +36,11 @@ const AllAgents = ({
     )
   }
 
-  const canRunAnyAgent =
-    filteredAgents.filter((agent) => agentStatus[agent.id]).length === 0
-  const runningAgent = filteredAgents.find((agent) => agentStatus[agent.id])
-
   return (
     <SectionLayout>
       <GridLayout columns={3} gap="md">
         {filteredAgents?.map((agent, index) => (
-          <AgentCard
-            agent={agent}
-            key={agent.id || index}
-            canRunAnyAgent={canRunAnyAgent}
-            runningAgent={runningAgent}
-          />
+          <AgentCard agent={agent} key={agent.id || index} />
         ))}
       </GridLayout>
     </SectionLayout>

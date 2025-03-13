@@ -7,7 +7,6 @@ import {
   boolean,
   integer,
 } from "drizzle-orm/pg-core"
-import { subscriptionsTable } from "../stripe/subscriptions-schema"
 
 const authSchema = pgSchema("auth")
 export const users = authSchema.table("users", {
@@ -25,6 +24,7 @@ export const usersTable = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   plan: text("plan").notNull().default("free"),
   stripeSubscriptionId: text("stripe_subscription_id"),
+  stripeCustomerId: text("stripe_customer_id"),
   agentLimit: integer("agent_limit").notNull().default(1),
 })
 

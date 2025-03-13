@@ -1,157 +1,127 @@
 import { db } from "@/db"
 import { agentMetricsTable } from "@/db/schema"
-import { and, desc, eq, sql, sum } from "drizzle-orm"
+import { desc, eq, InferSelectModel } from "drizzle-orm"
 
-type AllColumns = typeof agentMetricsTable._.columns
-type PickedColumns<T extends (keyof AllColumns)[] | undefined> =
-  T extends (keyof AllColumns)[]
-    ? Pick<typeof agentMetricsTable.$inferSelect, T[number] | "time">
-    : typeof agentMetricsTable.$inferSelect
-
-export async function getAgentMetrics<
-  T extends
-    | (keyof typeof agentMetricsTable._.columns)[]
-    | undefined = undefined,
->(
-  agentId: string,
-  options: {
-    limit?: number
-    offset?: number
-    includeChangePercentage?: boolean
-    includeCurrentSum?: boolean
-    timePeriod?: "hour" | "6hour" | "day" | "week" // is like how long each datapoint spans, so "hour" is the actions over 1 hour
-    columns?: T
-  } = {
-    limit: 100,
-    offset: 0,
-    includeChangePercentage: false,
-    includeCurrentSum: false,
-    timePeriod: "hour",
-    columns: undefined,
-  }
-): Promise<{
-  data: PickedColumns<T>[] | null
-  changePercentage?: T extends (keyof AllColumns)[]
-    ? Record<T[number], number>
-    : Record<keyof AllColumns, number>
-  currentSum?: T extends (keyof AllColumns)[]
-    ? Record<T[number], number>
-    : Record<keyof AllColumns, number>
-}> {
+// table measures in hours, so length 24 is 1 day
+export async function getAgentMetrics(id: string, length: number = 24) {
   try {
-    // Get current period metrics
-    const metrics = (await db.query.agentMetricsTable.findMany({
-      where: eq(agentMetricsTable.agentId, agentId),
+    const metrics = await db.query.agentMetricsTable.findMany({
+      where: eq(agentMetricsTable.agentId, id),
       orderBy: desc(agentMetricsTable.time),
-      limit: options.limit,
-      offset: options.offset,
-      columns: options.columns
-        ? Object.fromEntries(
-            [...options.columns, "time"].map((col) => [col, true])
-          )
-        : undefined,
-    })) as PickedColumns<T>[]
+      limit: length,
+    })
 
-    if (options.includeCurrentSum) {
-      const currentSum = await db.query.agentMetricsTable.findMany({
-        where: eq(agentMetricsTable.agentId, agentId),
-        orderBy: desc(agentMetricsTable.time),
-        limit: 1,
-        columns: options.columns
-          ? Object.fromEntries(
-              [...options.columns, "time"].map((col) => [col, true])
-            )
-          : undefined,
-      })
+    const previousMetrics = await db.query.agentMetricsTable.findMany({
+      where: eq(agentMetricsTable.agentId, id),
+      orderBy: desc(agentMetricsTable.time),
+      limit: length,
+      offset: length,
+    })
+
+    // currentSum is the sum of the metrics for the current period, so
+    // {
+    //   repliesSentCount: 10,
+    //   postsSentCount: 5,
+    //   likesReceivedCount: 2,
+    //   repostsReceivedCount: 1,
+    //   repliesReceivedCount: 3,
+    // }
+    const currentSum = metrics.reduce(
+      (acc, metric) => {
+        return {
+          likesSentCount: acc.likesSentCount + metric.likesSentCount,
+          postsSentCount: acc.postsSentCount + metric.postsSentCount,
+          repliesSentCount: acc.repliesSentCount + metric.repliesSentCount,
+          repostsSentCount: acc.repostsSentCount + metric.repostsSentCount,
+          likesReceivedCount:
+            acc.likesReceivedCount + metric.likesReceivedCount,
+          repliesReceivedCount:
+            acc.repliesReceivedCount + metric.repliesReceivedCount,
+          repostsReceivedCount:
+            acc.repostsReceivedCount + metric.repostsReceivedCount,
+        }
+      },
+      {
+        likesSentCount: 0,
+        postsSentCount: 0,
+        repliesSentCount: 0,
+        repostsSentCount: 0,
+        likesReceivedCount: 0,
+        repliesReceivedCount: 0,
+        repostsReceivedCount: 0,
+      }
+    )
+
+    const previousSum = previousMetrics.reduce(
+      (acc, metric) => {
+        return {
+          likesSentCount: acc.likesSentCount + metric.likesSentCount,
+          postsSentCount: acc.postsSentCount + metric.postsSentCount,
+          repliesSentCount: acc.repliesSentCount + metric.repliesSentCount,
+          repostsSentCount: acc.repostsSentCount + metric.repostsSentCount,
+          likesReceivedCount:
+            acc.likesReceivedCount + metric.likesReceivedCount,
+          repliesReceivedCount:
+            acc.repliesReceivedCount + metric.repliesReceivedCount,
+          repostsReceivedCount:
+            acc.repostsReceivedCount + metric.repostsReceivedCount,
+        }
+      },
+      {
+        likesSentCount: 0,
+        postsSentCount: 0,
+        repliesSentCount: 0,
+        repostsSentCount: 0,
+        likesReceivedCount: 0,
+        repliesReceivedCount: 0,
+        repostsReceivedCount: 0,
+      }
+    )
+
+    const changePercentage = {
+      likesSentCount:
+        ((currentSum.likesSentCount - previousSum.likesSentCount) /
+          previousSum.likesSentCount) *
+        100,
+      postsSentCount:
+        ((currentSum.postsSentCount - previousSum.postsSentCount) /
+          previousSum.postsSentCount) *
+        100,
+      repliesSentCount:
+        ((currentSum.repliesSentCount - previousSum.repliesSentCount) /
+          previousSum.repliesSentCount) *
+        100,
+      repostsSentCount:
+        ((currentSum.repostsSentCount - previousSum.repostsSentCount) /
+          previousSum.repostsSentCount) *
+        100,
+      likesReceivedCount:
+        ((currentSum.likesReceivedCount - previousSum.likesReceivedCount) /
+          previousSum.likesReceivedCount) *
+        100,
+      repliesReceivedCount:
+        ((currentSum.repliesReceivedCount - previousSum.repliesReceivedCount) /
+          previousSum.repliesReceivedCount) *
+        100,
+      repostsReceivedCount:
+        ((currentSum.repostsReceivedCount - previousSum.repostsReceivedCount) /
+          previousSum.repostsReceivedCount) *
+        100,
     }
 
-    let currentSum: any
-    let changePercentage: any
-
-    // If includeChangePercentage is true, get previous period metrics and calculate change
-    if (options.includeChangePercentage || options.includeCurrentSum) {
-      const data = await getChangePercentage(agentId, metrics, options)
-      currentSum = data.currentSum
-      changePercentage = data.changePercentage
-    }
+    return { data: { metrics, changePercentage, currentSum }, error: null }
+  } catch (e) {
+    console.error(e)
     return {
-      data: metrics as PickedColumns<T>[],
-      changePercentage: changePercentage,
-      currentSum: currentSum,
+      data: { metrics: null, changePercentage: null, currentSum: null },
+      error: e,
     }
-  } catch (error) {
-    console.error(error)
-    return { data: null }
   }
 }
 
-async function getChangePercentage<
-  T extends
-    | (keyof typeof agentMetricsTable._.columns)[]
-    | undefined = undefined,
->(
-  agentId: string,
-  currentPeriodMetrics: PickedColumns<T>[],
-  options: {
-    limit?: number
-    offset?: number
-    includeChangePercentage?: boolean
-    timePeriod?: "hour" | "6hour" | "day" | "week"
-    columns?: T
-  } = {
-    limit: 100,
-    offset: 0,
-    includeChangePercentage: false,
-    timePeriod: "hour",
-    columns: undefined,
-  }
-) {
-  const previousPeriodMetrics = await db.query.agentMetricsTable.findMany({
-    where: eq(agentMetricsTable.agentId, agentId),
-    orderBy: desc(agentMetricsTable.time),
-    limit: options.limit,
-    offset: (options.offset || 0) + (options.limit || 100),
-    columns: options.columns
-      ? Object.fromEntries([...options.columns].map((col) => [col, true]))
-      : undefined,
-  })
-
-  const previousPeriodMetricsSums = previousPeriodMetrics.reduce(
-    (acc: Record<string, number>, curr) => {
-      Object.keys(curr).forEach((key) => {
-        if (typeof curr[key as keyof typeof curr] === "number") {
-          acc[key] =
-            (acc[key] || 0) + (curr[key as keyof typeof curr] as number)
-        }
-      })
-      return acc
-    },
-    {}
-  )
-
-  const currentPeriodMetricsSums = currentPeriodMetrics.reduce(
-    (acc: Record<string, number>, curr) => {
-      Object.keys(curr).forEach((key) => {
-        if (typeof curr[key as keyof typeof curr] === "number") {
-          acc[key] =
-            (acc[key] || 0) + (curr[key as keyof typeof curr] as number)
-        }
-      })
-      return acc
-    },
-    {}
-  )
-
-  const changePercentage = Object.keys(currentPeriodMetricsSums).reduce(
-    (acc, key) => {
-      acc[key] =
-        ((currentPeriodMetricsSums[key] - previousPeriodMetricsSums[key]) /
-          previousPeriodMetricsSums[key]) *
-        100
-      return acc
-    },
-    {} as Record<string, number>
-  )
-
-  return { changePercentage, currentSum: currentPeriodMetricsSums }
-}
+export type AgentMetricsRow = InferSelectModel<typeof agentMetricsTable>
+export type ChangePercentage = Omit<
+  AgentMetricsRow,
+  "agentId" | "client" | "time"
+>
+export type CurrentSum = Omit<AgentMetricsRow, "agentId" | "client" | "time">

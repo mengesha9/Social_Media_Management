@@ -8,13 +8,7 @@ import { useSearch } from "@/hooks/use-search"
 import { Agent } from "@/lib/types/dbFetches"
 import { useRouter } from "next/navigation"
 
-export default function AgentFeedClient({
-  agents,
-  plan,
-}: {
-  agents: Agent[]
-  plan: string
-}) {
+export default function AgentFeedClient({ agents }: { agents: Agent[] }) {
   const { handleSearch, filteredAgents } = useSearch({
     agents,
   })
@@ -22,33 +16,29 @@ export default function AgentFeedClient({
   return (
     <>
       <AgentsFilter onChange={handleSearch} />
-      <AllAgents agents={agents} filteredAgents={filteredAgents} plan={plan} />
+      <AllAgents agents={agents} filteredAgents={filteredAgents} />
     </>
   )
 }
 
-export const AgentPageHeader = ({ plan }: { plan: string }) => {
-  const { agentStatus } = useAgentStatus()
+export const AgentPageHeader = () => {
+  const { agentStatus, user } = useAgentStatus()
   const router = useRouter()
-  const isAgentRunning = Object.values(agentStatus).some(
-    (status) => status === true
-  )
 
   const handleUpgrade = () => {
-    router.push(
-      `/dashboard/upgrade-account?redirect=${window.location.pathname}`
-    )
+    router.push(`/dashboard/settings?activePage=subscription`)
   }
   return (
     <div className="flex flex-row items-center px-4 gap-4">
       <h1 className="text-2xl font-medium">AI Agents</h1>
       <span className="text-sm text-gray-500 px-2 py-1 rounded-md bg-gray-100">
-        {isAgentRunning ? "1/1 agents running" : "0/1 agents running"}
+        {user.agents.filter((agent) => agentStatus[agent.id]).length}/
+        {user.agentLimit} agents running
       </span>
       <span className="text-sm text-gray-500 px-2 py-1 rounded-md bg-gray-100">
-        12/{plan === "monthly" ? "∞" : "40"} hours used
+        12/{user.plan === "monthly" ? "∞" : "40"} hours used
       </span>
-      {plan === "monthly" ? (
+      {user.plan === "monthly" ? (
         <span className="text-sm text-gray-500 px-2 py-1 rounded-md bg-gray-100">
           Monthly plan
         </span>

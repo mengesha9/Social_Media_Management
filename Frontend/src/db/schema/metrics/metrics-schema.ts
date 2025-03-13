@@ -7,8 +7,6 @@ import {
   decimal,
 } from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
-import { usersTable } from "../user/user-schema"
-import { subscriptionsTable } from "../stripe/subscriptions-schema"
 
 export const agentMetricsTable = pgTable("agent_metrics", {
   time: timestamp("time").notNull(),

@@ -28,28 +28,46 @@ func NewUserAgentHandler(agentService agents.AgentService, _ interface{}, supaba
 	}
 }
 
-// this takes query params that will be a list of agent ids
-// it will return a list of agent ids and their statuses
+// This function can take either agentIds=, userId=, or no query param,
+// TODO: if no query param is provided, it will return a list of all running agents on server
+// if userId= is provided, it will return a list of all running agents for that user
+// if agentIds= is provided, it will return a list of the statuses of the agents with the ids in the list
 func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Getting status")
+	log.Printf("Getting status of agents")
 
 	agentIDs := r.URL.Query().Get("agentIds")
-	if agentIDs == "" {
-		http.Error(w, "Agent IDs not found in request", http.StatusBadRequest)
+	userId := r.URL.Query().Get("userId")
+
+	if agentIDs == "" && userId == "" {
+		log.Printf("No agent or user IDs provided, getting status of all agents: !!! NOT IMPLEMENTED")
+		http.Error(w, "No agent or user IDs provided, getting status of all agents: !!! NOT IMPLEMENTED", http.StatusBadRequest)
 		return
 	}
 
-	agentIDsList := strings.Split(agentIDs, ",")
+	if agentIDs != "" {
+		agentIDsList := strings.Split(agentIDs, ",")
+		agentStatuses, err := h.agentService.GetAgentStatus(agentIDsList)
+		if err != nil {
+			log.Printf("Failed to get agent statuses: %v", err)
+			http.Error(w, fmt.Sprintf("Failed to get agent statuses: %v", err), http.StatusInternalServerError)
+			return
+		}
 
-	agentStatuses, err := h.agentService.GetAgentStatus(agentIDsList)
-	if err != nil {
-		log.Printf("Failed to get agent statuses: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get agent statuses: %v", err), http.StatusInternalServerError)
-		return
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(agentStatuses)
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(agentStatuses)
+	if userId != "" {
+		agentStatuses, err := h.getUsersRunningAgents(userId)
+		if err != nil {
+			log.Printf("Failed to get agent statuses: %v", err)
+			http.Error(w, fmt.Sprintf("Failed to get agent statuses: %v", err), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(agentStatuses)
+	}
 }
 
 func (h *UserAgentHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
@@ -380,15 +398,15 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 
 	// Check time restrictions for hourly users
 	if userPlan == "hourly" {
-		now := time.Now().Local()
-		hour := now.Hour()
+		// now := time.Now().Local()
+		// hour := now.Hour()
 
-		// Check if current time is between 9 AM and 5 PM
-		if hour < 9 || hour >= 17 {
-			log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
-			http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
-			return
-		}
+		// // Check if current time is between 9 AM and 5 PM
+		// if hour < 9 || hour >= 17 {
+		// 	log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
+		// 	http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
+		// 	return
+		// }
 	}
 
 	userLimit, err := h.supabaseService.GetUserAgentLimits(r.Context(), userID)

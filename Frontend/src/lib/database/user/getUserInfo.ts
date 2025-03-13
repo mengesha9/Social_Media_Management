@@ -26,3 +26,5 @@ export async function getUserInfo(userId?: string) {
   })
   return user
 }
+
+export type UserInfo = NonNullable<Awaited<ReturnType<typeof getUserInfo>>>

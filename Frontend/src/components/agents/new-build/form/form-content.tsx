@@ -194,8 +194,6 @@ export default function FormContent({
         )
       case StepNumber.BUILD:
         return <FormLoading config={loadingConfig} onNext={onNext} />
-      case StepNumber.SUBSCRIPTION:
-        return <StepSubscription onBack={onBack} onPayment={onPayment} />
       case StepNumber.COMPLETE:
         return <StepComplete onNext={onNext} onBack={onBack} />
       default:

@@ -81,7 +81,7 @@ const AgentsNavigation = () => {
       linkDetails: {
         icon: Cog8ToothIcon,
         name: "Settings",
-        href: "/dashboard/settings",
+        href: "/dashboard/settings?activePage=account",
       },
     },
     {

@@ -1,5 +1,6 @@
 "use server"
 
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 import Stripe from "stripe"
 
 const stripeSecretKey = process.env.STRIPE_SK!
@@ -12,9 +13,9 @@ const stripe = new Stripe(stripeSecretKey)
 
 // Price IDs for different subscription types
 const PRICE_IDS = {
-  MONTHLY: "price_1QpI9kFfI2kt71w5oQnT28Gp",
-  HOURLY: "price_1R1LQ3FfI2kt71w5GrJd61sY",
-  ADDITIONAL_AGENT: "price_1R1hQsFfI2kt71w5I2uZjimh",
+  MONTHLY: process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID!,
+  HOURLY: process.env.NEXT_PUBLIC_HOURLY_PRICE_ID!,
+  ADDITIONAL_AGENT: process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID!,
 }
 
 interface CheckoutData {
@@ -23,44 +24,39 @@ interface CheckoutData {
   redirectUrl: string
   cancelUrl: string
   currentSubscriptionId?: string
+  currentCustomerId?: string
 }
 
-async function getSubscriptionUsage(subscriptionId: string): Promise<number> {
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId)
-  const subscriptionItem = subscription.items.data[0]
+export const getHourlyUserInvoice = async (subscriptionId: string) => {
+  const stripe = new Stripe(process.env.STRIPE_SK!, {
+    apiVersion: "2025-02-24.acacia",
+  })
+  if (!stripe) {
+    return { data: null, error: "Stripe not found" }
+  }
 
-  const usage = await stripe.invoices.retrieveUpcoming({
-    customer: subscription.customer as string,
+  const invoice = await stripe.invoices.retrieveUpcoming({
     subscription: subscriptionId,
-    subscription_items: [
-      {
-        id: subscriptionItem.id,
-        clear_usage: false,
-      },
-    ],
   })
 
-  // Get the usage from the upcoming invoice
-  const usageLineItem = usage.lines.data.find(
-    (line) => line.subscription_item === subscriptionItem.id
-  )
+  if (!invoice) {
+    return { data: null, error: "Invoice not found" }
+  }
 
-  return usageLineItem?.quantity || 0
+  return { data: invoice, error: null }
 }
 
 export async function addAdditionalAgent(data: string) {
   const parsedData = JSON.parse(data) as {
     email: string
+    customerId: string | null
     redirectUrl: string
     cancelUrl: string
   }
 
-  const customers = await stripe.customers.list({
-    email: parsedData.email,
-    limit: 1,
-  })
-
   const session = await stripe.checkout.sessions.create({
+    customer: parsedData.customerId || undefined,
+    customer_email: parsedData.customerId ? undefined : parsedData.email,
     success_url: parsedData.redirectUrl,
     cancel_url: parsedData.cancelUrl,
     mode: "subscription",
@@ -70,9 +66,6 @@ export async function addAdditionalAgent(data: string) {
         quantity: 1,
       },
     ],
-    ...(customers.data.length > 0
-      ? { customer: customers.data[0].id }
-      : { customer_email: parsedData.email }),
   })
 
   return JSON.stringify(session)
@@ -80,35 +73,11 @@ export async function addAdditionalAgent(data: string) {
 
 export async function removeAdditionalAgent(data: string) {
   const parsedData = JSON.parse(data) as {
-    email: string
-  }
-
-  // Find the customer
-  const customers = await stripe.customers.list({
-    email: parsedData.email,
-    limit: 1,
-  })
-
-  if (customers.data.length === 0) {
-    throw new Error("Customer not found")
-  }
-
-  // Get all subscriptions for the customer
-  const subscriptions = await stripe.subscriptions.list({
-    customer: customers.data[0].id,
-  })
-
-  // Find additional agent subscriptions
-  const additionalAgentSubs = subscriptions.data.filter(
-    (sub) => sub.items.data[0].price.id === PRICE_IDS.ADDITIONAL_AGENT
-  )
-
-  if (additionalAgentSubs.length === 0) {
-    throw new Error("No additional agent subscriptions found")
+    subscriptionId: string
   }
 
   // Cancel the most recent additional agent subscription
-  await stripe.subscriptions.cancel(additionalAgentSubs[0].id)
+  await stripe.subscriptions.cancel(parsedData.subscriptionId)
 
   return JSON.stringify({ success: true })
 }
@@ -120,22 +89,23 @@ export async function checkout(data: string) {
   let prorationCoupon: string | undefined
   if (parsedData.type === "monthly" && parsedData.currentSubscriptionId) {
     try {
-      // First, cancel the current subscription at period end
-      await stripe.subscriptions.update(parsedData.currentSubscriptionId, {
-        cancel_at_period_end: true,
-      })
-
-      const minutesUsed = await getSubscriptionUsage(
-        parsedData.currentSubscriptionId
+      const invoice = await getHourlyUserInvoice(
+        parsedData.currentSubscriptionId!
       )
-      const minuteRate = 0.28333 // $17/hour = $0.28333/minute
-      const usageCost = minuteRate * minutesUsed
-      const baseFee = 50
-      const prorationAmount = Math.round((baseFee + usageCost) * 100) // Amount in cents
+      if (invoice.error) {
+        throw new Error(invoice.error)
+      }
+      const costIncurred = invoice.data?.lines.data.reduce(
+        (acc, line) => acc + line.amount,
+        0
+      )
+      if (!costIncurred) {
+        throw new Error("Cost incurred not found")
+      }
 
       // Create a one-time coupon for the proration amount
       const coupon = await stripe.coupons.create({
-        amount_off: prorationAmount,
+        amount_off: costIncurred,
         currency: "usd",
         name: "Existing Usage Credit",
         max_redemptions: 1,
@@ -152,6 +122,8 @@ export async function checkout(data: string) {
   const session = await stripe.checkout.sessions.create({
     success_url: parsedData.redirectUrl,
     cancel_url: parsedData.cancelUrl,
+    customer: parsedData.currentCustomerId || undefined,
+    customer_email: parsedData.currentCustomerId ? undefined : parsedData.email,
     mode: "subscription",
     line_items: [
       {
@@ -160,7 +132,6 @@ export async function checkout(data: string) {
         quantity: parsedData.type === "hourly" ? undefined : 1,
       },
     ],
-    customer_email: parsedData.email,
     ...(prorationCoupon && {
       discounts: [
         {
@@ -213,4 +184,15 @@ export async function getRemainingDays(
     console.error("Error getting remaining days:", error)
     return null
   }
+}
+
+export async function cancelHourly(subscriptionId: string) {
+  await stripe.invoices.create({
+    customer: (await stripe.subscriptions.retrieve(subscriptionId))
+      .customer as string,
+    subscription: subscriptionId,
+    auto_advance: true, // Automatically finalize and pay the invoice
+  })
+
+  await stripe.subscriptions.cancel(subscriptionId)
 }
