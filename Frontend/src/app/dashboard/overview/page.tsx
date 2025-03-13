@@ -65,7 +65,7 @@ const HeaderFetch = async () => {
   }
   return (
     <PageHeader
-      title={`Welcome, ${user.data.user.user_metadata.full_name.split(" ")[0].charAt(0).toUpperCase() + user.data.user.user_metadata.full_name.split(" ")[0].slice(1)}`}
+      title={`Welcome to Squib, ${user.data.user.user_metadata.full_name.split(" ")[0].charAt(0).toUpperCase() + user.data.user.user_metadata.full_name.split(" ")[0].slice(1)}`}
     ></PageHeader>
   )
 }

@@ -105,10 +105,15 @@ const EngagementRateChartSelectorWrapper = ({
     value: metric[selectedEngagementRate],
   }))
 
+  // Get the current value safely, using the passed currentSum if data is empty
+  const currentValue: number = data.length > 0 
+    ? data[data.length - 1][selectedEngagementRate] 
+    : currentSum[selectedEngagementRate];
+
   return (
     <AnalyticsCardChart
       changePercentage={changePercentage[selectedEngagementRate]}
-      currentSum={data[data.length - 1][selectedEngagementRate]}
+      currentSum={currentValue}
       title="Engagement"
       selectorValues={[
         {

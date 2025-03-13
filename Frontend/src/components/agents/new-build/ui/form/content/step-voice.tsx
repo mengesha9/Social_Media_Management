@@ -92,7 +92,7 @@ export default function StepVoice({
                 render={({ field }) => (
                   <FieldCollection
                     label="Knowledge"
-                    description="What your agent knows about"
+                    description="What your agent knows"
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
@@ -107,7 +107,7 @@ export default function StepVoice({
                 render={({ field }) => (
                   <FieldCollection
                     label="Topics"
-                    description="Key topics your agent would engage with"
+                    description="Key topics your agent will engage with"
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
@@ -122,13 +122,13 @@ export default function StepVoice({
                 render={({ field }) => (
                   <FieldCollection
                     label="Styles"
-                    description="How your agent talks"
+                    description="How your agent talks in general"
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
                     placeholder="New Style"
-                    buttonMessage="Create Style"
-                    labelNote="(All)"
+                    buttonMessage="Create Style (1 to 3 words)"
+                    labelNote="(All interactions)"
                   />
                 )}
               />
@@ -138,12 +138,12 @@ export default function StepVoice({
                 render={({ field }) => (
                   <FieldCollection
                     label="Styles"
-                    description="How your agent talks"
+                    description="How your agent talks when writing posts"
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
                     placeholder="New Style"
-                    buttonMessage="Create Style"
+                    buttonMessage="Create Style (1 to 3 words)"
                     labelNote="(Post)"
                   />
                 )}
@@ -154,13 +154,13 @@ export default function StepVoice({
                 render={({ field }) => (
                   <FieldCollection
                     label="Styles"
-                    description="How your agent talks"
+                    description="How your agent talks when responding to comments"
                     onChange={field.onChange}
                     values={field.value}
                     required={true}
                     placeholder="New Style"
-                    buttonMessage="Create Style"
-                    labelNote="(Chat)"
+                    buttonMessage="Create Style (1 to 3 words)"
+                    labelNote="(Commenting)" 
                   />
                 )}
               />

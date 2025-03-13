@@ -19,6 +19,8 @@ import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSc
 import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
+import { apiService } from "@/lib/api"
+import { UserAgentCreateRequest, UserAgentUpdateRequest } from "@/lib/api/types"
 import {
   agentCloneFormDefaultValues,
   AgentCloneSchema,
@@ -91,8 +93,8 @@ type ExamplePost = {
 
 export const authSchema = z.object({
   username: z.string().min(1, "Username is required"),
-  password: z.string(), // Required but not validated for cloning
-  email: z.string().email("Invalid email address"), // Required but not validated for cloning
+  password: z.string().min(1, "Password is required"),
+  email: z.string().min(1, "Email is required").email("Invalid email address"),
 })
 
 export const dataSchema = z.object({
@@ -568,24 +570,6 @@ export function AgentBuildProvider({
           postExamples: updatedCharacter.postExamples || [],
         }
 
-        // Update the local state with the transformed data
-        // updateState("profileData", {
-        //   isComplete: true,
-        //   data: transformedProfileData,
-        // })
-        // updateState("voiceData", {
-        //   isComplete: true,
-        //   data: transformedVoiceData,
-        // })
-        // updateState("advanceData", {
-        //   isComplete: true,
-        //   data: {
-        //     ...advanceData.data,
-        //     model:
-        //       updatedCharacter.settings?.voice?.model || advanceData.data.model,
-        //   },
-        // })
-
         // Get new evaluation posts
         const evalResponse = await fetch("/api/character/eval", {
           method: "POST",
@@ -608,44 +592,49 @@ export function AgentBuildProvider({
         setApprovedPosts([])
         setRejectedPostsVisible(new Set())
         setPostFeedback({})
-        // setIsEvalError(false)
         setIsRegenerating(false)
       } else {
         // All posts were approved, proceed with agent deployment
         if (mode === "edit") {
           // In modify mode, call the UpdateOrStartUserAgent endpoint
           const values = form.getValues()
-          const apiConfig = transformToCharacterSchema(values)
+          const characterData = transformToCharacterSchema(values)
+
+          // Convert to the expected API type
+          const apiConfig: UserAgentUpdateRequest = {
+            ...characterData,
+            linkedin: characterData.linkedIn,
+            website: characterData.website,
+            messageExamples: characterData.messageExamples || [],
+            settings: {
+              ...characterData.settings,
+              TWITTER_DRY_RUN: "false",
+            },
+          }
 
           console.log("Final data being sent to update routes: ", apiConfig)
 
           try {
-            const updateResponse = await fetch(
-              `http://localhost:8080/user/agent/${agentId}`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-User-ID": user?.id || "",
-                },
-                body: JSON.stringify(apiConfig),
-              }
-            )
-
-            if (!updateResponse.ok) {
-              const json = await updateResponse.json()
-              console.log(json)
-              console.log(updateResponse.statusText)
-
-              throw new Error("Failed to update and start agent")
+            if (!agentId) {
+              throw new Error("Agent ID is required for updates")
             }
 
-            toast({
-              title: "Agent Updated",
-              description:
-                "Your agent has been updated and started successfully.",
-            })
-            router.push("/dashboard/ai-agents")
+            const updateResponse = await apiService.userAgent.update(
+              agentId,
+              apiConfig,
+              user?.id || ""
+            )
+
+            if (updateResponse.success) {
+              toast({
+                title: "Agent Updated",
+                description:
+                  "Your agent has been updated and started successfully.",
+              })
+              router.push("/dashboard/ai-agents")
+            } else {
+              throw new Error(updateResponse.error || "Failed to update agent")
+            }
           } catch (error) {
             console.error("Error updating agent:", error)
             toast({
@@ -671,46 +660,47 @@ export function AgentBuildProvider({
             })
             return
           }
-          // const hasPaid = localStorage.getItem("hasPaid") === "true"
-          // if (!hasPaid) {
-          //   setIsPendingPayment(true)
-          //   return
-          // }
 
           const values = form.getValues()
           const characterData = transformToCharacterSchema(values)
 
-          console.log("Final data being sent: ", characterData)
-
-          const response = await fetch(
-            "http://localhost:8080/user/agent/create",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-User-ID": user?.id || "",
-              },
-              body: JSON.stringify(characterData),
-            }
-          )
-
-          if (!response.ok) {
-            throw new Error("Failed to create agent")
+          // Convert to the expected API type
+          const apiConfig: UserAgentCreateRequest = {
+            ...characterData,
+            linkedin: characterData.linkedIn,
+            website: characterData.website,
+            messageExamples: characterData.messageExamples || [],
+            settings: {
+              ...characterData.settings,
+              TWITTER_DRY_RUN: "false",
+            },
           }
 
-          const result = await response.json()
+          console.log("Final data being sent: ", apiConfig)
 
-          if (result.success) {
-            toast({
-              title: "Agent Created",
-              description: `Successfully created agent with ID: ${result.agentId}`,
-            })
-            router.push("/dashboard/ai-agents")
-          } else {
-            console.error("Error creating agent:", result)
+          try {
+            const result = await apiService.userAgent.create(
+              apiConfig,
+              user?.id || ""
+            )
+
+            if (result.success) {
+              toast({
+                title: "Agent Created",
+                description: `Successfully created agent with ID: ${result.agentId}`,
+              })
+              router.push("/dashboard/ai-agents")
+            } else {
+              throw new Error(result.error || "Failed to create agent")
+            }
+          } catch (error) {
+            console.error("Error creating agent:", error)
             toast({
               title: "Error Creating Agent",
-              description: "Failed to create agent. Please try again.",
+              description:
+                error instanceof Error
+                  ? error.message
+                  : "Unknown error occurred",
               variant: "destructive",
             })
           }
@@ -720,7 +710,10 @@ export function AgentBuildProvider({
       console.error("Character update error:", error)
       toast({
         title: "Update Error",
-        description: "Failed to update character. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to update character. Please try again.",
         variant: "destructive",
       })
       setIsRegenerating(false)

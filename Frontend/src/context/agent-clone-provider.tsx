@@ -19,8 +19,8 @@ import transformToCharacterSchema from "@/lib/utils/build/transformToCharacterSc
 import useUser from "@/hooks/use-user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
-
-
+import { apiService } from "@/lib/api"
+import { UserAgentCreateRequest, UserAgentUpdateRequest } from "@/lib/api/types"
 
 type ExamplePost = {
   content: string
@@ -122,12 +122,12 @@ const agentBuildFormDefaultValues = {
 }
 
 interface AgentBuildContextType {
+  form: UseFormReturn<AgentBuildSchema>
   mode: "build" | "edit"
   progress: number
   buildStep: number
   setBuildStep: (step: number) => void
   incompleteFields: number[] // represents if step 1,2,3,4 is done by index
-  form: UseFormReturn<AgentBuildSchema>
   onSubmit: (values: AgentBuildSchema) => void
   setTriedSubmit: Dispatch<SetStateAction<boolean>>
   isLoadingPosts: boolean
@@ -180,6 +180,9 @@ const getTemplatesFromCache = (): Template[] => {
   const cached = localStorage.getItem("templateCache")
   return cached ? JSON.parse(cached).data : []
 }
+
+// Example posts for initial state
+const EXAMPLE_POSTS: ExamplePost[] = []
 
 export function AgentBuildProvider({
   children,
@@ -369,26 +372,28 @@ export function AgentBuildProvider({
   }
 
   const onApproveEvaluation = async () => {
-    const values: z.infer<typeof evaluationArraySchema> = {
-      posts: evaluationPosts.map((post, index) => ({
-        postId: index,
-        postContent: post.content,
-        status: approvedPosts.includes(index)
-          ? ("accepted" as const)
-          : rejectedPostsVisible.has(index)
-            ? ("declined" as const)
-            : ("pending" as const),
-        metaData: postFeedback[index]?.metadata || [],
-        evaluationPrompt: postFeedback[index]?.feedback || "",
-        tone: post.tone,
-        purpose: post.purpose,
-        styleTechniques: post.styleTechniques || [],
-      })),
-    }
-    const acceptedPosts = values.posts.filter(
+    const formValues = form.getValues()
+
+    // Create a posts array from evaluationPosts for type safety
+    const postsArray = evaluationPosts.map((post, index) => ({
+      postId: index,
+      postContent: post.content,
+      status: approvedPosts.includes(index)
+        ? ("accepted" as const)
+        : rejectedPostsVisible.has(index)
+          ? ("declined" as const)
+          : ("pending" as const),
+      metaData: postFeedback[index]?.metadata || [],
+      evaluationPrompt: postFeedback[index]?.feedback || "",
+      tone: post.tone,
+      purpose: post.purpose,
+      styleTechniques: post.styleTechniques || [],
+    }))
+
+    const acceptedPosts = postsArray.filter(
       (post) => post.status === "accepted"
     )
-    const rejectedPosts = values.posts.filter(
+    const rejectedPosts = postsArray.filter(
       (post) => post.status === "declined"
     )
     const improvements = rejectedPosts.map((post) => ({
@@ -398,6 +403,7 @@ export function AgentBuildProvider({
       metadata: post.metaData,
       feedback: post.evaluationPrompt,
     }))
+
     try {
       // If there are rejected posts, regenerate the character
       if (rejectedPosts.length > 0) {
@@ -520,30 +526,28 @@ export function AgentBuildProvider({
         if (mode === "edit") {
           // In modify mode, call the UpdateOrStartUserAgent endpoint
           const values = form.getValues()
-          const apiConfig = transformToCharacterSchema(values)
+          const characterData = transformToCharacterSchema(values)
+
+          // Convert to the expected API type
+          const apiConfig: UserAgentUpdateRequest = {
+            ...characterData,
+            linkedin: characterData.linkedIn,
+            website: characterData.website,
+            messageExamples: characterData.messageExamples || [],
+            settings: {
+              ...characterData.settings,
+              TWITTER_DRY_RUN: "false",
+            },
+          }
 
           console.log("Final data being sent to update routes: ", apiConfig)
 
           try {
-            const updateResponse = await fetch(
-              `http://localhost:8080/user/agent/${agentId}`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-User-ID": user?.id || "",
-                },
-                body: JSON.stringify(apiConfig),
-              }
+            const updateResponse = await apiService.userAgent.update(
+              agentId!,
+              apiConfig,
+              user?.id || ""
             )
-
-            if (!updateResponse.ok) {
-              const json = await updateResponse.json()
-              console.log(json)
-              console.log(updateResponse.statusText)
-
-              throw new Error("Failed to update and start agent")
-            }
 
             toast({
               title: "Agent Updated",
@@ -576,46 +580,52 @@ export function AgentBuildProvider({
             })
             return
           }
-          // const hasPaid = localStorage.getItem("hasPaid") === "true"
-          // if (!hasPaid) {
-          //   setIsPendingPayment(true)
-          //   return
-          // }
 
           const values = form.getValues()
           const characterData = transformToCharacterSchema(values)
 
-          console.log("Final data being sent: ", characterData)
-
-          const response = await fetch(
-            "http://localhost:8080/user/agent/create",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-User-ID": user?.id || "",
-              },
-              body: JSON.stringify(characterData),
-            }
-          )
-
-          if (!response.ok) {
-            throw new Error("Failed to create agent")
+          // Convert to the expected API type
+          const apiConfig: UserAgentCreateRequest = {
+            ...characterData,
+            linkedin: characterData.linkedIn,
+            website: characterData.website,
+            messageExamples: characterData.messageExamples || [],
+            settings: {
+              ...characterData.settings,
+              TWITTER_DRY_RUN: "false",
+            },
           }
 
-          const result = await response.json()
+          console.log("Final data being sent: ", apiConfig)
 
-          if (result.success) {
-            toast({
-              title: "Agent Created",
-              description: `Successfully created agent with ID: ${result.agentId}`,
-            })
-            router.push("/dashboard/ai-agents")
-          } else {
-            console.error("Error creating agent:", result)
+          try {
+            const result = await apiService.userAgent.create(
+              apiConfig,
+              user?.id || ""
+            )
+
+            if (result.success) {
+              toast({
+                title: "Agent Created",
+                description: `Successfully created agent with ID: ${result.agentId}`,
+              })
+              router.push("/dashboard/ai-agents")
+            } else {
+              console.error("Error creating agent:", result)
+              toast({
+                title: "Error Creating Agent",
+                description: "Failed to create agent. Please try again.",
+                variant: "destructive",
+              })
+            }
+          } catch (error) {
+            console.error("Error creating agent:", error)
             toast({
               title: "Error Creating Agent",
-              description: "Failed to create agent. Please try again.",
+              description:
+                error instanceof Error
+                  ? error.message
+                  : "Unknown error occurred",
               variant: "destructive",
             })
           }
