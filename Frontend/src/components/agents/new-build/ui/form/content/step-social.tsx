@@ -170,7 +170,7 @@ export default function StepSocial({
                     <FieldSwitch
                       id="scrape"
                       label="Scrape"
-                      description="Prefill agent's attributes using your Twitter account."
+                      description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
                       onChange={field.onChange}
                       value={field.value}
                     />

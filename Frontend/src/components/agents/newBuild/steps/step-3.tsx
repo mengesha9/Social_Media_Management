@@ -35,7 +35,7 @@ export default function Step3() {
           />
           <ArrayInput
             label="Knowledge"
-            labelDescription="What your agent knows about"
+            labelDescription="What your agent knows"
             control={form.control}
             name="knowledge"
             displayType="row"
@@ -43,7 +43,7 @@ export default function Step3() {
           />
           <ArrayInput
             label="Topics"
-            labelDescription="Key topics your agent would engage with"
+            labelDescription="Key topics your agent will engage with"
             control={form.control}
             name="topics"
             displayType="row"
