@@ -136,7 +136,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
           paddingTop="md"
         >
           <StandardHeader title="Recent Activities" className="justify-between">
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <Button variant="outline" size="sm">
                 <CalendarIcon className="w-4 h-4" />
                 Today
@@ -145,7 +145,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
                 <AdjustmentsHorizontalIcon className="w-4 h-4" />
                 Filters
               </Button>
-            </div>
+            </div> */}
           </StandardHeader>
           <RecentActivitiesList activities={activities} isLoading={isLoading} />
         </SectionLayout>
