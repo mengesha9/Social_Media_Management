@@ -1,9 +1,9 @@
-import { InferResponseType, InferRequestType } from "hono/client"
 import { useMutation } from "@tanstack/react-query"
-import { client } from "@/lib/rpc"
 import { agentApiSchema } from "@/features/agents/lib/schemas"
 import { z } from "zod"
 import { useRouter } from "next/navigation"
+import { apiService } from "@/lib/api"
+import { AgentCreateRequest } from "@/lib/api/types"
 
 type ResponseType = {
   message: string
@@ -18,61 +18,63 @@ type RequestType = {
 }
 
 const startAgent = async (config: z.infer<typeof agentApiSchema>) => {
-  const response = await fetch(`http://localhost:8080/agent`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(config),
-  })
-  if (!response.ok) {
-    throw new Error("Failed to start agent")
-  }
-
-  // Get the raw response text
-  const responseText = await response.text()
-  console.log("Raw response from Go API:", responseText)
-
-  // Check if the response is a UUID (simple regex check)
-  if (
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      responseText
-    )
-  ) {
-    return responseText // Return the UUID directly
-  }
-
-  // If not a UUID, try parsing as JSON
   try {
-    const data = JSON.parse(responseText)
-    if (data && typeof data === "string") {
-      return data
-    } else if (data && data.data && data.data.id) {
-      return data.data.id
-    } else if (data && data.id) {
-      return data.id
+    // Extract the character data from the config
+    const characterData = config.data
+
+    // Create the API config with required fields
+    const apiConfig: AgentCreateRequest = {
+      name: characterData.name,
+      // Include all required fields from characterData
+      // This matches the structure expected by the API
+      clients: characterData.clients || [],
+      plugins: characterData.plugins || [],
+      topics: characterData.topics || [],
+      system: characterData.system || "",
+      adjectives: characterData.adjectives || [],
+      style: characterData.style || { all: [], chat: [], post: [] },
+      modelProvider: characterData.modelProvider || "together",
+      settings: {
+        ...characterData.settings,
+        TWITTER_DRY_RUN: "false", // Add missing required field
+      },
+      bio: characterData.bio || [],
+      lore: characterData.lore || [],
+      knowledge: characterData.knowledge || [],
+      messageExamples: characterData.messageExamples?.flat() || [],
+      postExamples: characterData.postExamples || [],
+      linkedIn: characterData.linkedIn || "",
+      website: characterData.website || "",
     }
-    throw new Error("No agent ID found in response")
+
+    const response = await apiService.agent.create(apiConfig)
+
+    // Handle different response formats
+    if (response.agentId) {
+      return response.agentId
+    } else if (response.data) {
+      return typeof response.data === "string"
+        ? response.data
+        : response.id || ""
+    } else if (response.id) {
+      return response.id
+    } else {
+      throw new Error("No agent ID returned from API")
+    }
   } catch (error) {
-    if (/^[0-9a-f-]+$/i.test(responseText)) {
-      // If it looks like a UUID but didn't match the strict pattern
-      return responseText
-    }
-    console.error("Error parsing response:", error)
-    console.error("Response text was:", responseText)
-    throw new Error("Failed to parse agent response")
+    console.error("Error starting agent:", error)
+    throw error
   }
 }
 
 const stopAgent = async (agentId: string) => {
-  const response = await fetch(`http://localhost:8080/agent/${agentId}`, {
-    method: "DELETE",
-  })
-  if (!response.ok) {
-    throw new Error("Failed to stop agent")
+  try {
+    await apiService.agent.delete(agentId)
+    return { success: true }
+  } catch (error) {
+    console.error("Error stopping agent:", error)
+    throw error
   }
-  // Don't try to parse response as JSON since Go API returns empty response
-  return { success: true }
 }
 
 const updateFirebaseStatus = async (
