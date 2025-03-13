@@ -20,16 +20,17 @@ const content: {
     header: "Introduction",
     content: (
       <>
-        HeySquib, Inc. (&quot;we,&quot; &quot;us,&quot; &quot;our,&quot; or
-        &quot;HeySquib&quot;) provides an ecosystem of AI agents for operations,
-        including social media, interviews, data scraping, sales calls, and
-        related services (collectively, the &quot;Service&quot;). These Terms of
-        Service (&quot;Terms&quot;) govern your access to and use of our
-        Service. By accessing or using the Service, you agree to be bound by
-        these Terms and our Privacy Policy. The Service is not intended for
-        users outside the United States of America, and you shall not access or
-        use the Services if you reside or are located outside of the United
-        States of America.
+        HeySquib, Inc. ("HeySquib," "we," "us," or "our") values the privacy of
+        its users and is committed to protecting the information we collect.
+        This Privacy Policy outlines the types of information we gather, how we
+        use it, the circumstances under which we may share it, and the rights of
+        users regarding their personal data. By using HeySquib's services, you
+        consent to the data practices described in this policy. Our service is
+        strictly intended for users located within the United States, and we do
+        not allow international users to access or utilize our platform. We
+        reserve the right to modify this Privacy Policy at any time, and any
+        changes will be communicated via email. Continued use of our services
+        following any updates constitutes acceptance of the revised policy.
       </>
     ),
   },
@@ -56,7 +57,21 @@ const content: {
     sectionId: 2,
     subSectionId: 0,
     header: "Information We Collect",
-    content: null,
+    content: (
+      <>
+        HeySquib collects personal data, including but not limited to names,
+        email addresses, and phone numbers provided during account registration
+        or user input. Additionally, Stripe, our payment processor, collects
+        payment details, but we do not store or have direct access to users’
+        financial records or credit card information. We may also collect
+        non-personal data such as IP addresses, device information, and location
+        data, which is used for internal business processes, improving our
+        services, and analytics. While we do not collect biometric or other
+        sensitive data, we reserve the right to use the information we gather in
+        accordance with our operational needs. All data collected is subject to
+        the terms of this Privacy Policy and applicable U.S. laws.
+      </>
+    ),
   },
   {
     id: 4,
