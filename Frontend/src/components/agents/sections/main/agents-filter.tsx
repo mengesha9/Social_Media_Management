@@ -12,9 +12,12 @@ const AgentsFilter = ({
 }) => {
   return (
     <SectionLayout flexDirection="row" className="justify-between items-center">
-      <Button variant="outline">
-        More Filters <AdjustmentsHorizontalIcon className="w-4 h-4" />
-      </Button>
+      <div>
+        {/* Wrapper div remains even when button is commented out */}
+        {/* <Button variant="outline">
+          More Filters <AdjustmentsHorizontalIcon className="w-4 h-4" />
+        </Button> */}
+      </div>
       <StandardInput
         placeholder="Search agents"
         className="w-64"

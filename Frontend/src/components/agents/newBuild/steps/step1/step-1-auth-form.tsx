@@ -218,6 +218,13 @@ export default function Step1AuthForm() {
   }
 
   const handleAuthenticateAccount = async () => {
+    // Validate all required fields
+    const isValid = await form.trigger(["username", "password", "email"]);
+    if (!isValid) {
+      // Form validation will show the error messages
+      return;
+    }
+
     const username = form.getValues("username")
     if (!username) {
       setAuthenticateFieldError({
@@ -330,96 +337,88 @@ export default function Step1AuthForm() {
 
   return (
     <Card>
-      <GridLayout columns={5} gap="md">
-        <GridSection columns={3} paddingTop="none" gap="sm">
+      <GridLayout columns={1} gap="md">
+        <GridSection columns={1}>
           <FormField
             control={form.control}
             name="username"
             render={({ field }) => (
-              <FormItem className="space-y-1">
-                <FormLabel>Username</FormLabel>
+              <FormItem>
+                <FormLabel>
+                  Username <span className="text-red-500">*</span>
+                </FormLabel>
                 <FormControl>
                   <Input
-                    disabled={isAuthenticateLoading || isAuthenticated}
-                    placeholder="Enter your username"
+                    placeholder="Enter your X (Twitter) username"
                     {...field}
+                    required
                   />
                 </FormControl>
-                {authenticateFieldError.username ? (
-                  <FormMessage>{authenticateFieldError.username}</FormMessage>
-                ) : (
-                  <FormMessage />
-                )}
+                <FormMessage />
               </FormItem>
             )}
           />
+        </GridSection>
+        <GridSection columns={1}>
           <FormField
             control={form.control}
             name="password"
             render={({ field }) => (
-              <FormItem className="space-y-1">
-                <FormLabel>Password</FormLabel>
+              <FormItem>
+                <FormLabel>
+                  Password <span className="text-red-500">*</span>
+                </FormLabel>
                 <FormControl>
                   <PasswordInput
-                    disabled={isAuthenticateLoading || isAuthenticated}
-                    placeholder="Enter your password"
+                    placeholder="Enter your X (Twitter) password"
                     {...field}
+                    required
                   />
                 </FormControl>
-                {authenticateFieldError.password ? (
-                  <FormMessage>{authenticateFieldError.password}</FormMessage>
-                ) : (
-                  <FormMessage />
-                )}
+                <FormMessage />
               </FormItem>
             )}
           />
+        </GridSection>
+        <GridSection columns={1}>
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem className="space-y-1">
-                <FormLabel>Email</FormLabel>
+              <FormItem>
+                <FormLabel>
+                  Email <span className="text-red-500">*</span>
+                </FormLabel>
                 <FormControl>
                   <Input
-                    disabled={isAuthenticateLoading || isAuthenticated}
-                    placeholder="Enter your email"
+                    type="email"
+                    placeholder="Enter your email address"
                     {...field}
+                    required
                   />
                 </FormControl>
-                {authenticateFieldError.email ? (
-                  <FormMessage>{authenticateFieldError.email}</FormMessage>
-                ) : (
-                  <FormMessage />
-                )}
+                <FormMessage />
               </FormItem>
             )}
           />
-          {form.formState.errors.isAuthenticated && (
-            <FormMessage>
-              {form.formState.errors.isAuthenticated.message}
-            </FormMessage>
-          )}
-          {!isAuthenticated && (
-            <Button
-              size="sm"
-              variant="outline-primary"
-              type="button"
-              className="w-fit"
-              onClick={handleAuthenticateAccount}
-              loading={isAuthenticateLoading}
-            >
-              Clone Account
-            </Button>
-          )}
         </GridSection>
-        {/* <GridSection columns={2} paddingTop="none" className="h-fit">
-          <VideoTutorial
-            header="Don't know how to get cache cookies?"
-            subtitle="This short clip demonstrates step by step how to export and paste cache cookies from your X"
-            size="md"
-          />
-        </GridSection> */}
+        {form.formState.errors.isAuthenticated && (
+          <FormMessage>
+            {form.formState.errors.isAuthenticated.message}
+          </FormMessage>
+        )}
+        {!isAuthenticated && (
+          <Button
+            size="sm"
+            variant="outline-primary"
+            type="button"
+            className="w-fit"
+            onClick={handleAuthenticateAccount}
+            loading={isAuthenticateLoading}
+          >
+            Clone Account
+          </Button>
+        )}
       </GridLayout>
       {isAuthenticated && (
         <AlertMessage
