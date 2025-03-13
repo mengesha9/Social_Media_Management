@@ -23,6 +23,7 @@ import {
 import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
 import { deleteUser } from "@/lib/utils/supabase/deleteUser"
+import Link from "next/link"
 
 // Define the user data type using Zod
 const UserDataSchema = z.object({
@@ -237,7 +238,7 @@ const AccountPage = () => {
           onSubmit={form.handleSubmit(onSave)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
+          <div className="flex flex-col gap-4 border-t border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
                 label="Full Name"
@@ -259,7 +260,7 @@ const AccountPage = () => {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-4 border-y border-gray-200 py-4">
+          <div className="flex flex-col gap-4 border-t border-gray-200 py-4">
             <div className="border-b border-gray-200 pb-4">
               <StandardInput
                 label="Country"
@@ -279,9 +280,32 @@ const AccountPage = () => {
               />
             </div>
           </div>
+          <div className="flex flex-col border-t border-gray-200 py-4">
+            <div className="flex flex-row">
+              <div className="w-[25%] pr-5">
+                <p className="text-sm font-medium text-gray-800">Legal</p>
+              </div>
+              <div className="w-[60%] flex gap-4">
+                <Button variant="outline" size="sm" type="button" asChild>
+                  <Link href="/terms" target="_blank" rel="noopener noreferrer">
+                    Terms of Service
+                  </Link>
+                </Button>
+                <Button variant="outline" size="sm" type="button" asChild>
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Privacy Policy
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </div>
         </form>
       </Form>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 pt-4 border-t">
         <p className="text-sm font-medium text-gray-800">
           Delete account or data?
         </p>

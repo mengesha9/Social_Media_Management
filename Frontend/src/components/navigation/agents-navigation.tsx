@@ -15,6 +15,7 @@ import {
   UserIcon,
 } from "@heroicons/react/24/outline"
 
+import { BotIcon } from "lucide-react"
 import Logo from "@/components/interface/logo/logo"
 import ProfileItem from "./profile-item/profile-item"
 import NavigationItem from "./navigation-item/navigation-item"
@@ -51,7 +52,7 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: UserCircleIcon,
+        icon: BotIcon,
         name: "AI Agents",
         href: "/dashboard/ai-agents",
       },
