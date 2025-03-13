@@ -36,13 +36,13 @@ export default function AgentActivity() {
           </div>
 
           <div className="flex flex-col gap-4 flex-shrink-0 h-fit sticky top-8 w-[450px]">
-            <PeriodSelector
+            {/* <PeriodSelector
               periods={periods}
               selectedPeriod={selectedPeriod}
               onPeriodChange={setSelectedPeriod}
-            />
+            /> */}
 
-            <AgentActivityFilters />
+            {/* <AgentActivityFilters /> */}
           </div>
         </div>
       </div>
