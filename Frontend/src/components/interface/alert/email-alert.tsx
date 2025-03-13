@@ -16,61 +16,50 @@ export default function EmailAlert() {
     setIsSending(true)
 
     try {
-
       const supabase = createClient()
-      const user = await supabase.auth.getUser()
-      
-      if (!user.data.user?.email) {
+      const { data } = await supabase.auth.getUser()
+
+      if (!data.user?.email) {
         throw new Error("No email found for user")
       }
 
-      
-      console.log(JSON.stringify({
-        email: user.data.user.email,
-        name: user.data.user.user_metadata?.name || 'User',
-        verificationUrl: `${window.location.origin}/auth/verify?token=${encodeURIComponent(user.data.user.id)}`
-      }))
-      const response = await fetch('/api/auth/send-verification-email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          email: user.data.user.email,
-          name: user.data.user.user_metadata?.name || 'User',
-          verificationUrl: `${window.location.origin}/auth/verify?token=${encodeURIComponent(user.data.user.id)}`
-        })
-      });
-
-      console.log(response)
-
-      if (response.ok) {
-        setMessage("success")
-        toast({
-          title: "Verification Email Sent!",
-          description: "Please check your email to verify your account.",
-          variant: "default",
-        })
-      } else {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to send email");
+      const verificationData = {
+        email: data.user.email,
+        name: data.user.user_metadata?.name || "User",
+        verificationUrl: `${window.location.origin}/auth/verify?token=${encodeURIComponent(data.user.id)}`,
       }
 
-      // Your email sending logic here
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const response = await fetch("/api/auth/send-verification-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(verificationData),
+      })
 
+      if (!response.ok) {
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: "Failed to parse error response" }))
+        throw new Error(
+          errorData.error || `Failed to send email: ${response.status}`
+        )
+      }
+
+      setMessage("success")
       toast({
-        title: "Success!",
-        description: "Verification email has been sent.",
+        title: "Verification Email Sent!",
+        description: "Please check your email to verify your account.",
         variant: "default",
       })
-      setMessage("success")
-
     } catch (error) {
-      console.error('Error sending verification email:', error)
+      console.error("Error sending verification email:", error)
       toast({
         title: "Error",
-        description: "Failed to send verification email. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to send verification email. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -84,7 +73,8 @@ export default function EmailAlert() {
       <AlertTitle>Email Verification Required</AlertTitle>
       <AlertDescription className="space-y-4">
         <p>
-          Please verify your email address to continue. We&apos;ll send you a verification link.
+          Please verify your email address to continue. We&apos;ll send you a
+          verification link.
         </p>
         {message === "success" && (
           <p className="text-sm text-green-600">
@@ -93,9 +83,9 @@ export default function EmailAlert() {
         )}
       </AlertDescription>
       {message !== "success" && (
-        <Button 
-          variant="link" 
-          onClick={handleSendEmail} 
+        <Button
+          variant="link"
+          onClick={handleSendEmail}
           disabled={isSending}
           className="mt-2"
         >
