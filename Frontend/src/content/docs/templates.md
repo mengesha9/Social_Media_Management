@@ -12,8 +12,6 @@ icon: template
 
 Squib's Templates allows you to streamline and optimize your brand's online presence by selecting from a collection of pre-trained AI agent templates. Designed for various industries, engagement styles, and online personas, these templates enable you to gain industry specific knowledge and tailor your posts to your audience while maintaining brand consistency.
 
-![](https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=2070&auto=format&fit=crop)
-
 ---
 
 ## How Templates Work
@@ -39,13 +37,13 @@ Templates help businesses, influencers, and teams scale their automated brand en
 
 ## Customization and Flexibility
 
-While Templates provide a strong foundation, users can fully customize them to meet specific brand needs. Adjust parameters such as:
+While Templates provide a strong foundation, users can fully customize them to meet their specific brand needs. Adjust parameters such as:
 
 - **Tone and Style** – Modify responses to be more formal, casual, humorous, or direct.
 - **Interaction Frequency** – Control how often agents post, reply, and engage with audiences.
 - **Content Preferences** – Specify content themes, hashtags, and preferred engagement types.
 
-Additionally, for businesses looking to mirror industry leaders, the Mirror Competitors feature can complement Templates by analyzing competitor engagement strategies and refining agent responses accordingly.
+Additionally, for businesses looking to mirror industry leaders, the Mirror Competitors feature can complement Templates by analyzing competitor engagement strategies and using this data to improve agent posting style accordingly.
 
 ---
 
@@ -53,7 +51,7 @@ Additionally, for businesses looking to mirror industry leaders, the Mirror Comp
 
 Templates work seamlessly with other Squib features to maximize efficiency:
 
-- **Agent Swarms** – Deploy multiple agents across different platforms using templates that fit each network's best practices.
+- **Agent Swarms** – Deploy multiple agents across different platforms using templates that fit each channel's best practices.
 - **Trend Analysis** – Leverage real-time insights to refine and adjust agent templates for evolving market trends.
 - **Approve Before Posted** – Maintain control over AI-generated content by reviewing and approving posts before they go live.
 - **Know Your Audience** – Use audience insights to refine template-based interactions for higher engagement and conversion.

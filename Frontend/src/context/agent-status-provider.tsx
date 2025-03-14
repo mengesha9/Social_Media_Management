@@ -2,6 +2,8 @@
 import { useToast } from "@/hooks/use-toast"
 import useUser from "@/hooks/use-user"
 import React, { createContext, useContext, useEffect, useState } from "react"
+import { apiService } from "@/lib/api"
+import { UserAgentUpdateRequest } from "@/lib/api/types"
 
 interface AgentStatusContextType {
   agentStatus: Record<string, boolean>
@@ -29,7 +31,7 @@ export function AgentStatusProvider({
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
-    if (agentIdsToFetch.length === 0) {
+    if (Array.isArray(agentIdsToFetch) && agentIdsToFetch.length === 0) {
       setIsLoading(null)
       setAgentStatus({})
       return
@@ -49,31 +51,8 @@ export function AgentStatusProvider({
         return
       }
 
-      const response = await fetch(
-        `http://localhost:8080/user/agents/status?agentIds=${queryParam}`,
-        { signal: abortSignal }
-      )
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const rawText = await response.text()
-      console.log("Raw response:", rawText)
-
-      try {
-        const data = JSON.parse(rawText)
-        setAgentStatus(data)
-      } catch (parseError: unknown) {
-        if (parseError instanceof Error) {
-          console.error("JSON parse error:", parseError)
-          console.error("Raw text that failed to parse:", rawText)
-          throw new Error(
-            `Failed to parse JSON response: ${parseError.message}`
-          )
-        }
-        throw new Error("Failed to parse JSON response")
-      }
+      const data = await apiService.userAgent.getStatus(queryParam)
+      setAgentStatus(data)
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return // Don't show error toast for aborted requests
@@ -85,7 +64,9 @@ export function AgentStatusProvider({
         variant: "destructive",
       })
       // set it to an object with all the agentIds as keys and false as values
-      setAgentStatus(agentIds.reduce((acc, id) => ({ ...acc, [id]: null }), {}))
+      setAgentStatus(
+        agentIds.reduce((acc, id) => ({ ...acc, [id]: false }), {})
+      )
     } finally {
       setIsLoading(null)
     }
@@ -95,47 +76,48 @@ export function AgentStatusProvider({
     setIsLoading(agentId)
     try {
       console.log("Fetching agent data for agent ID:", agentId)
-      const agentResponse = await fetch(
-        `http://localhost:8080/user/agent/${agentId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": user?.id || "",
-          },
-        }
+      // Get the agent data
+      const response = await apiService.userAgent.getById(
+        agentId,
+        user?.id || ""
       )
 
-      if (!agentResponse.ok) {
-        throw new Error(`Failed to get agent data: ${agentResponse.statusText}`)
-      }
+      // The response might not have the expected structure
+      // We need to extract the agent data from the response
+      const agentData = response.data || response
 
-      const agentData = await agentResponse.json()
-
-      const updatedData = {
-        ...agentData,
+      // Ensure all required fields are present for UserAgentUpdateRequest
+      const updatedData: UserAgentUpdateRequest = {
+        name: agentData.name || "",
+        bio: agentData.bio || [],
+        system: agentData.system || "",
+        lore: agentData.lore || [],
+        postExamples: agentData.postExamples || [],
+        messageExamples: agentData.messageExamples || [[]],
+        adjectives: agentData.adjectives || [],
+        knowledge: agentData.knowledge || [],
+        topics: agentData.topics || [],
+        style: agentData.style || { all: [], chat: [], post: [] },
+        modelProvider: agentData.modelProvider || "together",
+        settings: {
+          model: agentData.settings?.model || "claude-3-sonnet-20240229",
+          POST_INTERVAL_MIN: agentData.settings?.POST_INTERVAL_MIN || "20",
+          POST_INTERVAL_MAX: agentData.settings?.POST_INTERVAL_MAX || "80",
+          TWITTER_USERNAME: agentData.settings?.TWITTER_USERNAME || "",
+          TWITTER_PASSWORD: agentData.settings?.TWITTER_PASSWORD || "",
+          TWITTER_EMAIL: agentData.settings?.TWITTER_EMAIL || "",
+          TWITTER_DRY_RUN: "false",
+        },
         clients: status ? ["twitter"] : [],
+        plugins: agentData.plugins || [],
+        linkedin: agentData.linkedin || "",
+        website: agentData.website || "",
       }
 
       console.log("Updated data:", updatedData)
 
-      const response = await fetch(
-        `http://localhost:8080/user/agent/${agentId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": user?.id || "",
-          },
-          body: JSON.stringify(updatedData),
-        }
-      )
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to ${status ? "start" : "stop"} agent: ${response.statusText}`
-        )
-      }
+      // Update the agent
+      await apiService.userAgent.update(agentId, updatedData, user?.id || "")
 
       setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
 
@@ -178,7 +160,7 @@ export function AgentStatusProvider({
 
 export function useAgentStatus() {
   const context = useContext(AgentStatusContext)
-  if (context === null) {
+  if (context === undefined) {
     throw new Error("useAgentStatus must be used within an AgentStatusProvider")
   }
   return context
