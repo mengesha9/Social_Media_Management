@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react"
 import Link from "next/link"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 
 const content: {
   id: number
@@ -21,20 +21,16 @@ const content: {
     content: (
       <>
         HeySquib, Inc. ("HeySquib," "we," "us," or "our") provides an ecosystem
-        of AI-driven agents that support business operations, including but not
-        limited to social media management, interviews, data scraping, and sales
-        automation (the "Service"). These Terms of Service ("Terms") govern your
-        access to and use of our Service. HEYSQUIB IS NOT AUTHENTICATED,
+        of AI-powered agents that support autonomous brand growths, including
+        but not limited to social media engagement, lead generation, and data
+        intelligence (the "Service"). These Terms of Service ("Terms") govern
+        your access to and use of our Service. HEYSQUIB IS NOT AUTHENTICATED,
         ENDORSED, OR AFFILIATED WITH ANY SOCIAL MEDIA PLATFORM, AND THE USE OF
         ITS SERVICES ON SUCH PLATFORMS IS AT THE USER'S OWN DISCRETION AND RISK.
         By accessing or using HeySquib, you agree to be legally bound by these
-        Terms and our Privacy Policy. The HeySquib Service is intended solely
-        for users physically located in the United States of America. By using
-        the Service, you represent and warrant that you are located in the USA.
-        While we do not actively block international access, users outside the
-        USA are strictly prohibited from using the Service. If you are outside
-        the USA, you must immediately stop using the Service. If you do not
-        agree to these Terms, you must discontinue using the Service
+        Terms and our Privacy Policy. By using the Service, you represent and
+        warrant that you are located in the United States of America. If you do
+        not agree to these Terms, you must discontinue using the Service
         immediately.
       </>
     ),
@@ -51,10 +47,10 @@ const content: {
         of entering into a binding agreement. By using the Service, you
         represent that you meet these requirements. You may create an account
         and build AI agents for free. Deploying an agent (making it live)
-        requires a paid subscription plan. Users on the free plan cannot
-        reverse-engineer, modify, or attempt to bypass any restrictions,
-        including payment systems, deployment limitations, or internal software
-        protections. Any attempt to circumvent our platform’s controls may
+        requires a paid subscription plan. Users on the free plan cannot reverse
+        engineer, modify, or attempt to bypass any restrictions, including
+        payment systems, deployment limitations, or internal software
+        protections. Any attempt to circumvent our platform's controls may
         result in account suspension or legal action. You are responsible for
         safeguarding your account credentials. You must notify HeySquib
         immediately if you suspect unauthorized access. We reserve the right to
@@ -100,7 +96,7 @@ const content: {
         otherwise specified in a separate agreement with HeySquib. HeySquib does
         not claim ownership over user-generated AI outputs but may use
         anonymized interactions for AI model training and service improvement.
-        HeySquib retains ownership of specific data and reserves the right to
+        HeySquib retains ownership of anonymized data and reserves the right to
         analyze it for research, marketing, and benchmarking purposes to improve
         its services. If AI-generated content causes financial loss,
         reputational damage, or legal issues, the user assumes full
@@ -127,7 +123,7 @@ const content: {
         acknowledge and accept that security risks exist and that HeySquib is
         not liable for any losses, damages, or unauthorized access caused by
         cyberattacks, security vulnerabilities, or breaches beyond our
-        reasonable control. HeySquib’s liability per user is strictly limited to
+        reasonable control. HeySquib's liability per user is strictly limited to
         the total amount the user has paid to HeySquib in the month when the
         alleged breach or issue occurred. Users agree that HeySquib is not
         responsible for losses due to third-party service failures, unauthorized
@@ -167,27 +163,24 @@ const content: {
         intellectual property laws. By using our Service, users acknowledge that
         they are granted a limited, non-exclusive, non-transferable right to
         access and use the platform solely for its intended purpose and in
-        compliance with these Terms. Users on the free plan are strictly
-        prohibited from reverse-engineering, modifying, copying, or attempting
-        to bypass any security measures or payment restrictions implemented
-        within the platform. Any attempt to manipulate, decompile, tamper with,
-        or gain unauthorized access to HeySquib’s proprietary software, payment
-        systems, or AI deployment processes is strictly prohibited and may
-        result in legal action, financial penalties, and permanent account
-        termination. HeySquib does not currently integrate into any third-party
-        platforms. HeySquib does not offer a public API. Unauthorized access,
-        reverse-engineering, or tampering with internal APIs or backend
-        infrastructure is strictly prohibited and may result in permanent
-        account suspension, legal action, and financial penalties. Additionally,
-        users must not use the Service for any unethical purposes, including but
-        not limited to spamming, misinformation campaigns, harassment, fraud, or
-        activities that violate laws, regulations, or the rights of third
-        parties. Any misuse of the platform, including automated content
-        scraping, data mining, or attempts to bypass platform security, may
-        result in immediate suspension and legal consequences. HeySquib reserves
-        the right to monitor, investigate, and enforce compliance with these
-        restrictions, including through legal action, account termination, or
-        other remedial measures as deemed necessary.
+        compliance with these Terms. Users are strictly prohibited from
+        reverse-engineering, modifying, copying, or attempting to bypass any
+        security measures or payment restrictions implemented within the
+        platform. Any attempt to manipulate, decompile, tamper with, or gain
+        unauthorized access to HeySquib's proprietary software, payment systems,
+        or AI deployment processes is strictly prohibited and may result in
+        legal action, financial penalties, and permanent account termination.
+        HeySquib does not currently integrate into any third-party platforms.
+        HeySquib does not offer a public API. Additionally, users must not use
+        the Service for any unethical purposes, including but not limited to
+        spamming, misinformation campaigns, harassment, fraud, or activities
+        that violate laws, regulations, or the rights of third parties. Any
+        misuse of the platform, including automated content scraping, data
+        mining, or attempts to bypass platform security, may result in immediate
+        suspension and legal consequences. HeySquib reserves the right to
+        monitor, investigate, and enforce compliance with these restrictions,
+        including through legal action, account termination, or other remedial
+        measures as deemed necessary.
       </>
     ),
   },
@@ -199,24 +192,24 @@ const content: {
     header: "Data Rights",
     content: (
       <>
-        HeySquib does not sell customer data!! Any personal information
-        collected through our Service is used strictly for operational,
-        analytical, and service improvement purposes, as outlined in our Privacy
-        Policy. We may share certain data with third-party service providers to
-        enhance functionality, authenticate users, and improve our offerings,
-        but we do not engage in the sale of personally identifiable information
-        (PII) to advertisers, data brokers, or other entities. Additionally,
-        HeySquib collects and processes data from social media platforms, public
-        sources, and other external channels as part of our AI-driven services.
-        This data is owned by HeySquib, and we reserve the right to use,
-        analyze, and derive insights from it to refine our technology, develop
-        new features, and improve overall platform performance. While users may
-        leverage our Service to interact with collected data, HeySquib retains
-        all ownership rights over any aggregated or AI-processed content. Our
-        usage of this data aligns with ethical AI principles and industry
-        standards, ensuring compliance with applicable regulations. If you have
-        concerns about how your data is handled, please refer to our Privacy
-        Policy or contact us at info@heysquib.com.
+        HeySquib does not sell customer data. Any personal information collected
+        through our Service is used strictly for operational, analytical, and
+        service improvement purposes, as outlined in our Privacy Policy. We may
+        share certain data with third-party service providers to enhance
+        functionality, authenticate users, and improve our offerings, but we do
+        not engage in the sale of personally identifiable information (PII) to
+        advertisers, data brokers, or other entities. Additionally, HeySquib
+        collects and processes data from social media platforms, public sources,
+        and other external channels as part of our AI-powered services. This
+        data is owned by HeySquib, and we reserve the right to use, analyze, and
+        derive insights from it to refine our technology, develop new features,
+        and improve overall platform performance. While users may leverage our
+        Service to interact with collected data, HeySquib retains all ownership
+        rights over any aggregated or AI-processed content. Our usage of this
+        data aligns with ethical AI principles and industry standards, ensuring
+        compliance with applicable regulations. If you have concerns about how
+        your data is handled, please refer to our Privacy Policy or contact us
+        at info@heysquib.com.
       </>
     ),
   },
@@ -231,7 +224,7 @@ const content: {
         HeySquib is governed by U.S. federal and Indiana state laws and is not
         currently compliant with international privacy regulations such as GDPR
         (General Data Protection Regulation) or CCPA (California Consumer
-        Privacy Act). Users acknowledge that HeySquib’s data practices are
+        Privacy Act). Users acknowledge that HeySquib's data practices are
         subject only to U.S. legal frameworks and agree to waive any claims
         related to non-compliance with foreign privacy laws. If international
         regulations impose new compliance requirements, HeySquib reserves the
@@ -262,12 +255,11 @@ const content: {
     content: (
       <>
         As a user of our Service, you bear the responsibility for complying with
-        all applicable laws and regulations while ensuring your usage
-        doesn&apos;t infringe upon third-party rights. You must maintain
-        accurate account information and appropriate security measures,
-        including regular data backups. It is your responsibility to understand
-        and comply with the terms of service for any integrated platforms or
-        services.
+        all applicable laws and regulations while ensuring your usage doesn't
+        infringe upon third-party rights. You must maintain accurate account
+        information and appropriate security measures, including regular data
+        backups. It is your responsibility to understand and comply with the
+        terms of service for any integrated platforms or services.
       </>
     ),
   },
@@ -302,11 +294,10 @@ const content: {
         HEYSQUIB MAKES NO GUARANTEES ABOUT COMPLIANCE WITH EXTERNAL PLATFORM
         POLICIES, AND USERS ASSUME FULL RESPONSIBILITY FOR ANY ACCOUNT
         RESTRICTIONS, SUSPENSIONS, OR TERMINATIONS IMPOSED BY THIRD PARTIES. The
-        Service is provided &quot;as is&quot; and &quot;as available&quot;
-        without any guarantees regarding availability, accuracy, or fitness for
-        purpose. We make no warranties about service reliability, data
-        preservation, or compliance with platform policies, and your use of the
-        Service is at your own risk.
+        Service is provided "as is" and "as available" without any guarantees
+        regarding availability, accuracy, or fitness for purpose. We make no
+        warranties about service reliability, data preservation, or compliance
+        with platform policies, and your use of the Service is at your own risk.
       </>
     ),
   },
@@ -383,9 +374,10 @@ const content: {
     content: (
       <>
         We may modify these Terms at any time by posting updated versions on our
-        website and updating the &quot;Last Updated&quot; date. Material changes
-        will be communicated via email notification. Your continued use of the
-        Service after such changes constitutes acceptance of the revised Terms.
+        website and updating the "Last Updated" date. Substantial material
+        changes will be communicated via email notification. Your continued use
+        of the Service after such changes constitutes acceptance of the revised
+        Terms.
       </>
     ),
   },
@@ -400,8 +392,8 @@ const content: {
         These Terms represent the complete agreement between you and HeySquib
         regarding the Service. If any provision is found unenforceable, it will
         be removed while the remainder stays in effect. Our failure to enforce
-        any right doesn&apos;t constitute a waiver, and while you may not assign
-        your rights without our consent, we may assign ours freely.
+        any right doesn't constitute a waiver, and while you may not assign your
+        rights without our consent, we may assign ours freely.
       </>
     ),
   },
@@ -410,6 +402,33 @@ const content: {
 const TermsPage = () => {
   const [activeSection, setActiveSection] = useState<string>("0.0")
   const [highlightedSection, setHighlightedSection] = useState<string>("")
+
+  useEffect(() => {
+    // Create an Intersection Observer
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Extract section ID from the element's ID (remove 'section-' prefix)
+            const sectionId = entry.target.id.replace("section-", "")
+            setActiveSection(sectionId)
+          }
+        })
+      },
+      {
+        rootMargin: "-20% 0px -60% 0px",
+        threshold: 0,
+      }
+    )
+
+    // Observe all section elements
+    document.querySelectorAll('[id^="section-"]').forEach((section) => {
+      observer.observe(section)
+    })
+
+    // Cleanup observer on component unmount
+    return () => observer.disconnect()
+  }, [])
 
   const handleScroll = (sectionId: number, subSectionId: number) => {
     const section = `${sectionId}.${subSectionId}`
