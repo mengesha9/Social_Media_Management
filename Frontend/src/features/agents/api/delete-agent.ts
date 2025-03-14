@@ -55,6 +55,7 @@ export const useDeleteAgent = () => {
     },
     onMutate: async ({ agentId }) => {
       removeAgent(agentId)
+      window.location.reload()
     },
     onSuccess: () => {
       toast({
