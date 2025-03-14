@@ -55,13 +55,13 @@ export const useDeleteAgent = () => {
     },
     onMutate: async ({ agentId }) => {
       removeAgent(agentId)
-      window.location.reload()
     },
     onSuccess: () => {
       toast({
         title: "Agent deleted",
         description: "The agent has been deleted successfully.",
       })
+      window.location.reload()
     },
     onError: (error) => {
       queryClient.invalidateQueries({ queryKey: ["agents"] })
