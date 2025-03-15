@@ -83,7 +83,7 @@ export default function Step1AuthForm() {
 
       const { state, progress, result } = data.data
       console.log("Current state:", state, "Progress:", progress)
-      setLoadingProgress(progress || 0)
+      setLoadingProgress(progress ? Math.round(progress) : 0)
 
       // Stop polling immediately if job is complete or failed
       if (state === "completed" || state === "failed") {
@@ -190,14 +190,15 @@ export default function Step1AuthForm() {
           "Caught floating-point progress error in pollJobStatus, continuing with fallback progress"
         )
 
-        // Extract the floating-point number from the error message if possible
         const progressMatch = errorMessage.match(/number\s+([\d.]+)\s+into/)
         const progressValue = progressMatch
           ? Math.round(parseFloat(progressMatch[1]))
           : 50
 
         setLoadingProgress(progressValue)
-        setLoadingStatus("Processing... (Warning: Progress reporting issue)")
+        setLoadingStatus(
+          "Processing... (Working around progress reporting issue)"
+        )
         return
       }
 
@@ -219,10 +220,10 @@ export default function Step1AuthForm() {
 
   const handleAuthenticateAccount = async () => {
     // Validate all required fields
-    const isValid = await form.trigger(["username", "password", "email"]);
+    const isValid = await form.trigger(["username", "password", "email"])
     if (!isValid) {
       // Form validation will show the error messages
-      return;
+      return
     }
 
     const username = form.getValues("username")
