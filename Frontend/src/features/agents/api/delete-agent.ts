@@ -61,6 +61,7 @@ export const useDeleteAgent = () => {
         title: "Agent deleted",
         description: "The agent has been deleted successfully.",
       })
+      window.location.reload()
     },
     onError: (error) => {
       queryClient.invalidateQueries({ queryKey: ["agents"] })

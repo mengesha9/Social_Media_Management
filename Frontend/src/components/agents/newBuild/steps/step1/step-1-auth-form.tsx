@@ -10,11 +10,14 @@ import GridSection from "@/components/layout/grid/grid-section"
 import { PasswordInput } from "@/components/ui/password-input"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import { authSchema, useAgentBuildForm } from "@/context/agent-build-provider"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 // import VideoTutorial from "@/features/branding/components/video-tutorial"
 import { Button } from "@/components/ui/button"
 import AlertMessage from "@/components/interface/alert/alert-message"
 import Card from "@/components/interface/card/card"
+import { apiService } from "@/lib/api"
+import { toast } from "@/hooks/use-toast"
+import { logApiCall } from "@/lib/api/utils"
 
 type AuthenticateFieldError = {
   username: string | null
@@ -44,6 +47,9 @@ export default function Step1AuthForm() {
   const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(
     null
   )
+  const [progress, setProgress] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   // Cleanup polling on unmount
   useEffect(() => {
@@ -56,19 +62,23 @@ export default function Step1AuthForm() {
 
   const pollJobStatus = async (id: string) => {
     try {
-      const response = await fetch(
-        `http://localhost:8080/twitter-scraper/jobs/${id}`
-      )
+      logApiCall("GET", `/api/proxy/twitter-scraper/${id}`, { jobId: id })
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const data = await response.json()
+      const data = await apiService.twitterScraper.getJob(id)
       console.log("Job status response:", data)
 
       if (!data?.data) {
-        throw new Error("Invalid response format: missing data field")
+        console.warn("Invalid response format: missing data field", data)
+        // Continue polling but show a warning
+        setLoadingStatus("Processing... (Warning: Unexpected response format)")
+        setLoadingProgress(50) // Default to 50% progress
+        logApiCall(
+          "GET",
+          `/api/proxy/twitter-scraper/${id}`,
+          { jobId: id },
+          "warn"
+        )
+        return
       }
 
       const { state, progress, result } = data.data
@@ -85,102 +95,125 @@ export default function Step1AuthForm() {
 
         // Handle failed state
         if (state === "failed") {
-          console.log("Job failed:", data.data.failedReason)
-          setAuthenticateFieldError({
-            username:
-              "Job failed: " + (data.data.failedReason || "Unknown error"),
-            password: null,
-            email: null,
+          const errorMessage = data.data.error || "Unknown error"
+          console.error("Job failed with error:", errorMessage)
+          logApiCall(
+            "GET",
+            `/api/proxy/twitter-scraper/${id}`,
+            { state, error: errorMessage },
+            "error"
+          )
+          toast({
+            title: "Scraping Failed",
+            description: errorMessage,
+            variant: "destructive",
           })
           return
         }
 
         // Handle completed state
-        if (state === "completed") {
-          console.log("Processing completed job result:", result)
-          try {
-            if (!result?.data?.character) {
-              console.log("Missing character data in result:", result)
-              throw new Error("Invalid response format: missing character data")
-            }
+        if (result && result.data && result.data.character) {
+          const character = result.data.character
+          console.log("Character data:", character)
+          logApiCall(
+            "GET",
+            `/api/proxy/twitter-scraper/${id}`,
+            { state: "completed" },
+            "info"
+          )
 
-            const character = result.data.character
-            console.log("Character data:", character)
+          // Update form values with scraped data
+          form.setValue("name", character.name || "")
+          form.setValue("bio", character.bio || [])
+          form.setValue("system", character.system || "")
+          form.setValue("lore", character.lore || [])
+          form.setValue("postExamples", character.postExamples || [])
+          form.setValue("adjectives", character.adjectives || [])
+          form.setValue("knowledge", character.knowledge || [])
+          form.setValue("topics", character.topics || [])
+          form.setValue("style", character.style?.all || [])
 
-            // Update form with the scraped data
-            form.setValue(
-              "adjectives",
-              Array.isArray(character.adjectives) ? character.adjectives : []
-            )
-            form.setValue(
-              "bio",
-              Array.isArray(character.bio) ? character.bio : []
-            )
-            form.setValue(
-              "lore",
-              Array.isArray(character.lore) ? character.lore : []
-            )
-            form.setValue("name", character.name || "")
-            form.setValue(
-              "people",
-              Array.isArray(character.people) ? character.people : []
-            )
-            form.setValue(
-              "postExamples",
-              Array.isArray(character.postExamples)
-                ? character.postExamples
-                : []
-            )
-            form.setValue("system", character.system || "")
-            form.setValue(
-              "knowledge",
-              Array.isArray(character.knowledge) ? character.knowledge : []
-            )
-            form.setValue(
-              "topics",
-              Array.isArray(character.topics) ? character.topics : []
-            )
-            form.setValue(
-              "style",
-              Array.isArray(character.style?.all) ? character.style.all : []
-            )
+          // Set authenticated state
+          form.setValue("isAuthenticated", true)
+          form.clearErrors("isAuthenticated")
+          setIsAuthenticated(true)
 
-            console.log("Form values updated successfully")
-
-            // Set authentication state
-            form.setValue("isAuthenticated", true)
-            form.clearErrors("isAuthenticated")
-            setIsAuthenticated(true)
-
-            // Move to next step
-            setBuildStep(2)
-          } catch (error) {
-            console.error("Error processing character data:", error)
-            setAuthenticateFieldError({
-              username:
-                error instanceof Error
-                  ? error.message
-                  : "Error processing character data",
-              password: null,
-              email: null,
-            })
-          }
-          return // Add return here to ensure we exit after processing
+          // Show success toast
+          toast({
+            title: "Scraping Completed",
+            description: "Successfully scraped Twitter account",
+          })
+        } else {
+          console.error("Invalid result structure:", result)
+          logApiCall(
+            "GET",
+            `/api/proxy/twitter-scraper/${id}`,
+            { state, error: "Invalid result structure" },
+            "error"
+          )
+          toast({
+            title: "Scraping Failed",
+            description: "Invalid response format from scraper service",
+            variant: "destructive",
+          })
+        }
+      } else {
+        // Update loading status based on progress
+        if (progress < 25) {
+          setLoadingStatus("Initializing scraper...")
+        } else if (progress < 50) {
+          setLoadingStatus("Fetching Twitter data...")
+        } else if (progress < 75) {
+          setLoadingStatus("Analyzing account...")
+        } else {
+          setLoadingStatus("Generating character profile...")
         }
       }
     } catch (error) {
       console.error("Error polling job status:", error)
+      logApiCall(
+        "GET",
+        `/api/proxy/twitter-scraper/${id}`,
+        { error: String(error) },
+        "error"
+      )
+
+      // Check if the error is related to the floating-point progress issue
+      const errorMessage = String(error)
+      if (
+        errorMessage.includes("cannot unmarshal number") &&
+        errorMessage.includes(
+          "into Go struct field JobStatus.data.progress of type int"
+        )
+      ) {
+        console.log(
+          "Caught floating-point progress error in pollJobStatus, continuing with fallback progress"
+        )
+
+        // Extract the floating-point number from the error message if possible
+        const progressMatch = errorMessage.match(/number\s+([\d.]+)\s+into/)
+        const progressValue = progressMatch
+          ? Math.round(parseFloat(progressMatch[1]))
+          : 50
+
+        setLoadingProgress(progressValue)
+        setLoadingStatus("Processing... (Warning: Progress reporting issue)")
+        return
+      }
+
+      // For other errors, show a toast and stop polling
+      toast({
+        title: "Scraping Failed",
+        description: String(error),
+        variant: "destructive",
+      })
+
       if (pollingInterval) {
         clearInterval(pollingInterval)
         setPollingInterval(null)
       }
+
       setIsLoadingPosts(false)
-      setAuthenticateFieldError({
-        username:
-          error instanceof Error ? error.message : "Unknown error occurred",
-        password: null,
-        email: null,
-      })
     }
   }
 
@@ -210,49 +243,92 @@ export default function Step1AuthForm() {
     setIsAuthenticateLoading(true)
 
     try {
+      logApiCall("POST", "/api/proxy/twitter-scraper/jobs", { username })
+
       // Submit scraping job with only username
-      const response = await fetch(
-        "http://localhost:8080/twitter-scraper/jobs",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username,
-            websites: [], // Add empty websites array
-          }),
-        }
-      )
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const data = await response.json()
+      const data = await apiService.twitterScraper.createJob(username, [])
 
       if (data.jobId) {
-        setJobId(data.jobId)
+        // Store the job ID in state
+        const newJobId = data.jobId
+        setJobId(newJobId)
         setIsLoadingPosts(true)
         setLoadingStatus("Cloning account data...")
+        setLoadingProgress(0)
 
-        // Start polling
-        const interval = setInterval(() => pollJobStatus(data.jobId), 2000)
+        logApiCall(
+          "POST",
+          "/api/proxy/twitter-scraper/jobs",
+          { username, jobId: newJobId },
+          "info"
+        )
+
+        // Start polling for job status
+        const interval = setInterval(() => {
+          // Use the newJobId directly instead of relying on the state
+          pollJobStatus(newJobId)
+        }, 2000)
+
         setPollingInterval(interval)
 
-        form.setValue("isAuthenticated", true)
-        form.clearErrors("isAuthenticated")
-        setIsAuthenticated(true)
+        // Poll immediately for the first time
+        pollJobStatus(newJobId)
+
+        // Note: Form state (isAuthenticated) will be updated when the job completes successfully
       } else {
-        throw new Error("No job ID returned")
+        console.error("No job ID returned from scraper API:", data)
+        logApiCall(
+          "POST",
+          "/api/proxy/twitter-scraper/jobs",
+          { username, error: "No job ID returned" },
+          "error"
+        )
+        toast({
+          title: "Scraping Failed",
+          description: "Failed to start scraping job. No job ID returned.",
+          variant: "destructive",
+        })
       }
     } catch (error) {
       console.error("Error submitting scraping job:", error)
-      setAuthenticateFieldError({
-        username:
-          "Failed to start scraping job. Please check the username and try again.",
-        password: null,
-        email: null,
+      logApiCall(
+        "POST",
+        "/api/proxy/twitter-scraper/jobs",
+        { username, error: String(error) },
+        "error"
+      )
+
+      // Format the error message for better user experience
+      let errorMessage = "Failed to start scraping job"
+      if (error instanceof Error) {
+        // Try to extract a more specific error message
+        const message = error.message
+        if (message.includes("Failed to submit scraping job:")) {
+          // Extract the actual error from the API response if possible
+          const match = message.match(/Failed to submit scraping job:\s*(.+)/)
+          if (match && match[1]) {
+            try {
+              // Try to parse as JSON
+              const jsonError = JSON.parse(match[1])
+              errorMessage = jsonError.error || match[1]
+            } catch (e) {
+              // If not JSON, use the raw message
+              errorMessage = match[1]
+            }
+          } else {
+            errorMessage = message
+          }
+        } else {
+          errorMessage = message
+        }
+      } else {
+        errorMessage = String(error)
+      }
+
+      toast({
+        title: "Scraping Failed",
+        description: errorMessage,
+        variant: "destructive",
       })
     } finally {
       setIsAuthenticateLoading(false)

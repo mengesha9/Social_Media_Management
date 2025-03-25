@@ -4,8 +4,8 @@ import SectionLayout from "@/components/layout/section-layout"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
-import { LifebuoyIcon } from "@heroicons/react/24/outline"
-
+import { DocumentTextIcon } from "@heroicons/react/24/outline"
+import { ExternalLink } from "lucide-react"
 const AgentNavigation = () => {
   return (
     <SectionLayout
@@ -21,7 +21,8 @@ const AgentNavigation = () => {
         className="items-center"
       >
         <Link
-          href="/dashboard/ai-agents"
+          href="/terms"
+          target="_blank"
           className={cn(
             buttonVariants({ variant: "link" }),
             "px-0 text-sm text-gray-600 font-normal hover:text-gray-900"
@@ -31,7 +32,8 @@ const AgentNavigation = () => {
         </Link>
         <div className="h-1 w-1 bg-gray-600 rounded-full" />
         <Link
-          href="/dashboard/ai-agents"
+          href="/privacy"
+          target="_blank"
           className={cn(
             buttonVariants({ variant: "link" }),
             "px-0 text-sm text-gray-600 font-normal hover:text-gray-900"
@@ -41,11 +43,17 @@ const AgentNavigation = () => {
         </Link>
       </SectionLayout>
       <Link
-        href="/dashboard/ai-agents"
-        className={buttonVariants({ variant: "outline" })}
+        href="/docs/"
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "gap-2 items-center"
+        )}
+        target="_blank"
+        rel="noopener noreferrer"
       >
-        <LifebuoyIcon className="w-4 h-4" />
-        <span>Help</span>
+        <DocumentTextIcon className="w-4 h-4" />
+        <span>Docs</span>
+        <ExternalLink className="w-4 h-4 text-gray-500" />
       </Link>
     </SectionLayout>
   )

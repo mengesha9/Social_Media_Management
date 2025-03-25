@@ -13,6 +13,7 @@ import {
   addHiddenStyleAttributes,
   addHiddenSystemInstructions,
 } from "../utils/hidden-instructions"
+import { apiService } from "@/lib/api"
 
 type BuildActionFunctions = {
   getAgent: (
@@ -138,36 +139,14 @@ export const buildAction: BuildActionFunctions = {
           ? body.twitterAccount[0]
           : body.username
 
-      const requestData = {
-        username: twitterUsername,
-        websites: body.websites || [],
-      }
-
-      const response = await fetch(
-        "http://localhost:8080/twitter-scraper/jobs",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": "e2b4af4f-28a9-4fe5-8b30-f40105efbbdf",
-          },
-          body: JSON.stringify(requestData),
-        }
+      const response = await apiService.twitterScraper.createJob(
+        twitterUsername,
+        body.websites || []
       )
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        return {
-          status: response.status,
-          error: `Failed to submit scraping job: ${errorText}`,
-        }
-      }
-
-      const jobData = await response.json()
 
       return {
         status: HttpStatusCode.OK,
-        jobId: jobData.jobId,
+        jobId: response.jobId,
         data: "Scraping job submitted successfully",
       }
     } catch (error) {
@@ -522,76 +501,24 @@ export const buildAction: BuildActionFunctions = {
       console.log("Request body length:", requestBody.length)
 
       try {
-        const response = await fetch(
-          "http://localhost:8080/user/agent/create",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-User-ID": user.id,
-            },
-            body: requestBody,
-          }
+        const response = await apiService.userAgent.create(
+          finalAgentData,
+          user.id
         )
 
-        console.log("Response status:", response.status)
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          console.error("Error response text:", errorText)
-          console.error("Response status code:", response.status)
-
-          let errorMessage = "Failed to deploy agent"
-
-          try {
-            const errorData = JSON.parse(errorText)
-            errorMessage = errorData.message || errorMessage
-            console.error("Parsed error data:", errorData)
-          } catch (e) {
-            // If the response is not JSON, use the raw text
-            errorMessage = errorText || errorMessage
-            console.error("Error parsing error response:", e)
-          }
-
-          console.error("Deploy error:", errorMessage)
-
-          return {
-            status: response.status,
-            error: errorMessage,
-          }
-        }
-
-        const responseText = await response.text()
-        console.log("Response text:", responseText)
-
-        // Handle empty response
-        if (!responseText || responseText.trim() === "") {
-          console.log("Empty response received, but status was OK")
+        if (response.success) {
           return {
             status: HttpStatusCode.OK,
-            data: "Agent created successfully",
+            data: response.agentId || "Agent created successfully",
           }
-        }
-
-        let responseData
-        try {
-          responseData = JSON.parse(responseText)
-          console.log("Parsed response data:", responseData)
-        } catch (e) {
-          console.error("Error parsing response:", e)
-          // If we can't parse the response but the status was OK, consider it a success
+        } else {
           return {
-            status: HttpStatusCode.OK,
-            data: "Agent created successfully",
+            status: HttpStatusCode.INTERNAL_SERVER_ERROR,
+            error: response.message || "Failed to create agent",
           }
-        }
-
-        return {
-          status: HttpStatusCode.OK,
-          data: responseData.agentId || "Agent created successfully",
         }
       } catch (error) {
-        console.error("Fetch error:", error)
+        console.error("Error creating agent:", error)
         return {
           status: HttpStatusCode.INTERNAL_SERVER_ERROR,
           error: String(error),
@@ -675,26 +602,22 @@ export const buildAction: BuildActionFunctions = {
     state?: string
   }> => {
     try {
-      const response = await fetch(
-        `http://localhost:3000/api/scrape/${jobId}`,
-        {
-          method: "GET",
-        }
-      )
+      const response = await apiService.twitterScraper.getJob(jobId)
 
-      if (!response.ok) {
-        const errorText = await response.text()
+      // Check if the response has the expected structure
+      if (!response.data) {
+        console.warn("Unexpected response format from scraper API:", response)
+        // Return a fallback response
         return {
-          status: response.status,
-          error: `Failed to poll scraping job: ${errorText}`,
+          status: HttpStatusCode.OK,
+          progress: 50, // Default to 50% progress
+          state: "processing",
         }
       }
 
-      const pollData = await response.json()
-
-      if (pollData.data?.state === "completed") {
+      if (response.data?.state === "completed") {
         try {
-          const resultData = pollData.data?.result?.data
+          const resultData = response.data?.result?.data
           if (!resultData || !resultData.character) {
             return {
               status: HttpStatusCode.INTERNAL_SERVER_ERROR,
@@ -712,10 +635,21 @@ export const buildAction: BuildActionFunctions = {
             postExamples: characterData.postExamples,
             messageExamples:
               characterData.messageExamples?.map(
-                (example: { user?: string; content: string }) => ({
-                  user: example.user || "community_member",
-                  content: example.content,
-                })
+                (example: { user?: string; content: any }) => {
+                  // Handle different content formats
+                  const content =
+                    typeof example.content === "string"
+                      ? example.content
+                      : typeof example.content === "object" &&
+                          example.content.text
+                        ? example.content.text
+                        : JSON.stringify(example.content || "")
+
+                  return {
+                    user: example.user || "community_member",
+                    content: content,
+                  }
+                }
               ) || [],
             adjectives: characterData.adjectives,
             knowledge: characterData.knowledge,
@@ -745,13 +679,45 @@ export const buildAction: BuildActionFunctions = {
       }
 
       // Still processing
+      // Convert progress to integer if it's a floating-point number
+      const progress =
+        typeof response.data.progress === "number"
+          ? Math.round(response.data.progress)
+          : response.data.progress || 50 // Default to 50% if progress is missing
+
       return {
         status: HttpStatusCode.OK,
-        progress: pollData.data.progress,
-        state: pollData.data.state,
+        progress: progress,
+        state: response.data.state || "processing", // Default to "processing" if state is missing
       }
     } catch (error) {
       console.error("Error polling scrape job:", error)
+
+      // Check if the error is related to the floating-point progress issue
+      const errorMessage = String(error)
+      if (
+        errorMessage.includes("cannot unmarshal number") &&
+        errorMessage.includes(
+          "into Go struct field JobStatus.data.progress of type int"
+        )
+      ) {
+        console.log(
+          "Caught floating-point progress error in pollScrapeJob, returning fallback response"
+        )
+
+        // Extract the floating-point number from the error message if possible
+        const progressMatch = errorMessage.match(/number\s+([\d.]+)\s+into/)
+        const progressValue = progressMatch
+          ? Math.round(parseFloat(progressMatch[1]))
+          : 50
+
+        return {
+          status: HttpStatusCode.OK,
+          progress: progressValue,
+          state: "processing",
+        }
+      }
+
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
         error: String(error),

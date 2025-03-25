@@ -13,7 +13,7 @@ import {
   DirectAgentAction,
 } from "@/lib/types/agent"
 import { createClient } from "@/lib/utils/supabase/client"
-import { parseISO } from "date-fns"
+import { apiService } from "@/lib/api"
 
 interface AgentActivityFiltersType {
   actionType: string[]
@@ -57,7 +57,6 @@ interface RealtimePayload {
   table: string
 }
 
-const BASE_URL = "http://localhost:8080"
 const parsePayload = (payload: RealtimePayload): AgentAction => {
   return {
     id: payload.new.id,
@@ -114,44 +113,39 @@ export function AgentAnalyticsProvider({
   }
 
   const handleApproveItem = async (actionId: string) => {
-    const res = await fetch(`${BASE_URL}/tweets/pending/${actionId}/approve`, {
-      method: "POST",
-    })
-
-    if (!res.ok) {
+    try {
+      await apiService.tweets.pending.approve(actionId)
+      toast({
+        title: "Success",
+        description: "Item approved",
+      })
+    } catch (error) {
       toast({
         title: "Error",
         description: "Failed to approve item",
         variant: "destructive",
       })
-      console.error("Failed to approve item", res.statusText)
-      return
+      console.error("Failed to approve item", error)
     }
   }
 
   const handleRejectItem = async (actionId: string) => {
-    console.log("Reject item", actionId)
+    try {
+      await apiService.tweets.pending.reject(actionId)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reject item",
+        variant: "destructive",
+      })
+      console.error("Failed to reject item", error)
+    }
   }
 
   const handleToggleAgentStatus = async () => {
     setAgentStatus("loading")
     try {
-      const res = await fetch(`${BASE_URL}/user/agent/${id}/toggle`, {
-        method: "POST",
-      })
-
-      if (!res.ok) {
-        setAgentStatus(null)
-        toast({
-          title: "Error",
-          description: "Failed to toggle agent status",
-          variant: "destructive",
-        })
-        console.error("Failed to toggle agent status", res.statusText)
-        return
-      }
-
-      const data = await res.json()
+      const data = await apiService.userAgent.toggle(id)
       setAgentStatus(data[id])
     } catch (error) {
       setAgentStatus(null)
@@ -160,6 +154,7 @@ export function AgentAnalyticsProvider({
         description: "Failed to toggle agent status",
         variant: "destructive",
       })
+      console.error("Failed to toggle agent status", error)
     }
   }
 
@@ -198,8 +193,7 @@ export function AgentAnalyticsProvider({
     const fetchAgentStatus = async () => {
       setAgentStatus("loading")
       try {
-        const res = await fetch(`${BASE_URL}/user/agents/status?agentIds=${id}`)
-        const data = await res.json()
+        const data = await apiService.userAgent.getStatus(id)
         setAgentStatus(data[id])
       } catch (error) {
         toast({

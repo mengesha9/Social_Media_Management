@@ -3,6 +3,8 @@ import { useToast } from "@/hooks/use-toast"
 import useUser from "@/hooks/use-user"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import React, { createContext, useContext, useEffect, useState } from "react"
+import { apiService } from "@/lib/api"
+import { UserAgentUpdateRequest } from "@/lib/api/types"
 
 const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
@@ -42,33 +44,28 @@ export function AgentStatusProvider({
     agentIdsToFetch: string[] | string,
     abortSignal: AbortSignal
   ) => {
-    if (agentIdsToFetch.length === 0) {
+    if (Array.isArray(agentIdsToFetch) && agentIdsToFetch.length === 0) {
       setIsLoading(null)
       setAgentStatus({})
       return
     }
     setIsLoading("all")
     try {
-      const response = await fetch(
-        `${GO_API_URL}/user/agents/status?userId=${user!.id}`,
-        { signal: abortSignal }
-      )
+      const queryParam =
+        typeof agentIdsToFetch === "string"
+          ? agentIdsToFetch
+          : agentIds.join(",")
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+      console.log("Fetching status for agent IDs:", queryParam)
+
+      if (!queryParam) {
+        console.warn("No agent IDs to fetch status for")
+        setAgentStatus({})
+        return
       }
 
-      const json = await response.json() // this is an array of agentIds, the ones present are the ones running
-
-      setAgentStatus(
-        agentIds.reduce(
-          (acc: Record<string, boolean>, id: string) => ({
-            ...acc,
-            [id]: json.includes(id),
-          }),
-          {}
-        )
-      )
+      const data = await apiService.userAgent.getStatus(queryParam)
+      setAgentStatus(data)
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return // Don't show error toast for aborted requests
@@ -92,42 +89,48 @@ export function AgentStatusProvider({
     setIsLoading(agentId)
     try {
       console.log("Fetching agent data for agent ID:", agentId)
-      const agentResponse = await fetch(`${GO_API_URL}/user/agent/${agentId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-ID": user?.id || "",
-        },
-      })
-
-      if (!agentResponse.ok) {
-        throw new Error(`Failed to get agent data: ${agentResponse.statusText}`)
-      }
-
-      const agentData = await agentResponse.json()
-
-      const updatedData = {
-        ...agentData,
-        clients: status ? ["twitter"] : [],
-      }
-
-      const response = await fetch(
-        `${GO_API_URL}/user/agent/${agentId}${status ? "" : "/stop"}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-User-ID": user?.id || "",
-          },
-          body: JSON.stringify(updatedData),
-        }
+      // Get the agent data
+      const response = await apiService.userAgent.getById(
+        agentId,
+        user?.id || ""
       )
 
-      if (!response.ok) {
-        throw new Error(
-          `Failed to ${status ? "start" : "stop"} agent: ${response.statusText}`
-        )
+      // The response might not have the expected structure
+      // We need to extract the agent data from the response
+      const agentData = response.data || response
+
+      // Ensure all required fields are present for UserAgentUpdateRequest
+      const updatedData: UserAgentUpdateRequest = {
+        name: agentData.name || "",
+        bio: agentData.bio || [],
+        system: agentData.system || "",
+        lore: agentData.lore || [],
+        postExamples: agentData.postExamples || [],
+        messageExamples: agentData.messageExamples || [[]],
+        adjectives: agentData.adjectives || [],
+        knowledge: agentData.knowledge || [],
+        topics: agentData.topics || [],
+        style: agentData.style || { all: [], chat: [], post: [] },
+        modelProvider: agentData.modelProvider || "together",
+        settings: {
+          model: agentData.settings?.model || "claude-3-sonnet-20240229",
+          POST_INTERVAL_MIN: agentData.settings?.POST_INTERVAL_MIN || "20",
+          POST_INTERVAL_MAX: agentData.settings?.POST_INTERVAL_MAX || "80",
+          TWITTER_USERNAME: agentData.settings?.TWITTER_USERNAME || "",
+          TWITTER_PASSWORD: agentData.settings?.TWITTER_PASSWORD || "",
+          TWITTER_EMAIL: agentData.settings?.TWITTER_EMAIL || "",
+          TWITTER_DRY_RUN: "false",
+        },
+        clients: status ? ["twitter"] : [],
+        plugins: agentData.plugins || [],
+        linkedin: agentData.linkedin || "",
+        website: agentData.website || "",
       }
+
+      console.log("Updated data:", updatedData)
+
+      // Update the agent
+      await apiService.userAgent.update(agentId, updatedData, user?.id || "")
 
       setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
 
@@ -170,7 +173,7 @@ export function AgentStatusProvider({
 
 export function useAgentStatus() {
   const context = useContext(AgentStatusContext)
-  if (context === null) {
+  if (context === undefined) {
     throw new Error("useAgentStatus must be used within an AgentStatusProvider")
   }
   return context
