@@ -1,11 +1,9 @@
-import React from "react"
-
-import SettingsMenu from "@/components/settings/settings-menu"
 import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
-import AccountPage from "@/components/settings/pages/account-page"
-import SubscriptionPage from "@/components/settings/subscriptions/subscription-page"
-import SecurityPage from "@/components/settings/pages/security-page"
+import AccountPage from "@/components/settings/pages/account/account-page"
+import SecurityPage from "@/components/settings/pages/security/security-page"
+import SubscriptionPage from "@/components/settings/pages/subscription/subscription-page"
+import SettingsMenu from "@/components/settings/settings-menu"
 
 const SettingsPage = async ({
   searchParams,
@@ -23,10 +21,8 @@ const SettingsPage = async ({
       <PageHeader title="Settings" />
       <SettingsMenu activePage={params.activePage} />
       {params.activePage === "account" && <AccountPage />}
-      {params.activePage === "subscription" && (
-        <SubscriptionPage success={params.success} addition={params.addition} />
-      )}
       {params.activePage === "security" && <SecurityPage />}
+      {params.activePage === "subscription" && <SubscriptionPage />}
     </PageLayout>
   )
 }

@@ -1,7 +1,6 @@
-import React from "react"
-import SectionLayout from "../layout/section-layout"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
+import SectionLayout from "../layout/section-layout"
 
 const menuItems = [
   {
@@ -19,10 +18,6 @@ const menuItems = [
     value: "security",
     href: "/dashboard/settings?activePage=security",
   },
-  // {
-  //   name: "Notifications",
-  //   value: "notifications",
-  // },
 ]
 
 interface SettingsMenuProps {
