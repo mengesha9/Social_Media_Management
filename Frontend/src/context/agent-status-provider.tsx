@@ -1,6 +1,5 @@
 "use client"
 import { useToast } from "@/hooks/use-toast"
-import useUser from "@/hooks/use-user"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import React, { createContext, useContext, useEffect, useState } from "react"
 import { apiService } from "@/lib/api"
@@ -32,13 +31,15 @@ export function AgentStatusProvider({
   const [agentStatus, setAgentStatus] = useState<Record<string, boolean>>({})
   const { toast } = useToast()
 
-  if (!GO_API_URL) {
-    toast({
-      title: "Error",
-      description: "GO_API_URL is not defined",
-      variant: "destructive",
-    })
-  }
+  useEffect(() => {
+    if (!GO_API_URL) {
+      toast({
+        title: "Error",
+        description: "GO_API_URL is not defined",
+        variant: "destructive",
+      })
+    }
+  }, [toast])
 
   const fetchStatus = async (
     agentIdsToFetch: string[] | string,

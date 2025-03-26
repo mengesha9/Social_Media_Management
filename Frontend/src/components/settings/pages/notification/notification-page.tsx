@@ -1,14 +1,13 @@
-import React from "react"
 
+import ItemWrapper from "@/components/agents/build/forms/items/item-wrapper"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
-import { z } from "zod"
 import { Form, FormField } from "@/components/ui/form"
+import { Switch } from "@/components/ui/switch"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { Switch } from "@/components/ui/switch"
-import ItemWrapper from "@/components/agents/build/forms/items/item-wrapper"
+import { z } from "zod"
 
 const notificationsSchema = z.object({
   email: z.object({
@@ -31,7 +30,7 @@ const notificationsSchema = z.object({
   }),
 })
 
-const NotificationsPage = () => {
+const NotificationPage = () => {
   const form = useForm<z.infer<typeof notificationsSchema>>({
     resolver: zodResolver(notificationsSchema),
     defaultValues: {
@@ -280,4 +279,4 @@ const NotificationsPage = () => {
   )
 }
 
-export default NotificationsPage
+export default NotificationPage

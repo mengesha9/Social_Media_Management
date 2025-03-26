@@ -1,16 +1,15 @@
 "use client"
-import React from "react"
-import { createClient } from "@/lib/utils/supabase/client"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/utils/supabase/client"
 
+import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
+import { Form } from "@/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Form } from "@/components/ui/form"
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
 
 const securitySchema = z.object({
   password: z.string().min(8),
@@ -75,6 +74,7 @@ const SecurityPage = () => {
         form.reset()
       }
     } catch (error) {
+      console.error(error)
       toast({
         title: "Error",
         description: "An unexpected error occurred. Please try again.",

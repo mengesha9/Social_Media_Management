@@ -23,10 +23,8 @@ export default function RootLayout({
     <html lang="en" className="scroll-smooth">
       <body className={`${inter.variable} antialiased`}>
         <QueryProvider>
-          {/* <AuthProvider> */}
           <Toaster />
           {children}
-          {/* </AuthProvider> */}
         </QueryProvider>
       </body>
     </html>

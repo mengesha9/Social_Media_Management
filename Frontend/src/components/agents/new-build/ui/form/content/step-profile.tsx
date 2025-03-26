@@ -204,10 +204,10 @@ export default function StepProfile({
         </Form>
       </SectionWrapper>
       <div className="flex justify-between">
-        <Button type="button" variant="outline" onClick={onBack}>
+        <Button type="button" variant="outline" onClick={onBack} size="sm">
           Back
         </Button>
-        <Button type="button" onClick={form.handleSubmit(onSubmit)}>
+        <Button type="button" onClick={form.handleSubmit(onSubmit)} size="sm">
           Next
         </Button>
       </div>
