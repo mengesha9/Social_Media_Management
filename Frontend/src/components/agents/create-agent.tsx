@@ -18,42 +18,42 @@ const CreateAgent = () => {
     {
       name: "X",
       available: true,
-      source: `${getPublicUrl()}/branding/external/types/x.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/x.svg`,
     },
     {
       name: "LinkedIn",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/linkedin.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/linkedin.svg`,
     },
     {
       name: "Facebook",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/facebook.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/facebook.svg`,
     },
     {
       name: "Discord",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/discord.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/discord.svg`,
     },
     {
       name: "Telegram",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/telegram.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/Telegram.svg`,
     },
     {
       name: "Instagram",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/instagram.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/instagram.svg`,
     },
     {
       name: "Slack",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/slack.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/Slack.svg`,
     },
     {
       name: "Swarms",
       available: false,
-      source: `${getPublicUrl()}/branding/external/types/swarms.svg`,
+      source: `${getPublicUrl()}/branding/external/illustrations/swarms.svg`,
     },
   ]
 
