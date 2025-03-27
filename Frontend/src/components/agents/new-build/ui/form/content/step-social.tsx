@@ -185,23 +185,28 @@ export default function StepSocial({
         <Button variant="outline" onClick={onBack} size="sm" type="button">
           Cancel
         </Button>
-        <Button 
+        <Button
           onClick={() => {
             // Trigger validation on all fields
-            form.trigger().then(isValid => {
-              console.log("Form validation result:", isValid, form.formState.errors);
+            form.trigger().then((isValid) => {
+              console.log(
+                "Form validation result:",
+                isValid,
+                form.formState.errors
+              )
               if (isValid) {
-                form.handleSubmit(onSubmit)();
+                form.handleSubmit(onSubmit)()
               } else {
                 toast({
                   title: "Form Incomplete",
-                  description: "Please fill out all required fields (username, password, and email) before continuing.",
+                  description:
+                    "Please fill out all required fields (username, password, and email) before continuing.",
                   variant: "destructive",
-                });
+                })
               }
-            });
-          }} 
-          size="sm" 
+            })
+          }}
+          size="sm"
           type="button"
         >
           Continue

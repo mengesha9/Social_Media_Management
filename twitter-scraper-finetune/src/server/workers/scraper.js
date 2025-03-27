@@ -35,12 +35,12 @@ scraperQueue.process(
       const hasWebsites = websites && websites.length > 0;
       const hasBoth = hasTwitter && hasWebsites;
 
-      let currentProgress = 5; // Start with 5%
-      job.progress(currentProgress);
-
       const twitterProgressAllocation = hasBoth ? 25 : hasTwitter ? 50 : 0;
       const websiteProgressAllocation = hasBoth ? 25 : hasWebsites ? 50 : 0;
-      const agentProgressAllocation = 50; // Remaining 50% for agents
+      const agentProgressAllocation = 50;
+
+      let currentProgress = 5;
+      job.progress(currentProgress);
 
       const agentCount = 11;
       const progressPerAgent = agentProgressAllocation / agentCount;
@@ -50,9 +50,9 @@ scraperQueue.process(
         const pipeline = new TwitterPipeline(username, {
           inMemoryMode: true,
           onProgress: (twitterProgress) => {
-            const scaledProgress =
-              Math.min(twitterProgress, 100) *
-              (twitterProgressAllocation / 100);
+            const scaledProgress = Math.round(
+              Math.min(twitterProgress, 100) * (twitterProgressAllocation / 100)
+            );
             job.progress(5 + scaledProgress);
           },
         });
@@ -63,7 +63,7 @@ scraperQueue.process(
             `Twitter data collection completed - ${tweets.length} tweets collected`
           );
 
-          currentProgress = 5 + twitterProgressAllocation;
+          currentProgress = Math.round(5 + twitterProgressAllocation);
           job.progress(currentProgress);
 
           return {
@@ -108,14 +108,16 @@ scraperQueue.process(
                 logger.warn(`No content extracted from ${url}`);
               }
 
-              currentProgress =
-                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite;
+              currentProgress = Math.round(
+                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite
+              );
               job.progress(currentProgress);
             } catch (error) {
               logger.error(`Failed to scrape ${url}`, error);
               // Still update progress even if scraping failed
-              currentProgress =
-                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite;
+              currentProgress = Math.round(
+                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite
+              );
               job.progress(currentProgress);
             }
           }
@@ -124,8 +126,9 @@ scraperQueue.process(
             `Website scraping completed. Scraped ${websiteData.length} of ${websites.length} sites`
           );
 
-          currentProgress =
-            5 + twitterProgressAllocation + websiteProgressAllocation;
+          currentProgress = Math.round(
+            5 + twitterProgressAllocation + websiteProgressAllocation
+          );
           job.progress(currentProgress);
 
           return websiteData.length > 0 ? websiteData : null;
@@ -146,11 +149,12 @@ scraperQueue.process(
         let completedAgents = 0;
         const updateAgentProgress = () => {
           completedAgents++;
-          currentProgress =
+          currentProgress = Math.round(
             5 +
-            twitterProgressAllocation +
-            websiteProgressAllocation +
-            completedAgents * progressPerAgent;
+              twitterProgressAllocation +
+              websiteProgressAllocation +
+              completedAgents * progressPerAgent
+          );
           job.progress(Math.min(currentProgress, 95));
         };
 
