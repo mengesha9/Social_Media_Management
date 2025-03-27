@@ -1,12 +1,13 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, ReplyActionData } from "@/lib/types/agent"
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import DisabledActionButtons from "./disabled-action-buttons"
+import styles from "../timeline-styles.module.css"
 
 export default function ReplyEvent({
   action,
@@ -15,8 +16,31 @@ export default function ReplyEvent({
 }) {
   const [isRejecting, setIsRejecting] = useState(false)
   const [isLoading, setIsLoading] = useState<"approve" | "reject" | null>(null)
-  const { agentData, agentStatus, handleApproveItem, handleRejectItem } =
-    useAgentAnalytics()
+  const {
+    agentData,
+    agentStatus,
+    handleApproveItem,
+    handleRejectItem,
+    newActionId,
+    setNewActionHeight,
+    newActionHeight,
+  } = useAgentAnalytics()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+
+  useEffect(() => {
+    if (containerRef.current) {
+      setNewActionHeight(containerRef.current.clientHeight)
+    }
+  }, [containerRef.current])
+
+  useEffect(() => {
+    if (isNewItem) {
+      setTimeout(() => {
+        setIsNewItem(false)
+      }, 3500)
+    }
+  }, [isNewItem])
 
   const handleApprove = async () => {
     setIsLoading("approve")
@@ -33,7 +57,15 @@ export default function ReplyEvent({
   }
 
   return (
-    <div className="flex gap-2">
+    <div
+      ref={isNewItem ? containerRef : null}
+      className={`flex gap-2 rounded-xl px-6 py-2.5 border border-transparent ${isNewItem && styles.newTimelineItem} ${newActionId !== null && !isNewItem && styles.shiftTimelineItemDown}`}
+      style={
+        {
+          "--new-action-height": `${(newActionHeight || 0) + 32}px`,
+        } as React.CSSProperties
+      }
+    >
       <div
         className={`${isLoading && "opacity-50"} transition-opacity duration-150 flex flex-col gap-2 flex-shrink-0 items-center`}
       >

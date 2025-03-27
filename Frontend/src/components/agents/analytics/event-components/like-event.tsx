@@ -1,18 +1,49 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, LikeActionData } from "@/lib/types/agent"
-import React from "react"
+import React, { useEffect, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
+import styles from "../timeline-styles.module.css"
 
 export default function LikeEvent({
   action,
 }: {
   action: AgentAction & { data: LikeActionData }
 }) {
-  const { agentData, agentStatus } = useAgentAnalytics()
+  const {
+    agentData,
+    agentStatus,
+    newActionId,
+    setNewActionHeight,
+    newActionHeight,
+  } = useAgentAnalytics()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+
+  useEffect(() => {
+    if (containerRef.current) {
+      setNewActionHeight(containerRef.current.clientHeight)
+    }
+  }, [containerRef.current])
+
+  useEffect(() => {
+    if (isNewItem) {
+      setTimeout(() => {
+        setIsNewItem(false)
+      }, 3500)
+    }
+  }, [isNewItem])
 
   return (
-    <div className="flex gap-2">
+    <div
+      ref={isNewItem ? containerRef : null}
+      className={`flex gap-2 rounded-xl px-6 py-2.5 border border-transparent ${isNewItem && styles.newTimelineItem} ${newActionId !== null && !isNewItem && styles.shiftTimelineItemDown}`}
+      style={
+        {
+          "--new-action-height": `${(newActionHeight || 0) + 32}px`,
+        } as React.CSSProperties
+      }
+    >
       <div className="flex flex-col gap-2 flex-shrink-0 items-center">
         <Avatar
           initials={agentData.name[0].toUpperCase()}

@@ -17,14 +17,20 @@ export default function EventTimestamp({ createdAt }: { createdAt: Date }) {
 
   if (isToday(createdAt)) {
     return (
-      <div className="relative w-fit group" suppressHydrationWarning>
-        <span className="text-sm text-muted-foreground group-hover:opacity-0 transition-opacity duration-200">
+      <div className="relative w-fit group">
+        <span
+          suppressHydrationWarning
+          className="text-sm text-muted-foreground group-hover:opacity-0 transition-opacity duration-200"
+        >
           {formatDistanceToNow(createdAt, { addSuffix: true }).replace(
             "about ",
             ""
           )}
         </span>
-        <span className="absolute text-sm text-muted-foreground bottom-0 left-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+        <span
+          suppressHydrationWarning
+          className="absolute text-sm text-muted-foreground bottom-0 left-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+        >
           {format(createdAt, "h:mm a").toLowerCase()}
         </span>
       </div>

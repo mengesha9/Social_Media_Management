@@ -15,6 +15,7 @@ import RepostEvent from "./event-components/repost-event"
 import { AgentActivityFiltersType } from "@/hooks/use-agent-analytics"
 import { InfoIcon, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import styles from "./timeline-styles.module.css"
 
 const groupAgentActionsByDay = (agentActions: AgentAction[]) => {
   // Get unique days by converting each action's date to start of day
@@ -136,7 +137,7 @@ export default function AgentTimeline() {
             </h3>
             <div className="h-0.5 rounded-full bg-border w-full" />
           </div>
-          <div className="flex flex-col gap-12 px-6">
+          <div className={`flex flex-col gap-8 ${styles.timelineContainer}`}>
             {data[day].map((action) => (
               <AgentTimelineEvent key={action.id} action={action} />
             ))}

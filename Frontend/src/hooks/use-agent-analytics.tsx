@@ -42,6 +42,9 @@ interface AgentAnalyticsContextType {
   handleBottomScroll: () => Promise<void>
   hasMore: boolean
   isMoreLoading: boolean
+  newActionId: string | null
+  newActionHeight: number | null
+  setNewActionHeight: (height: number) => void
 }
 
 const AgentAnalyticsContext = createContext<
@@ -94,6 +97,8 @@ export function AgentAnalyticsProvider({
   earliestActionDate,
   latestActionDate,
 }: AgentAnalyticsProviderProps) {
+  const supabase = createClient()
+
   const [agentStatus, setAgentStatus] = useState<boolean | "loading" | null>(
     "loading"
   )
@@ -103,7 +108,6 @@ export function AgentAnalyticsProvider({
   const [latestActionDateState, setLatestActionDateState] = useState<
     Date | undefined
   >(latestActionDate)
-  const supabase = createClient()
 
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
     actionType: ["like", "reply", "post", "repost"], // Default to showing all
@@ -118,6 +122,8 @@ export function AgentAnalyticsProvider({
   const [hasMore, setHasMore] = useState(initialAgentActions.length >= 100)
   const [isMoreLoading, setIsMoreLoading] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
+  const [newActionId, setNewActionId] = useState<string | null>(null)
+  const [newActionHeight, setNewActionHeight] = useState<number | null>(null)
 
   const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -125,8 +131,10 @@ export function AgentAnalyticsProvider({
   const handleRealtimeInsert = (payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
     if (agentActions.length >= 100) {
+      setNewActionId(parsedPayload.id)
       setAgentActions((prev) => [parsedPayload, ...prev.slice(0, -1)])
     } else {
+      setNewActionId(parsedPayload.id)
       setAgentActions((prev) => [parsedPayload, ...prev])
     }
     if (
@@ -135,6 +143,9 @@ export function AgentAnalyticsProvider({
     ) {
       setLatestActionDateState(parsedPayload.createdAt)
     }
+    setTimeout(() => {
+      setNewActionId(null)
+    }, 1000)
   }
 
   const handleRealtimeUpdate = (payload: RealtimePayload) => {
@@ -347,6 +358,9 @@ export function AgentAnalyticsProvider({
         handleBottomScroll,
         hasMore,
         isMoreLoading,
+        newActionId,
+        newActionHeight,
+        setNewActionHeight,
       }}
     >
       {children}
