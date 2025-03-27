@@ -227,22 +227,6 @@ export const apiService = {
           throw handleApiError(error, "tweets.pending.approve")
         }
       },
-
-      reject: async (actionId: string): Promise<TweetActionResponse> => {
-        try {
-          const endpoint = API_ENDPOINTS.TWEETS.PENDING.REJECT(actionId)
-          logApiCall("POST", endpoint, { actionId })
-
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: getCommonHeaders(),
-          })
-
-          return await parseApiResponse<TweetActionResponse>(response)
-        } catch (error) {
-          throw handleApiError(error, "tweets.pending.reject")
-        }
-      },
     },
   },
 

@@ -44,8 +44,6 @@ export const API_ENDPOINTS = {
     PENDING: {
       APPROVE: (actionId: string) =>
         `${getApiBaseUrl()}/tweets/pending/${actionId}/approve`,
-      REJECT: (actionId: string) =>
-        `${getApiBaseUrl()}/tweets/pending/${actionId}/reject`,
     },
   },
 

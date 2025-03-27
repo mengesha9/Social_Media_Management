@@ -96,6 +96,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"type" text NOT NULL,
  	"status" text NOT NULL,
  	"data" jsonb NOT NULL,
+	"rejection_reason" text,
  	"updated_at" timestamp DEFAULT now() NOT NULL,
  	"created_at" timestamp DEFAULT now() NOT NULL
  );

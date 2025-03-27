@@ -15,6 +15,7 @@ import {
 } from "@/lib/types/agent"
 import { createClient } from "@/lib/utils/supabase/client"
 import { apiService } from "@/lib/api"
+import { rejectAgentAction } from "@/lib/database/agents/rejectAgentAction"
 
 export interface AgentActivityFiltersType {
   actionType: ("like" | "reply" | "post" | "repost")[]
@@ -30,7 +31,7 @@ interface AgentAnalyticsContextType {
   agentActions: AgentAction[]
   agentStatus: AgentStatus
   handleApproveItem: (actionId: string) => Promise<void>
-  handleRejectItem: (actionId: string) => Promise<void>
+  handleRejectItem: (actionId: string, reason: string) => Promise<void>
   handleToggleAgentStatus: () => Promise<void>
   filters: AgentActivityFiltersType
   selectedPeriod: string
@@ -187,9 +188,16 @@ export function AgentAnalyticsProvider({
     }
   }
 
-  const handleRejectItem = async (actionId: string) => {
+  const handleRejectItem = async (actionId: string, reason: string) => {
     try {
-      await apiService.tweets.pending.reject(actionId)
+      const res = await rejectAgentAction(actionId, reason)
+      if (!res.success) {
+        toast({
+          title: "Error",
+          description: res.error,
+          variant: "destructive",
+        })
+      }
     } catch (error) {
       toast({
         title: "Error",
