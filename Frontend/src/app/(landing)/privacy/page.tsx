@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react"
 import Link from "next/link"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 
 const content: {
   id: number
@@ -27,10 +27,9 @@ const content: {
         users regarding their personal data. By using HeySquib's services, you
         consent to the data practices described in this policy. Our service is
         strictly intended for users located within the United States, and we do
-        not allow international users to access or utilize our platform. We
-        reserve the right to modify this Privacy Policy at any time, and any
-        changes will be communicated via email. Continued use of our services
-        following any updates constitutes acceptance of the revised policy.
+        not allow international users to access or utilize our platform.
+        Continued use of our services following any updates constitutes
+        acceptance of the revised policy.
       </>
     ),
   },
@@ -56,20 +55,39 @@ const content: {
     type: "section",
     sectionId: 2,
     subSectionId: 0,
-    header: "Information We Collect",
+    header: "Information We Collect and How We Use It",
     content: (
       <>
         HeySquib collects personal data, including but not limited to names,
         email addresses, and phone numbers provided during account registration
         or user input. Additionally, Stripe, our payment processor, collects
-        payment details, but we do not store or have direct access to users’
-        financial records or credit card information. We may also collect
-        non-personal data such as IP addresses, device information, and location
-        data, which is used for internal business processes, improving our
-        services, and analytics. While we do not collect biometric or other
+        payment details, but we do not store or have direct access to
+        users&apos; financial records or credit card information. We may also
+        collect non-personal data such as IP addresses, device information, and
+        location data, which is used for internal business processes, improving
+        our services, and analytics. While we do not collect biometric or other
         sensitive data, we reserve the right to use the information we gather in
         accordance with our operational needs. All data collected is subject to
-        the terms of this Privacy Policy and applicable U.S. laws.
+        the terms of this Privacy Policy and applicable U.S. laws. We obtain
+        user data through various methods, including account registration,
+        direct user input, and interactions with our services. Additionally, we
+        utilize cookies and third-party integrations to enhance functionality
+        and provide a seamless user experience. Some data may be gathered
+        automatically through tracking technologies when users navigate our
+        platform. By using our services, users consent to the collection of this
+        information, which allows us to optimize platform performance, ensure
+        security, and offer personalized experiences. Users have the ability to
+        manage cookie preferences, as described in Section 8 of this policy.
+        HeySquib uses collected data for several purposes, including
+        authentication, service improvement, marketing, and analytics. User data
+        helps us enhance platform performance, troubleshoot technical issues,
+        and refine our AI-powered functionalities. We may also use anonymized or
+        aggregated data for internal research and business strategy development.
+        In some cases, we utilize collected data for marketing purposes, such as
+        promotional emails and targeted advertisements, but users have the
+        option to opt out of marketing communications. All data usage aligns
+        with our commitment to providing secure, efficient, and high-quality
+        services to our users.
       </>
     ),
   },
@@ -78,17 +96,18 @@ const content: {
     type: "sub-section",
     sectionId: 2,
     subSectionId: 1,
-    header: "Information You Provide",
+    header: "Data Sharing and Third-Party Services",
     content: (
       <>
-        When you create an account or interact with our Service, we collect
-        information such as your name, email address, phone number (if
-        provided), billing information processed via Stripe, and any other
-        contact details you choose to share. This data enables us to provide you
-        with access to the Service, process transactions, and communicate with
-        you effectively. Additionally, we may collect any content you provide,
-        including communications and feedback, to enhance your user experience
-        and improve our offerings.
+        HeySquib does not sell user data to third parties. However, we may share
+        anonymized user data with Google Analytics and other analytical service
+        providers to monitor platform performance and improve user experience.
+        These third-party services help us understand usage trends, optimize our
+        services, and enhance security. While we maintain strict policies on
+        data privacy, certain operational necessities may require the sharing of
+        specific information with trusted service providers, such as cloud
+        hosting services and fraud prevention tools. All shared data is handled
+        with the utmost security and in compliance with applicable regulations.
       </>
     ),
   },
@@ -97,16 +116,18 @@ const content: {
     type: "sub-section",
     sectionId: 2,
     subSectionId: 2,
-    header: "Information Collected Through AI Operations",
+    header: "Data Storage and Security",
     content: (
       <>
-        Our AI agents collect and process various types of data, including
-        social media posts and comments, direct messages, images and videos,
-        follower and following lists, and profile information. This data allows
-        our AI models to operate efficiently, offering enhanced automation
-        features that streamline your workflow. You have control over the
-        platforms and integrations you enable, and we ensure that collected data
-        is used in compliance with our Privacy Policy and applicable laws.
+        User data collected by HeySquib is stored on servers located in the
+        United States. We implement industry-standard security measures,
+        including encryption, access controls, and regular audits, to safeguard
+        stored data. Despite our best efforts, no security system is
+        impenetrable, and we cannot guarantee absolute protection against data
+        breaches or unauthorized access. Users are responsible for safeguarding
+        their login credentials and notifying us immediately if they suspect any
+        unauthorized activity on their accounts. Further details regarding
+        security measures can be found in our Terms of Service.
       </>
     ),
   },
@@ -115,18 +136,18 @@ const content: {
     type: "sub-section",
     sectionId: 2,
     subSectionId: 3,
-    header: "Information We Collect Automatically",
+    header: "User Rights and Data Requests",
     content: (
       <>
-        We automatically collect certain information about your usage of the
-        Service, including pages viewed, features used, time spent on the
-        platform, and interaction patterns. Additionally, we gather
-        device-related data such as IP address, browser type and version,
-        operating system, device identifiers, and mobile network information. We
-        also use Google Analytics to track usage patterns, traffic sources, user
-        behavior metrics, and geographic locations based on IP addresses. This
-        information helps us improve the Service and tailor our offerings to
-        better meet user needs.
+        Users have the right to access, correct, delete, or export their
+        personal data upon request. Additionally, users may request the removal
+        of their data from our systems by contacting us via email. While we
+        strive to accommodate user requests, certain legal or operational
+        obligations may require us to retain specific data for a defined period.
+        Users also have the ability to opt out of AI training or data sharing
+        for marketing purposes. To submit a data-related request, users must
+        contact our support team at info@heysquib.com, and requests will be
+        processed in a timely manner.
       </>
     ),
   },
@@ -135,16 +156,18 @@ const content: {
     type: "sub-section",
     sectionId: 2,
     subSectionId: 4,
-    header: "Cookies and Tracking Technologies",
+    header: "Compliance with U.S. Laws",
     content: (
       <>
-        We use cookies and similar tracking technologies to maintain your
-        session, remember your preferences, analyze usage patterns, and improve
-        our Service. These technologies help enhance your experience by enabling
-        personalized interactions and seamless navigation. While you can control
-        your cookie settings through your browser, disabling them may limit some
-        features and impact Service functionality. Our use of cookies aligns
-        with industry standards to ensure efficient and secure user experiences.
+        HeySquib exclusively serves users located within the United States and
+        is governed by U.S. federal and Indiana state laws. We do not comply
+        with international privacy regulations such as the General Data
+        Protection Regulation (GDPR) or the California Consumer Privacy Act
+        (CCPA). Users acknowledge that their data is subject only to U.S.
+        privacy laws and waive any claims related to non-compliance with foreign
+        regulations. If legal or regulatory changes necessitate adjustments to
+        our data policies, we reserve the right to modify our privacy practices
+        accordingly.
       </>
     ),
   },
@@ -153,18 +176,17 @@ const content: {
     type: "section",
     sectionId: 3,
     subSectionId: 0,
-    header: "How We Use Your Information",
+    header: "Cookies and Tracking Technologies",
     content: (
       <>
-        We use the information collected to provide and maintain the Service,
-        process transactions through Stripe, authenticate users, and ensure
-        security. Additionally, we use this data to offer customer support, send
-        important service updates, and analyze usage patterns to enhance
-        performance. Fraud detection and compliance with legal obligations are
-        also key priorities, and our data processing practices align with these
-        objectives. By collecting and analyzing information, we continuously
-        work to improve user experience and maintain a secure, efficient
-        platform.
+        HeySquib reserves the right to use cookies and other tracking
+        technologies as deemed necessary for platform functionality, performance
+        monitoring, and service improvements. These technologies help us analyze
+        usage patterns, detect security threats, and enhance user experience.
+        Users have the ability to manage their cookie preferences through their
+        browser settings, and some features may be disabled if tracking
+        technologies are restricted. By using our services, users consent to the
+        use of these technologies in accordance with this Privacy Policy.
       </>
     ),
   },
@@ -173,183 +195,44 @@ const content: {
     type: "section",
     sectionId: 4,
     subSectionId: 0,
-    header: "How We Share Your Information",
-    content: null,
+    header: "Payment Processing and Financial Transactions",
+    content: (
+      <>
+        HeySquib utilizes Stripe as its third-party payment processor for
+        handling transactions securely. While Stripe collects and processes
+        payment details, HeySquib does not store or have direct access to users'
+        financial information. All payment-related inquiries and disputes should
+        be directed to Stripe's support team, as their policies govern
+        transaction security and compliance. We are not responsible for
+        unauthorized transactions, chargebacks, or errors occurring within
+        Stripe's payment system.
+      </>
+    ),
   },
   {
     id: 10,
-    type: "sub-section",
-    sectionId: 4,
-    subSectionId: 1,
-    header: "Service Providers",
+    type: "section",
+    sectionId: 5,
+    subSectionId: 0,
+    header: "Policy Updates and Notifications",
     content: (
       <>
-        We may share information with third-party service providers, including
-        Stripe for payment processing, Google Analytics for usage analysis, and
-        cloud service providers for hosting. These partnerships allow us to
-        maintain and improve our Service, ensuring reliability and security for
-        our users. Each service provider adheres to strict security and privacy
-        standards, and we only share the necessary information required to
-        fulfill their functions.
+        HeySquib may update this Privacy Policy from time to time to reflect
+        changes in business operations, legal requirements, or industry
+        standards. Users will be notified of significant changes via email, and
+        continued use of our services after an update constitutes acceptance of
+        the revised policy. Significant changes include modifications to
+        customer data storage or similar matters. Users are encouraged to review
+        this policy periodically to stay informed about our data practices. If
+        users have any questions or concerns regarding policy changes, they may
+        contact our support team for further clarification.
       </>
     ),
   },
   {
     id: 11,
-    type: "sub-section",
-    sectionId: 4,
-    subSectionId: 2,
-    header: "AI-Collected Data",
-    content: (
-      <>
-        By using the Service, you expressly acknowledge and consent to the
-        collection, processing, and potential sharing of data gathered by our AI
-        agents, including but not limited to social media content, direct
-        messages, images, videos, and other publicly accessible or authorized
-        content from connected platforms. Such data may be used to improve AI
-        model performance, provide analytics, and facilitate integrations with
-        third-party platforms as necessary to fulfill contractual obligations.
-        HeySquib does not sell personally identifiable information; however, we
-        may share aggregated, anonymized, or derived data with affiliated
-        partners, service providers, or as required by law. If you do not
-        consent to this data collection, you must refrain from using the Service
-        or disable specific integrations through your account settings.
-      </>
-    ),
-  },
-  {
-    id: 12,
-    type: "sub-section",
-    sectionId: 4,
-    subSectionId: 3,
-    header: "Other Sharing",
-    content: (
-      <>
-        We may share information in response to legal requests, to protect our
-        rights or property, and during corporate transactions such as mergers or
-        acquisitions. Additionally, information may be shared with your explicit
-        consent when necessary for service delivery or compliance with
-        regulatory requirements. We prioritize user privacy and limit data
-        sharing to circumstances where it is legally required or essential for
-        business operations.
-      </>
-    ),
-  },
-  {
-    id: 13,
-    type: "section",
-    sectionId: 5,
-    subSectionId: 0,
-    header: "Data Security",
-    content: (
-      <>
-        We implement industry-standard security measures to protect your
-        information against unauthorized access, alteration, disclosure, or
-        destruction. However, no method of transmission over the internet is
-        100% secure, and we cannot guarantee absolute security. Users are
-        encouraged to use strong passwords and practice safe browsing habits to
-        further enhance security. Our commitment to security includes regular
-        system updates, encryption protocols, and access controls.
-      </>
-    ),
-  },
-  {
-    id: 14,
     type: "section",
     sectionId: 6,
-    subSectionId: 0,
-    header: "Data Retention",
-    content: (
-      <>
-        We retain your information for as long as necessary to provide the
-        Service and comply with legal obligations. When you delete your account,
-        we remove your personal data from active databases, though some
-        information may remain in backups or records. Data retention policies
-        are designed to balance operational requirements with privacy
-        considerations. Backup data is eventually purged in accordance with
-        security best practices.
-      </>
-    ),
-  },
-  {
-    id: 15,
-    type: "section",
-    sectionId: 7,
-    subSectionId: 0,
-    header: "Your Rights and Choices",
-    content: null,
-  },
-  {
-    id: 16,
-    type: "sub-section",
-    sectionId: 7,
-    subSectionId: 1,
-    header: "Access and Control",
-    content: (
-      <>
-        You have the right to access your account information, request a data
-        export by emailing{" "}
-        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>,
-        request account deletion, and opt out of promotional communications. We
-        provide users with control over their personal data to ensure
-        transparency and compliance with privacy laws. These options allow you
-        to manage your data preferences effectively.
-      </>
-    ),
-  },
-  {
-    id: 17,
-    type: "sub-section",
-    sectionId: 7,
-    subSectionId: 2,
-    header: "Response Time",
-    content: (
-      <>
-        We typically respond to user requests within 14 business days. Our team
-        is committed to addressing inquiries in a timely and efficient manner.
-        If additional processing time is required, we will inform you
-        accordingly.
-      </>
-    ),
-  },
-  {
-    id: 18,
-    type: "sub-section",
-    sectionId: 7,
-    subSectionId: 3,
-    header: "Account Deletion",
-    content: (
-      <>
-        You may request complete account deletion by contacting{" "}
-        <span className="text-[#9153C5] font-medium">info@heysquib.com</span>.
-        This process ensures that your personal data is removed from active
-        systems and inaccessible for future use. While some records may remain
-        for compliance purposes, they are securely stored and protected from
-        unauthorized access.
-      </>
-    ),
-  },
-  {
-    id: 19,
-    type: "section",
-    sectionId: 8,
-    subSectionId: 0,
-    header: "Changes to this Privacy Policy",
-    content: (
-      <>
-        We may update this Privacy Policy periodically to reflect changes in
-        legal requirements or business practices. If material changes occur, we
-        will notify you by posting the updated Policy on our website and
-        updating the &quot;Last Updated&quot; date. Continued use of the Service
-        after changes take effect constitutes acceptance of the revised Policy.
-        We encourage users to review this document regularly to stay informed.
-      </>
-    ),
-  },
-  {
-    id: 20,
-    type: "section",
-    sectionId: 9,
     subSectionId: 0,
     header: "U.S. Privacy Rights",
     content: (
@@ -367,6 +250,33 @@ const content: {
 const PrivacyPage = () => {
   const [activeSection, setActiveSection] = useState<string>("0.0")
   const [highlightedSection, setHighlightedSection] = useState<string>("")
+
+  useEffect(() => {
+    // Create an Intersection Observer
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Extract section ID from the element's ID (remove 'section-' prefix)
+            const sectionId = entry.target.id.replace("section-", "")
+            setActiveSection(sectionId)
+          }
+        })
+      },
+      {
+        rootMargin: "-20% 0px -60% 0px",
+        threshold: 0,
+      }
+    )
+
+    // Observe all section elements
+    document.querySelectorAll('[id^="section-"]').forEach((section) => {
+      observer.observe(section)
+    })
+
+    // Cleanup observer on component unmount
+    return () => observer.disconnect()
+  }, [])
 
   const handleScroll = (sectionId: number, subSectionId: number) => {
     const section = `${sectionId}.${subSectionId}`
@@ -491,18 +401,16 @@ const PrivacyPage = () => {
             <p className="text-sm md:text-base text-gray-800">
               For privacy-related questions or to exercise your rights, you can
               reach us at{" "}
-              <span className="text-[#9153C5] font-medium">
-                info@heysquib.com
-              </span>
-              . Please include &quot;Terms of Service&quot; in your subject line
-              for faster processing. Our team is dedicated to addressing your
+              <span className="text-black font-medium">info@heysquib.com</span>.
+              Please include &quot;Privacy Policy&quot; in your subject line for
+              faster processing. Our team is dedicated to addressing your
               concerns and ensuring transparency in data management.
             </p>
             <div className="flex flex-col gap-1 mt-4">
               <p className="text-sm md:text-base text-gray-900 font-medium">
                 HeySquib, Inc.
               </p>
-              <p className="text-sm md:text-base text-[#9153C5] font-medium">
+              <p className="text-sm md:text-base text-black font-medium">
                 info@heysquib.com
               </p>
             </div>
