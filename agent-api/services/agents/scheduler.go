@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	"context"
 	"database/sql"
@@ -39,10 +40,12 @@ func (s *SchedulerService) Stop() {
 }
 
 func (s *SchedulerService) runScheduler() {
-	ticker := time.NewTicker(1 * time.Minute)
+	ticker := time.NewTicker(5 * time.Minute)
 	cleanupTicker := time.NewTicker(6 * time.Hour)
+	analyticsTicker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	defer cleanupTicker.Stop()
+	defer analyticsTicker.Stop()
 
 	// Run cleanup immediately on start
 	s.cleanupExpiredSubscriptions()
@@ -54,6 +57,8 @@ func (s *SchedulerService) runScheduler() {
 			s.checkSubscriptionValidity()
 		case <-cleanupTicker.C:
 			s.cleanupExpiredSubscriptions()
+		case <-analyticsTicker.C:
+			s.collectHourlyAnalytics()
 		case <-s.stopChan:
 			return
 		}
@@ -279,5 +284,64 @@ func (s *SchedulerService) checkSubscriptionValidity() {
 
 			log.Printf("Stopped agent %s due to invalid subscription for user %s", agentID, agent.UserID)
 		}
+	}
+}
+
+// collectHourlyAnalytics gathers analytics for all running agents
+func (s *SchedulerService) collectHourlyAnalytics() {
+	// Get all running agents
+	runningAgents, err := s.agentService.GetAgentStatus([]string{})
+	if err != nil {
+		log.Printf("Error getting running agents: %v", err)
+		return
+	}
+
+	log.Printf("Running hourly analytics collection for all agents: %v", runningAgents)
+
+	// Get all agents with their Twitter usernames
+	rows, err := s.db.Query(`
+		SELECT a.id, aa.twitter->>'username' as username
+		FROM agent_data a
+		JOIN agent_auth aa ON a.id = aa.agent_id
+		WHERE aa.twitter IS NOT NULL
+		AND aa.twitter->>'username' IS NOT NULL
+	`)
+	if err != nil {
+		log.Printf("Error querying agents for analytics: %v", err)
+		return
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var agentID string
+		var username string
+		if err := rows.Scan(&agentID, &username); err != nil {
+			log.Printf("Error scanning agent data: %v", err)
+			continue
+		}
+
+		// Only submit analytics for running agents
+		if !runningAgents[agentID] {
+			continue
+		}
+
+		log.Printf("Submitting analytics job for agent %s (username: %s)", agentID, username)
+
+		// Submit analytics job for this agent
+		_, err := s.supabaseService.SubmitRawAnalyticsJob(scraper.RawAnalyticsJob{
+			AgentID:   agentID,
+			Username:  username,
+			TimeRange: "30d",
+		})
+		if err != nil {
+			log.Printf("Error submitting analytics job for agent %s: %v", agentID, err)
+			continue
+		}
+
+		log.Printf("Successfully submitted analytics job for agent %s (username: %s)", agentID, username)
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Printf("Error iterating over rows: %v", err)
 	}
 }

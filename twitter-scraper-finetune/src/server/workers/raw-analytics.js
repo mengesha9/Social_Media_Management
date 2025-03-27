@@ -68,9 +68,8 @@ rawAnalyticsQueue.process(
         throw new Error(`HTTP error! status: ${res.status}`)
       }
 
-      const data = await res.json()
       logger.success(
-        `Response from agent-api: ${JSON.stringify(data, null, 2)}`
+        `Successfully updated analytics table for agent ${agentId}`
       )
 
       return {

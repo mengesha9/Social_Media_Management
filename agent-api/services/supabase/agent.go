@@ -2,6 +2,7 @@ package supabase
 
 import (
 	"agentapi/models"
+	"agentapi/services/scraper"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -710,4 +711,18 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 	}
 
 	return agents, nil
+}
+
+// SubmitRawAnalyticsJob submits a raw analytics job for an agent
+func (s *AgentService) SubmitRawAnalyticsJob(job scraper.RawAnalyticsJob) (*scraper.JobResponse, error) {
+	// Create a new scraper service
+	scraperService := scraper.NewScraperService()
+
+	// Submit the job
+	response, err := scraperService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		return nil, fmt.Errorf("failed to submit raw analytics job: %v", err)
+	}
+
+	return response, nil
 }

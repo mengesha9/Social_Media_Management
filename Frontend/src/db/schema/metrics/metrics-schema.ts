@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   decimal,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
 
@@ -39,4 +40,18 @@ export const agentRuntimeSessionsTable = pgTable("agent_runtime_sessions", {
     .default("0"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+})
+
+export const agentTopTweetsTable = pgTable("agent_top_tweets", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  agentId: uuid("agent_id")
+    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .notNull(),
+  tweet: text("tweet").notNull(),
+  likesCount: integer("likes_count").notNull().default(0),
+  repliesCount: integer("replies_count").notNull().default(0),
+  repostsCount: integer("reposts_count").notNull().default(0),
+  postedAt: timestamp("posted_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  tweetUrl: text("tweet_url").notNull(),
 })

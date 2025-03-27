@@ -3,6 +3,7 @@ package agent
 import (
 	"agentapi/models"
 	"agentapi/services/agents"
+	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	"context"
 	"encoding/json"
@@ -21,7 +22,7 @@ type UserAgentHandler struct {
 	supabaseService *supabase.AgentService
 }
 
-func NewUserAgentHandler(agentService agents.AgentService, _ interface{}, supabaseService *supabase.AgentService) *UserAgentHandler {
+func NewUserAgentHandler(agentService agents.AgentService, supabaseService *supabase.AgentService) *UserAgentHandler {
 	return &UserAgentHandler{
 		agentService:    agentService,
 		supabaseService: supabaseService,
@@ -524,6 +525,19 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		log.Printf("Successfully started agent with new configuration")
 	} else {
 		log.Printf("Agent has no clients configured, keeping it stopped")
+	}
+
+	// get initial analytics for the agent
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentID,
+		Username:  currentAgent.Settings.TWITTER_USERNAME,
+		TimeRange: "30d",
+	}
+	_, err = h.supabaseService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		log.Printf("Failed to get initial analytics: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get initial analytics: %v", err), http.StatusInternalServerError)
+		return
 	}
 
 	response := map[string]interface{}{

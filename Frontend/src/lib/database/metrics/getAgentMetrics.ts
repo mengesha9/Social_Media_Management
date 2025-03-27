@@ -5,18 +5,19 @@ import { desc, eq, InferSelectModel } from "drizzle-orm"
 // table measures in hours, so length 24 is 1 day
 export async function getAgentMetrics(id: string, length: number = 24) {
   try {
-    const metrics = await db.query.agentMetricsTable.findMany({
-      where: eq(agentMetricsTable.agentId, id),
-      orderBy: desc(agentMetricsTable.time),
-      limit: length,
-    })
-
-    const previousMetrics = await db.query.agentMetricsTable.findMany({
-      where: eq(agentMetricsTable.agentId, id),
-      orderBy: desc(agentMetricsTable.time),
-      limit: length,
-      offset: length,
-    })
+    const [metrics, previousMetrics] = await Promise.all([
+      db.query.agentMetricsTable.findMany({
+        where: eq(agentMetricsTable.agentId, id),
+        orderBy: desc(agentMetricsTable.time),
+        limit: length,
+      }),
+      db.query.agentMetricsTable.findMany({
+        where: eq(agentMetricsTable.agentId, id),
+        orderBy: desc(agentMetricsTable.time),
+        limit: length,
+        offset: length,
+      }),
+    ])
 
     // currentSum is the sum of the metrics for the current period, so
     // {

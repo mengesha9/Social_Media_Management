@@ -1,6 +1,7 @@
 import AgentTimelineLoadingSkeleton from "@/components/agents/analytics/agent-timeline-skeleton"
 import AgentAnalytics from "@/features/agents/components/agent-analytics"
 import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
+import { getAgentActionDateBoundaries } from "@/lib/database/agents/getAgentActionDateBoundaries"
 import { getAgentActions } from "@/lib/database/agents/getAgentActions"
 import { getAgentData } from "@/lib/database/agents/getAgentData"
 import setUserViewedPage from "@/lib/database/user/setUserViewedPage"
@@ -26,12 +27,15 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     const id = (await params).agent_id
 
     // Try to fetch data, but handle errors gracefully
-    let agentData, agentActions
+    let agentData, agentActions, agentActionDateBoundaries
     try {
-      ;[agentData, agentActions] = await Promise.all([
-        getAgentData(id),
-        getAgentActions(id),
-      ])
+      ;[agentData, agentActions, agentActionDateBoundaries] = await Promise.all(
+        [
+          getAgentData(id),
+          getAgentActions(id),
+          getAgentActionDateBoundaries(id),
+        ]
+      )
     } catch (error) {
       console.error("Error fetching agent data or actions:", error)
       // Create minimal placeholder data to allow the UI to render with the correct type
@@ -47,14 +51,17 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
         updatedAt: new Date(),
       } as AgentDataNoStatus
       agentActions = []
+      agentActionDateBoundaries = {
+        earliest: undefined,
+        latest: undefined,
+      }
     }
-
-    // Even if we have data, wait a bit to avoid hammering the database
-    await new Promise((resolve) => setTimeout(resolve, 1000))
 
     // Always render the component, even with placeholder data
     return (
       <AgentAnalyticsProvider
+        earliestActionDate={agentActionDateBoundaries.earliest}
+        latestActionDate={agentActionDateBoundaries.latest}
         initialAgentData={
           agentData || {
             id,

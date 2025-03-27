@@ -58,7 +58,7 @@ export default function ReplyEvent({
           <a
             href={`https://x.com/${action.data.postAuthorId}`}
             target="_blank"
-            className="flex gap-2 items-center group"
+            className="flex gap-2 items-center group w-fit"
           >
             <Avatar
               initials={action.data.postAuthorId[0].toUpperCase()}

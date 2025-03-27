@@ -5,6 +5,7 @@ import {
   useState,
   useEffect,
   ReactNode,
+  useRef,
 } from "react"
 import { toast } from "./use-toast"
 import {
@@ -15,8 +16,13 @@ import {
 import { createClient } from "@/lib/utils/supabase/client"
 import { apiService } from "@/lib/api"
 
-interface AgentActivityFiltersType {
-  actionType: string[]
+export interface AgentActivityFiltersType {
+  actionType: ("like" | "reply" | "post" | "repost")[]
+  approvedStates: ("approved" | "rejected" | "pending")[]
+  dateRange: {
+    from: Date | undefined
+    to: Date | undefined
+  }
 }
 
 interface AgentAnalyticsContextType {
@@ -27,9 +33,15 @@ interface AgentAnalyticsContextType {
   handleRejectItem: (actionId: string) => Promise<void>
   handleToggleAgentStatus: () => Promise<void>
   filters: AgentActivityFiltersType
-  setFilters: (filters: AgentActivityFiltersType) => void
   selectedPeriod: string
   setSelectedPeriod: (period: string) => void
+  earliestActionDate: Date | undefined
+  latestActionDate: Date | undefined
+  handleFiltersChange: (filters: AgentActivityFiltersType) => Promise<void>
+  areFiltersLoading: boolean
+  handleBottomScroll: () => Promise<void>
+  hasMore: boolean
+  isMoreLoading: boolean
 }
 
 const AgentAnalyticsContext = createContext<
@@ -41,6 +53,8 @@ interface AgentAnalyticsProviderProps {
   id: string
   initialAgentData: AgentDataNoStatus
   initialAgentActions: AgentAction[]
+  earliestActionDate: Date | undefined
+  latestActionDate: Date | undefined
 }
 
 type AgentStatus = boolean | "loading" | null
@@ -70,30 +84,57 @@ const parsePayload = (payload: RealtimePayload): AgentAction => {
   }
 }
 
+// America leads in crypto Progress starts now Growth is coming
+
 export function AgentAnalyticsProvider({
   children,
   id,
   initialAgentData,
   initialAgentActions,
+  earliestActionDate,
+  latestActionDate,
 }: AgentAnalyticsProviderProps) {
-  const [agentData, setAgentData] = useState(initialAgentData)
   const [agentStatus, setAgentStatus] = useState<boolean | "loading" | null>(
     "loading"
   )
+  const [areFiltersLoading, setAreFiltersLoading] = useState(false)
   const [agentActions, setAgentActions] =
     useState<AgentAction[]>(initialAgentActions)
+  const [latestActionDateState, setLatestActionDateState] = useState<
+    Date | undefined
+  >(latestActionDate)
   const supabase = createClient()
 
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
-    actionType: ["like", "reply", "post", "retweet"], // Default to showing all
+    actionType: ["like", "reply", "post", "repost"], // Default to showing all
+    approvedStates: ["approved", "rejected", "pending"], // Default to showing all
+    dateRange: {
+      from: undefined,
+      to: undefined,
+    }, // Default to showing all
   })
 
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(initialAgentActions.length >= 100)
+  const [isMoreLoading, setIsMoreLoading] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
+
+  const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   const handleRealtimeInsert = (payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
-    console.log("INSERT", parsedPayload)
-    setAgentActions((prev) => [parsedPayload, ...prev])
+    if (agentActions.length >= 100) {
+      setAgentActions((prev) => [parsedPayload, ...prev.slice(0, -1)])
+    } else {
+      setAgentActions((prev) => [parsedPayload, ...prev])
+    }
+    if (
+      !latestActionDateState ||
+      parsedPayload.createdAt > latestActionDateState
+    ) {
+      setLatestActionDateState(parsedPayload.createdAt)
+    }
   }
 
   const handleRealtimeUpdate = (payload: RealtimePayload) => {
@@ -101,6 +142,12 @@ export function AgentAnalyticsProvider({
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
       const parsedPayload = parsePayload(payload)
+      if (
+        !latestActionDateState ||
+        parsedPayload.createdAt > latestActionDateState
+      ) {
+        setLatestActionDateState(parsedPayload.createdAt)
+      }
       if (index !== -1) {
         const updatedActions = [...prev]
         updatedActions[index] = parsedPayload
@@ -156,6 +203,74 @@ export function AgentAnalyticsProvider({
       })
       console.error("Failed to toggle agent status", error)
     }
+  }
+
+  const fetchNewActions = async (
+    newFilters: AgentActivityFiltersType,
+    newPage: number
+  ) => {
+    try {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort()
+      }
+
+      abortControllerRef.current = new AbortController()
+
+      const res = await fetch(
+        `/api/analytics?agentId=${id}&filters=${JSON.stringify(newFilters)}&page=${newPage}`,
+        {
+          signal: abortControllerRef.current.signal,
+        }
+      )
+      if (!res.ok) {
+        if (abortControllerRef.current?.signal.aborted) {
+          return
+        }
+
+        toast({
+          title: "Error",
+          description: "Failed to fetch new actions",
+          variant: "destructive",
+        })
+        console.error("Failed to fetch new actions", res)
+        return
+      }
+      const json = await res.json()
+      setPage(newPage)
+      if (newPage > 1) {
+        setAgentActions((prev) => [...prev, ...json])
+      } else {
+        setAgentActions(json)
+      }
+      setHasMore(json.length >= 100)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch new actions",
+        variant: "destructive",
+      })
+      console.error("Failed to fetch new actions", error)
+    }
+  }
+
+  const handleFiltersChange = async (newFilters: AgentActivityFiltersType) => {
+    setFilters(newFilters)
+    setAreFiltersLoading(true)
+
+    if (fetchDebounceRef.current) {
+      clearTimeout(fetchDebounceRef.current)
+    }
+
+    fetchDebounceRef.current = setTimeout(async () => {
+      await fetchNewActions(newFilters, 1)
+      setAreFiltersLoading(false)
+    }, 1000)
+  }
+
+  const handleBottomScroll = async () => {
+    setIsMoreLoading(true)
+    await fetchNewActions(filters, page + 1)
+    setIsMoreLoading(false)
   }
 
   useEffect(() => {
@@ -216,16 +331,22 @@ export function AgentAnalyticsProvider({
   return (
     <AgentAnalyticsContext.Provider
       value={{
-        agentData,
+        earliestActionDate: earliestActionDate,
+        latestActionDate: latestActionDateState,
+        agentData: initialAgentData,
         agentActions,
         agentStatus,
         handleApproveItem,
         handleRejectItem,
         handleToggleAgentStatus,
         filters,
-        setFilters,
         selectedPeriod,
         setSelectedPeriod,
+        handleFiltersChange,
+        areFiltersLoading,
+        handleBottomScroll,
+        hasMore,
+        isMoreLoading,
       }}
     >
       {children}

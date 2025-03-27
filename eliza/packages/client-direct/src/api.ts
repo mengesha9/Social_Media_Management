@@ -127,12 +127,19 @@ export function createApiRouter(
     });
 
     router.get("/agent-status", (req, res) => {
+        elizaLogger.info("Getting agent status");
         const agentIds = req.query.agentIds;
 
         if (!agentIds) {
-            res.status(400).json({
-                error: "agentIds query parameter is required",
-            });
+            elizaLogger.info(
+                "No agentIds provided, returning all agents statuses: ",
+                agents
+            );
+            const statuses = Array.from(agents.keys()).reduce((acc, id) => {
+                acc[id] = true;
+                return acc;
+            }, {});
+            res.json(statuses);
             return;
         }
         // Split the string if it contains commas

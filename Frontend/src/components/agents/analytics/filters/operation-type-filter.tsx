@@ -1,27 +1,25 @@
 import { buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-
-import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { HeartIcon, RepeatIcon, ReplyIcon, SendIcon } from "lucide-react"
+import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 
-export default function AgentActivityFilters() {
-  const { filters, setFilters } = useAgentAnalytics()
-
+export default function OperationTypeFilter() {
+  const { filters, handleFiltersChange } = useAgentAnalytics()
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-sm font-medium">Display action types</p>
+      <p className="text-sm font-medium">Filter by action type</p>
       <div className="flex flex-wrap gap-2">
         <ActionTypeOption
           value="like"
           checked={filters.actionType.includes("like")}
           onChange={(e) => {
             if (e) {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: [...filters.actionType, "like"],
               })
             } else {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: filters.actionType.filter(
                   (action) => action !== "like"
@@ -37,12 +35,12 @@ export default function AgentActivityFilters() {
           checked={filters.actionType.includes("reply")}
           onChange={(e) => {
             if (e) {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: [...filters.actionType, "reply"],
               })
             } else {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: filters.actionType.filter(
                   (action) => action !== "reply"
@@ -58,12 +56,12 @@ export default function AgentActivityFilters() {
           checked={filters.actionType.includes("post")}
           onChange={(e) => {
             if (e) {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: [...filters.actionType, "post"],
               })
             } else {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: filters.actionType.filter(
                   (action) => action !== "post"
@@ -75,32 +73,32 @@ export default function AgentActivityFilters() {
           <SendIcon /> Posts
         </ActionTypeOption>
         <ActionTypeOption
-          value="retweet"
-          checked={filters.actionType.includes("retweet")}
+          value="repost"
+          checked={filters.actionType.includes("repost")}
           onChange={(e) => {
             if (e) {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
-                actionType: [...filters.actionType, "retweet"],
+                actionType: [...filters.actionType, "repost"],
               })
             } else {
-              setFilters({
+              handleFiltersChange({
                 ...filters,
                 actionType: filters.actionType.filter(
-                  (action) => action !== "retweet"
+                  (action) => action !== "repost"
                 ),
               })
             }
           }}
         >
-          <RepeatIcon /> Retweets
+          <RepeatIcon /> Reposts
         </ActionTypeOption>
       </div>
     </div>
   )
 }
 
-const ActionTypeOption = ({
+export const ActionTypeOption = ({
   value,
   children,
   checked,

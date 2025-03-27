@@ -35,7 +35,10 @@ func getAgentStatusFromRunner(id []string) (map[string]bool, error) {
 		}
 	}
 
-	url := fmt.Sprintf("%s/agent-status?agentIds=%s", runnerBaseURL, strings.Join(id, ","))
+	url := fmt.Sprintf("%s/agent-status", runnerBaseURL)
+	if len(id) > 0 {
+		url = fmt.Sprintf("%s?agentIds=%s", url, strings.Join(id, ","))
+	}
 	response, err := http.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get agent status from runner: %v", err)

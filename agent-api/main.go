@@ -58,7 +58,7 @@ func main() {
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
-	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
+	userAgentHandler := agent.NewUserAgentHandler(agentService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
@@ -98,9 +98,7 @@ func main() {
 	m.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
 	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
-	// Submits a special type of job, when its done, it sends the data to update-table
-	// this should be called hourly for all agents
-	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}", twitterScraperHandler.SubmitAgentAnalyticsJob).Methods("POST")
+	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
 	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
 	// Stripe webhook route

@@ -1,11 +1,13 @@
 import { getAgentMetrics } from "@/lib/database/metrics/getAgentMetrics"
 import MetricsChartsClient from "./metrics-charts-client"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getAgentTopTweets } from "@/lib/database/metrics/getAgentTopTweets"
 
 export default async function MetricsCharts({ id }: { id: string }) {
-  const { data, error } = await getAgentMetrics(id)
+  const [{ data, error }, { data: topTweets, error: topTweetsError }] =
+    await Promise.all([getAgentMetrics(id), getAgentTopTweets(id)])
 
-  if (error || !data) {
+  if (error || !data || !topTweets || topTweetsError) {
     // If no data, use the client component with empty arrays
     // The client component will generate fake data
     return (
@@ -36,7 +38,7 @@ export default async function MetricsCharts({ id }: { id: string }) {
       data={metrics}
       changePercentage={changePercentage}
       currentSum={currentSum}
-      topTweets={[]}
+      topTweets={topTweets}
     />
   )
 }
@@ -49,7 +51,7 @@ export const MetricsChartsSkeleton = () => {
           <div className="px-4 py-2">
             <Skeleton className="h-6 w-24"></Skeleton>
           </div>
-          <div className="bg-background relative h-40 rounded-lg border-t border-gray-200 px-4 py-3">
+          <div className="bg-background relative h-52 rounded-lg border-t border-gray-200 px-4 py-3">
             <div className="flex ems-center gap-2">
               <Skeleton className="h-9 w-24"></Skeleton>
               <Skeleton className="h-5 w-24"></Skeleton>
