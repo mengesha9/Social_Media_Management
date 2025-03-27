@@ -12,6 +12,7 @@ const Button = ({
   onClick,
   hoverEffect = true,
   shadowEffect = true,
+  insetBorder = false,
   className,
 }: {
   children: React.ReactNode
@@ -23,11 +24,12 @@ const Button = ({
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>
   hoverEffect?: boolean
   shadowEffect?: boolean
+  insetBorder?: boolean
   className?: string
 }) => {
   const variantClasses = {
     primary:
-      "bg-gradient-to-r from-[#6E43DC] to-[#8051F9] hover:to-[#6E43DC] text-white",
+      "bg-gradient-to-r from-[#9153c5] to-[#9153c5] text-white hover:from-[#7f48af] hover:to-[#7f48af]",
     outline: "bg-white text-gray-900 border border-gray-200",
     black:
       "border border-gray-700 bg-gradient-to-b from-[rgba(243,238,255,0)] to-[rgba(243,238,255,0.04)] text-white",
@@ -66,6 +68,8 @@ const Button = ({
     sizeClasses[size],
     shadowEffect && shadowClasses[variant],
     hoverEffect && hoverClasses,
+    insetBorder &&
+      "border-0 shadow-[inset_0_0_0_1px_currentColor] hover:shadow-[inset_0_0_0_1px_currentColor]",
     className
   )
 

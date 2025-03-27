@@ -31,7 +31,7 @@ const content: {
     icon: MagnifyingGlassIcon,
     title: "Trend Analysis",
     description:
-      "Track emerging social media trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
+      "Track emerging Twitter trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
   },
   {
     icon: UserSearchIcon,
@@ -61,7 +61,7 @@ const FeaturesMobile = () => {
   }
 
   return (
-    <div className="flex flex-col gap-8 sm:hidden">
+    <div className="flex flex-col gap-8 sm:hidden pb-12">
       <div className="grid grid-cols-1 gap-10">
         {content.slice(0, showMore ? content.length : 3).map((item, index) => (
           <div key={index} className="flex flex-col gap-2">

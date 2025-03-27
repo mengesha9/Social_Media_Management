@@ -6,7 +6,7 @@ import SectionQuestions from "@/components/landing/sections/section-questions"
 
 const ContactPage = () => {
   return (
-    <main className="flex flex-col h-fit relative gap-16 sm:gap-32">
+    <main className="flex flex-col h-fit relative gap-16 sm:gap-32 ">
       <SectionContact />
       <SectionQuestions />
     </main>
