@@ -1,6 +1,8 @@
 CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content', 'grid', 'positive-message', 'info-message');--> statement-breakpoint
  CREATE TYPE "public"."content_block_type" AS ENUM('text', 'list', 'image', 'video', 'FAQ', 'icon');--> statement-breakpoint
  CREATE TYPE "public"."content_type" AS ENUM('header-1', 'header-2', 'header-3', 'header-4', 'paragraph', 'subtitle', 'list', 'image', 'video', 'icon', 'FAQ');--> statement-breakpoint
+ CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
+ CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
  CREATE TABLE "characters" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"adjectives" text[] NOT NULL,
@@ -39,9 +41,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
    created_at timestamp with time zone default now() not null,
    email_verified boolean DEFAULT false NOT NULL,
    plan text DEFAULT 'free' NOT NULL,
-   stripe_subscription_id text,
-   stripe_customer_id text,
-   agent_limit integer DEFAULT 1 NOT NULL
+   agent_limit integer DEFAULT 1 NOT NULL,
+   stripe_customer_id text NOT NULL
  );
  
  --> statement-breakpoint
@@ -132,19 +133,17 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TABLE "subscriptions" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"user_id" uuid NOT NULL,
- 	"email" text NOT NULL,
  	"subscription_id" text NOT NULL,
  	"customer_id" text NOT NULL,
- 	"subscription_item_id" text NOT NULL,
+ 	"item_id" text NOT NULL,
  	"price_id" text NOT NULL,
- 	"status" text NOT NULL,
- 	"created_at" timestamp DEFAULT now() NOT NULL,
- 	"updated_at" timestamp DEFAULT now() NOT NULL,
- 	"end_at" timestamp,
+ 	"payment_status" "payment_status" NOT NULL,
+ 	"subscription_status" "subscription_status" NOT NULL,
+ 	"period_end" timestamp NOT NULL,
  	"canceled_at" timestamp,
- 	"hours_used" integer DEFAULT 0 NOT NULL,
  	"minutes_used" integer DEFAULT 0 NOT NULL,
- 	"last_usage_sync" timestamp DEFAULT now() NOT NULL
+ 	"created_at" timestamp DEFAULT now() NOT NULL,
+ 	"updated_at" timestamp DEFAULT now() NOT NULL
  );
  --> statement-breakpoint
  CREATE TABLE "blog_categories" (

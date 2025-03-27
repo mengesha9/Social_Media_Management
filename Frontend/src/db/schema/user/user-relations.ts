@@ -3,10 +3,7 @@ import { agentsTable } from "../agent/agent-schema"
 import { subscriptionsTable } from "../stripe/subscriptions-schema"
 import { usersTable } from "./user-schema"
 
-export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
+export const usersTableRelations = relations(usersTable, ({ many }) => ({
   agents: many(agentsTable),
-  subscription: one(subscriptionsTable, {
-    fields: [usersTable.id],
-    references: [subscriptionsTable.userId],
-  }),
+  subscriptions: many(subscriptionsTable),
 }))

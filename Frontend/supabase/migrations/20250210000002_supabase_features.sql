@@ -10,8 +10,8 @@ alter
  set search_path = ''
  as $$
  begin
-   insert into public.users (id, full_name, email)
-   values (new.id, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'email');
+   insert into public.users (id, full_name, email, stripe_customer_id)
+   values (new.id, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'email', new.raw_user_meta_data->>'stripe_customer_id');
    return new;
  end;
  $$ language plpgsql security definer;

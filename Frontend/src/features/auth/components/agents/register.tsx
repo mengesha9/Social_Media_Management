@@ -1,11 +1,8 @@
 "use client"
 import React, { useState } from "react"
-import Image from "next/image"
 import { z } from "zod"
 import { useForm } from "react-hook-form"
-
 import { zodResolver } from "@hookform/resolvers/zod"
-
 import {
   Form,
   FormControl,
@@ -18,10 +15,8 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { useAuth } from "@/context/auth-provider"
 import { useRouter } from "next/navigation"
 import { PasswordInput } from "@/components/ui/password-input"
-import getPublicUrl from "@/lib/getPublicUrl"
 import { agentSignUpSchema } from "../../schemas/agent-schema"
 import registerUser from "../../actions/registerUser"
 
@@ -66,7 +61,6 @@ const Register = () => {
     try {
       const response = await registerUser(values)
       if (response.success) {
-        console.log("Yay user", response.user)
         router.push("/accounts/onboarding")
       } else {
         setError(response.error!)

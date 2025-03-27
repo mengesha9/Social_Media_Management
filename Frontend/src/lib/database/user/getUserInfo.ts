@@ -21,7 +21,7 @@ export async function getUserInfo(userId?: string) {
     where: eq(usersTable.id, userDbId),
     with: {
       agents: true,
-      subscription: true,
+      subscriptions: true,
     },
   })
   return user
