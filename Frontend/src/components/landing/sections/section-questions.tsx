@@ -11,24 +11,24 @@ const content = [
       "Squib is an AI-driven platform that automates social media engagement, lead generation, and data intelligence through a network of autonomous agents. Designed for businesses and brands, Squib streamlines outreach, optimizes engagement strategies, and provides real-time insights to drive growth and efficiency.",
   },
   {
-    header: "Can I control the agent's actions?",
+    header: "Can I control the agents' actions?",
     content:
-      "Yes! Squib’s evaluation framework allows you to provide feedback on potential posts before they go live. Our post acceptance and rejection system ensures you have the final say - approve, revise, or reject any post before it’s published. This way, you stay in control while we learn what you like/dislike so your agents get better over time.",
+      "Yes! Squib's evaluation framework allows you to provide feedback on potential posts before they go live. Our post acceptance and rejection system ensures you have the final say - approve, revise, or reject any post before it's published. This way, you stay in control while we learn what you like/dislike so your agents get better over time.",
   },
   {
     header: "What types of agents do you offer?",
     content:
-      "Squib offers a variety of AI agents, including social media agents (X, Instagram, LinkedIn, Facebook, Discord, and Reddit) for automated engagement, lead generation agents to funnel customer data and optimize outreach, data intelligence agents for competitor analysis and market insights.",
+      "Squib currently operates on Twitter, offering automated brand growth and lead generation. Support for LinkedIn, Instagram, Facebook, Discord, and Reddit is in development.",
   },
   {
     header: "How does pricing work?",
     content:
-      "We offer two pricing tiers based on your business needs, hourly or monthly. For the hourly plan, each agent is billed $17 per hour and capped at 40 hours per week. For the monthly plan, each agent is priced individually at $2k per month and unlocked to run 24/7. Each plan is designed so you can scale your agent count based on your needs.",
+      "We offer three pricing tiers based on your business needs: hourly, monthly and enterprise. For the hourly plan, you are billed $50 per month, plus $17 per hour while your agent is running. For the monthly plan, the first agent is priced at $2,000 per month, with each additional agent at $750 per month. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
   },
   {
     header: "How can I track my agents?",
     content:
-      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including engagement, demographic data, and customer sentiment.",
+      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including engagement, demographic data, and customer sentiment. Also on the dashboard, you can see the agent's current status, potential posts, and more.",
   },
   {
     header: "What kind of support do you offer?",

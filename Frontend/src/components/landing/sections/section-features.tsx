@@ -31,7 +31,7 @@ const content: {
     icon: MagnifyingGlassIcon,
     title: "Trend Analysis",
     description:
-      "Track emerging social media trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
+      "Track emerging Twitter trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
   },
   {
     icon: UserSearchIcon,
@@ -55,10 +55,7 @@ const content: {
 
 const SectionFeatures = () => {
   return (
-    <div
-      id="features"
-      className="flex flex-col gap-8 sm:gap-16 w-full sm:max-w-screen-lg sm:mx-auto px-4 z-10 pt-20 sm:pt-24 scroll-mt-20"
-    >
+    <div className="flex flex-col gap-8 sm:gap-16 w-full sm:max-w-screen-lg sm:mx-auto px-4 z-10 pt-12 sm:pt-16 md:pt-24 lg:pt-24 pb-8 sm:pb-16 md:pb-24 lg:pb-24">
       <Header
         title="Features That Drive Growth"
         subtitle="A deeper dive into Agents by Squib"
@@ -70,6 +67,7 @@ const SectionFeatures = () => {
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
             transition={{ duration: 0.5, delay: index * 0.1 }}
             key={index}
           >

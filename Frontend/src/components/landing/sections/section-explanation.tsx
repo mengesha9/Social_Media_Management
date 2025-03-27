@@ -8,9 +8,9 @@ const content: {
   description: string
 }[] = [
   {
-    title: "How do Agent Swarms work?",
+    title: "How do agent swarms work?",
     description:
-      "Squib Agent Swarms are a network of agents that operate across multiple platforms, working together to effectively listen and engage with your audience",
+      "Squib agent swarms are a network of agents that operate across multiple platforms, working together to effectively listen and engage with your audience",
   },
   {
     title: "How does content automation work?",
