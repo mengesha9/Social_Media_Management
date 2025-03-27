@@ -18,7 +18,6 @@ export async function getAgentActions(
   filters: AgentActivityFiltersType = defaultFilters,
   page: number = 1
 ) {
-  await new Promise((resolve) => setTimeout(resolve, 2000))
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error) {

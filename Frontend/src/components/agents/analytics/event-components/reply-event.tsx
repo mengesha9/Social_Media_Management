@@ -27,6 +27,7 @@ export default function ReplyEvent({
   } = useAgentAnalytics()
   const containerRef = useRef<HTMLDivElement>(null)
   const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+  const fieldValueRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (containerRef.current) {
@@ -44,15 +45,13 @@ export default function ReplyEvent({
 
   const handleApprove = async () => {
     setIsLoading("approve")
-    await new Promise((resolve) => setTimeout(resolve, 1000))
     await handleApproveItem(action.id)
     setIsLoading(null)
   }
 
   const handleReject = async () => {
     setIsLoading("reject")
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    await handleRejectItem(action.id)
+    await handleRejectItem(action.id, fieldValueRef.current?.value || "")
     setIsLoading(null)
   }
 
@@ -132,7 +131,10 @@ export default function ReplyEvent({
                 <div className="flex gap-2 items-end">
                   <div className="flex flex-col gap-1">
                     <Label>Reason for rejection (Optional)</Label>
-                    <Input placeholder="Reason for rejection" />
+                    <Input
+                      ref={fieldValueRef}
+                      placeholder="Reason for rejection"
+                    />
                   </div>
                   <Button
                     loading={isLoading === "reject"}

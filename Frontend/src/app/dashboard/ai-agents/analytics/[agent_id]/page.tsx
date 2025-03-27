@@ -21,7 +21,6 @@ export default async function page({ params }: Params) {
 }
 
 const AgentAnalyticsFetch = async ({ params }: Params) => {
-  // await new Promise((resolve) => setTimeout(resolve, 1000))
   setUserViewedPage("hasMonitoredAgent")
   try {
     const id = (await params).agent_id

@@ -31,14 +31,12 @@ export default function PostEvent({
 
   const handleApprove = async () => {
     setIsLoading("approve")
-    await new Promise((resolve) => setTimeout(resolve, 1000))
     await handleApproveItem(action.id)
     setIsLoading(null)
   }
 
   const handleReject = async () => {
     setIsLoading("reject")
-    await new Promise((resolve) => setTimeout(resolve, 1000))
     await handleRejectItem(action.id, fieldValueRef.current?.value || "")
     setIsLoading(null)
   }
