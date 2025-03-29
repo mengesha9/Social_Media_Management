@@ -60,7 +60,7 @@ const LandingNavigation = () => {
             <li key={index}>
               <Link
                 href={href}
-                className="group text-sm text-gray-800 hover:text-[#9153C5] font-medium"
+                className="group text-sm text-gray-800 font-medium hover:font-semibold"
               >
                 {label}
               </Link>

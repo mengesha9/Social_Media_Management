@@ -4,6 +4,7 @@ import CardPost from "./card-post"
 import CardSuggestedReply from "./card-suggested-reply"
 import CardActions from "./card-actions"
 import { InteractionContent } from "../../preview-interaction"
+import { getTypewriterInstance } from "./card-suggested-reply"
 
 const CardContent = ({
   type,
@@ -27,7 +28,11 @@ const CardContent = ({
       </CardPost>
       {reply && mediaName && <CardPost isReply={true} {...reply} />}
       {type === "reply-request" && (
-        <CardActions onAccept={onAccept} onReject={onReject} />
+        <CardActions
+          onAccept={onAccept}
+          onReject={onReject}
+          typewriterInstance={getTypewriterInstance()}
+        />
       )}
     </div>
   )

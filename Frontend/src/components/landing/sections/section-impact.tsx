@@ -10,7 +10,7 @@ import {
 import Image from "next/image"
 import Header from "../ui/header"
 import { motion } from "motion/react"
-import { useRouter } from "next/navigation"
+
 const content = [
   {
     icon: ClockIcon,
@@ -35,11 +35,8 @@ const content = [
 ]
 
 const SectionImpact = () => {
-  const router = useRouter()
-
   return (
     <div className="bg-[#FAFAFF] w-full py-16 z-10 relative">
-      <div id="insights" className="absolute -top-20 left-0 w-10 h-10 z-50" />
       <div className="flex flex-col gap-12 w-full max-w-screen-xl mx-auto px-4">
         <Header
           title="Insights Like Never Before"
@@ -61,10 +58,10 @@ const SectionImpact = () => {
               className="w-fit mt-4 lg:mt-0"
               hoverEffect={false}
               onClick={() => {
-                router.push("/accounts/sign-up")
+                window.open("https://cal.com/team/squib/demo", "_blank")
               }}
             >
-              Get Started
+              Book a Demo
             </Button>
           </motion.div>
         </Header>

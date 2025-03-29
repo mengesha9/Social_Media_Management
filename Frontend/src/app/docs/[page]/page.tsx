@@ -32,9 +32,6 @@ export default async function DocPage({ params }: DocPageProps) {
   const slug = await params
   const page = slug.page
 
-  // Add more detailed logging
-  console.log("Current page slug:", page)
-
   // Get page content from markdown files
   const content = await getPageContent(page)
 
@@ -51,12 +48,6 @@ export default async function DocPage({ params }: DocPageProps) {
     // Skip the first section if it's a heading section
     return !(index === 0 && section.type === "heading")
   })
-
-  // Log the sections for debugging
-  console.log(
-    "Sections:",
-    filteredSections.map((s) => s.type)
-  )
 
   return (
     <div className="grid grid-cols-12 gap-8">

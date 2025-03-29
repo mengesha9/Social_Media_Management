@@ -5,8 +5,8 @@ import SecurityPage from "@/components/settings/pages/security/security-page"
 import SubscriptionPage from "@/components/settings/pages/subscription/subscription-page"
 import SettingsMenu from "@/components/settings/settings-menu"
 import { subscriptionFn } from "@/lib/database/subscription"
-import { createClient } from "@/lib/utils/supabase/server"
-
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { redirect } from "next/navigation"
 const SettingsPage = async ({
   searchParams,
 }: {
@@ -15,16 +15,9 @@ const SettingsPage = async ({
   }>
 }) => {
   const params = await searchParams
-
-  const supabase = await createClient()
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
-
-  if (authError) {
-    console.error(authError)
-    return <div></div>
+  const user = await getUserInfo()
+  if (!user) {
+    redirect("/accounts/login")
   }
 
   const subscription = await subscriptionFn.getUserSubscription(user?.id ?? "")
@@ -35,9 +28,7 @@ const SettingsPage = async ({
       <SettingsMenu activePage={params.activePage} />
       {params.activePage === "account" && <AccountPage />}
       {params.activePage === "security" && <SecurityPage />}
-      {params.activePage === "subscription" && (
-        <SubscriptionPage userId={user?.id ?? ""} subscription={subscription} />
-      )}
+      {params.activePage === "subscription" && <SubscriptionPage user={user} />}
     </PageLayout>
   )
 }

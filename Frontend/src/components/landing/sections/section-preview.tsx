@@ -6,18 +6,22 @@ import PreviewInteraction from "./ui/interaction/preview-interaction"
 import Card from "../ui/card"
 import { motion } from "motion/react"
 
-const SectionPreview = () => {
+interface SectionPreviewProps {
+  className?: string
+}
+
+const SectionPreview: React.FC<SectionPreviewProps> = ({ className = "" }) => {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{
         opacity: 1,
         y: 0,
-        transition: { duration: 0.5, delay: 1 },
+        transition: { duration: 0.5, delay: 0.3 },
       }}
-      className="hidden lg:flex flex-col gap-4 w-full max-w-screen-lg mx-auto px-4 z-10"
+      className={`w-full ${className}`}
     >
-      <Card>
+      <Card className="w-full shadow-lg overflow-hidden bg-white">
         <PreviewInteraction />
       </Card>
     </motion.div>

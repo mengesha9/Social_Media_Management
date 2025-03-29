@@ -79,7 +79,7 @@ const LandingFooter = () => {
           <div className="flex flex-col gap-6">
             <Link href="/#hero">
               <Image
-                src="/branding/internal/agent-logo.svg"
+                src="/agent-logo.svg"
                 alt="Logo"
                 width={100}
                 height={24}
@@ -96,52 +96,54 @@ const LandingFooter = () => {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="absolute right-0 top-1/2 -translate-y-1/2">
-            <Dock
-              direction="middle"
-              iconMagnification={45}
-              iconDistance={70}
-              className="bg-white/10 dark:bg-black/10 border-gray-200"
-            >
-              {socialIcons.map((icon, index) => (
-                <DockIcon
-                  key={index}
-                  size={48}
-                  className="bg-gray-100/80 hover:bg-gray-200/80 dark:bg-white/10 rounded-lg"
-                >
-                  <a
-                    href={icon.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full h-full flex items-center justify-center"
+
+            <div className="absolute right-0 -translate-y-1/2">
+              <Dock
+                direction="middle"
+                iconMagnification={45}
+                iconDistance={70}
+                className="bg-white/10 dark:bg-black/10 border-gray-200"
+              >
+                {socialIcons.map((icon, index) => (
+                  <DockIcon
+                    key={index}
+                    size={48}
+                    className="bg-gray-100/80 hover:bg-gray-200/80 dark:bg-white/10 rounded-lg"
                   >
-                    <motion.div
-                      style={{ width: "100%", height: "100%" }}
-                      className="flex items-center justify-center"
+                    <a
+                      href={icon.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full h-full flex items-center justify-center"
                     >
-                      {icon.icon ? (
-                        icon.icon
-                      ) : (
-                        <Image
-                          src={icon.src}
-                          alt={icon.alt}
-                          width={24}
-                          height={24}
-                          className="w-full h-full object-contain"
-                        />
-                      )}
-                    </motion.div>
-                  </a>
-                </DockIcon>
-              ))}
-            </Dock>
+                      <motion.div
+                        style={{ width: "100%", height: "100%" }}
+                        className="flex items-center justify-center"
+                      >
+                        {icon.icon ? (
+                          icon.icon
+                        ) : (
+                          <Image
+                            src={icon.src}
+                            alt={icon.alt}
+                            width={24}
+                            height={24}
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </motion.div>
+                    </a>
+                  </DockIcon>
+                ))}
+              </Dock>
+            </div>
           </div>
         </div>
         <div className="h-px w-full bg-gray-200 mt-8" />
         <div className="flex flex-col-reverse gap-4 sm:flex-row justify-between items-start sm:items-end w-full">
           <p className="text-sm text-gray-700">
-            © 2025 Agents by Squib. All rights reserved.
+            © 2025 Agents by Squib is a product of HeySquib, Inc. All rights
+            reserved.
           </p>
           <ul className="flex flex-row gap-4">
             {content.company.map((item, index) => (

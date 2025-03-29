@@ -10,43 +10,33 @@ import { motion } from "motion/react"
 const teamIcons = [
   {
     src: "/branding/external/landing/team/x.svg",
-    alt: "X",
-    priority: true,
+    alt: "Twitter",
+    active: true,
+    status: "active",
   },
   {
     src: "/branding/external/landing/team/linkedin.svg",
     alt: "LinkedIn",
-    priority: true,
+    active: false,
+    status: "in-progress",
   },
   {
     src: "/branding/external/landing/team/facebook.svg",
     alt: "Facebook",
-    priority: true,
+    active: false,
+    status: "upcoming",
   },
   {
     src: "/branding/external/landing/team/instagram.svg",
     alt: "Instagram",
-    priority: true,
-  },
-  {
-    src: "/branding/external/landing/team/slack.svg",
-    alt: "Slack",
-    priority: true,
-  },
-  {
-    src: "/branding/external/landing/team/github.svg",
-    alt: "Git Hub",
-    priority: false,
-  },
-  {
-    src: "/branding/external/landing/team/telegram.svg",
-    alt: "Telegram",
-    priority: true,
+    active: false,
+    status: "upcoming",
   },
   {
     src: "/branding/external/landing/team/discord.svg",
     alt: "Discord",
-    priority: true,
+    active: false,
+    status: "upcoming",
   },
 ]
 
@@ -64,7 +54,7 @@ const content = [
   {
     title: "Clone Your Brand",
     description:
-      "Easily clone yourself and your brand’s voice, style, and tone while incorporating industry-specific knowledge for automated brand growth",
+      "Easily clone yourself and your brand's voice, style, and tone while incorporating industry-specific knowledge for automated brand growth",
   },
   {
     title: "Competitor Intelligence",
@@ -73,40 +63,97 @@ const content = [
   },
 ]
 
-const SectionTeam = () => {
+const SectionCoreFunctions = () => {
   return (
-    <div className="relative hidden sm:flex flex-col gap-8 sm:gap-12 items-start sm:items-center w-full max-w-screen-md sm:mx-auto px-4 z-10">
+    <div className="relative hidden sm:flex flex-col gap-8 sm:gap-12 items-start sm:items-center w-full max-w-screen-md sm:mx-auto px-4 z-10 lg:pb-24">
       <Header
         title="Core Functions"
         subtitle="Meet the new age of brand management"
         size="xl"
       />
-      <div className="hidden md:flex flex-row gap-12 justify-center lg:gap-8 w-full lg:justify-between">
-        {teamIcons.map((icon, index) => (
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 + 0.5 }}
-            key={index}
-          >
-            <Image
-              src={icon.src}
-              alt={icon.alt}
-              width={32}
-              height={32}
-              className={cn(
-                "cursor-default transition-all duration-500",
-                !icon.priority && "hidden md:block"
+      <div className="hidden md:flex w-full items-center justify-center">
+        <div className="flex items-center justify-center space-x-3">
+          {teamIcons.map((icon, index) => (
+            <React.Fragment key={index}>
+              {/* Icon */}
+              <div className="flex flex-col items-center relative">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  className={cn(
+                    "flex items-center justify-center rounded-full p-2 z-10 relative",
+                    icon.active
+                      ? "bg-gradient-to-r from-purple-700 to-purple-500 shadow-md"
+                      : icon.status === "in-progress"
+                        ? "bg-gray-100 relative"
+                        : "bg-gray-100"
+                  )}
+                >
+                  {icon.status === "in-progress" && (
+                    <div className="absolute top-0 right-0 w-1/2 h-1/2 rounded-tr-full overflow-hidden">
+                      <div className="absolute top-0 right-0 w-[200%] h-[200%] rounded-full border-2 border-dashed border-purple-500 animate-pulse"></div>
+                    </div>
+                  )}
+                  <div
+                    className={cn(
+                      "flex items-center justify-center rounded-full p-2 bg-white"
+                    )}
+                  >
+                    <Image
+                      src={icon.src}
+                      alt={icon.alt}
+                      width={24}
+                      height={24}
+                      className={cn(
+                        "transition-all duration-300",
+                        !icon.active && "opacity-50"
+                      )}
+                    />
+                  </div>
+                </motion.div>
+
+                {/* Label below icon */}
+                <span
+                  className={cn(
+                    "absolute -bottom-6 text-xs whitespace-nowrap",
+                    icon.active
+                      ? "font-medium text-purple-700"
+                      : "text-gray-500"
+                  )}
+                >
+                  {icon.alt}
+                </span>
+              </div>
+
+              {/* Connector Line */}
+              {index < teamIcons.length - 1 && (
+                <div className="flex flex-col items-center">
+                  {!icon.active && icon.status === "upcoming" && (
+                    <span className="text-[9px] text-gray-400 font-medium mb-1">
+                      Coming Soon
+                    </span>
+                  )}
+                  <div
+                    className={cn(
+                      "w-10 h-[2px]",
+                      icon.active ? "bg-purple-700" : "bg-gray-300"
+                    )}
+                  />
+                </div>
               )}
-            />
-          </motion.div>
-        ))}
+            </React.Fragment>
+          ))}
+        </div>
       </div>
-      <div className="relative grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-16 w-full sm:px-6">
+
+      <div className="relative grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-16 w-full sm:px-6 mt-8">
         {content.map((item, index) => (
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.5 }}
             key={index}
           >
@@ -115,7 +162,7 @@ const SectionTeam = () => {
               gradientColor="rgba(109, 27, 176, 0.02)"
               gradientFrom="rgba(109, 27, 176, 1)"
               gradientTo="rgba(255, 165, 0, 0.2)"
-              gradientSize={400}
+              gradientSize={300}
             >
               <h6 className="text-md font-medium text-gray-950">
                 {item.title}
@@ -132,6 +179,7 @@ const SectionTeam = () => {
             translateY: -50,
             translateX: 65,
           }}
+          viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.5 }}
           className="hidden sm:block absolute top-1/2 right-1/2 -translate-y-1/2 z-10 hover:scale-105 transition-all duration-500"
         >
@@ -152,4 +200,4 @@ const SectionTeam = () => {
   )
 }
 
-export default SectionTeam
+export default SectionCoreFunctions
