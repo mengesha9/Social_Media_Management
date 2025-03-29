@@ -10,8 +10,7 @@ import {
   // ShoppingCartIcon,
   DocumentTextIcon,
   MagnifyingGlassIcon,
-  Squares2X2Icon,
-  UserIcon
+  Squares2X2Icon
 } from "@heroicons/react/24/outline"
 
 import Logo from "@/components/interface/logo/logo"
@@ -99,19 +98,6 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: UserIcon,
-        name: "View Profile",
-        href: "/dashboard/profile",
-        size: "sm",
-        disabled: true,
-      },
-    },
-    {
-      divider: true,
-    },
-    {
-      divider: false,
-      linkDetails: {
         icon: ArrowLeftEndOnRectangleIcon,
         name: "Logout",
         onClick: async () => {
@@ -177,7 +163,7 @@ const AgentsNavigation = () => {
               ))}
             </div>
           </div>
-          <div className="px-6 pb-4">
+          <div className="px-4 pb-4">
             <ProfileItem profileItems={profileItems} />
           </div>
         </div>
