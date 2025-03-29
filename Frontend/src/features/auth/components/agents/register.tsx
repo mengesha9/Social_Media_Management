@@ -1,8 +1,6 @@
 "use client"
-import React, { useState } from "react"
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -12,13 +10,15 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { useRouter } from "next/navigation"
 import { PasswordInput } from "@/components/ui/password-input"
-import { agentSignUpSchema } from "../../schemas/agent-schema"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 import registerUser from "../../actions/registerUser"
+import { agentSignUpSchema } from "../../schemas/agent-schema"
 
 const getErrorMessage = (error: string) => {
   switch (error) {
@@ -29,6 +29,16 @@ const getErrorMessage = (error: string) => {
           <AlertTitle>Email already in use</AlertTitle>
           <AlertDescription>
             There is already an account associated with this email.
+          </AlertDescription>
+        </Alert>
+      )
+    case "session_error":
+      return (
+        <Alert variant="destructive" className="mb-2">
+          <TriangleAlertIcon className="size-4" />
+          <AlertTitle>Session error</AlertTitle>
+          <AlertDescription>
+            There was a problem creating your session. Please try again.
           </AlertDescription>
         </Alert>
       )
@@ -59,13 +69,30 @@ const Register = () => {
 
   const onSubmit = async (values: z.infer<typeof agentSignUpSchema>) => {
     try {
+      setError(null)
+      
+      // Call the server action to register the user
       const response = await registerUser(values)
-      if (response.success) {
-        router.push("/accounts/onboarding")
-      } else {
-        setError(response.error!)
+      
+      if (!response.success) {
+        console.error("Registration error:", response.error)
+        setError(response.error || "Unknown error")
+        return
       }
+      
+      if (!response.user) {
+        console.error("No user data returned after registration")
+        setError("session_error")
+        return
+      }
+
+      console.log("Successfully registered user, redirecting to onboarding")
+      
+      // After successful registration, route to onboarding through the auth callback
+      // to ensure the session is properly established
+      router.push("/auth/callback?registration=true")
     } catch (error) {
+      console.error("Unexpected error during registration:", error)
       setError("Something went wrong")
     }
   }
