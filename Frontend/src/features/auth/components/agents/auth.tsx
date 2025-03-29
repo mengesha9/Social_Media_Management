@@ -1,11 +1,13 @@
 "use client"
-import React, { useState } from "react"
 import Link from "next/link"
-import { z } from "zod"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -15,13 +17,10 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { buttonVariants, Button } from "@/components/ui/button"
-import { useAuth } from "@/context/auth-provider"
-import { TriangleAlertIcon } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { useRouter } from "next/navigation"
 import { PasswordInput } from "@/components/ui/password-input"
 import { createClient } from "@/lib/utils/supabase/client"
+import { TriangleAlertIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 const authSchema = z.object({
   email: z.string().email(),
@@ -37,6 +36,16 @@ const getErrorMessage = (error: string) => {
           <AlertTitle>Invalid email or password</AlertTitle>
           <AlertDescription>
             Please check your email and password and try again.
+          </AlertDescription>
+        </Alert>
+      )
+    case "session_error":
+      return (
+        <Alert variant="destructive">
+          <TriangleAlertIcon className="size-4" />
+          <AlertTitle>Session error</AlertTitle>
+          <AlertDescription>
+            There was a problem creating your session. Please try again.
           </AlertDescription>
         </Alert>
       )
@@ -63,16 +72,40 @@ const Auth = () => {
   const router = useRouter()
 
   const onSubmit = async (values: z.infer<typeof authSchema>) => {
-    const supabase = createClient()
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: values.email,
-      password: values.password,
-    })
-    if (error) {
-      setError(error.code as string)
-    } else {
-      router.push("/dashboard/ai-agents")
+    try {
+      setError(null)
+      const supabase = createClient()
+      
+      // Sign in with password
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: values.email,
+        password: values.password,
+      })
+      
+      if (error) {
+        console.error("Login error:", error)
+        setError(error.code as string)
+        return
+      }
+      
+      if (!data?.user) {
+        console.error("No user data returned after login")
+        setError("session_error")
+        return
+      }
+      
+      // Check if user needs to complete onboarding
+      const needsOnboarding = data.user.user_metadata?.onboard_complete === false
+      
+      if (needsOnboarding) {
+        router.push("/accounts/onboarding")
+      } else {
+        // Use the auth callback endpoint to ensure proper session setup
+        router.push("/auth/callback")
+      }
+    } catch (err) {
+      console.error("Unexpected login error:", err)
+      setError("session_error")
     }
   }
 

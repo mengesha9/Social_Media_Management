@@ -1,12 +1,11 @@
-import "./envConfig"
 import { defineConfig } from "drizzle-kit"
+import "./envConfig"
 
 const SCHEMA_ROUTES = [
   "./src/db/schema/character/character-schema.ts",
   "./src/db/schema/user/user-schema.ts",
   "./src/db/schema/agent/agent-schema.ts",
   "./src/db/schema/template/template-schema.ts",
-  "./src/db/schema/article/article-schema.ts",
   "./src/db/schema/actions/action-schema.ts",
   "./src/db/schema/metrics/metrics-schema.ts",
   "./src/db/schema/stripe/subscriptions-schema.ts",

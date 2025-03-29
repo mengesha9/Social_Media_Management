@@ -1,12 +1,12 @@
 "use client"
 
-import React from "react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { createClient } from "@/lib/utils/supabase/client"
 import { cn } from "@/lib/utils"
+import { createClient } from "@/lib/utils/supabase/client"
 import { HomeIcon } from "@heroicons/react/24/outline"
 import { ExternalLink } from "lucide-react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import React from "react"
 
 export type NavigationItemType = {
   divider: boolean
@@ -67,7 +67,12 @@ const NavigationItem = ({ divider, linkDetails }: NavigationItemType) => {
     },
   }
 
-  const isActive = pathname.startsWith(href)
+  const pathNameWithoutQueryParams = pathname.split("?")[0]
+  const hrefWithoutQueryParams = href.split("?")[0]
+
+  const isActive =
+    pathNameWithoutQueryParams.startsWith(hrefWithoutQueryParams) ||
+    pathNameWithoutQueryParams.includes(hrefWithoutQueryParams)
 
   const handleClick = async () => {
     if (isLogout) {

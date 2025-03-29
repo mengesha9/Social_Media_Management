@@ -1,11 +1,11 @@
 "use server"
 
-import { createClient } from "@/lib/utils/supabase/server"
-import { agentSignUpSchema } from "../schemas/agent-schema"
-import Stripe from "stripe"
 import { db } from "@/db"
 import { usersTable } from "@/db/schema/user/user-schema"
+import { createClient } from "@/lib/utils/supabase/server"
 import { eq } from "drizzle-orm"
+import Stripe from "stripe"
+import { agentSignUpSchema } from "../schemas/agent-schema"
 
 const stripeSecretKey = process.env.STRIPE_SK!
 
@@ -41,16 +41,18 @@ export default async function registerUser(data: {
           full_name: data.fullName,
           email: data.email,
           stripe_customer_id: "temp",
+          onboard_complete: false,
         },
       },
     })
 
     if (error) {
-      console.error(error)
+      console.error("Signup error:", error)
       return { success: false, error: error.message }
     }
 
     if (!userData.user) {
+      console.error("User data missing after signup")
       return { success: false, error: "User not created" }
     }
 
@@ -67,17 +69,26 @@ export default async function registerUser(data: {
         })
         .where(eq(usersTable.id, userData.user.id))
     } catch (error) {
-      // delete user from supabase and stripe
-      await stripe.customers.del(customer.id)
-      await supabase.auth.admin.deleteUser(userData.user.id)
+      console.error("Error updating user with Stripe ID:", error)
+      try {
+        await stripe.customers.del(customer.id)
+        await supabase.auth.admin.deleteUser(userData.user.id)
+      } catch (cleanupError) {
+        console.error("Error during cleanup:", cleanupError)
+      }
 
-      console.error(error)
-      return { success: false, error: "Something went wrong" }
+      return { success: false, error: "Failed to update user record" }
+    }
+
+    try {
+      await supabase.auth.refreshSession()
+    } catch (refreshError) {
+      console.error("Failed to refresh session:", refreshError)
     }
 
     return { success: true, user: userData.user }
   } catch (error) {
-    console.error(error)
+    console.error("Unexpected error during registration:", error)
     return { success: false, error: "Something went wrong" }
   }
 }

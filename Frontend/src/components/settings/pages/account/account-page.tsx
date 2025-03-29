@@ -1,29 +1,29 @@
 "use client"
-import React, { useState, useEffect } from "react"
-import StandardHeader from "@/components/interface/header/standard-header"
-import SectionLayout from "@/components/layout/section-layout"
-import { Button } from "@/components/ui/button"
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Form } from "@/components/ui/form"
 import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import SwitchInput from "@/components/agents/build/forms/items/switch-input"
+import StandardHeader from "@/components/interface/header/standard-header"
+import SectionLayout from "@/components/layout/section-layout"
 import {
   AlertDialog,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
   AlertDialogAction,
   AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { createClient } from "@/lib/utils/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Form } from "@/components/ui/form"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/utils/supabase/client"
 import { deleteUser } from "@/lib/utils/supabase/deleteUser"
+import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 // Define the user data type using Zod
 const UserDataSchema = z.object({
@@ -217,7 +217,7 @@ const AccountPage = () => {
       <StandardHeader
         title="Personal info"
         subtitle="Update you personal details below"
-        size="xs"
+        size="sm"
         className="justify-between"
       >
         <div className="flex items-center gap-2">
