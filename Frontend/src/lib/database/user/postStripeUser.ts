@@ -36,8 +36,8 @@ export default async function postStripeUser(userData: {
         })
         stripeCustomerId = customer.id
       } catch (stripeError) {
+        // Use a fallback ID if Stripe fails
         stripeCustomerId = "stripe_error_" + Date.now()
-        console.error("Stripe error:", stripeError)
       }
     }
     
