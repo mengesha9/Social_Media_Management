@@ -1,7 +1,7 @@
 import { PlanName } from "@/features/subscription/constants"
 import { Subscription } from "./types"
 
-const plan = "basic" as PlanName
+const plan = "growth" as PlanName
 
 export const subscriptionFn: {
   getUserSubscription: (userId: string) => Promise<Subscription>
@@ -134,8 +134,10 @@ export const subscriptionFn: {
    * NOTE: The invoice will reflect depending on the date of the billing cycle
    */
   onEditExtraAgents: async (userId: string, amount: number) => {
-    window.location.href =
-      "/dashboard/settings?activePage=subscription&success=true"
+    console.log("onEditExtraAgents", userId, amount)
+
+    // window.location.href =
+    // "/dashboard/settings?activePage=subscription&success=true"
 
     return new Promise((resolve) => {
       setTimeout(() => {
