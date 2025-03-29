@@ -67,7 +67,7 @@ type JobResponse struct {
 type JobStatus struct {
 	JobID        string      `json:"jobId"`
 	State        string      `json:"state"`
-	Progress     int         `json:"progress"`
+	Progress     float64     `json:"progress"`
 	Result       interface{} `json:"result"`
 	FailedReason string      `json:"failedReason"`
 }

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react"
 import PostCard from "./post-card/post-card"
+import { getCurrentTypewriterText } from "./post-card/card/card-suggested-reply"
 
 export type InteractionContent = {
   id: number
@@ -69,6 +70,10 @@ const PreviewInteraction = () => {
   }, [])
 
   const handleAccept = (id: number) => {
+    // Get the current text from the typewriter
+    const currentTypewriterText = getCurrentTypewriterText()
+
+    // Update the interaction content
     setInteractionContent((prevContent) =>
       prevContent.map((item) =>
         item.id === id && item.type === "reply-request"
@@ -77,7 +82,7 @@ const PreviewInteraction = () => {
               type: "reply-reaction",
               reply: {
                 author: item.mediaName,
-                message: item.suggestedReply || "No suggested reply available.",
+                message: currentTypewriterText, // Use the current typewriter text
                 likes: 0,
                 replies: 0,
                 retweets: 0,

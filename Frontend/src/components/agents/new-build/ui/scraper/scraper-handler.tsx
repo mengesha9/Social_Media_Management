@@ -79,7 +79,7 @@ export default function ScraperHandler({
         }
 
         if (response.progress !== undefined) {
-          setLoadingProgress(response.progress)
+          setLoadingProgress(Math.round(response.progress))
         }
 
         if (response.state === "completed" && response.data) {

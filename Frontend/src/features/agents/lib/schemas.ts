@@ -200,9 +200,8 @@ export const multipleSelectSchema = z.object({
 export const onboardingSchema = z.object({
   industry: z
     .array(multipleSelectSchema)
-    .min(1, { message: "Industry is required" })
-    .max(3, { message: "Max 3 industries" }),
-  hours: z.coerce.number(),
+    .min(1, { message: "Industry is required" }),
+  hours: z.coerce.number().min(1, { message: "Hours is required" }),
   socialChannels: z
     .array(multipleSelectSchema)
     .min(1, { message: "Social channel is required" }),

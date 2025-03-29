@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react"
 import Link from "next/link"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 
 const content: {
   id: number
@@ -20,21 +20,22 @@ const content: {
     header: "Introduction",
     content: (
       <>
-        HeySquib, Inc. ("HeySquib," "we," "us," or "our") provides an ecosystem
-        of AI-driven agents that support business operations, including but not
-        limited to social media management, interviews, data scraping, and sales
-        automation (the "Service"). These Terms of Service ("Terms") govern your
-        access to and use of our Service. HEYSQUIB IS NOT AUTHENTICATED,
+        HeySquib, Inc. (&quot;HeySquib,&quot; &quot;we,&quot; &quot;us,&quot; or
+        &quot;our&quot;) provides an ecosystem of AI-driven agents that support
+        business operations, including but not limited to social media
+        management, interviews, data scraping, and sales automation (the
+        &quot;Service&quot;). These Terms of Service (&quot;Terms&quot;) govern
+        your access to and use of our Service. HEYSQUIB IS NOT AUTHENTICATED,
         ENDORSED, OR AFFILIATED WITH ANY SOCIAL MEDIA PLATFORM, AND THE USE OF
-        ITS SERVICES ON SUCH PLATFORMS IS AT THE USER'S OWN DISCRETION AND RISK.
-        By accessing or using HeySquib, you agree to be legally bound by these
-        Terms and our Privacy Policy. The HeySquib Service is intended solely
-        for users physically located in the United States of America. By using
-        the Service, you represent and warrant that you are located in the USA.
-        While we do not actively block international access, users outside the
-        USA are strictly prohibited from using the Service. If you are outside
-        the USA, you must immediately stop using the Service. If you do not
-        agree to these Terms, you must discontinue using the Service
+        ITS SERVICES ON SUCH PLATFORMS IS AT THE USER&apos;S OWN DISCRETION AND
+        RISK. By accessing or using HeySquib, you agree to be legally bound by
+        these Terms and our Privacy Policy. The HeySquib Service is intended
+        solely for users physically located in the United States of America. By
+        using the Service, you represent and warrant that you are located in the
+        USA. While we do not actively block international access, users outside
+        the USA are strictly prohibited from using the Service. If you are
+        outside the USA, you must immediately stop using the Service. If you do
+        not agree to these Terms, you must discontinue using the Service
         immediately.
       </>
     ),
@@ -54,7 +55,7 @@ const content: {
         requires a paid subscription plan. Users on the free plan cannot
         reverse-engineer, modify, or attempt to bypass any restrictions,
         including payment systems, deployment limitations, or internal software
-        protections. Any attempt to circumvent our platform’s controls may
+        protections. Any attempt to circumvent our platform&apos;s controls may
         result in account suspension or legal action. You are responsible for
         safeguarding your account credentials. You must notify HeySquib
         immediately if you suspect unauthorized access. We reserve the right to
@@ -127,26 +128,26 @@ const content: {
         acknowledge and accept that security risks exist and that HeySquib is
         not liable for any losses, damages, or unauthorized access caused by
         cyberattacks, security vulnerabilities, or breaches beyond our
-        reasonable control. HeySquib’s liability per user is strictly limited to
-        the total amount the user has paid to HeySquib in the month when the
-        alleged breach or issue occurred. Users agree that HeySquib is not
-        responsible for losses due to third-party service failures, unauthorized
-        account access, or AI-generated decisions that negatively impact them.
-        It is the user's responsibility to secure their credentials, monitor
-        their account, and take necessary precautions to mitigate security
-        risks. HeySquib does not create or own the AI models integrated into our
-        platform. We function as a connector between users and third-party AI
-        providers. As such, HeySquib is not responsible for any errors, biases,
-        misinterpretations, or decisions made by AI models that result in
-        financial loss, reputational harm, or other damages. Users must
-        independently review and verify AI-generated content before taking any
-        action based on it. If an AI-generated decision negatively impacts a
-        user, HeySquib assumes no liability, and users waive any claim against
-        us arising from such issues. Users must also acknowledge that HeySquib
-        does not provide a service-level agreement (SLA) guaranteeing uptime,
-        performance, or uninterrupted access to the Service. System outages,
-        maintenance, or service interruptions may occur, and HeySquib is not
-        responsible for any resulting loss of business, productivity, or
+        reasonable control. HeySquib&apos;s liability per user is strictly
+        limited to the total amount the user has paid to HeySquib in the month
+        when the alleged breach or issue occurred. Users agree that HeySquib is
+        not responsible for losses due to third-party service failures,
+        unauthorized account access, or AI-generated decisions that negatively
+        impact them. It is the user&apos;s responsibility to secure their
+        credentials, monitor their account, and take necessary precautions to
+        mitigate security risks. HeySquib does not create or own the AI models
+        integrated into our platform. We function as a connector between users
+        and third-party AI providers. As such, HeySquib is not responsible for
+        any errors, biases, misinterpretations, or decisions made by AI models
+        that result in financial loss, reputational harm, or other damages.
+        Users must independently review and verify AI-generated content before
+        taking any action based on it. If an AI-generated decision negatively
+        impacts a user, HeySquib assumes no liability, and users waive any claim
+        against us arising from such issues. Users must also acknowledge that
+        HeySquib does not provide a service-level agreement (SLA) guaranteeing
+        uptime, performance, or uninterrupted access to the Service. System
+        outages, maintenance, or service interruptions may occur, and HeySquib
+        is not responsible for any resulting loss of business, productivity, or
         revenue. Users agree that service disruptions do not entitle them to
         refunds, credits, or compensation of any kind.
       </>
@@ -171,9 +172,9 @@ const content: {
         prohibited from reverse-engineering, modifying, copying, or attempting
         to bypass any security measures or payment restrictions implemented
         within the platform. Any attempt to manipulate, decompile, tamper with,
-        or gain unauthorized access to HeySquib’s proprietary software, payment
-        systems, or AI deployment processes is strictly prohibited and may
-        result in legal action, financial penalties, and permanent account
+        or gain unauthorized access to HeySquib&apos;s proprietary software,
+        payment systems, or AI deployment processes is strictly prohibited and
+        may result in legal action, financial penalties, and permanent account
         termination. HeySquib does not currently integrate into any third-party
         platforms. HeySquib does not offer a public API. Unauthorized access,
         reverse-engineering, or tampering with internal APIs or backend
@@ -199,24 +200,25 @@ const content: {
     header: "Data Rights",
     content: (
       <>
-        HeySquib does not sell customer data!! Any personal information
-        collected through our Service is used strictly for operational,
-        analytical, and service improvement purposes, as outlined in our Privacy
-        Policy. We may share certain data with third-party service providers to
-        enhance functionality, authenticate users, and improve our offerings,
-        but we do not engage in the sale of personally identifiable information
-        (PII) to advertisers, data brokers, or other entities. Additionally,
-        HeySquib collects and processes data from social media platforms, public
-        sources, and other external channels as part of our AI-driven services.
-        This data is owned by HeySquib, and we reserve the right to use,
-        analyze, and derive insights from it to refine our technology, develop
-        new features, and improve overall platform performance. While users may
-        leverage our Service to interact with collected data, HeySquib retains
-        all ownership rights over any aggregated or AI-processed content. Our
-        usage of this data aligns with ethical AI principles and industry
-        standards, ensuring compliance with applicable regulations. If you have
-        concerns about how your data is handled, please refer to our Privacy
-        Policy or contact us at info@heysquib.com.
+        HeySquib does not sell customer data. Any personal information of our
+        customers collected through our Service is used strictly for
+        operational, analytical, and service improvement purposes, as outlined
+        in our Privacy Policy. We may share certain data with third-party
+        service providers to enhance functionality, authenticate users, and
+        improve our offerings, but we do not engage in the sale of personally
+        identifiable information (PII) to advertisers, data brokers, or other
+        entities. Additionally, HeySquib collects and processes data from social
+        media platforms, public sources, and other external channels as part of
+        our AI-powered services. This data is owned by HeySquib, and we reserve
+        the right to use, analyze, and derive insights from it to refine our
+        technology, develop new features, and improve overall platform
+        performance. While users may leverage our Service to interact with
+        collected data, HeySquib retains all ownership rights over any
+        aggregated or AI-processed content. Our usage of this data aligns with
+        ethical AI principles and industry standards, ensuring compliance with
+        applicable regulations. If you have concerns about how your data is
+        handled, please refer to our Privacy Policy or contact us at
+        info@heysquib.com.
       </>
     ),
   },
@@ -231,7 +233,7 @@ const content: {
         HeySquib is governed by U.S. federal and Indiana state laws and is not
         currently compliant with international privacy regulations such as GDPR
         (General Data Protection Regulation) or CCPA (California Consumer
-        Privacy Act). Users acknowledge that HeySquib’s data practices are
+        Privacy Act). Users acknowledge that HeySquib&apos;s data practices are
         subject only to U.S. legal frameworks and agree to waive any claims
         related to non-compliance with foreign privacy laws. If international
         regulations impose new compliance requirements, HeySquib reserves the
@@ -411,17 +413,91 @@ const TermsPage = () => {
   const [activeSection, setActiveSection] = useState<string>("0.0")
   const [highlightedSection, setHighlightedSection] = useState<string>("")
 
+  // Debounce function to prevent too many state updates
+  const debounce = (func: (...args: unknown[]) => void, delay: number) => {
+    let timeout: NodeJS.Timeout
+    return (...args: unknown[]) => {
+      clearTimeout(timeout)
+      timeout = setTimeout(() => func(...args), delay)
+    }
+  }
+
   const handleScroll = (sectionId: number, subSectionId: number) => {
     const section = `${sectionId}.${subSectionId}`
     setActiveSection(section)
     setHighlightedSection(section)
+
+    // Smooth scroll to the section
+    const element = document.getElementById(`section-${section}`)
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" })
+    }
   }
 
+  useEffect(() => {
+    // Helper function to find which section is currently in view
+    const findVisibleSections = () => {
+      const sections = content
+        .map((item) => {
+          const section = `${item.sectionId}.${item.subSectionId}`
+          const element = document.getElementById(`section-content-${section}`)
+          if (!element) return null
+
+          const rect = element.getBoundingClientRect()
+          // Adjust these values to better detect which section is in view
+          const viewportHeight = window.innerHeight
+
+          // Special case for introduction section (first section)
+          if (item.sectionId === 0 && item.subSectionId === 0) {
+            const scrollTop =
+              window.scrollY || document.documentElement.scrollTop
+            // If we're at the top of the page or close to it
+            if (scrollTop < 200) {
+              return { section, isVisible: true, top: 0 }
+            }
+          }
+
+          const isVisible =
+            rect.top >= -50 && // Slightly above the viewport
+            rect.top <= viewportHeight / 3 // Top third of the viewport
+
+          return { section, isVisible, top: rect.top }
+        })
+        .filter((item) => item !== null && item.isVisible)
+
+      // Sort by closest to the top of the viewport
+      sections.sort((a, b) => a!.top - b!.top)
+
+      if (sections.length > 0 && sections[0]) {
+        setActiveSection(sections[0].section)
+      } else {
+        // If no sections are visible and we're at the top, default to the first section
+        const scrollTop = window.scrollY || document.documentElement.scrollTop
+        if (scrollTop < 200) {
+          setActiveSection("0.0")
+        }
+      }
+    }
+
+    const debouncedScroll = debounce(findVisibleSections, 50)
+
+    // Initial check - run immediately and after a delay to ensure sections are detected
+    findVisibleSections()
+    setTimeout(findVisibleSections, 100)
+
+    // Add scroll event listener
+    window.addEventListener("scroll", debouncedScroll)
+
+    return () => {
+      window.removeEventListener("scroll", debouncedScroll)
+    }
+  }, [])
+
   return (
-    <div className="flex flex-col gap-10 pt-24 lg:pt-36 pb-24 w-full max-w-screen-xl mx-auto px-4">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 pt-16 lg:pt-24 pb-20 w-full max-w-screen-xl mx-auto px-4">
+      <div className="flex flex-col gap-3">
         <h1 className="text-3xl font-medium text-gray-950">Terms of Service</h1>
-        <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>
+        <p className="text-sm text-gray-500">Last updated: March 20, 2025</p>
         <p className="text-sm text-gray-500">Version 1.0.0</p>
       </div>
 
@@ -438,7 +514,9 @@ const TermsPage = () => {
                     <li
                       key={index}
                       className={`cursor-pointer border-l pl-4 text-sm ${
-                        activeSection === section ? "border-gray-500" : ""
+                        activeSection === section
+                          ? "border-gray-500 text-gray-600 font-medium"
+                          : "text-gray-600 border-transparent"
                       }`}
                     >
                       <Link
@@ -471,7 +549,7 @@ const TermsPage = () => {
                   id={`section-${section}`}
                   className="absolute -top-64 left-0"
                 />
-                <div className="w-fit h-fit">
+                <div id={`section-content-${section}`} className="w-fit h-fit">
                   <h2 className="text-lg font-medium text-gray-950 relative">
                     <motion.div
                       className={`absolute top-0 left-0 w-full h-full bg-[#9153C5]`}

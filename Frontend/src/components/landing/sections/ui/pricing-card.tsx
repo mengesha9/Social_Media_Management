@@ -3,8 +3,7 @@
 import React from "react"
 import { PricingCardProps } from "../section-pricing"
 import Button from "../../ui/button"
-import { CheckIcon } from "@heroicons/react/24/outline"
-import { useRouter } from "next/navigation"
+import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline"
 
 const PricingCard = ({
   type,
@@ -16,108 +15,153 @@ const PricingCard = ({
   onClick,
   isPopular,
 }: PricingCardProps & { onClick: () => void }) => {
-  const router = useRouter()
-
   const handleClick = () => {
-    button.onClick()
-    onClick?.()
+    onClick()
   }
 
+  // Dynamic styles based on card type
+  const getCardStyles = () => {
+    switch (type) {
+      case "growth":
+        return {
+          border: "border-[#9153c5]/30",
+          borderHover: "group-hover:border-[#9153c5]",
+          shadow: "shadow-[0_8px_24px_rgba(145,83,197,0.15)]",
+          bg: "bg-white",
+          accentColor: "text-[#9153c5]",
+          checkBg: "bg-[#9153c5]/10",
+          popularBg: "bg-[#9153c5]",
+        }
+      case "basic":
+      case "enterprise":
+      default:
+        return {
+          border: "border-gray-200",
+          borderHover: "group-hover:border-gray-300",
+          shadow: "shadow-md",
+          bg: "bg-white",
+          accentColor: "text-gray-700",
+          checkBg: "bg-gray-100",
+          popularBg: "bg-gray-800",
+        }
+    }
+  }
+
+  const { border, borderHover, shadow, bg, accentColor, checkBg, popularBg } =
+    getCardStyles()
+
   return (
-    <div
-      className={`group rounded-xl flex flex-col h-full shadow-sm border border-white/10 ${
-        isPopular
-          ? "bg-gradient-to-b from-purple-900/40 via-[#0D1015] to-[#0D1015] border-purple-500/20"
-          : "bg-[#0D1015]"
-      }`}
-    >
-      <div className="flex flex-col gap-4 p-5 sm:p-6 min-h-[280px]">
-        <div className="flex flex-col gap-2 min-h-[100px]">
-          <div className="flex flex-row items-center justify-between gap-2 min-h-[40px]">
-            <h3 className="text-xl md:text-3xl font-semibold text-white">
+    <div className="mt-5 relative">
+      {/* Popular badge */}
+      {isPopular && (
+        <div className="absolute -top-3 inset-x-0 flex justify-center z-20">
+          <div
+            className={`px-6 py-1.5 text-xs font-medium ${popularBg} text-white rounded-full shadow-md`}
+          >
+            Most Popular
+          </div>
+        </div>
+      )}
+
+      <div
+        className={`group relative rounded-xl flex flex-col h-full w-full transition-all duration-300
+          ${shadow} border ${border} ${borderHover} ${bg} overflow-hidden`}
+      >
+        {/* Gradient background for growth card */}
+        {type === "growth" && (
+          <div className="absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-t from-[#9153c5]/25 to-transparent z-0"></div>
+        )}
+
+        {/* Gradient background for basic and enterprise cards */}
+        {(type === "basic" || type === "enterprise") && (
+          <div className="absolute inset-x-0 bottom-0 h-[20%] bg-gradient-to-t from-[#9153c5]/10 to-transparent z-0"></div>
+        )}
+
+        {/* Main content */}
+        <div className="flex flex-col gap-6 p-6 sm:p-8 relative z-10">
+          {/* Header section */}
+          <div className="flex flex-col gap-2">
+            <h3 className={`text-xl md:text-2xl font-semibold text-gray-900`}>
               {header.title}
             </h3>
-            {isPopular && (
-              <span className="px-2 py-1 text-xs font-medium text-purple-200 rounded-lg whitespace-nowrap border border-white/50">
-                Most Popular
-              </span>
-            )}
+            <p className="text-gray-500 text-sm">{header.description}</p>
           </div>
-          <p className="text-md font-normal text-[rgb(164,167,174)] line-clamp-2">
-            {header.description}
-          </p>
-        </div>
-        <div className="flex flex-col justify-between flex-1">
-          <div className="flex flex-row items-end gap-1">
-            <div className="flex flex-row items-start gap-1 h-fit lg:h-12">
-              {type !== "enterprise" && (
-                <span className="text-white font-medium text-2xl">$</span>
-              )}
-              {type === "enterprise" ? (
-                <span className="text-white font-medium text-4xl h-fit lg:h-12 flex items-end">
-                  Custom
-                </span>
+
+          {/* Pricing section */}
+          <div className="flex flex-col pt-2">
+            <div className="flex flex-row items-baseline gap-1">
+              {type !== "enterprise" ? (
+                <>
+                  <span className="text-gray-700 font-light text-lg">$</span>
+                  <span className="text-gray-900 font-bold text-4xl">
+                    {cost.amount}
+                  </span>
+                  <span className="text-gray-500 text-sm ml-1">
+                    {cost.per && <span>/{cost.per}</span>}
+                  </span>
+                </>
               ) : (
-                <span className="text-white font-medium text-5xl h-12">
-                  {cost.amount}
-                </span>
+                <span className="text-gray-900 font-bold text-3xl">Custom</span>
               )}
             </div>
-            {type !== "enterprise" && (
-              <span className="text-[rgb(164,167,174)] font-medium text-sm pb-1">
-                billed {cost.billed}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-row items-start gap-1 mt-2">
-            {cost.subAmount && (
-              <span className="inline-flex items-center text-base font-medium text-[rgb(164,167,174)]">
-                {cost.subAmount}
-              </span>
-            )}
+            <div className="mt-1 text-gray-500 text-sm">
+              {cost.billed && <span>Billed {cost.billed}</span>}
+            </div>
             {cost.subAmountText && (
-              <span className="inline-flex items-start text-base font-medium text-[rgb(164,167,174)] leading-tight">
-                {cost.subAmountText}
-              </span>
+              <p className="mt-2 text-gray-500 text-xs">{cost.subAmountText}</p>
             )}
           </div>
-        </div>
-      </div>
-      <div className="group-hover:bg-white/20 h-px w-full bg-white/10" />
-      <div className="flex flex-col flex-1 p-5 sm:p-6">
-        <div className="flex flex-col flex-1 gap-4">
-          <h3 className="text-base font-normal text-white">{featuresHeader}</h3>
-          <ul className="flex flex-col gap-4 min-h-[240px]">
-            {features.map((feature, index) => (
-              <li
-                key={index}
-                className="flex flex-row items-center gap-2 text-sm text-white"
-              >
-                {feature.amount ? (
-                  <span className="text-[rgb(164,167,174)] font-medium">
-                    {feature.amount}
-                  </span>
-                ) : (
-                  <div className="flex flex-row items-center w-4 h-4">
-                    <CheckIcon className="w-4 h-4 text-white stroke-2" />
+
+          {/* Divider */}
+          <div className="h-px w-full bg-gray-200"></div>
+
+          {/* Feature section */}
+          <div className="flex flex-col flex-1">
+            <h4 className={`text-sm font-medium mb-4 ${accentColor}`}>
+              {featuresHeader}
+            </h4>
+            <ul className="flex flex-col gap-3 min-h-[240px]">
+              {features.map((feature, index) => (
+                <li
+                  key={index}
+                  className="flex flex-row items-start gap-3 text-sm"
+                >
+                  <div
+                    className={`flex-shrink-0 w-5 h-5 rounded-full ${checkBg} flex items-center justify-center mt-0.5`}
+                  >
+                    <CheckIcon className="w-3 h-3 text-[#9153c5] stroke-2" />
                   </div>
-                )}
-                <span className="text-[rgb(164,167,174)]">
-                  {feature.content}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span className="text-gray-700">{feature.content}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Action button */}
+          {type === "growth" ? (
+            <Button
+              variant="primary"
+              size="md"
+              icon={ArrowRightIcon}
+              hoverEffect={true}
+              onClick={handleClick}
+              className="w-full justify-center"
+            >
+              {button.text}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="md"
+              hoverEffect={true}
+              shadowEffect={false}
+              onClick={handleClick}
+              className="w-full flex items-center justify-center text-black cursor-pointer shadow-sm hover:shadow-md"
+            >
+              {button.text}
+            </Button>
+          )}
         </div>
-        <Button
-          variant="black"
-          size="md"
-          action="button"
-          className="flex flex-row justify-center mt-6 bg-gradient-to-t from-[rgba(137,108,255,0.1)] to-[rgba(243,238,255,0.02)] hover:from-[rgba(137,108,255,0.15)] hover:to-[rgba(243,238,255,0.04)] border-white/20 shadow-[0_2px_8px_rgba(0,0,0,0.2),inset_0_1px_1px_rgba(255,255,255,0.1)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.15)]"
-          onClick={handleClick}
-        >
-          {button.text}
-        </Button>
       </div>
     </div>
   )

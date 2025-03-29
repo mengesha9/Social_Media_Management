@@ -3,9 +3,6 @@
 import React from "react"
 import PricingCard from "./ui/pricing-card"
 import Header from "../ui/header"
-import { Marquee } from "@/components/ui/marquee"
-import Image from "next/image"
-import RadialAnimation from "./ui/animation/radial-animation"
 import { useRouter } from "next/navigation"
 
 export type PricingCardProps = {
@@ -65,15 +62,15 @@ const SectionPricing = () => {
           available: true,
         },
         {
-          content: "Save up to 3 templates",
+          content: "Capped at 40 hours per week",
+          available: true,
+        },
+        {
+          content: "Free integration onboarding",
           available: true,
         },
         {
           content: "Any platform of your choice",
-          available: true,
-        },
-        {
-          content: "Capped at 40 hours per week",
           available: true,
         },
         {
@@ -121,6 +118,10 @@ const SectionPricing = () => {
           available: true,
         },
         {
+          content: "Free integration onboarding",
+          available: true,
+        },
+        {
           content: "Slack Connect priority support",
           available: true,
         },
@@ -141,9 +142,9 @@ const SectionPricing = () => {
         billed: "quarterly",
       },
       button: {
-        text: "Request a quote",
+        text: "Request a Quote",
         onClick: () => {
-          router.push("/contact")
+          window.open("https://cal.com/team/squib/enterprise-inquiry", "_blank")
         },
       },
       featuresHeader: "Everything in Growth plus:",
@@ -173,44 +174,48 @@ const SectionPricing = () => {
   ]
 
   return (
-    <div className="bg-[rgb(12,3,42)] overflow-hidden relative">
+    <div className="bg-[#FAFAFF] overflow-hidden relative">
       <div id="pricing" className="absolute -top-20 left-0 w-10 h-10 z-50" />
-      <div className="w-full py-16 pb-10">
-        <div className="flex flex-col gap-8 sm:gap-16 w-full max-w-screen-xl mx-auto px-4">
+
+      {/* Dotted background pattern */}
+      <div
+        className="absolute top-0 left-0 w-full h-[40%] opacity-20 pointer-events-none"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='2' fill='rgba(100, 100, 100, 0.6)'/%3E%3C/svg%3E")`,
+          backgroundSize: "24px 24px",
+          maskImage:
+            "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
+        }}
+      />
+
+      {/* Simple background gradient */}
+      <div className="absolute inset-0 opacity-20">
+        <div className="absolute top-1/2 left-1/2 w-96 h-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9153c5] blur-[180px] opacity-40"></div>
+      </div>
+
+      <div className="w-full py-10 md:py-20 relative z-10">
+        <div className="flex flex-col gap-16 w-full max-w-screen-xl mx-auto px-4">
           <Header
             title="Plans and pricing"
             subtitle="Choose the plan that's right for you"
             size="xl"
-            mode="white"
+            mode="default"
           />
-          <div className="relative flex flex-col gap-12 w-full rounded-lg max-w-screen-xl mx-auto p-0 sm:p-4 bg-transparent sm:bg-[#1F173B]/40 sm:border border-[#554F6A]/30 z-10">
-            <div className="flex flex-col lg:flex-row gap-4 w-full">
+          <div className="relative w-full max-w-screen-xl mx-auto">
+            <div className="flex flex-col lg:flex-row gap-12 lg:gap-6 w-full">
               {pricing.map((item, index) => (
-                <div key={index} className="flex-1">
-                  <PricingCard {...item} onClick={() => {}} />
+                <div
+                  key={index}
+                  className={`flex-1 ${item.isPopular ? "lg:scale-105 lg:z-10" : ""}`}
+                >
+                  <PricingCard {...item} onClick={item.button.onClick} />
                 </div>
               ))}
             </div>
-            <div className="absolute top-[100%] left-0 w-full h-full">
-              <RadialAnimation />
-            </div>
           </div>
         </div>
-      </div>
-      <div className="w-full py-32 relative">
-        <Marquee className="[--duration:10s]">
-          <h1 className="text-white text-7xl font-bold whitespace-nowrap">
-            Build your agents now
-          </h1>
-          <Image
-            src="/branding/external/landing/icons/stars.svg"
-            alt="Logo"
-            width={64}
-            height={64}
-            className="object-contain mt-4 mb-2"
-          />
-          <span className="w-6" />
-        </Marquee>
       </div>
     </div>
   )

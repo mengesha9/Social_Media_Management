@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react"
 import Link from "next/link"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 
 const content: {
   id: number
@@ -20,16 +20,17 @@ const content: {
     header: "Introduction",
     content: (
       <>
-        HeySquib, Inc. ("HeySquib," "we," "us," or "our") values the privacy of
-        its users and is committed to protecting the information we collect.
-        This Privacy Policy outlines the types of information we gather, how we
-        use it, the circumstances under which we may share it, and the rights of
-        users regarding their personal data. By using HeySquib's services, you
-        consent to the data practices described in this policy. Our service is
-        strictly intended for users located within the United States, and we do
-        not allow international users to access or utilize our platform. We
-        reserve the right to modify this Privacy Policy at any time, and any
-        changes will be communicated via email. Continued use of our services
+        HeySquib, Inc. (&quot;HeySquib,&quot; &quot;we,&quot; &quot;us,&quot; or
+        &quot;our&quot;) values the privacy of its users and is committed to
+        protecting the information we collect. This Privacy Policy outlines the
+        types of information we gather, how we use it, the circumstances under
+        which we may share it, and the rights of users regarding their personal
+        data. By using HeySquib&apos;s services, you consent to the data
+        practices described in this policy. Our service is strictly intended for
+        users located within the United States, and we do not allow
+        international users to access or utilize our platform. We reserve the
+        right to modify this Privacy Policy at any time, and any changes will be
+        communicated via email notification. Continued use of our services
         following any updates constitutes acceptance of the revised policy.
       </>
     ),
@@ -62,11 +63,11 @@ const content: {
         HeySquib collects personal data, including but not limited to names,
         email addresses, and phone numbers provided during account registration
         or user input. Additionally, Stripe, our payment processor, collects
-        payment details, but we do not store or have direct access to users’
-        financial records or credit card information. We may also collect
-        non-personal data such as IP addresses, device information, and location
-        data, which is used for internal business processes, improving our
-        services, and analytics. While we do not collect biometric or other
+        payment details, but we do not store or have direct access to
+        users&apos; financial records or credit card information. We may also
+        collect non-personal data such as IP addresses, device information, and
+        location data, which is used for internal business processes, improving
+        our services, and analytics. While we do not collect biometric or other
         sensitive data, we reserve the right to use the information we gather in
         accordance with our operational needs. All data collected is subject to
         the terms of this Privacy Policy and applicable U.S. laws.
@@ -368,17 +369,91 @@ const PrivacyPage = () => {
   const [activeSection, setActiveSection] = useState<string>("0.0")
   const [highlightedSection, setHighlightedSection] = useState<string>("")
 
+  // Debounce function to prevent too many state updates
+  const debounce = (func: (...args: unknown[]) => void, delay: number) => {
+    let timeout: NodeJS.Timeout
+    return (...args: unknown[]) => {
+      clearTimeout(timeout)
+      timeout = setTimeout(() => func(...args), delay)
+    }
+  }
+
   const handleScroll = (sectionId: number, subSectionId: number) => {
     const section = `${sectionId}.${subSectionId}`
     setActiveSection(section)
     setHighlightedSection(section)
+
+    // Smooth scroll to the section
+    const element = document.getElementById(`section-${section}`)
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" })
+    }
   }
 
+  useEffect(() => {
+    // Helper function to find which section is currently in view
+    const findVisibleSections = () => {
+      const sections = content
+        .map((item) => {
+          const section = `${item.sectionId}.${item.subSectionId}`
+          const element = document.getElementById(`section-content-${section}`)
+          if (!element) return null
+
+          const rect = element.getBoundingClientRect()
+          // Adjust these values to better detect which section is in view
+          const viewportHeight = window.innerHeight
+
+          // Special case for introduction section (first section)
+          if (item.sectionId === 0 && item.subSectionId === 0) {
+            const scrollTop =
+              window.scrollY || document.documentElement.scrollTop
+            // If we're at the top of the page or close to it
+            if (scrollTop < 200) {
+              return { section, isVisible: true, top: 0 }
+            }
+          }
+
+          const isVisible =
+            rect.top >= -50 && // Slightly above the viewport
+            rect.top <= viewportHeight / 3 // Top third of the viewport
+
+          return { section, isVisible, top: rect.top }
+        })
+        .filter((item) => item !== null && item.isVisible)
+
+      // Sort by closest to the top of the viewport
+      sections.sort((a, b) => a!.top - b!.top)
+
+      if (sections.length > 0 && sections[0]) {
+        setActiveSection(sections[0].section)
+      } else {
+        // If no sections are visible and we're at the top, default to the first section
+        const scrollTop = window.scrollY || document.documentElement.scrollTop
+        if (scrollTop < 200) {
+          setActiveSection("0.0")
+        }
+      }
+    }
+
+    const debouncedScroll = debounce(findVisibleSections, 50)
+
+    // Initial check - run immediately and after a delay to ensure sections are detected
+    findVisibleSections()
+    setTimeout(findVisibleSections, 100)
+
+    // Add scroll event listener
+    window.addEventListener("scroll", debouncedScroll)
+
+    return () => {
+      window.removeEventListener("scroll", debouncedScroll)
+    }
+  }, [])
+
   return (
-    <div className="flex flex-col gap-10 pt-24 lg:pt-36 pb-24 w-full max-w-screen-xl mx-auto px-4">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 pt-16 lg:pt-24 pb-20 w-full max-w-screen-xl mx-auto px-4">
+      <div className="flex flex-col gap-3">
         <h1 className="text-3xl font-medium text-gray-950">Privacy Policy</h1>
-        <p className="text-sm text-gray-500">Last updated: February 11, 2025</p>
+        <p className="text-sm text-gray-500">Last updated: March 20, 2025</p>
         <p className="text-sm text-gray-500">Version 1.0.0</p>
       </div>
       <div className="flex flex-row gap-8">
@@ -394,7 +469,9 @@ const PrivacyPage = () => {
                     <li
                       key={index}
                       className={`cursor-pointer border-l pl-4 text-sm ${
-                        activeSection === section ? "border-gray-500" : ""
+                        activeSection === section
+                          ? "border-gray-500 text-gray-600 font-medium"
+                          : "text-gray-600 border-transparent"
                       }`}
                     >
                       <Link
@@ -452,7 +529,7 @@ const PrivacyPage = () => {
                   id={`section-${section}`}
                   className="absolute -top-64 left-0"
                 />
-                <div className="w-fit h-fit">
+                <div id={`section-content-${section}`} className="w-fit h-fit">
                   <h2
                     className={`font-medium text-gray-950 relative ${
                       item.type === "section" ? "text-xl" : "text-lg"
@@ -494,7 +571,7 @@ const PrivacyPage = () => {
               <span className="text-[#9153C5] font-medium">
                 info@heysquib.com
               </span>
-              . Please include &quot;Terms of Service&quot; in your subject line
+              . Please include &quot;Privacy Policy&quot; in your subject line
               for faster processing. Our team is dedicated to addressing your
               concerns and ensuring transparency in data management.
             </p>

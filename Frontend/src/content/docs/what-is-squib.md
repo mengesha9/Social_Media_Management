@@ -66,7 +66,7 @@ Squib is an AI-powered platform that automates social media engagement, lead gen
 Yes! Squib’s evaluation framework allows you to provide feedback on potential posts before they go live. Our post acceptance and rejection system ensures you have the final say - approve, revise, or reject any post before it’s published. This way, you stay in control while we learn what you like/dislike so your agents get better over time.
 
 **What types of agents do you offer?**
-Squib offers a variety of AI agents, including social media agents (X, Instagram, LinkedIn, Facebook, Discord, and Reddit) for automated engagement, lead generation agents to funnel customer data and optimize outreach, data intelligence agents for competitor analysis and market insights.
+Squib currently operates on Twitter, offering automated brand growth and lead generation. Support for LinkedIn, Instagram, Facebook, Discord, and Reddit is in development.
 
 **How does pricing work?**
 We offer flexible plans based on your business needs. The Basic plan is $50 per month, with agents billed at $17 per hour while running, capped at 40 hours per week. The Growth plan is $2,000 per month, providing unlimited 24/7 usage, with additional agents available for $750 each. For Enterprise solutions, we offer custom pricing tailored to large-scale teams with advanced needs. Each plan is designed so you can scale your agent count based on your needs.

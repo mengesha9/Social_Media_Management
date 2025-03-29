@@ -638,10 +638,9 @@ class TwitterPipeline {
                 );
                 this.onProgress(progress);
 
-                const completion = (
-                  (allTweets.size / totalExpectedTweets) *
-                  100
-                ).toFixed(1);
+                const completion = Math.round(
+                  (allTweets.size / totalExpectedTweets) * 100
+                );
 
                 Logger.info(
                   `📊 Progress: ${allTweets.size.toLocaleString()} unique tweets (${completion}%)`

@@ -27,7 +27,7 @@ interface AgentCardProps {
 const AgentCard = ({ agent, className }: AgentCardProps) => {
   // Get the platform type for the label
   const platform = agent.clients[0] || "x"
-  const platformName = platformNames[platform] || "AI"
+  const platformName = platformNames[platform]
 
   return (
     <Card

@@ -28,14 +28,14 @@ import { useDeleteAgent } from "@/features/agents/api/delete-agent"
 
 // Map of platform names to their logo paths
 const platformLogos: Record<string, string> = {
-  twitter: `${getPublicUrl()}/branding/external/illustrations/x-illustration.svg`,
-  x: `${getPublicUrl()}/branding/external/illustrations/x-illustration.svg`,
-  linkedin: `${getPublicUrl()}/branding/external/illustrations/linkedin-illustration.svg`,
-  facebook: `${getPublicUrl()}/branding/external/illustrations/facebook-illustration.svg`,
-  discord: `${getPublicUrl()}/branding/external/illustrations/discord-illustration.svg`,
-  telegram: `${getPublicUrl()}/branding/external/illustrations/telegram-illustration.svg`,
+  twitter: `${getPublicUrl()}/branding/external/types/x.svg`,
+  x: `${getPublicUrl()}/branding/external/types/x.svg`,
+  linkedin: `${getPublicUrl()}/branding/external/types/linkedin.svg`,
+  facebook: `${getPublicUrl()}/branding/external/types/facebook.svg`,
+  discord: `${getPublicUrl()}/branding/external/types/discord.svg`,
+  telegram: `${getPublicUrl()}/branding/external/types/telegram.svg`,
   instagram: `${getPublicUrl()}/branding/external/types/instagram.svg`,
-  slack: `${getPublicUrl()}/branding/external/illustrations/slack.svg`,
+  slack: `${getPublicUrl()}/branding/external/types/slack.svg`,
 }
 
 // Map of platform names to their display names

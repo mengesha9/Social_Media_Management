@@ -15,7 +15,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ jobId: string }> }
 ) {
-  const { jobId } = await params
+  const resolvedParams = await Promise.resolve(params)
+  const { jobId } = resolvedParams
 
   if (!jobId) {
     const errorMessage = "Missing jobId parameter"
