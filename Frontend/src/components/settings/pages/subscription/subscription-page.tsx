@@ -7,8 +7,8 @@ import { useToast } from "@/hooks/use-toast"
 import { subscriptionFn } from "@/lib/database/subscription"
 import { PlanName, Subscription } from "@/lib/database/subscription/types"
 import {
-    calculateTotalAgents,
-    calculateTotalCost,
+  calculateTotalAgents,
+  calculateTotalCost,
 } from "@/lib/database/subscription/utils"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"

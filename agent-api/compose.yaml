@@ -8,7 +8,7 @@ services:
         - magacek/vector:latest
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
-      - VECTOR_LOG=debug
+      - VECTOR_LOG=off
     networks:
       - backend
     depends_on:
@@ -23,6 +23,8 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    logging:
+      driver: "none"
   scrapper:
     image: magacek/scrapper:latest
     platform: linux/amd64

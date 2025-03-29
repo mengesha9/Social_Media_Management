@@ -16,6 +16,7 @@ import {
   StripeInvoiceLineItem,
 } from "./types/billing-types"
 import { PlanDetails, PlanType } from "./types/plan-types"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 
 /**
  * Plan objects for different subscription tiers
@@ -25,12 +26,14 @@ const planObjects = {
     plan: "starter",
     type: PlanType.STARTER,
     agents: 1,
-    planDetails: [{
-      id: "agent-starter-1",
-      name: "Free Agent",
-      email: "free@example.com",
-      renewalDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    }],
+    planDetails: [
+      {
+        id: "agent-starter-1",
+        name: "Free Agent",
+        email: "free@example.com",
+        renewalDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    ],
     stats: {
       totalCost: 0,
       totalSaved: 0,
@@ -54,12 +57,14 @@ const planObjects = {
     plan: "basic",
     type: PlanType.HOURLY,
     agents: 1,
-    planDetails: [{
-      id: "agent-basic-1",
-      name: "Hourly Agent",
-      email: "hourly@example.com",
-      renewalDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    }],
+    planDetails: [
+      {
+        id: "agent-basic-1",
+        name: "Hourly Agent",
+        email: "hourly@example.com",
+        renewalDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    ],
     stats: {
       totalCost: 50,
       totalSaved: 20,
@@ -136,14 +141,16 @@ const initialState: PlanDetails = planObjects.growth
 /**
  * Hook for managing subscription data and functionality
  */
-export const useSubscription = ({ user }: { user?: User | null }) => {
+export const useSubscription = ({ user }: { user?: UserInfo | null }) => {
   const { toast } = useToast()
   // State management
   const [planDetails, dispatch] = useReducer(subscriptionReducer, initialState)
   const [isLoading, setIsLoading] = useState(true)
   const [showReduceDialog, setShowReduceDialog] = useState(false)
   const [agentsToReduce, setAgentsToReduce] = useState<number>(0)
-  const [hourlyUsage, setHourlyUsage] = useState<FormattedHourlyUsage | null>(null)
+  const [hourlyUsage, setHourlyUsage] = useState<FormattedHourlyUsage | null>(
+    null
+  )
   const [remainingDays, setRemainingDays] = useState<number | null>(null)
   const [isCancelled, setIsCancelled] = useState(false)
   const [renewalDates, setRenewalDates] = useState<Record<string, Date>>({})
@@ -175,7 +182,7 @@ export const useSubscription = ({ user }: { user?: User | null }) => {
           toast({
             title: "Authentication Required",
             description: "Please sign in to manage your subscription.",
-            variant: "destructive"
+            variant: "destructive",
           })
           // Set default starter plan for unauthenticated users
           const defaultPlan = { ...dataPlans.growth }
