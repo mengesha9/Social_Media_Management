@@ -7,8 +7,8 @@ import { useToast } from "@/hooks/use-toast"
 import { subscriptionFn } from "@/lib/database/subscription"
 import { PlanName, Subscription } from "@/lib/database/subscription/types"
 import {
-    calculateTotalAgents,
-    calculateTotalCost,
+  calculateTotalAgents,
+  calculateTotalCost,
 } from "@/lib/database/subscription/utils"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
@@ -35,7 +35,7 @@ export default function SubscriptionPage({
         description: "This is a success message",
       })
     }
-  }, [success])
+  }, [success, toast])
 
   const catalog =
     plansCatalog[subscription.plan as PlanName] || plansCatalog.free
