@@ -93,7 +93,7 @@ const SecurityPage = () => {
       <StandardHeader
         title="Security"
         subtitle="Enter your current password and choose a new one"
-        size="xs"
+        size="sm"
         className="justify-between"
       >
         <div className="flex items-center gap-2">

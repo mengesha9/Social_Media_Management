@@ -4,17 +4,30 @@ import AccountPage from "@/components/settings/pages/account/account-page"
 import SecurityPage from "@/components/settings/pages/security/security-page"
 import SubscriptionPage from "@/components/settings/pages/subscription/subscription-page"
 import SettingsMenu from "@/components/settings/settings-menu"
+import { subscriptionFn } from "@/lib/database/subscription"
+import { createClient } from "@/lib/utils/supabase/server"
 
 const SettingsPage = async ({
   searchParams,
 }: {
   searchParams: Promise<{
     activePage: string
-    success?: "true" | "false"
-    addition?: "hourly" | "free" | "monthly" | "agent" | "removeAgent"
   }>
 }) => {
   const params = await searchParams
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError) {
+    console.error(authError)
+    return <div></div>
+  }
+
+  const subscription = await subscriptionFn.getUserSubscription(user?.id ?? "")
 
   return (
     <PageLayout gap="md" paddingBottom="sm">
@@ -22,7 +35,9 @@ const SettingsPage = async ({
       <SettingsMenu activePage={params.activePage} />
       {params.activePage === "account" && <AccountPage />}
       {params.activePage === "security" && <SecurityPage />}
-      {params.activePage === "subscription" && <SubscriptionPage />}
+      {params.activePage === "subscription" && (
+        <SubscriptionPage userId={user?.id ?? ""} subscription={subscription} />
+      )}
     </PageLayout>
   )
 }
