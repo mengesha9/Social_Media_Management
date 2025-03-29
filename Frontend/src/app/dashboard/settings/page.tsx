@@ -28,7 +28,9 @@ const SettingsPage = async ({
       <SettingsMenu activePage={params.activePage} />
       {params.activePage === "account" && <AccountPage />}
       {params.activePage === "security" && <SecurityPage />}
-      {params.activePage === "subscription" && <SubscriptionPage user={user} />}
+      {params.activePage === "subscription" && (
+        <SubscriptionPage userId={user.id} subscription={subscription} />
+      )}
     </PageLayout>
   )
 }
