@@ -1,28 +1,30 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
+import DialogStopAgent from "@/components/settings/pages/subscription/dialog/dialog-stop-agent"
+import { buttonVariants } from "@/components/ui/button"
 import { useAgentStatus } from "@/context/agent-status-provider"
+import { useToast } from "@/hooks"
 import { Agent } from "@/lib/types/dbFetches"
-import { ArrowRightIcon, StopIcon } from "@heroicons/react/24/outline"
+import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import Link from "next/link"
-import React, { useState } from "react"
+import { useState } from "react"
 
 const AgentActions = ({ agent }: { agent: Agent }) => {
   const { agentStatus, handleStatusChange, isLoading, user } = useAgentStatus()
   const [isOpen, setIsOpen] = useState(false)
+  const { toast } = useToast()
 
   const totalRunningAgents = Object.values(agentStatus).filter(
     (status) => status
   ).length
+
+  const handleStop = (agentId: string, status: boolean) => {
+    handleStatusChange(agentId, status)
+    setIsOpen(false)
+    toast({
+      title: "Agent Stopped",
+      description:
+        "Now that you have stopped the agent, you can start a new one.",
+    })
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -41,7 +43,15 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
           <ArrowRightIcon className="w-4 h-4" />
         </Link>
       </div>
-      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogStopAgent
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        onStop={handleStop}
+        agents={user.agents}
+        totalRunningAgents={totalRunningAgents}
+        isLoading={isLoading ?? undefined}
+      />
+      {/* <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
         {agentStatus[agent.id] ? (
           <Button
             loading={isLoading === agent.id}
@@ -71,7 +81,7 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
               You must stop an agent before starting a new one.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {user.agents.map((e, i) => {
+          {user.agents.map((e) => {
             if (agentStatus[e.id]) {
               return (
                 <div
@@ -110,7 +120,7 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
     </div>
   )
 }
