@@ -3,7 +3,7 @@ import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, RepostActionData } from "@/lib/types/agent"
 import React, { useEffect, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
-import styles from "../timeline-styles.module.css"
+import styles from "../agent-activity.module.css"
 
 export default function RepostEvent({
   action,

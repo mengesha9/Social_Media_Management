@@ -88,8 +88,6 @@ const parsePayload = (payload: RealtimePayload): AgentAction => {
   }
 }
 
-// America leads in crypto Progress starts now Growth is coming
-
 export function AgentAnalyticsProvider({
   children,
   id,

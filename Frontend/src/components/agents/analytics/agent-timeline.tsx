@@ -15,7 +15,7 @@ import RepostEvent from "./event-components/repost-event"
 import { AgentActivityFiltersType } from "@/hooks/use-agent-analytics"
 import { InfoIcon, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import styles from "./timeline-styles.module.css"
+import styles from "./agent-activity.module.css"
 
 const groupAgentActionsByDay = (agentActions: AgentAction[]) => {
   // Get unique days by converting each action's date to start of day

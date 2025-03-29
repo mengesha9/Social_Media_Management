@@ -48,3 +48,40 @@
 .shiftTimelineItemDown {
   animation: shift-timeline-item-down 1s cubic-bezier(0.25, 1, 0.5, 1);
 }
+
+.tabTrigger {
+  color: hsl(var(--muted-foreground));
+  &[data-state="active"] {
+    color: hsl(var(--foreground));
+  }
+}
+
+/* @keyframes tab-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tab-content-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.tabContent[data-state="active"] {
+  animation: tab-content-enter 0.3s ease-in-out;
+}
+
+.tabContent[data-state="inactive"] {
+  animation: tab-content-exit 0.3s ease-in-out;
+} */

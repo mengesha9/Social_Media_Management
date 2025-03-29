@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import DisabledActionButtons from "./disabled-action-buttons"
-import styles from "../timeline-styles.module.css"
+import styles from "../agent-activity.module.css"
 
 export default function ReplyEvent({
   action,
