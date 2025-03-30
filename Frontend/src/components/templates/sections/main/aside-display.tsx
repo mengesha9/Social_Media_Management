@@ -3,7 +3,6 @@
 import GridSection from "@/components/layout/grid/grid-section"
 import SectionLayout from "@/components/layout/section-layout"
 
-import ProfileCompletion from "@/features/profile/components/profile-completion"
 // import VideoTutorial from "@/features/branding/components/video-tutorial"
 import AsideNavigation from "@/components/navigation/aside-navigation"
 import { useIntroControl } from "@/store/layout/intro-control"

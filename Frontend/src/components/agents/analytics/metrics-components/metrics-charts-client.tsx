@@ -8,6 +8,17 @@ import {
 } from "@heroicons/react/24/outline"
 import { useState } from "react"
 
+type EngagementMetricType =
+  | "likesReceivedCount"
+  | "repostsReceivedCount"
+  | "repliesReceivedCount"
+
+type SelectorValue = {
+  label: string
+  value: EngagementMetricType
+  icon: React.ReactNode
+}
+
 export default function MetricsChartsClient({
   data,
   changePercentage,
@@ -96,9 +107,8 @@ const EngagementRateChartSelectorWrapper = ({
     repliesReceivedCount: number
   }
 }) => {
-  const [selectedEngagementRate, setSelectedEngagementRate] = useState<
-    "likesReceivedCount" | "repostsReceivedCount" | "repliesReceivedCount"
-  >("likesReceivedCount")
+  const [selectedEngagementRate, setSelectedEngagementRate] =
+    useState<EngagementMetricType>("likesReceivedCount")
 
   const chartData = data.map((metric) => ({
     time: metric.time,
@@ -106,33 +116,38 @@ const EngagementRateChartSelectorWrapper = ({
   }))
 
   // Get the current value safely, using the passed currentSum if data is empty
-  const currentValue: number = data.length > 0 
-    ? data[data.length - 1][selectedEngagementRate] 
-    : currentSum[selectedEngagementRate];
+  const currentValue: number =
+    data.length > 0
+      ? data[data.length - 1][selectedEngagementRate]
+      : currentSum[selectedEngagementRate]
+
+  const selectorValues: SelectorValue[] = [
+    {
+      label: "Likes",
+      value: "likesReceivedCount",
+      icon: <HeartIcon className="h-4 w-4" />,
+    },
+    {
+      label: "Reposts",
+      value: "repostsReceivedCount",
+      icon: <ArrowPathIcon className="h-4 w-4" />,
+    },
+    {
+      label: "Replies",
+      value: "repliesReceivedCount",
+      icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
+    },
+  ]
 
   return (
     <AnalyticsCardChart
       changePercentage={changePercentage[selectedEngagementRate]}
       currentSum={currentValue}
       title="Engagement"
-      selectorValues={[
-        {
-          label: "Likes",
-          value: "likesReceivedCount",
-          icon: <HeartIcon className="h-4 w-4" />,
-        },
-        {
-          label: "Reposts",
-          value: "repostsReceivedCount",
-          icon: <ArrowPathIcon className="h-4 w-4" />,
-        },
-        {
-          label: "Replies",
-          value: "repliesReceivedCount",
-          icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
-        },
-      ]}
-      onSelectorChange={(value) => setSelectedEngagementRate(value as any)}
+      selectorValues={selectorValues}
+      onSelectorChange={(value: string) =>
+        setSelectedEngagementRate(value as EngagementMetricType)
+      }
       selectorValue={selectedEngagementRate}
       color={
         changePercentage[selectedEngagementRate] > 0 ? "#17B26A" : "#F04438"

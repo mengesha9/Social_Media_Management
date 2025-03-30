@@ -33,7 +33,6 @@ interface StepAdvanceProps {
   onUpdateData: (values: AdvanceDataType) => void
   onCancel: () => void
   mode: "build" | "modify"
-  isLastStep: boolean
   isFormComplete?: boolean
 }
 
@@ -43,7 +42,6 @@ const StepAdvance = ({
   onUpdateData,
   onCancel,
   mode,
-  isLastStep,
   isFormComplete = false,
 }: StepAdvanceProps) => {
   const form = useForm<z.infer<typeof authSchema>>({

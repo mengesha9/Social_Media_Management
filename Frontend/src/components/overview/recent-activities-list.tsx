@@ -121,11 +121,17 @@ const RecentActivitiesList = ({
                 </div>
               </div>
             </div>
-            <Link href={`/dashboard/ai-agents/analytics/${item.agentId || ""}`}>
-              <Button variant="outline" size="icon">
+            {item.agentId ? (
+              <Link href={`/dashboard/ai-agents/analytics/${item.agentId}`}>
+                <Button variant="outline" size="icon">
+                  <Cog8ToothIcon className="w-4 h-4" />
+                </Button>
+              </Link>
+            ) : (
+              <Button variant="outline" size="icon" disabled>
                 <Cog8ToothIcon className="w-4 h-4" />
               </Button>
-            </Link>
+            )}
           </div>
           {index !== activities.length - 1 && (
             <div className="h-[1px] bg-gray-200" />

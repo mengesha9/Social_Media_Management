@@ -5,14 +5,19 @@ import { useRouter } from "next/navigation"
 import Image from "next/image"
 import getPublicUrl from "@/lib/getPublicUrl"
 
+interface ScrapeData {
+  success: boolean
+  error?: string
+  data?: unknown
+}
+
 interface AgentLoadingProps {
   loadingProgress?: number
   loadingStatus?: string
   showSuccess?: boolean
   createdAgentId?: string
   type?: "agent" | "posts" | "scraper"
-  hideHeaderAndSidebar?: boolean
-  onScrapeComplete?: (data: any) => void
+  onScrapeComplete?: (data: ScrapeData) => void
 }
 
 const AgentLoading = ({
@@ -21,14 +26,13 @@ const AgentLoading = ({
   showSuccess = false,
   createdAgentId,
   type = "agent",
-  hideHeaderAndSidebar = false,
   onScrapeComplete,
 }: AgentLoadingProps) => {
   const router = useRouter()
 
   useEffect(() => {
     if (type === "scraper" && loadingProgress >= 100 && onScrapeComplete) {
-      const timer = setTimeout(() => onScrapeComplete({}), 1000)
+      const timer = setTimeout(() => onScrapeComplete({ success: true }), 1000)
       return () => clearTimeout(timer)
     }
   }, [loadingProgress, onScrapeComplete, type])

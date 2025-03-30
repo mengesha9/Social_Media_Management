@@ -1,11 +1,9 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
 import { BuildSchema } from "@/hooks/agents/types"
 import { buildAction } from "@/hooks/agents/fetches"
 import AgentLoading from "@/components/agents/build/loading-states/agent-loading"
-import useUser from "@/hooks/use-user"
 
 interface ScraperHandlerProps {
   formData: BuildSchema
@@ -28,8 +26,6 @@ export default function ScraperHandler({
   const [scrapedData, setScrapedData] = useState<Partial<BuildSchema> | null>(
     null
   )
-  const { user } = useUser()
-  const router = useRouter()
   const jobSubmittedRef = useRef(false)
 
   useEffect(() => {
@@ -51,7 +47,7 @@ export default function ScraperHandler({
         setJobId(response.jobId)
         setLoadingProgress(10)
         setLoadingStatus("Scraping job submitted successfully...")
-      } catch (error) {
+      } catch {
         setIsLoading(false)
         onScrapingError("Failed to submit scraping job")
       }
@@ -85,7 +81,7 @@ export default function ScraperHandler({
         if (response.state === "completed" && response.data) {
           setLoadingProgress(100)
           setLoadingStatus("Scraping complete!")
-          setScrapedData(response.data)
+          setScrapedData(response.data as Partial<BuildSchema>)
           setShowSuccess(true)
           if (pollInterval) clearInterval(pollInterval)
           return
@@ -98,7 +94,7 @@ export default function ScraperHandler({
           onScrapingError("Scraping job failed")
           if (pollInterval) clearInterval(pollInterval)
         }
-      } catch (error) {
+      } catch {
         if (!isMounted) return
         setIsLoading(false)
         onScrapingError("Failed to poll scraping job status")

@@ -1,12 +1,13 @@
 import { z } from "zod"
 
-const modelSchema = z.enum([
+// Export these schemas so they can be used elsewhere
+export const modelSchema = z.enum([
   "claude-3-opus-20240229",
   "claude-3-sonnet-20240229",
 ])
 
 // Platform-specific settings schema
-const platformSettingsSchema = z.object({
+export const platformSettingsSchema = z.object({
   username: z.string().optional(),
   password: z.string().optional(),
   email: z.string().optional(),

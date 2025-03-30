@@ -40,7 +40,7 @@ const initialValues: BuildSchema = {
   styleChat: [],
   template: false,
   terms: false,
-  model: Model.CLAUDE_3_SONNET,
+  model: Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
   suggestedReplies: true,
   postRange: {
     min: 20,

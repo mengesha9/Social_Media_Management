@@ -7,10 +7,8 @@ import { Template } from "@/lib/types/template"
 import Link from "next/link"
 
 export default function RecentTemplates({
-  displayEnvironment,
   initialData,
 }: {
-  displayEnvironment: "templates" | "overview"
   initialData: Template[]
 }) {
   return (

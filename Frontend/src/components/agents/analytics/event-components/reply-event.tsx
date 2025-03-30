@@ -1,6 +1,7 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, ReplyActionData } from "@/lib/types/agent"
+import { getTwitterProfileImageUrl } from "@/lib/utils/twitter-utils"
 import React, { useState } from "react"
 import EventTimestamp from "./event-timestamp"
 import { Button } from "@/components/ui/button"
@@ -63,7 +64,7 @@ export default function ReplyEvent({
             <Avatar
               initials={action.data.postAuthorId[0].toUpperCase()}
               onlineStatus={null}
-              src={`https://x.com/${action.data.postAuthorId}/photo`}
+              src={getTwitterProfileImageUrl(action.data.postAuthorId)}
             />
 
             <span className="text-sm font-medium group-hover:underline">

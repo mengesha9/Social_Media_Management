@@ -30,9 +30,27 @@ export interface ProfileData {
   }
 }
 
-export type Template = InferSelectModel<typeof templatesTable> & {
-  character: InferSelectModel<typeof charactersTable>
+export interface TemplateDetailContent {
+  type: string
+  header: string
+  text: string
 }
+
+export interface TemplateDetails {
+  content: TemplateDetailContent[]
+}
+
+// Modify the character to accept string (ID) or full object
+type TemplateBase = Omit<
+  InferSelectModel<typeof templatesTable>,
+  "character"
+> & {
+  character: string | InferSelectModel<typeof charactersTable>
+  users?: number
+  details?: TemplateDetails
+}
+
+export type Template = TemplateBase
 
 export type Category = {
   label: CategoryType

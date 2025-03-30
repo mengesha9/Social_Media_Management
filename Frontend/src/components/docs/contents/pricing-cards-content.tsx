@@ -2,6 +2,10 @@ import React from "react"
 import { ContentBlock, PricingCardData } from "@/lib/types/docs"
 import PricingCards from "./pricing-cards"
 
+interface PricingCardsContent {
+  cards: PricingCardData[]
+}
+
 type PricingCardsContentProps = {
   content: ContentBlock
 }
@@ -19,8 +23,7 @@ const PricingCardsContent: React.FC<PricingCardsContentProps> = ({
     return null
   }
 
-  // @ts-ignore - we know the structure of the content
-  const cards: PricingCardData[] = content.content.cards || []
+  const cards = (content.content as PricingCardsContent).cards || []
 
   if (cards.length === 0) {
     return null

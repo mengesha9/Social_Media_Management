@@ -19,6 +19,26 @@ const nextConfig: NextConfig = {
         hostname: "vimeo.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "x.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "pbs.twimg.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "abs.twimg.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "ui-avatars.com",
+        pathname: "/**",
+      },
     ],
   },
 

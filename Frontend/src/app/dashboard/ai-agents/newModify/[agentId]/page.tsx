@@ -4,7 +4,7 @@ import PageLayout from "@/components/layout/page-layout"
 import SectionLayout from "@/components/layout/section-layout"
 import AgentNavigation from "@/components/navigation/agent-navigation"
 import { AgentBuildProvider } from "@/context/agent-build-provider"
-import { Model } from "@/hooks/use-agent"
+import { Model } from "@/lib/types/agent"
 import { getFullUserAgentData } from "@/lib/database/user/getFullUserAgentData"
 export default async function NewModifyPage({
   params,

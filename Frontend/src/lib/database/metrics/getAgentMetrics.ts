@@ -1,6 +1,6 @@
 import { db } from "@/db"
 import { agentMetricsTable } from "@/db/schema"
-import { and, desc, eq, sql, sum } from "drizzle-orm"
+import { desc, eq } from "drizzle-orm"
 
 type AllColumns = typeof agentMetricsTable._.columns
 type PickedColumns<T extends (keyof AllColumns)[] | undefined> =
@@ -31,12 +31,8 @@ export async function getAgentMetrics<
   }
 ): Promise<{
   data: PickedColumns<T>[] | null
-  changePercentage?: T extends (keyof AllColumns)[]
-    ? Record<T[number], number>
-    : Record<keyof AllColumns, number>
-  currentSum?: T extends (keyof AllColumns)[]
-    ? Record<T[number], number>
-    : Record<keyof AllColumns, number>
+  changePercentage?: Record<string, number>
+  currentSum?: Record<string, number>
 }> {
   try {
     // Get current period metrics
@@ -52,32 +48,20 @@ export async function getAgentMetrics<
         : undefined,
     })) as PickedColumns<T>[]
 
-    if (options.includeCurrentSum) {
-      const currentSum = await db.query.agentMetricsTable.findMany({
-        where: eq(agentMetricsTable.agentId, agentId),
-        orderBy: desc(agentMetricsTable.time),
-        limit: 1,
-        columns: options.columns
-          ? Object.fromEntries(
-              [...options.columns, "time"].map((col) => [col, true])
-            )
-          : undefined,
-      })
-    }
+    let currentSum: Record<string, number> | undefined
+    let changePercentage: Record<string, number> | undefined
 
-    let currentSum: any
-    let changePercentage: any
-
-    // If includeChangePercentage is true, get previous period metrics and calculate change
+    // If includeCurrentSum is true or includeChangePercentage is true, calculate the data
     if (options.includeChangePercentage || options.includeCurrentSum) {
       const data = await getChangePercentage(agentId, metrics, options)
       currentSum = data.currentSum
       changePercentage = data.changePercentage
     }
+
     return {
       data: metrics as PickedColumns<T>[],
-      changePercentage: changePercentage,
-      currentSum: currentSum,
+      changePercentage,
+      currentSum,
     }
   } catch (error) {
     console.error(error)
@@ -144,10 +128,18 @@ async function getChangePercentage<
 
   const changePercentage = Object.keys(currentPeriodMetricsSums).reduce(
     (acc, key) => {
+      // Handle the case where the previous value might be undefined or zero
+      const prevValue = previousPeriodMetricsSums[key] || 0
+      const currValue = currentPeriodMetricsSums[key] || 0
+
+      // Avoid division by zero
       acc[key] =
-        ((currentPeriodMetricsSums[key] - previousPeriodMetricsSums[key]) /
-          previousPeriodMetricsSums[key]) *
-        100
+        prevValue === 0
+          ? currValue > 0
+            ? 100
+            : 0 // If current value exists but previous doesn't, it's a 100% increase
+          : ((currValue - prevValue) / prevValue) * 100
+
       return acc
     },
     {} as Record<string, number>

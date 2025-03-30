@@ -13,18 +13,7 @@ const AllAgents = ({
   agents: Agent[]
   filteredAgents: Agent[] | undefined
 }) => {
-  let agentFeed
-
   if (
-    agents &&
-    agents.length > 0 &&
-    filteredAgents &&
-    filteredAgents.length > 0
-  ) {
-    agentFeed = filteredAgents.map((agent, index) => (
-      <AgentCard agent={agent} key={index} />
-    ))
-  } else if (
     agents &&
     agents.length > 0 &&
     filteredAgents &&

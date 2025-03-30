@@ -26,7 +26,11 @@ export default function FieldBadges({
   required = false,
 }: InputFieldProps) {
   const handleClick = (value: string) => {
-    values.includes(value) ? onRemove(value) : onAdd(value)
+    if (values.includes(value)) {
+      onRemove(value)
+    } else {
+      onAdd(value)
+    }
   }
 
   return (

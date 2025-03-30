@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input"
 import GridSection from "@/components/layout/grid/grid-section"
 import { PasswordInput } from "@/components/ui/password-input"
 import GridLayout from "@/components/layout/grid/grid-layout"
-import { authSchema, useAgentBuildForm } from "@/context/agent-build-provider"
-import { useState, useEffect, useRef } from "react"
+import { useAgentBuildForm } from "@/context/agent-build-provider"
+import { useState, useEffect } from "react"
 // import VideoTutorial from "@/features/branding/components/video-tutorial"
 import { Button } from "@/components/ui/button"
 import AlertMessage from "@/components/interface/alert/alert-message"
@@ -26,30 +26,21 @@ type AuthenticateFieldError = {
 }
 
 export default function Step1AuthForm() {
-  const {
-    form,
-    setBuildStep,
-    setIsLoadingPosts,
-    setLoadingProgress,
-    setLoadingStatus,
-  } = useAgentBuildForm()
+  const { form, setIsLoadingPosts, setLoadingProgress, setLoadingStatus } =
+    useAgentBuildForm()
   const [isAuthenticated, setIsAuthenticated] = useState(
     form.getValues("isAuthenticated")
   )
   const [isAuthenticateLoading, setIsAuthenticateLoading] = useState(false)
-  const [authenticateFieldError, setAuthenticateFieldError] =
-    useState<AuthenticateFieldError>({
-      username: null,
-      password: null,
-      email: null,
-    })
-  const [jobId, setJobId] = useState<string | null>(null)
+  const [, setAuthenticateFieldError] = useState<AuthenticateFieldError>({
+    username: null,
+    password: null,
+    email: null,
+  })
+  const [, setJobId] = useState<string | null>(null)
   const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(
     null
   )
-  const [progress, setProgress] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
 
   // Cleanup polling on unmount
   useEffect(() => {
@@ -312,7 +303,7 @@ export default function Step1AuthForm() {
               // Try to parse as JSON
               const jsonError = JSON.parse(match[1])
               errorMessage = jsonError.error || match[1]
-            } catch (e) {
+            } catch {
               // If not JSON, use the raw message
               errorMessage = match[1]
             }

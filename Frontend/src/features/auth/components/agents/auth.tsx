@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { buttonVariants, Button } from "@/components/ui/button"
-import { useAuth } from "@/context/auth-provider"
 import { TriangleAlertIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useRouter } from "next/navigation"
@@ -65,7 +64,7 @@ const Auth = () => {
   const onSubmit = async (values: z.infer<typeof authSchema>) => {
     const supabase = createClient()
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     })

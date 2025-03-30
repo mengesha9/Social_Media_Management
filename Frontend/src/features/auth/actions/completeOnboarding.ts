@@ -43,7 +43,7 @@ export default async function completeOnboarding(
       description: e,
     }
   }
-  const { data: updatedUserData, error } = await supabase.auth.updateUser({
+  const { error } = await supabase.auth.updateUser({
     data: { onboard_complete: true },
   })
   if (error) {

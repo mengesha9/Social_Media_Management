@@ -9,7 +9,7 @@ export interface CharacterData {
   clients: string[]
   modelProvider: string
   settings: {
-    secrets: Record<string, any>
+    secrets: Record<string, string | number | boolean>
     voice: {
       model: string
     }

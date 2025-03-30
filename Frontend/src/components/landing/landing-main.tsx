@@ -3,7 +3,6 @@
 import React from "react"
 
 import SectionHeader from "@/components/landing/sections/section-header"
-import SectionExplanation from "@/components/landing/sections/section-explanation"
 import SectionFeatures from "@/components/landing/sections/section-features"
 import SectionPricing from "@/components/landing/sections/section-pricing"
 import SectionCoreFunctions from "@/components/landing/sections/section-corefunctions"

@@ -54,14 +54,15 @@ export default function StepProfile({
       if (typeof example === "string") {
         content = example
       } else if (example && typeof example === "object") {
-        if (typeof example.content === "string") {
-          content = example.content
-        } else if (
+        if (
           example.content &&
           typeof example.content === "object" &&
           example.content !== null
         ) {
-          const objContent = example.content as Record<string, any>
+          const objContent = example.content as Record<
+            string,
+            string | number | boolean
+          >
           if ("text" in objContent) {
             content = String(objContent.text)
           } else {

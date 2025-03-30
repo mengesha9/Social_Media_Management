@@ -83,7 +83,7 @@ const AccountPage = () => {
       }
     }
     loadUserData()
-  }, [])
+  }, [form, supabase])
 
   const onSave = async (values: z.infer<typeof UserDataSchema>) => {
     try {
