@@ -38,7 +38,6 @@ export default function RepostEvent({
               onlineStatus={null}
               src={getTwitterProfileImageUrl(action.data.postAuthorId)}
             />
-
             <span className="text-sm font-medium group-hover:underline">
               @{action.data.postAuthorId}
             </span>
