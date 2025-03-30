@@ -1,10 +1,11 @@
 import { cn } from "@/lib/utils"
 import {
-    BookIcon,
-    BotIcon,
-    LayoutGridIcon,
-    LogOutIcon,
-    SettingsIcon,
+  BookIcon,
+  BotIcon,
+  LayoutGridIcon,
+  LogOutIcon,
+  SettingsIcon,
+  TriangleAlertIcon,
 } from "lucide-react"
 import React from "react"
 
@@ -14,6 +15,7 @@ const iconMap = {
   settings: SettingsIcon,
   book: BookIcon,
   "log-out": LogOutIcon,
+  "triangle-alert": TriangleAlertIcon,
 }
 
 export default function IconRender({

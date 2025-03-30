@@ -1,6 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { signOut } from "@/new-src/actions/auth"
 import { NavigationLink } from "@/new-src/constants/navigation/types"
 import { ChevronsUpDown } from "lucide-react"
 import { useState } from "react"
@@ -56,10 +57,16 @@ function ElementProfileLink({ link }: { link: NavigationLink }) {
     danger: "hover:bg-red-50 text-red-700 hover:text-red-900",
   }
 
+  const isSignOut = link.label === "Sign Out"
+
+  const handleLogout = async () => {
+    await signOut()
+  }
+
   return (
     <button
       type="button"
-      onClick={() => {}}
+      onClick={isSignOut ? handleLogout : undefined}
       className={cn(
         "flex flex-row justify-between items-center p-2 rounded-md",
         buttonClasses[link.variant]

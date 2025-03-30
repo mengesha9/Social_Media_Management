@@ -1,3 +1,4 @@
+import EmailValidation from "@/components/new-dashboard/email/email-validation"
 import {
   LayoutContentMain,
   LayoutContentSidebar,
@@ -7,10 +8,13 @@ import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 
 export default function AgentsPage() {
+  const isVerified = false
+
   return (
     <LayoutContent>
       <LayoutContentMain>
         <PageHeader title="Agents" />
+        {!isVerified && <EmailValidation />}
       </LayoutContentMain>
       <LayoutContentSidebar>Sidebar</LayoutContentSidebar>
     </LayoutContent>
