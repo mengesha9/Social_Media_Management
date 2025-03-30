@@ -32,7 +32,7 @@ export default function EmailValidation() {
   }
 
   return (
-    <div className="flex flex-row items-start gap-2 border border-amber-600 rounded-md p-3 bg-amber-50">
+    <div className="flex flex-row items-start gap-3 border border-amber-600 rounded-md p-3 bg-amber-50">
       <div className="h-6 flex flex-col items-center justify-center">
         <IconRender
           iconName="triangle-alert"
@@ -44,7 +44,7 @@ export default function EmailValidation() {
           <h4 className="text-gray-900 text-md font-medium">
             Verify Your Email
           </h4>
-          <p className="text-sm text-gray-600">
+          <p className="text-md text-gray-600">
             A verification link has been sent to your email. Please click the
             link to validate your email address and proceed.
           </p>
@@ -52,7 +52,9 @@ export default function EmailValidation() {
         <div className="flex flex-row items-center gap-2">
           {emailSent && (
             <div className="flex flex-row items-center h-9">
-              <p className="text-sm text-amber-600">Verification email sent</p>
+              <p className="text-sm text-amber-600 text-medium">
+                Verification Email Sent
+              </p>
             </div>
           )}
           {!emailSent && (

@@ -3,7 +3,7 @@ export default function LayoutContent({
 }: {
   children: React.ReactNode
 }) {
-  return <div className="grid grid-cols-12 gap-3">{children}</div>
+  return <div className="grid grid-cols-12 gap-5">{children}</div>
 }
 
 export function LayoutContentMain({ children }: { children: React.ReactNode }) {
@@ -20,7 +20,7 @@ export function LayoutContentSidebar({
   children: React.ReactNode
 }) {
   return (
-    <div className="hidden lg:flex lg:col-span-3 flex-col gap-4">
+    <div className="hidden lg:flex lg:col-span-3 flex-col gap-4 mt-14">
       {children}
     </div>
   )

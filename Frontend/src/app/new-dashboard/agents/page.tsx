@@ -4,11 +4,15 @@ import {
   LayoutContentSidebar,
 } from "@/components/new-dashboard/layouts/layout-content"
 
+import BuildButton from "@/components/new-dashboard/agents/build-button"
 import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
+import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
+import { getIsVerified, getProfileCompletion } from "@/new-src/actions/auth"
 
-export default function AgentsPage() {
-  const isVerified = false
+export default async function AgentsPage() {
+  const isVerified = await getIsVerified()
+  const profileCompletion = await getProfileCompletion()
 
   return (
     <LayoutContent>
@@ -16,7 +20,10 @@ export default function AgentsPage() {
         <PageHeader title="Agents" />
         {!isVerified && <EmailValidation />}
       </LayoutContentMain>
-      <LayoutContentSidebar>Sidebar</LayoutContentSidebar>
+      <LayoutContentSidebar>
+        <BuildButton />
+        <ProfileOnboarding profileCompletion={profileCompletion} />
+      </LayoutContentSidebar>
     </LayoutContent>
   )
 }
