@@ -1,9 +1,11 @@
+import { cn } from "@/lib/utils"
+
 export default function LayoutContent({
   children,
 }: {
   children: React.ReactNode
 }) {
-  return <div className="grid grid-cols-12 gap-5">{children}</div>
+  return <div className="grid grid-cols-12 gap-5 pb-12">{children}</div>
 }
 
 export function LayoutContentMain({ children }: { children: React.ReactNode }) {
@@ -20,7 +22,29 @@ export function LayoutContentSidebar({
   children: React.ReactNode
 }) {
   return (
-    <div className="hidden lg:flex lg:col-span-3 flex-col gap-4 mt-14">
+    <div className="hidden lg:flex lg:col-span-3 flex-col gap-4 pt-14">
+      {children}
+    </div>
+  )
+}
+
+export function LayoutContentCard({
+  children,
+  className,
+  variant = "default",
+}: {
+  children: React.ReactNode
+  className?: string
+  variant?: "default" | "dark"
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-md p-4 border border-gray-200",
+        className,
+        variant === "dark" ? "bg-gray-50" : "bg-white"
+      )}
+    >
       {children}
     </div>
   )

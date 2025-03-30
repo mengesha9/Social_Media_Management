@@ -1,4 +1,4 @@
-export default function LayoutsPage({
+export default function LayoutPage({
   children,
 }: {
   children: React.ReactNode

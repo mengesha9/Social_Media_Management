@@ -6,7 +6,7 @@ export default function ElementWrapper({
   return (
     <div
       style={{ height: "calc(100vh - 16px)" }}
-      className="flex-1 flex flex-col p-2 rounded-md bg-white border border-gray-200"
+      className="flex flex-col p-2 rounded-md bg-white border border-gray-200 sticky top-2"
     >
       {children}
     </div>

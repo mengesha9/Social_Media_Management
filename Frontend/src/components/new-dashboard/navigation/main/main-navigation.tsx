@@ -12,17 +12,15 @@ import ElementWrapper, {
 
 export default function MainNavigation() {
   return (
-    <div>
-      <ElementWrapper>
-        <ElementWrapperMain>
-          <ElementLogo />
-          {/* <ElementSearch /> */}
-          <ElementLinks links={mainLinks} />
-        </ElementWrapperMain>
-        <ElementWrapperBottom>
-          <ElementProfile links={profileLinks} />
-        </ElementWrapperBottom>
-      </ElementWrapper>
-    </div>
+    <ElementWrapper>
+      <ElementWrapperMain>
+        <ElementLogo />
+        {/* <ElementSearch /> */}
+        <ElementLinks links={mainLinks} />
+      </ElementWrapperMain>
+      <ElementWrapperBottom>
+        <ElementProfile links={profileLinks} />
+      </ElementWrapperBottom>
+    </ElementWrapper>
   )
 }

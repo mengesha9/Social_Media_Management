@@ -1,13 +1,8 @@
+import { ProfileCompletion, profileSteps } from "@/new-src/actions/types/auth"
 import { CheckCircleIcon } from "lucide-react"
 import { Progress } from "../ui/progress"
 
-type steps =
-  | "profileCompleted"
-  | "buildCompleted"
-  | "agentDeployed"
-  | "viewedAnalytics"
-
-const stepConfig: Record<steps, string> = {
+const stepConfig: Record<profileSteps, string> = {
   profileCompleted: "Complete Your Profile",
   buildCompleted: "Build Your AI Agent",
   agentDeployed: "Deploy Your AI Agent",
@@ -17,7 +12,7 @@ const stepConfig: Record<steps, string> = {
 export default function ProfileOnboarding({
   profileCompletion,
 }: {
-  profileCompletion: Record<steps, boolean>
+  profileCompletion: ProfileCompletion
 }) {
   const completedSteps = Object.values(profileCompletion).filter(Boolean)
   const totalSteps = Object.keys(profileCompletion).length
@@ -43,7 +38,9 @@ export default function ProfileOnboarding({
             ) : (
               <div className="px-[1px] w-[19px] h-[19px] rounded-full border-[1.5px] border-gray-200" />
             )}
-            <p className="text-sm text-gray-500">{stepConfig[key as steps]}</p>
+            <p className="text-sm text-gray-500">
+              {stepConfig[key as profileSteps]}
+            </p>
           </li>
         ))}
       </ul>

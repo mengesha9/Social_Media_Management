@@ -1,5 +1,7 @@
 "use server"
 
+import { ProfileCompletion } from "./types/auth"
+
 export const signOut = async () => {
   console.log("signing out")
   return true
@@ -15,7 +17,7 @@ export const getIsVerified = async () => {
   return false
 }
 
-export const getProfileCompletion = async () => {
+export const getProfileCompletion = async (): Promise<ProfileCompletion> => {
   console.log("getting profile completion")
   return {
     profileCompleted: true,

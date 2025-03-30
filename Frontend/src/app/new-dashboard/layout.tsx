@@ -1,7 +1,7 @@
-import LayoutsPage, {
-    LayoutPageContent,
-    LayoutPageNavigation,
-} from "@/components/new-dashboard/layouts/layouts-page"
+import LayoutPage, {
+  LayoutPageContent,
+  LayoutPageNavigation,
+} from "@/components/new-dashboard/layouts/layout-page"
 import MainNavigation from "@/components/new-dashboard/navigation/main/main-navigation"
 
 export default function NewDashboardLayout({
@@ -10,11 +10,11 @@ export default function NewDashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <LayoutsPage>
+    <LayoutPage>
       <LayoutPageNavigation>
         <MainNavigation />
       </LayoutPageNavigation>
       <LayoutPageContent>{children}</LayoutPageContent>
-    </LayoutsPage>
+    </LayoutPage>
   )
 }
