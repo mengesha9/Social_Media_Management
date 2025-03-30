@@ -14,7 +14,6 @@ export default function VerifyContent() {
   >("loading")
   const [errorMessage, setErrorMessage] = useState<string>("")
   const [isRetrying, setIsRetrying] = useState<boolean>(false)
-
   const verifyEmail = useCallback(async () => {
     setVerificationStatus("loading")
     setIsRetrying(false)
