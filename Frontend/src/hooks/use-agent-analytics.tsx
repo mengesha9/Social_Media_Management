@@ -215,9 +215,8 @@ export function AgentAnalyticsProvider({
     setAgentStatus("loading")
 
     try {
-      const { data } = await apiService.userAgent.start(id, user.id)
-      console.log("DATA", data)
-      setAgentStatus(data[id])
+      await apiService.userAgent.start(id, user.id)
+      setAgentStatus(true)
     } catch (error) {
       setAgentStatus(null)
       toast({
@@ -232,9 +231,8 @@ export function AgentAnalyticsProvider({
   const handleStopAgent = async () => {
     setAgentStatus("loading")
     try {
-      const { data } = await apiService.userAgent.stop(id, user.id)
-      console.log("DATA", data)
-      setAgentStatus(data[id])
+      await apiService.userAgent.stop(id, user.id)
+      setAgentStatus(false)
     } catch (error) {
       setAgentStatus(null)
       toast({
