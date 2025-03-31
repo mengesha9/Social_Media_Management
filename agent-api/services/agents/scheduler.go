@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"agentapi/models"
 	"agentapi/services/scraper"
 	"agentapi/services/supabase"
 	"context"
@@ -40,7 +41,7 @@ func (s *SchedulerService) Stop() {
 }
 
 func (s *SchedulerService) runScheduler() {
-	ticker := time.NewTicker(5 * time.Minute)
+	ticker := time.NewTicker(30 * time.Second)
 	analyticsTicker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	defer analyticsTicker.Stop()
@@ -48,8 +49,7 @@ func (s *SchedulerService) runScheduler() {
 	for {
 		select {
 		case <-ticker.C:
-			s.checkAndShutdownAgents()
-			s.checkSubscriptionValidity()
+			s.shutdownOrStartAgents()
 		case <-analyticsTicker.C:
 			s.collectHourlyAnalytics()
 		case <-s.stopChan:
@@ -58,15 +58,9 @@ func (s *SchedulerService) runScheduler() {
 	}
 }
 
-func (s *SchedulerService) checkAndShutdownAgents() {
-	now := time.Now().Local()
-	hour := now.Hour()
-
-	// Only run the check near 5 PM (e.g., between 4:55 PM and 5:05 PM)
-	if hour != 16 || now.Minute() < 55 {
-		return
-	}
-
+// for hourly users, if it is 5pm, stop all agents
+// if it is 9am and their agent was stopped at 5pm the day before, start the agent
+func (s *SchedulerService) shutdownOrStartAgents() {
 	// Get all running agents
 	runningAgents, err := s.agentService.GetAgentStatus([]string{})
 	if err != nil {
@@ -74,100 +68,118 @@ func (s *SchedulerService) checkAndShutdownAgents() {
 		return
 	}
 
-	for agentID, isRunning := range runningAgents {
-		if !isRunning {
-			continue
-		}
-
-		// Get the agent details to find the user
-		agent, err := s.supabaseService.GetAgent(context.Background(), agentID)
-		if err != nil {
-			log.Printf("Error getting agent details for %s: %v", agentID, err)
-			continue
-		}
-
-		// Check if the user is on hourly plan
-		userPlan, err := s.supabaseService.GetUserPlan(context.Background(), agent.UserID)
-		if err != nil {
-			log.Printf("Error getting user plan for agent %s: %v", agentID, err)
-			continue
-		}
-
-		if userPlan == "hourly" {
-			// Stop the agent
-			uid, err := uuid.Parse(agentID)
-			if err != nil {
-				log.Printf("Error parsing agent ID %s: %v", agentID, err)
-				continue
-			}
-
-			if err := s.agentService.StopAgent(uid); err != nil {
-				log.Printf("Error stopping agent %s: %v", agentID, err)
-				continue
-			}
-
-			log.Printf("Successfully stopped hourly agent %s at end of business hours", agentID)
-		}
-	}
-}
-
-// checkSubscriptionValidity checks all running agents to ensure their users have valid subscriptions
-func (s *SchedulerService) checkSubscriptionValidity() {
-	now := time.Now().Local()
-	minute := now.Minute()
-
-	// Only run at the start of each hour
-	if minute != 0 {
-		return
-	}
-
-	log.Printf("Running subscription validity check for all agents")
-
-	// Get all running agents
-	runningAgents, err := s.agentService.GetAgentStatus([]string{})
+	// get all agents on platform
+	agents, err := s.supabaseService.GetAllAgentsForScheduler(context.Background())
 	if err != nil {
-		log.Printf("Error getting running agents: %v", err)
+		log.Printf("Error getting all agents: %v", err)
 		return
 	}
 
-	for agentID, isRunning := range runningAgents {
-		if !isRunning {
-			continue
-		}
-
+	for _, agent := range agents {
+		isRunning := runningAgents[agent.AgentID]
 		// Get the agent details to find the user
-		agent, err := s.supabaseService.GetAgent(context.Background(), agentID)
+
+		agentUUID, err := uuid.Parse(agent.AgentID)
 		if err != nil {
-			log.Printf("Error getting agent details for %s: %v", agentID, err)
+			log.Printf("Error parsing agent ID %s: %v", agent.AgentID, err)
 			continue
 		}
 
-		// Check if the user's subscription is still valid
-		userPlan, err := s.supabaseService.GetUserPlan(context.Background(), agent.UserID)
-		if err != nil {
-			log.Printf("Error getting user plan for agent %s: %v", agentID, err)
+		// skip for free and monthly users
+		if agent.Plan == "free" || agent.Plan == "monthly" {
 			continue
 		}
 
-		// If the user is on a free plan or their subscription is invalid, stop their agent
-		if userPlan == "free" {
-			uid, err := uuid.Parse(agentID)
+		loc, err := time.LoadLocation(agent.Timezone)
+		if err != nil {
+			log.Printf("Error loading timezone for %s: %v", agent.AgentID, err)
+			continue
+		}
+		userHour := time.Now().In(loc).Hour()
+
+		if agent.Plan == "hourly" && !isRunning {
+			// check if the agent was shutdown the day before
+			var shutdownTime time.Time
+			err = s.db.QueryRow(`
+				SELECT shutdown_time FROM agent_shutdown_events
+				WHERE agent_id = $1
+			`, agent.AgentID).Scan(&shutdownTime)
 			if err != nil {
-				log.Printf("Error parsing agent ID %s: %v", agentID, err)
+				if err == sql.ErrNoRows {
+					continue
+				}
+				log.Printf("Error getting agent shutdown event: %v", err)
 				continue
 			}
 
-			if err := s.agentService.StopAgent(uid); err != nil {
-				log.Printf("Error stopping agent %s: %v", agentID, err)
+			// since we have a row, we should start the agent if the time is 9am
+			if userHour >= 9 {
+				log.Printf("Starting agent %s that was shutdown the day before", agent.AgentID)
+				agentData, err := s.supabaseService.GetAgent(context.Background(), agent.AgentID)
+				if err != nil {
+					log.Printf("Error getting agent details for %s: %v", agent.AgentID, err)
+					continue
+				}
+				directAgentData := models.DirectAgentData{
+					Adjectives:      agentData.Adjectives,
+					Bio:             agentData.Bio,
+					Clients:         agentData.Clients,
+					Knowledge:       agentData.Knowledge,
+					LinkedIn:        agentData.LinkedIn,
+					Lore:            agentData.Lore,
+					MessageExamples: agentData.MessageExamples,
+					ModelProvider:   agentData.ModelProvider,
+					Name:            agentData.Name,
+					Plugins:         agentData.Plugins,
+					PostExamples:    agentData.PostExamples,
+					Settings:        agentData.Settings,
+					Style:           agentData.Style,
+					System:          agentData.System,
+					Topics:          agentData.Topics,
+					Website:         agentData.Website,
+				}
+				err = s.agentService.StartAgent(agentUUID, directAgentData, agent.UserID)
+				if err != nil {
+					log.Printf("Error starting agent: %v", err)
+				}
+				// now delete the shutdown event from the db
+				_, err = s.db.Exec(`
+					DELETE FROM agent_shutdown_events
+					WHERE agent_id = $1
+				`, agent.AgentID)
+				if err != nil {
+					log.Printf("Error deleting agent shutdown event: %v", err)
+				}
+			}
+		}
+
+		if agent.Plan == "hourly" && isRunning {
+			// use the users timezone to check if it is 5pm or past 5pm
+
+			agentID, err := uuid.Parse(agent.AgentID)
+			if err != nil {
+				log.Printf("Error parsing agent ID %s: %v", agent.AgentID, err)
 				continue
 			}
 
-			log.Printf("Stopped agent %s due to invalid subscription for user %s", agentID, agent.UserID)
+			if userHour >= 17 {
+				log.Printf("Stopping agent %s because it is past 5pm", agent.AgentID)
+				// stop the agent, its past 5pm
+				s.agentService.StopAgent(agentID)
+				// now lets save that we shut down the agent to db
+				_, err = s.db.Exec(`
+					INSERT INTO agent_shutdown_events (agent_id, user_id, shutdown_time)
+					VALUES ($1, $2, $3)
+				`, agentID, agent.UserID, time.Now())
+				if err != nil {
+					log.Printf("Error inserting agent shutdown event: %v", err)
+				}
+			}
 		}
 	}
 }
 
-// collectHourlyAnalytics gathers analytics for all running agents
+// collectHourlyAnalytics gathers analytics for all running agents (every 1 hour b/c expensive)
 func (s *SchedulerService) collectHourlyAnalytics() {
 	// Get all running agents
 	runningAgents, err := s.agentService.GetAgentStatus([]string{})
@@ -204,8 +216,6 @@ func (s *SchedulerService) collectHourlyAnalytics() {
 		if !runningAgents[agentID] {
 			continue
 		}
-
-		log.Printf("Submitting analytics job for agent %s (username: %s)", agentID, username)
 
 		// Submit analytics job for this agent
 		_, err := s.supabaseService.SubmitRawAnalyticsJob(scraper.RawAnalyticsJob{

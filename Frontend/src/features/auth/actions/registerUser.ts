@@ -54,6 +54,8 @@ export default async function registerUser(data: {
 
     const supabase = await createClient()
 
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
     let userData: User | null = null
     try {
       const res = await supabase.auth.signUp({
@@ -64,6 +66,7 @@ export default async function registerUser(data: {
             full_name: data.fullName,
             email: data.email,
             stripe_customer_id: "temp",
+            timezone: timezone,
             onboard_complete: false,
           },
         },

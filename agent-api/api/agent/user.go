@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
@@ -90,14 +91,14 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	}
 	log.Printf("Processing request for user ID: %s", userID)
 
-	userPlan, err := h.supabaseService.GetUserPlan(r.Context(), userID)
+	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
 	if err != nil {
-		log.Printf("Failed to get user plan: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user plan: %v", err), http.StatusInternalServerError)
+		log.Printf("Failed to get user info: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	if userPlan == "free" {
+	if userInfo.Plan == "free" {
 		// get the number of agents the user has
 		userAgents, err := h.supabaseService.GetUserAgents(r.Context(), userID)
 		if err != nil {
@@ -348,42 +349,23 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// this is not trustworthy, a user could modify the headers on the request to fake the time and start an agent on the hourly plan outside the window
-	// but tbh, our first few users are not going to be forging postman requests, and if they are, we can live with that
-	// if we want this to be secure, we need to use an IP geolocation service, IMO not a high priority atm
-	userTime := r.Header.Get("X-User-Time")
-	userTimezone := r.Header.Get("X-User-Timezone")
-	if userTime == "" || userTimezone == "" {
-		log.Printf("No user time or timezone found in request")
-		http.Error(w, "User time or timezone not found in request", http.StatusUnauthorized)
-		return
-	}
-
 	uid, err := uuid.Parse(agentID)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Invalid agent ID: %v", err), http.StatusBadRequest)
 		return
 	}
 
-	userPlan, err := h.supabaseService.GetUserPlan(r.Context(), userID)
+	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
 	if err != nil {
-		log.Printf("Failed to get user plan: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user plan: %v", err), http.StatusInternalServerError)
+		log.Printf("Failed to get user info: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
 		return
 	}
 
 	// check if user is free
-	if userPlan == "free" {
+	if userInfo.Plan == "free" {
 		log.Printf("Free user attempting to start agent")
 		http.Error(w, "Free users cannot start agents", http.StatusForbidden)
-		return
-	}
-
-	// get the total amount of running agents they can have
-	userLimit, err := h.supabaseService.GetUserAgentLimits(r.Context(), userID)
-	if err != nil {
-		log.Printf("Failed to get user agent limit: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user agent limit: %v", err), http.StatusInternalServerError)
 		return
 	}
 
@@ -396,26 +378,29 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// check if they have reached their limit
-	if len(runningAgents) >= userLimit {
+	if len(runningAgents) >= userInfo.AgentLimit {
 		log.Printf("Agent concurrency limit reached")
 		http.Error(w, "Agent concurrency limit reached", http.StatusForbidden)
 		return
 	}
 
 	// disabled for now, but hourly users can only start agents between 9 AM and 5 PM
-	if userPlan == "hourly" {
-		hour, err := time.Parse("2006-01-02T15:04:05Z", userTime)
+	if userInfo.Plan == "hourly" {
+		// use the current time, and the users timezone to get the time for the user
+		loc, err := time.LoadLocation(userInfo.Timezone)
 		if err != nil {
-			log.Printf("Failed to parse user time: %v", err)
-			http.Error(w, fmt.Sprintf("Failed to parse user time: %v", err), http.StatusInternalServerError)
+			log.Printf("Failed to load timezone: %v", err)
+			http.Error(w, fmt.Sprintf("Failed to load timezone: %v", err), http.StatusInternalServerError)
 			return
 		}
-		log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM). Users time is %v. Letting it happen though for testing", hour)
-		// // Check if current time is between 9 AM and 5 PM
-		// if hour.Hour() < 9 || hour.Hour() >= 17 {
-		// 	http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
-		// 	return
-		// }
+		userTime := time.Now().In(loc)
+		hour := userTime.Hour()
+		// Check if current time is between 9 AM and 5 PM
+		if hour < 9 || hour >= 17 {
+			log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM). Users time is %v.", hour)
+			http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
+			return
+		}
 
 		// check if they have hit their limit for agent usage limit of 40 hours per week
 		weeklyUsage, err := h.supabaseService.GetWeeklyAgentUsage(r.Context(), userID)
@@ -468,7 +453,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// start the agent
-	err = h.agentService.StartAgent(uid, directAgentData, userID, userTimezone)
+	err = h.agentService.StartAgent(uid, directAgentData, userID)
 	if err != nil {
 		log.Printf("Failed to start agent: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
@@ -501,21 +486,21 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	// Get user's plan from Supabase
-	userPlan, err := h.supabaseService.GetUserPlan(r.Context(), userID)
+	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
 	if err != nil {
-		log.Printf("Failed to get user plan: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user plan: %v", err), http.StatusInternalServerError)
+		log.Printf("Failed to get user info: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	if userPlan == "free" {
+	if userInfo.Plan == "free" {
 		log.Printf("Free user attempting to start agent")
 		http.Error(w, "Free users cannot start agents", http.StatusForbidden)
 		return
 	}
 
 	// Check time restrictions for hourly users
-	if userPlan == "hourly" {
+	if userInfo.Plan == "hourly" {
 		// now := time.Now().Local()
 		// hour := now.Hour()
 
@@ -527,13 +512,6 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		// }
 	}
 
-	userLimit, err := h.supabaseService.GetUserAgentLimits(r.Context(), userID)
-	if err != nil {
-		log.Printf("Failed to get user agent limit: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user agent limit: %v", err), http.StatusInternalServerError)
-		return
-	}
-
 	runningAgents, err := h.getUsersRunningAgents(userID)
 	if err != nil {
 		log.Printf("Failed to check running agents: %v", err)
@@ -542,7 +520,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	// If there are running agents and none of them is the current agent being updated
-	if len(runningAgents) >= userLimit {
+	if len(runningAgents) >= userInfo.AgentLimit {
 		isCurrentAgentRunning := false
 		for _, runningAgentID := range runningAgents {
 			if runningAgentID == agentID {
@@ -627,10 +605,8 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		}
 	}
 
-	userTimezone := ""
-
 	if len(agentData.Clients) > 0 {
-		if err := h.agentService.StartAgent(uid, agentData, userID, userTimezone); err != nil {
+		if err := h.agentService.StartAgent(uid, agentData, userID); err != nil {
 			log.Printf("Failed to start agent with new configuration: %v", err)
 			response := map[string]interface{}{
 				"success": false,

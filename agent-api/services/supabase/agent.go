@@ -215,6 +215,41 @@ func (s *AgentService) GetWeeklyAgentUsage(ctx context.Context, userID string) (
 	return totalMinutes, nil
 }
 
+func (s *AgentService) GetAllAgentsForScheduler(ctx context.Context) ([]models.AgentSchedulerInfo, error) {
+	query := `
+		SELECT 
+			a.id,
+			a.user_id,
+			u.plan,
+			u.timezone
+		FROM agent_data a
+		JOIN users u ON u.id = a.user_id
+		WHERE u.plan = 'hourly'
+	`
+
+	rows, err := s.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get all agents: %v", err)
+	}
+	defer rows.Close()
+
+	var agents []models.AgentSchedulerInfo
+	for rows.Next() {
+		var agent models.AgentSchedulerInfo
+		err := rows.Scan(&agent.AgentID, &agent.UserID, &agent.Plan, &agent.Timezone)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan agent row: %v", err)
+		}
+		agents = append(agents, agent)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating agent rows: %v", err)
+	}
+
+	return agents, nil
+}
+
 func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.SupabaseAgent, error) {
 	if agentID == "" || agentID == "null" {
 		log.Printf("Invalid agent ID: %s", agentID)
@@ -566,32 +601,28 @@ func (s *AgentService) DeleteAgent(ctx context.Context, userID string, agentID s
 	return nil
 }
 
-func (s *AgentService) GetUserPlan(ctx context.Context, userID string) (string, error) {
-	var plan string
-	query := `SELECT plan FROM users WHERE id = $1`
-	err := s.db.QueryRowContext(ctx, query, userID).Scan(&plan)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return "", fmt.Errorf("user not found")
-		}
-		return "", fmt.Errorf("error getting user plan: %v", err)
-	}
+func (s *AgentService) GetUserInfo(ctx context.Context, userID string) (models.SupabaseUser, error) {
+	var user models.SupabaseUser
+	query := `
+        SELECT id, email, email_verified, full_name, stripe_customer_id, timezone, agent_limit, plan, created_at 
+        FROM users 
+        WHERE id = $1`
 
-	// since the stripe implementation is so much fucking better now, we don't have to do any checks, we can just return the plan directly
-	return plan, nil
-}
-
-// GetUserAgentLimits returns the amount of agents a user can run at once, this is done by checking the
-// users agent_limit column on the users table in supabase
-func (s *AgentService) GetUserAgentLimits(ctx context.Context, userID string) (int, error) {
-	var limit int
-	query := `SELECT agent_limit FROM users WHERE id = $1`
-	err := s.db.QueryRowContext(ctx, query, userID).Scan(&limit)
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(
+		&user.ID,
+		&user.Email,
+		&user.EmailVerified,
+		&user.FullName,
+		&user.StripeCustomerID,
+		&user.Timezone,
+		&user.AgentLimit,
+		&user.Plan,
+		&user.CreatedAt,
+	)
 	if err != nil {
-		return 0, fmt.Errorf("error getting user agent limit: %v", err)
+		return models.SupabaseUser{}, fmt.Errorf("error getting user info: %v", err)
 	}
-	// again, since the stripe implementation way better now, we don't have to do any checks, we can just return the limit directly and trust it
-	return limit, nil
+	return user, nil
 }
 
 // GetUserAgents retrieves all agents for a given user

@@ -72,3 +72,15 @@ export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   tweetUrl: text("tweet_url").notNull(),
 })
+
+export const agentShutdownEventsTable = pgTable("agent_shutdown_events", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  agentId: uuid("agent_id")
+    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .notNull(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id, { onDelete: "cascade" })
+    .notNull(),
+  shutdownTime: timestamp("shutdown_time").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+})

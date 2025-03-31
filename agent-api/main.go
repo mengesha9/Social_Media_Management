@@ -112,7 +112,6 @@ func main() {
 		"X-User-ID",
 		"X-Agent-ID",
 		"X-User-Time",
-		"X-User-Timezone",
 		"content-type",
 		"authorization",
 		"accept",

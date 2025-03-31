@@ -1,17 +1,4 @@
 import DialogStopAgent from "@/components/settings/pages/subscription/dialog/dialog-stop-agent"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogFooter,
-} from "@/components/ui/alert-dialog"
-import {
-  AlertDialogContent,
-  AlertDialogTrigger,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Tooltip,
@@ -19,7 +6,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status-provider"
-import { useToast } from "@/hooks"
 import { Agent } from "@/lib/types/dbFetches"
 import {
   ArrowRightIcon,
@@ -33,7 +19,6 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
   const { agentStatus, handleStartAgent, handleStopAgent, isLoading, user } =
     useAgentStatus()
   const [isOpen, setIsOpen] = useState(false)
-  const { toast } = useToast()
 
   const totalRunningAgents = Object.values(agentStatus).filter(
     (status) => status
@@ -137,6 +122,13 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
                   to start agents.
                 </span>
               </p>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => handleStartAgent(agent.id)}
+              >
+                Start anyways
+              </Button>
             </>
           ) : (
             <>

@@ -103,14 +103,12 @@ export const apiService = {
         logApiCall("POST", API_ENDPOINTS.USER_AGENT.START(agentId), { agentId })
 
         const userTime = new Date()
-        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
         const response = await fetch(API_ENDPOINTS.USER_AGENT.START(agentId), {
           method: "POST",
           headers: {
             ...getCommonHeaders(userId),
             "X-User-Time": userTime.toISOString(),
-            "X-User-Timezone": timeZone,
           },
         })
 

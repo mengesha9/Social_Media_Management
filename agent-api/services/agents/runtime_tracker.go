@@ -33,16 +33,17 @@ func NewRuntimeTracker(db *sql.DB, stripeKey string, hourlyMeterID string) *Runt
 
 // we are going to do this runtime tracking for everyone, just so we have data,
 // we will only bill hourly users though
-func (rt *RuntimeTracker) StartTracking(agentId uuid.UUID, userTimezone string) error {
+func (rt *RuntimeTracker) StartTracking(agentId uuid.UUID) error {
 	var userId uuid.UUID
 	var planType string
 	var customerId sql.NullString
+	var userTimezone string
 
 	hourlyPriceId := "price_1R1LQ3FfI2kt71w5GrJd61sY"
 	monthlyPriceId := "price_1R1hQsFfI2kt71w5I2uZjimh"
 
 	query := `
-		SELECT ad.user_id, u.plan, s.customer_id
+		SELECT ad.user_id, u.plan, s.customer_id, u.timezone
 		FROM agent_data ad
 		JOIN users u ON u.id = ad.user_id
 		LEFT JOIN subscriptions s ON s.user_id = ad.user_id 
@@ -51,7 +52,7 @@ func (rt *RuntimeTracker) StartTracking(agentId uuid.UUID, userTimezone string) 
 		WHERE ad.id = $1
 		LIMIT 1`
 
-	err := rt.db.QueryRow(query, agentId, hourlyPriceId, monthlyPriceId).Scan(&userId, &planType, &customerId)
+	err := rt.db.QueryRow(query, agentId, hourlyPriceId, monthlyPriceId).Scan(&userId, &planType, &customerId, &userTimezone)
 	if err != nil {
 		return fmt.Errorf("failed to get user details: %v", err)
 	}

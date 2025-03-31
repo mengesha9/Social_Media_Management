@@ -99,6 +99,13 @@ func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+type AgentSchedulerInfo struct {
+	AgentID  string `json:"agentId"`
+	UserID   string `json:"userId"`
+	Plan     string `json:"plan"`
+	Timezone string `json:"timezone"`
+}
+
 type SupabaseAgent struct {
 	ID              string             `json:"id"`
 	UserID          string             `json:"userId"`
@@ -120,6 +127,18 @@ type SupabaseAgent struct {
 	Website         string             `json:"website,omitempty"`
 	CreatedAt       time.Time          `json:"createdAt"`
 	UpdatedAt       time.Time          `json:"updatedAt"`
+}
+
+type SupabaseUser struct {
+	ID               string    `json:"id"`
+	Email            string    `json:"email"`
+	EmailVerified    bool      `json:"emailVerified"`
+	FullName         string    `json:"fullName"`
+	StripeCustomerID string    `json:"stripeCustomerID"`
+	Timezone         string    `json:"timezone"`
+	AgentLimit       int       `json:"agentLimit"`
+	Plan             string    `json:"plan"`
+	CreatedAt        time.Time `json:"createdAt"`
 }
 
 type StepData struct {
