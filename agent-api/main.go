@@ -51,7 +51,7 @@ func main() {
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
-	stripeService := stripeService.NewStripeService(db)
+	stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
 	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)

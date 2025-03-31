@@ -1,18 +1,20 @@
 package stripe
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log"
 	"time"
 
 	"agentapi/models"
+	"agentapi/services/agents"
+	"agentapi/services/supabase"
 
 	"github.com/google/uuid"
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/invoice"
 	"github.com/stripe/stripe-go/v81/subscription"
-	"github.com/stripe/stripe-go/v81/usagerecord"
 )
 
 const (
@@ -22,12 +24,16 @@ const (
 )
 
 type StripeService struct {
-	db *sql.DB
+	db              *sql.DB
+	agentService    agents.AgentService
+	supabaseService *supabase.AgentService
 }
 
-func NewStripeService(db *sql.DB) *StripeService {
+func NewStripeService(db *sql.DB, agentService agents.AgentService, supabaseService *supabase.AgentService) *StripeService {
 	return &StripeService{
-		db: db,
+		db:              db,
+		agentService:    agentService,
+		supabaseService: supabaseService,
 	}
 }
 
@@ -90,9 +96,9 @@ func (s *StripeService) CancelHourlySubscription(subscription *stripe.Subscripti
 		return fmt.Errorf("error finding user: %v", err)
 	}
 
-	_, err = tx.Exec("UPDATE subscriptions SET canceled_at = NOW(), subscription_status = 'canceled' WHERE subscription_id = $1", subscription.ID)
+	_, err = tx.Exec("DELETE FROM subscriptions WHERE subscription_id = $1", subscription.ID)
 	if err != nil {
-		return fmt.Errorf("error updating subscription: %v", err)
+		return fmt.Errorf("error deleting subscription: %v", err)
 	}
 
 	// check if an active monthly subscription exists, if so, we don't need to update the user's plan
@@ -109,6 +115,38 @@ func (s *StripeService) CancelHourlySubscription(subscription *stripe.Subscripti
 		_, err = tx.Exec("UPDATE users SET plan = $1, agent_limit = $2 WHERE id = $3", models.PlanFree, 1, userID)
 		if err != nil {
 			return fmt.Errorf("error updating user plan: %v", err)
+		}
+	}
+
+	// just incase there are somehow some running agents, stop them
+	// first get the users agents
+	agents, err := s.supabaseService.GetUserAgents(context.Background(), userID.String())
+	if err != nil {
+		return fmt.Errorf("error getting user agents: %v", err)
+	}
+
+	// make it an array of strings
+	agentIDs := make([]string, len(agents))
+	for i, agent := range agents {
+		agentIDs[i] = agent.ID
+	}
+
+	if len(agentIDs) > 0 {
+		runningAgents, err := s.agentService.GetAgentStatus(agentIDs)
+		if err != nil {
+			return fmt.Errorf("error getting running agents: %v", err)
+		}
+		for agentID, isRunning := range runningAgents {
+			if isRunning {
+				uid, err := uuid.Parse(agentID)
+				if err != nil {
+					return fmt.Errorf("error parsing agent ID: %v", err)
+				}
+				err = s.agentService.StopAgent(uid)
+				if err != nil {
+					return fmt.Errorf("error stopping agent: %v", err)
+				}
+			}
 		}
 	}
 
@@ -254,17 +292,67 @@ func (s *StripeService) CancelMonthlySubscription(incomingSubscription *stripe.S
 func (s *StripeService) DeleteMonthlySubscription(subscription *stripe.Subscription) error {
 	log.Printf("Deleting monthly subscription: %s", subscription.ID)
 
+	// Start transaction
+	tx, err := s.db.Begin()
+	if err != nil {
+		return fmt.Errorf("error starting transaction: %v", err)
+	}
+	defer tx.Rollback()
+
 	// first get the user id from the subscription
 	var userID uuid.UUID
-	err := s.db.QueryRow("SELECT user_id FROM subscriptions WHERE subscription_id = $1", subscription.ID).Scan(&userID)
+	err = tx.QueryRow("SELECT user_id FROM subscriptions WHERE subscription_id = $1", subscription.ID).Scan(&userID)
 	if err != nil {
 		return fmt.Errorf("error finding user: %v", err)
 	}
 
-	// keep the row for records, just update the user
-	_, err = s.db.Exec("UPDATE users SET plan = $1 WHERE id = $2", models.PlanFree, userID)
+	// Update the user's plan to free, the agent limit should take care of itself when the other subscriptions are deleted
+	_, err = tx.Exec("UPDATE users SET plan = $1 WHERE id = $2", models.PlanFree, userID)
 	if err != nil {
 		return fmt.Errorf("error updating user agent limit: %v", err)
+	}
+
+	// delete the row
+	_, err = tx.Exec("DELETE FROM subscriptions WHERE subscription_id = $1", subscription.ID)
+	if err != nil {
+		return fmt.Errorf("error deleting subscription: %v", err)
+	}
+
+	// Commit transaction before handling agent operations
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("error committing transaction: %v", err)
+	}
+
+	// just incase there are somehow some running agents, stop them
+	// first get the users agents
+	agents, err := s.supabaseService.GetUserAgents(context.Background(), userID.String())
+	if err != nil {
+		return fmt.Errorf("error getting user agents: %v", err)
+	}
+
+	// make it an array of strings
+	agentIDs := make([]string, len(agents))
+	for i, agent := range agents {
+		agentIDs[i] = agent.ID
+	}
+
+	if len(agentIDs) > 0 {
+		runningAgents, err := s.agentService.GetAgentStatus(agentIDs)
+		if err != nil {
+			return fmt.Errorf("error getting running agents: %v", err)
+		}
+		for agentID, isRunning := range runningAgents {
+			if isRunning {
+				uid, err := uuid.Parse(agentID)
+				if err != nil {
+					return fmt.Errorf("error parsing agent ID: %v", err)
+				}
+				err = s.agentService.StopAgent(uid)
+				if err != nil {
+					return fmt.Errorf("error stopping agent: %v", err)
+				}
+			}
+		}
 	}
 
 	log.Printf("Monthly subscription deleted successfully")
@@ -344,97 +432,71 @@ func (s *StripeService) CancelAdditionalAgentSubscription(subscription *stripe.S
 func (s *StripeService) DeleteAdditionalAgentSubscription(subscription *stripe.Subscription) error {
 	log.Printf("Deleting additional agent subscription: %s", subscription.ID)
 
-	// first get the user id from the subscription
-	var userID uuid.UUID
-	err := s.db.QueryRow("SELECT user_id FROM subscriptions WHERE subscription_id = $1", subscription.ID).Scan(&userID)
-	if err != nil {
-		return fmt.Errorf("error finding user: %v", err)
-	}
-
-	// keep the row for records, just update the user
-	_, err = s.db.Exec("UPDATE users SET agent_limit = agent_limit - 1 WHERE id = $1", userID)
-	if err != nil {
-		return fmt.Errorf("error updating user agent limit: %v", err)
-	}
-
-	log.Printf("Additional agent subscription deleted successfully")
-	return nil
-}
-
-func (s *StripeService) HandleFailedPayment(invoice *stripe.Invoice) error {
-	log.Printf("Handling failed payment for: %s", invoice.CustomerEmail)
-	var userID uuid.UUID
-	err := s.db.QueryRow(
-		"SELECT id FROM users WHERE email = $1",
-		invoice.CustomerEmail,
-	).Scan(&userID)
-	if err != nil {
-		return fmt.Errorf("error finding user: %v", err)
-	}
-
+	// Start transaction
 	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("error starting transaction: %v", err)
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(
-		"UPDATE subscriptions SET status = 'payment_failed', end_at = NULL WHERE user_id = $1",
-		userID,
-	)
+	// first get the user id from the subscription
+	var userID uuid.UUID
+	err = tx.QueryRow("SELECT user_id FROM subscriptions WHERE subscription_id = $1", subscription.ID).Scan(&userID)
 	if err != nil {
-		return fmt.Errorf("error updating subscription status: %v", err)
+		return fmt.Errorf("error finding user: %v", err)
 	}
 
-	_, err = tx.Exec(
-		"UPDATE users SET plan = $1, stripe_subscription_id = NULL WHERE id = $2",
-		models.PlanFree,
-		userID,
-	)
+	// update the user agent limit
+	_, err = tx.Exec("UPDATE users SET agent_limit = agent_limit - 1 WHERE id = $1", userID)
 	if err != nil {
-		return fmt.Errorf("error updating user plan: %v", err)
+		return fmt.Errorf("error updating user agent limit: %v", err)
 	}
 
-	return tx.Commit()
-}
-
-// UpdateUsageRecord updates the usage record in Stripe and our database
-func (s *StripeService) UpdateUsageRecord(subscriptionID string, minutesUsed int64) error {
-	var subscription models.Subscription
-	err := s.db.QueryRow(
-		`SELECT id, subscription_item_id, minutes_used, last_usage_sync 
-		FROM subscriptions WHERE subscription_id = $1`,
-		subscriptionID,
-	).Scan(&subscription.ID, &subscription.SubscriptionItemID, &subscription.MinutesUsed, &subscription.LastUsageSync)
+	// delete the row
+	_, err = tx.Exec("DELETE FROM subscriptions WHERE subscription_id = $1", subscription.ID)
 	if err != nil {
-		return fmt.Errorf("error finding subscription: %v", err)
+		return fmt.Errorf("error deleting subscription: %v", err)
 	}
 
-	// Create usage record
-	params := &stripe.UsageRecordParams{
-		SubscriptionItem: stripe.String(subscription.SubscriptionItemID),
-		Quantity:         stripe.Int64(minutesUsed),
-		Timestamp:        stripe.Int64(time.Now().Unix()),
-		Action:           stripe.String("set"),
+	// Commit transaction before stopping agents
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("error committing transaction: %v", err)
 	}
 
-	_, err = usagerecord.New(params)
+	// just incase there are somehow some running agents, stop them
+	// first get the users agents
+	agents, err := s.supabaseService.GetUserAgents(context.Background(), userID.String())
 	if err != nil {
-		return fmt.Errorf("error updating stripe usage record: %v", err)
+		return fmt.Errorf("error getting user agents: %v", err)
 	}
 
-	// Update our database
-	_, err = s.db.Exec(
-		`UPDATE subscriptions 
-		SET minutes_used = $1, last_usage_sync = $2 
-		WHERE id = $3`,
-		minutesUsed,
-		time.Now(),
-		subscription.ID,
-	)
-	if err != nil {
-		return fmt.Errorf("error updating subscription usage: %v", err)
+	// make it an array of strings
+	agentIDs := make([]string, len(agents))
+	for i, agent := range agents {
+		agentIDs[i] = agent.ID
 	}
 
+	if len(agentIDs) > 0 {
+		runningAgents, err := s.agentService.GetAgentStatus(agentIDs)
+		if err != nil {
+			return fmt.Errorf("error getting running agents: %v", err)
+		}
+		// Only stop the first running agent found
+		for agentID, isRunning := range runningAgents {
+			if isRunning {
+				uid, err := uuid.Parse(agentID)
+				if err != nil {
+					return fmt.Errorf("error parsing agent ID: %v", err)
+				}
+				err = s.agentService.StopAgent(uid)
+				if err != nil {
+					return fmt.Errorf("error stopping agent: %v", err)
+				}
+				break // Stop after first agent
+			}
+		}
+	}
+
+	log.Printf("Additional agent subscription deleted successfully")
 	return nil
 }
