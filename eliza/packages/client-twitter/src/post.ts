@@ -159,6 +159,16 @@ export class TwitterPostClient {
                 timestamp: number;
             }>("twitter/" + this.twitterUsername + "/lastPost");
 
+            elizaLogger.info(
+                `- INSIDE LOOP: Requires Like Approval: ${
+                    this.runtime.behaviorSettings.requiresLikeApproval
+                        ? "enabled"
+                        : "disabled"
+                }`
+            );
+            elizaLogger.info(
+                `- INSIDE LOOP: Like Frequency: ${this.runtime.behaviorSettings.likeFrequency.min} - ${this.runtime.behaviorSettings.likeFrequency.max}`
+            );
             elizaLogger.info("KEEP GOING TWEETS");
 
             const lastPostTimestamp = lastPost?.timestamp ?? 0;

@@ -34,6 +34,23 @@ type DirectAgentData struct {
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
 	Website         string             `json:"website"`
+	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
+}
+
+type ActionFrequency struct {
+	Min int `json:"min"`
+	Max int `json:"max"`
+}
+
+type BehaviorLimits struct {
+	PostFrequency          ActionFrequency `json:"postFrequency"`
+	ReplyFrequency         ActionFrequency `json:"replyFrequency"`
+	RepostFrequency        ActionFrequency `json:"repostFrequency"`
+	LikeFrequency          ActionFrequency `json:"likeFrequency"`
+	RequiresPostApproval   bool            `json:"requiresPostApproval"`
+	RequiresReplyApproval  bool            `json:"requiresReplyApproval"`
+	RequiresRepostApproval bool            `json:"requiresRepostApproval"`
+	RequiresLikeApproval   bool            `json:"requiresLikeApproval"`
 }
 
 type DirectAgentDataRaw struct {
@@ -127,6 +144,7 @@ type SupabaseAgent struct {
 	Website         string             `json:"website,omitempty"`
 	CreatedAt       time.Time          `json:"createdAt"`
 	UpdatedAt       time.Time          `json:"updatedAt"`
+	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
 }
 
 type SupabaseUser struct {
@@ -195,12 +213,10 @@ func (m *MessageExampleInput) ToMessageExample() MessageExample {
 }
 
 type CharacterSettings struct {
-	Model             string `json:"model"`
-	POST_INTERVAL_MAX string `json:"POST_INTERVAL_MAX"`
-	POST_INTERVAL_MIN string `json:"POST_INTERVAL_MIN"`
-	TWITTER_EMAIL     string `json:"TWITTER_EMAIL"`
-	TWITTER_PASSWORD  string `json:"TWITTER_PASSWORD"`
-	TWITTER_USERNAME  string `json:"TWITTER_USERNAME"`
+	Model            string `json:"model"`
+	TWITTER_EMAIL    string `json:"TWITTER_EMAIL"`
+	TWITTER_PASSWORD string `json:"TWITTER_PASSWORD"`
+	TWITTER_USERNAME string `json:"TWITTER_USERNAME"`
 }
 
 type CharacterStyle struct {

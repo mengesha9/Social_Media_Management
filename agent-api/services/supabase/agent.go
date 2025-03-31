@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"strconv"
 
 	"github.com/lib/pq"
 )
@@ -148,41 +147,48 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 	}
 
 	// Update behavior limits
-	maxInterval, err := strconv.Atoi(agent.Settings.POST_INTERVAL_MAX)
-	if err != nil {
-		log.Printf("Invalid POST_INTERVAL_MAX: %v", err)
-		return fmt.Errorf("invalid POST_INTERVAL_MAX: %v", err)
-	}
+	maxInterval := agent.BehaviorLimits.PostFrequency.Max
+	minInterval := agent.BehaviorLimits.PostFrequency.Min
 
-	minInterval, err := strconv.Atoi(agent.Settings.POST_INTERVAL_MIN)
-	if err != nil {
-		log.Printf("Invalid POST_INTERVAL_MIN: %v", err)
-		return fmt.Errorf("invalid POST_INTERVAL_MIN: %v", err)
+	postFrequency := map[string]interface{}{
+		"min": minInterval,
+		"max": maxInterval,
 	}
-
-	twitterLimits := map[string]interface{}{
-		"maxPostsPerDay":    maxInterval,
-		"minPostsPerDay":    minInterval,
-		"maxRepliesPerDay":  20, // Using default values, adjust as needed
-		"minRepliesPerDay":  10,
-		"maxLikesPerDay":    50,
-		"minLikesPerDay":    10,
-		"maxRetweetsPerDay": 10,
-		"minRetweetsPerDay": 10,
+	replyFrequency := map[string]interface{}{
+		"min": 5,
+		"max": 10,
 	}
-	limitsJSON, err := json.Marshal(twitterLimits)
-	if err != nil {
-		log.Printf("Failed to marshal behavior limits: %v", err)
-		return fmt.Errorf("failed to marshal behavior limits: %v", err)
+	repostFrequency := map[string]interface{}{
+		"min": 15,
+		"max": 25,
+	}
+	likeFrequency := map[string]interface{}{
+		"min": 20,
+		"max": 40,
 	}
 
 	behaviorQuery := `
         UPDATE agent_behavior_limits
-        SET twitter = $1
-        WHERE agent_id = $2`
+        SET 
+			requires_post_approval = $1,
+			requires_reply_approval = $2,
+			requires_repost_approval = $3,
+			requires_like_approval = $4,
+			post_frequency = $5,
+			reply_frequency = $6,
+			repost_frequency = $7,
+			like_frequency = $8
+        WHERE agent_id = $9`
 
 	_, err = tx.ExecContext(ctx, behaviorQuery,
-		limitsJSON,
+		true,
+		true,
+		true,
+		true,
+		postFrequency,
+		replyFrequency,
+		repostFrequency,
+		likeFrequency,
 		agentID,
 	)
 	if err != nil {
@@ -283,7 +289,14 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
             bg.linked_in,
             bg.website,
             -- Behavior limits
-            bl.twitter as twitter_limits
+            bl.requires_post_approval,
+            bl.requires_reply_approval,
+            bl.requires_repost_approval,
+            bl.requires_like_approval,
+            bl.post_frequency,
+            bl.reply_frequency,
+            bl.repost_frequency,
+            bl.like_frequency
         FROM agent_data a
         JOIN characters c ON a.character_id = c.id
         LEFT JOIN agent_auth auth ON a.id = auth.agent_id
@@ -292,7 +305,8 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
         WHERE a.id = $1`
 
 	var result models.SupabaseAgent
-	var twitterAuthJSON, twitterLimitsJSON, messageExamplesJSON []byte
+	var twitterAuthJSON, messageExamplesJSON []byte
+	var postFrequencyJSON, replyFrequencyJSON, repostFrequencyJSON, likeFrequencyJSON []byte
 
 	err := s.db.QueryRowContext(ctx, query, agentID).Scan(
 		&result.ID,
@@ -317,7 +331,14 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
 		&twitterAuthJSON,
 		&result.LinkedIn,
 		&result.Website,
-		&twitterLimitsJSON,
+		&result.BehaviorLimits.RequiresPostApproval,
+		&result.BehaviorLimits.RequiresReplyApproval,
+		&result.BehaviorLimits.RequiresRepostApproval,
+		&result.BehaviorLimits.RequiresLikeApproval,
+		&postFrequencyJSON,
+		&replyFrequencyJSON,
+		&repostFrequencyJSON,
+		&likeFrequencyJSON,
 	)
 
 	if err == sql.ErrNoRows {
@@ -336,6 +357,27 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
 		}
 	}
 
+	if len(postFrequencyJSON) > 0 {
+		if err := json.Unmarshal(postFrequencyJSON, &result.BehaviorLimits.PostFrequency); err != nil {
+			return models.SupabaseAgent{}, fmt.Errorf("error parsing post frequency: %v", err)
+		}
+	}
+	if len(replyFrequencyJSON) > 0 {
+		if err := json.Unmarshal(replyFrequencyJSON, &result.BehaviorLimits.ReplyFrequency); err != nil {
+			return models.SupabaseAgent{}, fmt.Errorf("error parsing reply frequency: %v", err)
+		}
+	}
+	if len(repostFrequencyJSON) > 0 {
+		if err := json.Unmarshal(repostFrequencyJSON, &result.BehaviorLimits.RepostFrequency); err != nil {
+			return models.SupabaseAgent{}, fmt.Errorf("error parsing repost frequency: %v", err)
+		}
+	}
+	if len(likeFrequencyJSON) > 0 {
+		if err := json.Unmarshal(likeFrequencyJSON, &result.BehaviorLimits.LikeFrequency); err != nil {
+			return models.SupabaseAgent{}, fmt.Errorf("error parsing like frequency: %v", err)
+		}
+	}
+
 	// Parse Twitter auth data
 	var twitterAuth struct {
 		Username string `json:"username"`
@@ -349,18 +391,6 @@ func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.Sup
 	result.Settings.TWITTER_USERNAME = twitterAuth.Username
 	result.Settings.TWITTER_PASSWORD = twitterAuth.Password
 	result.Settings.TWITTER_EMAIL = twitterAuth.Email
-
-	// Parse Twitter limits
-	var twitterLimits struct {
-		MaxPostsPerDay int `json:"maxPostsPerDay"`
-		MinPostsPerDay int `json:"minPostsPerDay"`
-	}
-	if err := json.Unmarshal(twitterLimitsJSON, &twitterLimits); err != nil {
-		log.Printf("Error parsing twitter limits: %v", err)
-		return models.SupabaseAgent{}, fmt.Errorf("error parsing twitter limits: %v", err)
-	}
-	result.Settings.POST_INTERVAL_MAX = strconv.Itoa(twitterLimits.MaxPostsPerDay)
-	result.Settings.POST_INTERVAL_MIN = strconv.Itoa(twitterLimits.MinPostsPerDay)
 
 	return result, nil
 }
@@ -486,38 +516,58 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 	behaviorQuery := `
 	 INSERT INTO agent_behavior_limits (
 		 agent_id,
-		 twitter
+		 requires_post_approval,
+		 requires_reply_approval,
+		 requires_repost_approval,
+		 requires_like_approval,
+		 post_frequency,
+		 reply_frequency,
+		 repost_frequency,
+		 like_frequency
 	 )
-	 VALUES ($1, $2)`
+	 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
 
-	maxInterval, err := strconv.Atoi(data.Settings.POST_INTERVAL_MAX)
+	postFrequencyJSON, err := json.Marshal(models.ActionFrequency{
+		Min: data.BehaviorLimits.PostFrequency.Min,
+		Max: data.BehaviorLimits.PostFrequency.Max,
+	})
 	if err != nil {
-		return fmt.Errorf("invalid POST_INTERVAL_MAX: %v", err)
+		return fmt.Errorf("failed to marshal post frequency: %v", err)
 	}
 
-	minInterval, err := strconv.Atoi(data.Settings.POST_INTERVAL_MIN)
+	replyFrequencyJSON, err := json.Marshal(models.ActionFrequency{
+		Min: 5,
+		Max: 10,
+	})
 	if err != nil {
-		return fmt.Errorf("invalid POST_INTERVAL_MIN: %v", err)
+		return fmt.Errorf("failed to marshal reply frequency: %v", err)
 	}
 
-	defaultTwitterLimits := map[string]interface{}{
-		"maxPostsPerDay":    maxInterval,
-		"minPostsPerDay":    minInterval,
-		"maxRepliesPerDay":  20,
-		"minRepliesPerDay":  10,
-		"maxLikesPerDay":    50,
-		"minLikesPerDay":    10,
-		"maxRetweetsPerDay": 10,
-		"minRetweetsPerDay": 10,
-	}
-	limitsJSON, err := json.Marshal(defaultTwitterLimits)
+	repostFrequencyJSON, err := json.Marshal(models.ActionFrequency{
+		Min: 15,
+		Max: 25,
+	})
 	if err != nil {
-		return fmt.Errorf("failed to marshal behavior limits: %v", err)
+		return fmt.Errorf("failed to marshal repost frequency: %v", err)
 	}
 
+	likeFrequencyJSON, err := json.Marshal(models.ActionFrequency{
+		Min: 20,
+		Max: 40,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to marshal like frequency: %v", err)
+	}
 	_, err = tx.ExecContext(ctx, behaviorQuery,
 		insertedAgentID,
-		limitsJSON,
+		true,
+		true,
+		true,
+		true,
+		postFrequencyJSON,
+		replyFrequencyJSON,
+		repostFrequencyJSON,
+		likeFrequencyJSON,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create behavior limits: %v", err)
@@ -655,7 +705,14 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
             bg.linked_in,
             bg.website,
             -- Behavior limits
-            bl.twitter as twitter_limits
+            bl.requires_post_approval,
+            bl.requires_reply_approval,
+            bl.requires_repost_approval,
+            bl.requires_like_approval,
+            bl.post_frequency,
+            bl.reply_frequency,
+            bl.repost_frequency,
+            bl.like_frequency
         FROM agent_data a
         JOIN characters c ON a.character_id = c.id
         LEFT JOIN agent_auth auth ON a.id = auth.agent_id
@@ -672,8 +729,10 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 	var agents []models.SupabaseAgent
 	for rows.Next() {
 		var agent models.SupabaseAgent
-		var twitterAuthJSON, twitterLimitsJSON, messageExamplesJSON []byte
+		var twitterAuthJSON, messageExamplesJSON []byte
 		var linkedIn, website sql.NullString
+		var requiresPostApproval, requiresReplyApproval, requiresRepostApproval, requiresLikeApproval bool
+		var postFrequency, replyFrequency, repostFrequency, likeFrequency []byte
 
 		err := rows.Scan(
 			&agent.ID,
@@ -698,7 +757,14 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 			&twitterAuthJSON,
 			&linkedIn,
 			&website,
-			&twitterLimitsJSON,
+			&requiresPostApproval,
+			&requiresReplyApproval,
+			&requiresRepostApproval,
+			&requiresLikeApproval,
+			&postFrequency,
+			&replyFrequency,
+			&repostFrequency,
+			&likeFrequency,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan agent: %v", err)
@@ -706,6 +772,48 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 
 		agent.LinkedIn = linkedIn.String
 		agent.Website = website.String
+
+		// parse behavior limits
+		if postFrequency != nil {
+			var postFreqMap map[string]interface{}
+			if err := json.Unmarshal(postFrequency, &postFreqMap); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal post frequency: %v", err)
+			}
+			agent.BehaviorLimits.PostFrequency.Max = int(postFreqMap["max"].(float64))
+			agent.BehaviorLimits.PostFrequency.Min = int(postFreqMap["min"].(float64))
+		}
+
+		if replyFrequency != nil {
+			var replyFreqMap map[string]interface{}
+			if err := json.Unmarshal(replyFrequency, &replyFreqMap); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal reply frequency: %v", err)
+			}
+			agent.BehaviorLimits.ReplyFrequency.Max = int(replyFreqMap["max"].(float64))
+			agent.BehaviorLimits.ReplyFrequency.Min = int(replyFreqMap["min"].(float64))
+		}
+
+		if repostFrequency != nil {
+			var repostFreqMap map[string]interface{}
+			if err := json.Unmarshal(repostFrequency, &repostFreqMap); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal repost frequency: %v", err)
+			}
+			agent.BehaviorLimits.RepostFrequency.Max = int(repostFreqMap["max"].(float64))
+			agent.BehaviorLimits.RepostFrequency.Min = int(repostFreqMap["min"].(float64))
+		}
+
+		if likeFrequency != nil {
+			var likeFreqMap map[string]interface{}
+			if err := json.Unmarshal(likeFrequency, &likeFreqMap); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal like frequency: %v", err)
+			}
+			agent.BehaviorLimits.LikeFrequency.Max = int(likeFreqMap["max"].(float64))
+			agent.BehaviorLimits.LikeFrequency.Min = int(likeFreqMap["min"].(float64))
+		}
+
+		agent.BehaviorLimits.RequiresPostApproval = requiresPostApproval
+		agent.BehaviorLimits.RequiresReplyApproval = requiresReplyApproval
+		agent.BehaviorLimits.RequiresRepostApproval = requiresRepostApproval
+		agent.BehaviorLimits.RequiresLikeApproval = requiresLikeApproval
 
 		// Parse Twitter auth settings
 		if twitterAuthJSON != nil {
@@ -716,16 +824,6 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 			agent.Settings.TWITTER_USERNAME = twitterAuth["username"].(string)
 			agent.Settings.TWITTER_PASSWORD = twitterAuth["password"].(string)
 			agent.Settings.TWITTER_EMAIL = twitterAuth["email"].(string)
-		}
-
-		// Parse Twitter limits
-		if twitterLimitsJSON != nil {
-			var twitterLimits map[string]interface{}
-			if err := json.Unmarshal(twitterLimitsJSON, &twitterLimits); err != nil {
-				return nil, fmt.Errorf("failed to unmarshal twitter limits: %v", err)
-			}
-			agent.Settings.POST_INTERVAL_MAX = fmt.Sprintf("%d", int(twitterLimits["maxPostsPerDay"].(float64)))
-			agent.Settings.POST_INTERVAL_MIN = fmt.Sprintf("%d", int(twitterLimits["minPostsPerDay"].(float64)))
 		}
 
 		// Parse message examples

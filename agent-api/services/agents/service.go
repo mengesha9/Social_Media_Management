@@ -33,23 +33,55 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 
 	idStr := id.String()
 
-	twitterEmail := data.Settings.TWITTER_EMAIL
-	twitterPassword := data.Settings.TWITTER_PASSWORD
-	twitterUsername := data.Settings.TWITTER_USERNAME
+	postIntervalMax := data.BehaviorLimits.PostFrequency.Max
+	postIntervalMin := data.BehaviorLimits.PostFrequency.Min
 
-	postIntervalMin := data.Settings.POST_INTERVAL_MIN
-	postIntervalMax := data.Settings.POST_INTERVAL_MAX
+	replyIntervalMax := data.BehaviorLimits.ReplyFrequency.Max
+	replyIntervalMin := data.BehaviorLimits.ReplyFrequency.Min
+
+	repostIntervalMax := data.BehaviorLimits.RepostFrequency.Max
+	repostIntervalMin := data.BehaviorLimits.RepostFrequency.Min
+
+	likeIntervalMax := data.BehaviorLimits.LikeFrequency.Max
+	likeIntervalMin := data.BehaviorLimits.LikeFrequency.Min
+
+	requiresPostApproval := data.BehaviorLimits.RequiresPostApproval
+	requiresReplyApproval := data.BehaviorLimits.RequiresReplyApproval
+	requiresRepostApproval := data.BehaviorLimits.RequiresRepostApproval
+	requiresLikeApproval := data.BehaviorLimits.RequiresLikeApproval
+
+	behaviorLimits := &models.BehaviorLimits{
+		PostFrequency: models.ActionFrequency{
+			Max: postIntervalMax,
+			Min: postIntervalMin,
+		},
+		ReplyFrequency: models.ActionFrequency{
+			Max: replyIntervalMax,
+			Min: replyIntervalMin,
+		},
+		RepostFrequency: models.ActionFrequency{
+			Max: repostIntervalMax,
+			Min: repostIntervalMin,
+		},
+		LikeFrequency: models.ActionFrequency{
+			Max: likeIntervalMax,
+			Min: likeIntervalMin,
+		},
+		RequiresPostApproval:   requiresPostApproval,
+		RequiresReplyApproval:  requiresReplyApproval,
+		RequiresRepostApproval: requiresRepostApproval,
+		RequiresLikeApproval:   requiresLikeApproval,
+	}
 
 	settings := &models.Settings{
-		Model:             &data.Settings.Model,
-		POST_INTERVAL_MAX: &postIntervalMax,
-		POST_INTERVAL_MIN: &postIntervalMin,
-		TWITTER_EMAIL:     &twitterEmail,
-		TWITTER_PASSWORD:  &twitterPassword,
-		TWITTER_USERNAME:  &twitterUsername,
+		Model:            &data.Settings.Model,
+		TWITTER_EMAIL:    &data.Settings.TWITTER_EMAIL,
+		TWITTER_PASSWORD: &data.Settings.TWITTER_PASSWORD,
+		TWITTER_USERNAME: &data.Settings.TWITTER_USERNAME,
 	}
-	log.Printf("Mapped settings (excluding sensitive data): Model=%s, POST_INTERVAL_MIN=%s, POST_INTERVAL_MAX=%s, TWITTER_USERNAME=%s",
-		*settings.Model, *settings.POST_INTERVAL_MIN, *settings.POST_INTERVAL_MAX, *settings.TWITTER_USERNAME)
+
+	log.Printf("Mapped settings (excluding sensitive data): Model=%s, TWITTER_USERNAME=%s",
+		*settings.Model, *settings.TWITTER_USERNAME)
 
 	config := models.Character{
 		ID:              &idStr,
@@ -72,6 +104,7 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 			Chat: data.Style.Chat,
 			Post: data.Style.Post,
 		},
+		BehaviorLimits: behaviorLimits,
 	}
 
 	// log.Printf("Created character config: %+v", config)

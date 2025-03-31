@@ -450,6 +450,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		System:          agentData.System,
 		Topics:          agentData.Topics,
 		Website:         agentData.Website,
+		BehaviorLimits:  agentData.BehaviorLimits,
 	}
 
 	// start the agent
