@@ -144,7 +144,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <DropdownMenuSeparator />
+          {/* <DropdownMenuSeparator />
 
           {isXPlatform && (
             <>
@@ -178,7 +178,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
               )}
               <DropdownMenuSeparator />
             </>
-          )}
+          )} */}
         </DropdownMenuContent>
       </DropdownMenu>
     </SectionLayout>
