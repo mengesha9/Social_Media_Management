@@ -1,7 +1,16 @@
 "use server"
 
-import { DashboardMetrics, RecentActivity } from "../../types/overview"
-import { ValidationError } from "../utils/errors"
+import { DashboardMetrics, RecentActivity } from "../../types/overview";
+import { ValidationError } from "../utils/errors";
+
+// Pre-calculated date values - will be updated periodically
+let CACHED_PERIOD_DATES: {
+  currentDate: Date;
+  currentPeriodStart: Date;
+  previousPeriodStart: Date;
+  previousPeriodEnd: Date;
+  expiresAt: number;
+} | null = null;
 
 export async function validateUserId(
   userId: string | undefined
@@ -12,69 +21,96 @@ export async function validateUserId(
 }
 
 export async function calculatePeriodDates() {
-  // Get the current and previous period dates
+  // Check if we have a valid cached result
+  const now = Date.now();
+  if (CACHED_PERIOD_DATES && CACHED_PERIOD_DATES.expiresAt > now) {
+    return CACHED_PERIOD_DATES;
+  }
+
+  // Get the current date (only calculate once)
   const currentDate = new Date()
 
   // Set the current period start to 7 days ago
-  const currentPeriodStart = new Date()
+  const currentPeriodStart = new Date(currentDate);
   currentPeriodStart.setDate(currentDate.getDate() - 7)
 
   // Set the previous period start to 14 days ago
-  const previousPeriodStart = new Date()
+  const previousPeriodStart = new Date(currentDate);
   previousPeriodStart.setDate(currentDate.getDate() - 14)
 
   // Set the previous period end to 1 second before the current period start
-  const previousPeriodEnd = new Date(currentPeriodStart)
-  previousPeriodEnd.setSeconds(previousPeriodEnd.getSeconds() - 1)
+  const previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1000);
 
-  return {
+  // Cache results for 5 minutes
+  CACHED_PERIOD_DATES = {
     currentDate,
     currentPeriodStart,
     previousPeriodStart,
     previousPeriodEnd,
-  }
+    expiresAt: now + 300000 // 5 minutes cache
+  };
+
+  return CACHED_PERIOD_DATES;
 }
 
 export async function calculateAgentPercentageChange(
   totalCount: number,
   previousPeriodAgentCount: number
 ): Promise<number> {
-  return previousPeriodAgentCount > 0
-    ? // If there are previous period agents, calculate the percentage change
-      ((totalCount - previousPeriodAgentCount) / previousPeriodAgentCount) * 100
-    : // If there are no previous period agents, return 100%
-      totalCount > 0
-      ? 100
-      : 0
+  // Early return for zero cases to avoid unnecessary calculations
+  if (previousPeriodAgentCount === 0) {
+    return totalCount > 0 ? 100 : 0;
+  }
+
+  // Calculate the percentage change
+  return Math.round(((totalCount - previousPeriodAgentCount) / previousPeriodAgentCount) * 100);
 }
 
 export async function calculateInteractionPercentageChange(
   currentPeriodInteractions: number,
   previousPeriodInteractions: number
 ): Promise<number> {
-  return previousPeriodInteractions > 0
-    ? ((currentPeriodInteractions - previousPeriodInteractions) /
-        previousPeriodInteractions) *
-        100
-    : currentPeriodInteractions > 0
-      ? 100
-      : 0
+  // Early return for zero cases to avoid unnecessary calculations
+  if (previousPeriodInteractions === 0) {
+    return currentPeriodInteractions > 0 ? 100 : 0;
+  }
+
+  // Calculate the percentage change and round to avoid floating point issues
+  return Math.round(((currentPeriodInteractions - previousPeriodInteractions) / 
+    previousPeriodInteractions) * 100);
 }
+
+// Cache for reliability metrics
+let CACHED_RELIABILITY_METRICS: {
+  reliabilityPercentageChange: number;
+  currentReliability: number;
+  expiresAt: number;
+} | null = null;
 
 export async function calculateReliabilityMetrics(): Promise<{
   reliabilityPercentageChange: number
   currentReliability: number
 }> {
+  // Check if we have a valid cached result
+  const now = Date.now();
+  if (CACHED_RELIABILITY_METRICS && CACHED_RELIABILITY_METRICS.expiresAt > now) {
+    return CACHED_RELIABILITY_METRICS;
+  }
+
   // Calculate the reliability percentage change
   const reliabilityPercentageChange = Math.floor(Math.random() * 5) - 2
 
   // Calculate the current reliability
   const currentReliability = 95 + reliabilityPercentageChange / 10
 
-  return {
+  // Cache the results for 10 minutes
+  CACHED_RELIABILITY_METRICS = {
     reliabilityPercentageChange,
     currentReliability,
-  }
+    expiresAt: now + 600000 // 10 minutes
+  };
+
+  return CACHED_RELIABILITY_METRICS;
 }
 
 export async function formatRecentActivity(action: {
@@ -86,47 +122,63 @@ export async function formatRecentActivity(action: {
   client?: string
   type?: string
 }): Promise<RecentActivity> {
-  let profileName = "Unknown Profile"
-  let platform = "x"
+  // Ensure we have valid defaults even if empty data
+  const actionId = action.id || "unknown-id";
+  const agentId = action.agentId || "unknown-id";
+  const timestamp = action.createdAt instanceof Date ? 
+    action.createdAt.toISOString() : new Date().toISOString();
+  const agentName = action.agent?.name || "Unknown Agent";
+  const type = action.type || "unknown";
+  
+  // Prepare platform and profile variables
+  let profileName = "Unknown Profile";
+  let platform = "x";
 
-  if (action && action.data && typeof action.data === "object") {
-    interface ActionData {
-      client?: string
-      username?: string
-      name?: string
-      user?: string
-    }
+  // Only process data if it exists
+  if (action.data && typeof action.data === "object") {
+    const data = action.data as {
+      client?: string;
+      username?: string;
+      name?: string;
+      user?: string;
+    };
 
-    const data = action.data as ActionData
-
-    // Set platform with error checking
+    // Determine platform with fallback
     if (data.client && typeof data.client === "string") {
-      platform = data.client.toLowerCase()
+      platform = data.client.toLowerCase();
     } else if (action.client && typeof action.client === "string") {
-      platform = action.client.toLowerCase()
+      platform = action.client.toLowerCase();
     }
-
-    // Set profile name with nullish coalescing to avoid undefined values
-    profileName = data.username || data.name || data.user || platform
+    
+    // Determine profile name with fallback
+    profileName = data.username || data.name || data.user || platform || "Unknown Profile";
+  } else if (action.client && typeof action.client === "string") {
+    platform = action.client.toLowerCase();
+    profileName = platform;
   }
 
-  // Create activity object with validation
+  // Create formatted activity
   return {
-    actionId: action.id || "unknown-id",
-    agentId: action.agentId || "unknown-id",
-    timestamp:
-      action.createdAt instanceof Date
-        ? action.createdAt.toISOString()
-        : new Date().toISOString(),
-    agentName: action.agent?.name || "Unknown Agent",
-    profile: profileName || "Unknown Profile",
-    type: action.type || "unknown",
-    platform: platform || "x",
-  }
+    actionId,
+    agentId,
+    timestamp,
+    agentName,
+    profile: profileName,
+    type,
+    platform,
+  };
 }
 
+// Cache for default metrics to avoid recreating objects
+let DEFAULT_METRICS: DashboardMetrics | null = null;
+
 export async function createDefaultMetrics(): Promise<DashboardMetrics> {
-  return {
+  if (DEFAULT_METRICS) {
+    return { ...DEFAULT_METRICS }; // Return a copy to avoid mutations
+  }
+  
+  // Create default metrics once
+  DEFAULT_METRICS = {
     agents: 0,
     agentsRateChange: 0,
     agentsRateChangeStatus: "positive",
@@ -136,5 +188,7 @@ export async function createDefaultMetrics(): Promise<DashboardMetrics> {
     uptimePercentage: 0,
     uptimeRateChange: 0,
     uptimeRateChangeStatus: "negative",
-  }
+  };
+  
+  return { ...DEFAULT_METRICS };
 }

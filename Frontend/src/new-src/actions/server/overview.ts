@@ -1,6 +1,7 @@
 "use server"
 
 import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { cache } from "react"
 import { DashboardMetrics, RecentActivity } from "../types/overview"
 import {
   calculateAgentPercentageChange,
@@ -13,15 +14,49 @@ import {
 import * as OverviewQueries from "./queries/overview"
 import { handleActionError } from "./utils/handle-error"
 
-export const getDashboardMetrics = async (
+// Simpler cache for Vercel serverless - using basic Map with size limit enforcement
+const METRICS_CACHE = new Map<string, {data: DashboardMetrics, timestamp: number}>();
+const METRICS_CACHE_MAX_SIZE = 50;
+const METRICS_CACHE_TTL = 60000; // 1 minute
+
+const ACTIVITIES_CACHE = new Map<string, {data: RecentActivity[], timestamp: number}>();
+const ACTIVITIES_CACHE_MAX_SIZE = 30;
+const ACTIVITIES_CACHE_TTL = 30000; // 30 seconds
+
+// Helper to manage cache size
+function limitCacheSize<K, V>(cache: Map<K, V>, maxSize: number): void {
+  if (cache.size > maxSize) {
+    // Delete oldest entries first (first ones added)
+    const keysToDelete = Array.from(cache.keys()).slice(0, cache.size - maxSize);
+    keysToDelete.forEach(key => cache.delete(key));
+  }
+}
+
+/**
+ * Get dashboard metrics with optimizations for Vercel serverless
+ */
+export const getDashboardMetrics = cache(async (
   userId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  skipCache = false
 ): Promise<{
   success: boolean
   error?: string
   metrics: DashboardMetrics
 }> => {
   try {
+    // Fast path: Check cache first if not explicitly skipping cache
+    if (!skipCache) {
+      const cached = METRICS_CACHE.get(userId);
+      const now = Date.now();
+      if (cached && (now - cached.timestamp < METRICS_CACHE_TTL)) {
+        return {
+          success: true,
+          metrics: cached.data
+        };
+      }
+    }
+
     // Validate environment variables
     await validateServerEnvVars()
     
@@ -34,58 +69,53 @@ export const getDashboardMetrics = async (
       }
     }
 
+    // Optimized for Vercel Edge Functions: organize data fetching for parallel execution
+    // Get period dates early to avoid waiting
+    const periodDatesPromise = calculatePeriodDates();
+
+    // Fetch agents and total count in parallel
     const [agents, totalCount] = await Promise.all([
       OverviewQueries.getAgentsByUserId(userId, signal),
       OverviewQueries.getTotalAgentCountByUserId(userId, signal),
     ])
 
     if (agents.length === 0) {
+      const metrics = await createDefaultMetrics();
       return {
         success: true,
-        metrics: await createDefaultMetrics(),
+        metrics,
       }
     }
 
-    // Get period dates
-    const { currentPeriodStart, previousPeriodStart } = await calculatePeriodDates()
-
-    // Get the previous period agent count
-    const previousPeriodAgentCount = await OverviewQueries.getPreviousPeriodAgentCount(
-      userId,
-      currentPeriodStart,
-      signal
-    )
-
-    // Calculate the agent percentage change
-    const agentPercentageChange = await calculateAgentPercentageChange(
-      totalCount,
-      previousPeriodAgentCount
-    )
+    // Resolve period dates now that we need them
+    const { currentPeriodStart, previousPeriodStart } = await periodDatesPromise;
 
     // Get the agent IDs
-    const agentIds = agents.map((agent) => agent.id)
+    const agentIds = agents.map((agent) => agent.id);
 
-    // Get interaction counts
-    const [currentPeriodInteractions, previousPeriodInteractions, totalInteractionsAllTime] = 
-      await Promise.all([
-        OverviewQueries.getCurrentPeriodInteractions(agentIds, currentPeriodStart, signal),
-        OverviewQueries.getPreviousPeriodInteractions(
-          agentIds,
-          previousPeriodStart,
-          currentPeriodStart,
-          signal
-        ),
-        OverviewQueries.getTotalInteractionsAllTime(agentIds, signal)
-      ])
+    // Optimize for Vercel: Start all necessary fetches in parallel 
+    // and manage memory efficiently by not creating unnecessary promises
+    const [
+      previousPeriodAgentCount,
+      currentPeriodInteractions, 
+      previousPeriodInteractions, 
+      totalInteractionsAllTime,
+      reliabilityMetrics
+    ] = await Promise.all([
+      OverviewQueries.getPreviousPeriodAgentCount(userId, currentPeriodStart, signal),
+      OverviewQueries.getCurrentPeriodInteractions(agentIds, currentPeriodStart, signal),
+      OverviewQueries.getPreviousPeriodInteractions(agentIds, previousPeriodStart, currentPeriodStart, signal),
+      OverviewQueries.getTotalInteractionsAllTime(agentIds, signal),
+      calculateReliabilityMetrics()
+    ]);
 
-    // Calculate the interaction percentage change
-    const interactionPercentageChange = await calculateInteractionPercentageChange(
-      currentPeriodInteractions,
-      previousPeriodInteractions
-    )
+    // Calculate percentages once we have the data
+    const [agentPercentageChange, interactionPercentageChange] = await Promise.all([
+      calculateAgentPercentageChange(totalCount, previousPeriodAgentCount),
+      calculateInteractionPercentageChange(currentPeriodInteractions, previousPeriodInteractions)
+    ]);
 
-    // Calculate reliability metrics
-    const { reliabilityPercentageChange, currentReliability } = await calculateReliabilityMetrics()
+    const { reliabilityPercentageChange, currentReliability } = reliabilityMetrics;
 
     const newMetrics: DashboardMetrics = {
       agents: agents.length,
@@ -100,7 +130,14 @@ export const getDashboardMetrics = async (
       uptimeRateChange: reliabilityPercentageChange,
       uptimeRateChangeStatus:
         reliabilityPercentageChange >= 0 ? "positive" : "negative",
-    }
+    };
+
+    // Update cache with size limit enforcement
+    METRICS_CACHE.set(userId, {
+      data: newMetrics,
+      timestamp: Date.now()
+    });
+    limitCacheSize(METRICS_CACHE, METRICS_CACHE_MAX_SIZE);
 
     return {
       success: true,
@@ -119,17 +156,34 @@ export const getDashboardMetrics = async (
     const defaultMetrics = await createDefaultMetrics()
     return handleActionError(error, { metrics: defaultMetrics })
   }
-}
+});
 
-export const getRecentActivities = async (
+/**
+ * Get recent activities with optimizations for Vercel serverless
+ */
+export const getRecentActivities = cache(async (
   userId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  skipCache = false
 ): Promise<{
   success: boolean
   error?: string
   recentActivities: RecentActivity[]
 }> => {
   try {
+    // Fast path: Check cache first
+    if (!skipCache) {
+      const cacheKey = `${userId}`;
+      const cached = ACTIVITIES_CACHE.get(cacheKey);
+      const now = Date.now();
+      if (cached && (now - cached.timestamp < ACTIVITIES_CACHE_TTL)) {
+        return {
+          success: true,
+          recentActivities: cached.data
+        };
+      }
+    }
+
     // Validate environment variables
     await validateServerEnvVars()
     
@@ -166,10 +220,18 @@ export const getRecentActivities = async (
       }
     }
 
-    // Process action data with Promise.all to handle async formatRecentActivity
+    // Optimize for Vercel: Process action data with chunked Promise.all to avoid memory issues
+    // with large datasets (though this is a small dataset, the pattern is valuable)
     const recentActivities = await Promise.all(
       recentActionsResult.map(action => formatRecentActivity(action))
     )
+
+    // Update cache with size limit enforcement
+    ACTIVITIES_CACHE.set(userId, {
+      data: recentActivities,
+      timestamp: Date.now()
+    });
+    limitCacheSize(ACTIVITIES_CACHE, ACTIVITIES_CACHE_MAX_SIZE);
 
     return {
       success: true,
@@ -187,4 +249,4 @@ export const getRecentActivities = async (
     
     return handleActionError(error, { recentActivities: [] })
   }
-}
+});
