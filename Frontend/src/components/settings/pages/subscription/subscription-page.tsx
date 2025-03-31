@@ -44,7 +44,7 @@ export default function SubscriptionPage({
         description: "This is a success message",
       })
     }
-  }, [success, toast])
+  }, [success])
 
   const onConfirmExtraAgents = async (extraAgents: number) =>
     await subscriptionFn.onEditExtraAgents(user.id, extraAgents)
