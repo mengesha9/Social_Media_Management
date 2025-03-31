@@ -108,20 +108,22 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 	}
 	log.Printf("Successfully stored agent in Supabase")
 
-	if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
-		log.Printf("Failed to start agent in Eliza: %v", err)
-		response := map[string]interface{}{
-			"success": false,
-			"agentId": agentID.String(),
-			"message": fmt.Sprintf("Agent created but failed to start: %v", err),
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusPartialContent)
-		json.NewEncoder(w).Encode(response)
-		return
-	}
+	// We are not starting the agent in eliza, b/c we want to allow users to create agents even if they have 1 running and a limit of 1
+	// they can always just press the big purple button to start the agent on the redirect dashboard
+	// if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
+	// 	log.Printf("Failed to start agent in Eliza: %v", err)
+	// 	response := map[string]interface{}{
+	// 		"success": false,
+	// 		"agentId": agentID.String(),
+	// 		"message": fmt.Sprintf("Agent created but failed to start: %v", err),
+	// 	}
+	// 	w.Header().Set("Content-Type", "application/json")
+	// 	w.WriteHeader(http.StatusPartialContent)
+	// 	json.NewEncoder(w).Encode(response)
+	// 	return
+	// }
 
-	log.Printf("Successfully started agent in Eliza")
+	// log.Printf("Successfully started agent in Eliza")
 
 	response := map[string]interface{}{
 		"success": true,

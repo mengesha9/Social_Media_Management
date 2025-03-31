@@ -295,9 +295,9 @@ const useBuild = ({
                 title: "Success",
                 description: "Your agent has been successfully deployed!",
               })
-              setTimeout(() => {
-                router.push(`/dashboard/ai-agents?success=true&agentId=${data}`)
-              }, 2000) // Add a small delay to show the success message
+              // setTimeout(() => {
+              //   router.push(`/dashboard/ai-agents?success=true&agentId=${data}`)
+              // }, 2000) // Add a small delay to show the success message
             }
           }
         } catch (error) {
@@ -634,15 +634,7 @@ const useBuild = ({
         )
         break
       case StepNumber.BUILD:
-        router.push(
-          getBuildRoute(
-            mode,
-            StepNumber.SUBSCRIPTION,
-            pathname,
-            templateId,
-            agentId
-          )
-        )
+        router.push("/dashboard/ai-agents?success=true&agentId=" + agentId)
         break
       case StepNumber.SUBSCRIPTION:
         console.log("Subscription")
