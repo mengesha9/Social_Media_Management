@@ -8,15 +8,16 @@ import {
   useRef,
 } from "react"
 import { toast } from "./use-toast"
-import {
-  AgentAction,
-  AgentDataNoStatus,
-  DirectAgentAction,
-} from "@/lib/types/agent"
+import { AgentAction, DirectAgentAction } from "@/lib/types/agent"
 import { createClient } from "@/lib/utils/supabase/client"
 import { apiService } from "@/lib/api"
 import { rejectAgentAction } from "@/lib/database/agents/rejectAgentAction"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
+import {
+  AgentDataForAnalytics,
+  AnalyticsPageInitialData,
+} from "@/lib/database/agents/getAgentData"
+import { setAgentApprovalSettings } from "@/lib/database/agents/setAgentApprovalSettings"
 
 export interface AgentActivityFiltersType {
   actionType: ("like" | "reply" | "post" | "repost")[]
@@ -27,10 +28,20 @@ export interface AgentActivityFiltersType {
   }
 }
 
+type AgentApprovalSettings = {
+  requiresPostApproval: boolean
+  requiresReplyApproval: boolean
+  requiresRepostApproval: boolean
+  requiresLikeApproval: boolean
+}
+
 interface AgentAnalyticsContextType {
-  agentData: AgentDataNoStatus
+  agentData: AgentDataForAnalytics
   agentActions: AgentAction[]
   agentStatus: AgentStatus
+  handleUpdateAgentApprovalSettings: (
+    settings: AgentApprovalSettings
+  ) => Promise<void>
   handleApproveItem: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
   handleStartAgent: () => Promise<void>
@@ -48,7 +59,7 @@ interface AgentAnalyticsContextType {
   newActionId: string | null
   newActionHeight: number | null
   setNewActionHeight: (height: number) => void
-  user: UserInfo
+  user: Omit<UserInfo, "agents">
 }
 
 const AgentAnalyticsContext = createContext<
@@ -58,11 +69,9 @@ const AgentAnalyticsContext = createContext<
 interface AgentAnalyticsProviderProps {
   children: ReactNode
   id: string
-  initialAgentData: AgentDataNoStatus
-  initialAgentActions: AgentAction[]
+  initialAgentData: AnalyticsPageInitialData
   earliestActionDate: Date | undefined
   latestActionDate: Date | undefined
-  initialUserData: UserInfo
 }
 
 type AgentStatus = boolean | "loading" | null
@@ -96,10 +105,8 @@ export function AgentAnalyticsProvider({
   children,
   id,
   initialAgentData,
-  initialAgentActions,
   earliestActionDate,
   latestActionDate,
-  initialUserData,
 }: AgentAnalyticsProviderProps) {
   const supabase = createClient()
 
@@ -107,8 +114,12 @@ export function AgentAnalyticsProvider({
     "loading"
   )
   const [areFiltersLoading, setAreFiltersLoading] = useState(false)
-  const [agentActions, setAgentActions] =
-    useState<AgentAction[]>(initialAgentActions)
+  const [agentActions, setAgentActions] = useState<AgentAction[]>(
+    initialAgentData!.agent!.actions
+  )
+  const [agentData, setAgentData] = useState<AgentDataForAnalytics>(
+    initialAgentData!.agent!
+  )
   const [latestActionDateState, setLatestActionDateState] = useState<
     Date | undefined
   >(latestActionDate)
@@ -120,10 +131,14 @@ export function AgentAnalyticsProvider({
       to: undefined,
     }, // Default to showing all
   })
-  const [user, setUser] = useState<UserInfo>(initialUserData)
+  const [user, setUser] = useState<Omit<UserInfo, "agents">>(
+    initialAgentData!.user
+  )
 
   const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(initialAgentActions.length >= 100)
+  const [hasMore, setHasMore] = useState(
+    initialAgentData!.agent!.actions.length >= 100
+  )
   const [isMoreLoading, setIsMoreLoading] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
   const [newActionId, setNewActionId] = useState<string | null>(null)
@@ -310,6 +325,25 @@ export function AgentAnalyticsProvider({
     setIsMoreLoading(false)
   }
 
+  const handleUpdateAgentApprovalSettings = async (
+    settings: AgentApprovalSettings
+  ) => {
+    try {
+      await setAgentApprovalSettings(id, settings)
+      toast({
+        title: "Success",
+        description: "Agent approval settings updated",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update agent approval settings",
+        variant: "destructive",
+      })
+      console.error("Failed to update agent approval settings", error)
+    }
+  }
+
   useEffect(() => {
     const channel = supabase
       .channel(`agent-actions-${id}`)
@@ -370,7 +404,8 @@ export function AgentAnalyticsProvider({
       value={{
         earliestActionDate: earliestActionDate,
         latestActionDate: latestActionDateState,
-        agentData: initialAgentData,
+        handleUpdateAgentApprovalSettings,
+        agentData,
         agentActions,
         agentStatus,
         handleApproveItem,

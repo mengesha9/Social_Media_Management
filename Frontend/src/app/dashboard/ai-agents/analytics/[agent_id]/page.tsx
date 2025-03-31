@@ -29,56 +29,31 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     // Try to fetch data, but handle errors gracefully
     let agentData, agentActions, agentActionDateBoundaries, user
     try {
-      ;[agentData, agentActions, agentActionDateBoundaries, user] =
-        await Promise.all([
-          getAgentData(id),
-          getAgentActions(id),
-          getAgentActionDateBoundaries(id),
-          getUserInfo(),
-        ])
+      ;[agentData, agentActionDateBoundaries] = await Promise.all([
+        getAgentData(id),
+        getAgentActionDateBoundaries(id),
+      ])
     } catch (error) {
       console.error("Error fetching agent data or actions:", error)
       // Create minimal placeholder data to allow the UI to render with the correct type
-      agentData = {
-        id,
-        name: "Agent",
-        createdAt: new Date(),
-        userId: "placeholder-user-id",
-        clients: ["twitter"],
-        modelProvider: "anthropic",
-        voiceModel: "default",
-        characterId: "placeholder-character-id",
-        updatedAt: new Date(),
-      } as AgentDataNoStatus
-      agentActions = []
-      agentActionDateBoundaries = {
-        earliest: undefined,
-        latest: undefined,
-      }
+      return <div>Error: {error.message || "Unknown error"}</div>
     }
-    if (!user) {
-      throw new Error("User not found")
+
+    if (
+      agentData.error ||
+      !agentData.data ||
+      !agentData.data.agent ||
+      !agentData.data.user
+    ) {
+      return <div>Error: {agentData.error}</div>
     }
+
     // Always render the component, even with placeholder data
     return (
       <AgentAnalyticsProvider
         earliestActionDate={agentActionDateBoundaries.earliest}
         latestActionDate={agentActionDateBoundaries.latest}
-        initialUserData={user}
-        initialAgentData={
-          agentData || {
-            id,
-            name: "Agent",
-            createdAt: new Date(),
-            userId: "placeholder-user-id",
-            clients: ["twitter"],
-            modelProvider: "anthropic",
-            voiceModel: "default",
-            characterId: "placeholder-character-id",
-            updatedAt: new Date(),
-          }
-        }
-        initialAgentActions={agentActions || []}
+        initialAgentData={agentData.data}
         id={id}
       >
         <AgentAnalytics id={id} />

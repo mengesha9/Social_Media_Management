@@ -44,7 +44,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
    plan "user_plans" DEFAULT 'free' NOT NULL,
    timezone text DEFAULT 'America/New_York' NOT NULL,
    agent_limit integer DEFAULT 1 NOT NULL,
-   stripe_customer_id text NOT NULL,
+   stripe_customer_id text NOT NULL
  );
  
  --> statement-breakpoint
@@ -64,8 +64,14 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TABLE "agent_behavior_limits" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
- 	"requires_post_and_reply_approval" boolean DEFAULT true NOT NULL,
- 	"twitter" jsonb
+ 	"requires_post_approval" boolean DEFAULT true NOT NULL,
+ 	"requires_reply_approval" boolean DEFAULT true NOT NULL,
+ 	"requires_repost_approval" boolean DEFAULT true NOT NULL,
+ 	"requires_like_approval" boolean DEFAULT true NOT NULL,
+ 	"post_frequency" jsonb,
+ 	"reply_frequency" jsonb,
+ 	"repost_frequency" jsonb,
+ 	"like_frequency" jsonb
  );
  --> statement-breakpoint
  CREATE TABLE "agent_data" (
