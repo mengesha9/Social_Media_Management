@@ -1,5 +1,7 @@
 {
   "dependencies": {
-    "@radix-ui/react-separator": "^1.1.2"
+    "@radix-ui/react-separator": "^1.1.2",
+    "@supabase/auth-helpers-nextjs": "^0.10.0",
+    "react-error-boundary": "^5.0.0"
   }
 }

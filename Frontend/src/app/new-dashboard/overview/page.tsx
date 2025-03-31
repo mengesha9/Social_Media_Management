@@ -9,54 +9,53 @@ import AgentsActivity from "@/components/new-dashboard/agents/agents-activity"
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import AgentsOverview from "@/components/new-dashboard/agents/agents-overview"
 import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
+import { SectionLoading } from "@/components/new-dashboard/layouts/loading"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { createClient } from "@/lib/utils/supabase/server"
-import { getAgents } from "@/new-src/actions/agents"
-import { getIsVerified, getProfileCompletion } from "@/new-src/actions/auth"
-import {
-  getDashboardMetrics,
-  getRecentActivities,
-} from "@/new-src/actions/overview"
+import { fetchOverviewPageData } from "@/new-src/actions/utils/data-fetching"
+import { Metadata } from "next"
+import { Suspense } from "react"
+
+export const metadata: Metadata = {
+  title: "Overview | Squib Dashboard",
+  description: "Get an overview of all your Squib agents and activities",
+}
+
+// Timeout in milliseconds (30 seconds)
+const FETCH_TIMEOUT = 30000;
 
 export default async function OverviewPage() {
-  const client = await createClient()
-  const {
-    data: { user },
-  } = await client.auth.getUser()
-
-  if (!user) {
-    return <div>Error: User not authenticated</div>
-  }
-
-  const userId = user.id
-
-  const isVerified = await getIsVerified()
-  const profileCompletion = await getProfileCompletion()
-  const dashboardMetrics = await getDashboardMetrics(userId)
-  const agents = await getAgents(userId)
-  const recentActivities = await getRecentActivities(userId)
-
-  if (!recentActivities.success) {
-    console.error("Error fetching recent activities:", recentActivities.error)
-  }
+  // Pass timeout for automatic abort if requests take too long
+  const { common, metrics, agents, agentStatus, recentActivities } = 
+    await fetchOverviewPageData(undefined, FETCH_TIMEOUT)
 
   return (
     <LayoutContent>
       <LayoutContentMain>
         <PageHeader title="Welcome to Squib, Donald" />
-        {!isVerified && <EmailValidation />}
-        <AgentsOverview dashboardMetrics={dashboardMetrics.metrics} />
-        <AgentsController
-          title="Your Agents"
-          agents={agents.agents}
-          agentStatus={agents.agentStatus}
-        />
-        <AgentsActivity recentActivities={recentActivities.recentActivities} />
+        
+        {!common.isVerified && <EmailValidation />}
+        
+        <Suspense fallback={<SectionLoading />}>
+          <AgentsOverview dashboardMetrics={metrics} />
+        </Suspense>
+        
+        <Suspense fallback={<SectionLoading />}>
+          <AgentsController
+            title="Your Agents"
+            agents={agents}
+            agentStatus={agentStatus}
+          />
+        </Suspense>
+        
+        <Suspense fallback={<SectionLoading />}>
+          <AgentsActivity recentActivities={recentActivities} />
+        </Suspense>
       </LayoutContentMain>
+      
       <LayoutContentSidebar>
         <BuildButton />
-        <ProfileOnboarding profileCompletion={profileCompletion} />
+        <ProfileOnboarding profileCompletion={common.profileCompletion} />
       </LayoutContentSidebar>
     </LayoutContent>
   )

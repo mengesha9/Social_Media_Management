@@ -7,49 +7,47 @@ import {
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import BuildButton from "@/components/new-dashboard/agents/build-button"
 import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
+import { SectionLoading } from "@/components/new-dashboard/layouts/loading"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { createClient } from "@/lib/utils/supabase/server"
-import { getAgents } from "@/new-src/actions/agents"
-import { getIsVerified, getProfileCompletion } from "@/new-src/actions/auth"
+import { fetchAgentsPageData } from "@/new-src/actions/utils/data-fetching"
+import { Metadata } from "next"
+import { Suspense } from "react"
+
+export const metadata: Metadata = {
+  title: "Agents | Squib Dashboard",
+  description: "Manage your Squib agents",
+}
+
+// Timeout in milliseconds (30 seconds)
+const FETCH_TIMEOUT = 30000;
 
 export default async function AgentsPage() {
-  const client = await createClient()
-  const {
-    data: { user },
-  } = await client.auth.getUser()
-
-  if (!user) {
-    return <div>Error: User not authenticated</div>
-  }
-
-  const userId = user.id
-
-  const isVerified = await getIsVerified()
-  const profileCompletion = await getProfileCompletion()
-  const agents = await getAgents(userId)
-
-  if (!agents.success) {
-    return <div>Error: {agents.error}</div>
-  }
+  // Pass timeout for automatic abort if requests take too long
+  const { common, agents, agentStatus } = await fetchAgentsPageData(undefined, FETCH_TIMEOUT)
 
   return (
     <LayoutContent>
       <LayoutContentMain>
         <PageHeader title="Agents" />
-        {!isVerified && <EmailValidation />}
-        <AgentsController
-          background="transparent"
-          filters={true}
-          filterPlaceholder="Search agents"
-          agents={agents.agents}
-          agentStatus={agents.agentStatus}
-          rows={3}
-        />
+        
+        {!common.isVerified && <EmailValidation />}
+        
+        <Suspense fallback={<SectionLoading />}>
+          <AgentsController
+            background="transparent"
+            filters={true}
+            filterPlaceholder="Search agents"
+            agents={agents}
+            agentStatus={agentStatus}
+            rows={3}
+          />
+        </Suspense>
       </LayoutContentMain>
+      
       <LayoutContentSidebar>
         <BuildButton />
-        <ProfileOnboarding profileCompletion={profileCompletion} />
+        <ProfileOnboarding profileCompletion={common.profileCompletion} />
       </LayoutContentSidebar>
     </LayoutContent>
   )

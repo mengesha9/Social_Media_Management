@@ -1,31 +1,25 @@
-import { CookieOptions, createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
+'use server'
 
-export const createClient = async () => {
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+
+// This function can only be used in Server Components and Route Handlers
+export async function createClient() {
   const cookieStore = await cookies()
-
+  
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        async get(name: string) {
-          const cookie = cookieStore.get(name)
-          return cookie?.value
+        get(name) {
+          return cookieStore.get(name)?.value
         },
-        set(name: string, value: string, options: CookieOptions) {
-          try {
-            cookieStore.set(name, value, options)
-          } catch {
-            // Handle the error silently in middleware
-          }
+        set(name, value, options) {
+          cookieStore.set(name, value, options)
         },
-        remove(name: string, options: CookieOptions) {
-          try {
-            cookieStore.set(name, "", { ...options, maxAge: 0 })
-          } catch {
-            // Handle the error silently in middleware
-          }
+        remove(name, options) {
+          cookieStore.set(name, '', { ...options, maxAge: 0 })
         },
       },
     }
