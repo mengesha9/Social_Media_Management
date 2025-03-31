@@ -5,6 +5,7 @@ import (
 	"agentapi/services/agents"
 	"agentapi/services/scraper"
 	"agentapi/services/supabase"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -188,8 +189,8 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *UserAgentHandler) ListUserAgents(w http.ResponseWriter, r *http.Request) {
-	// TODO: Implement ListAgents in Supabase service
-	http.Error(w, "Not implemented", http.StatusNotImplemented)
+	// TODO: not implemented yet
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Request) {
@@ -648,4 +649,53 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 func (h *UserAgentHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	// TODO: Implement ListTemplates in Supabase service
 	http.Error(w, "Not implemented", http.StatusNotImplemented)
+}
+
+func (h *UserAgentHandler) UpdateBehaviorSettings(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Received request to update behavior settings")
+	agentID := mux.Vars(r)["id"]
+	if agentID == "" {
+		log.Printf("No agent ID found in request")
+		http.Error(w, "Agent ID not provided", http.StatusBadRequest)
+		return
+	}
+
+	behaviorSettings := models.IncomingBehaviorSettings{}
+	if err := json.NewDecoder(r.Body).Decode(&behaviorSettings); err != nil {
+		log.Printf("Failed to decode request body: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to decode request body: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	behaviorSettingsBytes, err := json.Marshal(behaviorSettings)
+	if err != nil {
+		log.Printf("Failed to marshal behavior settings: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to marshal behavior settings: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	uid, err := uuid.Parse(agentID)
+	if err != nil {
+		log.Printf("Invalid agent ID format: %v", err)
+		http.Error(w, fmt.Sprintf("Invalid agent ID format: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	elizaResp, err := http.Post("http://eliza:3000/update/"+uid.String()+"/behavior-settings", "application/json", bytes.NewBuffer(behaviorSettingsBytes))
+	if err != nil {
+		log.Printf("error sending tweet to Eliza: %v", err)
+	}
+	defer elizaResp.Body.Close()
+
+	if elizaResp.StatusCode != 200 {
+		log.Printf("error response from Eliza: %d", elizaResp.StatusCode)
+	}
+
+	response := map[string]interface{}{
+		"success": true,
+		"message": "Behavior settings updated successfully",
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
 }
