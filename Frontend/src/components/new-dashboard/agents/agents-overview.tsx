@@ -14,7 +14,7 @@ export default function AgentsOverview({
         <div className="col-span-2">
           <CardOverview
             title="Total Interactions"
-            number={dashboardMetrics.agents?.length}
+            number={dashboardMetrics.totalInteractions}
             changeRate={dashboardMetrics.agentsRateChange}
             changeRateStatus={dashboardMetrics.agentsRateChangeStatus}
             variant="large"

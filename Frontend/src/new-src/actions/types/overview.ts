@@ -1,7 +1,5 @@
-import { Agent } from "./agent"
-
 export type DashboardMetrics = {
-  agents: Agent[]
+  agents: number
   agentsRateChange: number
   agentsRateChangeStatus: "positive" | "negative"
   totalInteractions: number
@@ -10,4 +8,13 @@ export type DashboardMetrics = {
   uptimePercentage: number
   uptimeRateChange: number
   uptimeRateChangeStatus: "positive" | "negative"
+}
+
+export type RecentActivity = {
+  actionId: string
+  timestamp: string
+  agentName: string
+  profile: string
+  type?: string
+  platform?: string
 }
