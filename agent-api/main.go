@@ -67,50 +67,50 @@ func main() {
 
 	m := mux.NewRouter()
 
-	// Create a subrouter for authenticated routes
-	auth := m.PathPrefix("").Subrouter()
-	auth.Use(middleware.AuthMiddleware)
+	// This is for all user facing routes supabase auth is required
+	userAuth := m.PathPrefix("").Subrouter()
+	userAuth.Use(middleware.AuthMiddleware)
 
 	// Protected routes
-	auth.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
-	auth.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
-	auth.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
-	auth.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
-	auth.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
-	auth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
+	userAuth.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
+	userAuth.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// agent start/stop routes
-	auth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
-	auth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 
 	// Tweet routes
-	auth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
-	auth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
-	auth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
+	userAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
+	userAuth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
+	userAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
 
 	// Update agent behavior settings
-	auth.HandleFunc("/user/agent/{id}/update/behavior-settings", userAgentHandler.UpdateBehaviorSettings).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}/update/behavior-settings", userAgentHandler.UpdateBehaviorSettings).Methods("POST")
 
 	// Template routes
-	auth.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
+	userAuth.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
 
 	// Add scrapper endpoint
-	auth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
+	userAuth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
 	// Twitter scraper routes
-	auth.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
-	auth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
-	auth.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
-	auth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
+	userAuth.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
 
 	// Twitter analytics routes
-	auth.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
-	auth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
-	auth.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
-	auth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
+	userAuth.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
+	userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
 	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
-	auth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
+	userAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
 	// Stripe webhook route - this should NOT be protected as it's called by Stripe
 	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")

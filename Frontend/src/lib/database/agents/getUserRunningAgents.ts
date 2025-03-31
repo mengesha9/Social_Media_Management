@@ -1,3 +1,5 @@
+import { fetchWithAuthServer } from "@/lib/utils/supabase/fetchWithAuthServer"
+
 const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
 export async function getUsersRunningAgents(userId: string) {
@@ -6,7 +8,7 @@ export async function getUsersRunningAgents(userId: string) {
   }
 
   try {
-    const response = await fetch(
+    const response = await fetchWithAuthServer(
       `${GO_API_URL}/user/agents/status?userId=${userId}`
     )
 

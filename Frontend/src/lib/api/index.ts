@@ -24,6 +24,7 @@ import {
   TweetActionResponse,
   CharacterData,
 } from "./types"
+import { fetchWithAuthClient } from "../utils/supabase/fetchWithAuthClient"
 
 // API request functions
 export const apiService = {
@@ -83,11 +84,14 @@ export const apiService = {
       try {
         logApiCall("POST", API_ENDPOINTS.USER_AGENT.CREATE, { userId })
 
-        const response = await fetch(API_ENDPOINTS.USER_AGENT.CREATE, {
-          method: "POST",
-          headers: getCommonHeaders(userId),
-          body: JSON.stringify(agentData),
-        })
+        const response = await fetchWithAuthClient(
+          API_ENDPOINTS.USER_AGENT.CREATE,
+          {
+            method: "POST",
+            headers: getCommonHeaders(userId),
+            body: JSON.stringify(agentData),
+          }
+        )
 
         return await parseApiResponse<ApiResponse<any>>(response)
       } catch (error) {
@@ -104,13 +108,16 @@ export const apiService = {
 
         const userTime = new Date()
 
-        const response = await fetch(API_ENDPOINTS.USER_AGENT.START(agentId), {
-          method: "POST",
-          headers: {
-            ...getCommonHeaders(userId),
-            "X-User-Time": userTime.toISOString(),
-          },
-        })
+        const response = await fetchWithAuthClient(
+          API_ENDPOINTS.USER_AGENT.START(agentId),
+          {
+            method: "POST",
+            headers: {
+              ...getCommonHeaders(userId),
+              "X-User-Time": userTime.toISOString(),
+            },
+          }
+        )
 
         return await parseApiResponse<ApiResponse<any>>(response)
       } catch (error) {
@@ -125,10 +132,13 @@ export const apiService = {
       try {
         logApiCall("POST", API_ENDPOINTS.USER_AGENT.STOP(agentId), { agentId })
 
-        const response = await fetch(API_ENDPOINTS.USER_AGENT.STOP(agentId), {
-          method: "POST",
-          headers: getCommonHeaders(userId),
-        })
+        const response = await fetchWithAuthClient(
+          API_ENDPOINTS.USER_AGENT.STOP(agentId),
+          {
+            method: "POST",
+            headers: getCommonHeaders(userId),
+          }
+        )
 
         return await parseApiResponse<ApiResponse<any>>(response)
       } catch (error) {
@@ -143,7 +153,7 @@ export const apiService = {
         const endpoint = API_ENDPOINTS.USER_AGENT.GET_BY_ID(agentId)
         logApiCall("GET", endpoint, { userId })
 
-        const response = await fetch(endpoint, {
+        const response = await fetchWithAuthClient(endpoint, {
           method: "GET",
           headers: getCommonHeaders(userId),
         })
@@ -163,7 +173,7 @@ export const apiService = {
         const endpoint = API_ENDPOINTS.USER_AGENT.UPDATE(agentId)
         logApiCall("POST", endpoint, { userId, agentId })
 
-        const response = await fetch(endpoint, {
+        const response = await fetchWithAuthClient(endpoint, {
           method: "POST",
           headers: getCommonHeaders(userId),
           body: JSON.stringify(agentData),
@@ -184,7 +194,7 @@ export const apiService = {
           agentIds: Array.isArray(agentIds) ? agentIds.join(",") : agentIds,
         })
 
-        const response = await fetch(endpoint, {
+        const response = await fetchWithAuthClient(endpoint, {
           method: "GET",
           headers: getCommonHeaders(),
         })
@@ -204,7 +214,7 @@ export const apiService = {
       try {
         logApiCall("POST", API_ENDPOINTS.AGENT.CREATE)
 
-        const response = await fetch(API_ENDPOINTS.AGENT.CREATE, {
+        const response = await fetchWithAuthClient(API_ENDPOINTS.AGENT.CREATE, {
           method: "POST",
           headers: getCommonHeaders(),
           body: JSON.stringify(agentConfig),
@@ -221,7 +231,7 @@ export const apiService = {
         const endpoint = API_ENDPOINTS.AGENT.DELETE(agentId)
         logApiCall("DELETE", endpoint, { agentId })
 
-        const response = await fetch(endpoint, {
+        const response = await fetchWithAuthClient(endpoint, {
           method: "DELETE",
           headers: getCommonHeaders(),
         })
@@ -241,7 +251,7 @@ export const apiService = {
           const endpoint = API_ENDPOINTS.TWEETS.PENDING.APPROVE(actionId)
           logApiCall("POST", endpoint, { actionId })
 
-          const response = await fetch(endpoint, {
+          const response = await fetchWithAuthClient(endpoint, {
             method: "POST",
             headers: getCommonHeaders(),
           })

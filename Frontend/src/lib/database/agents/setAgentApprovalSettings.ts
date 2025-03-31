@@ -5,6 +5,7 @@ import { agentBehaviorLimitsTable } from "@/db/schema/agent/agent-schema"
 import { and, eq } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
 import { getUsersRunningAgents } from "./getUserRunningAgents"
+import { fetchWithAuthServer } from "@/lib/utils/supabase/fetchWithAuthServer"
 
 type AgentApprovalSettings = {
   requiresPostApproval: boolean
@@ -22,7 +23,9 @@ export async function setAgentApprovalSettings(
   try {
     const [user, response] = await Promise.all([
       getUserInfo(),
-      fetch(`${GO_API_URL}/user/agents/status?agentIds=${agentId}`),
+      fetchWithAuthServer(
+        `${GO_API_URL}/user/agents/status?agentIds=${agentId}`
+      ),
     ])
     if (!response.ok) {
       return { data: null, error: "Failed to check agent status" }
