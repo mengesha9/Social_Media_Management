@@ -18,7 +18,9 @@ export default function SectionAgents({
   const difference = displayExtraAgents - extraAgents
 
   const onAddExtraAgents = () => {
-    setDisplayExtraAgents(displayExtraAgents + 1)
+    if (difference < 1) {
+      setDisplayExtraAgents(displayExtraAgents + 1)
+    }
   }
 
   const onRemoveExtraAgents = () => {

@@ -35,7 +35,7 @@ export default function SubscriptionPage({
         description: "This is a success message",
       })
     }
-  }, [success])
+  }, [success, toast])
 
   const catalog =
     plansCatalog[subscription.plan as PlanName] || plansCatalog.free

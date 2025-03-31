@@ -83,6 +83,8 @@ const AgentFetch = async () => {
       )
     }
 
+    console.log("Agent Fetch: ", user)
+
     return (
       <>
         <AgentStatusProvider
