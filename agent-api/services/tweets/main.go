@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -121,7 +122,15 @@ func (s *AgentService) ApprovePendingTweet(rowId uuid.UUID) error {
 		return fmt.Errorf("error marshaling Eliza payload: %v", err)
 	}
 
-	elizaResp, err := http.Post("http://eliza:3000/approve/tweet", "application/json", bytes.NewBuffer(elizaData))
+	req, err := http.NewRequest("POST", "http://eliza:3000/approve/tweet", bytes.NewBuffer(elizaData))
+	if err != nil {
+		return fmt.Errorf("error creating request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("ELIZA_SECRET"))
+
+	client := &http.Client{}
+	elizaResp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("error sending tweet to Eliza: %v", err)
 	}

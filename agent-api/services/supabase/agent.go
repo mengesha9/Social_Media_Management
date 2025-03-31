@@ -256,143 +256,172 @@ func (s *AgentService) GetAllAgentsForScheduler(ctx context.Context) ([]models.A
 	return agents, nil
 }
 
-func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.SupabaseAgent, error) {
-	if agentID == "" || agentID == "null" {
-		log.Printf("Invalid agent ID: %s", agentID)
-		return models.SupabaseAgent{}, fmt.Errorf("invalid agent ID")
-	}
+// modified version of GetAgent, takes a list of agentIds:
+// - if list is empty, and there is no userID, then it returns all agents on platform
+// - if userID is not nil, then it returns all agents for that user
+// - otherwise, it returns the agents in the list
+func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID *string) ([]models.SupabaseAgent, error) {
 	query := `
-        SELECT 
-            a.id,
-            a.user_id,
-            a.name,
-            a.clients,
-            a.model_provider,
-            a.created_at,
-            a.updated_at,
-            -- Character data
-            c.adjectives,
-            c.bio,
-            c.knowledge,
-            c.lore,
-            c.general_style,
-            c.chat_style,
-            c.post_style,
-            c.topics,
-            c.post_examples,
-            c.plugins,
-            c.system_prompt,
-            c.message_examples,
-            -- Auth data
-            auth.twitter as twitter_auth,
-            -- Background data
-            bg.linked_in,
-            bg.website,
-            -- Behavior limits
-            bl.requires_post_approval,
-            bl.requires_reply_approval,
-            bl.requires_repost_approval,
-            bl.requires_like_approval,
-            bl.post_frequency,
-            bl.reply_frequency,
-            bl.repost_frequency,
-            bl.like_frequency
-        FROM agent_data a
-        JOIN characters c ON a.character_id = c.id
-        LEFT JOIN agent_auth auth ON a.id = auth.agent_id
-        LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
-        LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
-        WHERE a.id = $1`
+		SELECT 
+			a.id,
+			a.user_id,
+			a.name,
+			a.clients,
+			a.model_provider,
+			a.created_at,
+			a.updated_at,
+			-- Character data
+			c.adjectives,
+			c.bio,
+			c.knowledge,
+			c.lore,
+			c.general_style,
+			c.chat_style,
+			c.post_style,
+			c.topics,
+			c.post_examples,
+			c.plugins,
+			c.system_prompt,
+			c.message_examples,
+			-- Auth data
+			auth.twitter as twitter_auth,
+			-- Background data
+			bg.linked_in,
+			bg.website,
+			-- Behavior limits
+			bl.requires_post_approval,
+			bl.requires_reply_approval,
+			bl.requires_repost_approval,
+			bl.requires_like_approval,
+			bl.post_frequency,
+			bl.reply_frequency,
+			bl.repost_frequency,
+			bl.like_frequency
+		FROM agent_data a
+		JOIN characters c ON a.character_id = c.id
+		LEFT JOIN agent_auth auth ON a.id = auth.agent_id
+		LEFT JOIN agent_background_data bg ON a.id = bg.agent_id
+		LEFT JOIN agent_behavior_limits bl ON a.id = bl.agent_id
+	`
 
-	var result models.SupabaseAgent
-	var twitterAuthJSON, messageExamplesJSON []byte
-	var postFrequencyJSON, replyFrequencyJSON, repostFrequencyJSON, likeFrequencyJSON []byte
+	// Build WHERE clause based on parameters
+	var whereClause string
+	var args []interface{}
+	argCount := 1
 
-	err := s.db.QueryRowContext(ctx, query, agentID).Scan(
-		&result.ID,
-		&result.UserID,
-		&result.Name,
-		pq.Array(&result.Clients),
-		&result.ModelProvider,
-		&result.CreatedAt,
-		&result.UpdatedAt,
-		pq.Array(&result.Adjectives),
-		pq.Array(&result.Bio),
-		pq.Array(&result.Knowledge),
-		pq.Array(&result.Lore),
-		pq.Array(&result.Style.All),
-		pq.Array(&result.Style.Chat),
-		pq.Array(&result.Style.Post),
-		pq.Array(&result.Topics),
-		pq.Array(&result.PostExamples),
-		pq.Array(&result.Plugins),
-		&result.System,
-		&messageExamplesJSON,
-		&twitterAuthJSON,
-		&result.LinkedIn,
-		&result.Website,
-		&result.BehaviorLimits.RequiresPostApproval,
-		&result.BehaviorLimits.RequiresReplyApproval,
-		&result.BehaviorLimits.RequiresRepostApproval,
-		&result.BehaviorLimits.RequiresLikeApproval,
-		&postFrequencyJSON,
-		&replyFrequencyJSON,
-		&repostFrequencyJSON,
-		&likeFrequencyJSON,
-	)
-
-	if err == sql.ErrNoRows {
-		log.Printf("Agent not found in Supabase")
-		return models.SupabaseAgent{}, fmt.Errorf("agent not found")
+	if len(agentIDs) > 0 {
+		whereClause = fmt.Sprintf("WHERE a.id = ANY($%d)", argCount)
+		args = append(args, pq.Array(agentIDs))
+		argCount++
+	} else if userID != nil {
+		whereClause = fmt.Sprintf("WHERE a.user_id = $%d", argCount)
+		args = append(args, *userID)
 	}
+
+	if whereClause != "" {
+		query += " " + whereClause
+	}
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		log.Printf("Error querying agent: %v", err)
-		return models.SupabaseAgent{}, fmt.Errorf("error querying agent: %v", err)
+		return nil, fmt.Errorf("failed to query agents: %v", err)
+	}
+	defer rows.Close()
+
+	var agents []models.SupabaseAgent
+	for rows.Next() {
+		var agent models.SupabaseAgent
+		var twitterAuthJSON, messageExamplesJSON []byte
+		var postFrequencyJSON, replyFrequencyJSON, repostFrequencyJSON, likeFrequencyJSON []byte
+
+		err := rows.Scan(
+			&agent.ID,
+			&agent.UserID,
+			&agent.Name,
+			pq.Array(&agent.Clients),
+			&agent.ModelProvider,
+			&agent.CreatedAt,
+			&agent.UpdatedAt,
+			pq.Array(&agent.Adjectives),
+			pq.Array(&agent.Bio),
+			pq.Array(&agent.Knowledge),
+			pq.Array(&agent.Lore),
+			pq.Array(&agent.Style.All),
+			pq.Array(&agent.Style.Chat),
+			pq.Array(&agent.Style.Post),
+			pq.Array(&agent.Topics),
+			pq.Array(&agent.PostExamples),
+			pq.Array(&agent.Plugins),
+			&agent.System,
+			&messageExamplesJSON,
+			&twitterAuthJSON,
+			&agent.LinkedIn,
+			&agent.Website,
+			&agent.BehaviorLimits.RequiresPostApproval,
+			&agent.BehaviorLimits.RequiresReplyApproval,
+			&agent.BehaviorLimits.RequiresRepostApproval,
+			&agent.BehaviorLimits.RequiresLikeApproval,
+			&postFrequencyJSON,
+			&replyFrequencyJSON,
+			&repostFrequencyJSON,
+			&likeFrequencyJSON,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan agent: %v", err)
+		}
+
+		// Parse message examples
+		if len(messageExamplesJSON) > 0 {
+			if err := json.Unmarshal(messageExamplesJSON, &agent.MessageExamples); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal message examples: %v", err)
+			}
+		}
+
+		// Parse behavior limits
+		if len(postFrequencyJSON) > 0 {
+			if err := json.Unmarshal(postFrequencyJSON, &agent.BehaviorLimits.PostFrequency); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal post frequency: %v", err)
+			}
+		}
+		if len(replyFrequencyJSON) > 0 {
+			if err := json.Unmarshal(replyFrequencyJSON, &agent.BehaviorLimits.ReplyFrequency); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal reply frequency: %v", err)
+			}
+		}
+		if len(repostFrequencyJSON) > 0 {
+			if err := json.Unmarshal(repostFrequencyJSON, &agent.BehaviorLimits.RepostFrequency); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal repost frequency: %v", err)
+			}
+		}
+		if len(likeFrequencyJSON) > 0 {
+			if err := json.Unmarshal(likeFrequencyJSON, &agent.BehaviorLimits.LikeFrequency); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal like frequency: %v", err)
+			}
+		}
+
+		// Parse Twitter auth settings
+		if len(twitterAuthJSON) > 0 {
+			var twitterAuth struct {
+				Username string `json:"username"`
+				Password string `json:"password"`
+				Email    string `json:"email"`
+			}
+			if err := json.Unmarshal(twitterAuthJSON, &twitterAuth); err != nil {
+				return nil, fmt.Errorf("failed to unmarshal twitter auth: %v", err)
+			}
+			agent.Settings.TWITTER_USERNAME = twitterAuth.Username
+			agent.Settings.TWITTER_PASSWORD = twitterAuth.Password
+			agent.Settings.TWITTER_EMAIL = twitterAuth.Email
+		}
+
+		agents = append(agents, agent)
 	}
 
-	if len(messageExamplesJSON) > 0 {
-		if err := json.Unmarshal(messageExamplesJSON, &result.MessageExamples); err != nil {
-			log.Printf("Error parsing message examples: %v", err)
-			return models.SupabaseAgent{}, fmt.Errorf("error parsing message examples: %v", err)
-		}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over rows: %v", err)
 	}
 
-	if len(postFrequencyJSON) > 0 {
-		if err := json.Unmarshal(postFrequencyJSON, &result.BehaviorLimits.PostFrequency); err != nil {
-			return models.SupabaseAgent{}, fmt.Errorf("error parsing post frequency: %v", err)
-		}
-	}
-	if len(replyFrequencyJSON) > 0 {
-		if err := json.Unmarshal(replyFrequencyJSON, &result.BehaviorLimits.ReplyFrequency); err != nil {
-			return models.SupabaseAgent{}, fmt.Errorf("error parsing reply frequency: %v", err)
-		}
-	}
-	if len(repostFrequencyJSON) > 0 {
-		if err := json.Unmarshal(repostFrequencyJSON, &result.BehaviorLimits.RepostFrequency); err != nil {
-			return models.SupabaseAgent{}, fmt.Errorf("error parsing repost frequency: %v", err)
-		}
-	}
-	if len(likeFrequencyJSON) > 0 {
-		if err := json.Unmarshal(likeFrequencyJSON, &result.BehaviorLimits.LikeFrequency); err != nil {
-			return models.SupabaseAgent{}, fmt.Errorf("error parsing like frequency: %v", err)
-		}
-	}
-
-	// Parse Twitter auth data
-	var twitterAuth struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Email    string `json:"email"`
-	}
-	if err := json.Unmarshal(twitterAuthJSON, &twitterAuth); err != nil {
-		log.Printf("Error parsing twitter auth: %v", err)
-		return models.SupabaseAgent{}, fmt.Errorf("error parsing twitter auth: %v", err)
-	}
-	result.Settings.TWITTER_USERNAME = twitterAuth.Username
-	result.Settings.TWITTER_PASSWORD = twitterAuth.Password
-	result.Settings.TWITTER_EMAIL = twitterAuth.Email
-
-	return result, nil
+	return agents, nil
 }
 
 func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID string, data models.DirectAgentData) error {
