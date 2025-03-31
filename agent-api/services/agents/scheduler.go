@@ -41,7 +41,7 @@ func (s *SchedulerService) Stop() {
 }
 
 func (s *SchedulerService) runScheduler() {
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(5 * time.Minute)
 	analyticsTicker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	defer analyticsTicker.Stop()
