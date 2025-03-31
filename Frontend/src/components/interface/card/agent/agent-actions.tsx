@@ -58,16 +58,6 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
   const currentHour = new Date().getHours()
   const isWithinHourlyWindow = currentHour >= 9 && currentHour < 17
 
-  const handleStop = (agentId: string) => {
-    handleStopAgent(agentId)
-    setIsOpen(false)
-    toast({
-      title: "Agent Stopped",
-      description:
-        "Now that you have stopped the agent, you can start a new one.",
-    })
-  }
-
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
@@ -183,16 +173,23 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
               ) : agentStatus[agent.id] ? (
                 <Button
                   loading={isLoading === agent.id}
+                  disabled={isLoading !== null}
                   onClick={() => handleStopAgent(agent.id)}
                 >
                   Stop agent
                   <StopIcon className="w-4 h-4" />
                 </Button>
               ) : totalRunningAgents >= user.agentLimit ? (
-                <Button onClick={() => setIsOpen(true)}>Start agent</Button>
+                <Button
+                  onClick={() => setIsOpen(true)}
+                  disabled={isLoading !== null}
+                >
+                  Start agent
+                </Button>
               ) : (
                 <Button
                   loading={isLoading === agent.id}
+                  disabled={isLoading !== null}
                   onClick={() => handleStartAgent(agent.id)}
                 >
                   Start agent
