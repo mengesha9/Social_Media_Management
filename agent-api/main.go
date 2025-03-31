@@ -70,10 +70,12 @@ func main() {
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
 	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
-	m.HandleFunc("/user/agent/{id}/toggle", userAgentHandler.ToggleUserAgentStatus).Methods("POST")
-	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
 	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
+
+	// agent start/stop routes
+	m.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
+	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 
 	// Tweet routes
 	m.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
@@ -109,6 +111,8 @@ func main() {
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-User-ID",
 		"X-Agent-ID",
+		"X-User-Time",
+		"X-User-Timezone",
 		"content-type",
 		"authorization",
 		"accept",

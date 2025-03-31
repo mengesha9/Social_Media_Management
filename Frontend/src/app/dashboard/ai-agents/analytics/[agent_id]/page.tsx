@@ -4,6 +4,7 @@ import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
 import { getAgentActionDateBoundaries } from "@/lib/database/agents/getAgentActionDateBoundaries"
 import { getAgentActions } from "@/lib/database/agents/getAgentActions"
 import { getAgentData } from "@/lib/database/agents/getAgentData"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import setUserViewedPage from "@/lib/database/user/setUserViewedPage"
 import { AgentDataNoStatus } from "@/lib/types/agent"
 import { Suspense } from "react"
@@ -26,15 +27,15 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     const id = (await params).agent_id
 
     // Try to fetch data, but handle errors gracefully
-    let agentData, agentActions, agentActionDateBoundaries
+    let agentData, agentActions, agentActionDateBoundaries, user
     try {
-      ;[agentData, agentActions, agentActionDateBoundaries] = await Promise.all(
-        [
+      ;[agentData, agentActions, agentActionDateBoundaries, user] =
+        await Promise.all([
           getAgentData(id),
           getAgentActions(id),
           getAgentActionDateBoundaries(id),
-        ]
-      )
+          getUserInfo(),
+        ])
     } catch (error) {
       console.error("Error fetching agent data or actions:", error)
       // Create minimal placeholder data to allow the UI to render with the correct type
@@ -55,12 +56,15 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
         latest: undefined,
       }
     }
-
+    if (!user) {
+      throw new Error("User not found")
+    }
     // Always render the component, even with placeholder data
     return (
       <AgentAnalyticsProvider
         earliestActionDate={agentActionDateBoundaries.earliest}
         latestActionDate={agentActionDateBoundaries.latest}
+        initialUserData={user}
         initialAgentData={
           agentData || {
             id,

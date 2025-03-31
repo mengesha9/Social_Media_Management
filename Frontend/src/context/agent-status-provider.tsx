@@ -9,7 +9,8 @@ const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
 interface AgentStatusContextType {
   agentStatus: Record<string, boolean>
-  handleStatusChange: (agentId: string, status: boolean) => Promise<void>
+  handleStartAgent: (agentId: string) => Promise<void>
+  handleStopAgent: (agentId: string) => Promise<void>
   isLoading: "all" | string | null
   user: UserInfo
 }
@@ -86,69 +87,43 @@ export function AgentStatusProvider({
     }
   }
 
-  const handleStatusChange = async (agentId: string, status: boolean) => {
+  const handleStartAgent = async (agentId: string) => {
     setIsLoading(agentId)
     try {
-      console.log("Fetching agent data for agent ID:", agentId)
-      // Get the agent data
-      const response = await apiService.userAgent.getById(
-        agentId,
-        user?.id || ""
-      )
-
-      // The response might not have the expected structure
-      // We need to extract the agent data from the response
-      const agentData = response.data || response
-
-      // Ensure all required fields are present for UserAgentUpdateRequest
-      const updatedData: UserAgentUpdateRequest = {
-        name: agentData.name || "",
-        bio: agentData.bio || [],
-        system: agentData.system || "",
-        lore: agentData.lore || [],
-        postExamples: agentData.postExamples || [],
-        messageExamples: agentData.messageExamples || [[]],
-        adjectives: agentData.adjectives || [],
-        knowledge: agentData.knowledge || [],
-        topics: agentData.topics || [],
-        style: agentData.style || { all: [], chat: [], post: [] },
-        modelProvider: agentData.modelProvider || "together",
-        settings: {
-          model: agentData.settings?.model || "claude-3-sonnet-20240229",
-          POST_INTERVAL_MIN: agentData.settings?.POST_INTERVAL_MIN || "20",
-          POST_INTERVAL_MAX: agentData.settings?.POST_INTERVAL_MAX || "80",
-          TWITTER_USERNAME: agentData.settings?.TWITTER_USERNAME || "",
-          TWITTER_PASSWORD: agentData.settings?.TWITTER_PASSWORD || "",
-          TWITTER_EMAIL: agentData.settings?.TWITTER_EMAIL || "",
-          TWITTER_DRY_RUN: "false",
-        },
-        clients: status ? ["twitter"] : [],
-        plugins: agentData.plugins || [],
-        linkedin: agentData.linkedin || "",
-        website: agentData.website || "",
-      }
-
-      console.log("Updated data:", updatedData)
-
-      // Update the agent
-      await apiService.userAgent.update(agentId, updatedData, user?.id || "")
-
-      setAgentStatus((prev) => ({ ...prev, [agentId]: status }))
-
+      await apiService.userAgent.start(agentId, user?.id || "")
       toast({
-        title: `Agent ${status ? "started" : "stopped"}`,
-        description: `Agent has been ${status ? "started" : "stopped"} successfully.`,
+        title: "Agent started",
+        description: "Agent started successfully",
       })
+      setAgentStatus((prev) => ({ ...prev, [agentId]: true }))
     } catch (error) {
-      console.error(`Error ${status ? "starting" : "stopping"} agent:`, error)
+      console.error("Error starting agent:", error)
       toast({
-        title: `Error ${status ? "Starting" : "Stopping"} Agent`,
-        description:
-          error instanceof Error ? error.message : "An error occurred",
+        title: "Error starting agent",
+        description: "Please try again later",
         variant: "destructive",
       })
-      // Reset status on error
-      setAgentStatus((prev) => ({ ...prev, [agentId]: !status }))
+    } finally {
+      setIsLoading(null)
+    }
+  }
+
+  const handleStopAgent = async (agentId: string) => {
+    setIsLoading(agentId)
+    try {
+      await apiService.userAgent.stop(agentId, user?.id || "")
+      toast({
+        title: "Agent stopped",
+        description: "Agent stopped successfully",
+      })
+      setAgentStatus((prev) => ({ ...prev, [agentId]: false }))
+    } catch (error) {
+      console.error("Error stopping agent:", error)
+      toast({
+        title: "Error stopping agent",
+        description: "Please try again later",
+        variant: "destructive",
+      })
     } finally {
       setIsLoading(null)
     }
@@ -165,7 +140,13 @@ export function AgentStatusProvider({
 
   return (
     <AgentStatusContext.Provider
-      value={{ agentStatus, handleStatusChange, isLoading, user }}
+      value={{
+        agentStatus,
+        handleStartAgent,
+        handleStopAgent,
+        isLoading,
+        user,
+      }}
     >
       {children}
     </AgentStatusContext.Provider>

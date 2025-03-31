@@ -14,6 +14,8 @@ import {
 import Image from "next/image"
 import getPublicUrl from "@/lib/getPublicUrl"
 import { useRouter } from "next/navigation"
+import { Tooltip } from "@radix-ui/react-tooltip"
+import { TooltipContent, TooltipTrigger } from "../ui/tooltip"
 
 const types = [
   {
@@ -76,11 +78,46 @@ const CreateAgent = ({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button disabled={plan !== "monthly" && agentCount >= 3}>
-            Build new AI Agent <ChevronDownIcon className="w-4 h-4" />
-          </Button>
-        </DropdownMenuTrigger>
+        {plan === "free" && agentCount >= 3 ? (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button disabled className="w-full">
+                    Build new AI Agent <ChevronDownIcon className="w-4 h-4" />
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                You have reached the maximum number of agents for your plan.
+              </TooltipContent>
+            </Tooltip>
+            <div className="border border-gray-200 rounded-md p-4 flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-gray-900">
+                Maximum Agents
+              </h2>
+              <p className="text-xs text-gray-500">
+                You reached the maximum number of agents for the free plan.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() =>
+                  router.push("/dashboard/settings?activePage=subscription")
+                }
+              >
+                Upgrade
+              </Button>
+            </div>
+          </>
+        ) : (
+          <DropdownMenuTrigger asChild>
+            <Button disabled={plan === "free" && agentCount >= 3}>
+              Build new AI Agent <ChevronDownIcon className="w-4 h-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        )}
         <DropdownMenuContent align="end">
           {types.map((type) => (
             <DropdownMenuItem key={type.name} disabled={!type.available}>
@@ -109,16 +146,6 @@ const CreateAgent = ({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {plan !== "monthly" && agentCount >= 3 && (
-        <div className="text-xs text-gray-500 border border-gray-200 rounded-md px-2 py-[2px]">
-          Upgrade to a paid plan to create more agents!!! We gotta make this all
-          pretty and stuff, with reasons to upgrade besides add more than 3
-          agents.
-          <Button variant="outline" size="sm" onClick={handleUpgrade}>
-            Upgrade
-          </Button>
-        </div>
-      )}
     </>
   )
 }

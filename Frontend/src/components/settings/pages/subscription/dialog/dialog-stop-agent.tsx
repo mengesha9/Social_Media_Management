@@ -1,52 +1,31 @@
 import Separator from "@/components/interface/separator/separator"
 import { Button } from "@/components/ui/button"
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog"
+import { useAgentStatus } from "@/context/agent-status-provider"
 import { Agent } from "@/lib/types/dbFetches"
-import { StopIcon } from "@heroicons/react/24/outline"
+import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
 import Link from "next/link"
-import { useState } from "react"
-
-// const runningAgents: Partial<Agent>[] = [
-//   {
-//     id: "1",
-//     name: "Agent 1",
-//   },
-//   {
-//     id: "2",
-//     name: "Agent 2",
-//   },
-//   {
-//     id: "3",
-//     name: "Agent 3",
-//   },
-//   {
-//     id: "4",
-//     name: "Agent 4",
-//   },
-// ]
 
 export default function DialogStopAgent({
   open,
   onOpenChange,
-  onStop = () => {},
   agents = [],
-  totalRunningAgents = 0,
-  isLoading = "",
+  totalRunningAgents,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onStop?: (agentId: string, status: boolean) => void
-  agents?: Partial<Agent>[]
-  totalRunningAgents?: number
-  isLoading?: string
+  agents?: Agent[]
+  totalRunningAgents: number
 }) {
+  const { handleStartAgent, handleStopAgent, isLoading, agentStatus, user } =
+    useAgentStatus()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-white shadow-lg rounded-lg p-6">
@@ -55,9 +34,9 @@ export default function DialogStopAgent({
             Manage Agents
           </DialogTitle>
           <DialogDescription className="text-sm text-gray-600">
-            You have reached the limit of {totalRunningAgents} running agents.
-            Please stop an agent or purchase an additional agent to start a new
-            one.
+            You have reached the limit of {user.agentLimit} running agent
+            {user.agentLimit === 1 ? "" : "s"}. Please stop an agent or purchase
+            an additional agent to start a new one.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
@@ -66,8 +45,11 @@ export default function DialogStopAgent({
             {agents.map((agent) => (
               <AgentManager
                 key={agent.id}
+                isRunning={agentStatus[agent.id]}
                 agent={agent}
-                onStop={onStop}
+                canRunMore={totalRunningAgents < user.agentLimit}
+                handleStopAgent={() => handleStopAgent(agent.id)}
+                handleStartAgent={() => handleStartAgent(agent.id)}
                 isLoading={isLoading === agent.id}
               />
             ))}
@@ -102,21 +84,19 @@ export default function DialogStopAgent({
 
 function AgentManager({
   agent,
-  onStop,
+  handleStopAgent,
+  handleStartAgent,
   isLoading,
+  isRunning,
+  canRunMore,
 }: {
-  agent: Partial<Agent>
-  onStop: (agentId: string, status: boolean) => void
-  isLoading?: boolean
+  agent: Agent
+  handleStopAgent: () => void
+  handleStartAgent: () => void
+  isLoading: boolean
+  isRunning: boolean
+  canRunMore: boolean
 }) {
-  const [isStopping, setIsStopping] = useState(false && isLoading)
-
-  const handleStop = () => {
-    setIsStopping(true)
-    onStop(agent.id ?? "", false)
-    setIsStopping(false)
-  }
-
   return (
     <div
       key={agent.id}
@@ -124,18 +104,33 @@ function AgentManager({
     >
       <div className="text-gray-800 font-medium">{agent.name}</div>
       <div>
-        {isStopping ? (
+        {isRunning && (
           <Button
             variant="destructive-outline"
             size="sm"
             className="gap-2"
-            onClick={handleStop}
+            loading={isLoading}
+            onClick={handleStopAgent}
           >
             Stop
             <StopIcon className="w-4 h-4" />
           </Button>
-        ) : (
-          <p className="text-gray-500 text-xs">Stopping...</p>
+        )}
+        {!isRunning && canRunMore && (
+          <Button
+            variant="outline-primary"
+            size="sm"
+            loading={isLoading}
+            onClick={handleStartAgent}
+          >
+            Start
+            <PlayIcon className="w-4 h-4" />
+          </Button>
+        )}
+        {!isRunning && !canRunMore && (
+          <Button variant="outline-primary" size="sm" disabled>
+            Start <PlayIcon className="w-4 h-4" />
+          </Button>
         )}
       </div>
     </div>

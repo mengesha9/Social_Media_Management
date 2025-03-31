@@ -1,14 +1,37 @@
 import DialogStopAgent from "@/components/settings/pages/subscription/dialog/dialog-stop-agent"
-import { buttonVariants } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog"
+import {
+  AlertDialogContent,
+  AlertDialogTrigger,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button, buttonVariants } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status-provider"
 import { useToast } from "@/hooks"
 import { Agent } from "@/lib/types/dbFetches"
-import { ArrowRightIcon } from "@heroicons/react/24/outline"
+import {
+  ArrowRightIcon,
+  InformationCircleIcon,
+  StopIcon,
+} from "@heroicons/react/24/outline"
 import Link from "next/link"
 import { useState } from "react"
 
 const AgentActions = ({ agent }: { agent: Agent }) => {
-  const { agentStatus, handleStatusChange, isLoading, user } = useAgentStatus()
+  const { agentStatus, handleStartAgent, handleStopAgent, isLoading, user } =
+    useAgentStatus()
   const [isOpen, setIsOpen] = useState(false)
   const { toast } = useToast()
 
@@ -16,8 +39,27 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
     (status) => status
   ).length
 
-  const handleStop = (agentId: string, status: boolean) => {
-    handleStatusChange(agentId, status)
+  const now = new Date()
+  const sunday = new Date(now)
+  sunday.setDate(now.getDate() - now.getDay()) // Get last Sunday
+  sunday.setHours(0, 0, 0, 0)
+  const nextSunday = new Date(sunday)
+  nextSunday.setDate(sunday.getDate() + 7)
+
+  const weeklyUsageMinutes = user.agentRuntimeSessions
+    .filter((session) => {
+      return (
+        session.endTime.getTime() >= sunday.getTime() &&
+        session.endTime.getTime() < nextSunday.getTime()
+      )
+    })
+    .reduce((acc, session) => acc + session.loggedMinutes, 0)
+
+  const currentHour = new Date().getHours()
+  const isWithinHourlyWindow = currentHour >= 9 && currentHour < 17
+
+  const handleStop = (agentId: string) => {
+    handleStopAgent(agentId)
     setIsOpen(false)
     toast({
       title: "Agent Stopped",
@@ -46,81 +88,120 @@ const AgentActions = ({ agent }: { agent: Agent }) => {
       <DialogStopAgent
         open={isOpen}
         onOpenChange={setIsOpen}
-        onStop={handleStop}
         agents={user.agents}
         totalRunningAgents={totalRunningAgents}
-        isLoading={isLoading ?? undefined}
       />
-      {/* <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        {agentStatus[agent.id] ? (
-          <Button
-            loading={isLoading === agent.id}
-            onClick={() => handleStatusChange(agent.id, false)}
-          >
-            Stop agent
-            <StopIcon className="w-4 h-4" />
-          </Button>
-        ) : totalRunningAgents >= user.agentLimit ? (
-          <AlertDialogTrigger asChild>
-            <Button>Start agent</Button>
-          </AlertDialogTrigger>
-        ) : (
-          <Button
-            loading={isLoading === agent.id}
-            onClick={() => handleStatusChange(agent.id, true)}
-          >
-            Start agent
-          </Button>
-        )}
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              You can only run {user.agentLimit} agents at a time
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              You must stop an agent before starting a new one.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {user.agents.map((e) => {
-            if (agentStatus[e.id]) {
-              return (
-                <div
-                  className="flex justify-between gap-2 px-4 py-1.5 rounded border border-gray-200"
-                  key={e.id}
-                >
-                  <span>{e.name}</span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    loading={isLoading === e.id}
-                    onClick={() => handleStatusChange(e.id, false)}
-                  >
-                    Stop agent
-                    <StopIcon className="w-4 h-4" />
-                  </Button>
-                </div>
-              )
-            }
-          })}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isLoading !== null}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button
-                disabled={totalRunningAgents >= user.agentLimit}
-                loading={isLoading === agent.id}
-                onClick={async () => {
-                  await handleStatusChange(agent.id, true)
-                  setIsOpen(false)
-                }}
+      {user.plan === "free" ? (
+        <>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button disabled className="w-full">
+                  Start agent
+                </Button>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>Free users can not start agents.</TooltipContent>
+          </Tooltip>
+          <p className="text-sm text-muted-foreground flex justify-center gap-2">
+            <InformationCircleIcon className="w-6 h-6 flex-shrink-0" />
+            <span>
+              Free users can not start agents. Please{" "}
+              <Link
+                href="/dashboard/settings?activePage=subscription"
+                className="text-purple-600 font-semibold hover:underline cursor-pointer"
               >
-                Start agent
-              </Button>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog> */}
+                upgrade your plan
+              </Link>{" "}
+              to start agents.
+            </span>
+          </p>
+        </>
+      ) : (
+        <>
+          {user.plan === "hourly" && !isWithinHourlyWindow ? (
+            <>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled className="w-full">
+                      Start agent
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Basic plan users can only start agents between 9am and 5pm.
+                </TooltipContent>
+              </Tooltip>
+              <p className="text-sm text-muted-foreground flex justify-center gap-2">
+                <InformationCircleIcon className="w-6 h-6 flex-shrink-0" />
+                <span>
+                  Basic plan users can only start agents between 9am and 5pm.
+                  Please{" "}
+                  <Link
+                    href="/dashboard/settings?activePage=subscription"
+                    className="text-purple-600 font-semibold hover:underline cursor-pointer"
+                  >
+                    upgrade your plan
+                  </Link>{" "}
+                  to start agents.
+                </span>
+              </p>
+            </>
+          ) : (
+            <>
+              {user.plan === "hourly" && weeklyUsageMinutes >= 40 * 60 ? (
+                <>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        <Button disabled className="w-full">
+                          Start agent
+                        </Button>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Basic plan users can only run agents for up to 40 hours
+                      per week.
+                    </TooltipContent>
+                  </Tooltip>
+                  <p className="text-sm text-muted-foreground flex justify-center gap-2">
+                    <InformationCircleIcon className="w-6 h-6 flex-shrink-0" />
+                    <span>
+                      Basic plan users can only run agents for up to 40 hours
+                      per week. Please{" "}
+                      <Link
+                        href="/dashboard/settings?activePage=subscription"
+                        className="text-purple-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        upgrade your plan
+                      </Link>{" "}
+                      to start agents.
+                    </span>
+                  </p>
+                </>
+              ) : agentStatus[agent.id] ? (
+                <Button
+                  loading={isLoading === agent.id}
+                  onClick={() => handleStopAgent(agent.id)}
+                >
+                  Stop agent
+                  <StopIcon className="w-4 h-4" />
+                </Button>
+              ) : totalRunningAgents >= user.agentLimit ? (
+                <Button onClick={() => setIsOpen(true)}>Start agent</Button>
+              ) : (
+                <Button
+                  loading={isLoading === agent.id}
+                  onClick={() => handleStartAgent(agent.id)}
+                >
+                  Start agent
+                </Button>
+              )}
+            </>
+          )}
+        </>
+      )}
     </div>
   )
 }

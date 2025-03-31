@@ -50,7 +50,8 @@ const platformNames: Record<string, string> = {
 }
 
 const AgentHeader = ({ agent }: { agent: Agent }) => {
-  const { agentStatus, handleStatusChange, isLoading } = useAgentStatus()
+  const { agentStatus, handleStartAgent, handleStopAgent, isLoading } =
+    useAgentStatus()
   const deleteAgent = useDeleteAgent()
 
   // Get the first platform from the agent's platforms list
@@ -151,7 +152,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
                 <DropdownMenuItem
                   disabled={true}
                   className="focus:bg-red-500/5"
-                  onClick={() => handleStatusChange(agent.id, true)}
+                  onClick={() => handleStartAgent(agent.id)}
                 >
                   <TriangleAlertIcon className="w-4 h-4 text-red-600 stroke-2" />
                   <span className="text-red-600 font-medium">Error</span>
@@ -160,7 +161,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
                 <DropdownMenuItem
                   disabled={isLoading === agent.id}
                   className="focus:bg-green-600/5"
-                  onClick={() => handleStatusChange(agent.id, true)}
+                  onClick={() => handleStartAgent(agent.id)}
                 >
                   <PlayIcon className="w-4 h-4 text-green-600 stroke-2" />
                   <span className="text-green-600 font-medium">Start</span>
@@ -169,7 +170,7 @@ const AgentHeader = ({ agent }: { agent: Agent }) => {
                 <DropdownMenuItem
                   disabled={isLoading === agent.id}
                   className="focus:bg-red-500/5"
-                  onClick={() => handleStatusChange(agent.id, false)}
+                  onClick={() => handleStopAgent(agent.id)}
                 >
                   <StopIcon className="w-4 h-4 text-red-500 stroke-2" />
                   <span className="text-red-500 font-medium">Stop</span>

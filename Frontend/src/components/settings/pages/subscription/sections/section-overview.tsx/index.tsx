@@ -15,6 +15,11 @@ import {
 import { useState } from "react"
 import { format } from "date-fns"
 import { renewSubscription } from "@/features/stripe/stripe"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 const MONTHLY_PRICE_ID = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID
 
@@ -25,13 +30,13 @@ if (!MONTHLY_PRICE_ID) {
 export default function SectionOverview({
   user,
   invoice,
-  runningAgents = 0,
+  runningAgents,
   onCancel,
   handleRenewMonthly,
 }: {
   user: UserInfo
   invoice: Invoice
-  runningAgents: number
+  runningAgents: string[]
   onCancel: () => Promise<void>
   handleRenewMonthly: () => Promise<void>
 }) {
@@ -80,7 +85,7 @@ export default function SectionOverview({
             <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-4">
               <p className="text-sm text-gray-500">Running Agents</p>
               <h5 className="text-2xl font-medium">
-                {runningAgents} / {user.agentLimit}
+                {runningAgents.length} / {user.agentLimit}
               </h5>
             </div>
           )}
@@ -155,18 +160,35 @@ export default function SectionOverview({
                   <Button variant="outline" onClick={() => setOpen(false)}>
                     Go Back
                   </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={async () => {
-                      setLoading(true)
-                      await onCancel()
-                      setOpen(false)
-                      setLoading(false)
-                    }}
-                    loading={loading}
-                  >
-                    Cancel Subscription
-                  </Button>
+                  {runningAgents.length > 0 && user.plan === "hourly" ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div>
+                          <Button variant="destructive" disabled>
+                            Cancel Subscription
+                          </Button>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        You have {runningAgents.length} agent
+                        {runningAgents.length === 1 ? "" : "s"} running. Please
+                        stop them before cancelling your subscription.
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Button
+                      variant="destructive"
+                      onClick={async () => {
+                        setLoading(true)
+                        await onCancel()
+                        setLoading(false)
+                        setOpen(false)
+                      }}
+                      loading={loading}
+                    >
+                      Cancel Subscription
+                    </Button>
+                  )}
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

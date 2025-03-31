@@ -95,6 +95,48 @@ export const apiService = {
       }
     },
 
+    start: async (
+      agentId: string,
+      userId: string
+    ): Promise<ApiResponse<any>> => {
+      try {
+        logApiCall("POST", API_ENDPOINTS.USER_AGENT.START(agentId), { agentId })
+
+        const userTime = new Date()
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
+        const response = await fetch(API_ENDPOINTS.USER_AGENT.START(agentId), {
+          method: "POST",
+          headers: {
+            ...getCommonHeaders(userId),
+            "X-User-Time": userTime.toISOString(),
+            "X-User-Timezone": timeZone,
+          },
+        })
+
+        return await parseApiResponse<ApiResponse<any>>(response)
+      } catch (error) {
+        throw handleApiError(error, "userAgent.start")
+      }
+    },
+
+    stop: async (
+      agentId: string,
+      userId: string
+    ): Promise<ApiResponse<any>> => {
+      try {
+        logApiCall("POST", API_ENDPOINTS.USER_AGENT.STOP(agentId), { agentId })
+
+        const response = await fetch(API_ENDPOINTS.USER_AGENT.STOP(agentId), {
+          method: "POST",
+          headers: getCommonHeaders(userId),
+        })
+
+        return await parseApiResponse<ApiResponse<any>>(response)
+      } catch (error) {
+        throw handleApiError(error, "userAgent.stop")
+      }
+    },
     getById: async (
       agentId: string,
       userId: string
@@ -132,22 +174,6 @@ export const apiService = {
         return await parseApiResponse<ApiResponse<any>>(response)
       } catch (error) {
         throw handleApiError(error, "userAgent.update")
-      }
-    },
-
-    toggle: async (agentId: string): Promise<UserAgentStatusResponse> => {
-      try {
-        const endpoint = API_ENDPOINTS.USER_AGENT.TOGGLE(agentId)
-        logApiCall("POST", endpoint, { agentId })
-
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: getCommonHeaders(),
-        })
-
-        return await parseApiResponse<UserAgentStatusResponse>(response)
-      } catch (error) {
-        throw handleApiError(error, "userAgent.toggle")
       }
     },
 

@@ -9,7 +9,7 @@ import (
 )
 
 type AgentService interface {
-	StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error
+	StartAgent(id uuid.UUID, data models.DirectAgentData, userId string, userTimezone string) error
 	StopAgent(id uuid.UUID) error
 	GetAgentStatus(id []string) (map[string]bool, error)
 }
@@ -28,7 +28,7 @@ func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
 	return getAgentStatusFromRunner(id)
 }
 
-func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error {
+func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, userId string, userTimezone string) error {
 	log.Printf("Starting agent with ID %s", id.String())
 
 	idStr := id.String()
@@ -134,7 +134,7 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 
 	// Start runtime tracking
 	log.Printf("Starting runtime tracking for agent %s", id.String())
-	if err := s.runtimeTracker.StartTracking(id); err != nil {
+	if err := s.runtimeTracker.StartTracking(id, userTimezone); err != nil {
 		log.Printf("Warning: Failed to start runtime tracking: %v", err)
 	}
 

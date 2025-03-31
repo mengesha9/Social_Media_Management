@@ -30,7 +30,7 @@ export default function AgentActivity() {
       value={activeTab}
       onValueChange={handleTabChange}
     >
-      <SectionLayout flexDirection="column">
+      <SectionLayout flexDirection="column" className="w-full">
         <Tabs.List className="flex items-center relative" ref={containerRef}>
           <div
             ref={tabRef}

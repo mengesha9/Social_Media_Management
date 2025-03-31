@@ -25,7 +25,7 @@ export const usersTable = pgTable("users", {
   email: text("email").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   emailVerified: boolean("email_verified").notNull().default(false),
-  stripeCustomerId: text("stripe_customer_id").notNull(),
+  stripeCustomerId: text("stripe_customer_id").notNull().unique(),
   plan: userPlans("plan").notNull().default("free"),
   agentLimit: integer("agent_limit").notNull().default(1),
 })

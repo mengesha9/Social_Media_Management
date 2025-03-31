@@ -198,6 +198,23 @@ func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID s
 	return nil
 }
 
+// gets the users weekly agent usage in minutes from the last sunday to the next sunday
+func (s *AgentService) GetWeeklyAgentUsage(ctx context.Context, userID string) (int, error) {
+	query := `
+        SELECT SUM(logged_minutes) 
+        FROM agent_runtime_sessions 
+        WHERE user_id = $1 
+        AND start_time >= date_trunc('week', NOW())
+        AND start_time < date_trunc('week', NOW()) + interval '1 week'
+    `
+	var totalMinutes int
+	err := s.db.QueryRowContext(ctx, query, userID).Scan(&totalMinutes)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get weekly agent usage: %v", err)
+	}
+	return totalMinutes, nil
+}
+
 func (s *AgentService) GetAgent(ctx context.Context, agentID string) (models.SupabaseAgent, error) {
 	if agentID == "" || agentID == "null" {
 		log.Printf("Invalid agent ID: %s", agentID)
@@ -560,28 +577,7 @@ func (s *AgentService) GetUserPlan(ctx context.Context, userID string) (string, 
 		return "", fmt.Errorf("error getting user plan: %v", err)
 	}
 
-	// If user is on free plan, return immediately
-	if plan == "free" {
-		return plan, nil
-	}
-
-	// For paid plans, check subscription status
-	var status string
-	subQuery := `SELECT status FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`
-	err = s.db.QueryRowContext(ctx, subQuery, userID).Scan(&status)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			// No subscription found for paid plan, default to free
-			return "free", nil
-		}
-		return "", fmt.Errorf("error checking subscription status: %v", err)
-	}
-
-	// If payment failed, return free plan
-	if status == "payment_failed" {
-		return "free", nil
-	}
-
+	// since the stripe implementation is so much fucking better now, we don't have to do any checks, we can just return the plan directly
 	return plan, nil
 }
 
@@ -594,6 +590,7 @@ func (s *AgentService) GetUserAgentLimits(ctx context.Context, userID string) (i
 	if err != nil {
 		return 0, fmt.Errorf("error getting user agent limit: %v", err)
 	}
+	// again, since the stripe implementation way better now, we don't have to do any checks, we can just return the limit directly and trust it
 	return limit, nil
 }
 
@@ -645,6 +642,7 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 	for rows.Next() {
 		var agent models.SupabaseAgent
 		var twitterAuthJSON, twitterLimitsJSON, messageExamplesJSON []byte
+		var linkedIn, website sql.NullString
 
 		err := rows.Scan(
 			&agent.ID,
@@ -667,13 +665,16 @@ func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]mode
 			&agent.System,
 			&messageExamplesJSON,
 			&twitterAuthJSON,
-			&agent.LinkedIn,
-			&agent.Website,
+			&linkedIn,
+			&website,
 			&twitterLimitsJSON,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan agent: %v", err)
 		}
+
+		agent.LinkedIn = linkedIn.String
+		agent.Website = website.String
 
 		// Parse Twitter auth settings
 		if twitterAuthJSON != nil {

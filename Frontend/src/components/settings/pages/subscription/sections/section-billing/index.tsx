@@ -4,13 +4,23 @@ import { Invoice } from "@/lib/database/subscription/types"
 import SectionWrapper from "../ui/section-wrapper"
 import { format } from "date-fns"
 import CheckBadgeIcon from "@heroicons/react/24/outline/CheckBadgeIcon"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { HelpCircleIcon } from "lucide-react"
 
 export default function SectionBilling({
   invoice,
-  weeklyUsageHours = 20,
+  lastSunday = new Date(),
+  nextSunday = new Date(),
+  weeklyUsageMinutes = 0,
 }: {
   invoice: Invoice
-  weeklyUsageHours: number
+  lastSunday: Date
+  nextSunday: Date
+  weeklyUsageMinutes: number
 }) {
   const totalAmount =
     invoice.items.reduce((acc, item) => acc + item.amount * item.quantity, 0) /
@@ -44,10 +54,29 @@ export default function SectionBilling({
       {invoice.type === "hourly" && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-row justify-between gap-2">
-            <p className="text-xs text-gray-900">Weekly Usage Hours</p>
-            <p className="text-xs text-gray-900">{weeklyUsageHours} / 40</p>
+            <div className="flex flex-row gap-1 items-center">
+              <p className="text-xs text-gray-900">Weekly Usage Hours</p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircleIcon className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  Calculated based on a 7 day window from last Sunday to next
+                  Sunday ({format(lastSunday, "MMM. do")} -{" "}
+                  {format(nextSunday, "MMM. do")})
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <span className="relative group">
+              <p className="text-xs text-gray-900 group-hover:opacity-100 opacity-0 pointer-events-none transition-opacity duration-200 group-hover:delay-100">
+                {weeklyUsageMinutes} / 2400 minutes
+              </p>
+              <p className="text-xs text-gray-900 absolute top-0 right-0 group-hover:opacity-0 transition-opacity duration-200 group-hover:delay-0 delay-100">
+                {(weeklyUsageMinutes / 60).toFixed(2)} / 40
+              </p>
+            </span>
           </div>
-          <Progress value={(weeklyUsageHours / 40) * 100} />
+          <Progress value={(weeklyUsageMinutes / 2400) * 100} />
         </div>
       )}
       <Separator />
@@ -68,7 +97,22 @@ export default function SectionBilling({
             </div>
             {invoice.items.map((item, index) => (
               <div key={index} className="grid grid-cols-10 gap-2 text-sm">
-                <p className="col-span-4">{item.description}</p>
+                {item.amount === 28.33 ? (
+                  <p className="col-span-4 flex items-center gap-1">
+                    {item.description}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircleIcon className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Usage is not reported in the invoice until the agent is
+                        next stopped.
+                      </TooltipContent>
+                    </Tooltip>
+                  </p>
+                ) : (
+                  <p className="col-span-4">{item.description}</p>
+                )}
                 <p className="col-span-3">
                   <span>
                     $

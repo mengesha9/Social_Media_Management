@@ -16,6 +16,7 @@ import {
 import { createClient } from "@/lib/utils/supabase/client"
 import { apiService } from "@/lib/api"
 import { rejectAgentAction } from "@/lib/database/agents/rejectAgentAction"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 
 export interface AgentActivityFiltersType {
   actionType: ("like" | "reply" | "post" | "repost")[]
@@ -32,7 +33,8 @@ interface AgentAnalyticsContextType {
   agentStatus: AgentStatus
   handleApproveItem: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
-  handleToggleAgentStatus: () => Promise<void>
+  handleStartAgent: () => Promise<void>
+  handleStopAgent: () => Promise<void>
   filters: AgentActivityFiltersType
   selectedPeriod: string
   setSelectedPeriod: (period: string) => void
@@ -46,6 +48,7 @@ interface AgentAnalyticsContextType {
   newActionId: string | null
   newActionHeight: number | null
   setNewActionHeight: (height: number) => void
+  user: UserInfo
 }
 
 const AgentAnalyticsContext = createContext<
@@ -59,6 +62,7 @@ interface AgentAnalyticsProviderProps {
   initialAgentActions: AgentAction[]
   earliestActionDate: Date | undefined
   latestActionDate: Date | undefined
+  initialUserData: UserInfo
 }
 
 type AgentStatus = boolean | "loading" | null
@@ -95,6 +99,7 @@ export function AgentAnalyticsProvider({
   initialAgentActions,
   earliestActionDate,
   latestActionDate,
+  initialUserData,
 }: AgentAnalyticsProviderProps) {
   const supabase = createClient()
 
@@ -107,7 +112,6 @@ export function AgentAnalyticsProvider({
   const [latestActionDateState, setLatestActionDateState] = useState<
     Date | undefined
   >(latestActionDate)
-
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
     actionType: ["like", "reply", "post", "repost"], // Default to showing all
     approvedStates: ["approved", "rejected", "pending"], // Default to showing all
@@ -116,6 +120,7 @@ export function AgentAnalyticsProvider({
       to: undefined,
     }, // Default to showing all
   })
+  const [user, setUser] = useState<UserInfo>(initialUserData)
 
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(initialAgentActions.length >= 100)
@@ -206,10 +211,12 @@ export function AgentAnalyticsProvider({
     }
   }
 
-  const handleToggleAgentStatus = async () => {
+  const handleStartAgent = async () => {
     setAgentStatus("loading")
+
     try {
-      const data = await apiService.userAgent.toggle(id)
+      const { data } = await apiService.userAgent.start(id, user.id)
+      console.log("DATA", data)
       setAgentStatus(data[id])
     } catch (error) {
       setAgentStatus(null)
@@ -222,6 +229,21 @@ export function AgentAnalyticsProvider({
     }
   }
 
+  const handleStopAgent = async () => {
+    setAgentStatus("loading")
+    try {
+      const { data } = await apiService.userAgent.stop(id, user.id)
+      console.log("DATA", data)
+      setAgentStatus(data[id])
+    } catch (error) {
+      setAgentStatus(null)
+      toast({
+        title: "Error",
+        description: "Failed to toggle agent status",
+        variant: "destructive",
+      })
+    }
+  }
   const fetchNewActions = async (
     newFilters: AgentActivityFiltersType,
     newPage: number
@@ -355,7 +377,8 @@ export function AgentAnalyticsProvider({
         agentStatus,
         handleApproveItem,
         handleRejectItem,
-        handleToggleAgentStatus,
+        handleStartAgent,
+        handleStopAgent,
         filters,
         selectedPeriod,
         setSelectedPeriod,
@@ -367,6 +390,7 @@ export function AgentAnalyticsProvider({
         newActionId,
         newActionHeight,
         setNewActionHeight,
+        user,
       }}
     >
       {children}

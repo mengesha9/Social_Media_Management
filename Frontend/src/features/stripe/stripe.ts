@@ -12,6 +12,7 @@ import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { eq } from "drizzle-orm"
 import Stripe from "stripe"
 import { subscriptionsTable } from "@/db/schema/stripe/subscriptions-schema"
+import { getUsersRunningAgents } from "@/lib/database/agents/getUserRunningAgents"
 
 const stripeSecretKey = process.env.STRIPE_SK!
 
@@ -736,6 +737,13 @@ export const cancelHourlySubscription = async () => {
   if (!user) {
     throw new Error("User not found")
   }
+  const runningAgents = await getUsersRunningAgents(user.id)
+  if (runningAgents.error) {
+    throw new Error(runningAgents.error)
+  }
+  if (runningAgents.data.length > 0) {
+    throw new Error("Cannot cancel hourly subscription with running agents")
+  }
   const subscription = await db.query.subscriptionsTable.findFirst({
     where: and(
       eq(subscriptionsTable.customerId, user.stripeCustomerId),
@@ -760,6 +768,13 @@ export const upgradeFromHourlyToMonthly = async () => {
   const user = await getUserInfo()
   if (!user) {
     throw new Error("User not found")
+  }
+  const runningAgents = await getUsersRunningAgents(user.id)
+  if (runningAgents.error) {
+    throw new Error(runningAgents.error)
+  }
+  if (runningAgents.data.length > 0) {
+    throw new Error("Cannot upgrade hourly subscription with running agents")
   }
   const subscription = await db.query.subscriptionsTable.findFirst({
     where: and(

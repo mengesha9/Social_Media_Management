@@ -5,15 +5,19 @@ import { ClockIcon, RocketLaunchIcon } from "@heroicons/react/24/outline"
 import { CheckIcon, StarIcon } from "lucide-react"
 import SectionWrapper from "../ui/section-wrapper"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
+import { TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip } from "@/components/ui/tooltip"
 
 export default function SectionSubscription({
   user,
   upgradeToHourly,
   upgradeToMonthly,
+  runningAgents,
 }: {
   user: UserInfo
   upgradeToHourly: () => Promise<void>
   upgradeToMonthly: () => Promise<void>
+  runningAgents: string[]
 }) {
   const planClasses = {
     free: {
@@ -145,9 +149,28 @@ export default function SectionSubscription({
             </Button>
           )}
           {(user.plan === "free" || user.plan === "hourly") && (
-            <Button variant="primary" size="sm" onClick={upgradeToMonthly}>
-              Upgrade to Growth Plan
-            </Button>
+            <>
+              {user.plan === "hourly" && runningAgents.length > 0 ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Button variant="primary" size="sm" disabled>
+                        Upgrade to Growth Plan
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    You have {runningAgents.length} agent
+                    {runningAgents.length === 1 ? "" : "s"} running. Please stop
+                    them before upgrading to the Growth plan.
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button variant="primary" size="sm" onClick={upgradeToMonthly}>
+                  Upgrade to Growth Plan
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -31,43 +31,47 @@ func NewRuntimeTracker(db *sql.DB, stripeKey string, hourlyMeterID string) *Runt
 	}
 }
 
-func (rt *RuntimeTracker) StartTracking(agentId uuid.UUID) error {
-	// First get the user_id and plan type
+// we are going to do this runtime tracking for everyone, just so we have data,
+// we will only bill hourly users though
+func (rt *RuntimeTracker) StartTracking(agentId uuid.UUID, userTimezone string) error {
 	var userId uuid.UUID
 	var planType string
 	var customerId sql.NullString
+
+	hourlyPriceId := "price_1R1LQ3FfI2kt71w5GrJd61sY"
+	monthlyPriceId := "price_1R1hQsFfI2kt71w5I2uZjimh"
 
 	query := `
 		SELECT ad.user_id, u.plan, s.customer_id
 		FROM agent_data ad
 		JOIN users u ON u.id = ad.user_id
-		LEFT JOIN subscriptions s ON s.user_id = ad.user_id AND s.status = 'paid'
+		LEFT JOIN subscriptions s ON s.user_id = ad.user_id 
+			AND s.subscription_status = 'active'
+			AND s.price_id IN ($2, $3)
 		WHERE ad.id = $1
 		LIMIT 1`
 
-	err := rt.db.QueryRow(query, agentId).Scan(&userId, &planType, &customerId)
+	err := rt.db.QueryRow(query, agentId, hourlyPriceId, monthlyPriceId).Scan(&userId, &planType, &customerId)
 	if err != nil {
 		return fmt.Errorf("failed to get user details: %v", err)
 	}
 
-	// Only include customer_id if plan is hourly
-	var insertQuery string
-	var args []interface{}
+	// Insert new ongoing runtime session
+	insertQuery := `
+		INSERT INTO ongoing_agent_runtime_sessions (
+			agent_id,
+			user_id, 
+			start_time,
+			last_health_check,
+			user_time_zone
+		)
+		VALUES ($1, $2, NOW(), NOW(), $3)
+		RETURNING id`
 
-	if planType == "hourly" && customerId.Valid {
-		insertQuery = `
-			INSERT INTO agent_runtime_sessions 
-			(agent_id, start_time, last_health_check, customer_id) 
-			VALUES ($1, NOW(), NOW(), $2)
-			RETURNING id`
-		args = []interface{}{agentId, customerId.String}
-	} else {
-		insertQuery = `
-			INSERT INTO agent_runtime_sessions 
-			(agent_id, start_time, last_health_check) 
-			VALUES ($1, NOW(), NOW())
-			RETURNING id`
-		args = []interface{}{agentId}
+	args := []interface{}{
+		agentId,
+		userId,
+		userTimezone,
 	}
 
 	var sessionId string
@@ -86,25 +90,44 @@ func (rt *RuntimeTracker) StopTracking(agentId uuid.UUID) error {
 	// Stop health check timer
 	rt.stopHealthCheck(agentId)
 
-	// Update the runtime session
-	query := `
-		UPDATE agent_runtime_sessions 
-		SET end_time = NOW(),
-			status = 'stopped',
-			hours_logged = EXTRACT(EPOCH FROM (NOW() - start_time))/3600
-		WHERE agent_id = $1 
-		AND end_time IS NULL
-		RETURNING hours_logged`
-
-	var usage float64
-	err := rt.db.QueryRow(query, agentId).Scan(&usage)
+	// select the start_time from the ongoing_agent_runtime_sessions table
+	var startTime time.Time
+	var userId uuid.UUID
+	var tempRuntimeSessionId string
+	query := `SELECT start_time, user_id, id FROM ongoing_agent_runtime_sessions WHERE agent_id = $1`
+	err := rt.db.QueryRow(query, agentId).Scan(&startTime, &userId, &tempRuntimeSessionId)
 	if err != nil {
-		return fmt.Errorf("failed to update runtime session: %v", err)
+		return fmt.Errorf("failed to get start time: %v", err)
 	}
 
-	log.Printf("Updating runtime session for agent %s: %f hours", agentId, usage)
+	// calculate the usage and round up to nearest minute
+	usage := math.Ceil(time.Since(startTime).Minutes())
+	log.Printf("Updating runtime session for agent %s: %f minutes", agentId, usage)
 
-	rt.maybeSendUsageToStripe(agentId, usage)
+	// now insert the row to agent_runtime_sessions for data retention
+	insertQuery := `
+		INSERT INTO agent_runtime_sessions (
+			agent_id,
+			user_id,
+			start_time,
+			end_time,
+			logged_minutes
+		)
+		VALUES ($1, $2, $3, NOW(), $4)
+	`
+	_, err = rt.db.Exec(insertQuery, agentId, userId, startTime, usage)
+	if err != nil {
+		return fmt.Errorf("failed to insert runtime session: %v", err)
+	}
+
+	// now delete the row from ongoing_agent_runtime_sessions
+	deleteQuery := `DELETE FROM ongoing_agent_runtime_sessions WHERE id = $1`
+	_, err = rt.db.Exec(deleteQuery, tempRuntimeSessionId)
+	if err != nil {
+		return fmt.Errorf("failed to delete runtime session: %v", err)
+	}
+
+	rt.maybeSendUsageToStripe(userId, int64(usage))
 
 	return nil
 }
@@ -127,25 +150,22 @@ func (rt *RuntimeTracker) startHealthCheck(agentId uuid.UUID) {
 		for {
 			<-timer.C
 
-			// Check if session is stopped
-			var status string
-			query := `SELECT status FROM agent_runtime_sessions 
-					 WHERE agent_id = $1 
-					 ORDER BY start_time DESC 
-					 LIMIT 1`
-			err := rt.db.QueryRow(query, agentId).Scan(&status)
+			// Check if session is stopped by seeing if the row exists
+			var exists bool
+			query := `SELECT EXISTS(SELECT 1 FROM ongoing_agent_runtime_sessions WHERE agent_id = $1)`
+			err := rt.db.QueryRow(query, agentId).Scan(&exists)
 			if err != nil {
 				log.Printf("Error checking session status: %v", err)
 				continue
 			}
-
 			// Exit loop if session is stopped
-			if status == "stopped" {
+			if !exists {
 				log.Printf("Session stopped for agent %s, ending health check loop", agentId)
 				rt.stopHealthCheck(agentId)
 				return
 			}
 
+			// otherwise, perform the health check
 			if err := rt.performHealthCheck(agentId); err != nil {
 				log.Printf("Health check failed for agent %s: %v", agentId, err)
 			}
@@ -180,12 +200,11 @@ func (rt *RuntimeTracker) performHealthCheck(agentId uuid.UUID) error {
 
 	// Update last health check time and reset failure count
 	query := `
-		UPDATE agent_runtime_sessions 
+		UPDATE ongoing_agent_runtime_sessions 
 		SET last_health_check = NOW(),
 			health_check_failures = 0,
 			updated_at = NOW()
-		WHERE agent_id = $1 
-		AND end_time IS NULL`
+		WHERE agent_id = $1`
 
 	_, err = rt.db.Exec(query, agentId)
 	return err
@@ -194,11 +213,11 @@ func (rt *RuntimeTracker) performHealthCheck(agentId uuid.UUID) error {
 func (rt *RuntimeTracker) handleHealthCheckFailure(agentId uuid.UUID) error {
 	log.Printf("Handling health check failure for agent: %s", agentId.String())
 	query := `
-		UPDATE agent_runtime_sessions 
+		UPDATE ongoing_agent_runtime_sessions 
 		SET health_check_failures = health_check_failures + 1,
+			last_health_check = NOW(),
 			updated_at = NOW()
-		WHERE agent_id = $1 
-		AND end_time IS NULL
+		WHERE agent_id = $1
 		RETURNING health_check_failures`
 
 	var failures int
@@ -213,11 +232,6 @@ func (rt *RuntimeTracker) handleHealthCheckFailure(agentId uuid.UUID) error {
 		if err := rt.StopTracking(agentId); err != nil {
 			return fmt.Errorf("failed to stop tracking after health check failures: %v", err)
 		}
-
-		// Also try to stop the agent in Eliza
-		if err := stopAgentInRunner(agentId); err != nil {
-			log.Printf("Failed to stop agent in runner after health check failures: %v", err)
-		}
 	}
 
 	return nil
@@ -225,53 +239,45 @@ func (rt *RuntimeTracker) handleHealthCheckFailure(agentId uuid.UUID) error {
 
 // this will check if the user is on an hourly plan, if so, it will send the usage to stripe to be billed.
 
-func (rt *RuntimeTracker) maybeSendUsageToStripe(agentId uuid.UUID, usage float64) error {
-	log.Printf("Maybe sending usage to Stripe for agent %s: %f hours", agentId, usage)
+func (rt *RuntimeTracker) maybeSendUsageToStripe(userId uuid.UUID, usage int64) error {
+	log.Printf("Maybe sending usage to Stripe for user %s: %d minutes", userId, usage)
 
-	// Convert usage from hours to minutes and round up to nearest integer
-	usageMinutes := int(math.Ceil(usage * 60))
-	log.Printf("Converting %f hours to %d minutes for agent %s", usage, usageMinutes, agentId)
-
-	// Get the customer_id from the runtime session
+	// Get the customer_id and plan from the userId
 	var customerId sql.NullString
+	var planType string
 	query := `
-		SELECT customer_id
-		FROM agent_runtime_sessions
-		WHERE agent_id = $1
-		ORDER BY start_time DESC
-		LIMIT 1`
+		SELECT stripe_customer_id, plan
+		FROM users
+		WHERE id = $1
+	`
 
-	err := rt.db.QueryRow(query, agentId).Scan(&customerId)
+	err := rt.db.QueryRow(query, userId).Scan(&customerId, &planType)
 	if err != nil {
-		log.Printf("Error getting runtime session details: %v", err)
-		return fmt.Errorf("error getting runtime session details: %v", err)
+		log.Printf("Error getting user details: %v", err)
+		return fmt.Errorf("error getting user details: %v", err)
 	}
 
-	// If customer_id is null, this is a monthly plan user - skip billing
-	if !customerId.Valid {
-		log.Printf("No customer_id found for agent %s, skipping usage billing", agentId)
+	if planType != "hourly" {
+		log.Printf("User is not on an hourly plan, skipping usage billing")
 		return nil
 	}
 
-	log.Printf("Sending usage to Stripe: %d minutes for agent %s", usageMinutes, agentId)
 	// Report usage to Stripe
 	params := &stripe.BillingMeterEventParams{
 		EventName: stripe.String("squib_hourly_usage"),
 		Payload: map[string]string{
-			"value":              fmt.Sprintf("%d", usageMinutes),
+			"value":              fmt.Sprintf("%d", usage),
 			"stripe_customer_id": customerId.String,
 		},
 	}
 
-	result, err := meterevent.New(params)
+	_, err = meterevent.New(params)
 	if err != nil {
 		log.Printf("Failed to report usage to Stripe: %v", err)
 		return fmt.Errorf("failed to report usage to Stripe: %v", err)
 	}
 
-	log.Printf("Stripe result: %+v", result)
-
-	log.Printf("Reported usage to Stripe: %d minutes for agent %s", usageMinutes, agentId)
+	log.Printf("Reported usage to Stripe: %d minutes for user %s", usage, userId)
 
 	return nil
 }

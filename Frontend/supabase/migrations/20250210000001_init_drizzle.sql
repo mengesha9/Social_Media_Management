@@ -3,6 +3,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TYPE "public"."content_type" AS ENUM('header-1', 'header-2', 'header-3', 'header-4', 'paragraph', 'subtitle', 'list', 'image', 'video', 'icon', 'FAQ');--> statement-breakpoint
  CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
  CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
+ CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
  CREATE TABLE "characters" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"adjectives" text[] NOT NULL,
@@ -40,9 +41,9 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
    full_name text not null,
    created_at timestamp with time zone default now() not null,
    email_verified boolean DEFAULT false NOT NULL,
-   plan text DEFAULT 'free' NOT NULL,
+   plan "user_plans" DEFAULT 'free' NOT NULL,
    agent_limit integer DEFAULT 1 NOT NULL,
-   stripe_customer_id text NOT NULL
+   stripe_customer_id text NOT NULL,
  );
  
  --> statement-breakpoint
@@ -119,16 +120,24 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TABLE "agent_runtime_sessions" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
  	"start_time" timestamp NOT NULL,
- 	"end_time" timestamp,
- 	"status" text DEFAULT 'running' NOT NULL,
- 	"last_health_check" timestamp NOT NULL,
- 	"health_check_failures" integer DEFAULT 0 NOT NULL,
- 	"customer_id" text,
- 	"hours_logged" numeric(10, 2) DEFAULT '0' NOT NULL,
- 	"created_at" timestamp DEFAULT now() NOT NULL,
- 	"updated_at" timestamp DEFAULT now() NOT NULL
+ 	"end_time" timestamp NOT NULL,
+	"logged_minutes" integer DEFAULT 0 NOT NULL,
+ 	"created_at" timestamp DEFAULT now() NOT NULL
  );
+ --> statement-breakpoint
+ CREATE TABLE "ongoing_agent_runtime_sessions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"agent_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"start_time" timestamp NOT NULL,
+	"last_health_check" timestamp NOT NULL,
+	"health_check_failures" integer DEFAULT 0 NOT NULL,
+	"user_time_zone" text NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
  --> statement-breakpoint
  CREATE TABLE "subscriptions" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -240,8 +249,23 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	CONSTRAINT "tags_name_key" UNIQUE("name")
  );
  --> statement-breakpoint
+ CREATE TABLE
+	"agent_top_tweets" (
+		"id" uuid PRIMARY KEY DEFAULT gen_random_uuid () NOT NULL,
+		"agent_id" uuid NOT NULL,
+		"tweet" text NOT NULL,
+		"likes_count" integer DEFAULT 0 NOT NULL,
+		"replies_count" integer DEFAULT 0 NOT NULL,
+		"reposts_count" integer DEFAULT 0 NOT NULL,
+		"posted_at" timestamp NOT NULL,
+		"created_at" timestamp DEFAULT now () NOT NULL,
+		"tweet_url" text NOT NULL
+	);
+--> statement-breakpoint
+ALTER TABLE "agent_top_tweets" ADD CONSTRAINT "agent_top_tweets_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data" ("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "user_onboarding" ADD CONSTRAINT "user_onboarding_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "users" ADD CONSTRAINT "users_id_users_id_fk" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "users" ADD CONSTRAINT "users_stripe_customer_id_unique" UNIQUE("stripe_customer_id");
  ALTER TABLE "agent_auth" ADD CONSTRAINT "agent_auth_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "agent_background_data" ADD CONSTRAINT "agent_background_data_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "agent_behavior_limits" ADD CONSTRAINT "agent_behavior_limits_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -251,6 +275,9 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  ALTER TABLE "actions" ADD CONSTRAINT "actions_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "agent_metrics" ADD CONSTRAINT "agent_metrics_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "agent_runtime_sessions" ADD CONSTRAINT "agent_runtime_sessions_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "agent_runtime_sessions" ADD CONSTRAINT "agent_runtime_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ ALTER TABLE "ongoing_agent_runtime_sessions" ADD CONSTRAINT "ongoing_agent_runtime_sessions_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ongoing_agent_runtime_sessions" ADD CONSTRAINT "ongoing_agent_runtime_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "content_blocks" ADD CONSTRAINT "content_blocks_section_id_sections_id_fk" FOREIGN KEY ("section_id") REFERENCES "public"."sections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "blog_related_posts" ADD CONSTRAINT "blog_related_posts_blog_id_blogs_id_fk" FOREIGN KEY ("blog_id") REFERENCES "public"."blogs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

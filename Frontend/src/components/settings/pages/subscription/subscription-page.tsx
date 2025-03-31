@@ -18,7 +18,7 @@ import {
 import { loadStripe } from "@stripe/stripe-js"
 import SectionAgents from "./sections/section-agents/index"
 import SectionBilling from "./sections/section-billing/index"
-import { format } from "date-fns"
+import { differenceInMinutes, format } from "date-fns"
 import { Invoice } from "@/lib/database/subscription/types/index"
 
 const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
@@ -43,13 +43,17 @@ if (!stripePk) {
 export default function SubscriptionPage({
   initialUserData,
   initialInvoice,
+  initialRunningAgents,
 }: {
   initialUserData: UserInfo
   initialInvoice: Invoice
+  initialRunningAgents: string[] // array of running agent ids
 }) {
   const { toast } = useToast()
   const [user, setUser] = useState<UserInfo>(initialUserData)
   const [invoice, setInvoice] = useState<Invoice>(initialInvoice)
+  const [runningAgents, setRunningAgents] =
+    useState<string[]>(initialRunningAgents)
   const searchParams = useSearchParams()
   const success = searchParams.get("success")
 
@@ -85,40 +89,49 @@ export default function SubscriptionPage({
   const upgradeSubscription = async (
     plan: "HOURLY" | "MONTHLY" | "ADDITIONAL_AGENT"
   ) => {
-    let session
-    if (user.plan === "hourly" && plan === "MONTHLY") {
-      session = JSON.parse(await upgradeFromHourlyToMonthly())
-    } else {
-      session = JSON.parse(await createSubscriptionCheckout(plan))
-    }
+    try {
+      let session
+      if (user.plan === "hourly" && plan === "MONTHLY") {
+        session = JSON.parse(await upgradeFromHourlyToMonthly())
+      } else {
+        session = JSON.parse(await createSubscriptionCheckout(plan))
+      }
 
-    if (!stripePk) {
+      if (!stripePk) {
+        toast({
+          title: "Stripe Public Key not found",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
+      const stripe = await loadStripe(stripePk)
+      if (!stripe) {
+        toast({
+          title: "Failed to load Stripe",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
+      const res = await stripe.redirectToCheckout({
+        sessionId: session.id,
+      })
+      if (res?.error) {
+        toast({
+          title: "An unknown error occurred",
+          description: res.error.message || "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
+    } catch (error) {
+      console.error(error)
       toast({
-        title: "Stripe Public Key not found",
-        description: "Please try again later",
+        title: "Unable to upgrade subscription",
+        description: error.message || "Please try again later",
         variant: "destructive",
       })
-      return
-    }
-    const stripe = await loadStripe(stripePk)
-    if (!stripe) {
-      toast({
-        title: "Failed to load Stripe",
-        description: "Please try again later",
-        variant: "destructive",
-      })
-      return
-    }
-    const res = await stripe.redirectToCheckout({
-      sessionId: session.id,
-    })
-    if (res?.error) {
-      toast({
-        title: "An unknown error occurred",
-        description: res.error.message || "Please try again later",
-        variant: "destructive",
-      })
-      return
     }
   }
 
@@ -305,29 +318,63 @@ export default function SubscriptionPage({
   }
 
   const handleCancelHourly = async () => {
-    const res = JSON.parse(await cancelHourlySubscription())
-    if (res.error) {
-      console.error(res.error)
+    try {
+      const res = JSON.parse(await cancelHourlySubscription())
+      if (res.error) {
+        console.error(res.error)
+        toast({
+          title: "Failed to cancel hourly",
+          description: res.error.message || "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
+      toast({
+        title: "Hourly subscription cancelled successfully",
+      })
+      const oldUserObjectCopy = { ...user }
+      oldUserObjectCopy.plan = "free"
+      setUser(oldUserObjectCopy)
+      setInvoice({
+        type: "free",
+        items: [],
+      })
+    } catch (error) {
+      console.error(error)
       toast({
         title: "Failed to cancel hourly",
-        description: res.error.message || "Please try again later",
+        description: error.message || "Please try again later",
         variant: "destructive",
       })
-      return
     }
-    toast({
-      title: "Hourly subscription cancelled successfully",
-    })
-    const oldUserObjectCopy = { ...user }
-    oldUserObjectCopy.plan = "free"
-    setUser(oldUserObjectCopy)
-    setInvoice({
-      type: "free",
-      items: [],
-    })
   }
 
-  const runningAgents = 0
+  const now = new Date()
+  const sunday = new Date(now)
+  sunday.setDate(now.getDate() - now.getDay()) // Get last Sunday
+  sunday.setHours(0, 0, 0, 0)
+  const nextSunday = new Date(sunday)
+  nextSunday.setDate(sunday.getDate() + 7)
+
+  let weeklyUsageMinutes = user.agentRuntimeSessions
+    .filter((session) => {
+      return (
+        session.endTime.getTime() >= sunday.getTime() &&
+        session.endTime.getTime() < nextSunday.getTime()
+      )
+    })
+    .reduce((acc, session) => acc + session.loggedMinutes, 0)
+
+  // if there is a current ongoing session, add that to the weekly usage
+  if (user.ongoingAgentRuntimeSessions.length > 0) {
+    const ongoingUsageMinutes = user.ongoingAgentRuntimeSessions.reduce(
+      (acc, session) =>
+        acc + differenceInMinutes(new Date(), session.startTime),
+      0
+    )
+    weeklyUsageMinutes += ongoingUsageMinutes
+  }
+
   return (
     <SectionLayout flexDirection="column" gap="md" paddingBottom="lg">
       <StandardHeader
@@ -353,6 +400,7 @@ export default function SubscriptionPage({
           )}
           <SectionSubscription
             user={user}
+            runningAgents={runningAgents}
             upgradeToHourly={() => upgradeSubscription("HOURLY")}
             upgradeToMonthly={() => upgradeSubscription("MONTHLY")}
           />
@@ -367,7 +415,12 @@ export default function SubscriptionPage({
         </div>
         <div className="col-span-1">
           {user.plan !== "free" && (
-            <SectionBilling invoice={invoice} weeklyUsageHours={20} />
+            <SectionBilling
+              invoice={invoice}
+              lastSunday={sunday}
+              nextSunday={nextSunday}
+              weeklyUsageMinutes={weeklyUsageMinutes}
+            />
           )}
         </div>
       </div>

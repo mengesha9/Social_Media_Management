@@ -22,6 +22,8 @@ export async function getUserInfo(userId?: string) {
     with: {
       agents: true,
       subscriptions: true,
+      agentRuntimeSessions: true,
+      ongoingAgentRuntimeSessions: true,
     },
   })
   return user
