@@ -2,11 +2,11 @@ import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
 import AccountPage from "@/components/settings/pages/account/account-page"
 import SecurityPage from "@/components/settings/pages/security/security-page"
-import SubscriptionPage from "@/components/settings/pages/subscription/subscription-page"
+import SubscriptionPageServer from "@/components/settings/pages/subscription/subscription-page-server"
 import SettingsMenu from "@/components/settings/settings-menu"
-import { subscriptionFn } from "@/lib/database/subscription"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { redirect } from "next/navigation"
+
 const SettingsPage = async ({
   searchParams,
 }: {
@@ -20,8 +20,6 @@ const SettingsPage = async ({
     redirect("/accounts/login")
   }
 
-  const subscription = await subscriptionFn.getUserSubscription(user?.id ?? "")
-
   return (
     <PageLayout gap="md" paddingBottom="sm">
       <PageHeader title="Settings" />
@@ -29,7 +27,7 @@ const SettingsPage = async ({
       {params.activePage === "account" && <AccountPage />}
       {params.activePage === "security" && <SecurityPage />}
       {params.activePage === "subscription" && (
-        <SubscriptionPage userId={user.id} subscription={subscription} />
+        <SubscriptionPageServer user={user} />
       )}
     </PageLayout>
   )

@@ -6,12 +6,15 @@ import {
   uuid,
   boolean,
   integer,
+  pgEnum,
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
 export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
+
+export const userPlans = pgEnum("user_plans", ["free", "hourly", "monthly"])
 
 export const usersTable = pgTable("users", {
   id: uuid("id")
@@ -23,7 +26,7 @@ export const usersTable = pgTable("users", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   emailVerified: boolean("email_verified").notNull().default(false),
   stripeCustomerId: text("stripe_customer_id").notNull(),
-  plan: text("plan").notNull().default("free"),
+  plan: userPlans("plan").notNull().default("free"),
   agentLimit: integer("agent_limit").notNull().default(1),
 })
 

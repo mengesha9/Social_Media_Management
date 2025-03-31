@@ -6,7 +6,12 @@
 
 "use server"
 
+import { db } from "@/db"
+import { and, isNull } from "drizzle-orm"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { eq } from "drizzle-orm"
 import Stripe from "stripe"
+import { subscriptionsTable } from "@/db/schema/stripe/subscriptions-schema"
 
 const stripeSecretKey = process.env.STRIPE_SK!
 
@@ -697,4 +702,94 @@ export async function cancelHourly(subscriptionId: string) {
   })
 
   await stripe.subscriptions.cancel(subscriptionId)
+}
+
+// NEW STRIPE STUFF HERE
+
+export const createSubscriptionCheckout = async (
+  plan: "HOURLY" | "MONTHLY" | "ADDITIONAL_AGENT"
+) => {
+  const user = await getUserInfo()
+  if (!user) {
+    throw new Error("User not found")
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    success_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=true`,
+    cancel_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=false`,
+    mode: "subscription",
+
+    customer: user.stripeCustomerId,
+    line_items: [
+      {
+        price: PRICE_IDS[plan],
+        quantity: plan === "HOURLY" ? undefined : 1,
+      },
+    ],
+  })
+
+  return JSON.stringify(session)
+}
+
+export const cancelHourlySubscription = async () => {
+  const user = await getUserInfo()
+  if (!user) {
+    throw new Error("User not found")
+  }
+  const subscription = await db.query.subscriptionsTable.findFirst({
+    where: and(
+      eq(subscriptionsTable.customerId, user.stripeCustomerId),
+      eq(subscriptionsTable.subscriptionStatus, "active"),
+      eq(subscriptionsTable.priceId, PRICE_IDS.HOURLY),
+      isNull(subscriptionsTable.canceledAt)
+    ),
+  })
+  if (!subscription) {
+    throw new Error("Subscription not found")
+  }
+  const cancelledSubscription = await stripe.subscriptions.cancel(
+    subscription.subscriptionId,
+    {
+      invoice_now: true,
+    }
+  )
+  return JSON.stringify(cancelledSubscription)
+}
+
+export const suspendSubscription = async (subscriptionId?: string) => {
+  const user = await getUserInfo()
+  if (!user) {
+    throw new Error("User not found")
+  }
+  let subscription
+
+  if (subscriptionId) {
+    subscription = await db.query.subscriptionsTable.findFirst({
+      where: and(
+        eq(subscriptionsTable.customerId, user.stripeCustomerId),
+        eq(subscriptionsTable.subscriptionStatus, "active"),
+        eq(subscriptionsTable.subscriptionId, subscriptionId),
+        isNull(subscriptionsTable.canceledAt)
+      ),
+    })
+  } else {
+    subscription = await db.query.subscriptionsTable.findFirst({
+      where: and(
+        eq(subscriptionsTable.customerId, user.stripeCustomerId),
+        eq(subscriptionsTable.subscriptionStatus, "active"),
+        eq(subscriptionsTable.priceId, PRICE_IDS.MONTHLY),
+        isNull(subscriptionsTable.canceledAt)
+      ),
+    })
+  }
+  if (!subscription) {
+    throw new Error("Subscription not found")
+  }
+  const cancelledSubscription = await stripe.subscriptions.update(
+    subscription.subscriptionId,
+    {
+      cancel_at_period_end: true,
+    }
+  )
+  return JSON.stringify(cancelledSubscription)
 }

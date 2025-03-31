@@ -1,16 +1,17 @@
 import { Button } from "@/components/ui/button"
-import { Plan, plansCatalog } from "@/features/subscription/constants"
 import SectionWrapper from "../ui/section-wrapper"
 
 export default function SectionOverview({
-  catalog = plansCatalog.free,
+  plan,
   totalCost = "0.00",
   runningAgents = 0,
+  agentLimit = 0,
   onCancel = () => {},
 }: {
-  catalog: Plan
+  plan: "hourly" | "monthly" | "free"
   totalCost?: string
   runningAgents?: number
+  agentLimit?: number
   onCancel?: () => void
 }) {
   return (
@@ -20,17 +21,17 @@ export default function SectionOverview({
           <p className="text-md font-medium">Current Plan</p>
           <div className="rounded-md bg-black p-2 py-1">
             <p className="text-white text-xs font-medium">
-              {catalog.name.charAt(0).toUpperCase() + catalog.name.slice(1)}
+              {plan === "hourly" && "Basic"}
+              {plan === "monthly" && "Growth"}
             </p>
           </div>
         </div>
         <h2 className="text-3xl font-medium">
-          {catalog.name.charAt(0).toUpperCase() + catalog.name.slice(1)}
-          {catalog.cycle &&
-            ` (${catalog.cycle.charAt(0).toUpperCase() + catalog.cycle.slice(1)})`}
+          {plan === "hourly" && "Basic (Hourly)"}
+          {plan === "monthly" && "Growth (Monthly)"}
         </h2>
       </div>
-      {catalog.name !== "free" && (
+      {plan !== "free" && (
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-4">
             <p className="text-sm text-gray-500">Total Cost</p>
@@ -39,12 +40,11 @@ export default function SectionOverview({
               {totalCost}
             </h5>
           </div>
-          {catalog.maxAgents && (
+          {agentLimit && (
             <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-4">
               <p className="text-sm text-gray-500">Running Agents</p>
               <h5 className="text-2xl font-medium">
-                {runningAgents} /{" "}
-                {catalog.name === "growth" ? "∞" : catalog.maxAgents}
+                {runningAgents} / {agentLimit}
               </h5>
             </div>
           )}

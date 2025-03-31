@@ -6,27 +6,36 @@ import { plansCatalog } from "@/features/subscription/constants"
 import { useToast } from "@/hooks/use-toast"
 import { subscriptionFn } from "@/lib/database/subscription"
 import { PlanName, Subscription } from "@/lib/database/subscription/types"
-import {
-  calculateTotalAgents,
-  calculateTotalCost,
-} from "@/lib/database/subscription/utils"
+import { calculateTotalCost } from "@/lib/database/subscription/utils"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
-import SectionAgents from "./sections/section-agents"
-import SectionBilling from "./sections/section-billing"
 import SectionOverview from "./sections/section-overview.tsx"
 import SectionSubscription from "./sections/section-subscription.tsx"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
+import {
+  cancelHourlySubscription,
+  createSubscriptionCheckout,
+  suspendSubscription,
+} from "@/features/stripe/stripe"
+import { loadStripe } from "@stripe/stripe-js"
+import SectionAgents from "./sections/section-agents/index"
+import SectionBilling from "./sections/section-billing/index"
+import Stripe from "stripe"
+
+const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
 
 export default function SubscriptionPage({
-  userId,
-  subscription,
+  invoice,
+  user,
 }: {
-  userId: string
-  subscription: Subscription
+  user: UserInfo
+  invoice: Stripe.UpcomingInvoice
 }) {
   const { toast } = useToast()
   const searchParams = useSearchParams()
   const success = searchParams.get("success")
+
+  console.log(invoice)
 
   useEffect(() => {
     if (success) {
@@ -37,29 +46,42 @@ export default function SubscriptionPage({
     }
   }, [success, toast])
 
-  const catalog =
-    plansCatalog[subscription.plan as PlanName] || plansCatalog.free
-
-  const totalCost =
-    subscription.invoice && subscription.plan !== "free"
-      ? calculateTotalCost(subscription.invoice)
-      : "0.00"
-
-  const totalAgents =
-    subscription.invoice && subscription.plan === "growth"
-      ? calculateTotalAgents(subscription.invoice)
-      : 0
-
   const onConfirmExtraAgents = async (extraAgents: number) =>
-    await subscriptionFn.onEditExtraAgents(userId, extraAgents)
+    await subscriptionFn.onEditExtraAgents(user.id, extraAgents)
 
-  const onSubscriptionCancel = async () =>
-    await subscriptionFn.onCancelSubscription(userId)
+  const upgradeSubscription = async (plan: "HOURLY" | "MONTHLY") => {
+    const session = JSON.parse(await createSubscriptionCheckout(plan))
+    if (!stripePk) {
+      toast({
+        title: "Stripe Public Key not found",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    const stripe = await loadStripe(stripePk)
+    if (!stripe) {
+      toast({
+        title: "Failed to load Stripe",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    const res = await stripe.redirectToCheckout({
+      sessionId: session.id,
+    })
+    if (res?.error) {
+      toast({
+        title: "An unknown error occurred",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+  }
 
-  const onUpgradeSubscription = async (plan: PlanName) =>
-    await subscriptionFn.onUpgradeSubscription(userId, plan)
-
-  const runningAgents = subscription.runningAgents || 0
+  const runningAgents = 0
 
   return (
     <SectionLayout flexDirection="column" gap="md" paddingBottom="lg">
@@ -71,33 +93,35 @@ export default function SubscriptionPage({
       />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="col-span-2 flex flex-col gap-6">
-          {subscription.plan !== "free" && (
+          {user.plan !== "free" && (
             <SectionOverview
-              catalog={catalog}
-              totalCost={totalCost}
+              agentLimit={user.agentLimit}
+              plan={user.plan}
+              totalCost={(invoice.total / 100).toFixed(2)}
               runningAgents={runningAgents}
-              onCancel={onSubscriptionCancel}
+              onCancel={
+                user.plan === "hourly"
+                  ? cancelHourlySubscription
+                  : suspendSubscription
+              }
             />
           )}
           <SectionSubscription
-            catalog={catalog}
-            onUpgrade={onUpgradeSubscription}
+            plan={user.plan}
+            upgradeToHourly={() => upgradeSubscription("HOURLY")}
+            upgradeToMonthly={() => upgradeSubscription("MONTHLY")}
+            agentLimit={user.agentLimit}
           />
-          {subscription.plan === "growth" && (
+          {user.plan === "monthly" && (
             <SectionAgents
               onConfirm={onConfirmExtraAgents}
-              extraAgents={totalAgents - 1}
+              extraAgents={user.agentLimit - 1}
             />
           )}
         </div>
         <div className="col-span-1">
-          {subscription.plan !== "free" && (
-            <SectionBilling
-              invoice={subscription.invoice}
-              nextBillingDate={subscription.nextBillingDate}
-              totalCost={totalCost}
-              weeklyUsageHours={subscription.weeklyUsageHours}
-            />
+          {user.plan !== "free" && (
+            <SectionBilling invoice={invoice} weeklyUsageHours={20} />
           )}
         </div>
       </div>

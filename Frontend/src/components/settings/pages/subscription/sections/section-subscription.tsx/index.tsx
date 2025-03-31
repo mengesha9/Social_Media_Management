@@ -6,11 +6,15 @@ import { CheckIcon, StarIcon } from "lucide-react"
 import SectionWrapper from "../ui/section-wrapper"
 
 export default function SectionSubscription({
-  catalog,
-  onUpgrade,
+  plan,
+  upgradeToHourly,
+  upgradeToMonthly,
+  agentLimit,
 }: {
-  catalog: Plan
-  onUpgrade: (plan: PlanName) => Promise<void>
+  plan: "hourly" | "monthly" | "free"
+  upgradeToHourly: () => Promise<void>
+  upgradeToMonthly: () => Promise<void>
+  agentLimit: number
 }) {
   const planClasses = {
     free: {
@@ -18,17 +22,17 @@ export default function SectionSubscription({
       iconBg: "bg-green-400/30",
       text: "text-green-500",
     },
-    basic: {
+    hourly: {
       bg: "bg-blue-50",
       iconBg: "bg-blue-400/30",
       text: "text-blue-500",
     },
-    growth: {
+    monthly: {
       bg: "bg-purple-50",
       iconBg: "bg-purple-400/30",
       text: "text-purple-500",
     },
-  }[catalog.name]
+  }[plan]
 
   return (
     <SectionWrapper className="overflow-hidden gap-0">
@@ -42,7 +46,9 @@ export default function SectionSubscription({
           <StarIcon className={cn("h-6 w-6 stroke-[1.5]", planClasses.text)} />
         </div>
         <h2 className="text-2xl font-medium">
-          {catalog.name.charAt(0).toUpperCase() + catalog.name.slice(1)} Plan
+          {plan === "free" && "Free plan"}
+          {plan === "hourly" && "Basic plan"}
+          {plan === "monthly" && "Growth plan"}
         </h2>
       </div>
       <div className="flex flex-col gap-5 p-4 py-5">
@@ -50,18 +56,17 @@ export default function SectionSubscription({
           The Growth Plan is our most popular plan, designed for teams that need
           more agents.
         </p>
-        {catalog.name !== "free" && (
+        {plan !== "free" && (
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-3 rounded-md border border-gray-200 p-4">
               <div className="flex items-center gap-2">
                 <RocketLaunchIcon className="h-4 w-4 text-gray-500" />
-                <h3 className="text-sm font-medium text-gray-700">Agents</h3>
+                <h3 className="text-sm font-medium text-gray-700">
+                  Running agents
+                </h3>
               </div>
               <p className="text-xl font-medium text-gray-900">
-                {catalog.name === "growth" ? "Unlimited" : catalog.maxAgents}{" "}
-                {catalog.name !== "growth" && (
-                  <span className="text-sm text-gray-500">Limit</span>
-                )}
+                5<span className="text-sm text-gray-500"> Up to</span>
               </p>
             </div>
             <div className="flex flex-col gap-3 rounded-md border border-gray-200 p-4">
@@ -70,19 +75,14 @@ export default function SectionSubscription({
                 <h3 className="text-sm font-medium text-gray-700">Hours</h3>
               </div>
               <p className="text-xl font-medium text-gray-900">
-                {catalog.name === "growth"
-                  ? "Unlimited"
-                  : catalog.maxWeeklyHours}{" "}
-                {catalog.name !== "growth" && (
-                  <span className="text-sm text-gray-500">Limit</span>
-                )}
+                {plan === "hourly" ? "Unlimited" : "40"}
               </p>
             </div>
           </div>
         )}
-        {catalog.name !== "growth" && (
+        {plan !== "monthly" && (
           <div className="flex flex-col gap-3">
-            {catalog.name !== "basic" && (
+            {plan !== "hourly" && (
               <div className="flex flex-col gap-3 rounded-md border border-gray-200 p-4">
                 <h4 className="text-sm font-medium text-gray-900">
                   Basic (Hourly)
@@ -140,22 +140,15 @@ export default function SectionSubscription({
             </div>
           </div>
         )}
+
         <div className="flex gap-2">
-          {catalog.name === "free" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onUpgrade("basic")}
-            >
+          {plan === "free" && (
+            <Button variant="outline" size="sm" onClick={upgradeToHourly}>
               Upgrade to Basic Plan
             </Button>
           )}
-          {(catalog.name === "free" || catalog.name === "basic") && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => onUpgrade("growth")}
-            >
+          {(plan === "free" || plan === "hourly") && (
+            <Button variant="primary" size="sm" onClick={upgradeToMonthly}>
               Upgrade to Growth Plan
             </Button>
           )}
