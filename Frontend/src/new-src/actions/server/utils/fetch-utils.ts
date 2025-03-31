@@ -1,3 +1,5 @@
+"use server"
+
 /**
  * Enhanced fetch utility with abort control
  */
@@ -30,7 +32,7 @@ export async function fetchWithAbort(
  * Creates a new AbortController and returns its signal and abort function.
  * Useful for cases where you need to abort multiple requests at once.
  */
-export function createAbortController(timeoutMs?: number) {
+export async function createAbortController(timeoutMs?: number) {
   const controller = new AbortController()
   const { signal } = controller
 
@@ -61,7 +63,7 @@ export function createAbortController(timeoutMs?: number) {
 /**
  * Utility to ensure safe abort handling
  */
-export function safeAbort(controller: AbortController | null) {
+export async function safeAbort(controller: AbortController | null) {
   if (controller) {
     try {
       controller.abort()

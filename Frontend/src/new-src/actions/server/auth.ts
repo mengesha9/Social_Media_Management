@@ -2,7 +2,7 @@
 
 import { ProfileCompletion } from "../types/auth"
 import { getDefaultProfileCompletion } from "./helpers/auth"
-import { handleActionError } from "./utils/errors"
+import { handleActionError } from "./utils/handle-error"
   
 export const resendVerificationEmail = async (): Promise<boolean> => {
   try {
@@ -36,6 +36,7 @@ export const getProfileCompletion = async (): Promise<ProfileCompletion> => {
       viewedAnalytics: false,
     }
   } catch (error) {
-    return handleActionError(error, getDefaultProfileCompletion())
+    const defaultProfile = await getDefaultProfileCompletion()
+    return handleActionError(error, defaultProfile)
   }
 }

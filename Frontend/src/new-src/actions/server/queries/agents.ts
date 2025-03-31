@@ -1,8 +1,11 @@
+"use server"
+
 import { db } from "@/db"
 import { agentsTable } from "@/db/schema"
 import { fetchWithAbort } from "@/new-src/actions/server/utils/fetch-utils"
+import { getServerEnvVar } from "@/new-src/server/utils/env"
 import { desc, eq } from "drizzle-orm"
-import { Agent } from "../types/agent"
+import { Agent } from "../../types/agent"
 import { DatabaseError } from "../utils/errors"
 
 export const getAgentsByUserId = async (
@@ -30,11 +33,8 @@ export const fetchAgentStatus = async (
   agentIds: string[],
   signal?: AbortSignal
 ): Promise<{[key: string]: boolean}> => {
-  const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
-  
-  if (!GO_API_URL) {
-    throw new Error("GO_API_URL is not defined")
-  }
+  // Get the API URL using the environment utility - make sure to await it
+  const GO_API_URL = await getServerEnvVar('NEXT_PUBLIC_GO_API_URL')
   
   // If the agent IDs are a string, return the agent IDs
   // Otherwise, join the agent IDs with a comma

@@ -1,13 +1,17 @@
+"use server"
+
 import { DashboardMetrics, RecentActivity } from "../../types/overview"
 import { ValidationError } from "../utils/errors"
 
-export const validateUserId = (userId: string | undefined): asserts userId is string => {
+export async function validateUserId(
+  userId: string | undefined
+): Promise<void> {
   if (!userId) {
     throw new ValidationError("User ID is required")
   }
 }
 
-export const calculatePeriodDates = () => {
+export async function calculatePeriodDates() {
   // Get the current and previous period dates
   const currentDate = new Date()
 
@@ -31,10 +35,10 @@ export const calculatePeriodDates = () => {
   }
 }
 
-export const calculateAgentPercentageChange = (
+export async function calculateAgentPercentageChange(
   totalCount: number,
   previousPeriodAgentCount: number
-): number => {
+): Promise<number> {
   return previousPeriodAgentCount > 0
     ? // If there are previous period agents, calculate the percentage change
       ((totalCount - previousPeriodAgentCount) / previousPeriodAgentCount) * 100
@@ -44,10 +48,10 @@ export const calculateAgentPercentageChange = (
       : 0
 }
 
-export const calculateInteractionPercentageChange = (
+export async function calculateInteractionPercentageChange(
   currentPeriodInteractions: number,
   previousPeriodInteractions: number
-): number => {
+): Promise<number> {
   return previousPeriodInteractions > 0
     ? ((currentPeriodInteractions - previousPeriodInteractions) /
         previousPeriodInteractions) *
@@ -57,7 +61,10 @@ export const calculateInteractionPercentageChange = (
       : 0
 }
 
-export const calculateReliabilityMetrics = () => {
+export async function calculateReliabilityMetrics(): Promise<{
+  reliabilityPercentageChange: number
+  currentReliability: number
+}> {
   // Calculate the reliability percentage change
   const reliabilityPercentageChange = Math.floor(Math.random() * 5) - 2
 
@@ -70,15 +77,15 @@ export const calculateReliabilityMetrics = () => {
   }
 }
 
-export const formatRecentActivity = (action: {
-  id?: string;
-  agentId?: string;
-  createdAt?: Date;
-  agent?: { name?: string };
-  data?: Record<string, unknown>;
-  client?: string;
-  type?: string;
-}): RecentActivity => {
+export async function formatRecentActivity(action: {
+  id?: string
+  agentId?: string
+  createdAt?: Date
+  agent?: { name?: string }
+  data?: Record<string, unknown>
+  client?: string
+  type?: string
+}): Promise<RecentActivity> {
   let profileName = "Unknown Profile"
   let platform = "x"
 
@@ -118,14 +125,16 @@ export const formatRecentActivity = (action: {
   }
 }
 
-export const createDefaultMetrics = (): DashboardMetrics => ({
-  agents: 0,
-  agentsRateChange: 0,
-  agentsRateChangeStatus: "positive",
-  totalInteractions: 0,
-  interactionRateChange: 0,
-  rateChangeStatus: "positive",
-  uptimePercentage: 0,
-  uptimeRateChange: 0,
-  uptimeRateChangeStatus: "negative",
-}) 
+export async function createDefaultMetrics(): Promise<DashboardMetrics> {
+  return {
+    agents: 0,
+    agentsRateChange: 0,
+    agentsRateChangeStatus: "positive",
+    totalInteractions: 0,
+    interactionRateChange: 0,
+    rateChangeStatus: "positive",
+    uptimePercentage: 0,
+    uptimeRateChange: 0,
+    uptimeRateChangeStatus: "negative",
+  }
+}

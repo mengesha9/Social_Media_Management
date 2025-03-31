@@ -1,6 +1,8 @@
+"use server"
+
 import { ProfileCompletion, profileSteps } from "../../types/auth"
 
-export const getDefaultProfileCompletion = (): ProfileCompletion => {
+export async function getDefaultProfileCompletion(): Promise<ProfileCompletion> {
   return {
     profileCompleted: false,
     buildCompleted: false,
@@ -9,17 +11,17 @@ export const getDefaultProfileCompletion = (): ProfileCompletion => {
   }
 }
 
-export const updateProfileCompletionStep = (
+export async function updateProfileCompletionStep(
   currentCompletion: ProfileCompletion,
   step: profileSteps,
   value: boolean
-): ProfileCompletion => {
+): Promise<ProfileCompletion> {
   return {
     ...currentCompletion,
     [step]: value,
   }
 }
 
-export const isProfileComplete = (profile: ProfileCompletion): boolean => {
+export async function isProfileComplete(profile: ProfileCompletion): Promise<boolean> {
   return Object.values(profile).every(Boolean)
 } 

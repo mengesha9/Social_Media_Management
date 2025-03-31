@@ -1,5 +1,6 @@
 "use server"
 
+import { validateServerEnvVars } from "@/new-src/server/utils/env"
 import { DashboardMetrics, RecentActivity } from "../types/overview"
 import {
   calculateAgentPercentageChange,
@@ -10,7 +11,7 @@ import {
   formatRecentActivity
 } from "./helpers/overview"
 import * as OverviewQueries from "./queries/overview"
-import { handleActionError } from "./utils/errors"
+import { handleActionError } from "./utils/handle-error"
 
 export const getDashboardMetrics = async (
   userId: string,
@@ -21,12 +22,15 @@ export const getDashboardMetrics = async (
   metrics: DashboardMetrics
 }> => {
   try {
+    // Validate environment variables
+    await validateServerEnvVars()
+    
     // Validate userId
     if (!userId) {
       return {
         success: false,
         error: "User ID is required",
-        metrics: createDefaultMetrics(),
+        metrics: await createDefaultMetrics(),
       }
     }
 
@@ -38,12 +42,12 @@ export const getDashboardMetrics = async (
     if (agents.length === 0) {
       return {
         success: true,
-        metrics: createDefaultMetrics(),
+        metrics: await createDefaultMetrics(),
       }
     }
 
     // Get period dates
-    const { currentPeriodStart, previousPeriodStart } = calculatePeriodDates()
+    const { currentPeriodStart, previousPeriodStart } = await calculatePeriodDates()
 
     // Get the previous period agent count
     const previousPeriodAgentCount = await OverviewQueries.getPreviousPeriodAgentCount(
@@ -53,7 +57,7 @@ export const getDashboardMetrics = async (
     )
 
     // Calculate the agent percentage change
-    const agentPercentageChange = calculateAgentPercentageChange(
+    const agentPercentageChange = await calculateAgentPercentageChange(
       totalCount,
       previousPeriodAgentCount
     )
@@ -75,13 +79,13 @@ export const getDashboardMetrics = async (
       ])
 
     // Calculate the interaction percentage change
-    const interactionPercentageChange = calculateInteractionPercentageChange(
+    const interactionPercentageChange = await calculateInteractionPercentageChange(
       currentPeriodInteractions,
       previousPeriodInteractions
     )
 
     // Calculate reliability metrics
-    const { reliabilityPercentageChange, currentReliability } = calculateReliabilityMetrics()
+    const { reliabilityPercentageChange, currentReliability } = await calculateReliabilityMetrics()
 
     const newMetrics: DashboardMetrics = {
       agents: agents.length,
@@ -108,11 +112,12 @@ export const getDashboardMetrics = async (
       return {
         success: false,
         error: "Request was aborted",
-        metrics: createDefaultMetrics(),
+        metrics: await createDefaultMetrics(),
       }
     }
     
-    return handleActionError(error, { metrics: createDefaultMetrics() })
+    const defaultMetrics = await createDefaultMetrics()
+    return handleActionError(error, { metrics: defaultMetrics })
   }
 }
 
@@ -125,6 +130,9 @@ export const getRecentActivities = async (
   recentActivities: RecentActivity[]
 }> => {
   try {
+    // Validate environment variables
+    await validateServerEnvVars()
+    
     // Validate userId
     if (!userId) {
       return {
@@ -158,8 +166,10 @@ export const getRecentActivities = async (
       }
     }
 
-    // Process action data
-    const recentActivities: RecentActivity[] = recentActionsResult.map(formatRecentActivity)
+    // Process action data with Promise.all to handle async formatRecentActivity
+    const recentActivities = await Promise.all(
+      recentActionsResult.map(action => formatRecentActivity(action))
+    )
 
     return {
       success: true,
