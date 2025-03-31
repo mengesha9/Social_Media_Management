@@ -70,16 +70,16 @@ const Register = () => {
   const onSubmit = async (values: z.infer<typeof agentSignUpSchema>) => {
     try {
       setError(null)
-      
+
       // Call the server action to register the user
       const response = await registerUser(values)
-      
+
       if (!response.success) {
         console.error("Registration error:", response.error)
         setError(response.error || "Unknown error")
         return
       }
-      
+
       if (!response.user) {
         console.error("No user data returned after registration")
         setError("session_error")
@@ -87,7 +87,7 @@ const Register = () => {
       }
 
       console.log("Successfully registered user, redirecting to onboarding")
-      
+
       // After successful registration, route to onboarding through the auth callback
       // to ensure the session is properly established
       router.push("/auth/callback?registration=true")

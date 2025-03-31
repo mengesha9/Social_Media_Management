@@ -6,6 +6,7 @@ import { createClient } from "@/lib/utils/supabase/server"
 import { eq } from "drizzle-orm"
 import Stripe from "stripe"
 import { agentSignUpSchema } from "../schemas/agent-schema"
+import { User } from "@supabase/supabase-js"
 
 const stripeSecretKey = process.env.STRIPE_SK!
 
@@ -18,7 +19,7 @@ const stripe = new Stripe(stripeSecretKey, {
 })
 
 if (!stripe) {
-  throw new Error("Stripe is not set")
+  throw new Error("Failed to create Stripe client")
 }
 
 export default async function registerUser(data: {
@@ -31,35 +32,56 @@ export default async function registerUser(data: {
     if (!result.success) {
       return { success: false, error: "schema-failed" }
     }
+
+    let customer: Stripe.Customer | null = null
+    // first create the stripe customer
+    try {
+      customer = await stripe.customers.create({
+        email: data.email,
+        name: data.fullName,
+      })
+      if (!customer) {
+        throw new Error("Failed to create Stripe customer")
+      }
+    } catch (error) {
+      console.error("Error creating Stripe customer:", error)
+      // rollback the stripe customer if they were created
+      if (customer) {
+        await stripe.customers.del(customer.id)
+      }
+      return { success: false, error: "Failed to create Stripe customer" }
+    }
+
     const supabase = await createClient()
 
-    const { data: userData, error } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: {
-          full_name: data.fullName,
-          email: data.email,
-          stripe_customer_id: "temp",
-          onboard_complete: false,
+    let userData: User | null = null
+    try {
+      const res = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            full_name: data.fullName,
+            email: data.email,
+            stripe_customer_id: "temp",
+            onboard_complete: false,
+          },
         },
-      },
-    })
+      })
+      if (res.error) {
+        throw new Error("Signup error")
+      }
 
-    if (error) {
-      console.error("Signup error:", error)
-      return { success: false, error: error.message }
+      if (!res.data.user) {
+        throw new Error("User not created")
+      }
+      userData = res.data.user
+    } catch (error) {
+      console.error("Error signing up:", error)
+      // rollback the stripe customer creation
+      await stripe.customers.del(customer.id)
+      return { success: false, error: "Failed to sign up" }
     }
-
-    if (!userData.user) {
-      console.error("User data missing after signup")
-      return { success: false, error: "User not created" }
-    }
-
-    const customer = await stripe.customers.create({
-      email: data.email,
-      name: data.fullName,
-    })
 
     try {
       await db
@@ -67,12 +89,12 @@ export default async function registerUser(data: {
         .set({
           stripeCustomerId: customer.id,
         })
-        .where(eq(usersTable.id, userData.user.id))
+        .where(eq(usersTable.id, userData.id))
     } catch (error) {
       console.error("Error updating user with Stripe ID:", error)
       try {
         await stripe.customers.del(customer.id)
-        await supabase.auth.admin.deleteUser(userData.user.id)
+        await supabase.auth.admin.deleteUser(userData.id)
       } catch (cleanupError) {
         console.error("Error during cleanup:", cleanupError)
       }
@@ -86,7 +108,7 @@ export default async function registerUser(data: {
       console.error("Failed to refresh session:", refreshError)
     }
 
-    return { success: true, user: userData.user }
+    return { success: true, user: userData }
   } catch (error) {
     console.error("Unexpected error during registration:", error)
     return { success: false, error: "Something went wrong" }

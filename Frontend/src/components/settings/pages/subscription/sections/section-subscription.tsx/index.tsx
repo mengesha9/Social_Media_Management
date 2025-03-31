@@ -4,17 +4,16 @@ import { cn } from "@/lib/utils"
 import { ClockIcon, RocketLaunchIcon } from "@heroicons/react/24/outline"
 import { CheckIcon, StarIcon } from "lucide-react"
 import SectionWrapper from "../ui/section-wrapper"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 
 export default function SectionSubscription({
-  plan,
+  user,
   upgradeToHourly,
   upgradeToMonthly,
-  agentLimit,
 }: {
-  plan: "hourly" | "monthly" | "free"
+  user: UserInfo
   upgradeToHourly: () => Promise<void>
   upgradeToMonthly: () => Promise<void>
-  agentLimit: number
 }) {
   const planClasses = {
     free: {
@@ -32,7 +31,7 @@ export default function SectionSubscription({
       iconBg: "bg-purple-400/30",
       text: "text-purple-500",
     },
-  }[plan]
+  }[user.plan]
 
   return (
     <SectionWrapper className="overflow-hidden gap-0">
@@ -46,9 +45,9 @@ export default function SectionSubscription({
           <StarIcon className={cn("h-6 w-6 stroke-[1.5]", planClasses.text)} />
         </div>
         <h2 className="text-2xl font-medium">
-          {plan === "free" && "Free plan"}
-          {plan === "hourly" && "Basic plan"}
-          {plan === "monthly" && "Growth plan"}
+          {user.plan === "free" && "Free plan"}
+          {user.plan === "hourly" && "Basic plan"}
+          {user.plan === "monthly" && "Growth plan"}
         </h2>
       </div>
       <div className="flex flex-col gap-5 p-4 py-5">
@@ -56,7 +55,7 @@ export default function SectionSubscription({
           The Growth Plan is our most popular plan, designed for teams that need
           more agents.
         </p>
-        {plan !== "free" && (
+        {user.plan !== "free" && (
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-3 rounded-md border border-gray-200 p-4">
               <div className="flex items-center gap-2">
@@ -74,15 +73,13 @@ export default function SectionSubscription({
                 <ClockIcon className="h-4 w-4 text-gray-500" />
                 <h3 className="text-sm font-medium text-gray-700">Hours</h3>
               </div>
-              <p className="text-xl font-medium text-gray-900">
-                {plan === "hourly" ? "Unlimited" : "40"}
-              </p>
+              <p className="text-xl font-medium text-gray-900">Unlimited</p>
             </div>
           </div>
         )}
-        {plan !== "monthly" && (
+        {user.plan !== "monthly" && (
           <div className="flex flex-col gap-3">
-            {plan !== "hourly" && (
+            {user.plan !== "hourly" && (
               <div className="flex flex-col gap-3 rounded-md border border-gray-200 p-4">
                 <h4 className="text-sm font-medium text-gray-900">
                   Basic (Hourly)
@@ -142,12 +139,12 @@ export default function SectionSubscription({
         )}
 
         <div className="flex gap-2">
-          {plan === "free" && (
+          {user.plan === "free" && (
             <Button variant="outline" size="sm" onClick={upgradeToHourly}>
               Upgrade to Basic Plan
             </Button>
           )}
-          {(plan === "free" || plan === "hourly") && (
+          {(user.plan === "free" || user.plan === "hourly") && (
             <Button variant="primary" size="sm" onClick={upgradeToMonthly}>
               Upgrade to Growth Plan
             </Button>

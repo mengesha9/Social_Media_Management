@@ -2,89 +2,40 @@ import { createServerClient } from "@supabase/ssr"
 import { type NextRequest, NextResponse } from "next/server"
 
 export const updateSession = async (request: NextRequest) => {
-  const url = request.nextUrl.clone()
-  
-  // Check if this is a request after logout
-  const isAfterLogout = url.searchParams.get('after_logout') === 'true'
-  
-  // Create a response object that we'll modify and return
   let response = NextResponse.next({
     request: {
       headers: request.headers,
     },
   })
 
-  // Create the Supabase client
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name) {
-          return request.cookies.get(name)?.value
+        getAll() {
+          return request.cookies.getAll()
         },
-        set(name, value, options) {
-          // Set cookie on the request
-          request.cookies.set({
-            name,
-            value,
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          )
+          response = NextResponse.next({
+            request,
           })
-          
-          // Also set cookie on the response with full options
-          response.cookies.set({
-            name,
-            value,
-            ...options,
-          })
-        },
-        remove(name, options) {
-          // Set expired cookie on the request
-          request.cookies.set({
-            name,
-            value: "",
-          })
-          
-          // Set expired cookie on the response with full options
-          response.cookies.set({
-            name,
-            value: "",
-            ...options,
-            maxAge: 0,
-          })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          )
         },
       },
     }
   )
 
-  // Get both the session and user data for more reliability
-  const [{ data: { session } }, { data: { user } }] = await Promise.all([
-    supabase.auth.getSession(),
-    supabase.auth.getUser(),
-  ])
+  // This will refresh session if expired - required for Server Components
+  // https://supabase.com/docs/guides/auth/server-side/nextjs
+  const user = await supabase.auth.getUser()
 
-  // Set a cookie that can be read by server components to know auth state
-  // This helps server components avoid redirecting when the middleware has already
-  // determined the auth state
-  if (session && user) {
-    response.cookies.set({
-      name: 'squib_auth_state',
-      value: 'authenticated',
-      path: '/',
-      maxAge: 60 * 60 * 24, // 1 day
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-    })
-  } else {
-    response.cookies.set({
-      name: 'squib_auth_state',
-      value: '',
-      path: '/',
-      maxAge: 0,
-    })
-  }
-
-  // Define authentication-related routes
+  // public routes that don't require authentication
   const publicRoutes = [
     "/",
     "/contact",
@@ -92,14 +43,9 @@ export const updateSession = async (request: NextRequest) => {
     "/privacy",
     "/docs",
     "/docs/*",
-    "/accounts/forgot-password",
-    "/api/stripe/webhook",
-    "/auth/callback"
-  ]
-
-  const authRoutes = [
     "/accounts/sign-in",
-    "/accounts/sign-up"
+    "/accounts/sign-up",
+    "/accounts/forgot-password",
   ]
 
   const isPublicRoute = publicRoutes.some((route) => {
@@ -107,65 +53,33 @@ export const updateSession = async (request: NextRequest) => {
     return regex.test(request.nextUrl.pathname)
   })
 
-  const isAuthRoute = authRoutes.some((route) => 
-    request.nextUrl.pathname === route
-  )
+  // Note: This is the old way of checking if a route is public
+  // const isPublicRoute = publicRoutes.includes(request.nextUrl.pathname)
 
-  // Helper function to create redirect response
-  const createRedirectResponse = (path: string, params: Record<string, string | boolean | number> = {}) => {
-    const redirectUrl = new URL(path, request.url)
-    
-    // Add any additional parameters
-    Object.entries(params).forEach(([key, value]) => {
-      redirectUrl.searchParams.set(key, value.toString())
-    })
-    
-    const redirectResponse = NextResponse.redirect(redirectUrl)
-
-    // Also set the auth state cookie on redirects
-    if (session && user) {
-      redirectResponse.cookies.set({
-        name: 'squib_auth_state',
-        value: 'authenticated',
-        path: '/',
-        maxAge: 60 * 60 * 24, // 1 day
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-      })
-    }
-    
-    return redirectResponse
-  }
-  
-  // If this is after logout, allow access to auth routes directly
-  if (isAfterLogout && isAuthRoute) {
-    return response
+  if (!isPublicRoute && user.error) {
+    console.log("redirecting to sign in", request.nextUrl.pathname)
+    return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
   }
 
-  // If user is authenticated and trying to access auth routes, redirect to dashboard
-  if (session && isAuthRoute) {
-    return createRedirectResponse("/dashboard/ai-agents")
+  // check if user needs to complete onboarding
+  if (
+    user.data.user &&
+    user.data.user.user_metadata.onboard_complete === false &&
+    request.nextUrl.pathname !== "/accounts/onboarding"
+  ) {
+    console.log("redirecting to onboarding")
+    return NextResponse.redirect(
+      new URL("/accounts/onboarding?message=true", request.url)
+    )
   }
-
-  // If not authenticated and trying to access protected route, redirect to sign in
-  if (!isPublicRoute && !isAuthRoute && !session) {
-    return createRedirectResponse("/accounts/sign-in")
-  }
-
-  // Handle onboarding flow only if we have a valid user
-  if (user) {
-    const onboardComplete = user.user_metadata?.onboard_complete === true
-    
-    // Redirect to onboarding if not completed yet
-    if (!onboardComplete && request.nextUrl.pathname !== "/accounts/onboarding") {
-      return createRedirectResponse("/accounts/onboarding", { message: true })
-    }
-    
-    // Redirect away from onboarding if already completed
-    if (onboardComplete && request.nextUrl.pathname === "/accounts/onboarding") {
-      return createRedirectResponse("/dashboard/ai-agents")
-    }
+  // redirect away from onboarding if already completed
+  if (
+    user.data.user &&
+    user.data.user.user_metadata.onboard_complete === true &&
+    request.nextUrl.pathname === "/accounts/onboarding"
+  ) {
+    console.log("redirecting to dashboard")
+    return NextResponse.redirect(new URL("/dashboard/ai-agents", request.url))
   }
 
   return response

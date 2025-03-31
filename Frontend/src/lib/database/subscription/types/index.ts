@@ -11,13 +11,24 @@ export type Subscription = {
   invoice?: Invoice // The invoice of the current billing cycle
 }
 
+// export type Invoice = {
+//   id: string // The id of the invoice
+//   items: {
+//     id: string // The id of the item
+//     name: string // The name of the item
+//     quantity: number // The quantity of the item
+//     price: number // The price of the item
+//     billingDate: string // The date of the billing cycle
+//   }[]
+// }
+
 export type Invoice = {
-  id: string // The id of the invoice
+  type: "hourly" | "monthly" | "free"
   items: {
-    id: string // The id of the item
-    name: string // The name of the item
-    quantity: number // The quantity of the item
-    price: number // The price of the item
-    billingDate: string // The date of the billing cycle
+    subscriptionId: string
+    period_end: Date
+    description: string
+    amount: number
+    quantity: number
   }[]
 }

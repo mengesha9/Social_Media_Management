@@ -2,55 +2,96 @@
 
 import StandardHeader from "@/components/interface/header/standard-header"
 import SectionLayout from "@/components/layout/section-layout"
-import { plansCatalog } from "@/features/subscription/constants"
 import { useToast } from "@/hooks/use-toast"
-import { subscriptionFn } from "@/lib/database/subscription"
-import { PlanName, Subscription } from "@/lib/database/subscription/types"
-import { calculateTotalCost } from "@/lib/database/subscription/utils"
-import { useSearchParams } from "next/navigation"
-import { useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 import SectionOverview from "./sections/section-overview.tsx"
 import SectionSubscription from "./sections/section-subscription.tsx"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import {
   cancelHourlySubscription,
   createSubscriptionCheckout,
+  renewSubscription,
   suspendSubscription,
+  upgradeFromHourlyToMonthly,
 } from "@/features/stripe/stripe"
 import { loadStripe } from "@stripe/stripe-js"
 import SectionAgents from "./sections/section-agents/index"
 import SectionBilling from "./sections/section-billing/index"
-import Stripe from "stripe"
+import { format } from "date-fns"
+import { Invoice } from "@/lib/database/subscription/types/index"
 
 const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
+const ADDITIONAL_AGENT_PRICE_ID =
+  process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID!
+const MONTHLY_PRICE_ID = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID!
+const HOURLY_PRICE_ID = process.env.NEXT_PUBLIC_HOURLY_PRICE_ID!
+
+if (!ADDITIONAL_AGENT_PRICE_ID) {
+  throw new Error("ADDITIONAL_AGENT_PRICE_ID is not set")
+}
+if (!MONTHLY_PRICE_ID) {
+  throw new Error("MONTHLY_PRICE_ID is not set")
+}
+if (!HOURLY_PRICE_ID) {
+  throw new Error("HOURLY_PRICE_ID is not set")
+}
+if (!stripePk) {
+  throw new Error("STRIPE_PK is not set")
+}
 
 export default function SubscriptionPage({
-  invoice,
-  user,
+  initialUserData,
+  initialInvoice,
 }: {
-  user: UserInfo
-  invoice: Stripe.UpcomingInvoice
+  initialUserData: UserInfo
+  initialInvoice: Invoice
 }) {
   const { toast } = useToast()
+  const [user, setUser] = useState<UserInfo>(initialUserData)
+  const [invoice, setInvoice] = useState<Invoice>(initialInvoice)
   const searchParams = useSearchParams()
   const success = searchParams.get("success")
 
-  console.log(invoice)
-
   useEffect(() => {
     if (success) {
+      if (success === "false") {
+        toast({
+          title: "Payment Failed",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
+      let successMessage = ""
+      switch (success) {
+        case "monthly":
+          successMessage = "Welcome to the Growth Plan!"
+          break
+        case "hourly":
+          successMessage = "Welcome to the Basic Plan!"
+          break
+        case "additional_agent":
+          successMessage = "Additional agent added successfully!"
+          break
+      }
       toast({
-        title: "Success Message",
-        description: "This is a success message",
+        title: "Payment Successful",
+        description: successMessage,
       })
     }
   }, [success])
 
-  const onConfirmExtraAgents = async (extraAgents: number) =>
-    await subscriptionFn.onEditExtraAgents(user.id, extraAgents)
+  const upgradeSubscription = async (
+    plan: "HOURLY" | "MONTHLY" | "ADDITIONAL_AGENT"
+  ) => {
+    let session
+    if (user.plan === "hourly" && plan === "MONTHLY") {
+      session = JSON.parse(await upgradeFromHourlyToMonthly())
+    } else {
+      session = JSON.parse(await createSubscriptionCheckout(plan))
+    }
 
-  const upgradeSubscription = async (plan: "HOURLY" | "MONTHLY") => {
-    const session = JSON.parse(await createSubscriptionCheckout(plan))
     if (!stripePk) {
       toast({
         title: "Stripe Public Key not found",
@@ -81,8 +122,212 @@ export default function SubscriptionPage({
     }
   }
 
-  const runningAgents = 0
+  const handleCancelAgent = async (id: string) => {
+    const res = JSON.parse(await suspendSubscription(id))
+    if (res.error) {
+      console.error(res.error)
+      toast({
+        title: "Failed to cancel agent",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    const oldUserObjectCopy = { ...user }
+    const oldSubscription = oldUserObjectCopy.subscriptions.find(
+      (sub) => sub.subscriptionId === id
+    )
+    if (!oldSubscription) {
+      toast({
+        title: "Failed to update UI",
+        description: "Please refresh the page",
+        variant: "destructive",
+      })
+      return
+    }
+    oldSubscription!.subscriptionStatus = "canceled"
+    oldSubscription!.canceledAt = new Date()
+    const oldInvoiceObjectCopy = { ...invoice }
+    oldInvoiceObjectCopy.items = oldInvoiceObjectCopy.items.filter(
+      (item) => item.subscriptionId !== id
+    )
+    setInvoice(oldInvoiceObjectCopy)
+    setUser(oldUserObjectCopy)
+    toast({
+      title: "Agent canceled successfully",
+      description: `You can still use the agent until ${format(
+        new Date(oldSubscription.periodEnd),
+        "MMMM do, yyyy"
+      )}`,
+    })
+  }
 
+  const handleRenewAgent = async (id: string) => {
+    const res = JSON.parse(await renewSubscription(id))
+    if (res.error) {
+      console.error(res.error)
+      toast({
+        title: "Failed to renew agent",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    const oldUserObjectCopy = { ...user }
+    const oldSubscription = oldUserObjectCopy.subscriptions.find(
+      (sub) => sub.subscriptionId === id
+    )
+    if (!oldSubscription) {
+      toast({
+        title: "Failed to update UI",
+        description: "Please refresh the page",
+        variant: "destructive",
+      })
+      return
+    }
+    oldSubscription!.subscriptionStatus = "active"
+    oldSubscription!.canceledAt = null
+    const oldInvoiceObjectCopy = { ...invoice }
+    oldInvoiceObjectCopy.items.push({
+      subscriptionId: oldSubscription.subscriptionId,
+      period_end: new Date(oldSubscription.periodEnd),
+      description:
+        oldSubscription.priceId === ADDITIONAL_AGENT_PRICE_ID
+          ? "Additional Agent"
+          : "Growth Plan",
+      amount:
+        oldSubscription.priceId === ADDITIONAL_AGENT_PRICE_ID ? 75000 : 200000,
+      quantity: 1,
+    })
+
+    oldInvoiceObjectCopy.items.sort(
+      (a: { period_end: Date }, b: { period_end: Date }) =>
+        a.period_end.getTime() - b.period_end.getTime()
+    )
+
+    setUser(oldUserObjectCopy)
+    setInvoice(oldInvoiceObjectCopy)
+    toast({
+      title: "Agent renewed successfully",
+    })
+  }
+
+  const handleRenewMonthly = async () => {
+    const res = JSON.parse(await renewSubscription())
+    if (res.error) {
+      console.error(res.error)
+      toast({
+        title: "Failed to renew monthly",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: "Monthly subscription renewed successfully",
+    })
+    const oldUserObjectCopy = { ...user }
+    const oldCancelledSubscription = oldUserObjectCopy.subscriptions.find(
+      (sub) =>
+        sub.subscriptionStatus === "canceled" &&
+        sub.priceId === MONTHLY_PRICE_ID
+    )
+    if (!oldCancelledSubscription) {
+      toast({
+        title: "Failed to update UI",
+      })
+      return
+    }
+
+    setInvoice({
+      type: "monthly",
+      items: [
+        {
+          subscriptionId: oldCancelledSubscription.subscriptionId,
+          period_end: new Date(oldCancelledSubscription.periodEnd),
+          description: "Monthly subscription",
+          amount: 200000,
+          quantity: 1,
+        },
+      ],
+    })
+    oldCancelledSubscription.subscriptionStatus = "active"
+    oldCancelledSubscription.canceledAt = null
+    setUser(oldUserObjectCopy)
+  }
+
+  const handleCancelMonthly = async () => {
+    const res = JSON.parse(await suspendSubscription())
+    if (res.error) {
+      console.error(res.error)
+      toast({
+        title: "Failed to cancel monthly",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: "Monthly subscription cancelled successfully",
+    })
+    let oldUserObjectCopy = { ...user }
+    oldUserObjectCopy.subscriptions = oldUserObjectCopy.subscriptions.map(
+      (sub) => {
+        if (
+          sub.priceId === ADDITIONAL_AGENT_PRICE_ID &&
+          sub.subscriptionStatus === "active"
+        ) {
+          return {
+            ...sub,
+            subscriptionStatus: "canceled",
+            canceledAt: new Date(),
+          }
+        }
+        if (
+          sub.priceId === MONTHLY_PRICE_ID &&
+          sub.subscriptionStatus === "active"
+        ) {
+          return {
+            ...sub,
+            subscriptionStatus: "canceled",
+            canceledAt: new Date(),
+          }
+        }
+        return sub
+      }
+    )
+
+    setUser(oldUserObjectCopy)
+    setInvoice({
+      type: "monthly",
+      items: [],
+    })
+  }
+
+  const handleCancelHourly = async () => {
+    const res = JSON.parse(await cancelHourlySubscription())
+    if (res.error) {
+      console.error(res.error)
+      toast({
+        title: "Failed to cancel hourly",
+        description: res.error.message || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: "Hourly subscription cancelled successfully",
+    })
+    const oldUserObjectCopy = { ...user }
+    oldUserObjectCopy.plan = "free"
+    setUser(oldUserObjectCopy)
+    setInvoice({
+      type: "free",
+      items: [],
+    })
+  }
+
+  const runningAgents = 0
   return (
     <SectionLayout flexDirection="column" gap="md" paddingBottom="lg">
       <StandardHeader
@@ -95,27 +340,28 @@ export default function SubscriptionPage({
         <div className="col-span-2 flex flex-col gap-6">
           {user.plan !== "free" && (
             <SectionOverview
-              agentLimit={user.agentLimit}
-              plan={user.plan}
-              totalCost={(invoice.total / 100).toFixed(2)}
+              user={user}
+              invoice={invoice}
               runningAgents={runningAgents}
+              handleRenewMonthly={handleRenewMonthly}
               onCancel={
                 user.plan === "hourly"
-                  ? cancelHourlySubscription
-                  : suspendSubscription
+                  ? handleCancelHourly
+                  : handleCancelMonthly
               }
             />
           )}
           <SectionSubscription
-            plan={user.plan}
+            user={user}
             upgradeToHourly={() => upgradeSubscription("HOURLY")}
             upgradeToMonthly={() => upgradeSubscription("MONTHLY")}
-            agentLimit={user.agentLimit}
           />
           {user.plan === "monthly" && (
             <SectionAgents
-              onConfirm={onConfirmExtraAgents}
-              extraAgents={user.agentLimit - 1}
+              onAddExtraAgent={() => upgradeSubscription("ADDITIONAL_AGENT")}
+              user={user}
+              handleCancelAgent={handleCancelAgent}
+              handleRenewAgent={handleRenewAgent}
             />
           )}
         </div>

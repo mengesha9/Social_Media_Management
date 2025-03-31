@@ -7,7 +7,7 @@
 "use server"
 
 import { db } from "@/db"
-import { and, isNull } from "drizzle-orm"
+import { and, isNotNull, isNull } from "drizzle-orm"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { eq } from "drizzle-orm"
 import Stripe from "stripe"
@@ -715,7 +715,7 @@ export const createSubscriptionCheckout = async (
   }
 
   const session = await stripe.checkout.sessions.create({
-    success_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=true`,
+    success_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=${plan.toLowerCase()}`,
     cancel_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=false`,
     mode: "subscription",
 
@@ -756,6 +756,63 @@ export const cancelHourlySubscription = async () => {
   return JSON.stringify(cancelledSubscription)
 }
 
+export const upgradeFromHourlyToMonthly = async () => {
+  const user = await getUserInfo()
+  if (!user) {
+    throw new Error("User not found")
+  }
+  const subscription = await db.query.subscriptionsTable.findFirst({
+    where: and(
+      eq(subscriptionsTable.customerId, user.stripeCustomerId),
+      eq(subscriptionsTable.subscriptionStatus, "active"),
+      eq(subscriptionsTable.priceId, PRICE_IDS.HOURLY),
+      isNull(subscriptionsTable.canceledAt)
+    ),
+  })
+  if (!subscription) {
+    throw new Error("Subscription not found")
+  }
+  // we are going to create a proration for the user for the amount they have already used
+  const currentHourlyInvoice = await stripe.invoices.retrieveUpcoming({
+    subscription: subscription.subscriptionId,
+  })
+  let prorationAmount = currentHourlyInvoice.lines.data.reduce(
+    (acc, line) => acc + line.amount,
+    0
+  )
+  if (prorationAmount > 200000) {
+    // cap the proration amount at $2000
+    prorationAmount = 200000
+  }
+  // now create a coupon for the proration amount
+  const prorationCoupon = await stripe.coupons.create({
+    amount_off: prorationAmount,
+    currency: "usd",
+    name: "Hourly to Monthly Upgrade Coupon",
+  })
+  const session = await stripe.checkout.sessions.create({
+    success_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=monthly`,
+    cancel_url: `http://localhost:3001/dashboard/settings?activePage=subscription&success=false`,
+    mode: "subscription",
+
+    customer: user.stripeCustomerId,
+    line_items: [
+      {
+        price: PRICE_IDS.MONTHLY,
+        quantity: 1,
+      },
+    ],
+    ...(prorationCoupon && {
+      discounts: [
+        {
+          coupon: prorationCoupon.id,
+        },
+      ],
+    }),
+  })
+  return JSON.stringify(session)
+}
+
 export const suspendSubscription = async (subscriptionId?: string) => {
   const user = await getUserInfo()
   if (!user) {
@@ -792,4 +849,47 @@ export const suspendSubscription = async (subscriptionId?: string) => {
     }
   )
   return JSON.stringify(cancelledSubscription)
+}
+
+export const renewSubscription = async (subscriptionId?: string) => {
+  try {
+    const user = await getUserInfo()
+    if (!user) {
+      throw new Error("User not found")
+    }
+    let subscription
+
+    if (subscriptionId) {
+      subscription = await db.query.subscriptionsTable.findFirst({
+        where: and(
+          eq(subscriptionsTable.customerId, user.stripeCustomerId),
+          eq(subscriptionsTable.subscriptionStatus, "canceled"),
+          eq(subscriptionsTable.subscriptionId, subscriptionId),
+          isNotNull(subscriptionsTable.canceledAt)
+        ),
+      })
+    } else {
+      subscription = await db.query.subscriptionsTable.findFirst({
+        where: and(
+          eq(subscriptionsTable.customerId, user.stripeCustomerId),
+          eq(subscriptionsTable.subscriptionStatus, "canceled"),
+          eq(subscriptionsTable.priceId, PRICE_IDS.MONTHLY),
+          isNotNull(subscriptionsTable.canceledAt)
+        ),
+      })
+    }
+    if (!subscription) {
+      throw new Error("Subscription not found")
+    }
+    const renewedSubscription = await stripe.subscriptions.update(
+      subscription.subscriptionId,
+      {
+        cancel_at_period_end: false,
+      }
+    )
+    return JSON.stringify({ data: renewedSubscription, error: null })
+  } catch (error) {
+    console.error("Error renewing subscription:", error)
+    return JSON.stringify({ data: null, error: error })
+  }
 }

@@ -158,7 +158,7 @@ func (s *StripeService) CreateMonthlySubscription(incomingSubscription *stripe.S
 
 	// finally, check if the user was upgrading their current subscription.
 	var oldSubscriptionID string
-	err = tx.QueryRow("SELECT subscription_id FROM subscriptions WHERE user_id = $1 AND price_id = $2", userID, HourlyPriceID).Scan(&oldSubscriptionID)
+	err = tx.QueryRow("SELECT subscription_id FROM subscriptions WHERE user_id = $1 AND price_id = $2 AND subscription_status = 'active'", userID, HourlyPriceID).Scan(&oldSubscriptionID)
 	if err != nil && err != sql.ErrNoRows {
 		return fmt.Errorf("error finding old subscription: %v", err)
 	}
