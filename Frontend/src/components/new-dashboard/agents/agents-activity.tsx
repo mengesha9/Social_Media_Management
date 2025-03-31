@@ -11,6 +11,7 @@ export default function AgentsActivity({
 }: {
   recentActivities: RecentActivity[]
 }) {
+  console.log(recentActivities)
   return (
     <LayoutContentCard className="flex flex-col gap-4">
       <h2 className="text-lg font-medium">Recent Activity</h2>
@@ -40,6 +41,10 @@ export function AgentsActivityItem({
   className?: string
   actionDate?: Date
 }) {
+  if (platform === "twitter") {
+    platform = "x"
+  }
+
   return (
     <div
       className={cn(
@@ -59,7 +64,7 @@ export function AgentsActivityItem({
           <span className="text-xs text-gray-500">
             Action taken on{" "}
             <span className="font-medium text-gray-900">
-              {platform.toUpperCase()}
+              {platform.charAt(0).toUpperCase() + platform.slice(1)}
             </span>
           </span>
         </div>

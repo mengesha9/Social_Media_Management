@@ -1,3 +1,4 @@
+import { createClient } from "@/lib/utils/supabase/server"
 import {
   mainLinks,
   profileLinks,
@@ -10,7 +11,12 @@ import ElementWrapper, {
   ElementWrapperMain,
 } from "../elements/element-wrapper"
 
-export default function MainNavigation() {
+export default async function MainNavigation() {
+  const client = await createClient()
+  const {
+    data: { user },
+  } = await client.auth.getUser()
+
   return (
     <ElementWrapper>
       <ElementWrapperMain>
@@ -18,9 +24,11 @@ export default function MainNavigation() {
         {/* <ElementSearch /> */}
         <ElementLinks links={mainLinks} />
       </ElementWrapperMain>
-      <ElementWrapperBottom>
-        <ElementProfile links={profileLinks} />
-      </ElementWrapperBottom>
+      {user && (
+        <ElementWrapperBottom>
+          <ElementProfile links={profileLinks} user={user} />
+        </ElementWrapperBottom>
+      )}
     </ElementWrapper>
   )
 }

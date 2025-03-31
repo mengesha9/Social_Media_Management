@@ -5,15 +5,13 @@ export default function LayoutContent({
 }: {
   children: React.ReactNode
 }) {
-  return <div className="grid grid-cols-12 gap-5 pb-12">{children}</div>
+  return (
+    <div className="w-full flex gap-4 flex-col lg:flex-row">{children}</div>
+  )
 }
 
 export function LayoutContentMain({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="col-span-12 lg:col-span-9 flex flex-col gap-4">
-      {children}
-    </div>
-  )
+  return <div className="lg:flex-1 w-full flex flex-col gap-4">{children}</div>
 }
 
 export function LayoutContentSidebar({
@@ -22,8 +20,8 @@ export function LayoutContentSidebar({
   children: React.ReactNode
 }) {
   return (
-    <div className="hidden lg:flex lg:col-span-3 flex-col gap-4 pt-14">
-      {children}
+    <div className="w-full lg:w-[300px] flex flex-col gap-4 pt-14">
+      <div className="sticky top-4 w-full flex flex-col gap-4">{children}</div>
     </div>
   )
 }

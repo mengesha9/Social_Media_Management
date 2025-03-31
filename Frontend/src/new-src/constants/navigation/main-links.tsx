@@ -14,6 +14,7 @@ export const mainLinks: NavigationLink[] = [
     iconName: "bot",
     external: false,
     variant: "default",
+    separator: true,
   },
   {
     label: "Settings",
@@ -24,7 +25,7 @@ export const mainLinks: NavigationLink[] = [
   },
   {
     label: "Docs",
-    href: "/new-dashboard/overview",
+    href: "/docs",
     iconName: "book",
     external: true,
     variant: "default",

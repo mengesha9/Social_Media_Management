@@ -1,18 +1,37 @@
 "use client"
 
+import { supabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
-import { signOut } from "@/new-src/actions/auth"
 import { NavigationLink } from "@/new-src/constants/navigation/types"
+import { User } from "@supabase/supabase-js"
 import { ChevronsUpDown } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import IconRender from "../../icon/icon-render"
 
-export default function ElementProfile({ links }: { links: NavigationLink[] }) {
+export default function ElementProfile({
+  links,
+  user,
+}: {
+  links: NavigationLink[]
+  user?: User
+}) {
   const [isOpen, setIsOpen] = useState(false)
 
   const handleClick = () => {
     setIsOpen((prev) => !prev)
   }
+
+  const fullName = user?.user_metadata.full_name
+    ? user.user_metadata.full_name
+    : "Anonymous User"
+
+  const email = user?.email
+
+  const initials = fullName
+    .split(" ")
+    .map((name: string) => name[0])
+    .join("")
 
   return (
     <div className="flex flex-col gap-2">
@@ -29,10 +48,10 @@ export default function ElementProfile({ links }: { links: NavigationLink[] }) {
         onClick={handleClick}
       >
         <div className="flex flex-row items-center gap-2">
-          <ElementProfileAvatar />
+          <ElementProfileAvatar initials={initials} />
           <div className="flex flex-col items-start">
-            <span className="text-sm font-medium">Donald Nash</span>
-            <span className="text-xs text-gray-500">dj@heysquib.com</span>
+            <span className="text-sm font-medium">{fullName}</span>
+            <span className="text-xs text-gray-500">{email}</span>
           </div>
         </div>
         <div className="flex flex-row items-start h-full pt-1">
@@ -43,15 +62,17 @@ export default function ElementProfile({ links }: { links: NavigationLink[] }) {
   )
 }
 
-function ElementProfileAvatar() {
+function ElementProfileAvatar({ initials }: { initials: string }) {
   return (
     <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-      <span className="text-sm font-medium text-gray-700">DN</span>
+      <span className="text-sm font-medium text-gray-700">{initials}</span>
     </div>
   )
 }
 
 function ElementProfileLink({ link }: { link: NavigationLink }) {
+  const router = useRouter()
+
   const buttonClasses = {
     default: "hover:bg-gray-50 text-gray-700 hover:text-gray-900",
     danger: "hover:bg-red-50 text-red-700 hover:text-red-900",
@@ -60,7 +81,9 @@ function ElementProfileLink({ link }: { link: NavigationLink }) {
   const isSignOut = link.label === "Sign Out"
 
   const handleLogout = async () => {
-    await signOut()
+    await supabase.auth.signOut()
+    router.refresh()
+    router.push("/accounts/sign-in")
   }
 
   return (

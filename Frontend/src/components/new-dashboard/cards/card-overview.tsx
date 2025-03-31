@@ -80,7 +80,7 @@ export function CardOverviewRate({
           changeRateStatus === "positive" ? "text-green-700" : "text-red-700"
         )}
       >
-        {changeRate}{" "}
+        {changeRate}%{" "}
         {variant === "large" && (
           <span className="text-gray-700">vs last month</span>
         )}

@@ -4,4 +4,5 @@ export type NavigationLink = {
   iconName: string
   external: boolean
   variant: "default" | "danger"
+  separator?: boolean
 }
