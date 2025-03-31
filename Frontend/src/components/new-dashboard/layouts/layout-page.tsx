@@ -19,5 +19,5 @@ export function LayoutPageNavigation({
 }
 
 export function LayoutPageContent({ children }: { children: React.ReactNode }) {
-  return <div className="col-span-12 lg:col-span-10 flex flex-col p-2">{children}</div>
+  return <div className="col-span-12 lg:col-span-10 flex flex-col p-2 pr-4">{children}</div>
 }

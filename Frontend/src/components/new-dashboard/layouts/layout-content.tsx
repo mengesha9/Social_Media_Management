@@ -23,7 +23,7 @@ export function LayoutContentSidebar({
 }) {
   return (
     <div className="hidden lg:flex lg:col-span-3 flex-col gap-4 pt-14">
-      {children}
+      <div className="sticky top-4 w-full flex flex-col gap-4">{children}</div>
     </div>
   )
 }

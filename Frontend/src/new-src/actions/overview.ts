@@ -271,6 +271,7 @@ export const getRecentActivities = async (
         // Create activity object with validation
         return {
           actionId: action.id || "unknown-id",
+          agentId: action.agentId || "unknown-id",
           timestamp:
             action.createdAt instanceof Date
               ? action.createdAt.toISOString()

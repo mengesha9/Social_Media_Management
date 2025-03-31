@@ -32,11 +32,11 @@ export default function EmailValidation() {
   }
 
   return (
-    <div className="flex flex-row items-start gap-3 border border-amber-600 rounded-md p-3 bg-amber-50">
+    <div className="flex flex-row items-start gap-3 border border-amber-300/50 rounded-md p-3 bg-amber-50">
       <div className="h-6 flex flex-col items-center justify-center">
         <IconRender
           iconName="triangle-alert"
-          className="w-5 h-5 text-amber-600"
+          className="w-5 h-5 text-amber-500"
         />
       </div>
       <div className="flex flex-col gap-2">

@@ -7,7 +7,8 @@ export type mediaSlugs =
   | "x"
   | "swarms"
   | "slack"
-
+  | "twitter"
+  
 export type buildType = {
   slug: mediaSlugs
   name: string

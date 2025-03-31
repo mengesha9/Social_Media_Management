@@ -12,6 +12,7 @@ export type DashboardMetrics = {
 
 export type RecentActivity = {
   actionId: string
+  agentId: string
   timestamp: string
   agentName: string
   profile: string

@@ -55,10 +55,8 @@ export default async function OverviewPage() {
         <AgentsActivity recentActivities={recentActivities.recentActivities} />
       </LayoutContentMain>
       <LayoutContentSidebar>
-        <div className="sticky top-2 w-full flex flex-col gap-4">
-          <BuildButton />
-          <ProfileOnboarding profileCompletion={profileCompletion} />
-        </div>
+        <BuildButton />
+        <ProfileOnboarding profileCompletion={profileCompletion} />
       </LayoutContentSidebar>
     </LayoutContent>
   )
