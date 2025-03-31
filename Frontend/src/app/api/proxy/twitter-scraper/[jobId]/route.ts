@@ -13,10 +13,9 @@ import { getApiBaseUrl, getCommonHeaders, logApiCall } from "@/lib/api/utils"
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { jobId: string } }
+  { params }: { params: Promise<{ jobId: string }> }
 ) {
-  const resolvedParams = await Promise.resolve(params)
-  const { jobId } = resolvedParams
+  const { jobId } = await params
 
   if (!jobId) {
     const errorMessage = "Missing jobId parameter"
@@ -84,9 +83,10 @@ export async function GET(
     }
 
     return NextResponse.json(data)
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Handle other errors
-    const errorMessage = error.message || "Failed to poll job status"
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to poll job status"
     console.error("Error polling job:", errorMessage)
     logApiCall("GET", `/api/proxy/twitter-scraper/${jobId}`, { jobId }, "error")
 

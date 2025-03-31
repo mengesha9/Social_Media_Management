@@ -13,7 +13,6 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { cn } from "@/lib/utils"
-import { z } from "zod"
 
 export interface Option {
   value: string

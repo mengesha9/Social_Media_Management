@@ -15,6 +15,7 @@ export async function POST() {
     })
     return NextResponse.json({ status: "success" })
   } catch (error) {
+    console.error("Error during sign-out:", error)
     return NextResponse.json({ status: "error" }, { status: 500 })
   }
 }

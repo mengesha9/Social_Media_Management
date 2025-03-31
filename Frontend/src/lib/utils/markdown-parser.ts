@@ -16,6 +16,17 @@ import {
   removePricingCardsDelimiters,
 } from "./pricing-cards-parser"
 
+// Add MenuItem interface at the top of the file
+interface MenuItem {
+  type: string
+  title: string
+  href: string
+  slug: string
+  category: string | null
+  icon: string | null
+  items?: MenuItem[]
+}
+
 // Helper function to generate consistent slugs
 const generateSlug = (text: string): string => {
   return text
@@ -152,14 +163,11 @@ export async function markdownToSections(filePath: string): Promise<{
   content: PageContent
   headers: ContentBlock[]
 }> {
-  const { frontmatter, content, rawContent } = await parseMarkdownFile(filePath)
+  const { frontmatter, rawContent } = await parseMarkdownFile(filePath)
   const headers = extractHeaders(rawContent)
 
   // Extract pricing cards data if present
   const pricingCardsData = extractPricingCardsData(rawContent)
-
-  // Check if the content has a pricing section marker
-  const hasPricingSection = rawContent.includes("<!-- PRICING_SECTION -->")
 
   // Create sections array
   const sections: SectionContent[] = []
@@ -821,7 +829,7 @@ export function getMenuItemsFromMarkdown() {
       // Special case for "Getting Started" - put "Getting Started" and "What is Squib" at the top
       if (categoryName === "Getting Started") {
         // Sort to prioritize specific pages
-        items.sort((a: any, b: any) => {
+        items.sort((a: MenuItem, b: MenuItem) => {
           if (a.title === "Getting Started") return -1
           if (b.title === "Getting Started") return 1
           if (a.title === "What is Squib") return -1
@@ -840,7 +848,7 @@ export function getMenuItemsFromMarkdown() {
           "Templates",
         ]
 
-        items.sort((a: any, b: any) => {
+        items.sort((a: MenuItem, b: MenuItem) => {
           const indexA = featureOrder.indexOf(a.title)
           const indexB = featureOrder.indexOf(b.title)
 
@@ -858,7 +866,7 @@ export function getMenuItemsFromMarkdown() {
         })
       } else {
         // For other categories, sort alphabetically
-        items.sort((a: any, b: any) => a.title.localeCompare(b.title))
+        items.sort((a: MenuItem, b: MenuItem) => a.title.localeCompare(b.title))
       }
 
       menuItems.push({
@@ -873,7 +881,7 @@ export function getMenuItemsFromMarkdown() {
 
   // Add any remaining categories that weren't in the predefined order
   for (const [category, items] of categories.entries()) {
-    items.sort((a: any, b: any) => a.title.localeCompare(b.title))
+    items.sort((a: MenuItem, b: MenuItem) => a.title.localeCompare(b.title))
     menuItems.push({
       header: category,
       items,

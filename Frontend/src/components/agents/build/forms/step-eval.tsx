@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState } from "react"
 import { z } from "zod"
 
 import Card from "@/components/interface/card/card"
@@ -8,13 +8,20 @@ import { Button } from "@/components/ui/button"
 import { evaluationArraySchema } from "@/features/agents/components/evaluation/dialog-evaluation"
 import AgentLoading from "@/components/agents/build/loading-states/agent-loading"
 
+interface EvaluationPost {
+  content: string
+  tone: string
+  purpose: string
+  styleTechniques: string[]
+}
+
 interface StepEvalProps {
   onPrevious: () => void
   onUpdateData: (values: z.infer<typeof evaluationArraySchema>) => void
   onCancel: () => void
   mode: "build" | "modify"
   isLastStep: boolean
-  evaluationPosts: any[]
+  evaluationPosts: EvaluationPost[]
   isLoadingPosts?: boolean
   onApprovePost: (index: number) => void
   onRejectPost: (index: number) => void
@@ -49,8 +56,6 @@ const StepEval = ({
   onPrevious,
   onUpdateData,
   onCancel,
-  mode,
-  isLastStep,
   evaluationPosts,
   isLoadingPosts = false,
   onApprovePost,

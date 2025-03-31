@@ -4,8 +4,6 @@ import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
 
-import { z } from "zod"
-
 const metadataOptions = [
   "Tone",
   "Writing Style",

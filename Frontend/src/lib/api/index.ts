@@ -79,7 +79,7 @@ export const apiService = {
     create: async (
       agentData: UserAgentCreateRequest,
       userId: string
-    ): Promise<ApiResponse<any>> => {
+    ): Promise<ApiResponse<{ agentId: string }>> => {
       try {
         logApiCall("POST", API_ENDPOINTS.USER_AGENT.CREATE, { userId })
 
@@ -89,7 +89,9 @@ export const apiService = {
           body: JSON.stringify(agentData),
         })
 
-        return await parseApiResponse<ApiResponse<any>>(response)
+        return await parseApiResponse<ApiResponse<{ agentId: string }>>(
+          response
+        )
       } catch (error) {
         throw handleApiError(error, "userAgent.create")
       }
@@ -98,7 +100,7 @@ export const apiService = {
     getById: async (
       agentId: string,
       userId: string
-    ): Promise<ApiResponse<any>> => {
+    ): Promise<ApiResponse<UserAgentCreateRequest>> => {
       try {
         const endpoint = API_ENDPOINTS.USER_AGENT.GET_BY_ID(agentId)
         logApiCall("GET", endpoint, { userId })
@@ -108,7 +110,9 @@ export const apiService = {
           headers: getCommonHeaders(userId),
         })
 
-        return await parseApiResponse<ApiResponse<any>>(response)
+        return await parseApiResponse<ApiResponse<UserAgentCreateRequest>>(
+          response
+        )
       } catch (error) {
         throw handleApiError(error, "userAgent.getById")
       }
@@ -118,7 +122,7 @@ export const apiService = {
       agentId: string,
       agentData: UserAgentUpdateRequest,
       userId: string
-    ): Promise<ApiResponse<any>> => {
+    ): Promise<ApiResponse<{ success: boolean }>> => {
       try {
         const endpoint = API_ENDPOINTS.USER_AGENT.UPDATE(agentId)
         logApiCall("POST", endpoint, { userId, agentId })
@@ -129,7 +133,9 @@ export const apiService = {
           body: JSON.stringify(agentData),
         })
 
-        return await parseApiResponse<ApiResponse<any>>(response)
+        return await parseApiResponse<ApiResponse<{ success: boolean }>>(
+          response
+        )
       } catch (error) {
         throw handleApiError(error, "userAgent.update")
       }
@@ -176,7 +182,7 @@ export const apiService = {
   agent: {
     create: async (
       agentConfig: AgentCreateRequest
-    ): Promise<ApiResponse<any>> => {
+    ): Promise<ApiResponse<{ agentId: string }>> => {
       try {
         logApiCall("POST", API_ENDPOINTS.AGENT.CREATE)
 
@@ -186,13 +192,17 @@ export const apiService = {
           body: JSON.stringify(agentConfig),
         })
 
-        return await parseApiResponse<ApiResponse<any>>(response)
+        return await parseApiResponse<ApiResponse<{ agentId: string }>>(
+          response
+        )
       } catch (error) {
         throw handleApiError(error, "agent.create")
       }
     },
 
-    delete: async (agentId: string): Promise<ApiResponse<any>> => {
+    delete: async (
+      agentId: string
+    ): Promise<ApiResponse<{ success: boolean }>> => {
       try {
         const endpoint = API_ENDPOINTS.AGENT.DELETE(agentId)
         logApiCall("DELETE", endpoint, { agentId })
@@ -202,7 +212,9 @@ export const apiService = {
           headers: getCommonHeaders(),
         })
 
-        return await parseApiResponse<ApiResponse<any>>(response)
+        return await parseApiResponse<ApiResponse<{ success: boolean }>>(
+          response
+        )
       } catch (error) {
         throw handleApiError(error, "agent.delete")
       }
@@ -266,7 +278,16 @@ export const apiService = {
       }
     },
 
-    evaluate: async (characterId: string): Promise<any[]> => {
+    evaluate: async (
+      characterId: string
+    ): Promise<
+      Array<{
+        content: string
+        tone: string
+        purpose: string
+        styleTechniques: string[]
+      }>
+    > => {
       try {
         logApiCall("POST", API_ENDPOINTS.CHARACTER.EVALUATE, { characterId })
 
@@ -276,13 +297,57 @@ export const apiService = {
           body: JSON.stringify({ characterId }),
         })
 
-        return await parseApiResponse<any[]>(response)
+        return await parseApiResponse<
+          Array<{
+            content: string
+            tone: string
+            purpose: string
+            styleTechniques: string[]
+          }>
+        >(response)
       } catch (error) {
         throw handleApiError(error, "character.evaluate")
       }
     },
 
-    update: async (updateData: any): Promise<any> => {
+    update: async (updateData: {
+      characterData: Partial<CharacterData>
+      feedback?: {
+        acceptedPosts: Array<{
+          postId: number
+          postContent: string
+          status: string
+          metaData: string[]
+          evaluationPrompt: string
+          tone?: string
+          purpose?: string
+          styleTechniques?: string[]
+        }>
+        rejectedPosts: Array<{
+          postId: number
+          postContent: string
+          status: string
+          metaData: string[]
+          evaluationPrompt: string
+          tone?: string
+          purpose?: string
+          styleTechniques?: string[]
+        }>
+        improvements: Array<{
+          post:
+            | {
+                content: string
+                tone: string
+                purpose: string
+                styleTechniques: string[]
+              }
+            | undefined
+          metadata: string[]
+          feedback: string
+        }>
+      }
+      characterId: string
+    }): Promise<Partial<CharacterData>> => {
       try {
         logApiCall("POST", API_ENDPOINTS.CHARACTER.UPDATE)
 
@@ -292,7 +357,7 @@ export const apiService = {
           body: JSON.stringify(updateData),
         })
 
-        return await parseApiResponse<any>(response)
+        return await parseApiResponse<Partial<CharacterData>>(response)
       } catch (error) {
         throw handleApiError(error, "character.update")
       }

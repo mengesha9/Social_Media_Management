@@ -1,5 +1,7 @@
 import { Template } from "@/lib/types/template"
 import { cn } from "@/lib/utils"
+import { InferSelectModel } from "drizzle-orm"
+import { charactersTable } from "@/db/schema/character/character-schema"
 
 interface TemplateDescriptionProps {
   template: Template | null
@@ -15,6 +17,12 @@ const TemplateDescription = ({
   showOnlyBasic = false,
 }: TemplateDescriptionProps) => {
   const { description, character } = template || {}
+
+  // Check if character is a string or an object and handle accordingly
+  const characterData =
+    typeof character === "string"
+      ? null
+      : (character as InferSelectModel<typeof charactersTable>)
 
   const renderSection = (title: string, items: string[] | undefined) => {
     if (!items || !Array.isArray(items) || items.length === 0) return null
@@ -63,14 +71,13 @@ const TemplateDescription = ({
         {description || ""}
       </span>
 
-      {!showOnlyBasic && (
+      {!showOnlyBasic && characterData && (
         <>
-          {renderSection("Bio", character?.bio)}
-          {renderSection("Topics", character?.topics)}
-          {renderSection("Knowledge", character?.knowledge)}
-          {character?.style?.all && renderSection("Style", character.style.all)}
-          {renderSection("Message Examples", character?.messageExamples)}
-          {renderSection("Post Examples", character?.postExamples)}
+          {renderSection("Bio", characterData.bio)}
+          {renderSection("Topics", characterData.topics)}
+          {renderSection("Knowledge", characterData.knowledge)}
+          {renderSection("Style", characterData.generalStyle)}
+          {renderSection("Post Examples", characterData.postExamples)}
         </>
       )}
     </div>

@@ -1,37 +1,34 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import React, { useEffect, useState } from "react"
+import React, { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Form } from "@/components/ui/form"
-import Card from "@/components/interface/card/card"
 import { Button } from "@/components/ui/button"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import SectionLayout from "@/components/layout/section-layout"
-import StandardHeader from "@/components/interface/header/standard-header"
-import VideoTutorial from "@/features/branding/components/video-tutorial"
-import GridLayout from "@/components/layout/grid/grid-layout"
-import GridSection from "@/components/layout/grid/grid-section"
-import StandardInput from "@/components/agents/build/forms/items/standard-input"
-import {
-  AuthData,
-  BackgroundData,
-  AuthDataType,
-  BackgroundDataType,
-} from "@/hooks/use-agent"
-import AlertMessage from "@/components/interface/alert/alert-message"
 
-// Map of platform names to their display names
-const platformNames: Record<string, string> = {
-  twitter: "X",
-  x: "X",
-  linkedin: "LinkedIn",
-  facebook: "Facebook",
-  discord: "Discord",
-  telegram: "Telegram",
-  instagram: "Instagram",
-  slack: "Slack",
+// Define the interfaces locally instead of importing from a non-existent module
+export interface AuthData {
+  isComplete: boolean
+  data: AuthDataType
 }
 
+export interface BackgroundData {
+  isComplete: boolean
+  data: BackgroundDataType
+}
+
+export interface AuthDataType {
+  username: string
+  password: string
+  email: string
+}
+
+export interface BackgroundDataType {
+  linkedIn: string
+  website: string
+}
+
+// Remove the unused platformNames constant
 const authSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
@@ -59,19 +56,12 @@ interface StepAuthProps {
 
 const StepAuth = ({
   defaultData,
-  onUpdateAuth,
   onUpdateBackground,
   onCancel,
   onContinue,
   mode,
   isLastStep,
-  platform = 'x'
 }: StepAuthProps) => {
-  const platformName = platformNames[platform] || 'X'
-
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    defaultData?.authData.isComplete || false
-  )
   const authForm = useForm<z.infer<typeof authSchema>>({
     resolver: zodResolver(authSchema),
     defaultValues: {
@@ -92,7 +82,6 @@ const StepAuth = ({
   useEffect(() => {
     if (defaultData) {
       console.log("defaultData", defaultData)
-      setIsAuthenticated(defaultData.authData.isComplete)
     }
   }, [defaultData])
 
@@ -102,10 +91,6 @@ const StepAuth = ({
       dataForm.reset(defaultData.backgroundData.data)
     }
   }, [defaultData, authForm, dataForm])
-
-  const onSubmitAuth = (values: z.infer<typeof authSchema>) => {
-    onUpdateAuth(values as AuthDataType)
-  }
 
   const onSubmitData = (values: z.infer<typeof dataSchema>) => {
     console.log("Background data being submitted:", values)
@@ -128,7 +113,6 @@ const StepAuth = ({
       horizontalPadding="none"
       paddingBottom="md"
     >
-
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="outline" onClick={onCancelBuild}>
           Cancel

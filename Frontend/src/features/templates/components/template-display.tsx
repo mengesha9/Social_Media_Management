@@ -13,6 +13,8 @@ import {
   UserIcon,
 } from "@heroicons/react/24/outline"
 import { BrainIcon } from "lucide-react"
+import { charactersTable } from "@/db/schema/character/character-schema"
+import { InferSelectModel } from "drizzle-orm"
 
 import Link from "next/link"
 
@@ -69,48 +71,63 @@ const TemplateHeader = ({ template }: { template: Template }) => {
 }
 
 const TemplateDescription = ({ template }: { template: Template }) => {
+  // Check if character is a string or an object and handle accordingly
+  const character =
+    typeof template.character === "string"
+      ? null
+      : (template.character as InferSelectModel<typeof charactersTable>)
+
+  // If character is a string (ID), we can't display character details
+  if (!character) {
+    return (
+      <SectionLayout flexDirection="column" className="gap-12">
+        <p>Character details not available</p>
+      </SectionLayout>
+    )
+  }
+
   return (
     <SectionLayout flexDirection="column" className="gap-12">
       <TemplateTagDescriptionItem
         header="Topics"
         icon={<UserIcon className="size-5" />}
-        tags={template.character.topics}
+        tags={character.topics}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="Adjectives"
         icon={<UserIcon className="size-5" />}
-        tags={template.character.adjectives}
+        tags={character.adjectives}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="Biography"
         icon={<BookOpenIcon className="size-5" />}
-        tags={template.character.bio}
+        tags={character.bio}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="Knowledge"
         icon={<BrainIcon className="size-5 stroke-1" />}
-        tags={template.character.knowledge}
+        tags={character.knowledge}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="Lore"
         icon={<PencilIcon className="size-5" />}
-        tags={template.character.lore}
+        tags={character.lore}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="General Style"
         icon={<PaintBrushIcon className="size-5" />}
-        tags={template.character.generalStyle}
+        tags={character.generalStyle}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
       <TemplateTagDescriptionItem
         header="Post Examples"
         icon={<ChatBubbleLeftEllipsisIcon className="size-5" />}
-        tags={template.character.postExamples}
+        tags={character.postExamples}
         tooltip="Lets put this in some objects.ts file and use this explainer in the form as well."
       />
     </SectionLayout>

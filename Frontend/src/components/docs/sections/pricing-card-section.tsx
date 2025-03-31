@@ -23,7 +23,7 @@ export default function PricingCardSection({
     <div className="w-full flex justify-center">
       <div className="w-full max-w-4xl">
         <h2 className="text-xl font-semibold mb-4">Pricing</h2>
-        <p className="mb-6">Choose the plan that's right for you:</p>
+        <p className="mb-6">Choose the plan that&apos;s right for you:</p>
         <PricingCardsContent content={pricingContent} />
       </div>
     </div>

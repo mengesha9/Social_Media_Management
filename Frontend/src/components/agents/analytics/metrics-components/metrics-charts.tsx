@@ -2,6 +2,22 @@ import { getAgentMetrics } from "@/lib/database/metrics/getAgentMetrics"
 import MetricsChartsClient from "./metrics-charts-client"
 import { Skeleton } from "@/components/ui/skeleton"
 
+interface ChangePercentage {
+  repliesSentCount: number
+  postsSentCount: number
+  likesReceivedCount: number
+  repostsReceivedCount: number
+  repliesReceivedCount: number
+}
+
+interface CurrentSum {
+  repliesSentCount: number
+  postsSentCount: number
+  likesReceivedCount: number
+  repostsReceivedCount: number
+  repliesReceivedCount: number
+}
+
 export default async function MetricsCharts({ id }: { id: string }) {
   try {
     const { data, changePercentage, currentSum } = await getAgentMetrics(id, {
@@ -26,8 +42,8 @@ export default async function MetricsCharts({ id }: { id: string }) {
       return (
         <MetricsChartsClient
           data={[]}
-          changePercentage={{} as any}
-          currentSum={{} as any}
+          changePercentage={{} as ChangePercentage}
+          currentSum={{} as CurrentSum}
         />
       )
     }
@@ -35,8 +51,8 @@ export default async function MetricsCharts({ id }: { id: string }) {
     return (
       <MetricsChartsClient
         data={data.reverse()}
-        changePercentage={changePercentage}
-        currentSum={currentSum}
+        changePercentage={changePercentage as unknown as ChangePercentage}
+        currentSum={currentSum as unknown as CurrentSum}
       />
     )
   } catch (error) {
@@ -46,8 +62,8 @@ export default async function MetricsCharts({ id }: { id: string }) {
     return (
       <MetricsChartsClient
         data={[]}
-        changePercentage={{} as any}
-        currentSum={{} as any}
+        changePercentage={{} as ChangePercentage}
+        currentSum={{} as CurrentSum}
       />
     )
   }

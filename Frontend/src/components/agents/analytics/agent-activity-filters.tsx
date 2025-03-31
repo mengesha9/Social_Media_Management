@@ -12,7 +12,6 @@ export default function AgentActivityFilters() {
       <p className="text-sm font-medium">Display action types</p>
       <div className="flex flex-wrap gap-2">
         <ActionTypeOption
-          value="like"
           checked={filters.actionType.includes("like")}
           onChange={(e) => {
             if (e) {
@@ -33,7 +32,6 @@ export default function AgentActivityFilters() {
           <HeartIcon /> Likes
         </ActionTypeOption>
         <ActionTypeOption
-          value="reply"
           checked={filters.actionType.includes("reply")}
           onChange={(e) => {
             if (e) {
@@ -54,7 +52,6 @@ export default function AgentActivityFilters() {
           <ReplyIcon /> Replies
         </ActionTypeOption>
         <ActionTypeOption
-          value="post"
           checked={filters.actionType.includes("post")}
           onChange={(e) => {
             if (e) {
@@ -75,7 +72,6 @@ export default function AgentActivityFilters() {
           <SendIcon /> Posts
         </ActionTypeOption>
         <ActionTypeOption
-          value="retweet"
           checked={filters.actionType.includes("retweet")}
           onChange={(e) => {
             if (e) {
@@ -101,12 +97,10 @@ export default function AgentActivityFilters() {
 }
 
 const ActionTypeOption = ({
-  value,
   children,
   checked,
   onChange,
 }: {
-  value: string
   children: React.ReactNode
   checked: boolean
   onChange: (checked: boolean) => void

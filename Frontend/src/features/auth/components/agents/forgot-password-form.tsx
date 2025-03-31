@@ -76,7 +76,7 @@ export default function ForgotPasswordForm() {
           <CheckIcon className="size-4" />
           <AlertTitle>Email sent</AlertTitle>
           <AlertDescription>
-            We've sent you an email to reset your password.
+            We&apos;ve sent you an email to reset your password.
           </AlertDescription>
         </Alert>
       )}

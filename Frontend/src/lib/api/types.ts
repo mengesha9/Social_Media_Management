@@ -30,7 +30,7 @@ export interface TwitterScraperJobStatus {
   progress: number
   result?: {
     data?: {
-      character?: any
+      character?: CharacterData
     }
   }
   error?: string
@@ -43,7 +43,12 @@ export interface UserAgentCreateRequest {
   system: string
   lore: string[]
   postExamples: string[]
-  messageExamples: any[][]
+  messageExamples: Array<
+    Array<{
+      user: string
+      content: string | { text: string }
+    }>
+  >
   adjectives: string[]
   knowledge: string[]
   topics: string[]
@@ -63,12 +68,17 @@ export interface UserAgentCreateRequest {
     TWITTER_DRY_RUN: string
   }
   clients: string[]
-  plugins: any[]
+  plugins: unknown[]
   linkedin: string
   website: string
 }
 
-export interface UserAgentUpdateRequest extends UserAgentCreateRequest {}
+export interface UserAgentUpdateRequest extends UserAgentCreateRequest {
+  // Add specific properties for updates
+  agentId?: string
+  status?: "active" | "paused" | "archived"
+  lastModified?: string
+}
 
 export interface UserAgentStatusResponse {
   [agentId: string]: boolean
@@ -76,9 +86,14 @@ export interface UserAgentStatusResponse {
 
 // Agent Types
 export interface AgentCreateRequest {
-  // Define the structure based on your API requirements
   name: string
-  [key: string]: any
+  description?: string
+  modelProvider?: string
+  settings?: Record<string, string>
+  clients?: string[]
+  plugins?: unknown[]
+  linkedin?: string
+  website?: string
 }
 
 // Tweet Types
@@ -116,7 +131,12 @@ export interface AgentDataStructure {
   system: string
   lore: string[]
   postExamples: string[]
-  messageExamples: any[][]
+  messageExamples: Array<
+    Array<{
+      user: string
+      content: string | { text: string }
+    }>
+  >
   adjectives: string[]
   knowledge: string[]
   topics: string[]
@@ -136,7 +156,7 @@ export interface AgentDataStructure {
     TWITTER_DRY_RUN: string
   }
   clients: string[]
-  plugins: any[]
+  plugins: unknown[]
   linkedin: string
   website: string
 }

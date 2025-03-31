@@ -1,16 +1,18 @@
 import { AgentBuildSchema } from "@/context/agent-build-provider"
 
-interface AgentDataStructure {
+export interface AgentDataStructure {
   adjectives: string[]
   bio: string[]
   clients: string[]
   knowledge: string[]
   linkedIn: string
   lore: string[]
-  messageExamples: { role: string; content: { text: string } }[][]
+  messageExamples: Array<
+    Array<{ user: string; content: string | { text: string } }>
+  >
   modelProvider: string
   name: string
-  plugins: any[]
+  plugins: Record<string, unknown>[]
   postExamples: string[]
   settings: {
     model: string
@@ -28,6 +30,28 @@ interface AgentDataStructure {
   system: string
   topics: string[]
   website: string
+}
+
+// Helper function to transform message examples from { role, content } to { user, content }
+export function transformMessageExamples(
+  messageExamples: Array<
+    Array<{
+      role?: string
+      user?: string
+      content: string | { text: string }
+    }>
+  >
+): { user: string; content: string | { text: string } }[][] {
+  if (!messageExamples || !Array.isArray(messageExamples)) {
+    return []
+  }
+
+  return messageExamples.map((conversation) =>
+    conversation.map((message) => ({
+      user: message.role || message.user || "community_member",
+      content: message.content,
+    }))
+  )
 }
 
 export default function transformToCharacterSchema(

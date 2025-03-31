@@ -1,10 +1,8 @@
 "use client"
 
-import React, { useRef, useState } from "react"
+import React from "react"
 import { FormControl, FormField } from "@/components/ui/form"
-import { Control, FieldValues, Path, useWatch } from "react-hook-form"
-import { cn } from "@/lib/utils"
-import { XMarkIcon } from "@heroicons/react/24/outline"
+import { Control, FieldValues, Path } from "react-hook-form"
 import ItemWrapper from "./item-wrapper"
 import MultipleInput from "@/components/ui/multiple-input"
 

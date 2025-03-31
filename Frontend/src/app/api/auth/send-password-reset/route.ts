@@ -3,7 +3,6 @@ import { resend } from "@/lib/resend"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
-
 const supabase = createClient()
 
 const emailSchema = z.object({
@@ -16,22 +15,22 @@ export async function POST(request: NextRequest) {
     const { success } = emailSchema.safeParse({ email })
 
     if (!success) {
-      return NextResponse.json({ error: "Invalid email format" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Invalid email format" },
+        { status: 400 }
+      )
     }
 
     if (!email) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 })
     }
 
-    const resetLink = await supabase.auth.resetPasswordForEmail(
-      email,
-      {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`
-      }
-    )
+    const resetLink = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
+    })
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
     })
 
     if (error) {

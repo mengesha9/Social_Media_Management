@@ -47,7 +47,7 @@ const ProfileItem = ({
     }
 
     fetchUserData()
-  }, [])
+  }, [supabase.auth])
 
   useEffect(() => {
     setIsOpen(false)

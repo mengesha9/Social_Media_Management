@@ -11,7 +11,6 @@ import {
   // ShoppingCartIcon,
   DocumentTextIcon,
   Squares2X2Icon,
-  UserCircleIcon,
   UserIcon,
 } from "@heroicons/react/24/outline"
 

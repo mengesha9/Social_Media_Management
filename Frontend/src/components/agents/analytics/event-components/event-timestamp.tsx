@@ -13,7 +13,7 @@ export default function EventTimestamp({ createdAt }: { createdAt: Date }) {
       }, 10000)
       return () => clearInterval(interval)
     }
-  }, [])
+  }, [createdAt])
 
   if (isToday(createdAt)) {
     return (
