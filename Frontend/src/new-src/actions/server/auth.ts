@@ -1,7 +1,7 @@
 "use server"
 
+import { ProfileCompletion } from "../types/auth"
 import { getDefaultProfileCompletion } from "./helpers/auth"
-import { ProfileCompletion } from "./types/auth"
 import { handleActionError } from "./utils/errors"
   
 export const resendVerificationEmail = async (): Promise<boolean> => {

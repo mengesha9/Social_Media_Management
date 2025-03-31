@@ -1,4 +1,4 @@
-import { DashboardMetrics, RecentActivity } from "../types/overview"
+import { DashboardMetrics, RecentActivity } from "../../types/overview"
 import { ValidationError } from "../utils/errors"
 
 export const validateUserId = (userId: string | undefined): asserts userId is string => {

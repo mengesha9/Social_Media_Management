@@ -1,4 +1,4 @@
-import { ProfileCompletion, profileSteps } from "../types/auth"
+import { ProfileCompletion, profileSteps } from "../../types/auth"
 
 export const getDefaultProfileCompletion = (): ProfileCompletion => {
   return {

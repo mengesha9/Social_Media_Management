@@ -1,5 +1,6 @@
 "use server"
 
+import { DashboardMetrics, RecentActivity } from "../types/overview"
 import {
   calculateAgentPercentageChange,
   calculateInteractionPercentageChange,
@@ -9,7 +10,6 @@ import {
   formatRecentActivity
 } from "./helpers/overview"
 import * as OverviewQueries from "./queries/overview"
-import { DashboardMetrics, RecentActivity } from "./types/overview"
 import { handleActionError } from "./utils/errors"
 
 export const getDashboardMetrics = async (

@@ -1,4 +1,4 @@
-import { Agent, AgentStatus } from "../types/agent"
+import { Agent, AgentStatus } from "../../types/agent"
 import { ValidationError } from "../utils/errors"
 
 export const validateUserId = (userId: string | undefined): asserts userId is string => {

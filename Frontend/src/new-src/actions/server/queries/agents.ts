@@ -1,6 +1,6 @@
 import { db } from "@/db"
 import { agentsTable } from "@/db/schema"
-import { fetchWithAbort } from "@/new-src/actions/utils/fetch-utils"
+import { fetchWithAbort } from "@/new-src/actions/server/utils/fetch-utils"
 import { desc, eq } from "drizzle-orm"
 import { Agent } from "../types/agent"
 import { DatabaseError } from "../utils/errors"
