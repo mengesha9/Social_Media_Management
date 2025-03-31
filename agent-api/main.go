@@ -71,6 +71,14 @@ func main() {
 	userAuth := m.PathPrefix("").Subrouter()
 	userAuth.Use(middleware.AuthMiddleware)
 
+	// eliza routes, this is just going to be checking a simple env var, bc these requests are all internal
+	elizaAuth := m.PathPrefix("").Subrouter()
+	elizaAuth.Use(middleware.ElizaAuthMiddleware)
+
+	// scraper routes, this is just going to be checking a simple env var, bc these requests are all internal
+	scraperAuth := m.PathPrefix("").Subrouter()
+	scraperAuth.Use(middleware.ScraperAuthMiddleware)
+
 	// Protected routes
 	userAuth.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
@@ -84,9 +92,9 @@ func main() {
 	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 
 	// Tweet routes
-	userAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
+	elizaAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
 	userAuth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
-	userAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
+	elizaAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
 
 	// Update agent behavior settings
 	userAuth.HandleFunc("/user/agent/{id}/update/behavior-settings", userAgentHandler.UpdateBehaviorSettings).Methods("POST")
@@ -110,7 +118,7 @@ func main() {
 	userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
 	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
-	userAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
+	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
 	// Stripe webhook route - this should NOT be protected as it's called by Stripe
 	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
