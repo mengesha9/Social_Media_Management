@@ -39,6 +39,8 @@ export default function AgentsController({
               name={agent.name}
               platform={"x"}
               status={agentStatus?.[agent.id] ? "running" : "stopped"}
+              agentId={agent.id}
+              userId={agent.userId}
             />
             <AgentCardFooter />
           </AgentCard>

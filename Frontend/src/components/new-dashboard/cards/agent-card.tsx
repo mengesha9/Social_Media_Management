@@ -1,24 +1,11 @@
+"use client"
+
 import { cn } from "@/lib/utils"
-import { buildTypes } from "@/new-src/constants/agents/build-types"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
-import {
-  ArrowRightIcon,
-  ChevronRightIcon,
-  EllipsisVerticalIcon,
-  PencilIcon,
-  PlayCircleIcon,
-  StopCircleIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { ArrowRightIcon, PencilIcon } from "lucide-react"
 import MediaIcon from "../media/media-icon"
 import { Button } from "../ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu"
+import { AgentCardActions } from "./segments/agent-card-actions"
 
 export default function AgentCard({
   children,
@@ -48,10 +35,14 @@ export function AgentCardHeader({
   name,
   platform,
   status,
+  agentId,
+  userId,
 }: {
   name: string
   platform: mediaSlugs
   status: "running" | "stopped"
+  agentId?: string
+  userId?: string
 }) {
   const statusClasses = {
     running: {
@@ -88,88 +79,15 @@ export function AgentCardHeader({
               )}
             />
             <span
-              className={cn(
-                statusClasses[status].text,
-                "text-xs font-medium"
-              )}
+              className={cn(statusClasses[status].text, "text-xs font-medium")}
             >
               {status === "running" ? "Running" : "Stopped"}
             </span>
           </div>
         </div>
       </div>
-      <AgentCardActions status={status} />
+      <AgentCardActions status={status} agentId={agentId} userId={userId} />
     </div>
-  )
-}
-
-export function AgentCardActions({
-  status,
-}: {
-  status: "running" | "stopped"
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon">
-          <EllipsisVerticalIcon className="w-4 h-4 text-gray-500" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-        <DropdownMenuItem className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600">
-          <Trash2Icon className="w-4 h-4" />
-          <span>Delete</span>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <DropdownMenuItem className="flex items-center justify-between">
-              <span>Clone</span>
-              <ChevronRightIcon className="w-4 h-4" />
-            </DropdownMenuItem>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" sideOffset={18} align="start">
-            {Object.entries(buildTypes).map(([key, buildType]) => (
-              <DropdownMenuItem
-                key={key}
-                disabled={!buildType.released}
-                className={cn(
-                  "flex items-center justify-between",
-                  buildType.released ? "cursor-pointer" : "cursor-not-allowed"
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <MediaIcon
-                    media={buildType.slug}
-                    color={buildType.released ? "#111827" : "#6b7280"}
-                    width={16}
-                    height={16}
-                  />
-                  <span>{buildType.name}</span>
-                </div>
-                {!buildType.released && (
-                  <div className="border border-gray-200 rounded-md px-1 py-0.5 flex items-center gap-1">
-                    <span className="text-xs">Coming Soon</span>
-                  </div>
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenuSeparator />
-        {status === "running" ? (
-          <DropdownMenuItem className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600">
-            <StopCircleIcon className="w-4 h-4" />
-            <span>Stop</span>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem className="flex items-center gap-2 text-green-600 focus:bg-green-600/5 focus:text-green-700">
-            <PlayCircleIcon className="w-4 h-4" />
-            <span>Start</span>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

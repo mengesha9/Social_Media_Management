@@ -6,7 +6,7 @@ import { getDashboardMetrics, getRecentActivities } from "@/new-src/actions/serv
 import { Agent, AgentStatus } from "@/new-src/actions/types/agent"
 import { ProfileCompletion } from "@/new-src/actions/types/auth"
 import { DashboardMetrics, RecentActivity } from "@/new-src/actions/types/overview"
-import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { validateServerEnvVars } from "@/new-src/utils/env"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import { getUserId } from "./auth"

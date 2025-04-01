@@ -11,7 +11,7 @@ export default function MediaIcon({
   height?: number
   width?: number
 }) {
-  const mediaIcons = {
+  const mediaIcons: Record<mediaSlugs, React.ReactNode> = {
     discord: <DiscordIcon color={color} height={height} width={width} />,
     telegram: <TelegramIcon color={color} height={height} width={width} />,
     facebook: <FacebookIcon color={color} height={height} width={width} />,
@@ -20,6 +20,7 @@ export default function MediaIcon({
     x: <XIcon color={color} height={height} width={width} />,
     swarms: <SwarmsIcon color={color} height={height} width={width} />,
     slack: <SlackIcon color={color} height={height} width={width} />,
+    twitter: <XIcon color={color} height={height} width={width} />,
   }
 
   return mediaIcons[media]

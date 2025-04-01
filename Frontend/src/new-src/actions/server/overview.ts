@@ -1,6 +1,6 @@
 "use server"
 
-import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { validateServerEnvVars } from "@/new-src/utils/env"
 import { cache } from "react"
 import { DashboardMetrics, RecentActivity } from "../types/overview"
 import {

@@ -1,7 +1,7 @@
 "use server"
 
 import { Agent, AgentStatus } from "@/new-src/actions/types/agent"
-import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { validateServerEnvVars } from "@/new-src/utils/env"
 import { createEmptyAgentResponse } from "./helpers/agents"
 import * as AgentQueries from "./queries/agents"
 import { handleActionError } from "./utils/handle-error"
