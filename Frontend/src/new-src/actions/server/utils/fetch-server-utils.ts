@@ -116,18 +116,6 @@ export async function fetchFromServer(
 }
 
 /**
- * Fetch with authentication for server components
- * @deprecated Use fetchFromServer with requireAuth=true instead
- */
-export async function fetchWithAuthServer(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs: number = 30000
-): Promise<Response> {
-  return fetchFromServer(url, options, timeoutMs, true, 1)
-}
-
-/**
  * Creates a new AbortController with optional timeout
  */
 export async function createServerAbortController(timeoutMs?: number) {

@@ -22,24 +22,26 @@ export const metadata: Metadata = {
 }
 
 // Timeout in milliseconds (30 seconds)
-const FETCH_TIMEOUT = 30000;
+const FETCH_TIMEOUT = 30000
 
 export default async function OverviewPage() {
   // Pass timeout for automatic abort if requests take too long
-  const { common, metrics, agents, agentStatus, recentActivities } = 
+  const { common, metrics, agents, agentStatus, recentActivities } =
     await fetchOverviewPageData(undefined, FETCH_TIMEOUT)
+
+  console.log("metrics: ", metrics)
 
   return (
     <LayoutContent>
       <LayoutContentMain>
         <PageHeader title="Welcome to Squib, Donald" />
-        
+
         {!common.isVerified && <EmailValidation />}
-        
+
         <Suspense fallback={<SectionLoading />}>
           <AgentsOverview dashboardMetrics={metrics} />
         </Suspense>
-        
+
         <Suspense fallback={<SectionLoading />}>
           <AgentsController
             title="Your Agents"
@@ -47,12 +49,12 @@ export default async function OverviewPage() {
             agentStatus={agentStatus}
           />
         </Suspense>
-        
+
         <Suspense fallback={<SectionLoading />}>
           <AgentsActivity recentActivities={recentActivities} />
         </Suspense>
       </LayoutContentMain>
-      
+
       <LayoutContentSidebar>
         <BuildButton />
         <ProfileOnboarding profileCompletion={common.profileCompletion} />
