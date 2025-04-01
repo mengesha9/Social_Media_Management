@@ -21,6 +21,8 @@ export default async function SettingsPage({
   const page = params.page
   const { isVerified, user } = await fetchSettingsPageData()
 
+  console.log("user: ", user)
+
   return (
     <LayoutContent>
       <LayoutContentMain>
@@ -32,6 +34,7 @@ export default async function SettingsPage({
           <SettingsMenu paramPage={page} />
           {(page === "account" || page === undefined) && (
             <AccountManagement
+              userId={user.id}
               email={user.email ?? ""}
               name={user.user_metadata.full_name ?? ""}
             />

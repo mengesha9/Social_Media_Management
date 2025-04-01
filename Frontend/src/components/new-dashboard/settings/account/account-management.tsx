@@ -1,31 +1,41 @@
 "use client"
 
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
 } from "@/components/new-dashboard/ui/form"
 import { Input } from "@/components/new-dashboard/ui/input"
+import { useToast } from "@/hooks/use-toast"
+import { updateUser } from "@/new-src/actions/client/settings"
 import {
-    SettingsAccount,
-    SettingsAccountSchema,
+  SettingsAccount,
+  SettingsAccountSchema,
 } from "@/new-src/actions/schemas/settings"
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Button, buttonVariants } from "../../ui/button"
 import { Separator } from "../../ui/separator"
 import DeleteButton from "../actions/delete-button"
 
 export default function AccountManagement({
+  userId,
   email,
   name,
 }: {
+  userId: string
   email?: string
   name?: string
 }) {
+  const { toast } = useToast()
+  const router = useRouter()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  
   const form = useForm<SettingsAccount>({
     resolver: zodResolver(SettingsAccountSchema),
     defaultValues: {
@@ -35,14 +45,78 @@ export default function AccountManagement({
   })
 
   const onSave = async (values: SettingsAccount) => {
-    console.log(values)
+    try {
+      setIsSubmitting(true)
+      
+      const parsedData = SettingsAccountSchema.safeParse(values)
+      if (!parsedData.success) {
+        toast({
+          title: "Validation Error",
+          description: "Please check your input values.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Check if values actually changed
+      const valueChanged = 
+        parsedData.data.name !== name || 
+        parsedData.data.email !== email;
+        
+      if (!valueChanged) {
+        toast({
+          title: "No Changes",
+          description: "No changes were made to your account information.",
+        })
+        return;
+      }
+
+      // Update both user_metadata and public user
+      const response = await updateUser(
+        userId,
+        parsedData.data.name,
+        parsedData.data.email
+      )
+
+      if (!response.success) {
+        toast({
+          title: "Update Failed",
+          description: response.error || "Failed to update account information.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      toast({
+        title: "Success",
+        description: "Your account information has been updated successfully.",
+      })
+
+      // Reset form with new values and refresh page
+      form.reset(parsedData.data)
+      router.refresh()
+    } catch (error) {
+      console.error("Error saving account information:", error)
+      toast({
+        title: "Unexpected Error",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <>
       <div className="flex flex-row items-center justify-between gap-2 mt-4">
         <p className="text-md text-gray-700">Manage your account information</p>
-        <Button onClick={() => onSave(form.getValues())}>Save Changes</Button>
+        <Button 
+          onClick={() => onSave(form.getValues())}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Saving..." : "Save Changes"}
+        </Button>
       </div>
       <Form {...form}>
         <div className="flex flex-col gap-6">
@@ -54,7 +128,7 @@ export default function AccountManagement({
               <FormItem className="flex flex-row items-start gap-6 space-y-0">
                 <FormLabel className="w-1/6">Name *</FormLabel>
                 <FormControl>
-                  <Input {...field} className="w-1/2" />
+                  <Input {...field} className="w-1/2" disabled={isSubmitting} />
                 </FormControl>
               </FormItem>
             )}
@@ -67,7 +141,7 @@ export default function AccountManagement({
               <FormItem className="flex flex-row items-start gap-6 space-y-0">
                 <FormLabel className="w-1/6">Email *</FormLabel>
                 <FormControl>
-                  <Input {...field} className="w-1/2" />
+                  <Input {...field} className="w-1/2" disabled={isSubmitting} />
                 </FormControl>
               </FormItem>
             )}

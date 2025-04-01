@@ -4,5 +4,6 @@
  */
 
 import * as AgentMutations from './agents';
+import * as SettingsMutations from './settings';
 
-export { AgentMutations };
+export { AgentMutations, SettingsMutations };
