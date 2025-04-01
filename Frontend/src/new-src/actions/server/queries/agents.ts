@@ -2,7 +2,7 @@
 
 import { db } from "@/db"
 import { agentsTable } from "@/db/schema"
-import { fetchWithAbort } from "@/new-src/actions/server/utils/fetch-utils"
+import { fetchFromServer } from "@/new-src/actions/server/utils/fetch-server-utils"
 import { getServerEnvVar } from "@/new-src/server/utils/env"
 import { desc, eq } from "drizzle-orm"
 import { Agent } from "../../types/agent"
@@ -40,8 +40,8 @@ export const fetchAgentStatus = async (
   // Otherwise, join the agent IDs with a comma
   const query = typeof agentIds === "string" ? agentIds : agentIds.join(",")
   
-  // Use fetchWithAbort to get automatic timeout handling
-  const response = await fetchWithAbort(
+  // Use fetchFromServer with authentication disabled since we're using custom auth
+  const response = await fetchFromServer(
     `${GO_API_URL}/user/agents/status?agentIds=${query}`,
     {
       method: "GET",
@@ -50,7 +50,10 @@ export const fetchAgentStatus = async (
         "X-User-ID": userId,
       },
       signal, // Pass the AbortSignal to the fetch call
-    }
+    },
+    30000, // 30 second timeout
+    false, // No auth token needed, we're using X-User-ID
+    2 // Retry up to 2 times for reliability
   )
   
   // If the response is not ok, throw an error

@@ -10,8 +10,7 @@ import { validateServerEnvVars } from "@/new-src/server/utils/env"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import { getUserId } from "./auth"
-import { fetchWithAuthServer } from "./fetch-server-utils"
-import { createAbortController } from "./fetch-utils"
+import { createServerAbortController, fetchFromServer } from "./fetch-server-utils"
 
 /**
  * Fetch with authentication and error handling for server components
@@ -26,61 +25,45 @@ export async function fetchDataWithAuth<T>(
 ): Promise<T> {
   // Configure retry parameters based on priority
   const maxRetries = priority === 0 ? 3 : priority === 1 ? 2 : 1;
-  const retryDelay = 300 * (priority + 1); // Exponential backoff based on priority
   
-  let attempts = 0;
-  
-  // Retry logic for cold starts and transient errors
-  while (attempts <= maxRetries) {
-    try {
-      await validateServerEnvVars();
-      
-      // Add headers for Vercel analytics and metrics
-      const enhancedOptions = {
-        ...options,
-        headers: {
-          ...options.headers,
-          'x-vercel-ip-country': 'true', // Enable country detection
-          'x-priority': String(priority), // Custom header to track priority
-        },
-        signal,
-        // For high-priority requests, use higher priority fetch
-        ...(priority === 0 ? { priority: 'high' as RequestInit['priority'] } : {}),
-      };
-      
-      const response = await fetchWithAuthServer(url, enhancedOptions);
-      
-      if (!response.ok) {
-        if (response.status >= 500 && attempts < maxRetries) {
-          // Server error - retry
-          attempts++;
-          await new Promise(r => setTimeout(r, retryDelay * attempts));
-          continue;
-        }
-        
-        console.error(`Error fetching data: ${response.status} ${response.statusText}`);
-        return defaultValue;
-      }
-      
-      return await response.json();
-    } catch (error) {
-      if (error instanceof Error) {
-        // Network errors might be recoverable with retry
-        if (error.name === 'AbortError' || attempts >= maxRetries) {
-          console.error("Request aborted or max retries reached:", error);
-          return defaultValue;
-        }
-        
-        attempts++;
-        await new Promise(r => setTimeout(r, retryDelay * attempts));
-      } else {
-        console.error("Error in fetchDataWithAuth:", error);
-        return defaultValue;
-      }
+  try {
+    await validateServerEnvVars();
+    
+    // Add headers for Vercel analytics and metrics
+    const enhancedOptions = {
+      ...options,
+      headers: {
+        ...options.headers,
+        'x-vercel-ip-country': 'true', // Enable country detection
+        'x-priority': String(priority), // Custom header to track priority
+      },
+      signal,
+    };
+    
+    // Use the consolidated fetchFromServer with proper retries
+    const response = await fetchFromServer(
+      url,
+      enhancedOptions,
+      30000, // 30 second timeout
+      true,  // Require authentication
+      maxRetries // Use priority-based retry count
+    );
+    
+    if (!response.ok) {
+      console.error(`Error fetching data: ${response.status} ${response.statusText}`);
+      return defaultValue;
     }
+    
+    return await response.json();
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error("Request aborted:", error);
+      return defaultValue;
+    }
+    
+    console.error("Error in fetchDataWithAuth:", error);
+    return defaultValue;
   }
-  
-  return defaultValue;
 }
 
 /**
@@ -104,7 +87,7 @@ export const fetchCommonDashboardData = cache(
     // Create abort controller if not provided
     let controllerObj = undefined;
     if (!signal) {
-      controllerObj = await createAbortController(timeoutMs);
+      controllerObj = await createServerAbortController(timeoutMs);
     }
     
     try {
@@ -154,7 +137,7 @@ export async function fetchOverviewPageData(
   let abortSignal = signal;
   
   if (!signal) {
-    controllerObj = await createAbortController(timeoutMs);
+    controllerObj = await createServerAbortController(timeoutMs);
     abortSignal = controllerObj.signal;
   }
   
@@ -223,7 +206,7 @@ export async function fetchAgentsPageData(
   let abortSignal = signal;
   
   if (!signal) {
-    controllerObj = await createAbortController(timeoutMs);
+    controllerObj = await createServerAbortController(timeoutMs);
     abortSignal = controllerObj.signal;
   }
   
