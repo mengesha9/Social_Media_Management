@@ -7,26 +7,6 @@ import { createClientAbortController } from "./helpers/agents"
 import { AgentMutations } from "./mutations"
 
 /**
- * Start or stop an agent
- * @param userId User ID
- * @param agentId Agent ID to modify
- * @param action Action to perform (start or stop)
- * @param signal Optional AbortSignal for cancellation
- * @returns Result of the operation
- */
-export const postAgentStatus = async (
-  userId: string,
-  agentId: string,
-  action: "start" | "stop",
-  signal?: AbortSignal
-): Promise<{
-  success: boolean
-  error?: string
-}> => {
-  return await AgentMutations.postAgentStatus(userId, agentId, action, signal)
-}
-
-/**
  * Start an agent with proper error handling and timeout
  */
 export const startAgent = async (
@@ -42,7 +22,7 @@ export const startAgent = async (
   }
 
   try {
-    const response = await postAgentStatus(userId, agentId, "start", signal)
+    const response = await AgentMutations.postAgentStatus(userId, agentId, "start", signal)
 
     if (!response.success) {
       return {
@@ -83,7 +63,7 @@ export const stopAgent = async (
   }
 
   try {
-    const response = await postAgentStatus(userId, agentId, "stop", signal)
+    const response = await AgentMutations.postAgentStatus(userId, agentId, "stop", signal)
 
     if (!response.success) {
       return {
