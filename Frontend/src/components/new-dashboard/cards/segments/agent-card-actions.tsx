@@ -1,21 +1,14 @@
 "use client"
 
 import { useToast } from "@/hooks/use-toast"
-import { cn } from "@/lib/utils"
+import { startAgent, stopAgent } from "@/new-src/actions/client/agents"
 import {
-  startAgent,
-  stopAgent,
-} from "@/new-src/actions/client/utils/data-fetching"
-import { buildTypes } from "@/new-src/constants/agents/build-types"
-import {
-  ChevronRightIcon,
   EllipsisVerticalIcon,
   PlayCircleIcon,
   StopCircleIcon,
-  Trash2Icon,
+  Trash2Icon
 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import MediaIcon from "../../media/media-icon"
 import { Button } from "../../ui/button"
 import {
   DropdownMenu,
@@ -45,9 +38,9 @@ export function AgentCardActions({
     console.log("delete")
   }
 
-  const onClone = () => {
-    console.log("clone")
-  }
+  // const onClone = () => {
+  //   console.log("clone")
+  // }
 
   const onStart = async () => {
     const response = await startAgent(userId, agentId)
@@ -103,7 +96,7 @@ export function AgentCardActions({
           <span>Delete</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <DropdownMenuItem
               className="flex items-center justify-between"
@@ -140,7 +133,7 @@ export function AgentCardActions({
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
         <DropdownMenuSeparator />
         {status === "running" ? (
           <DropdownMenuItem

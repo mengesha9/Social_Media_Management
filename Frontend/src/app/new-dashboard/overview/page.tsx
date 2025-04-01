@@ -29,8 +29,6 @@ export default async function OverviewPage() {
   const { common, metrics, agents, agentStatus, recentActivities } =
     await fetchOverviewPageData(undefined, FETCH_TIMEOUT)
 
-  console.log("metrics: ", metrics)
-
   return (
     <LayoutContent>
       <LayoutContentMain>
