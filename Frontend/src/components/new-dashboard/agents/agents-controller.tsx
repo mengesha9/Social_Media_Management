@@ -22,9 +22,11 @@ export default function AgentsController({
 }) {
   return (
     <AgentsControllerBackground background={background}>
-      <div className="flex flex-row items-center justify-between">
-        <h2 className="text-lg font-medium">{title}</h2>
-      </div>
+      {title && (
+        <div className="flex flex-row items-center justify-between">
+          <h2 className="text-lg font-medium">{title}</h2>
+        </div>
+      )}
       <div
         className={cn(
           `grid gap-4`,
