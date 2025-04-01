@@ -63,7 +63,9 @@ export default function PostEvent({
           {action.status === "rejected" && "wanted to post, but was rejected"}
         </div>
         <div className="flex items-center gap-2 bg-slate-200 rounded-tl-none rounded-xl p-4">
-          <p className="text-sm">{action.data.postContent}</p>
+          <p className="text-sm whitespace-pre-line">
+            {action.data.postContent}
+          </p>
         </div>
         <PostApprove action={action} />
       </div>
