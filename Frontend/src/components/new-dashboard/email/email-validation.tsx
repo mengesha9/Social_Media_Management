@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/new-dashboard/ui/button"
-import { resendVerificationEmail } from "@/new-src/actions/auth"
+import { resendVerificationEmail } from "@/new-src/actions/server/auth"
 import { useEffect, useState } from "react"
 import IconRender from "../icon/icon-render"
 

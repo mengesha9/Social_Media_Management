@@ -1,3 +1,5 @@
+"use server"
+
 import { db } from "@/db"
 import { actionsTable, agentsTable } from "@/db/schema"
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"

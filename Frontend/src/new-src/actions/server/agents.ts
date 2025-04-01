@@ -1,9 +1,10 @@
 "use server"
 
 import { Agent, AgentStatus } from "@/new-src/actions/types/agent"
+import { validateServerEnvVars } from "@/new-src/server/utils/env"
 import { createEmptyAgentResponse } from "./helpers/agents"
 import * as AgentQueries from "./queries/agents"
-import { handleActionError } from "./utils/errors"
+import { handleActionError } from "./utils/handle-error"
 
 export const getAgents = async (
   userId: string,
@@ -15,7 +16,10 @@ export const getAgents = async (
   agentStatus: AgentStatus
 }> => {
   try {
-    // Validate userId
+    // Validate environment variables
+    await validateServerEnvVars()
+    
+    // Validate userId - try without using the validator function directly since it's type changed
     if (!userId) {
       return {
         success: false,
@@ -30,7 +34,7 @@ export const getAgents = async (
 
     // If the user has no agents, return an empty array
     if (agents.length === 0) {
-      return createEmptyAgentResponse()
+      return await createEmptyAgentResponse()
     }
 
     // Get the agent IDs
@@ -56,6 +60,6 @@ export const getAgents = async (
       }
     }
     
-    return handleActionError(error, { agents: [], agentStatus: {} })
+    return await handleActionError(error, { agents: [], agentStatus: {} })
   }
 }

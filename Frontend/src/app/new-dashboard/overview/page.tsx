@@ -12,7 +12,7 @@ import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import { SectionLoading } from "@/components/new-dashboard/layouts/loading"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { fetchOverviewPageData } from "@/new-src/actions/utils/data-fetching"
+import { fetchOverviewPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { Metadata } from "next"
 import { Suspense } from "react"
 

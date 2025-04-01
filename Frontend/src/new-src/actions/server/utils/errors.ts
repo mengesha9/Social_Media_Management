@@ -1,3 +1,6 @@
+// Remove the "use server" directive since we're not exporting functions
+// Instead we're exporting classes and types that will be used by server actions
+
 export class ActionError extends Error {
   public statusCode: number;
   public errorCode: string;
@@ -48,25 +51,4 @@ export class ApiError extends ActionError {
 export type ActionErrorResult<T extends Record<string, unknown>> = {
   success: false;
   error: string;
-} & T;
-
-export const handleActionError = <T extends Record<string, unknown>>(
-  error: unknown, 
-  defaultValues: T
-): ActionErrorResult<T> => {
-  console.error(error);
-  
-  if (error instanceof ActionError) {
-    return {
-      success: false,
-      error: error.message,
-      ...defaultValues
-    };
-  }
-  
-  return {
-    success: false,
-    error: error instanceof Error ? error.message : 'An unknown error occurred',
-    ...defaultValues
-  };
-}; 
+} & T; 
