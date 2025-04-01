@@ -1,10 +1,11 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, ReplyActionData } from "@/lib/types/agent"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
 import PostApprove from "./post-approve"
+import { limitConsecutiveNewlines } from "./post-event"
 
 export default function ReplyEvent({
   action,
@@ -34,6 +35,16 @@ export default function ReplyEvent({
       }, 3500)
     }
   }, [isNewItem])
+
+  const processedContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.postContent),
+    [action.data.postContent]
+  )
+
+  const processedPostContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.replyContent),
+    [action.data.replyContent]
+  )
 
   return (
     <div
@@ -79,9 +90,9 @@ export default function ReplyEvent({
               @{action.data.postAuthorId}
             </span>
           </a>
-          <p className="text-sm">{action.data.postContent}</p>
+          <p className="text-sm">{processedContent}</p>
           <div className="flex items-center gap-2 bg-slate-200 rounded-tl-none rounded-xl p-4">
-            <p className="text-sm">{action.data.replyContent}</p>
+            <p className="text-sm">{processedPostContent}</p>
           </div>
         </div>
         <PostApprove action={action} />

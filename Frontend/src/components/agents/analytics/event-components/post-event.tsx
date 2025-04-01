@@ -1,10 +1,14 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, PostActionData } from "@/lib/types/agent"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState, useMemo } from "react"
 import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
 import PostApprove from "./post-approve"
+
+export const limitConsecutiveNewlines = (text: string): string => {
+  return text.replace(/\n{2,}/g, "\n\n")
+}
 
 export default function PostEvent({
   action,
@@ -20,6 +24,11 @@ export default function PostEvent({
   } = useAgentAnalytics()
   const containerRef = useRef<HTMLDivElement>(null)
   const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+
+  const processedContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.postContent),
+    [action.data.postContent]
+  )
 
   useEffect(() => {
     if (containerRef.current) {
@@ -63,9 +72,7 @@ export default function PostEvent({
           {action.status === "rejected" && "wanted to post, but was rejected"}
         </div>
         <div className="flex items-center gap-2 bg-slate-200 rounded-tl-none rounded-xl p-4">
-          <p className="text-sm whitespace-pre-line">
-            {action.data.postContent}
-          </p>
+          <p className="text-sm whitespace-pre-line">{processedContent}</p>
         </div>
         <PostApprove action={action} />
       </div>
