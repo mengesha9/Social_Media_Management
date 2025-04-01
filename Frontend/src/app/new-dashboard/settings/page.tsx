@@ -10,7 +10,13 @@ import SecurityManagement from "@/components/new-dashboard/settings/security/sec
 import SubscriptionManagement from "@/components/new-dashboard/settings/subscription/subscription-management"
 import { fetchSettingsPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { SettingsParamPage } from "@/new-src/constants/navigation/types"
+import { Metadata } from "next"
 import { Suspense } from "react"
+
+export const metadata: Metadata = {
+  title: "Settings | Squib Dashboard",
+  description: "Manage your Squib settings",
+}
 
 export default async function SettingsPage({
   searchParams,
@@ -20,8 +26,6 @@ export default async function SettingsPage({
   const params = await searchParams
   const page = params.page
   const { isVerified, user } = await fetchSettingsPageData()
-
-  console.log("user: ", user)
 
   return (
     <LayoutContent>
