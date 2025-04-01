@@ -175,7 +175,7 @@ export default function FieldMessageExamples({
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Message Examples</CardTitle>
         <CardDescription>
-          Create conversation examples to define your agent's voice and
+          Create conversation examples to define your agent{"\u2019"}s voice and
           personality
         </CardDescription>
       </CardHeader>
@@ -188,7 +188,7 @@ export default function FieldMessageExamples({
             <br />
             <br />
             Each example will include a message from someone (like a community
-            member) and your agent's response.
+            member) and your agent{"\u2019"}s response.
           </p>
           <Button
             type="button"
@@ -269,7 +269,7 @@ export default function FieldMessageExamples({
                     <Input
                       placeholder={
                         isAgentResponse
-                          ? "Your agent's response..."
+                          ? "Your agent{'\u2019'}s response..."
                           : "Message from user..."
                       }
                       value={item.content}
