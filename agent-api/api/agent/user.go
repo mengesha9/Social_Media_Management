@@ -27,10 +27,42 @@ func NewUserAgentHandler(agentService agents.AgentService, _ interface{}, supaba
 	}
 }
 
+// Helper function to apply CORS headers
+func applyCORSHeaders(w http.ResponseWriter, r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return false
+	}
+
+	// Allow specific origins
+	if origin == "https://squib-git-dev-setup-squib.vercel.app" || 
+	   origin == "https://api.heysquib.com" || 
+	   origin == "https://heysquib.com" || 
+	   strings.HasSuffix(origin, ".vercel.app") {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID, X-Agent-ID")
+	}
+
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return true
+	}
+
+	return false
+}
+
 // this takes query params that will be a list of agent ids
 // it will return a list of agent ids and their statuses
 func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Getting status")
+
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
 
 	agentIDs := r.URL.Query().Get("agentIds")
 	if agentIDs == "" {
@@ -61,6 +93,11 @@ func (h *UserAgentHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request
 
 func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Received request to create user agent")
+
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
 
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
@@ -119,6 +156,11 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) {
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
+
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
 		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
@@ -148,6 +190,11 @@ func (h *UserAgentHandler) ListUserAgents(w http.ResponseWriter, r *http.Request
 }
 
 func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Request) {
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
+
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
 		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
@@ -193,6 +240,11 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *UserAgentHandler) ToggleUserAgentStatus(w http.ResponseWriter, r *http.Request) {
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
+	
 	vars := mux.Vars(r)
 	agentID := vars["id"]
 	if agentID == "" {
@@ -268,6 +320,11 @@ func (h *UserAgentHandler) ToggleUserAgentStatus(w http.ResponseWriter, r *http.
 
 // StopUserAgent handles the request to stop a user agent
 func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request) {
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
+
 	// Extract agent ID from URL parameters
 	vars := mux.Vars(r)
 	agentID := vars["id"]
@@ -312,6 +369,12 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 
 func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Received request to update or start user agent")
+	
+	// Apply CORS headers, and return early if it's a preflight request
+	if applyCORSHeaders(w, r) {
+		return
+	}
+	
 	userID := r.Header.Get("X-User-ID")
 	if userID == "" {
 		log.Printf("No user ID found in request")

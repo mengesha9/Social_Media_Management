@@ -88,12 +88,13 @@ func main() {
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-User-ID",
 		"X-Agent-ID",
-		"content-type",
-		"authorization",
-		"accept",
-		"origin",
-		"access-control-request-method",
-		"access-control-request-headers",
+		"Content-Type",
+		"Authorization",
+		"Accept",
+		"Origin",
+		"Access-Control-Request-Method",
+		"Access-Control-Request-Headers",
+		"Referer",
 	})
 	originsOk := handlers.AllowedOrigins([]string{
 		"http://agents.localhost.com:3000",
@@ -105,9 +106,15 @@ func main() {
 		"http://eliza:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
+		"https://squib-git-dev-setup-squib.vercel.app",
+		"https://api.heysquib.com",
+		"https://heysquib.com",
+		"https://*.vercel.app", // Allow all Vercel preview deployments
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 	credentialsOk := handlers.AllowCredentials()
+	exposedHeadersOk := handlers.ExposedHeaders([]string{"Content-Length", "Content-Type"})
+	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
 	go func() {
 		log.Println("Starting health check for agent runner...")
@@ -140,7 +147,13 @@ func main() {
 	}()
 
 	log.Printf("Starting HTTP server on :8080")
-	err = http.ListenAndServe(":8080", handlers.CORS(originsOk, headersOk, methodsOk, credentialsOk)(m))
+	err = http.ListenAndServe(":8080", handlers.CORS(
+		originsOk, 
+		headersOk, 
+		methodsOk, 
+		credentialsOk, 
+		exposedHeadersOk, 
+		maxAgeOk)(m))
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}

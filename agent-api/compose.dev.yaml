@@ -132,7 +132,7 @@ services:
     tty: true
     environment:
       POSTGRES_URL: "postgres://user:password@db:5432/dbname"
-      TOGETHER_API_KEY: "70c575e2f463ea047b9a6100f85df45dc49652ccc87b273c5056adbeddc166be"
+      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
       USE_OPENAI_EMBEDDING: "true"
       OPENAI_API_KEY: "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"
       REDPILL_API_KEY: "<redpill-api-key>"

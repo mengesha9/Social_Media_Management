@@ -2,7 +2,7 @@ import fs from "fs"
 import path from "path"
 import matter from "gray-matter"
 import { remark } from "remark"
-import html from "remark-html"
+import remarkHtml from "remark-html"
 import {
   ContentBlock,
   SectionContent,
@@ -75,8 +75,8 @@ export async function parseMarkdownFile(filePath: string) {
   const fileContents = fs.readFileSync(filePath, "utf8")
   const { data, content } = matter(fileContents)
 
-  // Process markdown content to HTML
-  const processedContent = await remark().use(html).process(content)
+  // Process markdown content to HTML using properly typed remark-html
+  const processedContent = await remark().use(remarkHtml).process(content)
   const contentHtml = processedContent.toString()
 
   return {
