@@ -22,7 +22,12 @@ export const startAgent = async (
   }
 
   try {
-    const response = await AgentMutations.postAgentStatus(userId, agentId, "start", signal)
+    const response = await AgentMutations.postAgentStatus(
+      userId,
+      agentId,
+      "start",
+      signal
+    )
 
     if (!response.success) {
       return {
@@ -63,7 +68,12 @@ export const stopAgent = async (
   }
 
   try {
-    const response = await AgentMutations.postAgentStatus(userId, agentId, "stop", signal)
+    const response = await AgentMutations.postAgentStatus(
+      userId,
+      agentId,
+      "stop",
+      signal
+    )
 
     if (!response.success) {
       return {
@@ -84,6 +94,43 @@ export const stopAgent = async (
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to stop agent",
+    }
+  }
+}
+
+export const deleteAgent = async (
+  userId: string,
+  agentId: string,
+  signal?: AbortSignal,
+  timeoutMs?: number
+): Promise<{ success: boolean; error?: string }> => {
+  let controllerObj = undefined
+  if (!signal) {
+    controllerObj = createClientAbortController(timeoutMs)
+    signal = controllerObj.signal
+  }
+
+  try {
+    const response = await AgentMutations.deleteAgent(userId, agentId, signal)
+
+    if (!response.success) {
+      return {
+        success: false,
+        error: response.error || "Failed to delete agent",
+      }
+    }
+
+    return {
+      success: true,
+    }
+  } catch (error) {
+    console.error("Error deleting agent:", error)
+    if (controllerObj) {
+      controllerObj.clear()
+    }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to delete agent",
     }
   }
 }

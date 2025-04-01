@@ -1,12 +1,16 @@
 "use client"
 
 import { useToast } from "@/hooks/use-toast"
-import { startAgent, stopAgent } from "@/new-src/actions/client/agents"
+import {
+  deleteAgent,
+  startAgent,
+  stopAgent,
+} from "@/new-src/actions/client/agents"
 import {
   EllipsisVerticalIcon,
   PlayCircleIcon,
   StopCircleIcon,
-  Trash2Icon
+  Trash2Icon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "../../ui/button"
@@ -14,7 +18,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu"
 
@@ -34,13 +37,25 @@ export function AgentCardActions({
     return null
   }
 
-  const onDelete = () => {
+  const onDelete = async () => {
     console.log("delete")
-  }
+    const response = await deleteAgent(userId, agentId)
+    if (response.success) {
+      toast({
+        title: "Agent deleted",
+        description: "Agent deleted successfully",
+      })
 
-  // const onClone = () => {
-  //   console.log("clone")
-  // }
+      // Always do client-side refresh as fallback
+      router.refresh()
+    } else {
+      toast({
+        title: "Error deleting agent",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+    }
+  }
 
   const onStart = async () => {
     const response = await startAgent(userId, agentId)
@@ -49,14 +64,14 @@ export function AgentCardActions({
         title: "Agent started",
         description: "Agent started successfully",
       })
-      
+
       // Always do client-side refresh as fallback
       router.refresh()
     } else {
       toast({
         title: "Error starting agent",
         description: response.error || "Please try again later",
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -68,14 +83,14 @@ export function AgentCardActions({
         title: "Agent stopped",
         description: "Agent stopped successfully",
       })
-      
+
       // Always do client-side refresh as fallback
       router.refresh()
     } else {
       toast({
         title: "Error stopping agent",
         description: response.error || "Please try again later",
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -95,46 +110,6 @@ export function AgentCardActions({
           <Trash2Icon className="w-4 h-4" />
           <span>Delete</span>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {/* <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <DropdownMenuItem
-              className="flex items-center justify-between"
-              onClick={onClone}
-            >
-              <span>Clone</span>
-              <ChevronRightIcon className="w-4 h-4" />
-            </DropdownMenuItem>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" sideOffset={18} align="start">
-            {Object.entries(buildTypes).map(([key, buildType]) => (
-              <DropdownMenuItem
-                key={key}
-                disabled={!buildType.released}
-                className={cn(
-                  "flex items-center justify-between",
-                  buildType.released ? "cursor-pointer" : "cursor-not-allowed"
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <MediaIcon
-                    media={buildType.slug}
-                    color={buildType.released ? "#111827" : "#6b7280"}
-                    width={16}
-                    height={16}
-                  />
-                  <span>{buildType.name}</span>
-                </div>
-                {!buildType.released && (
-                  <div className="border border-gray-200 rounded-md px-1 py-0.5 flex items-center gap-1">
-                    <span className="text-xs">Coming Soon</span>
-                  </div>
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu> */}
-        <DropdownMenuSeparator />
         {status === "running" ? (
           <DropdownMenuItem
             className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600"
