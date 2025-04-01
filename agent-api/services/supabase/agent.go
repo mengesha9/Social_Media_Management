@@ -2,6 +2,7 @@ package supabase
 
 import (
 	"agentapi/models"
+	"agentapi/services/encryption"
 	"agentapi/services/scraper"
 	"context"
 	"database/sql"
@@ -13,11 +14,20 @@ import (
 )
 
 type AgentService struct {
-	db *sql.DB
+	db                *sql.DB
+	encryptionService *encryption.EncryptionService
 }
 
-func NewAgentService(db *sql.DB) *AgentService {
-	return &AgentService{db: db}
+func NewAgentService(db *sql.DB) (*AgentService, error) {
+	encryptionService, err := encryption.NewEncryptionService()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create encryption service: %v", err)
+	}
+
+	return &AgentService{
+		db:                db,
+		encryptionService: encryptionService,
+	}, nil
 }
 
 func (s *AgentService) UpdateAgent(ctx context.Context, userID string, agentID string, agent models.SupabaseAgent) error {
@@ -497,6 +507,22 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 		return fmt.Errorf("failed to create agent: %v", err)
 	}
 
+	// Encrypt Twitter password
+	encryptedPassword, err := s.encryptionService.Encrypt(data.Settings.TWITTER_PASSWORD)
+	if err != nil {
+		return fmt.Errorf("failed to encrypt Twitter password: %v", err)
+	}
+
+	twitterAuth := map[string]interface{}{
+		"username": data.Settings.TWITTER_USERNAME,
+		"password": encryptedPassword,
+		"email":    data.Settings.TWITTER_EMAIL,
+	}
+	twitterAuthJSON, err := json.Marshal(twitterAuth)
+	if err != nil {
+		return fmt.Errorf("failed to marshal twitter auth: %v", err)
+	}
+
 	// Create agent auth entry for Twitter credentials
 	authQuery := `
 	 INSERT INTO agent_auth (
@@ -504,16 +530,6 @@ func (s *AgentService) CreateAgent(ctx context.Context, userID string, agentID s
 		 twitter
 	 )
 	 VALUES ($1, $2)`
-
-	twitterAuth := map[string]interface{}{
-		"username": data.Settings.TWITTER_USERNAME,
-		"password": data.Settings.TWITTER_PASSWORD,
-		"email":    data.Settings.TWITTER_EMAIL,
-	}
-	twitterAuthJSON, err := json.Marshal(twitterAuth)
-	if err != nil {
-		return fmt.Errorf("failed to marshal twitter auth: %v", err)
-	}
 
 	_, err = tx.ExecContext(ctx, authQuery,
 		insertedAgentID,

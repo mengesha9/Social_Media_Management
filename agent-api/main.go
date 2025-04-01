@@ -48,7 +48,10 @@ func main() {
 
 	// Initialize services
 	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
-	supabaseService := supabase.NewAgentService(db)
+	supabaseService, err := supabase.NewAgentService(db)
+	if err != nil {
+		log.Fatalf("Failed to initialize supabase service: %v", err)
+	}
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)

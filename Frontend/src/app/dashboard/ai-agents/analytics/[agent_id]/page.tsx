@@ -2,11 +2,8 @@ import AgentTimelineLoadingSkeleton from "@/components/agents/analytics/agent-ti
 import AgentAnalytics from "@/features/agents/components/agent-analytics"
 import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
 import { getAgentActionDateBoundaries } from "@/lib/database/agents/getAgentActionDateBoundaries"
-import { getAgentActions } from "@/lib/database/agents/getAgentActions"
 import { getAgentData } from "@/lib/database/agents/getAgentData"
-import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import setUserViewedPage from "@/lib/database/user/setUserViewedPage"
-import { AgentDataNoStatus } from "@/lib/types/agent"
 import { Suspense } from "react"
 
 interface Params {
@@ -36,7 +33,11 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     } catch (error) {
       console.error("Error fetching agent data or actions:", error)
       // Create minimal placeholder data to allow the UI to render with the correct type
-      return <div>Error: {error.message || "Unknown error"}</div>
+      return (
+        <div>
+          Error: {error instanceof Error ? error.message : "Unknown error"}
+        </div>
+      )
     }
 
     if (

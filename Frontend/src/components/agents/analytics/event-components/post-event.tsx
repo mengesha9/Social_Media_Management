@@ -3,43 +3,23 @@ import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, PostActionData } from "@/lib/types/agent"
 import React, { useEffect, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import DisabledActionButtons from "./disabled-action-buttons"
 import styles from "../agent-activity.module.css"
+import PostApprove from "./post-approve"
 
 export default function PostEvent({
   action,
 }: {
   action: AgentAction & { data: PostActionData }
 }) {
-  const [isRejecting, setIsRejecting] = useState(false)
-  const [isLoading, setIsLoading] = useState<"approve" | "reject" | null>(null)
   const {
     agentData,
     agentStatus,
-    handleApproveItem,
-    handleRejectItem,
     newActionId,
     setNewActionHeight,
     newActionHeight,
   } = useAgentAnalytics()
-  const fieldValueRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
-
-  const handleApprove = async () => {
-    setIsLoading("approve")
-    await handleApproveItem(action.id)
-    setIsLoading(null)
-  }
-
-  const handleReject = async () => {
-    setIsLoading("reject")
-    await handleRejectItem(action.id, fieldValueRef.current?.value || "")
-    setIsLoading(null)
-  }
 
   useEffect(() => {
     if (containerRef.current) {
@@ -66,7 +46,7 @@ export default function PostEvent({
       }
     >
       <div
-        className={`${isLoading && "opacity-50"} transition-opacity duration-150 flex flex-col gap-2 flex-shrink-0 items-center`}
+        className={` transition-opacity duration-150 flex flex-col gap-2 flex-shrink-0 items-center`}
       >
         <Avatar
           initials={agentData.name[0].toUpperCase()}
@@ -74,9 +54,7 @@ export default function PostEvent({
         />
         <div className="h-1/2 w-0.5 bg-border rounded-full" />
       </div>
-      <div
-        className={`${isLoading && "opacity-50"} transition-opacity duration-150 flex flex-col`}
-      >
+      <div className={` transition-opacity duration-150 flex flex-col`}>
         <EventTimestamp createdAt={action.createdAt} />
         <div className="text-muted-foreground mb-2 flex gap-1">
           <span className="text-black font-medium">{agentData.name}</span>
@@ -87,46 +65,7 @@ export default function PostEvent({
         <div className="flex items-center gap-2 bg-slate-200 rounded-tl-none rounded-xl p-4">
           <p className="text-sm">{action.data.postContent}</p>
         </div>
-        {action.status === "pending" &&
-          (!agentStatus || agentStatus === "loading" ? (
-            <DisabledActionButtons />
-          ) : (
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2 mt-2">
-                <Button
-                  disabled={isRejecting || isLoading === "reject"}
-                  loading={isLoading === "approve"}
-                  onClick={handleApprove}
-                >
-                  Approve
-                </Button>
-                <Button
-                  disabled={isRejecting || isLoading === "approve"}
-                  variant="outline"
-                  onClick={() => setIsRejecting(true)}
-                >
-                  Reject
-                </Button>
-              </div>
-              {isRejecting && (
-                <div className="flex gap-2 items-end">
-                  <div className="flex flex-col gap-1">
-                    <Label>Reason for rejection (Optional)</Label>
-                    <Input
-                      ref={fieldValueRef}
-                      placeholder="Reason for rejection"
-                    />
-                  </div>
-                  <Button
-                    loading={isLoading === "reject"}
-                    onClick={handleReject}
-                  >
-                    Reject
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))}
+        <PostApprove action={action} />
       </div>
     </div>
   )

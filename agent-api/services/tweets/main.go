@@ -122,7 +122,7 @@ func (s *AgentService) ApprovePendingTweet(rowId uuid.UUID) error {
 		return fmt.Errorf("error marshaling Eliza payload: %v", err)
 	}
 
-	req, err := http.NewRequest("POST", "http://eliza:3000/approve/tweet", bytes.NewBuffer(elizaData))
+	req, err := http.NewRequest("POST", "http://eliza:3000/approve/action", bytes.NewBuffer(elizaData))
 	if err != nil {
 		return fmt.Errorf("error creating request: %v", err)
 	}

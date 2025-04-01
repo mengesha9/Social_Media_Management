@@ -24,6 +24,9 @@ import { DEFAULT_MAX_TWEET_LENGTH } from "./environment.ts";
 import type { State } from "@elizaos/core";
 import type { ActionResponse } from "@elizaos/core";
 
+// this.runtime.behaviorSettings.likeFrequency.min
+// this.runtime.behaviorSettings.requiresLikeApproval
+
 const MAX_TIMELINES_TO_FETCH = 15;
 
 const twitterPostTemplate = `
@@ -102,9 +105,6 @@ export class TwitterPostClient {
             `- Dry Run Mode: ${this.isDryRun ? "enabled" : "disabled"}`
         );
         elizaLogger.log(
-            `- Post Interval: ${this.client.twitterConfig.POST_INTERVAL_MIN}-${this.client.twitterConfig.POST_INTERVAL_MAX} minutes`
-        );
-        elizaLogger.log(
             `- Action Processing: ${
                 this.client.twitterConfig.ENABLE_ACTION_PROCESSING
                     ? "enabled"
@@ -158,18 +158,6 @@ export class TwitterPostClient {
             const lastPost = await this.runtime.cacheManager.get<{
                 timestamp: number;
             }>("twitter/" + this.twitterUsername + "/lastPost");
-
-            elizaLogger.info(
-                `- INSIDE LOOP: Requires Like Approval: ${
-                    this.runtime.behaviorSettings.requiresLikeApproval
-                        ? "enabled"
-                        : "disabled"
-                }`
-            );
-            elizaLogger.info(
-                `- INSIDE LOOP: Like Frequency: ${this.runtime.behaviorSettings.likeFrequency.min} - ${this.runtime.behaviorSettings.likeFrequency.max}`
-            );
-            elizaLogger.info("KEEP GOING TWEETS");
 
             const lastPostTimestamp = lastPost?.timestamp ?? 0;
             const minMinutes = this.client.twitterConfig.POST_INTERVAL_MIN;
@@ -385,26 +373,54 @@ export class TwitterPostClient {
     }
 
     async sendTweetFromApi(content: string, tweetId?: string) {
-        const posted = await this.sendStandardTweet(
-            this.client,
-            content,
-            tweetId
-        );
-        return posted;
+        try {
+            const posted = await this.sendStandardTweet(
+                this.client,
+                content,
+                tweetId
+            );
+            return {
+                ...posted,
+                success: true,
+            };
+        } catch (error) {
+            elizaLogger.error("Error sending tweet:", error);
+            return {
+                success: false,
+            };
+        }
     }
 
-    async sendReplyFromApi(content: string, replyTo: string) {
-        const posted = await this.sendStandardTweet(
-            this.client,
-            content,
-            replyTo
-        );
-        return posted;
+    async sendRepostFromApi(tweetId: string) {
+        try {
+            await this.client.twitterClient.retweet(tweetId);
+            return {
+                success: true,
+            };
+        } catch (error) {
+            elizaLogger.error("Error sending repost:", error);
+            return {
+                success: false,
+            };
+        }
+    }
+
+    async sendLikeFromApi(tweetId: string) {
+        try {
+            await this.client.twitterClient.likeTweet(tweetId);
+            return {
+                success: true,
+            };
+        } catch (error) {
+            elizaLogger.error("Error sending like:", error);
+            return {
+                success: false,
+            };
+        }
     }
 
     async sendStandardTweet(
         client: ClientBase,
-
         content: string,
         tweetId?: string
     ) {
@@ -569,47 +585,73 @@ export class TwitterPostClient {
                 return;
             }
 
-            // Send to pending tweets endpoint
             try {
-                elizaLogger.log(
-                    `Creating pending tweet with content:\n ${cleanedContent}`
-                );
-                elizaLogger.log(`Using agent API URL: ${this.agentApiUrl}`);
-
-                const pendingTweetResponse = await fetch(
-                    `${this.agentApiUrl}/tweets/pending`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                            type: "post",
-                            status: "pending",
-                            client: "twitter",
-                            agentId: this.runtime.agentId,
-                            data: {
-                                postContent: cleanedContent,
+                if (this.runtime.behaviorSettings.requiresPostApproval) {
+                    const pendingTweetResponse = await fetch(
+                        `${this.agentApiUrl}/tweets/pending`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization:
+                                    "Bearer " + process.env.ELIZA_SECRET,
                             },
-                        }),
+                            body: JSON.stringify({
+                                type: "post",
+                                status: "pending",
+                                client: "twitter",
+                                agentId: this.runtime.agentId,
+                                data: {
+                                    postContent: cleanedContent,
+                                },
+                            }),
+                        }
+                    );
+                    if (!pendingTweetResponse.ok) {
+                        const errorText = await pendingTweetResponse.text();
+                        elizaLogger.error(
+                            `Failed to create pending tweet: ${pendingTweetResponse.status} ${pendingTweetResponse.statusText}`,
+                            { responseBody: errorText }
+                        );
+                        throw new Error(
+                            `Failed to create pending tweet: ${pendingTweetResponse.statusText}`
+                        );
                     }
-                );
+                    elizaLogger.log(`Created pending tweet: ${cleanedContent}`);
+                } else {
+                    const postedTweetResponse = await fetch(
+                        `${this.agentApiUrl}/tweets/action`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization:
+                                    "Bearer " + process.env.ELIZA_SECRET,
+                            },
+                            body: JSON.stringify({
+                                type: "post",
+                                status: "approved",
+                                client: "twitter",
+                                agentId: this.runtime.agentId,
+                                data: {
+                                    postContent: cleanedContent,
+                                },
+                            }),
+                        }
+                    );
 
-                if (!pendingTweetResponse.ok) {
-                    const errorText = await pendingTweetResponse.text();
-                    elizaLogger.error(
-                        `Failed to create pending tweet: ${pendingTweetResponse.status} ${pendingTweetResponse.statusText}`,
-                        { responseBody: errorText }
-                    );
-                    throw new Error(
-                        `Failed to create pending tweet: ${pendingTweetResponse.statusText}`
-                    );
+                    if (postedTweetResponse.status !== 200) {
+                        elizaLogger.error(
+                            `Error posting tweet: server said ${postedTweetResponse.status}`
+                        );
+                        throw new Error(
+                            `Error posting tweet: server said ${postedTweetResponse.status}`
+                        );
+                    }
+
+                    await this.sendStandardTweet(this.client, cleanedContent);
+                    elizaLogger.info("Posted tweet:", cleanedContent);
                 }
-
-                const pendingTweetData = await pendingTweetResponse.json();
-                elizaLogger.log(
-                    `Created pending tweet with ID: ${pendingTweetData.pendingTweetId}`
-                );
             } catch (error) {
                 elizaLogger.error("Error creating pending tweet:", error);
             }
@@ -894,44 +936,86 @@ export class TwitterPostClient {
                         executedActions.push("like (dry run)");
                     } else {
                         try {
-                            elizaLogger.info(
-                                "Registering like tweet with id: " + tweet.id
-                            );
-                            // first register to the firestore through the go api, then send tweet if valid
-
-                            const likeTweetStorageResponse = await fetch(
-                                `${this.agentApiUrl}/tweets/action`,
-
-                                {
-                                    method: "POST",
-                                    headers: {
-                                        "Content-Type": "application/json",
-                                    },
-                                    body: JSON.stringify({
-                                        agentId: this.runtime.agentId,
-                                        client: "twitter",
-                                        type: "like",
-                                        status: "approved",
-                                        data: {
-                                            postId: tweet.id,
-                                            postAuthorId: tweet.username,
-                                            postContent: tweet.text,
+                            if (
+                                this.runtime.behaviorSettings
+                                    .requiresLikeApproval
+                            ) {
+                                const pendingLikeTweetResponse = await fetch(
+                                    `${this.agentApiUrl}/tweets/pending`,
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "Content-Type": "application/json",
+                                            Authorization:
+                                                "Bearer " +
+                                                process.env.ELIZA_SECRET,
                                         },
-                                    }),
-                                }
-                            );
-
-                            if (likeTweetStorageResponse.status !== 200) {
-                                elizaLogger.error(
-                                    `Error liking tweet ${tweet.id}: server said ${likeTweetStorageResponse.status}`
+                                        body: JSON.stringify({
+                                            type: "like",
+                                            status: "pending",
+                                            client: "twitter",
+                                            agentId: this.runtime.agentId,
+                                            data: {
+                                                postId: tweet.id,
+                                                postAuthorId: tweet.username,
+                                                postContent: tweet.text,
+                                            },
+                                        }),
+                                    }
                                 );
-                                continue;
+                                if (!pendingLikeTweetResponse.ok) {
+                                    const errorText =
+                                        await pendingLikeTweetResponse.text();
+                                    elizaLogger.error(
+                                        `Failed to create pending like: ${pendingLikeTweetResponse.status} ${pendingLikeTweetResponse.statusText}`,
+                                        { responseBody: errorText }
+                                    );
+                                    throw new Error(
+                                        `Failed to create pending like: ${pendingLikeTweetResponse.statusText}`
+                                    );
+                                }
+                                elizaLogger.log(
+                                    `Created pending like: ${pendingLikeTweetResponse}`
+                                );
+                            } else {
+                                const likeTweetStorageResponse = await fetch(
+                                    `${this.agentApiUrl}/tweets/action`,
+
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "Content-Type": "application/json",
+                                            Authorization:
+                                                "Bearer " +
+                                                process.env.ELIZA_SECRET,
+                                        },
+                                        body: JSON.stringify({
+                                            agentId: this.runtime.agentId,
+                                            client: "twitter",
+                                            type: "like",
+                                            status: "approved",
+                                            data: {
+                                                postId: tweet.id,
+                                                postAuthorId: tweet.username,
+                                                postContent: tweet.text,
+                                            },
+                                        }),
+                                    }
+                                );
+                                if (likeTweetStorageResponse.status !== 200) {
+                                    elizaLogger.error(
+                                        `Error liking tweet ${tweet.id}: server said ${likeTweetStorageResponse.status}`
+                                    );
+                                    continue;
+                                }
+
+                                await this.client.twitterClient.likeTweet(
+                                    tweet.id
+                                );
+
+                                executedActions.push("like");
+                                elizaLogger.log(`Liked tweet ${tweet.id}`);
                             }
-
-                            await this.client.twitterClient.likeTweet(tweet.id);
-
-                            executedActions.push("like");
-                            elizaLogger.log(`Liked tweet ${tweet.id}`);
                         } catch (error) {
                             elizaLogger.error(
                                 `Error liking tweet ${tweet.id}:`,
@@ -949,38 +1033,87 @@ export class TwitterPostClient {
                         executedActions.push("retweet (dry run)");
                     } else {
                         try {
-                            elizaLogger.info("Registering retweet tweet");
-                            const retweetTweetStorageResponse = await fetch(
-                                `${this.agentApiUrl}/tweets/action`,
-                                {
-                                    method: "POST",
-                                    headers: {
-                                        "Content-Type": "application/json",
-                                    },
-                                    body: JSON.stringify({
-                                        agentId: this.runtime.agentId,
-                                        client: "twitter",
-                                        type: "repost",
-                                        status: "approved",
-                                        data: {
-                                            postId: tweet.id,
-                                            postAuthorId: tweet.username,
-                                            postContent: tweet.text,
+                            if (
+                                this.runtime.behaviorSettings
+                                    .requiresRepostApproval
+                            ) {
+                                const pendingRetweetTweetResponse = await fetch(
+                                    `${this.agentApiUrl}/tweets/pending`,
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "Content-Type": "application/json",
+                                            Authorization:
+                                                "Bearer " +
+                                                process.env.ELIZA_SECRET,
                                         },
-                                    }),
-                                }
-                            );
-                            if (retweetTweetStorageResponse.status !== 200) {
-                                elizaLogger.error(
-                                    `Error retweeting tweet ${tweet.id}:`,
-                                    retweetTweetStorageResponse
+                                        body: JSON.stringify({
+                                            type: "repost",
+                                            status: "pending",
+                                            client: "twitter",
+                                            agentId: this.runtime.agentId,
+                                            data: {
+                                                postId: tweet.id,
+                                                postAuthorId: tweet.username,
+                                                postContent: tweet.text,
+                                            },
+                                        }),
+                                    }
                                 );
-                                continue;
-                            }
+                                if (!pendingRetweetTweetResponse.ok) {
+                                    const errorText =
+                                        await pendingRetweetTweetResponse.text();
+                                    elizaLogger.error(
+                                        `Failed to create pending retweet: ${pendingRetweetTweetResponse.status} ${pendingRetweetTweetResponse.statusText}`,
+                                        { responseBody: errorText }
+                                    );
+                                    throw new Error(
+                                        `Failed to create pending retweet: ${pendingRetweetTweetResponse.statusText}`
+                                    );
+                                }
+                                elizaLogger.log(
+                                    `Created pending retweet: ${pendingRetweetTweetResponse}`
+                                );
+                            } else {
+                                const retweetTweetStorageResponse = await fetch(
+                                    `${this.agentApiUrl}/tweets/action`,
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "Content-Type": "application/json",
+                                            Authorization:
+                                                "Bearer " +
+                                                process.env.ELIZA_SECRET,
+                                        },
+                                        body: JSON.stringify({
+                                            agentId: this.runtime.agentId,
+                                            client: "twitter",
+                                            type: "repost",
+                                            status: "approved",
+                                            data: {
+                                                postId: tweet.id,
+                                                postAuthorId: tweet.username,
+                                                postContent: tweet.text,
+                                            },
+                                        }),
+                                    }
+                                );
+                                if (
+                                    retweetTweetStorageResponse.status !== 200
+                                ) {
+                                    elizaLogger.error(
+                                        `Error retweeting tweet ${tweet.id}:`,
+                                        retweetTweetStorageResponse
+                                    );
+                                    continue;
+                                }
 
-                            await this.client.twitterClient.retweet(tweet.id);
-                            executedActions.push("retweet");
-                            elizaLogger.log(`Retweeted tweet ${tweet.id}`);
+                                await this.client.twitterClient.retweet(
+                                    tweet.id
+                                );
+                                executedActions.push("retweet");
+                                elizaLogger.log(`Retweeted tweet ${tweet.id}`);
+                            }
                         } catch (error) {
                             elizaLogger.error(
                                 `Error retweeting tweet ${tweet.id}:`,
@@ -1297,46 +1430,83 @@ export class TwitterPostClient {
             }
 
             elizaLogger.log("Creating pending reply tweet...");
-            elizaLogger.log(`Using agent API URL: ${this.agentApiUrl}`);
-
-            // Create pending tweet for reply
-            const pendingReplyResponse = await fetch(
-                `${this.agentApiUrl}/tweets/pending`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        type: "reply",
-                        status: "pending",
-                        client: "twitter",
-                        agentId: this.runtime.agentId,
-                        data: {
-                            postId: tweet.id,
-                            postAuthorId: tweet.username,
-                            postContent: tweet.text,
-                            replyContent: replyText,
+            if (this.runtime.behaviorSettings.requiresReplyApproval) {
+                // Create pending tweet for reply
+                const pendingReplyResponse = await fetch(
+                    `${this.agentApiUrl}/tweets/pending`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: "Bearer " + process.env.ELIZA_SECRET,
                         },
-                    }),
+                        body: JSON.stringify({
+                            type: "reply",
+                            status: "pending",
+                            client: "twitter",
+                            agentId: this.runtime.agentId,
+                            data: {
+                                postId: tweet.id,
+                                postAuthorId: tweet.username,
+                                postContent: tweet.text,
+                                replyContent: replyText,
+                            },
+                        }),
+                    }
+                );
+
+                if (!pendingReplyResponse.ok) {
+                    const errorText = await pendingReplyResponse.text();
+                    elizaLogger.error(
+                        `Failed to create pending reply: ${pendingReplyResponse.status} ${pendingReplyResponse.statusText}`,
+                        { responseBody: errorText }
+                    );
+                    throw new Error(
+                        `Failed to create pending reply: ${pendingReplyResponse.statusText}`
+                    );
                 }
-            );
 
-            if (!pendingReplyResponse.ok) {
-                const errorText = await pendingReplyResponse.text();
-                elizaLogger.error(
-                    `Failed to create pending reply: ${pendingReplyResponse.status} ${pendingReplyResponse.statusText}`,
-                    { responseBody: errorText }
+                elizaLogger.log(
+                    `Created pending reply: ${pendingReplyResponse}`
                 );
-                throw new Error(
-                    `Failed to create pending reply: ${pendingReplyResponse.statusText}`
+            } else {
+                // Create pending tweet for reply
+                const postedReplyResponse = await fetch(
+                    `${this.agentApiUrl}/tweets/action`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: "Bearer " + process.env.ELIZA_SECRET,
+                        },
+                        body: JSON.stringify({
+                            type: "reply",
+                            status: "approved",
+                            client: "twitter",
+                            agentId: this.runtime.agentId,
+                            data: {
+                                postId: tweet.id,
+                                postAuthorId: tweet.username,
+                                postContent: tweet.text,
+                                replyContent: replyText,
+                            },
+                        }),
+                    }
                 );
+
+                if (!postedReplyResponse.ok) {
+                    const errorText = await postedReplyResponse.text();
+                    elizaLogger.error(
+                        `Failed to create posted reply: ${postedReplyResponse.status} ${postedReplyResponse.statusText}`,
+                        { responseBody: errorText }
+                    );
+                    throw new Error(
+                        `Failed to create posted reply: ${postedReplyResponse.statusText}`
+                    );
+                }
+
+                await this.sendStandardTweet(this.client, replyText, tweet.id);
             }
-
-            const pendingReplyData = await pendingReplyResponse.json();
-            elizaLogger.log(
-                `Created pending reply with ID: ${pendingReplyData.pendingTweetId}`
-            );
 
             // Cache generation context for debugging
             await this.runtime.cacheManager.set(

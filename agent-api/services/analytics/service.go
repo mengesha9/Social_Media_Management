@@ -34,7 +34,12 @@ func (s *AnalyticsService) AddMetricToCurrentHour(agentId uuid.UUID, client stri
 	currentHour := time.Date(now.Year(), now.Month(), now.Day(), now.Hour(), 0, 0, 0, time.UTC)
 
 	// Construct the column name based on operation type
-	columnName := fmt.Sprintf("%ss_sent_count", operationType)
+	var columnName string
+	if operationType == OperationReply {
+		columnName = "replies_sent_count"
+	} else {
+		columnName = fmt.Sprintf("%ss_sent_count", operationType)
+	}
 
 	// SQL query to upsert metrics for the current hour
 	query := fmt.Sprintf(`

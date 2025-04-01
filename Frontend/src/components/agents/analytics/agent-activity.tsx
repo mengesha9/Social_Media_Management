@@ -6,7 +6,7 @@ import * as Tabs from "@radix-ui/react-tabs"
 import AgentTimeline from "./agent-timeline"
 import AgentControls from "./agent-controls/agent-controls"
 import styles from "./agent-activity.module.css"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export default function AgentActivity() {
   const [activeTab, setActiveTab] = useState("activity")
@@ -15,14 +15,18 @@ export default function AgentActivity() {
 
   const handleTabChange = (value: string) => {
     if (!containerRef.current || !tabRef.current) return
+    setActiveTab(value)
     const selectedTab = containerRef.current.querySelector(
-      `[data-state="inactive"]`
+      `[data-tab-label="${value}"]`
     ) as HTMLButtonElement
     if (!selectedTab) return
     tabRef.current.style.width = `${selectedTab.clientWidth - 32}px`
     tabRef.current.style.left = `${selectedTab.offsetLeft + 16}px`
-    setActiveTab(value)
   }
+
+  useEffect(() => {
+    handleTabChange("activity")
+  }, [])
 
   return (
     <Tabs.Root
@@ -37,12 +41,14 @@ export default function AgentActivity() {
             className="h-1 bg-purple-500 rounded-full absolute -bottom-1 transition-all duration-150"
           />
           <Tabs.Trigger
+            data-tab-label="activity"
             value="activity"
             className={`px-4 font-semibold text-2xl hover:text-foreground transition-colors duration-150 ${styles.tabTrigger}`}
           >
             Activity
           </Tabs.Trigger>
           <Tabs.Trigger
+            data-tab-label="settings"
             value="settings"
             className={`px-4 font-medium text-2xl hover:text-foreground transition-colors duration-150 ${styles.tabTrigger}`}
           >
