@@ -4,15 +4,15 @@
 
 // Configuration for API logging
 export const API_CONFIG = {
-  enableLogging: process.env.NODE_ENV === "development",
-  logLevel: process.env.NODE_ENV === "development" ? "debug" : "error",
+  enableLogging: true, // Set to false in production
+  logLevel: "info", // 'debug', 'info', 'warn', 'error'
 }
 
 // Get the appropriate API base URL based on the environment
 export const getApiBaseUrl = (): string => {
   // Use environment variables to determine the base URL
   if (process.env.NEXT_PUBLIC_BACKEND_API_URL) {
-    const baseUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL.trim()
+    const baseUrl = process.env.NEXT_PUBLIC_BACKEND_API_URL
 
     if (API_CONFIG.enableLogging) {
       console.info(`[API] Using backend API: ${baseUrl}`)
@@ -21,12 +21,7 @@ export const getApiBaseUrl = (): string => {
     return baseUrl
   }
 
-  // Production fallback
-  if (process.env.NODE_ENV === "production") {
-    return "https://api.heysquib.com"
-  }
-
-  // Development fallback
+  // Fallback to localhost for development
   const defaultUrl = "http://localhost:8080"
 
   if (API_CONFIG.enableLogging) {
@@ -80,30 +75,13 @@ export const logApiCall = (
 export const getCommonHeaders = (userId?: string): Record<string, string> => {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    Accept: "application/json",
   }
 
   if (userId) {
     headers["X-User-ID"] = userId
   }
 
-  // Remove CORS headers from client requests - these should be handled by the server
   return headers
-}
-
-// Helper function to get fetch options
-export const getFetchOptions = (
-  method: string,
-  headers: Record<string, string>,
-  body?: unknown
-): RequestInit => {
-  return {
-    method,
-    headers,
-    credentials: "include", // Include credentials for cross-origin requests
-    mode: "cors", // Enable CORS
-    body: body ? JSON.stringify(body) : undefined,
-  }
 }
 
 // Helper function to handle API errors
@@ -111,26 +89,17 @@ export const handleApiError = (error: unknown, context: string): Error => {
   console.error(`Error in ${context}:`, error)
 
   if (error instanceof Error) {
-    // Add more context to the error
-    error.message = `[${context}] ${error.message}`
     return error
   }
 
-  return new Error(`[${context}] Unknown error: ${String(error)}`)
+  return new Error(`Unknown error in ${context}: ${String(error)}`)
 }
 
 // Helper function to parse API responses
 export async function parseApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    let errorMessage = `API error (${response.status})`
-    try {
-      const errorData = await response.json()
-      errorMessage += `: ${JSON.stringify(errorData)}`
-    } catch {
-      const errorText = await response.text()
-      errorMessage += `: ${errorText}`
-    }
-    throw new Error(errorMessage)
+    const errorText = await response.text()
+    throw new Error(`API error (${response.status}): ${errorText}`)
   }
 
   // Handle empty responses
@@ -154,26 +123,4 @@ export async function parseApiResponse<T>(response: Response): Promise<T> {
 
     return { success: true, data: text } as unknown as T
   }
-}
-
-// Retry mechanism for failed requests
-export const retryRequest = async <T>(
-  requestFn: () => Promise<T>,
-  maxRetries = 3,
-  delay = 1000
-): Promise<T> => {
-  let lastError: Error | undefined
-
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await requestFn()
-    } catch (error) {
-      lastError = error as Error
-      if (i < maxRetries - 1) {
-        await new Promise((resolve) => setTimeout(resolve, delay * (i + 1)))
-      }
-    }
-  }
-
-  throw lastError || new Error("Request failed after retries")
 }
