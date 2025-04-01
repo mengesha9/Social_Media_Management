@@ -4,6 +4,7 @@ import { AgentAction, RepostActionData } from "@/lib/types/agent"
 import React, { useEffect, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
+import PostApprove from "./post-approve"
 
 export default function RepostEvent({
   action,
@@ -55,7 +56,9 @@ export default function RepostEvent({
         <EventTimestamp createdAt={action.createdAt} />
         <div className="text-muted-foreground mb-2 flex gap-1">
           <span className="text-black font-medium">{agentData.name}</span>
-          reposted
+          {action.status === "pending" && "wants to repost"}
+          {action.status === "approved" && "reposted"}
+          {action.status === "rejected" && "wanted to repost, but was rejected"}
         </div>
         <div className="flex gap-2 rounded-md shadow p-2 border flex-col">
           <a
@@ -75,6 +78,7 @@ export default function RepostEvent({
           </a>
           <p className="text-sm">{action.data.postContent}</p>
         </div>
+        <PostApprove action={action} />
       </div>
     </div>
   )

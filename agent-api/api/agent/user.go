@@ -1,11 +1,11 @@
 package agent
 
 import (
+	"agentapi/middleware"
 	"agentapi/models"
 	"agentapi/services/agents"
 	"agentapi/services/scraper"
 	"agentapi/services/supabase"
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -73,26 +73,16 @@ func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Req
 	}
 }
 
-func (h *UserAgentHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
-		return
-	}
-}
-
 func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Received request to create user agent")
 
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		log.Printf("No user ID found in request")
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
-	log.Printf("Processing request for user ID: %s", userID)
 
-	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
+	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), user.ID)
 	if err != nil {
 		log.Printf("Failed to get user info: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
@@ -101,7 +91,7 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 
 	if userInfo.Plan == "free" {
 		// get the number of agents the user has
-		userAgents, err := h.supabaseService.GetUserAgents(r.Context(), userID)
+		userAgents, err := h.supabaseService.GetUserAgents(r.Context(), user.ID)
 		if err != nil {
 			log.Printf("Failed to get user agents: %v", err)
 			http.Error(w, fmt.Sprintf("Failed to get user agents: %v", err), http.StatusInternalServerError)
@@ -120,39 +110,32 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 		http.Error(w, fmt.Sprintf("Failed to decode request body: %v", err), http.StatusBadRequest)
 		return
 	}
-	log.Printf("Decoded agent data: %+v", agentData)
 
 	agentID := uuid.New()
-	log.Printf("Generated agent ID: %s", agentID.String())
 
-	if err := h.supabaseService.CreateAgent(r.Context(), userID, agentID.String(), agentData); err != nil {
+	if err := h.supabaseService.CreateAgent(r.Context(), user.ID, agentID.String(), agentData); err != nil {
 		log.Printf("Failed to store agent in Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to store agent in Supabase: %v", err), http.StatusInternalServerError)
 		return
 	}
-	log.Printf("Successfully stored agent in Supabase")
 
-	// We are not starting the agent in eliza, b/c we want to allow users to create agents even if they have 1 running and a limit of 1
-	// they can always just press the big purple button to start the agent on the redirect dashboard
-	// if err := h.agentService.StartAgent(agentID, agentData, userID); err != nil {
-	// 	log.Printf("Failed to start agent in Eliza: %v", err)
-	// 	response := map[string]interface{}{
-	// 		"success": false,
-	// 		"agentId": agentID.String(),
-	// 		"message": fmt.Sprintf("Agent created but failed to start: %v", err),
-	// 	}
-	// 	w.Header().Set("Content-Type", "application/json")
-	// 	w.WriteHeader(http.StatusPartialContent)
-	// 	json.NewEncoder(w).Encode(response)
-	// 	return
-	// }
-
-	// log.Printf("Successfully started agent in Eliza")
+	// get initial analytics for the agent
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentID.String(),
+		Username:  agentData.Settings.TWITTER_USERNAME,
+		TimeRange: "30d",
+	}
+	_, err = h.supabaseService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		log.Printf("Failed to get initial analytics: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get initial analytics: %v", err), http.StatusInternalServerError)
+		return
+	}
 
 	response := map[string]interface{}{
 		"success": true,
 		"agentId": agentID.String(),
-		"message": "Agent created and started successfully",
+		"message": "Agent created successfully",
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -161,16 +144,9 @@ func (h *UserAgentHandler) CreateUserAgent(w http.ResponseWriter, r *http.Reques
 		http.Error(w, fmt.Sprintf("Failed to encode response: %v", err), http.StatusInternalServerError)
 		return
 	}
-	log.Printf("Successfully sent response to client")
 }
 
 func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
-		return
-	}
-
 	vars := mux.Vars(r)
 	agentID := vars["id"]
 	if agentID == "" {
@@ -178,7 +154,7 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	agent, err := h.supabaseService.GetAgent(r.Context(), agentID)
+	agent, err := h.supabaseService.GetAgents(r.Context(), []string{agentID}, nil)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
@@ -188,15 +164,10 @@ func (h *UserAgentHandler) GetUserAgent(w http.ResponseWriter, r *http.Request) 
 	json.NewEncoder(w).Encode(agent)
 }
 
-func (h *UserAgentHandler) ListUserAgents(w http.ResponseWriter, r *http.Request) {
-	// TODO: not implemented yet
-	w.WriteHeader(http.StatusNoContent)
-}
-
 func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -213,6 +184,17 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// make sure the agent belongs to the user
+	agents, err := h.supabaseService.GetAgents(r.Context(), []string{agentID}, nil)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
+		return
+	}
+	if agents[0].UserID != user.ID {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	// First try to stop the agent in Eliza
 	err = h.agentService.StopAgent(uid)
 	if err != nil {
@@ -223,7 +205,7 @@ func (h *UserAgentHandler) DeleteUserAgent(w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	if err := h.supabaseService.DeleteAgent(r.Context(), userID, agentID); err != nil {
+	if err := h.supabaseService.DeleteAgent(r.Context(), user.ID, agentID); err != nil {
 		log.Printf("Failed to delete agent from Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to delete agent: %v", err), http.StatusInternalServerError)
 		return
@@ -343,10 +325,9 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		log.Printf("No user ID found in request")
-		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -356,7 +337,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
+	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), user.ID)
 	if err != nil {
 		log.Printf("Failed to get user info: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
@@ -370,8 +351,29 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// get the user's agents
+	usersAgents, err := h.supabaseService.GetAgents(r.Context(), []string{}, &user.ID)
+	if err != nil {
+		log.Printf("Failed to get user agents: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get user agents: %v", err), http.StatusInternalServerError)
+		return
+	}
+	// make sure the agent is one of their's
+	found := false
+	for _, agent := range usersAgents {
+		if agent.ID == agentID {
+			found = true
+			break
+		}
+	}
+	if !found {
+		log.Printf("Agent %s not found", agentID)
+		http.Error(w, "Agent not found", http.StatusNotFound)
+		return
+	}
+
 	// get their running agents
-	runningAgents, err := h.getUsersRunningAgents(userID)
+	runningAgents, err := h.getUsersRunningAgents(user.ID)
 	if err != nil {
 		log.Printf("Failed to check running agents: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to check running agents: %v", err), http.StatusInternalServerError)
@@ -404,7 +406,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		}
 
 		// check if they have hit their limit for agent usage limit of 40 hours per week
-		weeklyUsage, err := h.supabaseService.GetWeeklyAgentUsage(r.Context(), userID)
+		weeklyUsage, err := h.supabaseService.GetWeeklyAgentUsage(r.Context(), user.ID)
 		if err != nil {
 			log.Printf("Failed to get weekly agent usage: %v", err)
 			http.Error(w, fmt.Sprintf("Failed to get weekly agent usage: %v", err), http.StatusInternalServerError)
@@ -427,12 +429,13 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// get the agent data
-	agentData, err := h.supabaseService.GetAgent(r.Context(), agentID)
+	agents, err := h.supabaseService.GetAgents(r.Context(), []string{agentID}, nil)
 	if err != nil {
 		log.Printf("Failed to get agent: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
 	}
+	agentData := agents[0]
 
 	directAgentData := models.DirectAgentData{
 		Adjectives:      agentData.Adjectives,
@@ -455,7 +458,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// start the agent
-	err = h.agentService.StartAgent(uid, directAgentData, userID)
+	err = h.agentService.StartAgent(uid, directAgentData, user.ID)
 	if err != nil {
 		log.Printf("Failed to start agent: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)
@@ -470,10 +473,10 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Received request to update or start user agent")
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
+func (h *UserAgentHandler) UpdateUserAgent(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Received request to update user agent")
+	user := middleware.GetAuthUser(r)
+	if user == nil {
 		log.Printf("No user ID found in request")
 		http.Error(w, "User ID not found in request", http.StatusUnauthorized)
 		return
@@ -487,54 +490,19 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 		return
 	}
 
-	// Get user's plan from Supabase
-	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), userID)
-	if err != nil {
-		log.Printf("Failed to get user info: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	if userInfo.Plan == "free" {
-		log.Printf("Free user attempting to start agent")
-		http.Error(w, "Free users cannot start agents", http.StatusForbidden)
-		return
-	}
-
-	// Check time restrictions for hourly users
-	if userInfo.Plan == "hourly" {
-		// now := time.Now().Local()
-		// hour := now.Hour()
-
-		// // Check if current time is between 9 AM and 5 PM
-		// if hour < 9 || hour >= 17 {
-		// 	log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM)")
-		// 	http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
-		// 	return
-		// }
-	}
-
-	runningAgents, err := h.getUsersRunningAgents(userID)
+	runningAgents, err := h.getUsersRunningAgents(user.ID)
 	if err != nil {
 		log.Printf("Failed to check running agents: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to check running agents: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	// If there are running agents and none of them is the current agent being updated
-	if len(runningAgents) >= userInfo.AgentLimit {
-		isCurrentAgentRunning := false
-		for _, runningAgentID := range runningAgents {
-			if runningAgentID == agentID {
-				isCurrentAgentRunning = true
-				break
-			}
-		}
-
-		if !isCurrentAgentRunning {
-			log.Printf("Agent concurrency limit reached")
-			http.Error(w, "Agent concurrency limit reached", http.StatusForbidden)
-			return
+	// check if the agent was already running
+	wasAgentRunning := false
+	for _, runningAgentID := range runningAgents {
+		if runningAgentID == agentID {
+			wasAgentRunning = true
+			break
 		}
 	}
 
@@ -546,12 +514,13 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	// Get current agent from Supabase
-	currentAgent, err := h.supabaseService.GetAgent(r.Context(), agentID)
+	agents, err := h.supabaseService.GetAgents(r.Context(), []string{agentID}, nil)
 	if err != nil {
 		log.Printf("Failed to get agent from Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get agent from Supabase: %v", err), http.StatusInternalServerError)
 		return
 	}
+	currentAgent := agents[0]
 
 	uid, err := uuid.Parse(agentID)
 	if err != nil {
@@ -568,7 +537,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	// Create updated agent with the new data
 	updatedAgent := &models.SupabaseAgent{
 		ID:              agentID,
-		UserID:          userID,
+		UserID:          user.ID,
 		Clients:         agentData.Clients,
 		Adjectives:      agentData.Adjectives,
 		Bio:             agentData.Bio,
@@ -590,7 +559,7 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	}
 
 	// Update agent in Supabase
-	if err := h.supabaseService.UpdateAgent(r.Context(), userID, agentID, *updatedAgent); err != nil {
+	if err := h.supabaseService.UpdateAgent(r.Context(), user.ID, agentID, *updatedAgent); err != nil {
 		log.Printf("Failed to update agent in Supabase: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to update agent in Supabase: %v", err), http.StatusInternalServerError)
 		return
@@ -598,43 +567,31 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 
 	log.Printf("Successfully updated agent %s in Supabase", agentID)
 
-	if err := h.agentService.StopAgent(uid); err != nil {
-		// Only log as warning if it's not a 404 (not found) error
-		if !strings.Contains(err.Error(), "404") {
-			log.Printf("Warning: Failed to stop agent: %v", err)
-		} else {
-			log.Printf("Agent was not running, proceeding with update")
-		}
-	}
-
-	if len(agentData.Clients) > 0 {
-		if err := h.agentService.StartAgent(uid, agentData, userID); err != nil {
-			log.Printf("Failed to start agent with new configuration: %v", err)
-			response := map[string]interface{}{
-				"success": false,
-				"message": fmt.Sprintf("Agent updated but failed to start: %v", err),
+	if wasAgentRunning {
+		// if agent was running, stop it
+		if err := h.agentService.StopAgent(uid); err != nil {
+			if !strings.Contains(err.Error(), "404") {
+				log.Printf("Warning: Failed to stop agent: %v", err)
+			} else {
+				log.Printf("Agent was not running, proceeding with update")
 			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusPartialContent)
-			json.NewEncoder(w).Encode(response)
-			return
 		}
-		log.Printf("Successfully started agent with new configuration")
-	} else {
-		log.Printf("Agent has no clients configured, keeping it stopped")
-	}
-
-	// get initial analytics for the agent
-	job := scraper.RawAnalyticsJob{
-		AgentID:   agentID,
-		Username:  currentAgent.Settings.TWITTER_USERNAME,
-		TimeRange: "30d",
-	}
-	_, err = h.supabaseService.SubmitRawAnalyticsJob(job)
-	if err != nil {
-		log.Printf("Failed to get initial analytics: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get initial analytics: %v", err), http.StatusInternalServerError)
-		return
+		if len(agentData.Clients) > 0 {
+			if err := h.agentService.StartAgent(uid, agentData, user.ID); err != nil {
+				log.Printf("Failed to start agent with new configuration: %v", err)
+				response := map[string]interface{}{
+					"success": false,
+					"message": fmt.Sprintf("Agent updated but failed to start: %v", err),
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusPartialContent)
+				json.NewEncoder(w).Encode(response)
+				return
+			}
+			log.Printf("Successfully started agent with new configuration")
+		} else {
+			log.Printf("Agent has no clients configured, keeping it stopped")
+		}
 	}
 
 	response := map[string]interface{}{
@@ -646,50 +603,47 @@ func (h *UserAgentHandler) UpdateOrStartUserAgent(w http.ResponseWriter, r *http
 	json.NewEncoder(w).Encode(response)
 }
 
-func (h *UserAgentHandler) ListTemplates(w http.ResponseWriter, r *http.Request) {
-	// TODO: Implement ListTemplates in Supabase service
-	http.Error(w, "Not implemented", http.StatusNotImplemented)
-}
-
 func (h *UserAgentHandler) UpdateBehaviorSettings(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Received request to update behavior settings")
-	agentID := mux.Vars(r)["id"]
-	if agentID == "" {
-		log.Printf("No agent ID found in request")
-		http.Error(w, "Agent ID not provided", http.StatusBadRequest)
-		return
-	}
+	// Temp disable to get rid of the error
 
-	behaviorSettings := models.IncomingBehaviorSettings{}
-	if err := json.NewDecoder(r.Body).Decode(&behaviorSettings); err != nil {
-		log.Printf("Failed to decode request body: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to decode request body: %v", err), http.StatusBadRequest)
-		return
-	}
+	// log.Printf("Received request to update behavior settings")
+	// agentID := mux.Vars(r)["id"]
+	// if agentID == "" {
+	// 	log.Printf("No agent ID found in request")
+	// 	http.Error(w, "Agent ID not provided", http.StatusBadRequest)
+	// 	return
+	// }
 
-	behaviorSettingsBytes, err := json.Marshal(behaviorSettings)
-	if err != nil {
-		log.Printf("Failed to marshal behavior settings: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to marshal behavior settings: %v", err), http.StatusInternalServerError)
-		return
-	}
+	// behaviorSettings := models.IncomingBehaviorSettings{}
+	// if err := json.NewDecoder(r.Body).Decode(&behaviorSettings); err != nil {
+	// 	log.Printf("Failed to decode request body: %v", err)
+	// 	http.Error(w, fmt.Sprintf("Failed to decode request body: %v", err), http.StatusBadRequest)
+	// 	return
+	// }
 
-	uid, err := uuid.Parse(agentID)
-	if err != nil {
-		log.Printf("Invalid agent ID format: %v", err)
-		http.Error(w, fmt.Sprintf("Invalid agent ID format: %v", err), http.StatusBadRequest)
-		return
-	}
+	// behaviorSettingsBytes, err := json.Marshal(behaviorSettings)
+	// if err != nil {
+	// 	log.Printf("Failed to marshal behavior settings: %v", err)
+	// 	http.Error(w, fmt.Sprintf("Failed to marshal behavior settings: %v", err), http.StatusInternalServerError)
+	// 	return
+	// }
 
-	elizaResp, err := http.Post("http://eliza:3000/update/"+uid.String()+"/behavior-settings", "application/json", bytes.NewBuffer(behaviorSettingsBytes))
-	if err != nil {
-		log.Printf("error sending tweet to Eliza: %v", err)
-	}
-	defer elizaResp.Body.Close()
+	// uid, err := uuid.Parse(agentID)
+	// if err != nil {
+	// 	log.Printf("Invalid agent ID format: %v", err)
+	// 	http.Error(w, fmt.Sprintf("Invalid agent ID format: %v", err), http.StatusBadRequest)
+	// 	return
+	// }
 
-	if elizaResp.StatusCode != 200 {
-		log.Printf("error response from Eliza: %d", elizaResp.StatusCode)
-	}
+	// elizaResp, err := http.Post("http://eliza:3000/update/"+uid.String()+"/behavior-settings", "application/json", bytes.NewBuffer(behaviorSettingsBytes))
+	// if err != nil {
+	// 	log.Printf("error sending tweet to Eliza: %v", err)
+	// }
+	// defer elizaResp.Body.Close()
+
+	// if elizaResp.StatusCode != 200 {
+	// 	log.Printf("error response from Eliza: %d", elizaResp.StatusCode)
+	// }
 
 	response := map[string]interface{}{
 		"success": true,

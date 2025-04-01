@@ -88,7 +88,7 @@ export const apiService = {
           API_ENDPOINTS.USER_AGENT.CREATE,
           {
             method: "POST",
-            headers: getCommonHeaders(userId),
+            headers: getCommonHeaders(),
             body: JSON.stringify(agentData),
           }
         )
@@ -106,16 +106,11 @@ export const apiService = {
       try {
         logApiCall("POST", API_ENDPOINTS.USER_AGENT.START(agentId), { agentId })
 
-        const userTime = new Date()
-
         const response = await fetchWithAuthClient(
           API_ENDPOINTS.USER_AGENT.START(agentId),
           {
             method: "POST",
-            headers: {
-              ...getCommonHeaders(userId),
-              "X-User-Time": userTime.toISOString(),
-            },
+            headers: getCommonHeaders(),
           }
         )
 
@@ -136,7 +131,7 @@ export const apiService = {
           API_ENDPOINTS.USER_AGENT.STOP(agentId),
           {
             method: "POST",
-            headers: getCommonHeaders(userId),
+            headers: getCommonHeaders(),
           }
         )
 
@@ -155,7 +150,7 @@ export const apiService = {
 
         const response = await fetchWithAuthClient(endpoint, {
           method: "GET",
-          headers: getCommonHeaders(userId),
+          headers: getCommonHeaders(),
         })
 
         return await parseApiResponse<ApiResponse<any>>(response)
@@ -175,7 +170,7 @@ export const apiService = {
 
         const response = await fetchWithAuthClient(endpoint, {
           method: "POST",
-          headers: getCommonHeaders(userId),
+          headers: getCommonHeaders(),
           body: JSON.stringify(agentData),
         })
 

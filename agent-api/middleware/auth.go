@@ -72,6 +72,54 @@ func verifyToken(tokenString string) (*jwt.Token, error) {
 	})
 }
 
+func ElizaAuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
+			http.Error(w, "Unauthorized - No token provided", http.StatusUnauthorized)
+			return
+		}
+
+		parts := strings.Split(authHeader, " ")
+		if len(parts) != 2 || parts[0] != "Bearer" {
+			http.Error(w, "Unauthorized - Invalid token format", http.StatusUnauthorized)
+			return
+		}
+
+		tokenString := parts[1]
+		if tokenString != os.Getenv("ELIZA_SECRET") {
+			http.Error(w, "Unauthorized - Invalid token", http.StatusUnauthorized)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+func ScraperAuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
+			http.Error(w, "Unauthorized - No token provided", http.StatusUnauthorized)
+			return
+		}
+
+		parts := strings.Split(authHeader, " ")
+		if len(parts) != 2 || parts[0] != "Bearer" {
+			http.Error(w, "Unauthorized - Invalid token format", http.StatusUnauthorized)
+			return
+		}
+
+		tokenString := parts[1]
+		if tokenString != os.Getenv("SCRAPER_SECRET") {
+			http.Error(w, "Unauthorized - Invalid token", http.StatusUnauthorized)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
 // GetAuthUser retrieves the authenticated user from the context
 func GetAuthUser(r *http.Request) *AuthUser {
 	if user, ok := r.Context().Value(AuthUserContextKey).(*AuthUser); ok {

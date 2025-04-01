@@ -115,11 +115,12 @@ func (s *SchedulerService) shutdownOrStartAgents() {
 			// since we have a row, we should start the agent if the time is 9am
 			if userHour >= 9 {
 				log.Printf("Starting agent %s that was shutdown the day before", agent.AgentID)
-				agentData, err := s.supabaseService.GetAgent(context.Background(), agent.AgentID)
+				agentsData, err := s.supabaseService.GetAgents(context.Background(), []string{agent.AgentID}, nil)
 				if err != nil {
 					log.Printf("Error getting agent details for %s: %v", agent.AgentID, err)
 					continue
 				}
+				agentData := agentsData[0]
 				directAgentData := models.DirectAgentData{
 					Adjectives:      agentData.Adjectives,
 					Bio:             agentData.Bio,

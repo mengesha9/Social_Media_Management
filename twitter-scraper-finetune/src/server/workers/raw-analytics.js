@@ -55,6 +55,9 @@ rawAnalyticsQueue.process(
         `${config.server.baseURL}/twitter-scraper/agent/analytics/${agentId}/update-table`,
         {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.SCRAPER_SECRET}`,
+          },
           body: JSON.stringify({
             status: "success",
             data: tweets,

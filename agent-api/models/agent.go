@@ -53,6 +53,17 @@ type BehaviorLimits struct {
 	RequiresLikeApproval   bool            `json:"requiresLikeApproval"`
 }
 
+type IncomingBehaviorSettings struct {
+	PostFrequency          ActionFrequency `json:"postFrequency,omitempty"`
+	ReplyFrequency         ActionFrequency `json:"replyFrequency,omitempty"`
+	RepostFrequency        ActionFrequency `json:"repostFrequency,omitempty"`
+	LikeFrequency          ActionFrequency `json:"likeFrequency,omitempty"`
+	RequiresPostApproval   bool            `json:"requiresPostApproval,omitempty"`
+	RequiresReplyApproval  bool            `json:"requiresReplyApproval,omitempty"`
+	RequiresRepostApproval bool            `json:"requiresRepostApproval,omitempty"`
+	RequiresLikeApproval   bool            `json:"requiresLikeApproval,omitempty"`
+}
+
 type DirectAgentDataRaw struct {
 	Adjectives      []string          `json:"adjectives"`
 	Bio             []string          `json:"bio"`

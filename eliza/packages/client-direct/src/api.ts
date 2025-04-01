@@ -3,6 +3,7 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 
 import {
     type AgentRuntime,
@@ -10,11 +11,12 @@ import {
     getEnvVariable,
     type UUID,
     validateCharacterConfig,
+    validateUuid,
     type Character,
+    type BehaviorSettings,
 } from "@elizaos/core";
 
 import type { DirectClient } from ".";
-import { validateUuid } from "@elizaos/core";
 
 interface UUIDParams {
     agentId: UUID;
@@ -165,6 +167,8 @@ export function createApiRouter(
 
         // stores the json data before it is modified with added data
         const characterJson = { ...req.body };
+
+        // Decrypt Twitter password if it exists
 
         // load character from body
         const character = {
@@ -329,8 +333,8 @@ export function createApiRouter(
         }
     });
 
-    router.post("/approve/tweet", async (req, res) => {
-        elizaLogger.info("Approving tweet with body", req.body);
+    router.post("/approve/action", async (req, res) => {
+        elizaLogger.info("Approving action with body", req.body);
         const { agentId, type } = req.body;
 
         if (!agentId) {
@@ -369,21 +373,38 @@ export function createApiRouter(
             return;
         }
 
-        elizaLogger.info("Approving tweet:", type);
+        elizaLogger.info("Approving action:", type);
         try {
             // Use the post client to handle the tweet
             let posted = null;
             try {
-                elizaLogger.info("Attempting to post tweet: ");
-                if (type === "post") {
-                    posted = await twitterClient.manager.post.sendReplyFromApi(
-                        req.body.postContent,
-                        req.body.postId
-                    );
-                } else {
-                    posted = await twitterClient.manager.post.sendTweetFromApi(
-                        req.body.postContent
-                    );
+                const { postContent, postId } = req.body;
+                switch (type) {
+                    case "post":
+                        posted =
+                            await twitterClient.manager.post.sendTweetFromApi(
+                                postContent
+                            );
+                        break;
+                    case "reply":
+                        posted =
+                            await twitterClient.manager.post.sendTweetFromApi(
+                                postContent,
+                                postId
+                            );
+                        break;
+                    case "repost":
+                        posted =
+                            await twitterClient.manager.post.sendRepostFromApi(
+                                postId
+                            );
+                        break;
+                    case "like":
+                        posted =
+                            await twitterClient.manager.post.sendLikeFromApi(
+                                postId
+                            );
+                        break;
                 }
             } catch (error) {
                 elizaLogger.error("Error posting tweet", {
@@ -394,34 +415,56 @@ export function createApiRouter(
                 return;
             }
 
-            if (posted) {
-                elizaLogger.info("Tweet approved and posted successfully");
+            if (posted.success) {
+                elizaLogger.info("Action approved and posted successfully");
                 res.status(200).json({
                     success: true,
                     tweetId: posted.rest_id,
                 });
                 return;
             } else {
-                elizaLogger.error("Failed to post tweet", {
+                elizaLogger.error("Failed to post action", {
                     postContent: req.body.postContent,
                     posted: posted,
                 });
-                res.status(500).json({ error: "Failed to post tweet" });
+                res.status(500).json({ error: "Failed to post action" });
                 return;
             }
         } catch (error) {
-            elizaLogger.error("Error approving tweet", {
+            elizaLogger.error("Error approving action", {
                 error: error.message,
                 agentId,
             });
 
             res.status(500).json({
-                error: "Error approving tweet",
+                error: "Error approving action",
                 details: error.message,
             });
             return;
         }
     });
+
+    // router.post("/update/:agentId/behavior-settings", async (req, res) => {
+    //     const { agentId } = req.params;
+    //     const behaviorSettings = req.body as BehaviorSettings;
+    //     const agent = agents.get(agentId);
+    //     if (!agent) {
+    //         res.status(404).json({ error: "Agent not found" });
+    //         return;
+    //     }
+
+    //     elizaLogger.info("Lets try to find behavior settings: ");
+    //     elizaLogger.info(
+    //         `1: ${agent.character.behaviorSettings.likeFrequency.min}`
+    //     );
+    //     elizaLogger.info(
+    //         `2: ${agent.clients["twitter"].runtime.behaviorSettings.likeFrequency.min}`
+    //     );
+
+    //     agent.character.behaviorLimits = behaviorSettings;
+    //     await agent.save();
+    //     res.json({ success: true });
+    // });
 
     return router;
 }

@@ -1,23 +1,42 @@
+"use client"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
+import { createClient } from "@/lib/utils/supabase/client"
+import { fetchWithAuthClient } from "@/lib/utils/supabase/fetchWithAuthClient"
 import {
   ArrowPathIcon,
   ChatBubbleLeftIcon,
   ChatBubbleLeftRightIcon,
   HeartIcon,
 } from "@heroicons/react/24/outline"
+import { CheckIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
 export default function AgentControls() {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, user } = useAgentAnalytics()
   const [agentPostFrequencySettings, setAgentPostFrequencySettings] = useState({
     postFrequency: agentData.agentBehaviorLimits.postFrequency,
     replyFrequency: agentData.agentBehaviorLimits.replyFrequency,
     repostFrequency: agentData.agentBehaviorLimits.repostFrequency,
     likeFrequency: agentData.agentBehaviorLimits.likeFrequency,
   })
+
+  const handleHitEliza = async () => {
+    const res = await fetchWithAuthClient(
+      `${process.env.NEXT_PUBLIC_GO_API_URL}/user/agent/${agentData.id}/update/behavior-settings`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          agentId: agentData.id,
+          behaviorSettings: agentPostFrequencySettings,
+        }),
+      }
+    )
+    console.log(res.status)
+  }
+
   return (
     <div className="w-full flex-grow mx-auto">
       <h1 className="text-2xl font-semibold">Behavior Settings</h1>
@@ -30,7 +49,17 @@ export default function AgentControls() {
           initialSettings={agentData.agentBehaviorLimits}
         />
         <AgentPostFrequencySettings />
-        <div className="px-4 py-3 border rounded-lg"></div>
+        <div className="px-4 py-3 border rounded-lg">
+          This is going to have like projections. So basically, it will have
+          whatever the previous 24 hours of activity was, and then it will
+          forecast like if you increase post frequency, it will say 10 posts
+          over the last 24 hours, and this will increase by 2-4 posts per 24
+          hours.
+          <Button variant="outline" onClick={handleHitEliza}>
+            <ArrowPathIcon className="w-4 h-4" />
+            Hit eliza
+          </Button>
+        </div>
       </div>
     </div>
   )

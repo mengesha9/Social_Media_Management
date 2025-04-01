@@ -98,6 +98,7 @@ const parsePayload = (payload: RealtimePayload): AgentAction => {
     client: payload.new.client,
     agentId: payload.new.agent_id,
     status: payload.new.status,
+    rejectionReason: payload.new.rejection_reason || null,
   }
 }
 
