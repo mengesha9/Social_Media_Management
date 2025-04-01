@@ -24,7 +24,7 @@ const AgentAnalyticsFetch = async ({ params }: Params) => {
     const id = (await params).agent_id
 
     // Try to fetch data, but handle errors gracefully
-    let agentData, agentActions, agentActionDateBoundaries, user
+    let agentData, agentActionDateBoundaries
     try {
       ;[agentData, agentActionDateBoundaries] = await Promise.all([
         getAgentData(id),
