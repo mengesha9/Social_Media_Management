@@ -8,7 +8,7 @@ export default function DashboardSidebar() {
   return (
     <AsideDisplayViewControl>
       <DashboardSidebarFetch />
-      <ProfileCompletion />
+      {/* <ProfileCompletion /> */}
       <VideoTutorial
         header="Learn about templates"
         subtitle="Get started with how to clone and modify agents on Squib"
