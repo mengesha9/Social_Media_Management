@@ -1,9 +1,10 @@
-import SegmentCard from "@/components/new-dashboard/cards/segment-card";
-import { Button } from "@/components/new-dashboard/ui/button";
-import { BotIcon, CheckIcon, ClockIcon, StarIcon } from "lucide-react";
+import SegmentCard from "@/components/new-dashboard/cards/segment-card"
+import { Button } from "@/components/new-dashboard/ui/button"
+import { BotIcon, CheckIcon, ClockIcon, StarIcon } from "lucide-react"
+import { planName } from "../subscription-management"
 
 const subscriptionClasses: Record<
-  string,
+  planName,
   { bg: string; icon: string; iconBg: string }
 > = {
   free: {
@@ -11,12 +12,12 @@ const subscriptionClasses: Record<
     icon: "text-green-500",
     iconBg: "bg-green-200",
   },
-  basic: {
+  hourly: {
     bg: "bg-blue-100",
     icon: "text-blue-500",
     iconBg: "bg-blue-200",
   },
-  growth: {
+  monthly: {
     bg: "bg-purple-100",
     icon: "text-purple-500",
     iconBg: "bg-purple-200",
@@ -25,16 +26,18 @@ const subscriptionClasses: Record<
 
 export default function SegmentSubscription({
   planName,
+  planLabel,
   message,
   maxAgents,
   weeklyHours,
 }: {
-  planName: string
+  planName: planName
+  planLabel: string
   message: string
   maxAgents?: number
   weeklyHours?: number
 }) {
-  const name = `${planName.charAt(0).toUpperCase() + planName.slice(1)} Plan`
+  const name = `${planLabel} Plan`
 
   return (
     <SegmentCard className="pb-4">
@@ -70,7 +73,7 @@ export default function SegmentSubscription({
               <p className="text-sm text-gray-500">Hours</p>
             </div>
             <p className="text-3xl font-medium">
-              {planName === "Basic" ? (
+              {planName === "hourly" ? (
                 <>
                   {weeklyHours}{" "}
                   <span className="text-sm text-gray-500">Hours</span>
@@ -82,7 +85,7 @@ export default function SegmentSubscription({
           </div>
         </div>
       )}
-      {planName !== "growth" && (
+      {planName !== "monthly" && (
         <div className="grid grid-cols-2 gap-4 px-4">
           {planName === "free" && (
             <>
@@ -159,7 +162,7 @@ export default function SegmentSubscription({
         {planName === "free" && (
           <Button variant="outline">Upgrade to Basic Plan</Button>
         )}
-        {planName !== "growth" && <Button>Upgrade to Growth Plan</Button>}
+        {planName !== "monthly" && <Button>Upgrade to Growth Plan</Button>}
       </div>
     </SegmentCard>
   )

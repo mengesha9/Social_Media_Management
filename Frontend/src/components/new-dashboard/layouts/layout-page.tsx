@@ -18,6 +18,18 @@ export function LayoutPageNavigation({
   )
 }
 
-export function LayoutPageContent({ children }: { children: React.ReactNode }) {
-  return <main className="col-span-12 lg:col-span-10 flex flex-col p-2 pr-4 h-full">{children}</main>
+export function LayoutPageContent({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <main
+      className={`col-span-12 lg:col-span-10 flex flex-col p-2 pr-4 h-full ${className}`}
+    >
+      {children}
+    </main>
+  )
 }

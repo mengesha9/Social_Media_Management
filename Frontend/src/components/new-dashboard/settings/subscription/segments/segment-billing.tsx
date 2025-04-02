@@ -1,7 +1,16 @@
 import SegmentCard from "@/components/new-dashboard/cards/segment-card"
 import { Separator } from "@/components/new-dashboard/ui/separator"
+import { Invoice } from "@/new-src/actions/types/subscription"
+import { formatCurrency, formatDate } from "@/new-src/utils/helper"
+import { Fragment } from "react"
 
-export function SegmentBilling() {
+export function SegmentBilling({
+  totalAmount,
+  billingInfo,
+}: {
+  totalAmount: number
+  billingInfo: Invoice
+}) {
   return (
     <SegmentCard className="p-4 gap-6">
       <div className="flex flex-col gap-1">
@@ -14,7 +23,7 @@ export function SegmentBilling() {
         <ul className="w-full flex flex-col gap-2">
           <li className="flex flex-row justify-between">
             <p className="text-sm font-medium">Accumulated Cost</p>
-            <p className="text-sm">$2,000</p>
+            <p className="text-sm">{formatCurrency(totalAmount)}</p>
           </li>
         </ul>
         <Separator />
@@ -28,21 +37,17 @@ export function SegmentBilling() {
             <li className="col-span-2 flex flex-row justify-end text-xs font-medium">
               Billing Date
             </li>
-            <li className="col-span-2 text-xs">Growth Plan</li>
-            <li className="col-span-2 text-xs">$2,000 x 1</li>
-            <li className="col-span-2 flex flex-row justify-end text-xs">
-              05/01/2025
-            </li>
-            <li className="col-span-2 text-xs">Additional Agent</li>
-            <li className="col-span-2 text-xs">$750 x 1</li>
-            <li className="col-span-2 flex flex-row justify-end text-xs">
-              05/01/2025
-            </li>
-            <li className="col-span-2 text-xs">Additional Agent</li>
-            <li className="col-span-2 text-xs">$750 x 1</li>
-            <li className="col-span-2 flex flex-row justify-end text-xs">
-              05/02/2025
-            </li>
+            {billingInfo.items.map((item, index) => (
+              <Fragment key={index}>
+                <li className="col-span-2 text-xs">{item.description}</li>
+                <li className="col-span-2 text-xs">
+                  {formatCurrency(item.amount / 100)} x {item.quantity}
+                </li>
+                <li className="col-span-2 text-xs flex flex-row justify-end">
+                  {formatDate(item.period_end)}
+                </li>
+              </Fragment>
+            ))}
           </ul>
         </div>
       </div>

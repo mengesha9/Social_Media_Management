@@ -1,5 +1,7 @@
 "use server"
 
+import { db } from "@/db"
+import { usersTable } from "@/db/schema"
 import { getAgents } from "@/new-src/actions/server/agents"
 import {
   getIsVerified,
@@ -17,8 +19,11 @@ import {
 } from "@/new-src/actions/types/overview"
 import { validateServerEnvVars } from "@/new-src/utils/env"
 import { User } from "@supabase/supabase-js"
+import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
 import { cache } from "react"
+import Stripe from "stripe"
+import { Invoice } from "../../types/subscription"
 import { getCurrentUser, getUserId } from "./auth"
 import {
   createServerAbortController,
@@ -265,8 +270,11 @@ export async function fetchSettingsPageData(
   signal?: AbortSignal,
   timeoutMs: number = 30000
 ): Promise<{
-  user: User
   isVerified: boolean
+  user: User
+  billingInfo: Invoice
+  runningAgents: number
+  totalAgents: number
 }> {
   // Create abort controller if not provided
   let controllerObj = undefined
@@ -279,25 +287,147 @@ export async function fetchSettingsPageData(
 
   try {
     // Fetch data in parallel, handling abort signal
-    const userPromise = getCurrentUser();
-    const verifiedPromise = getIsVerified();
-    
-    // Ensure we can abort if needed
-    if (abortSignal) {
-      abortSignal.addEventListener('abort', () => {
-        // Handle abort event if needed
-        console.log('Settings page data fetch aborted');
-      });
+    const userPromise = getCurrentUser()
+    const verifiedPromise = getIsVerified()
+
+    const [user, isVerified] = await Promise.all([userPromise, verifiedPromise])
+
+    const subscriptionUser = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, user.user.id),
+      with: {
+        agents: true,
+        subscriptions: true,
+        agentRuntimeSessions: true,
+        ongoingAgentRuntimeSessions: true,
+      },
+    })
+
+    console.log("subscriptionUser", subscriptionUser)
+
+    const agentsResult = await getAgents(user.user.id)
+
+    const runningAgents = Object.keys(agentsResult.agentStatus).filter(
+      (key) => agentsResult.agentStatus[key]
+    ).length
+    const totalAgents = agentsResult.agents.length
+
+    if (subscriptionUser?.plan === "free") {
+      return {
+        isVerified,
+        user: user.user,
+        billingInfo: {
+          type: "free",
+          items: [],
+        },
+        runningAgents: runningAgents,
+        totalAgents: totalAgents,
+      }
     }
 
-    const [user, isVerified] = await Promise.all([
-      userPromise,
-      verifiedPromise,
-    ]);
+    const sk = process.env.STRIPE_SK
+    const ADDITIONAL_AGENT_PRICE_ID =
+      process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
+
+    if (!sk) {
+      console.error("Stripe secret key not found")
+      return {
+        isVerified,
+        user: user.user,
+        billingInfo: {
+          type: "free",
+          items: [],
+        },
+        runningAgents: runningAgents,
+        totalAgents: totalAgents,
+      }
+    }
+
+    const stripe = new Stripe(sk, {
+      apiVersion: "2025-02-24.acacia",
+    })
+
+    if (!stripe) {
+      console.error("Stripe not found")
+      return {
+        isVerified,
+        user: user.user,
+        billingInfo: {
+          type: "free",
+          items: [],
+        },
+        runningAgents: runningAgents,
+        totalAgents: totalAgents,
+      }
+    }
+
+    let invoice: Invoice | null = null
+    if (subscriptionUser?.plan === "hourly") {
+      const subscriberStripeId = subscriptionUser.stripeCustomerId
+      const stripeInvoice = await stripe.invoices.retrieveUpcoming({
+        customer: subscriberStripeId,
+      })
+
+      invoice = {
+        type: "hourly",
+        items: stripeInvoice.lines.data.map((item) => {
+          const isFlatFee =
+            item.description === "Squib Hourly Access (at $50.00 / month)"
+          return {
+            subscriptionId: item.id,
+            period_end: new Date(item.period.end * 1000),
+            description: isFlatFee ? "Hourly Plan" : "Usage Cost",
+            amount: isFlatFee ? item.amount : 28.33,
+            quantity: isFlatFee ? 1 : item.quantity || 0,
+          }
+        }),
+      }
+    }
+
+    if (subscriptionUser?.plan === "monthly") {
+      const subs = subscriptionUser.subscriptions.filter(
+        (item) => item.subscriptionStatus === "active"
+      )
+      invoice = {
+        type: "monthly",
+        items: subs
+          .map((item) => ({
+            subscriptionId: item.subscriptionId,
+            period_end: item.periodEnd,
+            description:
+              item.priceId === ADDITIONAL_AGENT_PRICE_ID
+                ? "Additional Agent"
+                : "Growth Plan",
+            amount: item.priceId === ADDITIONAL_AGENT_PRICE_ID ? 75000 : 200000,
+            quantity: 1,
+          }))
+          .sort((a, b) => a.period_end.getTime() - b.period_end.getTime()),
+      }
+    }
+
+    if (!invoice) {
+      return {
+        isVerified,
+        user: user.user,
+        billingInfo: { type: "free", items: [] },
+        runningAgents: runningAgents,
+        totalAgents: totalAgents,
+      }
+    }
+
+    // Ensure we can abort if needed
+    if (abortSignal) {
+      abortSignal.addEventListener("abort", () => {
+        // Handle abort event if needed
+        console.log("Settings page data fetch aborted")
+      })
+    }
 
     return {
-      user: user.user,
       isVerified,
+      user: user.user,
+      billingInfo: invoice,
+      runningAgents: runningAgents,
+      totalAgents: totalAgents,
     }
   } finally {
     // Clean up if we created our own controller
