@@ -1,6 +1,6 @@
 import LayoutPage, {
-  LayoutPageContent,
-  LayoutPageNavigation,
+    LayoutPageContent,
+    LayoutPageNavigation,
 } from "@/components/new-dashboard/layouts/layout-page"
 import MainNavigation from "@/components/new-dashboard/navigation/main/main-navigation"
 
