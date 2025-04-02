@@ -10,8 +10,10 @@ import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { fetchAgentsPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Agents | Squib Dashboard",
@@ -28,6 +30,12 @@ export default async function AgentsPage() {
     FETCH_TIMEOUT
   )
 
+  const user = await getUserInfo()
+
+  if (!user) {
+    notFound()
+  }
+
   return (
     <LayoutContent>
       <LayoutContentMain>
@@ -37,6 +45,7 @@ export default async function AgentsPage() {
 
         {agents.length > 0 ? (
           <AgentsController
+            user={user}
             background="transparent"
             agents={agents}
             agentStatus={agentStatus}

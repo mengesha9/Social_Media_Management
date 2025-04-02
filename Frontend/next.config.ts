@@ -22,6 +22,22 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      // Don't bundle postgres on the client side
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+        perf_hooks: false,
+        pg: false,
+        postgres: false,
+      }
+    }
+    return config
+  },
+
   async headers() {
     return [
       {

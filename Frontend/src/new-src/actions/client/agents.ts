@@ -3,8 +3,8 @@
  * High-level actions that can be called from components
  */
 
-import { createClientAbortController } from "./helpers/agents"
-import { AgentMutations } from "./mutations"
+import { createClientAbortController } from "./helpers/agents";
+import { AgentMutations } from "./mutations";
 
 /**
  * Start an agent with proper error handling and timeout
@@ -14,7 +14,7 @@ export const startAgent = async (
   agentId: string,
   signal?: AbortSignal,
   timeoutMs?: number
-) => {
+): Promise<{ success: boolean; error?: string; maxReached?: boolean }> => {
   let controllerObj = undefined
   if (!signal) {
     controllerObj = createClientAbortController(timeoutMs)
@@ -38,7 +38,6 @@ export const startAgent = async (
 
     return {
       success: true,
-      response,
     }
   } catch (error) {
     console.error("Error starting agent:", error)
