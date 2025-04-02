@@ -39,7 +39,13 @@ export default async function SettingsPage({
       <LayoutContentMain>
         <PageHeader title="Settings" />
 
-        {!isVerified && <EmailValidation />}
+        {!isVerified && (
+          <EmailValidation
+            email={user.email}
+            name={user.fullName}
+            user={user}
+          />
+        )}
 
         <SettingsMenu paramPage={page} />
         {isAccountPage && (

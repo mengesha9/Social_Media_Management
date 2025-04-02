@@ -11,7 +11,7 @@ export default function LayoutContent({
 }
 
 export function LayoutContentMain({ children }: { children: React.ReactNode }) {
-  return <div className="lg:flex-1 w-full flex flex-col gap-4 pb-12 pt-2">{children}</div>
+  return <div className="lg:flex-1 w-full min-h-screen flex flex-col gap-4 pb-12 pt-2 relative">{children}</div>
 }
 
 export function LayoutContentSidebar({
