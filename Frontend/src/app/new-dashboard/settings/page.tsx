@@ -27,6 +27,10 @@ export default async function SettingsPage({
   const page = params.page
   const { isVerified, user } = await fetchSettingsPageData()
 
+  const isAccountPage = page === "account" || page === undefined
+  const isSubscriptionPage = page === "subscription"
+  const isSecurityPage = page === "security"
+
   return (
     <LayoutContent>
       <LayoutContentMain>
@@ -36,15 +40,15 @@ export default async function SettingsPage({
 
         <Suspense fallback={<SectionLoading />}>
           <SettingsMenu paramPage={page} />
-          {(page === "account" || page === undefined) && (
+          {isAccountPage && (
             <AccountManagement
               userId={user.id}
               email={user.email ?? ""}
               name={user.user_metadata.full_name ?? ""}
             />
           )}
-          {page === "subscription" && <SubscriptionManagement />}
-          {page === "security" && <SecurityManagement />}
+          {isSubscriptionPage && <SubscriptionManagement />}
+          {isSecurityPage && <SecurityManagement />}
         </Suspense>
       </LayoutContentMain>
     </LayoutContent>

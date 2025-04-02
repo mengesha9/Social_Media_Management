@@ -2,7 +2,10 @@
 
 import { cn } from "@/lib/utils"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
-import { ArrowRightIcon, PencilIcon } from "lucide-react"
+import { agentRoutes } from "@/new-src/constants/routes"
+import { ArrowRightIcon, Loader2, PencilIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 import MediaIcon from "../media/media-icon"
 import { Button } from "../ui/button"
 import { AgentCardActions } from "./segments/agent-card-actions"
@@ -44,6 +47,8 @@ export function AgentCardHeader({
   agentId?: string
   userId?: string
 }) {
+  const [isLoading, setIsLoading] = useState(false)
+
   const statusClasses = {
     running: {
       border: "border-green-600/20",
@@ -67,41 +72,68 @@ export function AgentCardHeader({
           <h3 className="text-2xl font-medium">{name}</h3>
           <div
             className={cn(
-              statusClasses[status].badgeBg,
-              statusClasses[status].border,
+              isLoading ? "bg-gray-50" : statusClasses[status].badgeBg,
+              isLoading ? "border-gray-200" : statusClasses[status].border,
               "flex flex-row items-center gap-2 rounded-md px-[10px] py-[2px] border"
             )}
           >
             <div
               className={cn(
-                statusClasses[status].bg,
+                isLoading ? "hidden" : statusClasses[status].bg,
                 "w-[6px] h-[6px] rounded-full"
               )}
             />
-            <span
-              className={cn(statusClasses[status].text, "text-xs font-medium")}
-            >
-              {status === "running" ? "Running" : "Stopped"}
-            </span>
+            {isLoading ? (
+              <span className="text-xs font-medium text-gray-600 flex flex-row items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Pending
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  statusClasses[status].text,
+                  "text-xs font-medium"
+                )}
+              >
+                {status === "running" ? "Running" : "Stopped"}
+              </span>
+            )}
           </div>
         </div>
       </div>
-      <AgentCardActions status={status} agentId={agentId} userId={userId} />
+      <AgentCardActions
+        status={status}
+        agentId={agentId}
+        userId={userId}
+        setIsLoading={setIsLoading}
+      />
     </div>
   )
 }
 
-export function AgentCardFooter() {
+export function AgentCardFooter({ agentId }: { agentId: string }) {
+  const router = useRouter()
+
+  const onModify = () => {
+    router.push(agentRoutes(agentId).modify)
+  }
+
   return (
     <div className="flex flex-row items-center gap-3">
       <Button
         variant="outline"
         className="flex-1 flex flex-row items-center gap-2"
+        onClick={onModify}
       >
         <PencilIcon className="w-4 h-4" />
         <span>Modify</span>
       </Button>
-      <Button className="flex-1 flex flex-row items-center gap-2">
+      <Button
+        className="flex-1 flex flex-row items-center gap-2"
+        onClick={() => {
+          router.push(agentRoutes(agentId).analytics)
+        }}
+      >
         <span>View Analytics</span>
         <ArrowRightIcon className="w-4 h-4" />
       </Button>

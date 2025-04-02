@@ -109,7 +109,7 @@ export default function SecurityManagement() {
 
   return (
     <>
-      <div className="flex flex-row items-center justify-between gap-2 mt-4">
+      <div className="flex flex-row items-center justify-between gap-2">
         <p className="text-md text-gray-700">Manage your account security</p>
         <Button 
           onClick={() => onSubmit(form.getValues())}
@@ -173,7 +173,6 @@ export default function SecurityManagement() {
               </FormItem>
             )}
           />
-          <Separator />
         </form>
       </Form>
     </>

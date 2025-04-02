@@ -109,7 +109,7 @@ export default function AccountManagement({
 
   return (
     <>
-      <div className="flex flex-row items-center justify-between gap-2 mt-4">
+      <div className="flex flex-row items-center justify-between gap-2">
         <p className="text-md text-gray-700">Manage your account information</p>
         <Button 
           onClick={() => onSave(form.getValues())}

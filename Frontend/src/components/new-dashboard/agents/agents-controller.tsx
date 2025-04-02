@@ -44,7 +44,7 @@ export default function AgentsController({
               agentId={agent.id}
               userId={agent.userId}
             />
-            <AgentCardFooter />
+            <AgentCardFooter agentId={agent.id} />
           </AgentCard>
         ))}
       </div>

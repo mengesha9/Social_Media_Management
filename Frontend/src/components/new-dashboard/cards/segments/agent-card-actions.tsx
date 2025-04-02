@@ -25,10 +25,12 @@ export function AgentCardActions({
   agentId,
   userId,
   status,
+  setIsLoading,
 }: {
   agentId?: string
   userId?: string
   status: "running" | "stopped"
+  setIsLoading: (isLoading: boolean) => void
 }) {
   const { toast } = useToast()
   const router = useRouter()
@@ -38,7 +40,7 @@ export function AgentCardActions({
   }
 
   const onDelete = async () => {
-    console.log("delete")
+    setIsLoading(true)
     const response = await deleteAgent(userId, agentId)
     if (response.success) {
       toast({
@@ -55,9 +57,11 @@ export function AgentCardActions({
         variant: "destructive",
       })
     }
+    setIsLoading(false)
   }
 
   const onStart = async () => {
+    setIsLoading(true)
     const response = await startAgent(userId, agentId)
     if (response.success) {
       toast({
@@ -74,9 +78,11 @@ export function AgentCardActions({
         variant: "destructive",
       })
     }
+    setIsLoading(false)
   }
 
   const onStop = async () => {
+    setIsLoading(true)
     const response = await stopAgent(userId, agentId)
     if (response.success) {
       toast({
@@ -93,6 +99,7 @@ export function AgentCardActions({
         variant: "destructive",
       })
     }
+    setIsLoading(false)
   }
 
   return (
