@@ -8,14 +8,9 @@ import GridSection from "@/components/layout/grid/grid-section"
 import GridLayout from "@/components/layout/grid/grid-layout"
 import AgentBuildFormRender from "./agent-build-form-render"
 import AgentBuildNavigationButtons from "./navigation/agent-build-navigation-buttons"
-import StepAuth from "../build/forms/step-auth"
 
-interface AgentBuildFormProps {
-  platform?: string
-}
-
-const AgentBuildForm = ({ platform = 'x' }: AgentBuildFormProps) => {
-  const { mode, buildStep, defaultData, onUpdateAuth, onUpdateBackground, onCancel, onContinue, isLastStep } = useAgentBuildForm()
+const AgentBuildForm = () => {
+  const { mode, buildStep } = useAgentBuildForm()
 
   return (
     <div className="flex flex-col gap-6 mt-12">

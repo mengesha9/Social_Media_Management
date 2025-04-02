@@ -145,9 +145,17 @@ func main() {
 		"http://eliza:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
+		"https://squib-git-dev-setup-squib.vercel.app",
+		"https://api.heysquib.com",
+		"https://squib-git-env-config-squib.vercel.app", // Add the specific Vercel URL
+		"https://dev.heysquib.com",
+		"https://heysquib.com",
+		"https://*.vercel.app", // Allow all Vercel preview deployments
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 	credentialsOk := handlers.AllowCredentials()
+	exposedHeadersOk := handlers.ExposedHeaders([]string{"Content-Length", "Content-Type"})
+	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
 	go func() {
 		log.Println("Starting health check for agent runner...")
@@ -180,8 +188,34 @@ func main() {
 	}()
 
 	log.Printf("Starting HTTP server on :8080")
-	err = http.ListenAndServe(":8080", handlers.CORS(originsOk, headersOk, methodsOk, credentialsOk)(m))
+	err = http.ListenAndServe(":8080", handlers.CORS(
+		originsOk,
+		headersOk,
+		methodsOk,
+		credentialsOk,
+		exposedHeadersOk,
+		maxAgeOk)(m))
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
+}
+
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+
+		// Allow all origins or implement more specific checks
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID, X-Agent-ID")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+
+		// Handle preflight requests
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }

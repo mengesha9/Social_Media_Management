@@ -14,36 +14,34 @@ import {
 import { Input } from "@/components/ui/input"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import Link from "next/link"
-import { auth } from "@/lib/firebase/firebase"
-import { verifyPasswordResetCode } from "firebase/auth"
-import { useSearchParams } from "next/navigation"
 
-const getErrorMessage = (error: string) => {
-  switch (error) {
-    case "auth/invalid-credential":
-      return (
-        <Alert variant="destructive">
-          <TriangleAlertIcon className="size-4" />
-          <AlertTitle>Something</AlertTitle>
-          <AlertDescription>
-            Please check your email and password and try again.
-          </AlertDescription>
-        </Alert>
-      )
-    default:
-      return (
-        <Alert variant="destructive">
-          <TriangleAlertIcon className="size-4" />
-          <AlertTitle>Unknown error code</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )
-  }
-}
+// Commenting out unused error message function
+// const getErrorMessage = (error: string) => {
+//   switch (error) {
+//     case "auth/invalid-credential":
+//       return (
+//         <Alert variant="destructive">
+//           <TriangleAlertIcon className="size-4" />
+//           <AlertTitle>Something</AlertTitle>
+//           <AlertDescription>
+//             Please check your email and password and try again.
+//           </AlertDescription>
+//         </Alert>
+//       )
+//     default:
+//       return (
+//         <Alert variant="destructive">
+//           <TriangleAlertIcon className="size-4" />
+//           <AlertTitle>Unknown error code</AlertTitle>
+//           <AlertDescription>{error}</AlertDescription>
+//         </Alert>
+//       )
+//   }
+// }
 
 const resetPasswordSchema = z.object({
   password: z.string().min(8),
@@ -70,6 +68,7 @@ export default function ResetPasswordForm({
       body: JSON.stringify({
         email: email,
         password: values.password,
+        code: code,
       }),
     })
     if (response.status === 200) {

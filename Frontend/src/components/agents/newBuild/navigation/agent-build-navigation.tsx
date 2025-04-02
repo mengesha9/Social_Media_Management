@@ -47,7 +47,7 @@ export default function AgentBuildNavigation() {
     <div className="flex flex-col bg-gray-50 p-4 gap-5 rounded-lg">
       <AgentBuildProgress />
       <div className="flex flex-col gap-4">
-        {menuItems.map((item, index) => (
+        {menuItems.map((item) => (
           <button
             key={item.title}
             className={cn(
@@ -73,9 +73,6 @@ export default function AgentBuildNavigation() {
                   </div>
                 )}
               </div>
-              {/* {index !== menuItems.length - 1 && (
-                <div className="w-[2px] min-h-6 h-full bg-gray-200 rounded-full my-2" />
-              )} */}
             </div>
             <div className="flex flex-col">
               <div

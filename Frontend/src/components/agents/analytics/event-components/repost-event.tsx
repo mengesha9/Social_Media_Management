@@ -2,6 +2,7 @@ import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, RepostActionData } from "@/lib/types/agent"
 import React, { useEffect, useMemo, useRef, useState } from "react"
+import { getTwitterProfileImageUrl } from "@/lib/utils/twitter-utils"
 import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
 import PostApprove from "./post-approve"
@@ -74,9 +75,8 @@ export default function RepostEvent({
             <Avatar
               initials={action.data.postAuthorId[0].toUpperCase()}
               onlineStatus={null}
-              src={`https://x.com/${action.data.postAuthorId}/photo`}
+              src={getTwitterProfileImageUrl(action.data.postAuthorId)}
             />
-
             <span className="text-sm font-medium group-hover:underline">
               @{action.data.postAuthorId}
             </span>

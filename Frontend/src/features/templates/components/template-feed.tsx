@@ -49,10 +49,7 @@ export default function TemplateFeed({
         />
       )}
       {displayEnvironment === "overview" && (
-        <RecentTemplates
-          displayEnvironment={displayEnvironment}
-          initialData={initialData.recent}
-        />
+        <RecentTemplates initialData={initialData.recent} />
       )}
     </GridSection>
   )

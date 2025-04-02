@@ -14,7 +14,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { Option } from "@/components/ui/multiple-select"
-import * as RadioGroup from "@radix-ui/react-radio-group"
 import { useRouter } from "next/navigation"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -24,10 +23,7 @@ import {
   PlusIcon,
   UsersIcon,
 } from "lucide-react"
-import {
-  onboardingSchema,
-  multipleSelectSchema,
-} from "@/features/agents/lib/schemas"
+import { onboardingSchema } from "@/features/agents/lib/schemas"
 import completeOnboarding from "@/features/auth/actions/completeOnboarding"
 import { hourLabelArray } from "@/features/auth/constants"
 import { Input } from "@/components/ui/input"
@@ -72,7 +68,7 @@ export default function AgentsOnboarding() {
     const industries = form.getValues("industry")
     const hasOther = industries.some((ind) => ind.value === "9")
     setShowCustomIndustry(hasOther)
-  }, [form.watch("industry")])
+  }, [form])
 
   const router = useRouter()
   const onSubmit = async (values: z.infer<typeof onboardingSchema>) => {
@@ -208,7 +204,7 @@ export default function AgentsOnboarding() {
           <FormField
             control={form.control}
             name="hours"
-            render={({ field }) => (
+            render={() => (
               <FormItem className="space-y-0">
                 <FormLabel>
                   How many hours per week does your team spend on social media
@@ -364,6 +360,7 @@ const PriorityOption = ({
   return (
     <label
       className={`flex items-center text-sm gap-2 p-2 rounded-lg border font-medium transition-colors select-none duration-100 bg-background cursor-pointer ${checked ? "bg-primary hover:bg-primary/90 text-primary-foreground" : "hover:bg-muted"}`}
+      data-value={value}
     >
       <Checkbox
         className="sr-only"

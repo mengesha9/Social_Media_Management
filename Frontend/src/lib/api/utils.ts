@@ -35,7 +35,7 @@ export const getApiBaseUrl = (): string => {
 export const logApiCall = (
   method: string,
   endpoint: string,
-  params?: any,
+  params?: unknown,
   level: "debug" | "info" | "warn" | "error" = "info"
 ): void => {
   if (!API_CONFIG.enableLogging) return
@@ -107,7 +107,7 @@ export async function parseApiResponse<T>(response: Response): Promise<T> {
   // Try to parse as JSON
   try {
     return JSON.parse(text) as T
-  } catch (e) {
+  } catch {
     // If it's a UUID (simple regex check)
     if (
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(

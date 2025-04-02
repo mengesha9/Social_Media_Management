@@ -10,9 +10,9 @@ export const characterSchemaToAgentState = (
     authData: {
       isComplete: true,
       data: {
-        username: values.settings.secrets.TWITTER_USERNAME,
-        password: values.settings.secrets.TWITTER_PASSWORD,
-        email: values.settings.secrets.TWITTER_EMAIL,
+        username: String(values.settings.secrets.TWITTER_USERNAME || ""),
+        password: String(values.settings.secrets.TWITTER_PASSWORD || ""),
+        email: String(values.settings.secrets.TWITTER_EMAIL || ""),
       },
     },
     backgroundData: {
@@ -49,8 +49,12 @@ export const characterSchemaToAgentState = (
         model: values.settings.voice.model as Model,
         suggestedReplies: false,
         postRange: {
-          min: parseInt(values.settings.secrets.POST_INTERVAL_MIN),
-          max: parseInt(values.settings.secrets.POST_INTERVAL_MAX),
+          min: parseInt(
+            String(values.settings.secrets.POST_INTERVAL_MIN || "60")
+          ),
+          max: parseInt(
+            String(values.settings.secrets.POST_INTERVAL_MAX || "120")
+          ),
         },
       },
     },

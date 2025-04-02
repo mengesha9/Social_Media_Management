@@ -20,7 +20,6 @@ import {
 } from "@heroicons/react/24/outline"
 import Image from "next/image"
 import React from "react"
-import { toast } from "@/hooks/use-toast"
 import { Agent } from "@/lib/types/dbFetches"
 import { useAgentStatus } from "@/context/agent-status-provider"
 import { TriangleAlertIcon } from "lucide-react"

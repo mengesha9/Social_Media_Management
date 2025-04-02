@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
           },
           { status: response.status }
         )
-      } catch (e) {
+      } catch {
         // If it's not JSON, return the raw error text
         return NextResponse.json(
           { error: `Failed to create scraper job: ${errorText}` },

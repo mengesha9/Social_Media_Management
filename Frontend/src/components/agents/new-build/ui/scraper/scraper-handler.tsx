@@ -1,11 +1,9 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
 import { BuildSchema } from "@/hooks/agents/types"
 import { buildAction } from "@/hooks/agents/fetches"
 import AgentLoading from "@/components/agents/build/loading-states/agent-loading"
-import useUser from "@/hooks/use-user"
 
 interface ScraperHandlerProps {
   formData: BuildSchema
@@ -28,8 +26,6 @@ export default function ScraperHandler({
   const [scrapedData, setScrapedData] = useState<Partial<BuildSchema> | null>(
     null
   )
-  const { user } = useUser()
-  const router = useRouter()
   const jobSubmittedRef = useRef(false)
 
   useEffect(() => {
@@ -51,7 +47,7 @@ export default function ScraperHandler({
         setJobId(response.jobId)
         setLoadingProgress(10)
         setLoadingStatus("Scraping job submitted successfully...")
-      } catch (error) {
+      } catch {
         setIsLoading(false)
         onScrapingError("Failed to submit scraping job")
       }
@@ -69,6 +65,7 @@ export default function ScraperHandler({
     async function pollJobStatus() {
       try {
         const response = await buildAction.pollScrapeJob(jobId as string)
+        console.log("Poll response:", response)
 
         if (!isMounted) return
 
@@ -85,7 +82,62 @@ export default function ScraperHandler({
         if (response.state === "completed" && response.data) {
           setLoadingProgress(100)
           setLoadingStatus("Scraping complete!")
-          setScrapedData(response.data)
+
+          console.log("Raw scraped data:", JSON.stringify(response.data))
+
+          // Process the character data from the response
+          let processedData: Partial<BuildSchema> = {}
+
+          if ("character" in response.data) {
+            const characterData = response.data.character || {}
+            console.log(
+              "Character data from scraper:",
+              JSON.stringify(characterData)
+            )
+
+            // Map the character data to the BuildSchema format
+            processedData = {
+              // Basic profile information
+              name: characterData?.name || "",
+              bio: characterData?.bio || [],
+              system: characterData?.system || "",
+              lore: characterData?.lore || [],
+              postExamples: characterData?.postExamples || [],
+
+              // Voice information
+              adjectives: characterData?.adjectives || [],
+              knowledge: characterData?.knowledge || [],
+              topics: characterData?.topics || [],
+              styleAll: characterData?.style?.all || [],
+              stylePost: characterData?.style?.post || [],
+              styleChat: characterData?.style?.chat || [],
+
+              // Cloning information
+              websites: characterData?.websites?.map((site) => site.url) || [],
+
+              // Transform message examples
+              messageExamples: (characterData?.messageExamples || []).map(
+                (example) => ({
+                  user: example?.user || "Community Member",
+                  content:
+                    typeof example?.content === "string"
+                      ? example.content
+                      : example?.content?.text || "",
+                })
+              ),
+            }
+
+            console.log(
+              "Processed data for form:",
+              JSON.stringify(processedData)
+            )
+          } else {
+            // Handle case where response.data is already in BuildSchema format
+            console.log("Data already in BuildSchema format")
+            processedData = response.data as Partial<BuildSchema>
+          }
+
+          setScrapedData(processedData)
           setShowSuccess(true)
           if (pollInterval) clearInterval(pollInterval)
           return
@@ -99,6 +151,7 @@ export default function ScraperHandler({
           if (pollInterval) clearInterval(pollInterval)
         }
       } catch (error) {
+        console.error("Error in polling:", error)
         if (!isMounted) return
         setIsLoading(false)
         onScrapingError("Failed to poll scraping job status")
@@ -117,7 +170,10 @@ export default function ScraperHandler({
 
   const handleScrapingComplete = () => {
     if (scrapedData) {
-      onScrapingComplete({
+      console.log("Original form data:", JSON.stringify(formData))
+      console.log("Scraped data to merge:", JSON.stringify(scrapedData))
+
+      const mergedData = {
         ...formData,
         ...scrapedData,
         username: formData.username,
@@ -126,7 +182,10 @@ export default function ScraperHandler({
         websites: formData.websites || [],
         twitterAccount: formData.twitterAccount || [],
         scrape: true,
-      })
+      }
+
+      console.log("Final merged data:", JSON.stringify(mergedData))
+      onScrapingComplete(mergedData)
     }
   }
 

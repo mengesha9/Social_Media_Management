@@ -2,8 +2,17 @@ import { db } from "@/db"
 import { agentsTable } from "@/db/schema/agent/agent-schema"
 import { actionsTable } from "@/db/schema/actions/action-schema"
 import { createClient } from "@/lib/utils/supabase/server"
-import { count, desc, eq, sql, and, inArray, gte, lt } from "drizzle-orm"
+import { desc, eq, sql, and, inArray, gte, lt } from "drizzle-orm"
 import { ActivityContent } from "@/features/agents/components/recent-activities"
+
+// Define a type for the action data
+type ActionData = {
+  client?: string
+  username?: string
+  name?: string
+  user?: string
+  [key: string]: unknown
+}
 
 export default async function getOverviewAgentsData() {
   const supabase = await createClient()
@@ -125,7 +134,7 @@ export default async function getOverviewAgentsData() {
         let platform = "x"
 
         if (action.data && typeof action.data === "object") {
-          const data = action.data as any
+          const data = action.data as ActionData
 
           if (data.client && typeof data.client === "string") {
             platform = data.client.toLowerCase()

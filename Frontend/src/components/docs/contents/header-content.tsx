@@ -34,19 +34,19 @@ export default function HeaderContent({ type, data }: HeaderContentProps) {
         <ReactMarkdown
           components={{
             // Override the default components to use our styled headers
-            h1: ({ node, ...props }) => (
+            h1: ({ ...props }) => (
               <span className={headerClasses["header-1"]} {...props} />
             ),
-            h2: ({ node, ...props }) => (
+            h2: ({ ...props }) => (
               <span className={headerClasses["header-2"]} {...props} />
             ),
-            h3: ({ node, ...props }) => (
+            h3: ({ ...props }) => (
               <span className={headerClasses["header-3"]} {...props} />
             ),
-            h4: ({ node, ...props }) => (
+            h4: ({ ...props }) => (
               <span className={headerClasses["header-4"]} {...props} />
             ),
-            p: ({ node, ...props }) => <span {...props} />,
+            p: ({ ...props }) => <span {...props} />,
           }}
         >
           {data.text}

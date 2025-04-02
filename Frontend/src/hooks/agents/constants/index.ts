@@ -75,7 +75,7 @@ export const templateData = {
   styleChat: [],
   template: false,
   terms: true,
-  model: Model.CLAUDE_3_SONNET,
+  model: Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
   suggestedReplies: false,
   postRange: {
     min: 20,
@@ -104,7 +104,7 @@ export const agentData = {
   styleChat: [],
   template: false,
   terms: true,
-  model: Model.CLAUDE_3_SONNET,
+  model: Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
   suggestedReplies: false,
   postRange: {
     min: 20,

@@ -16,7 +16,6 @@ import { Form, FormField } from "@/components/ui/form"
 import SectionWrapper from "@/components/agents/new-build/ui/form/section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
-import FieldSwitch from "@/components/agents/new-build/ui/form/field/field-switch"
 import FieldCheckbox from "@/components/agents/new-build/ui/form/field/field-checkbox"
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
 import { Button } from "@/components/ui/button"
@@ -160,7 +159,7 @@ export default function StepVoice({
                     required={true}
                     placeholder="New Style"
                     buttonMessage="Create Style (1 to 3 words)"
-                    labelNote="(Commenting)" 
+                    labelNote="(Commenting)"
                   />
                 )}
               />

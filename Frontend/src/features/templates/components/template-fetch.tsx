@@ -1,7 +1,6 @@
 import getTemplates from "@/lib/database/templates/getTemplates"
 import TemplateFeed from "./template-feed"
 import { Template } from "@/lib/types/template"
-import GridSection from "@/components/layout/grid/grid-section"
 import SectionLayout from "@/components/layout/section-layout"
 import StandardHeader from "@/components/interface/header/standard-header"
 import { Skeleton } from "@/components/ui/skeleton"

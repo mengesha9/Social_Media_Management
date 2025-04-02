@@ -128,7 +128,7 @@ export interface AgentStatus {
   active: boolean
   lastActive: Date
   healthCheck: Date
-  platformStatus: Record<string, any>
+  platformStatus: Record<string, string | boolean | number>
   runningState: "running" | "stopped" | "error"
   platforms: string[]
 }
@@ -149,7 +149,7 @@ export interface AgentSettings {
 }
 
 // Form State Types
-export interface StepData<T = Record<string, any>> {
+export interface StepData<T = Record<string, unknown>> {
   data: T
   isComplete: boolean
 }
@@ -236,7 +236,7 @@ export interface CharacterSchema {
   clients: string[]
   modelProvider: string
   settings: {
-    secrets: Record<string, any>
+    secrets: Record<string, string | number | boolean>
     voice: {
       model: string
     }
@@ -263,7 +263,7 @@ export interface AgentDataStructure extends AgentState {
     messageExamples: { role: string; content: { text: string } }[][]
     modelProvider: string
     name: string
-    plugins: any[]
+    plugins: unknown[]
     postExamples: string[]
     settings: AgentSettings
     style: AgentStyle

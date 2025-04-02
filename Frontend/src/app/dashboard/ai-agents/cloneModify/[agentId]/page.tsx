@@ -8,13 +8,13 @@ import { Model } from "@/lib/types/agent"
 import { getFullUserAgentData } from "@/lib/database/user/getFullUserAgentData"
 
 export default async function CloneModifyPage({
-  params
+  params,
 }: {
-  params: { agentId: string }
+  params: Promise<{ agentId: string }>
 }) {
-  const agentId = (await params).agentId
+  const { agentId } = await params
   const agent = await getFullUserAgentData(agentId)
-  
+
   if (!agent) {
     return <div>Agent not found</div>
   }
@@ -51,12 +51,9 @@ export default async function CloneModifyPage({
         <Logo href="/dashboard/ai-agents" />
         <AgentNavigation />
       </SectionLayout>
-      <AgentBuildProvider
-        mode="clone"
-        agentDefaultValues={agentDefaultValues}
-      >
-        <AgentBuildForm platform={'x'} />
+      <AgentBuildProvider mode="clone" agentDefaultValues={agentDefaultValues}>
+        <AgentBuildForm />
       </AgentBuildProvider>
     </PageLayout>
   )
-} 
+}

@@ -5,7 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation"
 
 import BuildMenu from "@/components/agents/build/build-menu"
 import StepAdvance from "@/components/agents/build/forms/step-advance"
-import StepAuth from "@/components/agents/build/forms/step-auth"
+import StepAuth, {
+  AuthData,
+  BackgroundData,
+} from "@/components/agents/build/forms/step-auth"
 import StepProfile from "@/components/agents/build/forms/step-profile"
 import StepVoice from "@/components/agents/build/forms/step-voice"
 import StepEval from "@/components/agents/build/forms/step-eval"
@@ -16,19 +19,15 @@ import SectionLayout from "@/components/layout/section-layout"
 import AgentLoading from "@/components/agents/build/loading-states/agent-loading"
 import { useAgentBuildForm } from "@/context/agent-build-provider"
 
-import { CharacterSchema, Model } from "@/lib/types/agent"
-
 interface AgentBuilderProps {
   mode?: "build" | "edit"
   params?: Promise<{ agent_id: string }>
-  onBuildAgent?: (agentValues: CharacterSchema) => void
   selectedAgentType?: string
 }
 
 const AgentBuilder: React.FC<AgentBuilderProps> = ({
   mode = "build",
   params,
-  onBuildAgent,
   selectedAgentType = "default",
 }) => {
   const router = useRouter()
@@ -79,11 +78,28 @@ const AgentBuilder: React.FC<AgentBuilderProps> = ({
 
     switch (buildStep) {
       case 0:
+        const formValues = form.getValues()
+        const authData: AuthData = {
+          isComplete: true,
+          data: {
+            username: formValues.username || "",
+            password: formValues.password || "",
+            email: formValues.email || "",
+          },
+        }
+        const backgroundData: BackgroundData = {
+          isComplete: true,
+          data: {
+            linkedIn: formValues.linkedInURL || "",
+            website: formValues.websiteURL || "",
+          },
+        }
+
         return (
           <StepAuth
             defaultData={{
-              authData: form.getValues(),
-              backgroundData: form.getValues(),
+              authData,
+              backgroundData,
             }}
             onUpdateAuth={(values) => {
               form.setValue("username", values.username)
@@ -150,7 +166,6 @@ const AgentBuilder: React.FC<AgentBuilderProps> = ({
             }}
             onCancel={() => router.push("/dashboard/ai-agents")}
             mode={mode === "edit" ? "modify" : "build"}
-            isLastStep={isLastStep}
             isFormComplete={isFormComplete}
           />
         )
