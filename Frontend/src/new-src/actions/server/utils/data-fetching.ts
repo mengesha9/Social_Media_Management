@@ -5,8 +5,7 @@ import { usersTable } from "@/db/schema"
 import { getUserInfo, UserInfo } from "@/lib/database/user/getUserInfo"
 import { getAgents } from "@/new-src/actions/server/agents"
 import {
-  getIsVerified,
-  getProfileCompletion,
+  getProfileCompletion
 } from "@/new-src/actions/server/auth"
 import {
   getDashboardMetrics,
@@ -24,7 +23,6 @@ import { notFound } from "next/navigation"
 import { cache } from "react"
 import Stripe from "stripe"
 import { Invoice } from "../../types/subscription"
-import { getUserId } from "./auth"
 import {
   createServerAbortController,
   fetchFromServer,
@@ -112,21 +110,23 @@ export const fetchCommonDashboardData = cache(
 
     try {
       // Get the user ID first with high priority
-      const userId = await getUserId()
+      const user = await getUserInfo()
+      if (!user) {
+        throw new Error("User not found")
+      }
 
       // Validate environment variables in parallel with other operations
       const envValidationPromise = validateServerEnvVars()
 
       // Fetch profile data in parallel
-      const [isVerified, profileCompletion] = await Promise.all([
-        getIsVerified(),
+      const [profileCompletion] = await Promise.all([
         getProfileCompletion(),
         envValidationPromise, // ensure environment variables are validated
       ])
 
       return {
-        userId,
-        isVerified,
+        userId: user.id,
+        isVerified: user.emailVerified,
         profileCompletion,
       }
     } finally {
@@ -289,9 +289,8 @@ export async function fetchSettingsPageData(
   try {
     // Fetch data in parallel, handling abort signal
     const userPromise = getUserInfo()
-    const verifiedPromise = getIsVerified()
 
-    const [user, isVerified] = await Promise.all([userPromise, verifiedPromise])
+    const [user] = await Promise.all([userPromise])
 
     if (!user) {
       return {
@@ -321,7 +320,7 @@ export async function fetchSettingsPageData(
     if (subscriptionUser?.plan === "free") {
       return {
         success: true,
-        isVerified,
+        isVerified: user.emailVerified,
         user: user,
         billingInfo: {
           type: "free",
@@ -339,7 +338,7 @@ export async function fetchSettingsPageData(
       console.error("Stripe secret key not found")
       return {
         success: true,
-        isVerified,
+        isVerified: user.emailVerified,
         user: user,
         billingInfo: {
           type: "free",
@@ -357,7 +356,7 @@ export async function fetchSettingsPageData(
       console.error("Stripe not found")
       return {
         success: true,
-        isVerified,
+        isVerified: user.emailVerified,
         user: user,
         billingInfo: {
           type: "free",
@@ -414,7 +413,7 @@ export async function fetchSettingsPageData(
     if (!invoice) {
       return {
         success: true,
-        isVerified,
+        isVerified: user.emailVerified,
         user: user,
         billingInfo: { type: "free", items: [] },
         runningAgents: runningAgents,
@@ -431,7 +430,7 @@ export async function fetchSettingsPageData(
 
     return {
       success: true,
-      isVerified,
+      isVerified: user.emailVerified,
       user: user,
       billingInfo: invoice,
       runningAgents: runningAgents,

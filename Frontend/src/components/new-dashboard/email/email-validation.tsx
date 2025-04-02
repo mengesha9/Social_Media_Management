@@ -10,10 +10,19 @@ export default function EmailValidation() {
   const [emailSent, setEmailSent] = useState(false)
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout | undefined
+
     if (emailSent) {
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         setEmailSent(false)
       }, 10000)
+    }
+
+    // Cleanup function to clear the timeout when component unmounts or emailSent changes
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId)
+      }
     }
   }, [emailSent])
 
