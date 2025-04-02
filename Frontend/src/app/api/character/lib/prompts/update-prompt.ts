@@ -4,14 +4,14 @@ export function getUpdatePrompt(
   character: CharacterData,
   evaluation: CharacterEvaluation
 ): string {
-  return `You are updating a character profile based on post feedback. Your task is to modify the character's traits, style, and constraints to ensure future posts reflect the desired changes.
+  return `You are updating a character profile based on user feedback. Your task is to modify the character's traits, style, and constraints to ensure future posts reflect the desired changes.
 
 Current Character Profile:
 ${JSON.stringify(character, null, 2)}
 
 Feedback Analysis:
 
-Successful Posts (Keep these aspects):
+Approved Posts:
 ${evaluation.acceptedPosts
   .map(
     (post) => `
@@ -23,7 +23,7 @@ Style Techniques: ${post.styleTechniques.join(", ")}
   )
   .join("\n\n")}
 
-Posts Needing Improvement:
+Rejected Posts:
 ${evaluation.improvements
   .map(
     (feedback) => `
