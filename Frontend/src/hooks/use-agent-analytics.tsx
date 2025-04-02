@@ -6,6 +6,7 @@ import {
   useEffect,
   ReactNode,
   useRef,
+  useCallback,
 } from "react"
 import { toast } from "./use-toast"
 import { AgentAction, DirectAgentAction } from "@/lib/types/agent"
@@ -78,7 +79,12 @@ type AgentStatus = boolean | "loading" | null
 
 interface RealtimePayload {
   commit_timestamp: string
-  errors: any[] | null
+  errors: Array<{
+    message: string
+    details?: string
+    hint?: string
+    code?: string
+  }> | null
   eventType: "INSERT" | "UPDATE"
   new: DirectAgentAction
   old: {
@@ -148,7 +154,7 @@ export function AgentAnalyticsProvider({
   const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
-  const handleRealtimeInsert = (payload: RealtimePayload) => {
+  const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
     if (agentActions.length >= 100) {
       setNewActionId(parsedPayload.id)
@@ -166,9 +172,9 @@ export function AgentAnalyticsProvider({
     setTimeout(() => {
       setNewActionId(null)
     }, 1000)
-  }
+  }, [])
 
-  const handleRealtimeUpdate = (payload: RealtimePayload) => {
+  const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
     console.log("UPDATE", payload)
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
@@ -188,7 +194,7 @@ export function AgentAnalyticsProvider({
         return [parsedPayload, ...prev]
       }
     })
-  }
+  }, [])
 
   const handleApproveItem = async (actionId: string) => {
     try {
@@ -349,7 +355,7 @@ export function AgentAnalyticsProvider({
     const channel = supabase
       .channel(`agent-actions-${id}`)
       .on(
-        // @ts-ignore
+        // @ts-expect-error - Supabase realtime API types issue
         "postgres_changes",
         {
           event: "INSERT",
@@ -360,7 +366,7 @@ export function AgentAnalyticsProvider({
         (payload: RealtimePayload) => handleRealtimeInsert(payload)
       )
       .on(
-        // @ts-ignore
+        // @ts-expect-error - Supabase realtime API types issue
         "postgres_changes",
         {
           event: "UPDATE",
@@ -374,7 +380,7 @@ export function AgentAnalyticsProvider({
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [id])
+  }, [id, supabase, handleRealtimeInsert, handleRealtimeUpdate])
 
   useEffect(() => {
     const fetchAgentStatus = async () => {
@@ -398,7 +404,7 @@ export function AgentAnalyticsProvider({
     const interval = setInterval(fetchAgentStatus, 30000)
 
     return () => clearInterval(interval)
-  }, [id])
+  }, [id, supabase])
 
   return (
     <AgentAnalyticsContext.Provider

@@ -30,23 +30,13 @@ const SecurityPage = () => {
 
   const onSubmit = async (values: z.infer<typeof securitySchema>) => {
     try {
-      // Validate the data using the Zod schema
+      // Validate the form data
       const parsedData = securitySchema.safeParse(values)
 
       if (!parsedData.success) {
         toast({
-          title: "Validation Error",
-          description: "Please check your password requirements.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      // Check if newPassword and confirmPassword match
-      if (values.newPassword !== values.confirmPassword) {
-        toast({
-          title: "Passwords Don't Match",
-          description: "New password and confirm password must match.",
+          title: "Error",
+          description: "Failed to validate form data.",
           variant: "destructive",
         })
         return

@@ -13,13 +13,13 @@ import { generatePosts } from "../lib/character-service"
  * Returns validation results and generated test posts
  */
 interface CharacterData {
-  background: Record<string, any>
-  profile: Record<string, any>
+  background: Record<string, string | number | boolean | string[]>
+  profile: Record<string, string | number | boolean | string[]>
   voice: {
     traits: string[]
-    constraints: Record<string, any>
+    constraints: Record<string, string | number | boolean | string[]>
   }
-  advance: Record<string, any>
+  advance: Record<string, string | number | boolean | string[]>
 }
 
 interface Feedback {
@@ -31,6 +31,12 @@ interface Feedback {
   }
   metadata: string[]
   feedback: string
+}
+
+interface ValidationResponse {
+  needsUpdate: boolean
+  missingFeedback: string[]
+  character: CharacterData
 }
 
 async function callTogetherAI(prompt: string, systemPrompt: string) {
@@ -77,7 +83,7 @@ async function callTogetherAI(prompt: string, systemPrompt: string) {
   return data.choices[0].message.content
 }
 
-function cleanupValidationResponse(response: string): any {
+function cleanupValidationResponse(response: string): ValidationResponse {
   try {
     let cleaned = response.trim()
 
@@ -120,15 +126,16 @@ function cleanupValidationResponse(response: string): any {
   }
 }
 
-function isValidValidationResponse(obj: any): boolean {
+function isValidValidationResponse(obj: unknown): obj is ValidationResponse {
+  const typedObj = obj as ValidationResponse
   return (
-    obj &&
+    obj !== null &&
     typeof obj === "object" &&
     !Array.isArray(obj) &&
-    typeof obj.needsUpdate === "boolean" &&
-    Array.isArray(obj.missingFeedback) &&
-    obj.character &&
-    typeof obj.character === "object"
+    typeof typedObj.needsUpdate === "boolean" &&
+    Array.isArray(typedObj.missingFeedback) &&
+    typedObj.character &&
+    typeof typedObj.character === "object"
   )
 }
 
@@ -159,7 +166,9 @@ function validateCharacterSchema(data: CharacterData): void {
   }
 }
 
-async function getLatestCharacterData(characterId: string): Promise<any> {
+async function getLatestCharacterData(
+  characterId: string
+): Promise<CharacterData> {
   try {
     const characterPath = path.join(
       process.cwd(),
@@ -168,7 +177,7 @@ async function getLatestCharacterData(characterId: string): Promise<any> {
       `${characterId}.json`
     )
     const fileContent = await fs.readFile(characterPath, "utf-8")
-    return JSON.parse(fileContent)
+    return JSON.parse(fileContent) as CharacterData
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       throw new Error(`Character not found with ID: ${characterId}`)
@@ -251,7 +260,7 @@ RESPONSE FORMAT:
 
     // Generate new posts using the validated character
     console.log("Generating new posts with updated character...")
-    const newPosts = await generatePosts(validationResult.character)
+    const newPosts = await generatePosts(characterId)
 
     // Return both validation result and new posts
     return NextResponse.json({

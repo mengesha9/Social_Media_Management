@@ -13,7 +13,7 @@ import SectionLayout from "@/components/layout/section-layout"
 import StandardHeader from "@/components/interface/header/standard-header"
 import StandardInput from "@/components/agents/build/forms/items/standard-input"
 import ArrayInput from "@/components/agents/build/forms/items/array-input"
-import { ProfileDataType } from "@/hooks/use-agent"
+import { ProfileDataType } from "@/lib/types/agent"
 
 const profileSchema = z.object({
   name: z.string().min(1),

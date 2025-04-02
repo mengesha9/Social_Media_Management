@@ -57,7 +57,7 @@ const CardGraph = ({
     )
     footerContent = (
       <Link
-        href="/agents/deploy"
+        href="/dashboard/ai-agents"
         className={cn(
           buttonVariants({ variant: "link" }),
           "text-sm text-purple-700 hover:text-purple-800 p-0 font-medium"

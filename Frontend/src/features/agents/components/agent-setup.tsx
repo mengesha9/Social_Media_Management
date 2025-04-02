@@ -16,12 +16,7 @@ import { AgentBuildProvider } from "@/context/agent-build-provider"
 
 // Constants and Types
 import { AVAILABLE_AGENTS } from "@/lib/constants/agent-data"
-import { CharacterSchema, Model } from "@/lib/types/agent"
-import { characterSchemaToAgentState } from "@/lib/utils/agent-transforms"
-
-// Hooks
 import { useSetup } from "@/hooks"
-import { useCreateAgent } from "../api/create-agent"
 
 interface AgentSetupProps {
   mode: "build" | "edit"
@@ -30,14 +25,12 @@ interface AgentSetupProps {
 const AgentSetup: React.FC<AgentSetupProps> = ({ mode = "build" }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { mutate: createAgent } = useCreateAgent()
   const {
     formStep,
     agentSetup,
     onSelectType,
     onBack,
     onSkip,
-    onPaymentSuccess: useSetupPaymentSuccess,
     onEvaluationSuccess,
   } = useSetup()
   // Dialog states
@@ -56,81 +49,9 @@ const AgentSetup: React.FC<AgentSetupProps> = ({ mode = "build" }) => {
     }
   }, [formStep, router, searchParams, mode])
 
-  const handleBuildAgent = async (values: CharacterSchema) => {
-    const agentState = characterSchemaToAgentState(values, mode)
-
-    if (!agentSetup.payment) {
-      setIsPendingPayment(true)
-      return
-    }
-
-    if (agentSetup.evaluation) {
-      setIsEvaluationSuccess(true)
-      return
-    }
-
-    try {
-      const agentData = {
-        agent: {
-          id: "",
-          userId: "",
-          name: agentState.profileData?.data?.name || "",
-          clients: ["twitter"],
-          modelProvider: "together",
-          voiceModel: Model.CLAUDE_3_SONNET,
-          characterId: agentSetup.agentType,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        behaviorLimits: {
-          id: "",
-          agentId: "",
-          requiresPostAndReplyApproval: true,
-          twitter: {
-            maxPostsPerDay: parseInt(
-              agentState.advanceData?.data?.postRange?.max?.toString() || "120"
-            ),
-            minPostsPerDay: parseInt(
-              agentState.advanceData?.data?.postRange?.min?.toString() || "60"
-            ),
-            maxRepliesPerDay: 100,
-            minRepliesPerDay: 50,
-            maxLikesPerDay: 200,
-            minLikesPerDay: 100,
-            maxRetweetsPerDay: 50,
-            minRetweetsPerDay: 20,
-          },
-        },
-        auth: {
-          id: "",
-          agentId: "",
-          twitter: {
-            username: agentState.authData?.data?.username || "",
-            password: agentState.authData?.data?.password || "",
-            email: agentState.authData?.data?.email || "",
-          },
-        },
-        backgroundData: {
-          id: "",
-          agentId: "",
-          linkedIn: agentState.backgroundData?.data?.linkedIn || "",
-          website: agentState.backgroundData?.data?.website || "",
-        },
-      }
-
-      createAgent(agentData, {
-        onSuccess: (response) => {
-          router.push(`/dashboard/ai-agents/${response.agentId}`)
-        },
-      })
-    } catch (error) {
-      console.error("Error creating agent:", error)
-    }
-  }
-
   const handleCompletePayment = () => {
     setIsPendingPayment(false)
-    useSetupPaymentSuccess()
+    setIsPaymentSuccess(true)
   }
 
   const handleCompleteEvaluation = () => {
@@ -156,7 +77,7 @@ const AgentSetup: React.FC<AgentSetupProps> = ({ mode = "build" }) => {
             onBack={onBack}
             onSkip={onSkip}
             agentSetup={agentSetup}
-            onPayment={useSetupPaymentSuccess}
+            onPayment={() => setIsPaymentSuccess(true)}
           />
         )
       case 2:
@@ -164,7 +85,6 @@ const AgentSetup: React.FC<AgentSetupProps> = ({ mode = "build" }) => {
           <AgentBuildProvider mode={mode}>
             <AgentBuilder
               mode={mode}
-              onBuildAgent={handleBuildAgent}
               selectedAgentType={agentSetup.agentType}
             />
           </AgentBuildProvider>

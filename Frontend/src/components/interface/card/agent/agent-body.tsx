@@ -8,27 +8,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import StatusBadge from "@/components/interface/badge/status-badge"
 import { useAgentStatus } from "@/context/agent-status-provider"
 
-// Map of platform names to their display names
-const platformNames: Record<string, string> = {
-  twitter: "X",
-  x: "X",
-  linkedin: "LinkedIn",
-  facebook: "Facebook",
-  discord: "Discord",
-  telegram: "Telegram",
-  instagram: "Instagram",
-  slack: "Slack",
-}
-
 const AgentBody = ({ agent }: { agent: Agent | undefined }) => {
   const { agentStatus, isLoading } = useAgentStatus()
 
   if (!agent) {
     return null
   }
-  // Get the first platform from the agent's platforms list
-  const platform = agent.clients[0]
-  const platformName = platformNames[platform] || "AI"
 
   return (
     <SectionLayout
@@ -41,14 +26,14 @@ const AgentBody = ({ agent }: { agent: Agent | undefined }) => {
         <span className="text-lg font-semibold text-gray-900">
           {agent?.name || "Agent Name"}
         </span>
-        {isLoading === agent.id || isLoading === "all" ? (
+        {isLoading === agent?.id || isLoading === "all" ? (
           <Skeleton className="h-[26px] w-20 rounded-full" />
         ) : (
           <StatusBadge
             status={
-              agentStatus[agent.id] === null
+              agentStatus[agent?.id] === null
                 ? "error"
-                : agentStatus[agent.id]
+                : agentStatus[agent?.id]
                   ? "running"
                   : "stopped"
             }
@@ -56,7 +41,7 @@ const AgentBody = ({ agent }: { agent: Agent | undefined }) => {
         )}
       </div>
       <p className="text-base text-gray-700 font-light line-clamp-2">
-        {agent.description || "Agent Description"}
+        {(agent as { description?: string }).description || "Agent Description"}
       </p>
     </SectionLayout>
   )

@@ -1,10 +1,12 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, LikeActionData } from "@/lib/types/agent"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { getTwitterProfileImageUrl } from "@/lib/utils/twitter-utils"
 import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
 import PostApprove from "./post-approve"
+import { limitConsecutiveNewlines } from "./post-event"
 
 export default function LikeEvent({
   action,
@@ -34,6 +36,11 @@ export default function LikeEvent({
       }, 3500)
     }
   }, [isNewItem])
+
+  const processedContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.postContent),
+    [action.data.postContent]
+  )
 
   return (
     <div
@@ -69,14 +76,14 @@ export default function LikeEvent({
             <Avatar
               initials={action.data.postAuthorId[0].toUpperCase()}
               onlineStatus={null}
-              src={`https://x.com/${action.data.postAuthorId}/photo`}
+              src={getTwitterProfileImageUrl(action.data.postAuthorId)}
             />
 
             <span className="text-sm font-medium group-hover:underline">
               @{action.data.postAuthorId}
             </span>
           </a>
-          <p className="text-sm">{action.data.postContent}</p>
+          <p className="text-sm">{processedContent}</p>
         </div>
         <PostApprove action={action} />
       </div>

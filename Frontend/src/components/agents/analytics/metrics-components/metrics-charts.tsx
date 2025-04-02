@@ -3,6 +3,22 @@ import MetricsChartsClient from "./metrics-charts-client"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getAgentTopTweets } from "@/lib/database/metrics/getAgentTopTweets"
 
+interface ChangePercentage {
+  repliesSentCount: number
+  postsSentCount: number
+  likesReceivedCount: number
+  repostsReceivedCount: number
+  repliesReceivedCount: number
+}
+
+interface CurrentSum {
+  repliesSentCount: number
+  postsSentCount: number
+  likesReceivedCount: number
+  repostsReceivedCount: number
+  repliesReceivedCount: number
+}
+
 export default async function MetricsCharts({ id }: { id: string }) {
   const [{ data, error }, { data: topTweets, error: topTweetsError }] =
     await Promise.all([getAgentMetrics(id), getAgentTopTweets(id)])

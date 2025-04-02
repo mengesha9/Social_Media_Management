@@ -1,13 +1,12 @@
 "use client"
 
-import { useState } from "react"
-
 export const AsideDisplayViewControl = ({
   children,
 }: {
   children: React.ReactNode
 }) => {
-  const [isOpen, setIsOpen] = useState(false)
+  // Remove unused state variables
+  // const [isOpen, setIsOpen] = useState(false)
 
   return (
     <div className="relative top-12 pr-4">

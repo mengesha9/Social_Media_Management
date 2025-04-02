@@ -1,7 +1,6 @@
 import { contentBlocks } from "@/lib/constants/docs/content-block"
 import { sectionBlocks } from "@/lib/constants/docs/section-block"
 import { pages } from "@/lib/constants/docs/pages"
-import { subpages } from "@/lib/constants/docs/sub-pages"
 import {
   PageContent,
   SectionContent,
@@ -9,6 +8,12 @@ import {
   SectionBlock,
   ContentType,
   BlockType,
+  textContent,
+  imageContent,
+  videoContent,
+  listContent,
+  faqContent,
+  iconContent,
 } from "@/lib/types/docs"
 import {
   getPageContentFromMarkdown,
@@ -46,7 +51,7 @@ sectionBlocks.forEach((block) => {
 })
 
 // Recursive function to build SectionContent from sectionId
-const buildSectionContent = (sectionId: number): SectionContent[] => {
+export const buildSectionContent = (sectionId: number): SectionContent[] => {
   // Retrieve all sub-sections for the given sectionId
   const subSections = sectionBlockMap.get(sectionId) || []
 
@@ -141,7 +146,7 @@ export const getMenuItems = (): MenuItemGroup[] => {
   return getMenuItemsFromMarkdown()
 }
 
-interface SupabaseContent {
+export interface SupabaseContent {
   page_id: number
   page_title: string
   page_slug: string
@@ -150,11 +155,17 @@ interface SupabaseContent {
   section_id: number
   section_type: string
   section_position: number
+  content_block_id: number
   content_type: string
   content_subtype: string
-  content: any
   content_position: number
-  content_block_id: number
+  content:
+    | textContent
+    | imageContent
+    | videoContent
+    | listContent
+    | faqContent
+    | iconContent
 }
 
 // Transform Supabase data to our internal format
@@ -191,25 +202,27 @@ export const transformSupabaseData = (
         id: parseInt(sectionId),
         type: sectionData.section_type as BlockType,
         sectionContent: contentItems
-          .map((item) => ({
-            id: item.content_block_id,
-            type: item.content_type as
-              | "text"
-              | "list"
-              | "image"
-              | "video"
-              | "FAQ"
-              | "icon",
-            contentType: item.content_subtype as ContentType,
-            content: item.content,
-            position: item.content_position,
-            sectionId: parseInt(sectionId),
-          }))
+          .map(
+            (item): ContentBlock => ({
+              id: item.content_block_id,
+              type: item.content_type as
+                | "text"
+                | "list"
+                | "image"
+                | "video"
+                | "FAQ"
+                | "icon",
+              contentType: item.content_subtype as ContentType,
+              content: item.content,
+              position: item.content_position,
+              sectionId: item.section_id || null,
+            })
+          )
           .sort((a, b) => a.position - b.position),
         sections: [],
       }
     })
-    .filter((section): section is SectionContent => section !== null)
+    .filter(Boolean) as SectionContent[]
 
   // Sort sections by position
   const result = [...sections].sort((a, b) => {

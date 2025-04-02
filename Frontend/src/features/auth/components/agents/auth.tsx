@@ -75,28 +75,29 @@ const Auth = () => {
     try {
       setError(null)
       const supabase = createClient()
-      
+
       // Sign in with password
       const { data, error } = await supabase.auth.signInWithPassword({
         email: values.email,
         password: values.password,
       })
-      
+
       if (error) {
         console.error("Login error:", error)
         setError(error.code as string)
         return
       }
-      
+
       if (!data?.user) {
         console.error("No user data returned after login")
         setError("session_error")
         return
       }
-      
+
       // Check if user needs to complete onboarding
-      const needsOnboarding = data.user.user_metadata?.onboard_complete === false
-      
+      const needsOnboarding =
+        data.user.user_metadata?.onboard_complete === false
+
       if (needsOnboarding) {
         router.push("/accounts/onboarding")
       } else {

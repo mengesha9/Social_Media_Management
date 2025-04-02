@@ -4,11 +4,6 @@ import React, { useEffect, useState } from "react"
 import SectionLayout from "@/components/layout/section-layout"
 import CardBackground from "@/components/interface/card/card-background"
 import StandardHeader from "@/components/interface/header/standard-header"
-import { Button } from "@/components/ui/button"
-import {
-  CalendarIcon,
-  AdjustmentsHorizontalIcon,
-} from "@heroicons/react/24/outline"
 import RecentActivitiesList from "@/components/overview/recent-activities-list"
 import { createClient } from "@/lib/utils/supabase/client"
 
@@ -19,6 +14,16 @@ export type ActivityContent = {
   profile: string
   type?: string
   platform?: string
+  agentId?: string
+}
+
+// Define a type for the action data
+type ActionData = {
+  client?: string
+  username?: string
+  name?: string
+  user?: string
+  [key: string]: unknown
 }
 
 interface RecentActivitiesProps {
@@ -86,7 +91,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
           let platform = "x" // Default to X/Twitter
           if (action.data && typeof action.data === "object") {
             // Try to extract platform information from data
-            const data = action.data as any
+            const data = action.data as ActionData
             if (data.client && typeof data.client === "string") {
               platform = data.client.toLowerCase()
             }
@@ -95,7 +100,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
           // Get profile name
           let profileName
           if (action.data && typeof action.data === "object") {
-            const data = action.data as any
+            const data = action.data as ActionData
             profileName = data.username || data.name || data.user || platform
           } else {
             profileName = platform
@@ -108,6 +113,7 @@ const RecentActivities = ({ initialActivities }: RecentActivitiesProps) => {
             profile: profileName,
             type: action.type,
             platform: platform,
+            agentId: action.agent_id,
           }
         })
 

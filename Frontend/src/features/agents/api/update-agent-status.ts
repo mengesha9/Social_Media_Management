@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { agentApiSchema } from "@/features/agents/lib/schemas"
 import { z } from "zod"
-import { useRouter } from "next/navigation"
 import { apiService } from "@/lib/api"
-import { AgentCreateRequest } from "@/lib/api/types"
+import { UserAgentCreateRequest } from "@/lib/api/types"
+import { transformMessageExamples } from "@/lib/utils/build/transformToCharacterSchema"
 
 type ResponseType = {
   message: string
@@ -23,7 +23,7 @@ const startAgent = async (config: z.infer<typeof agentApiSchema>) => {
     const characterData = config.data
 
     // Create the API config with required fields
-    const apiConfig: AgentCreateRequest = {
+    const apiConfig: UserAgentCreateRequest = {
       name: characterData.name,
       // Include all required fields from characterData
       // This matches the structure expected by the API
@@ -41,9 +41,13 @@ const startAgent = async (config: z.infer<typeof agentApiSchema>) => {
       bio: characterData.bio || [],
       lore: characterData.lore || [],
       knowledge: characterData.knowledge || [],
-      messageExamples: characterData.messageExamples?.flat() || [],
+      messageExamples: transformMessageExamples(
+        Array.isArray(characterData.messageExamples)
+          ? [characterData.messageExamples?.flat() || []]
+          : [[]]
+      ),
       postExamples: characterData.postExamples || [],
-      linkedIn: characterData.linkedIn || "",
+      linkedin: characterData.linkedIn || "",
       website: characterData.website || "",
     }
 
@@ -103,8 +107,6 @@ const updateFirebaseStatus = async (
 }
 
 export const useUpdateAgentStatus = () => {
-  const router = useRouter()
-
   const mutation = useMutation<ResponseType, Error, RequestType>({
     mutationFn: async ({ id, agentId, runningState, agentConfig }) => {
       try {

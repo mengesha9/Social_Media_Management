@@ -10,13 +10,15 @@ import {
   // ShoppingCartIcon,
   DocumentTextIcon,
   MagnifyingGlassIcon,
-  Squares2X2Icon
+  Squares2X2Icon,
 } from "@heroicons/react/24/outline"
 
 import Logo from "@/components/interface/logo/logo"
 import { BotIcon } from "lucide-react"
 import StandardInput from "../interface/input/standard-input"
-import NavigationItem, { NavigationItemType } from "./navigation-item/navigation-item"
+import NavigationItem, {
+  NavigationItemType,
+} from "./navigation-item/navigation-item"
 import ProfileItem from "./profile-item/profile-item"
 
 import {
@@ -103,19 +105,19 @@ const AgentsNavigation = () => {
         onClick: async () => {
           try {
             console.log("Signing out user")
-            
+
             // Sign out completely from Supabase
-            await supabase.auth.signOut({ scope: 'global' })
-            
+            await supabase.auth.signOut({ scope: "global" })
+
             // Clear any localStorage items that might be keeping state
             localStorage.clear()
-            
+
             // Use router.push instead of window.location.href
-            router.replace('/accounts/sign-in?after_logout=true')
+            router.replace("/accounts/sign-in?after_logout=true")
           } catch (error) {
             console.error("Error during sign out:", error)
             // Still use router even if there was an error
-            router.replace('/accounts/sign-in?after_logout=true')
+            router.replace("/accounts/sign-in?after_logout=true")
           }
         },
         isLogout: true,

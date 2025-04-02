@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
 
@@ -24,7 +24,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       localStorage.removeItem(LOCAL.AGENT_STATE)
       localStorage.removeItem(LOCAL.AGENT_SETUP)
     }
-  }, [pathname])
+  }, [pathname, isAgentsPage])
 
   if (isAgentsPage) {
     return (

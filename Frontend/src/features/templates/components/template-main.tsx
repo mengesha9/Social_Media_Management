@@ -1,9 +1,8 @@
 "use client"
 import { CategoryType, Template } from "@/lib/types/template"
 import React, { useState } from "react"
-import { TemplateFetchConfig } from "./template-fetch"
 import CategoryDisplay from "@/components/templates/sections/main/category-display"
-import { getTemplates } from "../api/use-templates"
+import { useTemplates } from "../api/use-templates"
 import AllTemplates from "@/components/templates/sections/main/all-templates"
 
 export default function TemplateMain({
@@ -16,7 +15,7 @@ export default function TemplateMain({
   const [selectedCategories, setSelectedCategories] = useState<CategoryType[]>(
     []
   )
-  const { templates, isLoading, error } = getTemplates(initialData)
+  const { templates, isLoading } = useTemplates(initialData)
 
   const handleCategoryClick = (category: CategoryType) => {
     if (selectedCategories.includes(category)) {
@@ -28,7 +27,7 @@ export default function TemplateMain({
     }
   }
 
-  const filteredTemplates = templates.filter((template) => {
+  const filteredTemplates = templates.filter((template: Template) => {
     if (selectedCategories.length === 0) {
       return true
     }

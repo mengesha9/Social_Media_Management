@@ -56,13 +56,13 @@ services:
       - NET_BIND_SERVICE
   twitter-scraper:
     image: magacek/dev-twitter-scraper:latest
-    build:
-      context: ../twitter-scraper-finetune
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
-    volumes:
-      - ../twitter-scraper-finetune:/app
-      - /app/node_modules
+    # build:
+    #   context: ../twitter-scraper-finetune
+    #   dockerfile: Dockerfile
+    #   target: ${BUILD_TARGET:-dev}
+    #volumes:
+    #  - ../twitter-scraper-finetune:/app
+    #  - /app/node_modules
     environment:
       PORT: 3000
       NODE_ENV: ${NODE_ENV:-development}
@@ -105,9 +105,9 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres%2Erpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SERVICE_KEY
-      - NEXT_PUBLIC_SUPABASE_URL
+      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
     deploy:
       resources:
         limits:

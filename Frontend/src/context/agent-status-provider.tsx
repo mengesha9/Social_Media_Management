@@ -1,9 +1,14 @@
 "use client"
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react"
 import { useToast } from "@/hooks/use-toast"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
-import React, { createContext, useContext, useEffect, useState } from "react"
 import { apiService } from "@/lib/api"
-import { UserAgentUpdateRequest } from "@/lib/api/types"
 
 const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
@@ -131,12 +136,50 @@ export function AgentStatusProvider({
 
   useEffect(() => {
     const abortController = new AbortController()
-    fetchStatus(agentIds, abortController.signal)
+
+    const fetchAgentStatus = async () => {
+      if (agentIds.length === 0) {
+        setIsLoading(null)
+        setAgentStatus({})
+        return
+      }
+      setIsLoading("all")
+      try {
+        console.log("Fetching status for agent IDs:", agentIds.join(","))
+
+        if (agentIds.length === 0) {
+          console.warn("No agent IDs to fetch status for")
+          setAgentStatus({})
+          return
+        }
+
+        const data = await apiService.userAgent.getStatus(agentIds.join(","))
+        setAgentStatus(data)
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return // Don't show error toast for aborted requests
+        }
+        console.error("Error fetching agent status:", error)
+        toast({
+          title: "Error fetching agent status",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        // set it to an object with all the agentIds as keys and false as values
+        setAgentStatus(
+          agentIds.reduce((acc, id) => ({ ...acc, [id]: false }), {})
+        )
+      } finally {
+        setIsLoading(null)
+      }
+    }
+
+    fetchAgentStatus()
 
     return () => {
       abortController.abort()
     }
-  }, [agentIds])
+  }, [agentIds, toast])
 
   return (
     <AgentStatusContext.Provider

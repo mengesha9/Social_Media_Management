@@ -18,10 +18,10 @@ export default async function completeOnboarding(
       error: result.error.message,
     }
   }
-  
+
   const supabase = await createClient()
   const { data, error: authError } = await supabase.auth.getUser()
-  
+
   if (authError || !data.user) {
     console.error("Auth error or no user:", authError)
     return {
@@ -39,28 +39,28 @@ export default async function completeOnboarding(
       socialChannels: result.data.socialChannels.map((e) => e.label),
       priorities: result.data.priorities,
     })
-    
+
     // Update user metadata to mark onboarding as complete
     const { error } = await supabase.auth.updateUser({
       data: { onboard_complete: true },
     })
-    
+
     if (error) {
       console.error("Failed to update user metadata:", error)
-      return { 
-        success: false, 
-        error: "update-user-meta", 
-        description: error 
+      return {
+        success: false,
+        error: "update-user-meta",
+        description: error,
       }
     }
-    
+
     // Force refresh the session to ensure changes are immediately available
     const { error: refreshError } = await supabase.auth.refreshSession()
     if (refreshError) {
       console.error("Failed to refresh session:", refreshError)
       // Continue anyway, as the metadata update succeeded
     }
-    
+
     return { success: true }
   } catch (e) {
     console.error("Database error during onboarding completion:", e)

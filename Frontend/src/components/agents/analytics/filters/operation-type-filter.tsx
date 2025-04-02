@@ -10,7 +10,6 @@ export default function OperationTypeFilter() {
       <p className="text-sm font-medium">Filter by action type</p>
       <div className="flex flex-wrap gap-2">
         <ActionTypeOption
-          value="like"
           checked={filters.actionType.includes("like")}
           onChange={(e) => {
             if (e) {
@@ -31,7 +30,6 @@ export default function OperationTypeFilter() {
           <HeartIcon /> Likes
         </ActionTypeOption>
         <ActionTypeOption
-          value="reply"
           checked={filters.actionType.includes("reply")}
           onChange={(e) => {
             if (e) {
@@ -52,7 +50,6 @@ export default function OperationTypeFilter() {
           <ReplyIcon /> Replies
         </ActionTypeOption>
         <ActionTypeOption
-          value="post"
           checked={filters.actionType.includes("post")}
           onChange={(e) => {
             if (e) {
@@ -73,7 +70,6 @@ export default function OperationTypeFilter() {
           <SendIcon /> Posts
         </ActionTypeOption>
         <ActionTypeOption
-          value="repost"
           checked={filters.actionType.includes("repost")}
           onChange={(e) => {
             if (e) {
@@ -98,13 +94,11 @@ export default function OperationTypeFilter() {
   )
 }
 
-export const ActionTypeOption = ({
-  value,
+const ActionTypeOption = ({
   children,
   checked,
   onChange,
 }: {
-  value: string
   children: React.ReactNode
   checked: boolean
   onChange: (checked: boolean) => void

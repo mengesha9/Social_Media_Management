@@ -1,0 +1,112 @@
+"use client"
+import React from "react"
+import HeaderButton from "./ui/header-button"
+import {
+  ArrowRightIcon,
+  BanknotesIcon,
+  ChartBarIcon,
+  ChatBubbleLeftIcon,
+  ClockIcon,
+} from "@heroicons/react/24/outline"
+import Image from "next/image"
+import Header from "./header/header"
+import { motion } from "motion/react"
+
+const content = [
+  {
+    icon: ClockIcon,
+    title: "Save time",
+    description: "Automate repetitive tasks and focus on what matters",
+  },
+  {
+    icon: BanknotesIcon,
+    title: "Cut costs",
+    description: "Reduce overhead with 24/7 intelligent support",
+  },
+  {
+    icon: ChartBarIcon,
+    title: "Work smarter",
+    description: "Leverage advanced analytics and tailored workflows",
+  },
+  {
+    icon: ChatBubbleLeftIcon,
+    title: "Engage better",
+    description: "Tweak agent in real-time to engage with your audience",
+  },
+]
+
+const SectionImpact = () => {
+  return (
+    <div className="bg-background-secondary relative z-10 w-full py-16">
+      <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-12 px-4">
+        <Header
+          title="Insights Like Never Before"
+          subtitle="Access a detailed platform with in-depth analytics on posts, replies, top engagement, and sentiment. Use real data to make better decisions and drive conversions."
+          size="xl"
+          align="left"
+          direction="row"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+            className="flex flex-row justify-start gap-4 sm:justify-center lg:justify-start"
+          >
+            <HeaderButton
+              variant="outline"
+              size="sm"
+              icon={ArrowRightIcon}
+              className="mt-4 w-fit lg:mt-0"
+              hoverEffect={false}
+              onClick={() => {
+                window.open("https://cal.com/team/squib/demo", "_blank")
+              }}
+            >
+              Book a Demo
+            </HeaderButton>
+          </motion.div>
+        </Header>
+        <div className="bg-secondary/80 hidden h-fit w-full rounded-md p-2 shadow-sm sm:block">
+          <div className="h-fit w-full overflow-hidden rounded-md border">
+            <Image
+              src="/branding/internal/landing/dashboard-preview.png"
+              alt="Impact"
+              width={3553}
+              height={2943}
+              className="object-cover"
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-6 sm:flex-row md:gap-0 lg:gap-4">
+          {content.map((item, index) => (
+            <div
+              className="group flex flex-row gap-3 md:pr-8 lg:pr-16"
+              key={index}
+            >
+              <div className="bg-border relative hidden h-full w-px rounded-full sm:block">
+                <div className="bg-muted-foreground group-hover:bg-secondary-foreground absolute top-12 left-0 h-4 w-px rounded-full transition-all duration-300 ease-in-out group-hover:top-7 group-hover:h-6"></div>
+              </div>
+              <div className="flex flex-1 flex-row gap-4 transition-all duration-300 ease-in-out group-hover:translate-y-1.25 sm:flex-col">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-start">
+                    {React.createElement(item.icon, {
+                      className: "w-6 h-6 text-foreground",
+                    })}
+                    <h4 className="text-md text-foreground font-medium">
+                      {item.title}
+                    </h4>
+                  </div>
+                  <p className="text-muted-foreground text-sm">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default SectionImpact

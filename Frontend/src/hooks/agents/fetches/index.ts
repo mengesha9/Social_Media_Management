@@ -75,10 +75,36 @@ type BuildActionFunctions = {
   }>
   pollScrapeJob: (jobId: string) => Promise<{
     status: number
-    data?: BuildSchema | any
+    data?:
+      | BuildSchema
+      | {
+          character?: ScrapeJobResultCharacter
+        }
     error?: string
     progress?: number
     state?: string
+  }>
+}
+
+// Update the character type definition to include all required properties
+type ScrapeJobResultCharacter = {
+  name?: string
+  bio?: string[]
+  system?: string
+  lore?: string[]
+  postExamples?: string[]
+  adjectives?: string[]
+  knowledge?: string[]
+  topics?: string[]
+  style?: {
+    all?: string[]
+    post?: string[]
+    chat?: string[]
+  }
+  websites?: Array<{ url: string }>
+  messageExamples?: Array<{
+    user?: string
+    content: string | { text: string }
   }>
 }
 
@@ -310,7 +336,12 @@ export const buildAction: BuildActionFunctions = {
 
       console.log("Filtered message examples:", filteredMessageExamples)
 
-      let formattedMessageExamples: any[][] = []
+      let formattedMessageExamples: Array<
+        Array<{
+          user: string
+          content: { text: string } | string
+        }>
+      > = []
 
       if (filteredMessageExamples.length > 0) {
         console.log(
@@ -596,7 +627,11 @@ export const buildAction: BuildActionFunctions = {
     jobId: string
   ): Promise<{
     status: number
-    data?: BuildSchema | any
+    data?:
+      | BuildSchema
+      | {
+          character?: ScrapeJobResultCharacter
+        }
     error?: string
     progress?: number
     state?: string
@@ -620,104 +655,36 @@ export const buildAction: BuildActionFunctions = {
           const resultData = response.data?.result?.data
           if (!resultData || !resultData.character) {
             return {
-              status: HttpStatusCode.INTERNAL_SERVER_ERROR,
-              error: "Invalid response structure from scraper service",
+              status: HttpStatusCode.OK,
+              error: "No character data found in the response",
+              state: "completed",
             }
           }
 
           const characterData = resultData.character
 
-          const formattedData: Partial<BuildSchema> = {
-            name: characterData.name,
-            bio: characterData.bio,
-            system: characterData.system,
-            lore: characterData.lore,
-            postExamples: characterData.postExamples,
-            messageExamples:
-              characterData.messageExamples?.map(
-                (example: { user?: string; content: any }) => {
-                  // Handle different content formats
-                  const content =
-                    typeof example.content === "string"
-                      ? example.content
-                      : typeof example.content === "object" &&
-                          example.content.text
-                        ? example.content.text
-                        : JSON.stringify(example.content || "")
-
-                  return {
-                    user: example.user || "community_member",
-                    content: content,
-                  }
-                }
-              ) || [],
-            adjectives: characterData.adjectives,
-            knowledge: characterData.knowledge,
-            topics: characterData.topics,
-            styleAll: characterData.style?.all || [],
-            stylePost: characterData.style?.post || [],
-            styleChat: characterData.style?.chat || [],
-            websites:
-              characterData.websites?.map(
-                (site: { url: string }) => site.url
-              ) || [],
-          }
-
           return {
             status: HttpStatusCode.OK,
-            data: formattedData,
-            progress: 100,
+            data: { character: characterData },
             state: "completed",
           }
         } catch (error) {
-          console.error("Error parsing poll data:", error)
+          console.error("Error processing job result:", error)
           return {
             status: HttpStatusCode.INTERNAL_SERVER_ERROR,
             error: String(error),
+            state: "error",
           }
         }
       }
 
-      // Still processing
-      // Convert progress to integer if it's a floating-point number
-      const progress =
-        typeof response.data.progress === "number"
-          ? Math.round(response.data.progress)
-          : response.data.progress || 50 // Default to 50% if progress is missing
-
       return {
         status: HttpStatusCode.OK,
-        progress: progress,
-        state: response.data.state || "processing", // Default to "processing" if state is missing
+        progress: response.data?.progress || 0,
+        state: response.data?.state || "processing",
       }
     } catch (error) {
       console.error("Error polling scrape job:", error)
-
-      // Check if the error is related to the floating-point progress issue
-      const errorMessage = String(error)
-      if (
-        errorMessage.includes("cannot unmarshal number") &&
-        errorMessage.includes(
-          "into Go struct field JobStatus.data.progress of type int"
-        )
-      ) {
-        console.log(
-          "Caught floating-point progress error in pollScrapeJob, returning fallback response"
-        )
-
-        // Extract the floating-point number from the error message if possible
-        const progressMatch = errorMessage.match(/number\s+([\d.]+)\s+into/)
-        const progressValue = progressMatch
-          ? Math.round(parseFloat(progressMatch[1]))
-          : 50
-
-        return {
-          status: HttpStatusCode.OK,
-          progress: progressValue,
-          state: "processing",
-        }
-      }
-
       return {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
         error: String(error),

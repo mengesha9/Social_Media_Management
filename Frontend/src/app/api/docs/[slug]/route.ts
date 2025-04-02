@@ -3,10 +3,10 @@ import { supabase } from "@/lib/supabase/client"
 
 export async function GET(
   request: Request,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    const slug = params.slug
+    const { slug } = await params
 
     const { data, error } = await supabase
       .from("page_content")

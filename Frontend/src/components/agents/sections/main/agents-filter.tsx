@@ -1,14 +1,12 @@
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import StandardInput from '@/components/interface/input/standard-input';
-import SectionLayout from '@/components/layout/section-layout';
-import { Button } from '@/components/ui/button';
-import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
-import React from 'react';
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
+import StandardInput from "@/components/interface/input/standard-input"
+import SectionLayout from "@/components/layout/section-layout"
+import React from "react"
 
 const AgentsFilter = ({
   onChange,
 }: {
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void
 }) => {
   return (
     <SectionLayout flexDirection="row" className="justify-between items-center">
@@ -25,7 +23,7 @@ const AgentsFilter = ({
         onChange={onChange}
       />
     </SectionLayout>
-  );
-};
+  )
+}
 
-export default AgentsFilter;
+export default AgentsFilter

@@ -13,7 +13,12 @@ const AllAgents = ({
   agents: Agent[]
   filteredAgents: Agent[] | undefined
 }) => {
-  if (!filteredAgents || !agents) {
+  if (
+    agents &&
+    agents.length > 0 &&
+    filteredAgents &&
+    filteredAgents.length === 0
+  ) {
     return (
       <SectionLayout flexDirection="column" gap="sm">
         <CardBackground className="h-[400px] flex items-center justify-center">

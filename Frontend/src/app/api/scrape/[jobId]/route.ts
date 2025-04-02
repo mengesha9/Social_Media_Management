@@ -14,9 +14,9 @@ import { fetchWithAuthServer } from "@/lib/utils/supabase/fetchWithAuthServer"
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { jobId: string } }
+  { params }: { params: Promise<{ jobId: string }> }
 ) {
-  const { jobId } = params
+  const { jobId } = await params
 
   if (!jobId) {
     const errorMessage = "Missing jobId parameter"
@@ -84,9 +84,10 @@ export async function GET(
     }
 
     return NextResponse.json(data)
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Handle other errors
-    const errorMessage = error.message || "Failed to poll job status"
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to poll job status"
     console.error("Error polling job:", errorMessage)
     logApiCall("GET", `/api/scrape/${jobId}`, { jobId }, "error")
 

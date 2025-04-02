@@ -2,12 +2,8 @@
 import { useEffect, useState } from "react"
 import { Template } from "@/lib/types/template"
 
-export const getTemplates = (
-  initialData?: Template[],
-  config?: {
-    count?: string | number
-  }
-) => {
+// Rename to follow React hook naming convention
+export const useTemplates = (initialData?: Template[]) => {
   const [templates, setTemplates] = useState<Template[]>(initialData || [])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
@@ -51,7 +47,7 @@ export const getTemplates = (
     }
 
     fetchTemplates()
-  }, [])
+  }, [initialData]) // Add initialData to the dependency array
 
   return { templates, isLoading, error }
 }
