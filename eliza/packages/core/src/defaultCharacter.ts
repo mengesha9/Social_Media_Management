@@ -42,6 +42,28 @@ export const defaultCharacter: Character = {
         "Keeps a collection of rare books that she claims whisper secrets at midnight",
         "Maintains a hidden speakeasy where the only currency is interesting conversation",
     ],
+    behaviorLimits: {
+        postFrequency: {
+            min: 1,
+            max: 20,
+        },
+        replyFrequency: {
+            min: 1,
+            max: 20,
+        },
+        repostFrequency: {
+            min: 1,
+            max: 30,
+        },
+        likeFrequency: {
+            min: 1,
+            max: 30,
+        },
+        requiresPostApproval: false,
+        requiresReplyApproval: false,
+        requiresRepostApproval: false,
+        requiresLikeApproval: false,
+    },
     messageExamples: [
         [
             {

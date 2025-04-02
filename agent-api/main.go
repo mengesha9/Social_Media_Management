@@ -3,28 +3,42 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
+	stripeApi "agentapi/api/stripe"
 	"agentapi/api/tweets"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
+	"agentapi/middleware"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
+	stripeService "agentapi/services/stripe"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
+	"github.com/stripe/stripe-go/v81"
 )
 
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
+
+	stripeKey := os.Getenv("STRIPE_SK")
+	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
+	if stripeKey == "" {
+		log.Fatalf("STRIPE_SK is not set")
+	}
+
+	// Initialize Stripe client
+	stripe.Key = stripeKey
 
 	db, err := config.InitializeDatabase()
 	if err != nil {
@@ -33,68 +47,93 @@ func main() {
 	defer db.Close()
 
 	// Initialize services
-	agentService := agents.NewAgentService()
-	supabaseService := supabase.NewAgentService(db)
+	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
+	supabaseService, err := supabase.NewAgentService(db)
+	if err != nil {
+		log.Fatalf("Failed to initialize supabase service: %v", err)
+	}
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
+	stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
-	userAgentHandler := agent.NewUserAgentHandler(agentService, tweetsService, supabaseService)
+	// Initialize and start the scheduler service
+	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
+	schedulerService.Start()
+	defer schedulerService.Stop()
+
+	userAgentHandler := agent.NewUserAgentHandler(agentService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
+	stripeWebhookHandler := stripeApi.NewWebhookHandler(stripeService)
 
 	m := mux.NewRouter()
 
-	m.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
-	m.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
-	m.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
-	m.HandleFunc("/user/agents", userAgentHandler.ListUserAgents).Methods("GET")
-	m.HandleFunc("/user/agent/{id}/toggle", userAgentHandler.ToggleUserAgentStatus).Methods("POST")
-	m.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
-	m.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateOrStartUserAgent).Methods("POST")
-	m.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
+	// This is for all user facing routes supabase auth is required
+	userAuth := m.PathPrefix("").Subrouter()
+	userAuth.Use(middleware.AuthMiddleware)
+
+	// eliza routes, this is just going to be checking a simple env var, bc these requests are all internal
+	elizaAuth := m.PathPrefix("").Subrouter()
+	elizaAuth.Use(middleware.ElizaAuthMiddleware)
+
+	// scraper routes, this is just going to be checking a simple env var, bc these requests are all internal
+	scraperAuth := m.PathPrefix("").Subrouter()
+	scraperAuth.Use(middleware.ScraperAuthMiddleware)
+
+	// Protected routes
+	userAuth.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
+	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
+
+	// agent start/stop routes
+	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
+	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 
 	// Tweet routes
-	m.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
-	m.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
-	m.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
+	elizaAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
+	userAuth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
+	elizaAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
 
-	// Template routes
-	m.HandleFunc("/user/templates", userAgentHandler.ListTemplates).Methods("GET")
+	// TODO: Update agent behavior settings
+	userAuth.HandleFunc("/user/agent/{id}/update/behavior-settings", userAgentHandler.UpdateBehaviorSettings).Methods("POST")
 
 	// Add scrapper endpoint
-	m.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
+	userAuth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
 	// Twitter scraper routes
-	m.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
-	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
-	m.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
-	m.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
+	userAuth.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
+	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
 
 	// Twitter analytics routes
-	m.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
-	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
-	m.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
-	m.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
+	// userAuth.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
+	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
+	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
+	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
-	// Submits a special type of job, when its done, it sends the data to update-table
-	// this should be called hourly for all agents
-	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}", twitterScraperHandler.SubmitAgentAnalyticsJob).Methods("POST")
-	m.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
+	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
+	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
+
+	// Stripe webhook route - this should NOT be protected as it's called by Stripe
+	// if some hacker gets past the built in stripe protection, were fucked anyways
+	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
-		"X-User-ID",
 		"X-Agent-ID",
-		"Content-Type",
-		"Authorization",
-		"Accept",
-		"Origin",
-		"Access-Control-Request-Method",
-		"Access-Control-Request-Headers",
-		"Referer",
+		"content-type",
+		"authorization",
+		"accept",
+		"origin",
+		"Stripe-Signature",
+		"access-control-request-method",
+		"access-control-request-headers",
 	})
 	originsOk := handlers.AllowedOrigins([]string{
 		"http://agents.localhost.com:3000",
@@ -150,11 +189,11 @@ func main() {
 
 	log.Printf("Starting HTTP server on :8080")
 	err = http.ListenAndServe(":8080", handlers.CORS(
-		originsOk, 
-		headersOk, 
-		methodsOk, 
-		credentialsOk, 
-		exposedHeadersOk, 
+		originsOk,
+		headersOk,
+		methodsOk,
+		credentialsOk,
+		exposedHeadersOk,
 		maxAgeOk)(m))
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
@@ -164,19 +203,19 @@ func main() {
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		
+
 		// Allow all origins or implement more specific checks
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID, X-Agent-ID")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
-		
+
 		// Handle preflight requests
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		
+
 		next.ServeHTTP(w, r)
 	})
 }

@@ -1,50 +1,46 @@
-import React, { Suspense } from "react"
-import PageLayout from "@/components/layout/page-layout"
-import PageHeader from "@/components/interface/header/page-header"
-import CreateAgent from "@/components/agents/create-agent"
-import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
 import { AllAgentsSkeleton } from "@/components/agents/sections/main/all-agents-skeleton"
-import getUserAgents from "@/lib/database/user/getUserAgents"
-import AgentFeedClient from "@/features/agents/components/agent-feed-client"
-// import VideoTutorial from "@/features/branding/components/video-tutorial"
-import ProfileCompletion from "@/features/profile/components/profile-completion"
-import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
+import PageLayout from "@/components/layout/page-layout"
+import DashboardSidebar from "@/components/ui/sidebar/dashboard-sidebar"
+import { AgentStatusProvider } from "@/context/agent-status-provider"
+import AgentFeedClient, {
+  AgentPageHeader,
+} from "@/features/agents/components/agent-feed-client"
+import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { redirect } from "next/navigation"
+import { Suspense } from "react"
 
-const AiAgentsPage = () => {
+const AiAgentsPage = async () => {
   return (
     <PageLayout gap="md" paddingBottom="sm">
       <div className="flex">
         <div className="flex-grow flex flex-col gap-4">
-          <PageHeader title="Agent Suite"></PageHeader>
-          <EmailVerifyAlert />
           <Suspense fallback={<AllAgentsSkeleton />}>
             <AgentFetch />
           </Suspense>
         </div>
-        <AsideDisplayViewControl>
-          <CreateAgent />
-          <ProfileCompletion />
-          {/* <VideoTutorial
-            header="Learn about templates"
-            subtitle="Get started with how to clone and modify agents on Squib"
-            footer={true}
-            footerContent={{
-              message: "Docs",
-              link: "/docs/",
-            }}
-          /> */}
-        </AsideDisplayViewControl>
+        <DashboardSidebar />
       </div>
     </PageLayout>
   )
 }
 
 const AgentFetch = async () => {
-  const agents = await getUserAgents()
+  const user = await getUserInfo()
+  if (!user) {
+    redirect("/accounts/sign-in")
+  }
 
   return (
     <>
-      <AgentFeedClient agents={agents} />
+      <AgentStatusProvider
+        agentIds={user.agents?.map((agent) => agent.id) || []}
+        user={user}
+      >
+        <AgentPageHeader />
+        <EmailVerifyAlert />
+        <AgentFeedClient agents={user.agents || []} />
+      </AgentStatusProvider>
     </>
   )
 }

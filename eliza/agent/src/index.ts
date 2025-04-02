@@ -539,6 +539,32 @@ export async function createAgent(
         token,
         modelProvider: character.modelProvider,
         evaluators: [],
+        behaviorSettings: {
+            postFrequency: {
+                min: character.behaviorLimits?.postFrequency.min || 1,
+                max: character.behaviorLimits?.postFrequency.max || 1,
+            },
+            replyFrequency: {
+                min: character.behaviorLimits?.replyFrequency.min || 1,
+                max: character.behaviorLimits?.replyFrequency.max || 1,
+            },
+            repostFrequency: {
+                min: character.behaviorLimits?.repostFrequency.min || 1,
+                max: character.behaviorLimits?.repostFrequency.max || 1,
+            },
+            likeFrequency: {
+                min: character.behaviorLimits?.likeFrequency.min || 1,
+                max: character.behaviorLimits?.likeFrequency.max || 1,
+            },
+            requiresPostApproval:
+                character.behaviorLimits?.requiresPostApproval || false,
+            requiresReplyApproval:
+                character.behaviorLimits?.requiresReplyApproval || false,
+            requiresRepostApproval:
+                character.behaviorLimits?.requiresRepostApproval || false,
+            requiresLikeApproval:
+                character.behaviorLimits?.requiresLikeApproval || false,
+        },
         character,
         // character.plugins are handled when clients are added
         // plugins: [].filter(Boolean),

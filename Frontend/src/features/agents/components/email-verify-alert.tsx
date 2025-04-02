@@ -8,14 +8,20 @@ import { eq } from "drizzle-orm"
 export default async function EmailVerifyAlert() {
   const supabase = await createClient()
   const user = await supabase.auth.getUser()
-  
+
   if (!user.data.user) {
     return null
-  
   }
-  const response = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, user.data.user.id)
-  })
+
+  let response
+  try {
+    response = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, user.data.user.id),
+    })
+  } catch (error) {
+    console.error("Error fetching user:", error)
+    return null
+  }
 
   if (!response?.emailVerified) {
     return (

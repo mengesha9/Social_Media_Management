@@ -77,10 +77,6 @@ export const getCommonHeaders = (userId?: string): Record<string, string> => {
     "Content-Type": "application/json",
   }
 
-  if (userId) {
-    headers["X-User-ID"] = userId
-  }
-
   return headers
 }
 

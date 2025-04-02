@@ -1,10 +1,9 @@
 import AgentTimelineLoadingSkeleton from "@/components/agents/analytics/agent-timeline-skeleton"
 import AgentAnalytics from "@/features/agents/components/agent-analytics"
 import { AgentAnalyticsProvider } from "@/hooks/use-agent-analytics"
-import { getAgentActions } from "@/lib/database/agents/getAgentActions"
+import { getAgentActionDateBoundaries } from "@/lib/database/agents/getAgentActionDateBoundaries"
 import { getAgentData } from "@/lib/database/agents/getAgentData"
 import setUserViewedPage from "@/lib/database/user/setUserViewedPage"
-import { AgentDataNoStatus } from "@/lib/types/agent"
 import { Suspense } from "react"
 
 interface Params {
@@ -20,55 +19,42 @@ export default async function page({ params }: Params) {
 }
 
 const AgentAnalyticsFetch = async ({ params }: Params) => {
-  // await new Promise((resolve) => setTimeout(resolve, 1000))
   setUserViewedPage("hasMonitoredAgent")
   try {
     const id = (await params).agent_id
 
     // Try to fetch data, but handle errors gracefully
-    let agentData, agentActions
+    let agentData, agentActionDateBoundaries
     try {
-      ;[agentData, agentActions] = await Promise.all([
+      ;[agentData, agentActionDateBoundaries] = await Promise.all([
         getAgentData(id),
-        getAgentActions(id),
+        getAgentActionDateBoundaries(id),
       ])
     } catch (error) {
       console.error("Error fetching agent data or actions:", error)
       // Create minimal placeholder data to allow the UI to render with the correct type
-      agentData = {
-        id,
-        name: "Agent",
-        createdAt: new Date(),
-        userId: "placeholder-user-id",
-        clients: ["twitter"],
-        modelProvider: "anthropic",
-        voiceModel: "default",
-        characterId: "placeholder-character-id",
-        updatedAt: new Date(),
-      } as AgentDataNoStatus
-      agentActions = []
+      return (
+        <div>
+          Error: {error instanceof Error ? error.message : "Unknown error"}
+        </div>
+      )
     }
 
-    // Even if we have data, wait a bit to avoid hammering the database
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    if (
+      agentData.error ||
+      !agentData.data ||
+      !agentData.data.agent ||
+      !agentData.data.user
+    ) {
+      return <div>Error: {agentData.error}</div>
+    }
 
     // Always render the component, even with placeholder data
     return (
       <AgentAnalyticsProvider
-        initialAgentData={
-          agentData || {
-            id,
-            name: "Agent",
-            createdAt: new Date(),
-            userId: "placeholder-user-id",
-            clients: ["twitter"],
-            modelProvider: "anthropic",
-            voiceModel: "default",
-            characterId: "placeholder-character-id",
-            updatedAt: new Date(),
-          }
-        }
-        initialAgentActions={agentActions || []}
+        earliestActionDate={agentActionDateBoundaries.earliest}
+        latestActionDate={agentActionDateBoundaries.latest}
+        initialAgentData={agentData.data}
         id={id}
       >
         <AgentAnalytics id={id} />

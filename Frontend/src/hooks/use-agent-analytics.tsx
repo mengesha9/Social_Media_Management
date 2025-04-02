@@ -5,32 +5,62 @@ import {
   useState,
   useEffect,
   ReactNode,
+  useRef,
   useCallback,
 } from "react"
 import { toast } from "./use-toast"
-import {
-  AgentAction,
-  AgentDataNoStatus,
-  DirectAgentAction,
-} from "@/lib/types/agent"
+import { AgentAction, DirectAgentAction } from "@/lib/types/agent"
 import { createClient } from "@/lib/utils/supabase/client"
 import { apiService } from "@/lib/api"
+import { rejectAgentAction } from "@/lib/database/agents/rejectAgentAction"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
+import {
+  AgentDataForAnalytics,
+  AnalyticsPageInitialData,
+} from "@/lib/database/agents/getAgentData"
+import { setAgentApprovalSettings } from "@/lib/database/agents/setAgentApprovalSettings"
 
-interface AgentActivityFiltersType {
-  actionType: string[]
+export interface AgentActivityFiltersType {
+  actionType: ("like" | "reply" | "post" | "repost")[]
+  approvedStates: ("approved" | "rejected" | "pending")[]
+  dateRange: {
+    from: Date | undefined
+    to: Date | undefined
+  }
+}
+
+type AgentApprovalSettings = {
+  requiresPostApproval: boolean
+  requiresReplyApproval: boolean
+  requiresRepostApproval: boolean
+  requiresLikeApproval: boolean
 }
 
 interface AgentAnalyticsContextType {
-  agentData: AgentDataNoStatus
+  agentData: AgentDataForAnalytics
   agentActions: AgentAction[]
   agentStatus: AgentStatus
+  handleUpdateAgentApprovalSettings: (
+    settings: AgentApprovalSettings
+  ) => Promise<void>
   handleApproveItem: (actionId: string) => Promise<void>
-  handleRejectItem: (actionId: string) => Promise<void>
-  handleToggleAgentStatus: () => Promise<void>
+  handleRejectItem: (actionId: string, reason: string) => Promise<void>
+  handleStartAgent: () => Promise<void>
+  handleStopAgent: () => Promise<void>
   filters: AgentActivityFiltersType
-  setFilters: (filters: AgentActivityFiltersType) => void
   selectedPeriod: string
   setSelectedPeriod: (period: string) => void
+  earliestActionDate: Date | undefined
+  latestActionDate: Date | undefined
+  handleFiltersChange: (filters: AgentActivityFiltersType) => Promise<void>
+  areFiltersLoading: boolean
+  handleBottomScroll: () => Promise<void>
+  hasMore: boolean
+  isMoreLoading: boolean
+  newActionId: string | null
+  newActionHeight: number | null
+  setNewActionHeight: (height: number) => void
+  user: Omit<UserInfo, "agents">
 }
 
 const AgentAnalyticsContext = createContext<
@@ -40,8 +70,9 @@ const AgentAnalyticsContext = createContext<
 interface AgentAnalyticsProviderProps {
   children: ReactNode
   id: string
-  initialAgentData: AgentDataNoStatus
-  initialAgentActions: AgentAction[]
+  initialAgentData: AnalyticsPageInitialData
+  earliestActionDate: Date | undefined
+  latestActionDate: Date | undefined
 }
 
 type AgentStatus = boolean | "loading" | null
@@ -73,6 +104,7 @@ const parsePayload = (payload: RealtimePayload): AgentAction => {
     client: payload.new.client,
     agentId: payload.new.agent_id,
     status: payload.new.status,
+    rejectionReason: payload.new.rejection_reason || null,
   }
 }
 
@@ -80,27 +112,66 @@ export function AgentAnalyticsProvider({
   children,
   id,
   initialAgentData,
-  initialAgentActions,
+  earliestActionDate,
+  latestActionDate,
 }: AgentAnalyticsProviderProps) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [agentData, setAgentData] = useState(initialAgentData)
+  const supabase = createClient()
+
   const [agentStatus, setAgentStatus] = useState<boolean | "loading" | null>(
     "loading"
   )
-  const [agentActions, setAgentActions] =
-    useState<AgentAction[]>(initialAgentActions)
-  const supabase = createClient()
-
+  const [areFiltersLoading, setAreFiltersLoading] = useState(false)
+  const [agentActions, setAgentActions] = useState<AgentAction[]>(
+    initialAgentData!.agent!.actions
+  )
+  const [agentData, setAgentData] = useState<AgentDataForAnalytics>(
+    initialAgentData!.agent!
+  )
+  const [latestActionDateState, setLatestActionDateState] = useState<
+    Date | undefined
+  >(latestActionDate)
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
-    actionType: ["like", "reply", "post", "retweet"], // Default to showing all
+    actionType: ["like", "reply", "post", "repost"], // Default to showing all
+    approvedStates: ["approved", "rejected", "pending"], // Default to showing all
+    dateRange: {
+      from: undefined,
+      to: undefined,
+    }, // Default to showing all
   })
+  const [user, setUser] = useState<Omit<UserInfo, "agents">>(
+    initialAgentData!.user
+  )
 
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(
+    initialAgentData!.agent!.actions.length >= 100
+  )
+  const [isMoreLoading, setIsMoreLoading] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
+  const [newActionId, setNewActionId] = useState<string | null>(null)
+  const [newActionHeight, setNewActionHeight] = useState<number | null>(null)
+
+  const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
-    console.log("INSERT", parsedPayload)
-    setAgentActions((prev) => [parsedPayload, ...prev])
+    if (agentActions.length >= 100) {
+      setNewActionId(parsedPayload.id)
+      setAgentActions((prev) => [parsedPayload, ...prev.slice(0, -1)])
+    } else {
+      setNewActionId(parsedPayload.id)
+      setAgentActions((prev) => [parsedPayload, ...prev])
+    }
+    if (
+      !latestActionDateState ||
+      parsedPayload.createdAt > latestActionDateState
+    ) {
+      setLatestActionDateState(parsedPayload.createdAt)
+    }
+    setTimeout(() => {
+      setNewActionId(null)
+    }, 1000)
   }, [])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
@@ -108,6 +179,12 @@ export function AgentAnalyticsProvider({
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
       const parsedPayload = parsePayload(payload)
+      if (
+        !latestActionDateState ||
+        parsedPayload.createdAt > latestActionDateState
+      ) {
+        setLatestActionDateState(parsedPayload.createdAt)
+      }
       if (index !== -1) {
         const updatedActions = [...prev]
         updatedActions[index] = parsedPayload
@@ -136,9 +213,16 @@ export function AgentAnalyticsProvider({
     }
   }
 
-  const handleRejectItem = async (actionId: string) => {
+  const handleRejectItem = async (actionId: string, reason: string) => {
     try {
-      await apiService.tweets.pending.reject(actionId)
+      const res = await rejectAgentAction(actionId, reason)
+      if (!res.success) {
+        toast({
+          title: "Error",
+          description: res.error,
+          variant: "destructive",
+        })
+      }
     } catch (error) {
       toast({
         title: "Error",
@@ -149,11 +233,12 @@ export function AgentAnalyticsProvider({
     }
   }
 
-  const handleToggleAgentStatus = async () => {
+  const handleStartAgent = async () => {
     setAgentStatus("loading")
+
     try {
-      const data = await apiService.userAgent.toggle(id)
-      setAgentStatus(data[id])
+      await apiService.userAgent.start(id, user.id)
+      setAgentStatus(true)
     } catch (error) {
       setAgentStatus(null)
       toast({
@@ -162,6 +247,107 @@ export function AgentAnalyticsProvider({
         variant: "destructive",
       })
       console.error("Failed to toggle agent status", error)
+    }
+  }
+
+  const handleStopAgent = async () => {
+    setAgentStatus("loading")
+    try {
+      await apiService.userAgent.stop(id, user.id)
+      setAgentStatus(false)
+    } catch (error) {
+      setAgentStatus(null)
+      toast({
+        title: "Error",
+        description: "Failed to toggle agent status",
+        variant: "destructive",
+      })
+    }
+  }
+  const fetchNewActions = async (
+    newFilters: AgentActivityFiltersType,
+    newPage: number
+  ) => {
+    try {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort()
+      }
+
+      abortControllerRef.current = new AbortController()
+
+      const res = await fetch(
+        `/api/analytics?agentId=${id}&filters=${JSON.stringify(newFilters)}&page=${newPage}`,
+        {
+          signal: abortControllerRef.current.signal,
+        }
+      )
+      if (!res.ok) {
+        if (abortControllerRef.current?.signal.aborted) {
+          return
+        }
+
+        toast({
+          title: "Error",
+          description: "Failed to fetch new actions",
+          variant: "destructive",
+        })
+        console.error("Failed to fetch new actions", res)
+        return
+      }
+      const json = await res.json()
+      setPage(newPage)
+      if (newPage > 1) {
+        setAgentActions((prev) => [...prev, ...json])
+      } else {
+        setAgentActions(json)
+      }
+      setHasMore(json.length >= 100)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch new actions",
+        variant: "destructive",
+      })
+      console.error("Failed to fetch new actions", error)
+    }
+  }
+
+  const handleFiltersChange = async (newFilters: AgentActivityFiltersType) => {
+    setFilters(newFilters)
+    setAreFiltersLoading(true)
+
+    if (fetchDebounceRef.current) {
+      clearTimeout(fetchDebounceRef.current)
+    }
+
+    fetchDebounceRef.current = setTimeout(async () => {
+      await fetchNewActions(newFilters, 1)
+      setAreFiltersLoading(false)
+    }, 1000)
+  }
+
+  const handleBottomScroll = async () => {
+    setIsMoreLoading(true)
+    await fetchNewActions(filters, page + 1)
+    setIsMoreLoading(false)
+  }
+
+  const handleUpdateAgentApprovalSettings = async (
+    settings: AgentApprovalSettings
+  ) => {
+    try {
+      await setAgentApprovalSettings(id, settings)
+      toast({
+        title: "Success",
+        description: "Agent approval settings updated",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update agent approval settings",
+        variant: "destructive",
+      })
+      console.error("Failed to update agent approval settings", error)
     }
   }
 
@@ -223,16 +409,28 @@ export function AgentAnalyticsProvider({
   return (
     <AgentAnalyticsContext.Provider
       value={{
+        earliestActionDate: earliestActionDate,
+        latestActionDate: latestActionDateState,
+        handleUpdateAgentApprovalSettings,
         agentData,
         agentActions,
         agentStatus,
         handleApproveItem,
         handleRejectItem,
-        handleToggleAgentStatus,
+        handleStartAgent,
+        handleStopAgent,
         filters,
-        setFilters,
         selectedPeriod,
         setSelectedPeriod,
+        handleFiltersChange,
+        areFiltersLoading,
+        handleBottomScroll,
+        hasMore,
+        isMoreLoading,
+        newActionId,
+        newActionHeight,
+        setNewActionHeight,
+        user,
       }}
     >
       {children}

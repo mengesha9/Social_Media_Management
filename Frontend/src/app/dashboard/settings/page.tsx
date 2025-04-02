@@ -1,35 +1,35 @@
-"use client"
-
-import React, { Suspense } from "react"
-import dynamic from "next/dynamic"
-import PageLayout from "@/components/layout/page-layout"
 import PageHeader from "@/components/interface/header/page-header"
+import PageLayout from "@/components/layout/page-layout"
+import AccountPage from "@/components/settings/pages/account/account-page"
+import SecurityPage from "@/components/settings/pages/security/security-page"
+import SubscriptionPageServer from "@/components/settings/pages/subscription/subscription-page-server"
+import SettingsMenu from "@/components/settings/settings-menu"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { redirect } from "next/navigation"
 
-const SettingsLoading = () => {
+const SettingsPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    activePage: string
+  }>
+}) => {
+  const params = await searchParams
+  const user = await getUserInfo()
+  if (!user) {
+    redirect("/accounts/login")
+  }
+
   return (
     <PageLayout gap="md" paddingBottom="sm">
       <PageHeader title="Settings" />
-      <div className="flex justify-center items-center p-12">
-        <div className="h-12 w-12 rounded-full animate-spin border-4 border-gray-200 border-t-blue-600"></div>
-      </div>
+      <SettingsMenu activePage={params.activePage} />
+      {params.activePage === "account" && <AccountPage />}
+      {params.activePage === "security" && <SecurityPage />}
+      {params.activePage === "subscription" && (
+        <SubscriptionPageServer user={user} />
+      )}
     </PageLayout>
-  )
-}
-
-// Use dynamic import to defer loading the component that uses useSearchParams
-const ProfileSettingsContent = dynamic(
-  () => import("@/features/profile/components/profile-settings-content"),
-  {
-    loading: () => <SettingsLoading />,
-    ssr: false,
-  }
-)
-
-const SettingsPage = () => {
-  return (
-    <Suspense fallback={<SettingsLoading />}>
-      <ProfileSettingsContent />
-    </Suspense>
   )
 }
 

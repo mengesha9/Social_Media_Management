@@ -1,0 +1,69 @@
+.auth-gradient-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--foreground), transparent 95%) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--foreground), transparent 95%) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+  z-index: -1;
+  pointer-events: none;
+  background-position: center center;
+  mask-image: radial-gradient(
+    circle at center,
+    black 0%,
+    black 20%,
+    transparent 40%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at top center,
+    black 0%,
+    black 20%,
+    transparent 40%
+  );
+}
+
+.glassy-gradient-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--background), transparent 50%) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--background), transparent 50%) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.glassy-gradient-grid::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(
+      ellipse at 25% 0%,
+      hsl(280, 100%, 50%, 0.3),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 50% -10%,
+      hsl(180, 100%, 50%, 0.3),
+      transparent 25%
+    ),
+    radial-gradient(circle at 85% 5%, hsl(320, 100%, 50%, 0.3), transparent 25%);
+  z-index: 0;
+  filter: blur(30px);
+}

@@ -1,19 +1,57 @@
 import Avatar from "@/components/interface/avatar/avatar"
 import { useAgentAnalytics } from "@/hooks/use-agent-analytics"
 import { AgentAction, LikeActionData } from "@/lib/types/agent"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { getTwitterProfileImageUrl } from "@/lib/utils/twitter-utils"
-import React from "react"
 import EventTimestamp from "./event-timestamp"
+import styles from "../agent-activity.module.css"
+import PostApprove from "./post-approve"
+import { limitConsecutiveNewlines } from "./post-event"
 
 export default function LikeEvent({
   action,
 }: {
   action: AgentAction & { data: LikeActionData }
 }) {
-  const { agentData, agentStatus } = useAgentAnalytics()
+  const {
+    agentData,
+    agentStatus,
+    newActionId,
+    setNewActionHeight,
+    newActionHeight,
+  } = useAgentAnalytics()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+
+  useEffect(() => {
+    if (containerRef.current) {
+      setNewActionHeight(containerRef.current.clientHeight)
+    }
+  }, [containerRef.current])
+
+  useEffect(() => {
+    if (isNewItem) {
+      setTimeout(() => {
+        setIsNewItem(false)
+      }, 3500)
+    }
+  }, [isNewItem])
+
+  const processedContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.postContent),
+    [action.data.postContent]
+  )
 
   return (
-    <div className="flex gap-2">
+    <div
+      ref={isNewItem ? containerRef : null}
+      className={`flex gap-2 rounded-xl px-6 py-2.5 border border-transparent ${isNewItem && styles.newTimelineItem} ${newActionId !== null && !isNewItem && styles.shiftTimelineItemDown}`}
+      style={
+        {
+          "--new-action-height": `${(newActionHeight || 0) + 32}px`,
+        } as React.CSSProperties
+      }
+    >
       <div className="flex flex-col gap-2 flex-shrink-0 items-center">
         <Avatar
           initials={agentData.name[0].toUpperCase()}
@@ -25,13 +63,15 @@ export default function LikeEvent({
         <EventTimestamp createdAt={action.createdAt} />
         <div className="text-muted-foreground mb-2 flex gap-1">
           <span className="text-black font-medium">{agentData.name}</span>
-          liked
+          {action.status === "pending" && "wants to like"}
+          {action.status === "approved" && "liked"}
+          {action.status === "rejected" && "wanted to like, but was rejected"}
         </div>
         <div className="flex gap-2 rounded-md shadow p-2 border flex-col">
           <a
             href={`https://x.com/${action.data.postAuthorId}`}
             target="_blank"
-            className="flex gap-2 items-center group"
+            className="flex gap-2 items-center group w-fit"
           >
             <Avatar
               initials={action.data.postAuthorId[0].toUpperCase()}
@@ -43,8 +83,9 @@ export default function LikeEvent({
               @{action.data.postAuthorId}
             </span>
           </a>
-          <p className="text-sm">{action.data.postContent}</p>
+          <p className="text-sm">{processedContent}</p>
         </div>
+        <PostApprove action={action} />
       </div>
     </div>
   )

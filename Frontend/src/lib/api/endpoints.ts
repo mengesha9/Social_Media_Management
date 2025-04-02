@@ -23,10 +23,11 @@ export const API_ENDPOINTS = {
   // User agent endpoints
   USER_AGENT: {
     CREATE: `${getApiBaseUrl()}/user/agent/create`,
+    START: (agentId: string) =>
+      `${getApiBaseUrl()}/user/agent/${agentId}/start`,
+    STOP: (agentId: string) => `${getApiBaseUrl()}/user/agent/${agentId}/stop`,
     GET_BY_ID: (agentId: string) => `${getApiBaseUrl()}/user/agent/${agentId}`,
     UPDATE: (agentId: string) => `${getApiBaseUrl()}/user/agent/${agentId}`,
-    TOGGLE: (agentId: string) =>
-      `${getApiBaseUrl()}/user/agent/${agentId}/toggle`,
     STATUS: (agentIds: string | string[]) => {
       const queryParam = Array.isArray(agentIds) ? agentIds.join(",") : agentIds
       return `${getApiBaseUrl()}/user/agents/status?agentIds=${queryParam}`
@@ -44,8 +45,6 @@ export const API_ENDPOINTS = {
     PENDING: {
       APPROVE: (actionId: string) =>
         `${getApiBaseUrl()}/tweets/pending/${actionId}/approve`,
-      REJECT: (actionId: string) =>
-        `${getApiBaseUrl()}/tweets/pending/${actionId}/reject`,
     },
   },
 

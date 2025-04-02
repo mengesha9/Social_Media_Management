@@ -143,6 +143,28 @@ export const CharacterSchema = z.object({
             prompt: z.string().optional(),
         })
         .optional(),
+    behaviorLimits: z.object({
+        postFrequency: z.object({
+            min: z.number(),
+            max: z.number(),
+        }),
+        replyFrequency: z.object({
+            min: z.number(),
+            max: z.number(),
+        }),
+        repostFrequency: z.object({
+            min: z.number(),
+            max: z.number(),
+        }),
+        likeFrequency: z.object({
+            min: z.number(),
+            max: z.number(),
+        }),
+        requiresPostApproval: z.boolean(),
+        requiresReplyApproval: z.boolean(),
+        requiresRepostApproval: z.boolean(),
+        requiresLikeApproval: z.boolean(),
+    }),
     extends: z.array(z.string()).optional(),
 });
 

@@ -26,6 +26,7 @@ export const actionsTable = pgTable("actions", {
     enum: ["rejected", "pending", "approved"],
   }).notNull(),
   data: jsonb("data").$type<Action>().notNull(),
+  rejectionReason: text("rejection_reason"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })

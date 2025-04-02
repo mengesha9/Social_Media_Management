@@ -1,0 +1,7 @@
+const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
+
+export const AGENT_API_STATUS_URL = `${GO_API_URL}/user/agents/status`
+export const AGENT_API_START_URL = (agentId: string) =>
+  `${GO_API_URL}/user/agent/${agentId}/start`
+export const AGENT_API_STOP_URL = (agentId: string) =>
+  `${GO_API_URL}/user/agent/${agentId}/stop`

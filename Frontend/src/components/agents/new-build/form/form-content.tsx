@@ -1,24 +1,25 @@
 "use client"
 
-import { useEffect } from "react"
-
 import { User } from "@supabase/supabase-js"
 
-import useBuild from "@/hooks/agents/use-build"
 import { StepNumber } from "@/hooks/agents/enums"
 import { BuildSchema, EvaluationPost } from "@/hooks/agents/types"
-import { toast } from "@/hooks/use-toast"
+import useBuild from "@/hooks/agents/use-build"
 
-import { useProgress } from "@/store/agents/use-progress"
+// import { useProgress } from "@/store/agents/use-progress"
 
-import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
-import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
-import StepProfile from "@/components/agents/new-build/ui/form/content/step-profile"
-import StepVoice from "@/components/agents/new-build/ui/form/content/step-voice"
-import StepAdvanced from "@/components/agents/new-build/ui/form/content/step-advanced"
-import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-evaluation"
 import FormDialog from "@/components/agents/new-build/form/form-dialog"
 import FormLoading from "@/components/agents/new-build/form/form-loading"
+import StepAdvanced from "@/components/agents/new-build/ui/form/content/step-advanced"
+import StepCloning from "@/components/agents/new-build/ui/form/content/step-cloning"
+import StepEvaluation from "@/components/agents/new-build/ui/form/content/step-evaluation"
+import StepProfile from "@/components/agents/new-build/ui/form/content/step-profile"
+import StepSocial from "@/components/agents/new-build/ui/form/content/step-social"
+import StepVoice from "@/components/agents/new-build/ui/form/content/step-voice"
+import { useToast } from "@/hooks/use-toast"
+import { useProgress } from "@/store/agents/use-progress"
+import { useEffect } from "react"
+import StepComplete from "../ui/form/content/step-complete"
 
 type FormContentProps = {
   step: number
@@ -37,6 +38,7 @@ export default function FormContent({
   agentId,
   user,
 }: FormContentProps) {
+  const { toast } = useToast()
   const { getStageComplete, getStageStatus, updateStage, resetProgress } =
     useProgress()
   const {
@@ -59,18 +61,18 @@ export default function FormContent({
     user,
   })
 
-  // useEffect(() => {
-  //   const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-  //     event.preventDefault()
-  //     event.returnValue = ""
-  //   }
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
 
-  //   window.addEventListener("beforeunload", handleBeforeUnload)
+    window.addEventListener("beforeunload", handleBeforeUnload)
 
-  //   return () => {
-  //     window.removeEventListener("beforeunload", handleBeforeUnload)
-  //   }
-  // }, [])
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+    }
+  }, [])
 
   // Redirect to social if generating character and no steps. Redirect to profile if generating posts and no steps
   useEffect(() => {
@@ -148,7 +150,7 @@ export default function FormContent({
         description: "Please complete the previous steps before continuing",
       })
     }
-  }, [getStageComplete, getStageStatus, step, onRedirect])
+  }, [getStageComplete, getStageStatus, step, onRedirect, toast])
 
   const renderContent = () => {
     switch (step) {
@@ -194,6 +196,8 @@ export default function FormContent({
         )
       case StepNumber.BUILD:
         return <FormLoading config={loadingConfig} onNext={onNext} />
+      case StepNumber.COMPLETE:
+        return <StepComplete onNext={onNext} onBack={onBack} />
       default:
         return <></>
     }

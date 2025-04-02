@@ -2,6 +2,7 @@ package agents
 
 import (
 	"agentapi/models"
+	"database/sql"
 	"log"
 
 	"github.com/google/uuid"
@@ -13,10 +14,14 @@ type AgentService interface {
 	GetAgentStatus(id []string) (map[string]bool, error)
 }
 
-type agentService struct{}
+type agentService struct {
+	runtimeTracker *RuntimeTracker
+}
 
-func NewAgentService() AgentService {
-	return &agentService{}
+func NewAgentService(db *sql.DB, stripeKey string, hourlyMeterID string) AgentService {
+	return &agentService{
+		runtimeTracker: NewRuntimeTracker(db, stripeKey, hourlyMeterID),
+	}
 }
 
 func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
@@ -28,23 +33,55 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 
 	idStr := id.String()
 
-	twitterEmail := data.Settings.TWITTER_EMAIL
-	twitterPassword := data.Settings.TWITTER_PASSWORD
-	twitterUsername := data.Settings.TWITTER_USERNAME
+	postIntervalMax := data.BehaviorLimits.PostFrequency.Max
+	postIntervalMin := data.BehaviorLimits.PostFrequency.Min
 
-	postIntervalMin := data.Settings.POST_INTERVAL_MIN
-	postIntervalMax := data.Settings.POST_INTERVAL_MAX
+	replyIntervalMax := data.BehaviorLimits.ReplyFrequency.Max
+	replyIntervalMin := data.BehaviorLimits.ReplyFrequency.Min
+
+	repostIntervalMax := data.BehaviorLimits.RepostFrequency.Max
+	repostIntervalMin := data.BehaviorLimits.RepostFrequency.Min
+
+	likeIntervalMax := data.BehaviorLimits.LikeFrequency.Max
+	likeIntervalMin := data.BehaviorLimits.LikeFrequency.Min
+
+	requiresPostApproval := data.BehaviorLimits.RequiresPostApproval
+	requiresReplyApproval := data.BehaviorLimits.RequiresReplyApproval
+	requiresRepostApproval := data.BehaviorLimits.RequiresRepostApproval
+	requiresLikeApproval := data.BehaviorLimits.RequiresLikeApproval
+
+	behaviorLimits := &models.BehaviorLimits{
+		PostFrequency: models.ActionFrequency{
+			Max: postIntervalMax,
+			Min: postIntervalMin,
+		},
+		ReplyFrequency: models.ActionFrequency{
+			Max: replyIntervalMax,
+			Min: replyIntervalMin,
+		},
+		RepostFrequency: models.ActionFrequency{
+			Max: repostIntervalMax,
+			Min: repostIntervalMin,
+		},
+		LikeFrequency: models.ActionFrequency{
+			Max: likeIntervalMax,
+			Min: likeIntervalMin,
+		},
+		RequiresPostApproval:   requiresPostApproval,
+		RequiresReplyApproval:  requiresReplyApproval,
+		RequiresRepostApproval: requiresRepostApproval,
+		RequiresLikeApproval:   requiresLikeApproval,
+	}
 
 	settings := &models.Settings{
-		Model:             &data.Settings.Model,
-		POST_INTERVAL_MAX: &postIntervalMax,
-		POST_INTERVAL_MIN: &postIntervalMin,
-		TWITTER_EMAIL:     &twitterEmail,
-		TWITTER_PASSWORD:  &twitterPassword,
-		TWITTER_USERNAME:  &twitterUsername,
+		Model:            &data.Settings.Model,
+		TWITTER_EMAIL:    &data.Settings.TWITTER_EMAIL,
+		TWITTER_PASSWORD: &data.Settings.TWITTER_PASSWORD,
+		TWITTER_USERNAME: &data.Settings.TWITTER_USERNAME,
 	}
-	log.Printf("Mapped settings (excluding sensitive data): Model=%s, POST_INTERVAL_MIN=%s, POST_INTERVAL_MAX=%s, TWITTER_USERNAME=%s",
-		*settings.Model, *settings.POST_INTERVAL_MIN, *settings.POST_INTERVAL_MAX, *settings.TWITTER_USERNAME)
+
+	log.Printf("Mapped settings (excluding sensitive data): Model=%s, TWITTER_USERNAME=%s",
+		*settings.Model, *settings.TWITTER_USERNAME)
 
 	config := models.Character{
 		ID:              &idStr,
@@ -67,9 +104,10 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 			Chat: data.Style.Chat,
 			Post: data.Style.Post,
 		},
+		BehaviorLimits: behaviorLimits,
 	}
 
-	log.Printf("Created character config: %+v", config)
+	// log.Printf("Created character config: %+v", config)
 
 	if config.Bio == nil {
 		log.Printf("Initializing Bio array")
@@ -122,10 +160,24 @@ func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, use
 		return err
 	}
 
-	log.Printf("Sending config to agent runner: %s", *by)
-	return startAgentInRunner(id, *by)
+	// log.Printf("Sending config to agent runner: %s", *by)
+	if err := startAgentInRunner(id, *by); err != nil {
+		return err
+	}
+
+	// Start runtime tracking
+	log.Printf("Starting runtime tracking for agent %s", id.String())
+	if err := s.runtimeTracker.StartTracking(id); err != nil {
+		log.Printf("Warning: Failed to start runtime tracking: %v", err)
+	}
+
+	return nil
 }
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
+	log.Printf("Stopping runtime tracking for agent %s", id.String())
+	if err := s.runtimeTracker.StopTracking(id); err != nil {
+		log.Printf("Warning: Failed to stop runtime tracking: %v", err)
+	}
 	return stopAgentInRunner(id)
 }

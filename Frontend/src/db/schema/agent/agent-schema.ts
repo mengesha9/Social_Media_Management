@@ -38,18 +38,34 @@ export const agentBehaviorLimitsTable = pgTable("agent_behavior_limits", {
   agentId: uuid("agent_id")
     .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
-  requiresPostAndReplyApproval: boolean("requires_post_and_reply_approval")
+  requiresPostApproval: boolean("requires_post_approval")
     .notNull()
     .default(true),
-  twitter: jsonb("twitter").$type<{
-    maxPostsPerDay: number
-    minPostsPerDay: number
-    maxRepliesPerDay: number
-    minRepliesPerDay: number
-    maxLikesPerDay: number
-    minLikesPerDay: number
-    maxRetweetsPerDay: number
-    minRetweetsPerDay: number
+  requiresReplyApproval: boolean("requires_reply_approval")
+    .notNull()
+    .default(true),
+  requiresRepostApproval: boolean("requires_repost_approval")
+    .notNull()
+    .default(true),
+  requiresLikeApproval: boolean("requires_like_approval")
+    .notNull()
+    .default(true),
+
+  postFrequency: jsonb("post_frequency").$type<{
+    min: number
+    max: number
+  }>(),
+  replyFrequency: jsonb("reply_frequency").$type<{
+    min: number
+    max: number
+  }>(),
+  repostFrequency: jsonb("repost_frequency").$type<{
+    min: number
+    max: number
+  }>(),
+  likeFrequency: jsonb("like_frequency").$type<{
+    min: number
+    max: number
   }>(),
   // add more here as needed as jsonb to allow flexibility (reactions, no reposts, etc.)
   // make sure is the same name as the client so twitter -> "twitter" not "X"

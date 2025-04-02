@@ -8,7 +8,7 @@ services:
         - magacek/vector:latest
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
-      - VECTOR_LOG=debug
+      - VECTOR_LOG=off
     networks:
       - backend
     depends_on:
@@ -23,6 +23,8 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    logging:
+      driver: "none"
   scrapper:
     image: magacek/scrapper:latest
     platform: linux/amd64
@@ -71,6 +73,7 @@ services:
       - /app/node_modules
     environment:
       PORT: 3000
+      SCRAPER_SECRET: "YHJscD0Kqj4PLNWqg74Ri1YyjVdC7CtXcNDPDfhzd84="
       NODE_ENV: ${NODE_ENV:-development}
       TWITTER_USERNAME: tuyrgvbvdfege
       TWITTER_PASSWORD: zicmi4-paPwup-rothov
@@ -204,6 +207,8 @@ services:
     stdin_open: true
     tty: true
     environment:
+      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
+      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
       POSTGRES_URL: "postgres://user:password@db:5432/dbname"
       TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
       USE_OPENAI_EMBEDDING: "true"

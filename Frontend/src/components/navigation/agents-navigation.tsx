@@ -6,20 +6,20 @@ import {
   ArrowLeftEndOnRectangleIcon,
   // BellIcon,
   Cog8ToothIcon,
-  MagnifyingGlassIcon,
   // RectangleStackIcon,
   // ShoppingCartIcon,
   DocumentTextIcon,
+  MagnifyingGlassIcon,
   Squares2X2Icon,
-  UserIcon,
 } from "@heroicons/react/24/outline"
 
-import { BotIcon } from "lucide-react"
 import Logo from "@/components/interface/logo/logo"
-import ProfileItem from "./profile-item/profile-item"
-import NavigationItem from "./navigation-item/navigation-item"
-import { NavigationItemType } from "./navigation-item/navigation-item"
+import { BotIcon } from "lucide-react"
 import StandardInput from "../interface/input/standard-input"
+import NavigationItem, {
+  NavigationItemType,
+} from "./navigation-item/navigation-item"
+import ProfileItem from "./profile-item/profile-item"
 
 import {
   CommandDialog,
@@ -30,9 +30,9 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command"
-import { DialogTitle } from "../ui/dialog"
-import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/utils/supabase/client"
+import { useRouter } from "next/navigation"
+import { DialogTitle } from "../ui/dialog"
 
 const AgentsNavigation = () => {
   const router = useRouter()
@@ -81,7 +81,7 @@ const AgentsNavigation = () => {
       linkDetails: {
         icon: Cog8ToothIcon,
         name: "Settings",
-        href: "/dashboard/settings",
+        href: "/dashboard/settings?activePage=account",
       },
     },
     {
@@ -100,24 +100,25 @@ const AgentsNavigation = () => {
     {
       divider: false,
       linkDetails: {
-        icon: UserIcon,
-        name: "View Profile",
-        href: "/dashboard/profile",
-        size: "sm",
-        disabled: true,
-      },
-    },
-    {
-      divider: true,
-    },
-    {
-      divider: false,
-      linkDetails: {
         icon: ArrowLeftEndOnRectangleIcon,
         name: "Logout",
         onClick: async () => {
-          await supabase.auth.signOut()
-          router.push("/login")
+          try {
+            console.log("Signing out user")
+
+            // Sign out completely from Supabase
+            await supabase.auth.signOut({ scope: "global" })
+
+            // Clear any localStorage items that might be keeping state
+            localStorage.clear()
+
+            // Use router.push instead of window.location.href
+            router.replace("/accounts/sign-in?after_logout=true")
+          } catch (error) {
+            console.error("Error during sign out:", error)
+            // Still use router even if there was an error
+            router.replace("/accounts/sign-in?after_logout=true")
+          }
         },
         isLogout: true,
         type: "button",
@@ -164,7 +165,7 @@ const AgentsNavigation = () => {
               ))}
             </div>
           </div>
-          <div className="px-6 pb-4">
+          <div className="px-4 pb-4">
             <ProfileItem profileItems={profileItems} />
           </div>
         </div>

@@ -12,6 +12,7 @@ const StandardHeader = ({
   direction = "row",
   theme = "light",
   horizontalPadding = "none",
+  headerClassName,
 }: {
   title: string
   subtitle?: string
@@ -23,6 +24,7 @@ const StandardHeader = ({
   direction?: "row" | "column"
   theme?: "light" | "dark"
   horizontalPadding?: "xs" | "sm" | "md" | "lg" | "none"
+  headerClassName?: string
 }) => {
   const headerGapClasses = {
     none: "justify-center",
@@ -83,7 +85,9 @@ const StandardHeader = ({
         className={headerGapClass}
         horizontalPadding="none"
       >
-        <h2 className={cn(headerStyleClass.header)}>{title}</h2>
+        <h2 className={cn(`${headerStyleClass.header} ${headerClassName}`)}>
+          {title}
+        </h2>
         {subtitle && (
           <p className={cn(headerStyleClass.subtitle)}>{subtitle}</p>
         )}

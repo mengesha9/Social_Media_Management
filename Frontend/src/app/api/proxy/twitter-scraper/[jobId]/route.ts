@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getApiBaseUrl, getCommonHeaders, logApiCall } from "@/lib/api/utils"
+import { fetchWithAuthServer } from "@/lib/utils/supabase/fetchWithAuthServer"
 
 /**
  * GET handler for Twitter scraper job status
@@ -32,7 +33,7 @@ export async function GET(
     logApiCall("GET", apiEndpoint, { jobId })
 
     // Make the request directly to the actual Twitter scraper API
-    const response = await fetch(apiEndpoint, {
+    const response = await fetchWithAuthServer(apiEndpoint, {
       method: "GET",
       headers: getCommonHeaders(),
     })
