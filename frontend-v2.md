@@ -21,6 +21,8 @@ Additionally, we are using Supabase as our PostgreSQL database provider, S3 stor
 
 We create schema files and relation files that export tables and relations. We will use the naming convention `{item}-schema.ts`, and `{item}-relations.ts`. Since we are writing these in typescript, we will use camel case naming like: `{pluralTableName}Table` and `{pluralTableName}Relations`. For example `usersTable` and `usersRelations`, or `agentBehaviorLimitsTable`. Inside the `{item}-schema.ts` files, you create a JSON object representing the columns of the table, to understand these, read the docs or ask AI, but the naming conventions we will use are simple. The property name (what we will access in our JS code), will be the camelcase version of the column name, the name of the column will be lowercase with underscores to represent spaces, so for example, a column representing the stripe customer id would be represented as `stripeCustomerId: text("stripe_customer_id")`.
 
+Also, when you create a new `{item}-schema.ts` or `{item}-relation.ts` file, make sure that you add it to the `schema.ts` file in the `/db` folder. If you created a new `{item}-schema.ts` file, you also have to add it to the `drizzle.config.ts` file, you don't have to do this for relation files.
+
 If you don't know about them, read about the way Drizzle does relations on their docs, but I feel the best way to show is through example, so briefly:
 
 Consider users and agents, a user can have many agents. So we define `user-schema.ts`, `user-relations.ts`, `agent-schema.ts`, and `agent-relations.ts`. The simplified files are as follows:
@@ -296,13 +298,103 @@ The `route.ts` should just a be a simple wrapper that will call a helper functio
 
 #### Mutations
 
-For mutations, whenever it is only going to affect the database, we will just create a server action. Read the [Next.js]() docs if you don't know what these are
+For mutations, whenever it is only going to affect the database, we will just create a server action. Read the [Next.js docs on server actions](https://nextjs.org/docs/app/building-your-application/data-fetching/server-actions-and-mutations) if you don't know what these are. Only use them when we are changing data on our database, when we are interacting with the agent-api, we will just make the fetch requests directly to the agent-api, which brings me to
 
-## <a name="fileStructure"></a> File structure
+#### Requesting the agent-api
+
+This is simple, nothing is changed, we just have to use a wrapper fetch. `fetchWithAuthServer()` if you are fetching from a server component, or `route.ts`, as well as `fetchWithAuthClient()` if fetching with the client. These functions are identical to a normal `fetch()`, they just add a bearer token header.
+
+It can be easy to want to do data fetching from a server action, but don't do this, although it is extra work, when you want to fetch data from the client, make a `route.ts` file that just is a wrapper for a helper function.
+
+## <a name="fileStructure"></a> File structure and conventions
+
+> This only pertains to the Frontend repo
+
+Files are named as:
+
+1. Component files are named lowercase with dashes as spaces: `dashboard-overview.tsx`
+2. Helper function files are camelcase with no spaces: `getUserInfo.ts`
+
+Constant variables should be all capital, with underscores for spaces: `AGENT_TIMEOUT_LIMIT`
+
+The folder structure is as follows:
+
+- `/app` directory for routing.
+- `/components` for universal components and shadcn only (for example a custom input, but not a menu that will be displayed on a single page.
+- `/features` this is for page specific components, organized by conceptual group, so for example, the agent section of the stripe subscription page would be in `/features/stripe/subscription-page/agent-section.tsx
+- `/context` for all context provider components, (note all provider components must expose a `useProviderName` hook.
+- `/supabase` generated Supabase folder.
+  - `/migrations` all SQL migration files
+- `/db` for all drizzle schema and relation files.
+  - `/schema` will contain all schema and relation files in pairs:
+    - `/user`
+      - `user-schema.ts`
+      - `user-relations.ts`
+    - `/agent`
+      - `agent-schema.ts`
+      - `agent-relations.ts`
+- `/constants`
+  - `/types` - obvious
+  - `/objects` - this is for values, so like the default values for agent behavior settings.
+- `/fetches` This is where the helper functions to fetch will live. The subfolders will be organized by conceptual group:
+  - `/agents` things like getting agent status, or recent analytics
+  - `/user` things like `getUserInfo()`
+- `/mutations` Server actions, and helper functions that are changing data, or calling the agent-api to change data, same organization as the `fetches` route.
+- `/hooks` self explanatory
+- `/lib` This is like a catch-all for things that otherwise can't be organized
+  - `/utils` Simple utility functions that may be called from more than once place.
+  - `/...` again, catch all.
 
 ## <a name="authentication"></a> Types
 
+We need to always try to infer types, so when creating types for the props of a component, use the return type of the function it will be expecting rather than manually creating the type. If all of our helper functions follow the return convention of `{ data, error }`, you can create any type like: `type TypeName = NonNullable<Awaited<ReturnType<typeof helperFunction>>["data"]>`. This will make our lives so so so much easier as far as deploying to Vercel, since we want no typing errors. It is crucial that we make all functions return like that, and that we make sure that `data` can only be the valid type or `null`, not `undefined` and `null`.
+
+To infer a row in our database, do this: `InferSelectModel<typeof tableName>`.
+
+Obviously this is not comprehensive, but the idea is that manually creating a type is the absolute last resort. Always try to infer it from something.
+
 ## <a name="authentication"></a> Authentication
+
+To get the users information and state you can either:
+
+1. Use Supabase's client's `auth.getUser()` function
+2. Use `getUserInfo()`
+
+Supabase's `auth.getUser()` is faster, but the only information you get from it is if the user is logged in, and their id. If you need any other information about the user, like their email verification state, or their agents, or anything like that, use `getUserInfo()`. Also note that `getUserInfo()` cannot be called from the client. Instead, use `getUserInfoClient()`.
+
+```ts
+// example of auth.createClient()
+const supabase = await createClient() // only need to await if you import the server version
+const { data, error } = await supabase.auth.getUser()
+```
+
+If you only need the users id, then use `auth.getUser()` it is faster than `getUserInfo()`, and can be called from the server or client as long as you import the right `createClient()`
+
+Our middleware will be handling all redirects and access control, but we still should protect it on the route and helper function level. So, when creating a helper function, if you are accessing any kind of protected data (which 99% of the time you will be), then check the user. Lets say you are getting the running state of a users agents:
+
+```ts
+export const getUserAgentState = async (agentId: string) => {
+  const supabase = await createClient()
+  const { data, error } = supabase.auth.getUser() // using auth.getUser() b/c we just need userId
+
+  if (!data.user) {
+    return { data: null, error: "No user authenticated" }
+  }
+
+  const agent = await db.query.agentsTable.findFirst({
+    where: and(
+      eq(agentsTable.id, agentId),
+      eq(agentsTable.userId, data.user.id)
+    ),
+    // check user id to make sure they own the agent
+  })
+  if (!agent) {
+    return { data: null, error: "No agent found" }
+  }
+}
+```
+
+Notice the check to make sure the person calling the function is authenticated, as well as making sure they own the agent. We should be doing this in all mutations and helper functions.
 
 ## Troubleshooting
 
