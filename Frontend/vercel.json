@@ -1,0 +1,11 @@
+{
+  "env": {
+    "NEXT_PUBLIC_BACKEND_API_URL": "https://dev.heysquib.com"
+  },
+  "buildCommand": "npm run build:dev",
+  "git": {
+    "deploymentEnabled": {
+      "main": true
+    }
+  }
+}

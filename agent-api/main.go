@@ -108,6 +108,8 @@ func main() {
 		"http://scrapper:5053",
 		"https://squib-git-dev-setup-squib.vercel.app",
 		"https://api.heysquib.com",
+		"https://squib-git-env-config-squib.vercel.app", // Add the specific Vercel URL
+		"https://dev.heysquib.com",
 		"https://heysquib.com",
 		"https://*.vercel.app", // Allow all Vercel preview deployments
 	})
@@ -157,4 +159,24 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
+}
+
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		
+		// Allow all origins or implement more specific checks
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID, X-Agent-ID")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		
+		// Handle preflight requests
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		
+		next.ServeHTTP(w, r)
+	})
 }
