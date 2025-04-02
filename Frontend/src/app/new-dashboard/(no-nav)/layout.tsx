@@ -1,5 +1,5 @@
 import LayoutPage, {
-    LayoutPageContent
+  LayoutPageContent,
 } from "@/components/new-dashboard/layouts/layout-page"
 
 export default function NewDashboardLayout({
@@ -9,7 +9,9 @@ export default function NewDashboardLayout({
 }) {
   return (
     <LayoutPage>
-      <LayoutPageContent className="col-span-12">{children}</LayoutPageContent>
+      <LayoutPageContent className="col-span-12 lg:col-span-12">
+        {children}
+      </LayoutPageContent>
     </LayoutPage>
   )
 }

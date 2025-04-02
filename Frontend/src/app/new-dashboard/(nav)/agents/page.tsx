@@ -41,7 +41,13 @@ export default async function AgentsPage() {
       <LayoutContentMain>
         <PageHeader title="Agents" />
 
-        {!common.isVerified && <EmailValidation />}
+        {!common.isVerified && (
+          <EmailValidation
+            email={user.email}
+            name={user.fullName}
+            user={user}
+          />
+        )}
 
         {agents.length > 0 ? (
           <AgentsController

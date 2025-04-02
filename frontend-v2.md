@@ -323,6 +323,7 @@ The folder structure is as follows:
 - `/components` for universal components and shadcn only (for example a custom input, but not a menu that will be displayed on a single page.
 - `/features` this is for page specific components, organized by conceptual group, so for example, the agent section of the stripe subscription page would be in `/features/stripe/subscription-page/agent-section.tsx
 - `/context` for all context provider components, (note all provider components must expose a `useProviderName` hook.
+- `/content` for docs markdown and things like that
 - `/supabase` generated Supabase folder.
   - `/migrations` all SQL migration files
 - `/db` for all drizzle schema and relation files.
@@ -333,6 +334,7 @@ The folder structure is as follows:
     - `/agent`
       - `agent-schema.ts`
       - `agent-relations.ts`
+- `/schemas` zod schemas for easy validation on client and server
 - `/constants`
   - `/types` - obvious
   - `/objects` - this is for values, so like the default values for agent behavior settings.
@@ -394,8 +396,8 @@ export const getUserAgentState = async (agentId: string) => {
 }
 ```
 
-Notice the check to make sure the person calling the function is authenticated, as well as making sure they own the agent. We should be doing this in all mutations and helper functions.
+Notice the check to make sure the person calling the function is authenticated, as well as making sure they own the agent. We should be doing this in all mutations and helper functions for added security.
 
 ## Troubleshooting
 
-### <a name="dbTrouble"></a> Database
+Will write soon

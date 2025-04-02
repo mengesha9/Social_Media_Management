@@ -12,8 +12,10 @@ import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { fetchOverviewPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Overview | Squib Dashboard",
@@ -28,17 +30,30 @@ export default async function OverviewPage() {
   const { common, metrics, agents, agentStatus, recentActivities } =
     await fetchOverviewPageData(undefined, FETCH_TIMEOUT)
 
+  const user = await getUserInfo()
+
+  if (!user) {
+    notFound()
+  }
+
   return (
     <LayoutContent>
       <LayoutContentMain>
         <PageHeader title="Welcome to Squib, Donald" />
 
-        {!common.isVerified && <EmailValidation />}
+        {!common.isVerified && (
+          <EmailValidation
+            email={user.email}
+            name={user.fullName}
+            user={user}
+          />
+        )}
 
         {agents.length > 0 && <AgentsOverview dashboardMetrics={metrics} />}
 
         {agents.length > 0 ? (
           <AgentsController
+            user={user}
             title="Your Agents"
             agents={agents}
             agentStatus={agentStatus}

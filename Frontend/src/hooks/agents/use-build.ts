@@ -40,7 +40,7 @@ const initialValues: BuildSchema = {
   styleChat: [],
   template: false,
   terms: false,
-  model: Model.DEEPSEEK_V3,
+  model: Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
   suggestedReplies: true,
   postRange: {
     min: 20,

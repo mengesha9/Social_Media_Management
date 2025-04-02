@@ -34,7 +34,7 @@ const OverviewPage = async () => {
   if (!user) {
     redirect("/login")
   }
-  
+
   return (
     <PageLayout gap="md" paddingBottom="md">
       <div className="flex">
@@ -47,7 +47,7 @@ const OverviewPage = async () => {
         </div>
         <AsideDisplayViewControl>
           <CreateAgent plan={user.plan} agentCount={user.agentLimit} />
-          <ProfileCompletion />
+          {/* <ProfileCompletion /> */}
           {/* <VideoTutorial
             header="Learn about templates"
             subtitle="Get started with how to clone and modify agents on Squib"
