@@ -23,12 +23,16 @@ export default async function SettingsPage({
 }) {
   const params = await searchParams
   const page = params.page
-  const { isVerified, user, billingInfo, runningAgents, totalAgents } =
+  const { isVerified, user, billingInfo, runningAgents } =
     await fetchSettingsPageData()
 
   const isAccountPage = page === "account" || page === undefined
   const isSubscriptionPage = page === "subscription"
   const isSecurityPage = page === "security"
+
+  if (!user) {
+    return <div>Error: User not found</div>
+  }
 
   return (
     <LayoutContent>
@@ -42,14 +46,14 @@ export default async function SettingsPage({
           <AccountManagement
             userId={user.id}
             email={user.email ?? ""}
-            name={user.user_metadata.full_name ?? ""}
+            name={user.fullName ?? ""}
           />
         )}
         {isSubscriptionPage && (
           <SubscriptionManagement
-            billingInfo={billingInfo}
-            runningAgents={runningAgents}
-            totalAgents={totalAgents}
+            user={user}
+            billingInfo={billingInfo ?? { type: "free", items: [] }}
+            runningAgents={runningAgents ?? []}
           />
         )}
         {isSecurityPage && <SecurityManagement />}

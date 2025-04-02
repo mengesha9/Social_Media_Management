@@ -13,7 +13,7 @@ import {
     createSuccessResponse,
     findSubscription,
     handleSubscriptionError,
-    setupAbortController
+    setupAbortController,
 } from "./helpers/subscription"
 
 const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
@@ -35,10 +35,10 @@ export const upgradeSubscription = async (
   signal?: AbortSignal,
   timeoutMs?: number
 ): Promise<{ success: boolean; error?: string }> => {
-  setupAbortController(signal, timeoutMs);
+  setupAbortController(signal, timeoutMs)
 
   try {
-    let session;
+    let session
 
     if (user?.plan === "hourly" && plan === "MONTHLY") {
       session = JSON.parse(await upgradeFromHourlyToMonthly())
@@ -69,7 +69,7 @@ export const upgradeSubscription = async (
       success: true,
     }
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to upgrade subscription");
+    return handleSubscriptionError(error, "Failed to upgrade subscription")
   }
 }
 
@@ -94,7 +94,7 @@ export const handleRenewSubscription = async (
   invoice?: Invoice
   user?: UserInfo
 }> => {
-  setupAbortController(signal, timeoutMs);
+  setupAbortController(signal, timeoutMs)
 
   try {
     const response = JSON.parse(await renewSubscription(subscriptionId))
@@ -104,7 +104,7 @@ export const handleRenewSubscription = async (
     }
 
     const newUserUpdate = { ...user }
-    const oldSubscription = findSubscription(newUserUpdate, subscriptionId);
+    const oldSubscription = findSubscription(newUserUpdate, subscriptionId)
 
     oldSubscription.subscriptionStatus = "active"
     oldSubscription.canceledAt = null
@@ -127,9 +127,9 @@ export const handleRenewSubscription = async (
         a.period_end.getTime() - b.period_end.getTime()
     )
 
-    return createSuccessResponse(newInvoiceUpdate, newUserUpdate);
+    return createSuccessResponse(newInvoiceUpdate, newUserUpdate)
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to renew subscription");
+    return handleSubscriptionError(error, "Failed to renew subscription")
   }
 }
 
@@ -154,7 +154,7 @@ export const handleCancelSubscription = async (
   invoice?: Invoice
   user?: UserInfo
 }> => {
-  setupAbortController(signal, timeoutMs);
+  setupAbortController(signal, timeoutMs)
 
   try {
     const response = JSON.parse(await suspendSubscription(subscriptionId))
@@ -166,7 +166,7 @@ export const handleCancelSubscription = async (
     }
 
     const newUserUpdate = { ...user }
-    const oldSubscription = findSubscription(newUserUpdate, subscriptionId);
+    const oldSubscription = findSubscription(newUserUpdate, subscriptionId)
 
     oldSubscription.subscriptionStatus = "canceled"
     oldSubscription.canceledAt = new Date()
@@ -177,9 +177,9 @@ export const handleCancelSubscription = async (
         item.subscriptionId !== subscriptionId
     )
 
-    return createSuccessResponse(newInvoiceUpdate, newUserUpdate);
+    return createSuccessResponse(newInvoiceUpdate, newUserUpdate)
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to suspend subscription");
+    return handleSubscriptionError(error, "Failed to suspend subscription")
   }
 }
 
@@ -202,7 +202,7 @@ export const handleRenewMonthly = async (
   invoice?: Invoice
   user?: UserInfo
 }> => {
-  setupAbortController(signal, timeoutMs);
+  setupAbortController(signal, timeoutMs)
 
   try {
     const response = JSON.parse(await renewSubscription(subscriptionId))
@@ -233,14 +233,14 @@ export const handleRenewMonthly = async (
           quantity: 1,
         },
       ],
-    } as Invoice;
+    } as Invoice
 
-    oldCancelledSubscription.subscriptionStatus = "active";
-    oldCancelledSubscription.canceledAt = null;
+    oldCancelledSubscription.subscriptionStatus = "active"
+    oldCancelledSubscription.canceledAt = null
 
-    return createSuccessResponse(newInvoiceUpdate, newUserUpdate);
+    return createSuccessResponse(newInvoiceUpdate, newUserUpdate)
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to renew subscription");
+    return handleSubscriptionError(error, "Failed to renew subscription")
   }
 }
 
@@ -254,14 +254,18 @@ export const handleRenewMonthly = async (
  */
 export const handleCancelMonthly = async (
   user: UserInfo,
-  subscriptionId: string,
   signal?: AbortSignal,
   timeoutMs?: number
-) => {
-  setupAbortController(signal, timeoutMs);
+): Promise<{
+  success: boolean
+  error?: string
+  invoice?: Invoice
+  user?: UserInfo
+}> => {
+  setupAbortController(signal, timeoutMs)
 
   try {
-    const response = JSON.parse(await suspendSubscription(subscriptionId))
+    const response = JSON.parse(await suspendSubscription())
 
     if (response.error) {
       throw new Error(response.error.message || "Failed to cancel subscription")
@@ -295,11 +299,11 @@ export const handleCancelMonthly = async (
     const newInvoiceUpdate = {
       type: "monthly",
       items: [],
-    } as Invoice;
+    } as Invoice
 
-    return createSuccessResponse(newInvoiceUpdate, newUserUpdate);
+    return createSuccessResponse(newInvoiceUpdate, newUserUpdate)
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to cancel monthly");
+    return handleSubscriptionError(error, "Failed to cancel monthly")
   }
 }
 
@@ -315,14 +319,18 @@ export const handleCancelMonthly = async (
 export const handleCancelHourly = async (
   user: UserInfo,
   invoice: Invoice,
-  subscriptionId: string,
   signal?: AbortSignal,
   timeoutMs?: number
-) => {
-  setupAbortController(signal, timeoutMs);
+): Promise<{
+  success: boolean
+  error?: string
+  invoice?: Invoice
+  user?: UserInfo
+}> => {
+  setupAbortController(signal, timeoutMs)
 
   try {
-    const response = JSON.parse(await suspendSubscription(subscriptionId))
+    const response = JSON.parse(await suspendSubscription())
 
     if (response.error) {
       throw new Error(response.error.message || "Failed to cancel subscription")
@@ -335,9 +343,9 @@ export const handleCancelHourly = async (
     newInvoiceUpdate.type = "free"
     newInvoiceUpdate.items = []
 
-    return createSuccessResponse(newInvoiceUpdate, newUserUpdate);
+    return createSuccessResponse(newInvoiceUpdate, newUserUpdate)
   } catch (error) {
-    return handleSubscriptionError(error, "Failed to cancel hourly");
+    return handleSubscriptionError(error, "Failed to cancel hourly")
   }
 }
 
@@ -347,7 +355,7 @@ export const handleCancelHourly = async (
  * @returns Total minutes used in the current billing period
  */
 export const getSubscriptionUsage = async (user: UserInfo) => {
-  const { sunday, nextSunday } = calculateBillingPeriod();
+  const { sunday, nextSunday } = calculateBillingPeriod()
 
   let weeklyUsageMinutes = user.agentRuntimeSessions
     .filter((session) => {
@@ -367,6 +375,6 @@ export const getSubscriptionUsage = async (user: UserInfo) => {
     )
     weeklyUsageMinutes += ongoingUsageMinutes
   }
-  
+
   return weeklyUsageMinutes
 }

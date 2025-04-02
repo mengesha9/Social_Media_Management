@@ -30,6 +30,7 @@ export const handleSubscriptionError = (
   error: unknown,
   defaultMessage: string
 ): { success: boolean; error: string } => {
+  console.error(error)
   return {
     success: false,
     error: error instanceof Error ? error.message : defaultMessage,

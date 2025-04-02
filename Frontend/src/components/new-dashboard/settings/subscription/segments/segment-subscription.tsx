@@ -1,5 +1,6 @@
 import SegmentCard from "@/components/new-dashboard/cards/segment-card"
 import { Button } from "@/components/new-dashboard/ui/button"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { BotIcon, CheckIcon, ClockIcon, StarIcon } from "lucide-react"
 import { planName } from "../subscription-management"
 
@@ -25,17 +26,19 @@ const subscriptionClasses: Record<
 }
 
 export default function SegmentSubscription({
+  user,
   planName,
   planLabel,
   message,
-  maxAgents,
   weeklyHours,
+  onUpdate,
 }: {
+  user: UserInfo
   planName: planName
   planLabel: string
   message: string
-  maxAgents?: number
   weeklyHours?: number
+  onUpdate: (plan: "HOURLY" | "MONTHLY") => void
 }) {
   const name = `${planLabel} Plan`
 
@@ -64,7 +67,7 @@ export default function SegmentSubscription({
               <p className="text-sm text-gray-500">Running Agents</p>
             </div>
             <p className="text-3xl font-medium">
-              {maxAgents} <span className="text-sm text-gray-500">Maximum</span>
+              {user.agentLimit} <span className="text-sm text-gray-500">Maximum</span>
             </p>
           </div>
           <div className="flex flex-col gap-3 flex-1 border border-gray-200 rounded-md p-4">
@@ -160,9 +163,15 @@ export default function SegmentSubscription({
 
       <div className="flex flex-row gap-4 px-4 mt-4">
         {planName === "free" && (
-          <Button variant="outline">Upgrade to Basic Plan</Button>
+          <Button variant="outline" onClick={() => onUpdate("HOURLY")}>
+            Upgrade to Basic Plan
+          </Button>
         )}
-        {planName !== "monthly" && <Button>Upgrade to Growth Plan</Button>}
+        {planName !== "monthly" && (
+          <Button onClick={() => onUpdate("MONTHLY")}>
+            Upgrade to Growth Plan
+          </Button>
+        )}
       </div>
     </SegmentCard>
   )

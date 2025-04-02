@@ -2,6 +2,7 @@
 
 import { db } from "@/db"
 import { usersTable } from "@/db/schema"
+import { getUserInfo, UserInfo } from "@/lib/database/user/getUserInfo"
 import { getAgents } from "@/new-src/actions/server/agents"
 import {
   getIsVerified,
@@ -18,13 +19,12 @@ import {
   RecentActivity,
 } from "@/new-src/actions/types/overview"
 import { validateServerEnvVars } from "@/new-src/utils/env"
-import { User } from "@supabase/supabase-js"
 import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 import Stripe from "stripe"
 import { Invoice } from "../../types/subscription"
-import { getCurrentUser, getUserId } from "./auth"
+import { getUserId } from "./auth"
 import {
   createServerAbortController,
   fetchFromServer,
@@ -270,11 +270,12 @@ export async function fetchSettingsPageData(
   signal?: AbortSignal,
   timeoutMs: number = 30000
 ): Promise<{
-  isVerified: boolean
-  user: User
-  billingInfo: Invoice
-  runningAgents: number
-  totalAgents: number
+  success: boolean
+  error?: string
+  isVerified?: boolean
+  user?: UserInfo
+  billingInfo?: Invoice
+  runningAgents?: string[]
 }> {
   // Create abort controller if not provided
   let controllerObj = undefined
@@ -287,13 +288,20 @@ export async function fetchSettingsPageData(
 
   try {
     // Fetch data in parallel, handling abort signal
-    const userPromise = getCurrentUser()
+    const userPromise = getUserInfo()
     const verifiedPromise = getIsVerified()
 
     const [user, isVerified] = await Promise.all([userPromise, verifiedPromise])
 
+    if (!user) {
+      return {
+        success: false,
+        error: "User not found",
+      }
+    }
+
     const subscriptionUser = await db.query.usersTable.findFirst({
-      where: eq(usersTable.id, user.user.id),
+      where: eq(usersTable.id, user.id),
       with: {
         agents: true,
         subscriptions: true,
@@ -304,23 +312,22 @@ export async function fetchSettingsPageData(
 
     console.log("subscriptionUser", subscriptionUser)
 
-    const agentsResult = await getAgents(user.user.id)
+    const agentsResult = await getAgents(user.id)
 
     const runningAgents = Object.keys(agentsResult.agentStatus).filter(
       (key) => agentsResult.agentStatus[key]
-    ).length
-    const totalAgents = agentsResult.agents.length
+    )
 
     if (subscriptionUser?.plan === "free") {
       return {
+        success: true,
         isVerified,
-        user: user.user,
+        user: user,
         billingInfo: {
           type: "free",
           items: [],
         },
         runningAgents: runningAgents,
-        totalAgents: totalAgents,
       }
     }
 
@@ -331,14 +338,14 @@ export async function fetchSettingsPageData(
     if (!sk) {
       console.error("Stripe secret key not found")
       return {
+        success: true,
         isVerified,
-        user: user.user,
+        user: user,
         billingInfo: {
           type: "free",
           items: [],
         },
         runningAgents: runningAgents,
-        totalAgents: totalAgents,
       }
     }
 
@@ -349,14 +356,14 @@ export async function fetchSettingsPageData(
     if (!stripe) {
       console.error("Stripe not found")
       return {
+        success: true,
         isVerified,
-        user: user.user,
+        user: user,
         billingInfo: {
           type: "free",
           items: [],
         },
         runningAgents: runningAgents,
-        totalAgents: totalAgents,
       }
     }
 
@@ -406,11 +413,11 @@ export async function fetchSettingsPageData(
 
     if (!invoice) {
       return {
+        success: true,
         isVerified,
-        user: user.user,
+        user: user,
         billingInfo: { type: "free", items: [] },
         runningAgents: runningAgents,
-        totalAgents: totalAgents,
       }
     }
 
@@ -423,11 +430,11 @@ export async function fetchSettingsPageData(
     }
 
     return {
+      success: true,
       isVerified,
-      user: user.user,
+      user: user,
       billingInfo: invoice,
       runningAgents: runningAgents,
-      totalAgents: totalAgents,
     }
   } finally {
     // Clean up if we created our own controller
