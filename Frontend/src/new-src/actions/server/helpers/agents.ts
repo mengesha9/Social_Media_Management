@@ -1,6 +1,6 @@
 "use server"
 
-import { getServerEnvVar } from "@/new-src/server/utils/env"
+import { getServerEnvVar } from "@/new-src/utils/env"
 import { Agent, AgentStatus } from "../../types/agent"
 import { ValidationError } from "../utils/errors"
 

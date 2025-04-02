@@ -1,6 +1,4 @@
-"use server"
-
-import { createClient } from "@/lib/utils/supabase/server"
+import { createClient } from "@/lib/utils/supabase/server";
 
 /**
  * Safely executes a database operation on the server
@@ -14,6 +12,12 @@ export async function safeDbOperation<T>(
   defaultValue: T
 ): Promise<T> {
   try {
+    // Check if we're in a server environment to prevent bundling issues
+    if (typeof window !== 'undefined') {
+      console.warn('safeDbOperation should only be called on the server');
+      return defaultValue;
+    }
+    
     const supabase = await createClient()
     return await operation(supabase)
   } catch (error) {
@@ -28,6 +32,12 @@ export async function safeDbOperation<T>(
  * @returns User object or null if not authenticated
  */
 export async function getServerUser() {
+  // Check if we're in a server environment to prevent bundling issues
+  if (typeof window !== 'undefined') {
+    console.warn('getServerUser should only be called on the server');
+    return null;
+  }
+  
   return safeDbOperation(async (supabase) => {
     const { data: { user } } = await supabase.auth.getUser()
     return user
@@ -40,6 +50,12 @@ export async function getServerUser() {
  * @returns Session object or null if not authenticated
  */
 export async function getServerSession() {
+  // Check if we're in a server environment to prevent bundling issues
+  if (typeof window !== 'undefined') {
+    console.warn('getServerSession should only be called on the server');
+    return null;
+  }
+  
   return safeDbOperation(async (supabase) => {
     const { data: { session } } = await supabase.auth.getSession()
     return session

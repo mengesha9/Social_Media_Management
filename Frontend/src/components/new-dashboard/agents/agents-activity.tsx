@@ -11,7 +11,6 @@ export default function AgentsActivity({
 }: {
   recentActivities: RecentActivity[]
 }) {
-  console.log(recentActivities)
   return (
     <LayoutContentCard className="flex flex-col gap-4">
       <h2 className="text-lg font-medium">Recent Activity</h2>

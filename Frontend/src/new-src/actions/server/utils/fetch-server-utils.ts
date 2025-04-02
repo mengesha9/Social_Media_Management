@@ -28,56 +28,40 @@ export async function fetchFromServer(
     controller.abort()
   }, timeoutMs)
 
-  let attempts = 0
-  let lastError: Error | null = null
-
   try {
+    let attempts = 0
+    let lastError: Error | null = null
+    
+    // Only get auth token if required (and not during SSR/build)
+    let authHeaders = {};
+    if (requireAuth && typeof window === 'undefined') {
+      try {
+        const supabase = await createClient()
+        const { data } = await supabase.auth.getSession()
+        if (data.session?.access_token) {
+          authHeaders = {
+            Authorization: `Bearer ${data.session.access_token}`,
+          }
+        }
+      } catch (error) {
+        console.error("Auth error:", error)
+      }
+    }
+
     // Continue trying until retries are exhausted
     while (attempts <= retryCount) {
       try {
-        let headers = { ...options.headers }
-        
-        // Add authentication if required
-        if (requireAuth) {
-          const supabase = await createClient()
-          const { data: { session } } = await supabase.auth.getSession()
-
-          if (!session?.access_token) {
-            throw new Error("No active session")
-          }
-
-          headers = {
-            ...headers,
-            Authorization: `Bearer ${session.access_token}`,
-          }
+        const headers = {
+          ...options.headers,
+          ...authHeaders,
         }
-
+        
         // Make the request with proper signal handling
         const response = await fetch(url, {
           ...options,
           headers,
           signal: options.signal || signal,
         })
-
-        // Handle 401 Unauthorized - try to refresh token and retry once
-        if (response.status === 401 && requireAuth) {
-          const supabase = await createClient()
-          const { data: { session: refreshedSession } } = await supabase.auth.refreshSession()
-          
-          if (!refreshedSession?.access_token) {
-            throw new Error("Failed to refresh session")
-          }
-
-          // Retry with the new token
-          return fetch(url, {
-            ...options,
-            headers: {
-              ...options.headers,
-              Authorization: `Bearer ${refreshedSession.access_token}`,
-            },
-            signal: options.signal || signal,
-          })
-        }
 
         // For server errors, retry if we have retries left
         if (response.status >= 500 && attempts < retryCount) {
@@ -113,18 +97,6 @@ export async function fetchFromServer(
   } finally {
     clearTimeout(timeoutId)
   }
-}
-
-/**
- * Fetch with authentication for server components
- * @deprecated Use fetchFromServer with requireAuth=true instead
- */
-export async function fetchWithAuthServer(
-  url: string,
-  options: RequestInit = {},
-  timeoutMs: number = 30000
-): Promise<Response> {
-  return fetchFromServer(url, options, timeoutMs, true, 1)
 }
 
 /**

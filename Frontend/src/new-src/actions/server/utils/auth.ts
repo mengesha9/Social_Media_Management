@@ -1,7 +1,7 @@
 "use server"
 
-import { safeDbOperation } from "@/new-src/server/utils/db"
-import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { safeDbOperation } from "@/new-src/utils/db"
+import { validateServerEnvVars } from "@/new-src/utils/env"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 

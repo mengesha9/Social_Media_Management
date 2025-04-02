@@ -1,24 +1,14 @@
+"use client"
+
 import { cn } from "@/lib/utils"
-import { buildTypes } from "@/new-src/constants/agents/build-types"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
-import {
-  ArrowRightIcon,
-  ChevronRightIcon,
-  EllipsisVerticalIcon,
-  PencilIcon,
-  PlayCircleIcon,
-  StopCircleIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { agentRoutes } from "@/new-src/constants/routes"
+import { ArrowRightIcon, Loader2, PencilIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 import MediaIcon from "../media/media-icon"
 import { Button } from "../ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu"
+import { AgentCardActions } from "./segments/agent-card-actions"
 
 export default function AgentCard({
   children,
@@ -48,11 +38,17 @@ export function AgentCardHeader({
   name,
   platform,
   status,
+  agentId,
+  userId,
 }: {
   name: string
   platform: mediaSlugs
   status: "running" | "stopped"
+  agentId?: string
+  userId?: string
 }) {
+  const [isLoading, setIsLoading] = useState(false)
+
   const statusClasses = {
     running: {
       border: "border-green-600/20",
@@ -76,114 +72,68 @@ export function AgentCardHeader({
           <h3 className="text-2xl font-medium">{name}</h3>
           <div
             className={cn(
-              statusClasses[status].badgeBg,
-              statusClasses[status].border,
+              isLoading ? "bg-gray-50" : statusClasses[status].badgeBg,
+              isLoading ? "border-gray-200" : statusClasses[status].border,
               "flex flex-row items-center gap-2 rounded-md px-[10px] py-[2px] border"
             )}
           >
             <div
               className={cn(
-                statusClasses[status].bg,
+                isLoading ? "hidden" : statusClasses[status].bg,
                 "w-[6px] h-[6px] rounded-full"
               )}
             />
-            <span
-              className={cn(
-                statusClasses[status].text,
-                "text-xs font-medium"
-              )}
-            >
-              {status === "running" ? "Running" : "Stopped"}
-            </span>
+            {isLoading ? (
+              <span className="text-xs font-medium text-gray-600 flex flex-row items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Pending
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  statusClasses[status].text,
+                  "text-xs font-medium"
+                )}
+              >
+                {status === "running" ? "Running" : "Stopped"}
+              </span>
+            )}
           </div>
         </div>
       </div>
-      <AgentCardActions status={status} />
+      <AgentCardActions
+        status={status}
+        agentId={agentId}
+        userId={userId}
+        setIsLoading={setIsLoading}
+      />
     </div>
   )
 }
 
-export function AgentCardActions({
-  status,
-}: {
-  status: "running" | "stopped"
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon">
-          <EllipsisVerticalIcon className="w-4 h-4 text-gray-500" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-        <DropdownMenuItem className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600">
-          <Trash2Icon className="w-4 h-4" />
-          <span>Delete</span>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <DropdownMenuItem className="flex items-center justify-between">
-              <span>Clone</span>
-              <ChevronRightIcon className="w-4 h-4" />
-            </DropdownMenuItem>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" sideOffset={18} align="start">
-            {Object.entries(buildTypes).map(([key, buildType]) => (
-              <DropdownMenuItem
-                key={key}
-                disabled={!buildType.released}
-                className={cn(
-                  "flex items-center justify-between",
-                  buildType.released ? "cursor-pointer" : "cursor-not-allowed"
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <MediaIcon
-                    media={buildType.slug}
-                    color={buildType.released ? "#111827" : "#6b7280"}
-                    width={16}
-                    height={16}
-                  />
-                  <span>{buildType.name}</span>
-                </div>
-                {!buildType.released && (
-                  <div className="border border-gray-200 rounded-md px-1 py-0.5 flex items-center gap-1">
-                    <span className="text-xs">Coming Soon</span>
-                  </div>
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenuSeparator />
-        {status === "running" ? (
-          <DropdownMenuItem className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600">
-            <StopCircleIcon className="w-4 h-4" />
-            <span>Stop</span>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem className="flex items-center gap-2 text-green-600 focus:bg-green-600/5 focus:text-green-700">
-            <PlayCircleIcon className="w-4 h-4" />
-            <span>Start</span>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
+export function AgentCardFooter({ agentId }: { agentId: string }) {
+  const router = useRouter()
 
-export function AgentCardFooter() {
+  const onModify = () => {
+    router.push(agentRoutes(agentId).modify)
+  }
+
   return (
     <div className="flex flex-row items-center gap-3">
       <Button
         variant="outline"
         className="flex-1 flex flex-row items-center gap-2"
+        onClick={onModify}
       >
         <PencilIcon className="w-4 h-4" />
         <span>Modify</span>
       </Button>
-      <Button className="flex-1 flex flex-row items-center gap-2">
+      <Button
+        className="flex-1 flex flex-row items-center gap-2"
+        onClick={() => {
+          router.push(agentRoutes(agentId).analytics)
+        }}
+      >
         <span>View Analytics</span>
         <ArrowRightIcon className="w-4 h-4" />
       </Button>

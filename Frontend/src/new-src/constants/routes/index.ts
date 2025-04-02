@@ -1,6 +1,7 @@
 export const agentRoutes = (agentId?: string) => {
   return {
-    build: `/new-dashboard/agents/build`,
-    modify: `/new-dashboard/agents/build${agentId ? `?agentId=${agentId}` : ""}`,
+    build: `/dashboard/ai-agents/new-build?step=1`,
+    modify: `/dashboard/ai-agents/new-build?step=4${agentId ? `&agentId=${agentId}` : ""}`,
+    analytics: `/dashboard/ai-agents/analytics/${agentId}`,
   }
 }

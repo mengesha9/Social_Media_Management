@@ -57,27 +57,50 @@ export async function calculateAgentPercentageChange(
   totalCount: number,
   previousPeriodAgentCount: number
 ): Promise<number> {
-  // Early return for zero cases to avoid unnecessary calculations
+  // Handle edge cases
   if (previousPeriodAgentCount === 0) {
     return totalCount > 0 ? 100 : 0;
   }
-
-  // Calculate the percentage change
-  return Math.round(((totalCount - previousPeriodAgentCount) / previousPeriodAgentCount) * 100);
+  
+  // Calculate the percentage change with safety checks
+  const change = ((totalCount - previousPeriodAgentCount) / previousPeriodAgentCount) * 100;
+  
+  // Ensure we don't return infinity or NaN
+  if (!Number.isFinite(change) || Number.isNaN(change)) {
+    return totalCount > previousPeriodAgentCount ? 100 : -100;
+  }
+  
+  // Cap extremely large values (optional)
+  if (change > 1000) return 1000;
+  if (change < -1000) return -1000;
+  
+  // Return rounded value
+  return Math.round(change);
 }
 
 export async function calculateInteractionPercentageChange(
   currentPeriodInteractions: number,
   previousPeriodInteractions: number
 ): Promise<number> {
-  // Early return for zero cases to avoid unnecessary calculations
+  // Handle edge cases
   if (previousPeriodInteractions === 0) {
     return currentPeriodInteractions > 0 ? 100 : 0;
   }
-
-  // Calculate the percentage change and round to avoid floating point issues
-  return Math.round(((currentPeriodInteractions - previousPeriodInteractions) / 
-    previousPeriodInteractions) * 100);
+  
+  // Calculate the percentage change with safety checks
+  const change = ((currentPeriodInteractions - previousPeriodInteractions) / previousPeriodInteractions) * 100;
+  
+  // Ensure we don't return infinity or NaN
+  if (!Number.isFinite(change) || Number.isNaN(change)) {
+    return currentPeriodInteractions > previousPeriodInteractions ? 100 : -100;
+  }
+  
+  // Cap extremely large values (optional)
+  if (change > 1000) return 1000;
+  if (change < -1000) return -1000;
+  
+  // Return rounded value
+  return Math.round(change);
 }
 
 // Cache for reliability metrics
@@ -179,7 +202,6 @@ export async function createDefaultMetrics(): Promise<DashboardMetrics> {
   
   // Create default metrics once
   DEFAULT_METRICS = {
-    agents: 0,
     agentsRateChange: 0,
     agentsRateChangeStatus: "positive",
     totalInteractions: 0,

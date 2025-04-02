@@ -1,5 +1,4 @@
 export type DashboardMetrics = {
-  agents: number
   agentsRateChange: number
   agentsRateChangeStatus: "positive" | "negative"
   totalInteractions: number

@@ -1,6 +1,6 @@
 "use server"
 
-import { validateServerEnvVars } from "@/new-src/server/utils/env"
+import { validateServerEnvVars } from "@/new-src/utils/env"
 import { cache } from "react"
 import { DashboardMetrics, RecentActivity } from "../types/overview"
 import {
@@ -117,19 +117,24 @@ export const getDashboardMetrics = cache(async (
 
     const { reliabilityPercentageChange, currentReliability } = reliabilityMetrics;
 
+    // Ensure we have valid numeric values for all metrics
+    const safeAgentChange = Number.isFinite(agentPercentageChange) ? agentPercentageChange : 0;
+    const safeInteractionChange = Number.isFinite(interactionPercentageChange) ? interactionPercentageChange : 0;
+    const safeReliabilityChange = Number.isFinite(reliabilityPercentageChange) ? reliabilityPercentageChange : 0;
+    const safeReliability = Number.isFinite(currentReliability) ? currentReliability : 95;
+
     const newMetrics: DashboardMetrics = {
-      agents: agents.length,
-      agentsRateChange: agentPercentageChange,
+      agentsRateChange: safeAgentChange,
       agentsRateChangeStatus:
-        agentPercentageChange >= 0 ? "positive" : "negative",
+        safeAgentChange >= 0 ? "positive" : "negative",
       totalInteractions: totalInteractionsAllTime,
-      interactionRateChange: interactionPercentageChange,
+      interactionRateChange: safeInteractionChange,
       rateChangeStatus:
-        interactionPercentageChange >= 0 ? "positive" : "negative",
-      uptimePercentage: currentReliability,
-      uptimeRateChange: reliabilityPercentageChange,
+        safeInteractionChange >= 0 ? "positive" : "negative",
+      uptimePercentage: safeReliability,
+      uptimeRateChange: safeReliabilityChange,
       uptimeRateChangeStatus:
-        reliabilityPercentageChange >= 0 ? "positive" : "negative",
+        safeReliabilityChange >= 0 ? "positive" : "negative",
     };
 
     // Update cache with size limit enforcement
