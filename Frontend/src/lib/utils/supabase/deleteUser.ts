@@ -1,6 +1,6 @@
 "use server"
 import { db } from "@/db"
-import { usersTable, users as authUsers } from "@/db/schema/user/user-schema"
+import { users as authUsers, usersTable } from "@/db/schema/user/user-schema"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { eq } from "drizzle-orm"
 import Stripe from "stripe"
