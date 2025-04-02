@@ -9,7 +9,7 @@ import {
 } from "@/components/new-dashboard/ui/form"
 import { Input } from "@/components/new-dashboard/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { updateUser } from "@/new-src/actions/client/settings"
+import { deleteUser, updateUser } from "@/new-src/actions/client/settings"
 import {
   SettingsAccount,
   SettingsAccountSchema,
@@ -35,7 +35,7 @@ export default function AccountManagement({
   const { toast } = useToast()
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  
+
   const form = useForm<SettingsAccount>({
     resolver: zodResolver(SettingsAccountSchema),
     defaultValues: {
@@ -47,7 +47,7 @@ export default function AccountManagement({
   const onSave = async (values: SettingsAccount) => {
     try {
       setIsSubmitting(true)
-      
+
       const parsedData = SettingsAccountSchema.safeParse(values)
       if (!parsedData.success) {
         toast({
@@ -59,16 +59,15 @@ export default function AccountManagement({
       }
 
       // Check if values actually changed
-      const valueChanged = 
-        parsedData.data.name !== name || 
-        parsedData.data.email !== email;
-        
+      const valueChanged =
+        parsedData.data.name !== name || parsedData.data.email !== email
+
       if (!valueChanged) {
         toast({
           title: "No Changes",
           description: "No changes were made to your account information.",
         })
-        return;
+        return
       }
 
       // Update both user_metadata and public user
@@ -81,7 +80,8 @@ export default function AccountManagement({
       if (!response.success) {
         toast({
           title: "Update Failed",
-          description: response.error || "Failed to update account information.",
+          description:
+            response.error || "Failed to update account information.",
           variant: "destructive",
         })
         return
@@ -107,11 +107,35 @@ export default function AccountManagement({
     }
   }
 
+  const onDelete = async () => {
+    try {
+      setIsSubmitting(true)
+      const response = await deleteUser(userId)
+      if (!response.success) {
+        toast({
+          title: "Delete Failed",
+          description: response.error || "Failed to delete account.",
+          variant: "destructive",
+        })
+        return
+      }
+      toast({
+        title: "Success",
+        description: "Your account has been deleted successfully.",
+      })
+      router.push("/dashboard/accounts/sign-in")
+    } catch (error) {
+      console.error("Error deleting account:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <>
       <div className="flex flex-row items-center justify-between gap-2">
         <p className="text-md text-gray-700">Manage your account information</p>
-        <Button 
+        <Button
           onClick={() => onSave(form.getValues())}
           disabled={isSubmitting}
         >
@@ -161,7 +185,7 @@ export default function AccountManagement({
                 Permanently delete your account
               </p>
             </div>
-            <DeleteButton />
+            <DeleteButton onDelete={onDelete} />
           </div>
           <div className="flex flex-row items-center gap-2 justify-between p-4">
             <div className="flex flex-col gap-1">

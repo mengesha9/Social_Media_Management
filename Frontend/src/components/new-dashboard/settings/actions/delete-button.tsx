@@ -1,18 +1,18 @@
 "use client"
 
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "../../ui/button"
 
-export default function DeleteButton() {
+export default function DeleteButton({ onDelete }: { onDelete: () => void }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -34,7 +34,7 @@ export default function DeleteButton() {
               Close
             </Button>
           </DialogClose>
-          <Button variant="destructive" size="sm">
+          <Button variant="destructive" size="sm" onClick={onDelete}>
             Delete Account
           </Button>
         </DialogFooter>

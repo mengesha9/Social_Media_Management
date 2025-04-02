@@ -15,17 +15,6 @@ export const resendVerificationEmail = async (): Promise<boolean> => {
   }
 }
 
-export const getIsVerified = async (): Promise<boolean> => {
-  try {
-    // Simplified implementation to prevent bundling issues
-    // Return a static value for testing purposes
-    return false
-  } catch (error) {
-    console.error("Error checking verification status:", error)
-    return false
-  }
-}
-
 export const getProfileCompletion = async (): Promise<ProfileCompletion> => {
   try {
     // Simplified implementation to prevent bundling issues

@@ -1,3 +1,4 @@
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { cn } from "@/lib/utils"
 import { Agent, AgentStatus } from "@/new-src/actions/types/agent"
 import React from "react"
@@ -8,12 +9,14 @@ import AgentCard, {
 import { LayoutContentCard } from "../layouts/layout-content"
 
 export default function AgentsController({
+  user,
   title,
   agents,
   agentStatus,
   background = "dark",
   rows = 2,
 }: {
+  user: UserInfo
   title?: string
   agents?: Agent[]
   agentStatus?: AgentStatus
@@ -38,11 +41,14 @@ export default function AgentsController({
         {agents?.map((agent) => (
           <AgentCard key={agent.id} platform={"x"}>
             <AgentCardHeader
+              user={user}
               name={agent.name}
               platform={"x"}
               status={agentStatus?.[agent.id] ? "running" : "stopped"}
               agentId={agent.id}
               userId={agent.userId}
+              agents={agents}
+              agentStatus={agentStatus}
             />
             <AgentCardFooter agentId={agent.id} />
           </AgentCard>

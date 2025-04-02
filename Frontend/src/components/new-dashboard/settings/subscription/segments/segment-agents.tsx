@@ -1,26 +1,24 @@
 import SegmentCard from "@/components/new-dashboard/cards/segment-card"
 import { Button } from "@/components/new-dashboard/ui/button"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { formatDate } from "@/new-src/utils/helper"
 import { BotIcon } from "lucide-react"
 
-const extraAgents = [
-  {
-    id: 1,
-    purchasedOn: new Date("2024-04-02").toISOString(),
-    expiresOn: new Date("2024-05-02").toISOString(),
-    status: "renewing",
-  },
-  {
-    id: 2,
-    purchasedOn: new Date("2024-04-03").toISOString(),
-    expiresOn: new Date("2024-05-03").toISOString(),
-    status: "expired",
-  },
-]
+const AGENT_PRICE_ID = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
-export function SegmentAgents() {
-  const renewingAgents = extraAgents.filter(
-    (agent) => agent.status === "renewing"
+export function SegmentAgents({
+  user,
+  onPurchaseAgent,
+  onCancelAgent,
+  onRenewAgent,
+}: {
+  user: UserInfo
+  onPurchaseAgent: () => void
+  onCancelAgent: (subscriptionId: string) => void
+  onRenewAgent: (subscriptionId: string) => void
+}) {
+  const extraAgentSubscriptions = user.subscriptions.filter(
+    (subscription) => subscription.priceId === AGENT_PRICE_ID
   )
 
   return (
@@ -39,14 +37,16 @@ export function SegmentAgents() {
             <h4 className="text-md font-medium">Extra Agents</h4>
           </div>
           <p className="text-sm text-gray-500">
-            {renewingAgents.length} extra agent will auto-renew next billing
-            cycle
+            {extraAgentSubscriptions.length} extra agent will auto-renew next
+            billing cycle
           </p>
         </div>
-        <Button size="sm">Purchase Agent</Button>
+        <Button size="sm" onClick={onPurchaseAgent}>
+          Purchase Agent
+        </Button>
       </div>
       <div className="flex flex-col gap-3">
-        {extraAgents.map((agent, index) => (
+        {extraAgentSubscriptions.map((subscription, index) => (
           <div
             className="flex flex-row justify-between gap-2 items-center border border-gray-200 rounded-md px-3 py-2"
             key={index}
@@ -58,27 +58,36 @@ export function SegmentAgents() {
               <div className="flex flex-row items-center gap-2 border border-gray-200 rounded-md px-3 py-2">
                 <p className="text-xs text-gray-500">Purchased On: </p>
                 <p className="text-xs font-medium">
-                  {formatDate(new Date(agent.purchasedOn))}
+                  {formatDate(new Date(subscription.createdAt))}
                 </p>
               </div>
               <div className="flex flex-row items-center gap-2 border border-gray-200 rounded-md px-3 py-2">
                 <p className="text-xs text-gray-500">
-                  {agent.status === "renewing" ? "Renews On: " : "Expires On: "}
+                  {subscription.subscriptionStatus === "canceled"
+                    ? "Expires On: "
+                    : "Renews On: "}
                 </p>
                 <p className="text-xs font-medium">
-                  {formatDate(new Date(agent.expiresOn))}
+                  {formatDate(new Date(subscription.periodEnd))}
                 </p>
               </div>
             </div>
             <Button
               size="sm"
               variant={
-                agent.status === "renewing" ? "destructive-outline" : "outline"
+                subscription.subscriptionStatus === "canceled"
+                  ? "destructive-outline"
+                  : "outline"
+              }
+              onClick={() =>
+                subscription.subscriptionStatus === "canceled"
+                  ? onRenewAgent(subscription.subscriptionId)
+                  : onCancelAgent(subscription.subscriptionId)
               }
             >
-              {agent.status === "renewing"
-                ? "Cancel Renewal"
-                : "Restore Renewal"}
+              {subscription.subscriptionStatus === "canceled"
+                ? "Reactivate"
+                : "Cancel"}
             </Button>
           </div>
         ))}

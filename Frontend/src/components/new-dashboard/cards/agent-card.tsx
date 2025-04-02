@@ -1,6 +1,8 @@
 "use client"
 
+import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { cn } from "@/lib/utils"
+import { Agent } from "@/new-src/actions/types/agent"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
 import { agentRoutes } from "@/new-src/constants/routes"
 import { ArrowRightIcon, Loader2, PencilIcon } from "lucide-react"
@@ -35,17 +37,23 @@ export default function AgentCard({
 }
 
 export function AgentCardHeader({
+  user,
   name,
   platform,
   status,
   agentId,
   userId,
+  agents,
+  agentStatus,
 }: {
+  user: UserInfo
   name: string
   platform: mediaSlugs
   status: "running" | "stopped"
   agentId?: string
   userId?: string
+  agents?: Agent[]
+  agentStatus?: Record<string, boolean>
 }) {
   const [isLoading, setIsLoading] = useState(false)
 
@@ -102,10 +110,13 @@ export function AgentCardHeader({
         </div>
       </div>
       <AgentCardActions
+        user={user}
         status={status}
         agentId={agentId}
         userId={userId}
         setIsLoading={setIsLoading}
+        agents={agents}
+        agentStatus={agentStatus}
       />
     </div>
   )

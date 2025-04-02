@@ -24,3 +24,12 @@ export function formatDateProximity(date: Date) {
   }
   return `${Math.ceil(diffDays / 30)} months ago`
 }
+
+export const formatCurrency = (amount: number): string => {
+  return amount.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}

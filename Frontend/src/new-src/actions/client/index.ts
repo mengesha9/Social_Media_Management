@@ -5,6 +5,7 @@
 
 // Export client-side actions
 export * from "./agents"
+export * from "./subscription"
 
 // Export client-side mutations (grouped)
 export { AgentMutations } from "./mutations"

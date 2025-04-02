@@ -1,8 +1,3 @@
-import { Button } from "@/components/ui/button"
-import SectionWrapper from "../ui/section-wrapper"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
-import Stripe from "stripe"
-import { Invoice } from "@/lib/database/subscription/types"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -12,14 +7,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { useState } from "react"
-import { format } from "date-fns"
-import { renewSubscription } from "@/features/stripe/stripe"
+import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Invoice } from "@/lib/database/subscription/types"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
+import { format } from "date-fns"
+import { useState } from "react"
+import SectionWrapper from "../ui/section-wrapper"
 
 const MONTHLY_PRICE_ID = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID
 

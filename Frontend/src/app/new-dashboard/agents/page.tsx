@@ -7,13 +7,13 @@ import {
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import BuildButton from "@/components/new-dashboard/agents/build-button"
 import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
-import { SectionLoading } from "@/components/new-dashboard/layouts/loading"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
+import { getUserInfo } from "@/lib/database/user/getUserInfo"
 import { fetchAgentsPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { Metadata } from "next"
-import { Suspense } from "react"
+import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Agents | Squib Dashboard",
@@ -30,6 +30,12 @@ export default async function AgentsPage() {
     FETCH_TIMEOUT
   )
 
+  const user = await getUserInfo()
+
+  if (!user) {
+    notFound()
+  }
+
   return (
     <LayoutContent>
       <LayoutContentMain>
@@ -37,18 +43,17 @@ export default async function AgentsPage() {
 
         {!common.isVerified && <EmailValidation />}
 
-        <Suspense fallback={<SectionLoading />}>
-          {agents.length > 0 ? (
-            <AgentsController
-              background="transparent"
-              agents={agents}
-              agentStatus={agentStatus}
-              rows={3}
-            />
-          ) : (
-            <NoAgents message="You haven’t built or deployed any AI agents yet. Get started by creating your first Twitter AI agent and see the platform in action. More agent options are being added soon!" />
-          )}
-        </Suspense>
+        {agents.length > 0 ? (
+          <AgentsController
+            user={user}
+            background="transparent"
+            agents={agents}
+            agentStatus={agentStatus}
+            rows={3}
+          />
+        ) : (
+          <NoAgents message="You haven’t built or deployed any AI agents yet. Get started by creating your first Twitter AI agent and see the platform in action. More agent options are being added soon!" />
+        )}
       </LayoutContentMain>
 
       <LayoutContentSidebar>

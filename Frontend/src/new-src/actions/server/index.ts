@@ -5,20 +5,16 @@
 
 // Server actions
 export { getAgents } from "./agents"
-export {
-    getIsVerified,
-    getProfileCompletion, resendVerificationEmail
-} from "./auth"
-export {
-    getDashboardMetrics,
-    getRecentActivities
-} from "./overview"
+export { getProfileCompletion, resendVerificationEmail } from "./auth"
+export { getDashboardMetrics, getRecentActivities } from "./overview"
 
 // Server async utilities
 export { getCurrentUser, getUserId } from "./utils/auth"
 
 // Helper re-exports (all async)
 export {
-    getDefaultProfileCompletion, isProfileComplete, updateProfileCompletionStep
+    getDefaultProfileCompletion,
+    isProfileComplete,
+    updateProfileCompletionStep
 } from "./helpers/auth"
 
