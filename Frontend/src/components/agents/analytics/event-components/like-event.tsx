@@ -7,7 +7,6 @@ import EventTimestamp from "./event-timestamp"
 import styles from "../agent-activity.module.css"
 import PostApprove from "./post-approve"
 import { limitConsecutiveNewlines } from "./post-event"
-import { getTwitterProfileImageUrl } from "@/lib/utils/twitter-utils"
 
 export default function LikeEvent({
   action,
