@@ -7,6 +7,8 @@ import {
 } from "../types"
 import { HttpStatusCode } from "../enums"
 import { User } from "@supabase/supabase-js"
+import { checkout } from "@/features/stripe/stripe"
+import { loadStripe, StripeCheckoutSession } from "@stripe/stripe-js"
 import {
   addHiddenStyleAttributes,
   addHiddenSystemInstructions,
@@ -61,6 +63,14 @@ type BuildActionFunctions = {
   ) => Promise<{
     status: number
     data?: string
+    error?: string
+  }>
+  onPayment: (
+    plan: "monthly" | "hourly",
+    email: string
+  ) => Promise<{
+    status: number
+    data?: boolean
     error?: string
   }>
   pollScrapeJob: (jobId: string) => Promise<{
@@ -550,6 +560,67 @@ export const buildAction: BuildActionFunctions = {
         status: HttpStatusCode.INTERNAL_SERVER_ERROR,
         error: String(error),
       }
+    }
+  },
+  onPayment: async (
+    plan: "monthly" | "hourly",
+    email: string
+  ): Promise<{
+    status: number
+    data?: boolean
+    error?: string
+  }> => {
+    console.log("Payment", plan)
+
+    const redirectUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=11&payment=true`
+    const cancelUrl = `${window.location.origin}/dashboard/ai-agents/new-build?step=11&payment=false`
+    let priceId = ""
+
+    if (plan === "monthly") {
+      priceId = "price_1QpI9kFfI2kt71w5oQnT28Gp"
+    } else {
+      priceId = "price_1R1LQ3FfI2kt71w5GrJd61sY"
+    }
+
+    const response = await checkout(
+      JSON.stringify({ email, priceId, redirectUrl, cancelUrl })
+    )
+
+    const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
+
+    if (!stripePk) {
+      return {
+        status: HttpStatusCode.BAD_REQUEST,
+        error: "Stripe public key not found",
+      }
+    }
+
+    const parsedResponse = JSON.parse(response) as StripeCheckoutSession
+
+    const stripe = await loadStripe(stripePk)
+
+    if (!stripe) {
+      return {
+        status: HttpStatusCode.BAD_REQUEST,
+        error: "Failed to load Stripe",
+      }
+    }
+
+    const res = await stripe.redirectToCheckout({
+      sessionId: parsedResponse.id,
+    })
+
+    console.log("Res", res)
+
+    if (res?.error) {
+      return {
+        status: HttpStatusCode.BAD_REQUEST,
+        error: res.error.message,
+      }
+    }
+    return {
+      status: HttpStatusCode.OK,
+      data: true,
     }
   },
   pollScrapeJob: async (

@@ -34,25 +34,53 @@ type DirectAgentData struct {
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
 	Website         string             `json:"website"`
+	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
+}
+
+type ActionFrequency struct {
+	Min int `json:"min"`
+	Max int `json:"max"`
+}
+
+type BehaviorLimits struct {
+	PostFrequency          ActionFrequency `json:"postFrequency"`
+	ReplyFrequency         ActionFrequency `json:"replyFrequency"`
+	RepostFrequency        ActionFrequency `json:"repostFrequency"`
+	LikeFrequency          ActionFrequency `json:"likeFrequency"`
+	RequiresPostApproval   bool            `json:"requiresPostApproval"`
+	RequiresReplyApproval  bool            `json:"requiresReplyApproval"`
+	RequiresRepostApproval bool            `json:"requiresRepostApproval"`
+	RequiresLikeApproval   bool            `json:"requiresLikeApproval"`
+}
+
+type IncomingBehaviorSettings struct {
+	PostFrequency          ActionFrequency `json:"postFrequency,omitempty"`
+	ReplyFrequency         ActionFrequency `json:"replyFrequency,omitempty"`
+	RepostFrequency        ActionFrequency `json:"repostFrequency,omitempty"`
+	LikeFrequency          ActionFrequency `json:"likeFrequency,omitempty"`
+	RequiresPostApproval   bool            `json:"requiresPostApproval,omitempty"`
+	RequiresReplyApproval  bool            `json:"requiresReplyApproval,omitempty"`
+	RequiresRepostApproval bool            `json:"requiresRepostApproval,omitempty"`
+	RequiresLikeApproval   bool            `json:"requiresLikeApproval,omitempty"`
 }
 
 type DirectAgentDataRaw struct {
-	Adjectives      []string             `json:"adjectives"`
-	Bio             []string             `json:"bio"`
-	Clients         []string             `json:"clients"`
-	Knowledge       []string             `json:"knowledge"`
-	LinkedIn        string               `json:"linkedIn"`
-	Lore            []string             `json:"lore"`
-	MessageExamples json.RawMessage      `json:"messageExamples"`
-	ModelProvider   string               `json:"modelProvider"`
-	Name            string               `json:"name"`
-	Plugins         []interface{}        `json:"plugins"`
-	PostExamples    []string             `json:"postExamples"`
-	Settings        CharacterSettings    `json:"settings"`
-	Style           CharacterStyle       `json:"style"`
-	System          string               `json:"system"`
-	Topics          []string             `json:"topics"`
-	Website         string               `json:"website"`
+	Adjectives      []string          `json:"adjectives"`
+	Bio             []string          `json:"bio"`
+	Clients         []string          `json:"clients"`
+	Knowledge       []string          `json:"knowledge"`
+	LinkedIn        string            `json:"linkedIn"`
+	Lore            []string          `json:"lore"`
+	MessageExamples json.RawMessage   `json:"messageExamples"`
+	ModelProvider   string            `json:"modelProvider"`
+	Name            string            `json:"name"`
+	Plugins         []interface{}     `json:"plugins"`
+	PostExamples    []string          `json:"postExamples"`
+	Settings        CharacterSettings `json:"settings"`
+	Style           CharacterStyle    `json:"style"`
+	System          string            `json:"system"`
+	Topics          []string          `json:"topics"`
+	Website         string            `json:"website"`
 }
 
 func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
@@ -99,6 +127,13 @@ func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+type AgentSchedulerInfo struct {
+	AgentID  string `json:"agentId"`
+	UserID   string `json:"userId"`
+	Plan     string `json:"plan"`
+	Timezone string `json:"timezone"`
+}
+
 type SupabaseAgent struct {
 	ID              string             `json:"id"`
 	UserID          string             `json:"userId"`
@@ -106,7 +141,7 @@ type SupabaseAgent struct {
 	Bio             []string           `json:"bio"`
 	Clients         []string           `json:"clients"`
 	Knowledge       []string           `json:"knowledge"`
-	LinkedIn        string             `json:"linkedIn"`
+	LinkedIn        string             `json:"linkedIn,omitempty"`
 	Lore            []string           `json:"lore"`
 	MessageExamples [][]MessageExample `json:"messageExamples"`
 	ModelProvider   string             `json:"modelProvider"`
@@ -117,9 +152,22 @@ type SupabaseAgent struct {
 	Style           CharacterStyle     `json:"style"`
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
-	Website         string             `json:"website"`
+	Website         string             `json:"website,omitempty"`
 	CreatedAt       time.Time          `json:"createdAt"`
 	UpdatedAt       time.Time          `json:"updatedAt"`
+	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
+}
+
+type SupabaseUser struct {
+	ID               string    `json:"id"`
+	Email            string    `json:"email"`
+	EmailVerified    bool      `json:"emailVerified"`
+	FullName         string    `json:"fullName"`
+	StripeCustomerID string    `json:"stripeCustomerID"`
+	Timezone         string    `json:"timezone"`
+	AgentLimit       int       `json:"agentLimit"`
+	Plan             string    `json:"plan"`
+	CreatedAt        time.Time `json:"createdAt"`
 }
 
 type StepData struct {
@@ -132,7 +180,7 @@ type CharacterData struct {
 	Bio             []string           `json:"bio"`
 	Clients         []string           `json:"clients"`
 	Knowledge       []string           `json:"knowledge"`
-	LinkedIn        string             `json:"linkedIn"`
+	LinkedIn        string             `json:"linkedIn,omitempty"`
 	Lore            []string           `json:"lore"`
 	MessageExamples [][]MessageExample `json:"messageExamples"`
 	ModelProvider   string             `json:"modelProvider"`
@@ -143,7 +191,7 @@ type CharacterData struct {
 	Style           CharacterStyle     `json:"style"`
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
-	Website         string             `json:"website"`
+	Website         string             `json:"website,omitempty"`
 }
 
 type Content struct {
@@ -176,12 +224,10 @@ func (m *MessageExampleInput) ToMessageExample() MessageExample {
 }
 
 type CharacterSettings struct {
-	Model             string `json:"model"`
-	POST_INTERVAL_MAX string `json:"POST_INTERVAL_MAX"`
-	POST_INTERVAL_MIN string `json:"POST_INTERVAL_MIN"`
-	TWITTER_EMAIL     string `json:"TWITTER_EMAIL"`
-	TWITTER_PASSWORD  string `json:"TWITTER_PASSWORD"`
-	TWITTER_USERNAME  string `json:"TWITTER_USERNAME"`
+	Model            string `json:"model"`
+	TWITTER_EMAIL    string `json:"TWITTER_EMAIL"`
+	TWITTER_PASSWORD string `json:"TWITTER_PASSWORD"`
+	TWITTER_USERNAME string `json:"TWITTER_USERNAME"`
 }
 
 type CharacterStyle struct {

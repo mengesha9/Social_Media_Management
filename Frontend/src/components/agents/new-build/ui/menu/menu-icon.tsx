@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils"
-import { Cog8ToothIcon } from "@heroicons/react/24/outline"
+import {
+  Cog8ToothIcon,
+  CubeTransparentIcon,
+  RocketLaunchIcon,
+} from "@heroicons/react/24/outline"
 import { LinkIcon, UserCircleIcon } from "lucide-react"
 
 type MenuIconProps = {
@@ -16,6 +20,8 @@ const iconMap: IconMap = {
   link: LinkIcon,
   "user-circle": UserCircleIcon,
   "cog-8-tooth": Cog8ToothIcon,
+  "cube-transparent": CubeTransparentIcon,
+  "rocket-launch": RocketLaunchIcon,
 }
 
 export default function MenuIcon({

@@ -77,7 +77,7 @@ export default function EmailAlert() {
           verification link.
         </p>
         {message === "success" && (
-          <p className="text-sm text-green-600">
+          <p className="text-sm text-amber-600">
             Verification email sent! Please check your inbox.
           </p>
         )}

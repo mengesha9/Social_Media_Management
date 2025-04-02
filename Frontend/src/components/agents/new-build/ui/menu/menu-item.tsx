@@ -3,6 +3,7 @@
 import { useRouter, usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import MenuIcon from "@/components/agents/new-build/ui/menu/menu-icon"
+import { StepNumber } from "@/hooks/agents/enums"
 
 type MenuItemProps = {
   icon: string
@@ -32,6 +33,10 @@ export default function MenuItem({
     router.push(
       `${pathname}?step=${step}${templateId ? `&templateId=${templateId}` : ""}${agentId ? `&agentId=${agentId}` : ""}`
     )
+  }
+
+  if (step === StepNumber.COMPLETE && !isActive) {
+    return null
   }
 
   return (

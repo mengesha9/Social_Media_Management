@@ -18,6 +18,52 @@ import {
 } from "agent-twitter-client";
 import { EventEmitter } from "events";
 import type { TwitterConfig } from "./environment.ts";
+import crypto from "crypto";
+
+class EncryptionService {
+    private key: Buffer;
+
+    constructor() {
+        const key = process.env.ENCRYPTION_KEY;
+        if (!key) {
+            elizaLogger.error("ENCRYPTION_KEY environment variable is not set");
+            throw new Error("ENCRYPTION_KEY environment variable is not set");
+        }
+        if (key.length !== 32) {
+            elizaLogger.error("ENCRYPTION_KEY must be exactly 32 bytes");
+            elizaLogger.error(`It was: ${key}, and is ${key.length} bytes`);
+            throw new Error("ENCRYPTION_KEY must be exactly 32 bytes");
+        }
+        this.key = Buffer.from(key);
+    }
+
+    decrypt(encryptedText: string): string {
+        try {
+            // Decode base64
+            const ciphertext = Buffer.from(encryptedText, "base64");
+
+            // Create decipher
+            const decipher = crypto.createDecipheriv(
+                "aes-256-gcm",
+                this.key,
+                ciphertext.slice(0, 12) // First 12 bytes are the nonce
+            );
+
+            // Set auth tag
+            decipher.setAuthTag(ciphertext.slice(-16)); // Last 16 bytes are the auth tag
+
+            // Decrypt
+            const decrypted = Buffer.concat([
+                decipher.update(ciphertext.slice(12, -16)), // Middle part is the encrypted data
+                decipher.final(),
+            ]);
+
+            return decrypted.toString("utf8");
+        } catch (error) {
+            throw new Error(`Failed to decrypt: ${error.message}`);
+        }
+    }
+}
 
 export function extractAnswer(text: string): string {
     const startIndex = text.indexOf("Answer: ") + 8;
@@ -187,12 +233,17 @@ export class ClientBase extends EventEmitter {
                     elizaLogger.info("Successfully logged in.");
                     break;
                 } else {
+                    let encryptionService = new EncryptionService();
+                    let decryptedPassword = encryptionService.decrypt(password);
+
                     await this.twitterClient.login(
                         username,
-                        password,
+                        decryptedPassword,
                         email,
                         twitter2faSecret
                     );
+                    encryptionService = null;
+                    decryptedPassword = null;
                     if (await this.twitterClient.isLoggedIn()) {
                         // fresh login, store new cookies
                         elizaLogger.info("Successfully logged in.");

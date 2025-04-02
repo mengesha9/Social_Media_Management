@@ -1,17 +1,18 @@
-import React from "react"
 import CreateAgent from "@/components/agents/create-agent"
 import PageHeader from "@/components/interface/header/page-header"
 import PageLayout from "@/components/layout/page-layout"
 import AgentsOverview from "@/features/agents/components/agents-overview"
 import RecentActivities from "@/features/agents/components/recent-activities"
 // import TemplateFetch from "@/features/templates/components/template-fetch"
-import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
-import { AgentStatusProvider } from "@/context/agent-status-provider"
-import { createClient } from "@/lib/utils/supabase/server"
-import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
 import { AsideDisplayViewControl } from "@/components/templates/sections/main/aside-display-view-control"
+import { AgentStatusProvider } from "@/context/agent-status-provider"
+import EmailVerifyAlert from "@/features/agents/components/email-verify-alert"
+import getOverviewAgentsData from "@/lib/database/user/getOverviewAgentsData"
+import { createClient } from "@/lib/utils/supabase/server"
 // import VideoTutorial from "@/features/branding/components/video-tutorial"
 import ProfileCompletion from "@/features/profile/components/profile-completion"
+import { getUserInfo, UserInfo } from "@/lib/database/user/getUserInfo"
+import { redirect } from "next/navigation"
 
 export type OverviewData = {
   deploymentData: {
@@ -28,19 +29,24 @@ export type OverviewData = {
   }
 }
 
-const OverviewPage = () => {
+const OverviewPage = async () => {
+  const user = await getUserInfo()
+  if (!user) {
+    redirect("/login")
+  }
+  
   return (
     <PageLayout gap="md" paddingBottom="md">
       <div className="flex">
         <div className="flex-grow flex flex-col gap-4">
           <HeaderFetch />
           <EmailVerifyAlert />
-          <AgentFetch />
+          <AgentFetch user={user} />
           <RecentActivitiesFetch />
           {/* <TemplateFetch displayEnvironment="overview" /> */}
         </div>
         <AsideDisplayViewControl>
-          <CreateAgent />
+          <CreateAgent plan={user.plan} agentCount={user.agentLimit} />
           <ProfileCompletion />
           {/* <VideoTutorial
             header="Learn about templates"
@@ -70,9 +76,9 @@ const HeaderFetch = async () => {
   )
 }
 
-const AgentFetch = async () => {
+const AgentFetch = async ({ user }: { user: UserInfo }) => {
   const agentsData = await getOverviewAgentsData()
-  if (!agentsData) {
+  if (!user || !agentsData) {
     return null
   }
 
@@ -88,7 +94,10 @@ const AgentFetch = async () => {
 
   return (
     <>
-      <AgentStatusProvider agentIds={agents.map((agent) => agent.id)}>
+      <AgentStatusProvider
+        agentIds={agents.map((agent) => agent.id)}
+        user={user}
+      >
         <AgentsOverview
           agents={agents}
           totalCount={totalCount}

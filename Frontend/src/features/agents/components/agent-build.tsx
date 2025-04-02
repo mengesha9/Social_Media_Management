@@ -1,5 +1,4 @@
 import React from "react"
-
 import Logo from "@/components/interface/logo/logo"
 import PageLayout from "@/components/layout/page-layout"
 import SectionLayout from "@/components/layout/section-layout"

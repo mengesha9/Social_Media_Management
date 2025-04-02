@@ -71,6 +71,19 @@ func (h *TweetsHandler) CreatePendingTweet(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+	} else if req.Type == "like" || req.Type == "repost" {
+		likeData, ok := req.Data.(map[string]interface{})
+		if !ok {
+			log.Printf("invalid reply data format")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		if _, exists := likeData["postId"]; !exists {
+			log.Printf("missing required field for post: postId")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 	} else {
 		log.Printf("invalid tweet type: %s", req.Type)
 		w.WriteHeader(http.StatusBadRequest)

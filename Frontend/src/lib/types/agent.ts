@@ -62,6 +62,7 @@ export interface AgentAction {
   data: LikeActionData | RepostActionData | PostActionData | ReplyActionData
   createdAt: Date
   updatedAt: Date
+  rejectionReason: string | null
 }
 
 export interface AgentMetrics {
@@ -83,6 +84,7 @@ export interface DirectAgentAction {
   client: string
   type: "post" | "reply" | "like" | "repost"
   status: "rejected" | "pending" | "approved"
+  rejection_reason?: string
   data: LikeActionData | RepostActionData | PostActionData | ReplyActionData
   created_at: Date
   updated_at: Date

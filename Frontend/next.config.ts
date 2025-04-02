@@ -45,6 +45,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // match only the dashboard/settings page for stripe redirect to make sure it is accurate
+        source: "/dashboard/settings",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store",
+          },
+        ],
+      },
+      {
+        // matching all API routes
         source: "/api/:path*",
         headers: [
           { key: "Access-Control-Allow-Credentials", value: "true" },

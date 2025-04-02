@@ -145,27 +145,27 @@ func (h *Handler) CancelAnalyticsJob(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
-func (h *Handler) SubmitAgentAnalyticsJob(w http.ResponseWriter, r *http.Request) {
-	var job scraper.RawAnalyticsJob
-	if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
+func (h *Handler) SubmitAgentAnalyticsJob(agentId string, username string) (*scraper.JobResponse, error) {
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentId,
+		Username:  username,
+		TimeRange: "30d",
 	}
 
 	response, err := h.scraperService.SubmitRawAnalyticsJob(job)
 	if err != nil {
 		log.Printf("Error submitting raw analytics job: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	return response, nil
 }
 
 func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	agentID := vars["agentId"]
+
+	log.Printf("Updating analytics table for agent %s", agentID)
 
 	var data scraper.RawAnalyticsResult
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -180,6 +180,12 @@ func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	err = h.analyticsService.UpdateTopTweets(r.Context(), agentID, data)
+	if err != nil {
+		log.Printf("Error updating top tweets: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics updated successfully"})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics and top tweets updated successfully"})
 }

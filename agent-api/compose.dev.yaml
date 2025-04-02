@@ -131,7 +131,7 @@ services:
     stdin_open: true
     tty: true
     environment:
-      POSTGRES_URL: "postgres://user:SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz%2B2ha7%2FMFI%3D@db:5432/dbname"
+      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
       TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
       USE_OPENAI_EMBEDDING: "true"
       OPENAI_API_KEY: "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"

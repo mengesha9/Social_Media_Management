@@ -40,7 +40,7 @@ const initialValues: BuildSchema = {
   styleChat: [],
   template: false,
   terms: false,
-  model: Model.LLAMA_3_3_70B_INSTRUCT_TURBO,
+  model: Model.DEEPSEEK_V3,
   suggestedReplies: true,
   postRange: {
     min: 20,
@@ -123,8 +123,6 @@ const useBuild = ({
 }: useBuildProps) => {
   const pathname = usePathname()
   const router = useRouter()
-
-  console.log("User: ", user)
 
   // Loading Config
   const [loadingConfig, dispatchLoading] = useReducer(
@@ -297,9 +295,9 @@ const useBuild = ({
                 title: "Success",
                 description: "Your agent has been successfully deployed!",
               })
-              setTimeout(() => {
-                router.push(`/dashboard/ai-agents?success=true&agentId=${data}`)
-              }, 2000) // Add a small delay to show the success message
+              // setTimeout(() => {
+              //   router.push(`/dashboard/ai-agents?success=true&agentId=${data}`)
+              // }, 2000) // Add a small delay to show the success message
             }
           }
         } catch (error) {
@@ -636,7 +634,13 @@ const useBuild = ({
         )
         break
       case StepNumber.BUILD:
-        router.push("/dashboard/ai-agents")
+        router.push("/dashboard/ai-agents?success=true&agentId=" + agentId)
+        break
+      case StepNumber.SUBSCRIPTION:
+        console.log("Subscription")
+        break
+      case StepNumber.COMPLETE:
+        console.log("Complete")
         break
       default:
         console.log("Invalid step")
@@ -719,6 +723,12 @@ const useBuild = ({
           },
         })
         break
+      case StepNumber.SUBSCRIPTION:
+        console.log("Going back to evaluation")
+        break
+      case StepNumber.COMPLETE:
+        console.log("Going back to payment")
+        break
       default:
         console.log("Invalid step")
     }
@@ -778,6 +788,63 @@ const useBuild = ({
     }
   }
 
+  const onPayment = async (
+    chosenPlan: "monthly" | "hourly"
+  ): Promise<boolean> => {
+    try {
+      if (!user?.email) {
+        toast({
+          title: "Payment Error",
+          description: "Please login to continue",
+        })
+        return false
+      }
+
+      console.log("Selected Plan: ", chosenPlan)
+      const response = await buildAction.onPayment(chosenPlan, user.email)
+
+      if (response.status !== HttpStatusCode.OK) {
+        toast({
+          title: "Payment Error",
+          description: response.error,
+        })
+        return false
+      }
+
+      if (response.data && response.data === true) {
+        toast({
+          title: "Payment Success",
+          description: response.data,
+        })
+
+        router.push(
+          getBuildRoute(
+            mode,
+            StepNumber.COMPLETE,
+            pathname,
+            templateId,
+            agentId
+          )
+        )
+        return true
+      } else if (response.data && response.data === false) {
+        toast({
+          title: "Payment Error",
+          description: response.error,
+        })
+        return false
+      }
+
+      throw new Error("Something went wrong")
+    } catch (error) {
+      toast({
+        title: "Payment Error",
+        description: error instanceof Error ? error.message : "Unknown error",
+      })
+      return false
+    }
+  }
+
   return {
     step,
     onBack,
@@ -790,6 +857,7 @@ const useBuild = ({
     modalContent,
     loadingConfig,
     onRedirect,
+    onPayment,
   }
 }
 

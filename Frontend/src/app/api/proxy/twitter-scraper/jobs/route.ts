@@ -4,6 +4,7 @@ import {
   TwitterScraperJobRequest,
   TwitterScraperJobResponse,
 } from "../../../../../lib/api/types"
+import { fetchWithAuthServer } from "@/lib/utils/supabase/fetchWithAuthServer"
 
 /**
  * Proxy endpoint for creating Twitter scraper jobs
@@ -20,11 +21,14 @@ export async function POST(request: NextRequest) {
     const baseUrl = getApiBaseUrl()
 
     // Make the request to the actual Twitter scraper API
-    const response = await fetch(`${baseUrl}/twitter-scraper/jobs`, {
-      method: "POST",
-      headers: getCommonHeaders(),
-      body: JSON.stringify(body),
-    })
+    const response = await fetchWithAuthServer(
+      `${baseUrl}/twitter-scraper/jobs`,
+      {
+        method: "POST",
+        headers: getCommonHeaders(),
+        body: JSON.stringify(body),
+      }
+    )
 
     if (!response.ok) {
       const errorText = await response.text()
