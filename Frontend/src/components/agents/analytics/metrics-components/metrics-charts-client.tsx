@@ -2,78 +2,36 @@
 
 import AnalyticsCardChart from "@/components/agents/analytics/metrics-components/analytics-card-chart"
 import {
+  AgentMetricsRow,
+  ChangePercentage,
+  CurrentSum,
+} from "@/lib/database/metrics/getAgentMetrics"
+import {
   ArrowPathIcon,
   ChatBubbleBottomCenterTextIcon,
+  DocumentTextIcon,
   HeartIcon,
 } from "@heroicons/react/24/outline"
 import { useState } from "react"
-
-type EngagementMetricType =
-  | "likesReceivedCount"
-  | "repostsReceivedCount"
-  | "repliesReceivedCount"
-
-type SelectorValue = {
-  label: string
-  value: EngagementMetricType
-  icon: React.ReactNode
-}
+import TopTweetsCard from "./top-tweets-card"
+import { AgentTopTweetsRow } from "@/lib/database/metrics/getAgentTopTweets"
 
 export default function MetricsChartsClient({
   data,
   changePercentage,
   currentSum,
+  topTweets,
 }: {
-  data: {
-    time: Date
-    repliesSentCount: number
-    postsSentCount: number
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }[]
-  changePercentage: {
-    repliesSentCount: number
-    postsSentCount: number
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }
-  currentSum: {
-    repliesSentCount: number
-    postsSentCount: number
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }
+  data: AgentMetricsRow[]
+  changePercentage: ChangePercentage
+  currentSum: CurrentSum
+  topTweets: AgentTopTweetsRow[]
 }) {
-  const repliesData = data.map((metric) => ({
-    time: metric.time,
-    value: metric.repliesSentCount,
-  }))
-  const postsData = data.map((metric) => ({
-    time: metric.time,
-    value: metric.postsSentCount,
-  }))
-
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-4">
-        <AnalyticsCardChart
-          title="Total replies"
-          data={repliesData}
-          currentSum={currentSum.repliesSentCount}
-          color={changePercentage.repliesSentCount > 0 ? "#17B26A" : "#F04438"}
-          changePercentage={changePercentage.repliesSentCount}
-        />
-        <AnalyticsCardChart
-          title="Total posts"
-          data={postsData}
-          currentSum={currentSum.postsSentCount}
-          color={changePercentage.postsSentCount > 0 ? "#17B26A" : "#F04438"}
-          changePercentage={changePercentage.postsSentCount}
-        />
-        <EngagementRateChartSelectorWrapper
+        <TopTweetsCard topTweets={topTweets} />
+        <SelectableChartWrapper
           data={data}
           changePercentage={changePercentage}
           currentSum={currentSum}
@@ -83,75 +41,78 @@ export default function MetricsChartsClient({
   )
 }
 
-const EngagementRateChartSelectorWrapper = ({
+const chartOptions = [
+  {
+    label: "Likes Received",
+    value: "likesReceivedCount",
+    icon: <HeartIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Reposts Received",
+    value: "repostsReceivedCount",
+    icon: <ArrowPathIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Replies Received",
+    value: "repliesReceivedCount",
+    icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Posts Created",
+    value: "postsSentCount",
+    icon: <DocumentTextIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Likes Sent",
+    value: "likesSentCount",
+    icon: <HeartIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Reposts Sent",
+    value: "repostsSentCount",
+    icon: <ArrowPathIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Replies Sent",
+    value: "repliesSentCount",
+    icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
+  },
+] as {
+  label: string
+  value: keyof Omit<AgentMetricsRow, "agentId" | "client" | "time">
+  icon: React.ReactNode
+}[]
+
+const SelectableChartWrapper = ({
   data,
   changePercentage,
   currentSum,
 }: {
-  data: {
-    time: Date
-    repliesSentCount: number
-    postsSentCount: number
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }[]
-  changePercentage: {
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }
-  currentSum: {
-    likesReceivedCount: number
-    repostsReceivedCount: number
-    repliesReceivedCount: number
-  }
+  data: AgentMetricsRow[]
+  changePercentage: ChangePercentage
+  currentSum: CurrentSum
 }) => {
-  const [selectedEngagementRate, setSelectedEngagementRate] =
-    useState<EngagementMetricType>("likesReceivedCount")
+  const [selectedChart, setSelectedChart] = useState(chartOptions[0].value)
+  // const [selectedPeriod, setSelectedPeriod] = useState<
+  //   "24h" | "7d" | "30d" | "1y"
+  // >("24h")
 
   const chartData = data.map((metric) => ({
     time: metric.time,
-    value: metric[selectedEngagementRate],
+    value: metric[selectedChart],
   }))
-
-  // Get the current value safely, using the passed currentSum if data is empty
-  const currentValue: number =
-    data.length > 0
-      ? data[data.length - 1][selectedEngagementRate]
-      : currentSum[selectedEngagementRate]
-
-  const selectorValues: SelectorValue[] = [
-    {
-      label: "Likes",
-      value: "likesReceivedCount",
-      icon: <HeartIcon className="h-4 w-4" />,
-    },
-    {
-      label: "Reposts",
-      value: "repostsReceivedCount",
-      icon: <ArrowPathIcon className="h-4 w-4" />,
-    },
-    {
-      label: "Replies",
-      value: "repliesReceivedCount",
-      icon: <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />,
-    },
-  ]
 
   return (
     <AnalyticsCardChart
-      changePercentage={changePercentage[selectedEngagementRate]}
-      currentSum={currentValue}
+      changePercentage={changePercentage[selectedChart]}
+      currentSum={data.length > 3 ? data[data.length - 1][selectedChart] : 0}
       title="Engagement"
-      selectorValues={selectorValues}
-      onSelectorChange={(value: string) =>
-        setSelectedEngagementRate(value as EngagementMetricType)
-      }
-      selectorValue={selectedEngagementRate}
-      color={
-        changePercentage[selectedEngagementRate] > 0 ? "#17B26A" : "#F04438"
-      }
+      selectorValues={chartOptions}
+      onSelectorChange={(value) => setSelectedChart(value as any)}
+      // period={selectedPeriod}
+      // onPeriodChange={(value) => setSelectedPeriod(value as any)}
+      selectorValue={selectedChart}
+      color={changePercentage[selectedChart] < 0 ? "#F04438" : "#17B26A"}
       data={chartData}
     />
   )
