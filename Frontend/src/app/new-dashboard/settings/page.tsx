@@ -51,9 +51,9 @@ export default async function SettingsPage({
         )}
         {isSubscriptionPage && (
           <SubscriptionManagement
-            user={user}
-            billingInfo={billingInfo ?? { type: "free", items: [] }}
-            runningAgents={runningAgents ?? []}
+            initialUser={user}
+            initialBillingInfo={billingInfo ?? { type: "free", items: [] }}
+            initialRunningAgents={runningAgents ?? []}
           />
         )}
         {isSecurityPage && <SecurityManagement />}

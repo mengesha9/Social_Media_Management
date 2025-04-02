@@ -1,19 +1,19 @@
 import {
-    createSubscriptionCheckout,
-    renewSubscription,
-    suspendSubscription,
-    upgradeFromHourlyToMonthly,
+  createSubscriptionCheckout,
+  renewSubscription,
+  suspendSubscription,
+  upgradeFromHourlyToMonthly,
 } from "@/features/stripe/stripe"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { loadStripe } from "@stripe/stripe-js"
 import { differenceInMinutes } from "date-fns"
 import { Invoice } from "../types/subscription"
 import {
-    calculateBillingPeriod,
-    createSuccessResponse,
-    findSubscription,
-    handleSubscriptionError,
-    setupAbortController,
+  calculateBillingPeriod,
+  createSuccessResponse,
+  findSubscription,
+  handleSubscriptionError,
+  setupAbortController,
 } from "./helpers/subscription"
 
 const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK!
@@ -193,7 +193,6 @@ export const handleCancelSubscription = async (
  */
 export const handleRenewMonthly = async (
   user: UserInfo,
-  subscriptionId: string,
   signal?: AbortSignal,
   timeoutMs?: number
 ): Promise<{
@@ -205,7 +204,7 @@ export const handleRenewMonthly = async (
   setupAbortController(signal, timeoutMs)
 
   try {
-    const response = JSON.parse(await renewSubscription(subscriptionId))
+    const response = JSON.parse(await renewSubscription())
 
     if (response.error) {
       throw new Error(response.error.message || "Failed to renew subscription")

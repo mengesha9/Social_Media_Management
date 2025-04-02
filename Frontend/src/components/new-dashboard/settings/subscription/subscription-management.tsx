@@ -6,10 +6,12 @@ import {
   handleCancelHourly,
   handleCancelMonthly,
   handleCancelSubscription,
+  handleRenewMonthly,
   handleRenewSubscription,
   upgradeSubscription,
 } from "@/new-src/actions/client/subscription"
 import { Invoice } from "@/new-src/actions/types/subscription"
+import { useState } from "react"
 import { SegmentAgents } from "./segments/segment-agents"
 import { SegmentBilling } from "./segments/segment-billing"
 import SegmentOverview from "./segments/segment-overview"
@@ -54,14 +56,19 @@ const plans: Record<planName, Plan> = {
 }
 
 export default function SubscriptionManagement({
-  user,
-  billingInfo,
-  runningAgents,
+  initialUser,
+  initialBillingInfo,
+  initialRunningAgents,
 }: {
-  user: UserInfo
-  billingInfo: Invoice
-  runningAgents: string[]
+  initialUser: UserInfo
+  initialBillingInfo: Invoice
+  initialRunningAgents: string[]
 }) {
+  const [user, setUser] = useState<UserInfo>(initialUser)
+  const [billingInfo, setBillingInfo] = useState<Invoice>(initialBillingInfo)
+  const [runningAgents] =
+    useState<string[]>(initialRunningAgents)
+
   const { toast } = useToast()
   const plan = plans[billingInfo.type as planName]
 
@@ -114,8 +121,31 @@ export default function SubscriptionManagement({
     }
   }
 
+  const onResubscribe = async () => {
+    const response = await handleRenewMonthly(user)
+    if (response.success) {
+      toast({
+        title: "Subscription Renewed",
+        description: "Your subscription has been renewed",
+      })
+
+      if (response.user) {
+        setUser(response.user)
+      }
+      if (response.invoice) {
+        setBillingInfo(response.invoice)
+      }
+    } else if (response.error) {
+      toast({
+        title: "Error Renewing Subscription",
+        description: response.error || "Please try again later",
+        variant: "destructive",
+      })
+      return
+    }
+  }
+
   const onCancel = async () => {
-    console.log("User: ", user)
     if (user.plan === "hourly") {
       const response = await handleCancelHourly(user, billingInfo)
       if (response.success) {
@@ -123,6 +153,12 @@ export default function SubscriptionManagement({
           title: "Subscription Cancelled",
           description: "Your hourly subscription has been cancelled",
         })
+        if (response.user) {
+          setUser(response.user)
+        }
+        if (response.invoice) {
+          setBillingInfo(response.invoice)
+        }
       } else if (response.error) {
         toast({
           title: "Error Cancelling Subscription",
@@ -137,6 +173,12 @@ export default function SubscriptionManagement({
           title: "Subscription Cancelled",
           description: "Your monthly subscription has been cancelled",
         })
+        if (response.user) {
+          setUser(response.user)
+        }
+        if (response.invoice) {
+          setBillingInfo(response.invoice)
+        }
       } else if (response.error) {
         toast({
           title: "Error Cancelling Subscription",
@@ -158,6 +200,13 @@ export default function SubscriptionManagement({
         title: "Agent Cancelled",
         description: "Your agent has been cancelled",
       })
+
+      if (response.user) {
+        setUser(response.user)
+      }
+      if (response.invoice) {
+        setBillingInfo(response.invoice)
+      }
     } else if (response.error) {
       toast({
         title: "Error Cancelling Agent",
@@ -178,6 +227,13 @@ export default function SubscriptionManagement({
         title: "Agent Renewed",
         description: "Your agent has been renewed",
       })
+
+      if (response.user) {
+        setUser(response.user)
+      }
+      if (response.invoice) {
+        setBillingInfo(response.invoice)
+      }
     } else if (response.error) {
       toast({
         title: "Error Renewing Agent",
@@ -186,8 +242,6 @@ export default function SubscriptionManagement({
       })
     }
   }
-
-  
 
   return (
     <div className="flex flex-row gap-4">
@@ -199,6 +253,7 @@ export default function SubscriptionManagement({
             totalAmount={totalAmount}
             runningAgents={runningAgents.length}
             onCancel={onCancel}
+            onResubscribe={onResubscribe}
           />
         )}
         <SegmentSubscription
