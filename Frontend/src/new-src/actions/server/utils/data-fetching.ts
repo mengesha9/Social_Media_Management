@@ -19,7 +19,6 @@ import {
 } from "@/new-src/actions/types/overview"
 import { validateServerEnvVars } from "@/new-src/utils/env"
 import { eq } from "drizzle-orm"
-import { notFound } from "next/navigation"
 import { cache } from "react"
 import Stripe from "stripe"
 import { Invoice } from "../../types/subscription"
@@ -246,12 +245,15 @@ export async function fetchAgentsPageData(
     const common = await commonPromise
 
     // Fetch agents data with medium priority
-    const agentsResult = await getAgents(common.userId, abortSignal)
-
-    if (!agentsResult.success) {
-      console.error("Error fetching agents:", agentsResult.error)
-      notFound()
+    const agentsResult = {
+      agents: [],
+      agentStatus: {},
     }
+
+    // if (!agentsResult.success) {
+    //   console.error("Error fetching agents:", agentsResult.error)
+    //   notFound()
+    // }
 
     return {
       common,

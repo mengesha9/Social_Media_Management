@@ -1,3 +1,6 @@
+import AgentsActivity from "@/components/new-dashboard/agents/agents-activity"
+import AgentsController from "@/components/new-dashboard/agents/agents-controller"
+import AgentsOverview from "@/components/new-dashboard/agents/agents-overview"
 import BuildButton from "@/components/new-dashboard/agents/build-button"
 import EmailValidation from "@/components/new-dashboard/email/email-validation"
 import {
@@ -5,15 +8,17 @@ import {
   LayoutContentSidebar,
 } from "@/components/new-dashboard/layouts/layout-content"
 
-import AgentsActivity from "@/components/new-dashboard/agents/agents-activity"
-import AgentsController from "@/components/new-dashboard/agents/agents-controller"
-import AgentsOverview from "@/components/new-dashboard/agents/agents-overview"
 import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
-import { fetchOverviewPageData } from "@/new-src/actions/server/utils/data-fetching"
+import { getAgents } from "@/new-src/new-actions/agent"
+import { checkProfileCompletion } from "@/new-src/new-actions/auth"
+import {
+  getDashboardMetrics,
+  getRecentActivities,
+} from "@/new-src/new-actions/overview"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -22,30 +27,55 @@ export const metadata: Metadata = {
   description: "Get an overview of all your Squib agents and activities",
 }
 
-// Timeout in milliseconds (30 seconds)
-const FETCH_TIMEOUT = 30000
-
 export default async function OverviewPage() {
-  // Pass timeout for automatic abort if requests take too long
-  const { common, metrics, agents, agentStatus, recentActivities } =
-    await fetchOverviewPageData(undefined, FETCH_TIMEOUT)
-
   const user = await getUserInfo()
 
   if (!user) {
     notFound()
   }
 
+  const agentsResponse = await getAgents(user.id)
+
+  if (!agentsResponse.success) {
+    notFound()
+  }
+
+  const { agents, agentStatus } = agentsResponse.data
+
+  const metricsResponse = await getDashboardMetrics(user.id, agents)
+
+  if (!metricsResponse.success) {
+    notFound()
+  }
+
+  const { metrics } = metricsResponse.data
+
+  const recentActivitiesResponse = await getRecentActivities(user.id)
+
+  if (!recentActivitiesResponse.success) {
+    notFound()
+  }
+
+  const { recentActivities } = recentActivitiesResponse.data
+
+  const profileResponse = await checkProfileCompletion(user.id)
+
+  if (!profileResponse.success) {
+    notFound()
+  }
+
+  const { completionStatus } = profileResponse.data
+
   return (
     <LayoutContent>
       <LayoutContentMain>
-        <PageHeader title="Welcome to Squib, Donald" />
+        <PageHeader title={`Welcome to Squib, ${user.fullName}`} />
 
-        {!common.isVerified && (
+        {!user.emailVerified && (
           <EmailValidation
             email={user.email}
             name={user.fullName}
-            user={user}
+            userId={user.id}
           />
         )}
 
@@ -69,7 +99,7 @@ export default async function OverviewPage() {
 
       <LayoutContentSidebar>
         <BuildButton />
-        <ProfileOnboarding profileCompletion={common.profileCompletion} />
+        <ProfileOnboarding profileCompletion={completionStatus} />
       </LayoutContentSidebar>
     </LayoutContent>
   )

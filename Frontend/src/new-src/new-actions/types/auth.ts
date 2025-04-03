@@ -1,7 +1,6 @@
 export type profileCompletionSteps =
   | "profileCompleted"
   | "buildCompleted"
-  | "agentDeployed"
-  | "viewedAnalytics"
+  | "agentStarted"
 
 export type ProfileCompletion = Record<profileCompletionSteps, boolean>

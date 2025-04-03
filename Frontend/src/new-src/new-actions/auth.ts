@@ -1,8 +1,20 @@
 "use server"
 
+import { db } from "@/db"
+import { usersTable } from "@/db/schema/user/user-schema"
 import { AuthConstants } from "@/new-src/new-actions/constants"
 import { AgentHelpers, AuthHelpers } from "@/new-src/new-actions/helpers"
 import { AuthTypes } from "@/new-src/new-actions/types"
+import { randomBytes } from "crypto"
+import { eq } from "drizzle-orm"
+
+/**
+ * Generate a secure random token
+ * @returns A secure random string
+ */
+const generateSecureToken = (): string => {
+  return randomBytes(32).toString('hex');
+}
 
 /**
  * Send a verification email to the user
@@ -31,10 +43,14 @@ export const sendVerificationEmail = async (
   }
 
   try {
-    // Generate a new verification URL
-    const newVerificationUrl = AuthHelpers.generateVerificationUrl(
+    // Generate a secure random token
+    const secretToken = generateSecureToken()
+    
+    // Generate a new verification URL with the secret token
+    const newVerificationUrl = await AuthHelpers.generateVerificationUrl(
       userId,
-      verificationUrl
+      verificationUrl,
+      secretToken
     )
 
     // Check if the verification URL was generated successfully
@@ -87,22 +103,21 @@ export const sendVerificationEmail = async (
 
 /**
  * Validate the email verification
- * @param userId - The user's ID
  * @param token - The token
  * @returns True if the email is validated successfully, false otherwise
  */
 export const validateEmailVerification = async (
-  userId: string,
   token: string
-): Promise<{ success: boolean; error?: string }> => {
+): Promise<{ success: boolean; isExpired: boolean; error?: string }> => {
   // Check if required parameters are provided
-  if (!userId || !token) {
+  if (!token) {
     // Log the error
     console.error("Missing required parameters")
 
     // Return false if the parameters are missing
     return {
       success: false,
+      isExpired: false,
       error: "Missing required parameters",
     }
   }
@@ -111,8 +126,11 @@ export const validateEmailVerification = async (
     // Decode the token
     const decodedToken = atob(token)
 
-    // Split the token into userId and timestamp
-    const [userId, timestamp] = decodedToken.split(":")
+    // Split the token into userId, timestamp, and possibly a secret
+    const parts = decodedToken.split(":")
+    const userId = parts[0]
+    const timestamp = parts[1]
+    const secretFromToken = parts.length > 2 ? parts[2] : null
 
     // Get the current timestamp
     const currentTimestamp = Date.now()
@@ -125,7 +143,39 @@ export const validateEmailVerification = async (
 
     // Return false if the token has expired
     if (isExpired) {
-      throw new Error("Token has expired")
+      return {
+        success: false,
+        isExpired: true,
+        error: "Token has expired",
+      }
+    }
+
+    // If there's a secret in the token, verify it against the stored secret
+    if (secretFromToken) {
+      // Get the user from the database
+      const userData = await db
+        .select()
+        .from(usersTable)
+        .where(eq(usersTable.id, userId))
+
+      if (!userData || userData.length === 0) {
+        return {
+          success: false,
+          isExpired: false,
+          error: "User not found",
+        }
+      }
+
+      const user = userData[0]
+      
+      // Verify the secret token
+      if (user.verificationSecret !== secretFromToken) {
+        return {
+          success: false,
+          isExpired: false,
+          error: "Invalid verification token",
+        }
+      }
     }
 
     // Update the user's email verification status
@@ -137,7 +187,7 @@ export const validateEmailVerification = async (
     }
 
     // Return true if the email is validated successfully
-    return { success: true }
+    return { success: true, isExpired: false }
   } catch (error) {
     // Log the error
     console.error("Error validating email verification: ", error)
@@ -145,6 +195,7 @@ export const validateEmailVerification = async (
     // Return false if the email fails to validate
     return {
       success: false,
+      isExpired: false,
       error:
         error instanceof Error
           ? error.message
@@ -171,8 +222,7 @@ export const checkProfileCompletion = async (
   const defaultCompletionStatus: AuthTypes.ProfileCompletion = {
     profileCompleted: false,
     buildCompleted: false,
-    agentDeployed: false,
-    viewedAnalytics: false,
+    agentStarted: false,
   }
 
   // Check if required parameters are provided
@@ -201,18 +251,13 @@ export const checkProfileCompletion = async (
     const pendingCompletionStatus = defaultCompletionStatus
 
     // Promise.all to check the completion status values in parallel
-    // TODO: Add the other completion status values to the Promise.all
     const [isEmailVerified, isAgentExists] = await Promise.all([
       isEmailVerifiedPromise,
       isAgentExistsPromise,
     ])
 
     // Check if the email verification status was checked successfully
-    if (
-      !isEmailVerified.success ||
-      !isEmailVerified.data ||
-      !isEmailVerified.data.emailVerified
-    ) {
+    if (!isEmailVerified.success || !isEmailVerified.data) {
       throw new Error(
         isEmailVerified.error ?? "Failed to check email validation"
       )
@@ -242,12 +287,12 @@ export const checkProfileCompletion = async (
     }
 
     // Initialize the agent deployed status
-    let isAgentDeployed = false
+    let isAgentStarted = false
 
     // Check if the agent status is empty
     if (Object.keys(isAgentStatus.data.agentStatus).length > 0) {
       // Loops through the agent status and returns true if the agent is deployed
-      isAgentDeployed = Object.values(isAgentStatus.data.agentStatus).some(
+      isAgentStarted = Object.values(isAgentStatus.data.agentStatus).some(
         (status) => status === true
       )
     }
@@ -261,10 +306,7 @@ export const checkProfileCompletion = async (
       isAgentExists.data.agents.length > 0
 
     // Update the completion status (agent deployed)
-    pendingCompletionStatus.agentDeployed = isAgentDeployed
-
-    // Update the completion status (viewed analytics)
-    pendingCompletionStatus.viewedAnalytics = false
+    pendingCompletionStatus.agentStarted = isAgentStarted
 
     // Return the completion status
     return {

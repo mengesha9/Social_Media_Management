@@ -1,18 +1,17 @@
-import { ProfileCompletion, profileSteps } from "@/new-src/actions/types/auth"
+import { AuthTypes } from "@/new-src/new-actions/types"
 import { CheckCircleIcon } from "lucide-react"
 import { Progress } from "../ui/progress"
 
-const stepConfig: Record<profileSteps, string> = {
+const stepConfig: Record<AuthTypes.profileCompletionSteps, string> = {
   profileCompleted: "Complete Your Profile",
   buildCompleted: "Build Your AI Agent",
-  agentDeployed: "Deploy Your AI Agent",
-  viewedAnalytics: "View Analytics",
+  agentStarted: "Start Your AI Agent",
 }
 
 export default function ProfileOnboarding({
   profileCompletion,
 }: {
-  profileCompletion: ProfileCompletion
+  profileCompletion: AuthTypes.ProfileCompletion
 }) {
   const completedSteps = Object.values(profileCompletion).filter(Boolean)
   const totalSteps = Object.keys(profileCompletion).length
@@ -28,7 +27,7 @@ export default function ProfileOnboarding({
       </div>
       <div className="flex flex-row gap-3 items-center">
         <Progress value={progress} />
-        <p className="text-xs text-gray-500">{progress}%</p>
+        <p className="text-xs text-gray-500">{progress.toFixed(0)}%</p>
       </div>
       <ul className="flex flex-col gap-3 my-1">
         {Object.entries(profileCompletion).map(([key, value], index) => (
@@ -39,7 +38,7 @@ export default function ProfileOnboarding({
               <div className="px-[1px] w-[19px] h-[19px] rounded-full border-[1.5px] border-gray-200" />
             )}
             <p className="text-sm text-gray-500">
-              {stepConfig[key as profileSteps]}
+              {stepConfig[key as AuthTypes.profileCompletionSteps]}
             </p>
           </li>
         ))}

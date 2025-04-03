@@ -2,6 +2,7 @@ import { actionsTable } from "@/db/schema"
 import { InferSelectModel } from "drizzle-orm"
 
 export type DashboardMetrics = {
+  totalAgents: number
   agentsRateChange: number
   agentsRateChangeStatus: "positive" | "negative"
   totalInteractions: number

@@ -43,7 +43,7 @@ export default async function SettingsPage({
           <EmailValidation
             email={user.email}
             name={user.fullName}
-            user={user}
+            userId={user.id}
           />
         )}
 

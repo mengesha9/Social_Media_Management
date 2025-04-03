@@ -46,7 +46,13 @@ export const getAgents = async (
     // Check if the agents are empty
     if (agents.data.agents.length === 0) {
       // Create an empty agent response
-      throw new Error("No agents found")
+      return {
+        success: true,
+        data: {
+          agents: [],
+          agentStatus: {},
+        },
+      }
     }
 
     // Get the agent status

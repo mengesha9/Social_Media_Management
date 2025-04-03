@@ -79,7 +79,7 @@ export const getAgentsStatus = async (
   }
 }> => {
   // Validate the agents
-  if (!agents || agents.length === 0) {
+  if (!agents) {
     // Log the error
     console.error("Missing required parameters")
 
@@ -94,6 +94,15 @@ export const getAgentsStatus = async (
   }
 
   try {
+    // If the agents are empty, return the agent status
+    if (agents.length === 0) {
+      // Return the agent status
+      return {
+        success: true,
+        data: { agentStatus: {} },
+      }
+    }
+
     // Get the agent IDs
     const agentIds = agents.map((agent) => agent.id)
 

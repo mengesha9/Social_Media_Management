@@ -1,15 +1,15 @@
 "use server"
 
-import { OverviewHelpers } from "./helpers"
-import { OverviewTypes } from "./types"
-
+import { AgentHelpers, OverviewHelpers } from "./helpers"
+import { AgentTypes, OverviewTypes } from "./types"
 /**
  * Get the dashboard metrics
  * @param userId The user ID
  * @returns The dashboard metrics
  */
 export const getDashboardMetrics = async (
-  userId: string
+  userId: string,
+  agents: AgentTypes.AgentSchema[]
 ): Promise<{
   success: boolean
   error?: string
@@ -19,6 +19,7 @@ export const getDashboardMetrics = async (
 }> => {
   // Create the default metrics
   const defaultMetrics: OverviewTypes.DashboardMetrics = {
+    totalAgents: 0,
     agentsRateChange: 0,
     agentsRateChangeStatus: "positive",
     totalInteractions: 0,
@@ -30,14 +31,14 @@ export const getDashboardMetrics = async (
   }
 
   // Validate the userId
-  if (!userId) {
+  if (!userId || !agents) {
     // Log the error
     console.error("Missing required parameters")
 
     // Return false if the parameters are missing
     return {
       success: false,
-      error: "User ID is required",
+      error: "User ID and agents are required",
       data: {
         metrics: defaultMetrics,
       },
@@ -49,23 +50,18 @@ export const getDashboardMetrics = async (
     let pendingMetrics = defaultMetrics
 
     // Get the agents and total count
-    const result = await OverviewHelpers.getOverviewAgents(userId)
+    const result = await AgentHelpers.getAgentsByUser(userId)
 
     // Validate the result
     if (!result.success || !result.data || !result.data.agents) {
-      throw new Error(result.error)
+      throw new Error(result.error || "Error getting agents")
     }
 
     // Get the agents
     const agents = result.data.agents
 
-    // Get the total count
+    // Get the total running agents count
     const totalCount = agents.length
-
-    // Validate the total count
-    if (totalCount === 0) {
-      throw new Error(result.error || "No agents found")
-    }
 
     // Get the period dates
     const periodDates = await OverviewHelpers.calculatePeriodDates()
@@ -166,6 +162,7 @@ export const getDashboardMetrics = async (
 
     // Update the pending metrics
     pendingMetrics = {
+      totalAgents: totalCount,
       agentsRateChange: safeAgentChange,
       agentsRateChangeStatus: safeAgentChange >= 0 ? "positive" : "negative",
       totalInteractions: totalInteractionsAllTimeData,
@@ -225,7 +222,7 @@ export const getRecentActivities = async (
   }
 
   try {
-    const agents = await OverviewHelpers.getOverviewAgents(userId)
+    const agents = await AgentHelpers.getAgentsByUser(userId)
 
     // Validate the agents
     if (!agents || !agents.success || !agents.data || !agents.data.agents) {
@@ -245,14 +242,26 @@ export const getRecentActivities = async (
     if (
       !recentActivities ||
       !recentActivities.success ||
-      !Array.isArray(recentActivities) ||
-      recentActivities.length === 0
+      !Array.isArray(recentActivities.data.recentActivities)
     ) {
-      throw new Error(recentActivities.error || "No recent activities found")
+      throw new Error(
+        recentActivities.error || "Error getting recent activities"
+      )
+    }
+
+    // Validate the recent activities
+    if (recentActivities.data.recentActivities.length === 0) {
+      return {
+        success: true,
+        data: { recentActivities: [] },
+      }
     }
 
     // Return the recent activities
-    return { success: true, data: { recentActivities } }
+    return {
+      success: true,
+      data: { recentActivities: recentActivities.data.recentActivities },
+    }
   } catch (error) {
     // Log the error
     console.error("Error getting recent activities: ", error)

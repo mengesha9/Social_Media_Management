@@ -3,18 +3,24 @@
 import { eq } from "drizzle-orm"
 
 import { db } from "@/db"
-import { usersTable } from "@/db/schema"
+import { usersTable } from "@/db/schema/user/user-schema"
 
 /**
  * Generate a new verification URL
  * @param userId - The user's ID
  * @param verificationUrl - The verification URL
+ * @param secretToken - Optional secret token for additional security
  * @returns The new verification URL
  */
-export const generateVerificationUrl = (
+export const generateVerificationUrl = async (
   userId: string,
-  verificationUrl: string
-): { success: boolean; error?: string; data?: { verificationUrl: string } } => {
+  verificationUrl: string,
+  secretToken?: string
+): Promise<{
+  success: boolean
+  error?: string
+  data?: { verificationUrl: string }
+}> => {
   // Check if required parameters are provided
   if (!userId || !verificationUrl) {
     // Log the error
@@ -28,8 +34,21 @@ export const generateVerificationUrl = (
   }
 
   try {
-    // Generate a new token
-    const newToken = btoa(`${userId}:${Date.now()}`)
+    // Generate a new token with the secret if provided
+    const tokenData = secretToken 
+      ? `${userId}:${Date.now()}:${secretToken}`
+      : `${userId}:${Date.now()}`
+    
+    const newToken = btoa(tokenData)
+
+    // Store the secret token in the database if provided
+    if (secretToken) {
+      await db.update(usersTable)
+        .set({
+          verificationSecret: secretToken,
+        })
+        .where(eq(usersTable.id, userId))
+    }
 
     // Return the new verification URL
     return {

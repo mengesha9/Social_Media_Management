@@ -2,7 +2,7 @@
 
 import { db } from "@/db"
 import { actionsTable, agentsTable } from "@/db/schema"
-import { AgentTypes, OverviewTypes } from "@/new-src/new-actions/types"
+import { OverviewTypes } from "@/new-src/new-actions/types"
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"
 
 /**
@@ -35,69 +35,6 @@ export async function calculatePeriodDates(): Promise<{
     currentPeriodStart,
     previousPeriodStart,
     previousPeriodEnd,
-  }
-}
-
-/**
- * Get the agents for the overview
- * @param userId The user ID
- * @returns An object containing the agents and total count
- */
-export async function getOverviewAgents(userId: string): Promise<{
-  success: boolean
-  error?: string
-  data: {
-    agents: AgentTypes.AgentSchema[]
-  }
-}> {
-  // Validate the user ID
-  if (!userId) {
-    const agents: AgentTypes.AgentSchema[] = []
-    console.error("User ID is required")
-
-    return {
-      success: false,
-      error: "User ID is required",
-      data: {
-        agents,
-      },
-    }
-  }
-
-  try {
-    // Get the agents
-    const agents = await db.query.agentsTable.findMany({
-      where: eq(agentsTable.userId, userId),
-      orderBy: desc(agentsTable.updatedAt),
-    })
-
-    // Validate the agents
-    if (!agents || agents.length === 0) {
-      throw new Error("No agents found")
-    }
-
-    // Return the agents and total count
-    return {
-      success: true,
-      data: {
-        agents,
-      },
-    }
-  } catch (error) {
-    // Log the error
-    console.error("Error getting agents: ", error)
-
-    // Assign the empty agents
-    const agents: AgentTypes.AgentSchema[] = []
-
-    // Return the empty agents and total count
-    return {
-      success: false,
-      error: `Error getting agents: ${error instanceof Error ? error.message : String(error)}`,
-      data: {
-        agents,
-      },
-    }
   }
 }
 
@@ -188,7 +125,7 @@ export const getCurrentPeriodInteractions = async (
   }
 }> => {
   // Validate the agent IDs
-  if (!agentIds || agentIds.length === 0) {
+  if (!agentIds) {
     // Log the error
     console.error("Agent IDs are required")
 
@@ -199,6 +136,14 @@ export const getCurrentPeriodInteractions = async (
       data: {
         count: 0,
       },
+    }
+  }
+
+  if (agentIds.length === 0) {
+    // Return the success and data
+    return {
+      success: true,
+      data: { count: 0 },
     }
   }
 
@@ -260,7 +205,7 @@ export const getPreviousPeriodInteractions = async (
   }
 }> => {
   // Validate the agent IDs
-  if (!agentIds || agentIds.length === 0) {
+  if (!agentIds) {
     // Log the error
     console.error("Agent IDs are required")
 
@@ -268,6 +213,16 @@ export const getPreviousPeriodInteractions = async (
     return {
       success: false,
       error: "Agent IDs are required",
+      data: {
+        count: 0,
+      },
+    }
+  }
+
+  if (agentIds.length === 0) {
+    // Return the success and data
+    return {
+      success: true,
       data: {
         count: 0,
       },
@@ -329,7 +284,7 @@ export const getTotalInteractionsAllTime = async (
   }
 }> => {
   // Validate the agent IDs
-  if (!agentIds || agentIds.length === 0) {
+  if (!agentIds) {
     // Log the error
     console.error("Agent IDs are required")
 
@@ -340,6 +295,14 @@ export const getTotalInteractionsAllTime = async (
       data: {
         count: 0,
       },
+    }
+  }
+
+  if (agentIds.length === 0) {
+    // Return the success and data
+    return {
+      success: true,
+      data: { count: 0 },
     }
   }
 
@@ -601,6 +564,15 @@ export const getRecentActivities = async (
         agent: true,
       },
     })
+
+    if (!recentActivities || recentActivities.length === 0) {
+      return {
+        success: true,
+        data: {
+          recentActivities: [],
+        },
+      }
+    }
 
     // Format the recent activities
     const formattedRecentActivities = await Promise.all(
