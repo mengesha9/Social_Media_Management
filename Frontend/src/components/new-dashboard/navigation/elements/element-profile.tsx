@@ -1,8 +1,8 @@
 "use client"
 
-import { supabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { NavigationLink } from "@/new-src/constants/navigation/types"
+import { createClient } from "@/new-src/utils/supabase/client"
 import { User } from "@supabase/supabase-js"
 import { ChevronsUpDown } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -74,16 +74,16 @@ function ElementProfileLink({ link }: { link: NavigationLink }) {
   const router = useRouter()
 
   const buttonClasses = {
-    default: "hover:bg-gray-50 text-gray-700 hover:text-gray-900",
-    danger: "hover:bg-red-50 text-red-700 hover:text-red-900",
+    default: "text-gray-700 hover:bg-gray-50 hover:text-gray-900",
+    danger: "text-red-500 hover:bg-red-100/30 hover:text-red-600",
   }
 
   const isSignOut = link.label === "Sign Out"
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    const client = createClient()
+    await client.auth.signOut()
     router.refresh()
-    router.push("/accounts/sign-in")
   }
 
   return (
@@ -91,8 +91,8 @@ function ElementProfileLink({ link }: { link: NavigationLink }) {
       type="button"
       onClick={isSignOut ? handleLogout : undefined}
       className={cn(
-        "flex flex-row justify-between items-center p-2 rounded-md",
-        buttonClasses[link.variant]
+        "flex flex-row justify-between items-center px-[10px] py-[10px] rounded-md",
+        buttonClasses[link.variant ?? "default"]
       )}
     >
       <div className="flex flex-row items-center gap-2">

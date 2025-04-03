@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -9,13 +10,12 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import MultipleSelect from "@/components/ui/multiple-select"
+import { Input } from "@/components/ui/input"
+import MultipleSelect, { Option } from "@/components/ui/multiple-select"
+import { onboardingSchema } from "@/features/agents/lib/schemas"
+import completeOnboarding from "@/features/auth/actions/completeOnboarding"
+import { hourLabelArray } from "@/features/auth/constants"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
-import { Option } from "@/components/ui/multiple-select"
-import { useRouter } from "next/navigation"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   BrainIcon,
   DollarSignIcon,
@@ -23,11 +23,10 @@ import {
   PlusIcon,
   UsersIcon,
 } from "lucide-react"
-import { onboardingSchema } from "@/features/agents/lib/schemas"
-import completeOnboarding from "@/features/auth/actions/completeOnboarding"
-import { hourLabelArray } from "@/features/auth/constants"
-import { Input } from "@/components/ui/input"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 const industryOptions: Option[] = [
   { value: "1", label: "Technology" },
@@ -114,7 +113,7 @@ export default function AgentsOnboarding() {
     console.log(res)
     if (res.success) {
       console.log("yay")
-      router.push("/dashboard/ai-agents")
+      router.push("/dashboard/agents")
     } else {
       console.error(res.error)
     }

@@ -74,7 +74,7 @@ export const updateSession = async (request: NextRequest) => {
 
   if (isCantAccessWhileLoggedIn && user.data.user) {
     console.log("redirecting to dashboard", request.nextUrl.pathname)
-    return NextResponse.redirect(new URL("/dashboard/ai-agents", request.url))
+    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
   }
 
   // check if user needs to complete onboarding
@@ -95,7 +95,7 @@ export const updateSession = async (request: NextRequest) => {
     request.nextUrl.pathname === "/accounts/onboarding"
   ) {
     console.log("redirecting to dashboard")
-    return NextResponse.redirect(new URL("/dashboard/ai-agents", request.url))
+    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
   }
 
   return response

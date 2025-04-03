@@ -22,7 +22,7 @@ export default function SettingsMenu({
       !settingsLinks.some((link) => link.pageParam === paramPage) ||
       paramPage === undefined
     ) {
-      router.push(`/new-dashboard/settings?page=${settingsLinks[0].pageParam}`)
+      router.push(`/dashboard/settings?page=${settingsLinks[0].pageParam}`)
     }
   }, [paramPage, router])
 
@@ -48,7 +48,7 @@ function SettingsMenuItem({
 }) {
   return (
     <Link
-      href={`/new-dashboard/settings?page=${link.pageParam}`}
+      href={`/dashboard/settings?page=${link.pageParam}`}
       className={cn(
         "text-sm font-medium flex py-1 px-3 -my-[1px] -ml-[1px] bg-transparent rounded-md border border-transparent transition-all duration-100",
         isActive ? "bg-white border-gray-200 text-gray-900" : "text-gray-500"

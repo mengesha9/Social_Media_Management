@@ -3,14 +3,14 @@ import { NavigationLink } from "@/new-src/constants/navigation/types"
 export const mainLinks: NavigationLink[] = [
   {
     label: "Overview",
-    href: "/new-dashboard/overview",
+    href: "/dashboard/overview",
     iconName: "layout-grid",
     external: false,
     variant: "default",
   },
   {
     label: "Agents",
-    href: "/new-dashboard/agents",
+    href: "/dashboard/agents",
     iconName: "bot",
     external: false,
     variant: "default",
@@ -18,7 +18,7 @@ export const mainLinks: NavigationLink[] = [
   },
   {
     label: "Settings",
-    href: "/new-dashboard/settings",
+    href: "/dashboard/settings",
     iconName: "settings",
     external: false,
     variant: "default",
@@ -35,7 +35,6 @@ export const mainLinks: NavigationLink[] = [
 export const profileLinks: NavigationLink[] = [
   {
     label: "Sign Out",
-    href: "/new-dashboard/overview",
     iconName: "log-out",
     external: false,
     variant: "danger",

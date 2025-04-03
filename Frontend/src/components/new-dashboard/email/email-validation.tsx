@@ -42,7 +42,7 @@ export default function EmailValidation({
         user,
         email,
         name,
-        `${process.env.NEXT_PUBLIC_APP_URL}/new-dashboard/verification/email-verification`
+        `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/verification/email-verification`
       )
       setIsLoading(false)
       if (result) {

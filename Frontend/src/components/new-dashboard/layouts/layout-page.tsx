@@ -1,9 +1,15 @@
 export default function LayoutPage({
   children,
+  className,
 }: {
   children: React.ReactNode
+  className?: string
 }) {
-  return <div className="grid grid-cols-12 gap-3 min-h-screen">{children}</div>
+  return (
+    <div className={`grid grid-cols-12 gap-3 min-h-screen ${className}`}>
+      {children}
+    </div>
+  )
 }
 
 export function LayoutPageNavigation({
