@@ -1,5 +1,3 @@
-"use client"
-
 import Separator from "@/components/interface/separator/separator"
 import { Button, buttonVariants } from "@/components/new-dashboard/ui/button"
 import {
@@ -12,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
-import { Agent } from "@/lib/types/dbFetches"
+import { AgentTypes } from "@/new-src/new-actions/types"
 import { StopIcon } from "@heroicons/react/24/outline"
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -28,7 +26,7 @@ export default function DialogStopAgent({
   user: UserInfo
   open: boolean
   onOpenChange: (open: boolean) => void
-  runningAgents?: Agent[]
+  runningAgents?: AgentTypes.AgentSchema[]
   onStop: (agentId: string) => void
   isLoading: string | undefined
 }) {
@@ -84,7 +82,7 @@ function AgentManager({
   handleStopAgent,
   isLoading,
 }: {
-  agent: Agent
+  agent: AgentTypes.AgentSchema
   handleStopAgent: () => void
   isLoading: boolean
 }) {

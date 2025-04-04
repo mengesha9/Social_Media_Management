@@ -103,6 +103,7 @@ export function AgentCardActions({
 
     if (response.maxReached) {
       setIsDialogStopAgentOpen(true)
+      setIsOperationInProgress(false, null)
       return
     } else if (response.success) {
       updateAgentStatus(agentId, true)
