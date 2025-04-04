@@ -6,6 +6,9 @@ We will go from backend to frontend:
 
 1. [Database](#database)
 2. [Fetching and Mutations](#fetching)
+3. [File structure and conventions](#fileStructure)
+4. [Types](#typeStuff)
+5. [Authentication](#authentication)
 
 ## <a name="database"></a> Database
 
@@ -467,7 +470,7 @@ const Component = () => {
 
 Any time we have a function that can error or have something go wrong, it should return data in the format `{data: null | Data, error: null | string}`. This should be done so that we can import all functions, and trust that we can check if they executed properly with `if(!data || error)`. If there was an error, we know that we can display it with `error`, since it will be string representing the error. Additionally, we get full inferred typesafety with this approach.
 
-## <a name="authentication"></a> Types
+## <a name="typeStuff"></a> Types
 
 We need to always try to infer types, so when creating types for the props of a component, use the return type of the function it will be expecting rather than manually creating the type. If all of our helper functions follow the return convention of `{ data, error }`, you can create any type like: `type TypeName = NonNullable<Awaited<ReturnType<typeof helperFunction>>["data"]>`. This will make our lives so so so much easier as far as deploying to Vercel, since we want no typing errors. It is crucial that we make all functions return like that, and that we make sure that `data` can only be the valid type or `null`, not `undefined` and `null`.
 
