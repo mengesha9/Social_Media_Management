@@ -1,39 +1,72 @@
 import { mediaSlugs } from "@/new-src/constants/agents/types"
+import { createElement, ReactElement } from "react"
+
+// Define the type for our icon components
+type IconComponent = (props: {
+  color: string
+  height?: string
+  width?: string
+}) => ReactElement
+
+// Map of icon component functions
+const iconComponents: Record<string, IconComponent> = {
+  DiscordIcon,
+  TelegramIcon,
+  FacebookIcon,
+  InstagramIcon,
+  LinkedinIcon,
+  XIcon,
+  SwarmsIcon,
+  SlackIcon,
+}
 
 export default function MediaIcon({
   media,
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   media: mediaSlugs
   color?: string | undefined
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
-  const mediaIcons: Record<mediaSlugs, React.ReactNode> = {
-    discord: <DiscordIcon color={color} height={height} width={width} />,
-    telegram: <TelegramIcon color={color} height={height} width={width} />,
-    facebook: <FacebookIcon color={color} height={height} width={width} />,
-    instagram: <InstagramIcon color={color} height={height} width={width} />,
-    linkedin: <LinkedinIcon color={color} height={height} width={width} />,
-    x: <XIcon color={color} height={height} width={width} />,
-    swarms: <SwarmsIcon color={color} height={height} width={width} />,
-    slack: <SlackIcon color={color} height={height} width={width} />,
-    twitter: <XIcon color={color} height={height} width={width} />,
+  // Convert dimensions to strings to avoid hydration mismatches
+  const heightStr = height.toString()
+  const widthStr = width.toString()
+
+  // Map media types to icon component names
+  const mediaIconMap: Record<mediaSlugs, string> = {
+    discord: "DiscordIcon",
+    telegram: "TelegramIcon",
+    facebook: "FacebookIcon",
+    instagram: "InstagramIcon",
+    linkedin: "LinkedinIcon",
+    x: "XIcon",
+    swarms: "SwarmsIcon",
+    slack: "SlackIcon",
+    twitter: "XIcon",
   }
 
-  return mediaIcons[media]
+  // Get the appropriate icon component
+  const IconComponent = iconComponents[mediaIconMap[media]]
+
+  // Render the icon with consistent string props
+  return createElement(IconComponent, {
+    color,
+    height: heightStr,
+    width: widthStr,
+  })
 }
 
 function DiscordIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -57,12 +90,12 @@ function DiscordIcon({
 
 function TelegramIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -91,12 +124,12 @@ function TelegramIcon({
 
 function FacebookIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -123,12 +156,12 @@ function FacebookIcon({
 
 function InstagramIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -163,12 +196,12 @@ function InstagramIcon({
 
 function LinkedinIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -195,12 +228,12 @@ function LinkedinIcon({
 
 function XIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -229,12 +262,12 @@ function XIcon({
 
 function SwarmsIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg
@@ -261,12 +294,12 @@ function SwarmsIcon({
 
 function SlackIcon({
   color = "#A4A7AE",
-  height = 16,
-  width = 16,
+  height = "16",
+  width = "16",
 }: {
   color: string
-  height?: number
-  width?: number
+  height?: string
+  width?: string
 }) {
   return (
     <svg

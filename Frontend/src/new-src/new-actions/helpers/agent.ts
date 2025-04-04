@@ -154,3 +154,130 @@ export const getAgentsStatus = async (
     }
   }
 }
+
+/**
+ * Update the agent status
+ * @param userId - The user's ID
+ * @param agentId - The agent's ID
+ * @param action - The action to perform
+ * @returns The agent status
+ */
+export const updateAgentStatus = async (
+  userId: string,
+  agentId: string,
+  action: "start" | "stop"
+): Promise<{
+  success: boolean
+  error?: string
+}> => {
+  // Validate the userId
+  if (!userId || !agentId || !action) {
+    // Log the error
+    console.error("Missing required parameters")
+
+    // Return false if the parameters are missing
+    return {
+      success: false,
+      error: "Missing required parameters",
+    }
+  }
+
+  try {
+    // Get the GO API URL
+    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
+
+    // Check if the GO API URL is missing
+    if (!GO_API_URL) {
+      throw new Error("Missing GO API URL")
+    }
+
+    // Get the agent status
+    const response = await onFetch(
+      `${GO_API_URL}/user/agent/${agentId}/${action}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    )
+
+    // Check if the response is ok
+    if (!response.ok) {
+      throw new Error(`Failed to update agent status: ${response.statusText}`)
+    }
+
+    // Return the agent status
+    return { success: true }
+  } catch (error) {
+    // Log the error
+    console.error("Error updating agent status: ", error)
+
+    // Return false if the agent status fails to update
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to update agent status",
+    }
+  }
+}
+
+/**
+ * Delete an agent
+ * @param userId - The user's ID
+ * @param agentId - The agent's ID
+ * @returns The success status and the error message
+ */
+export const deleteAgent = async (
+  userId: string,
+  agentId: string
+): Promise<{ success: boolean; error?: string }> => {
+  // Validate the userId
+  if (!userId || !agentId) {
+    // Log the error
+    console.error("Missing required parameters")
+
+    // Return false if the parameters are missing
+    return {
+      success: false,
+      error: "Missing required parameters",
+    }
+  }
+
+  try {
+    // Get the GO API URL
+    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
+
+    // Check if the GO API URL is missing
+    if (!GO_API_URL) {
+      throw new Error("Missing GO API URL")
+    }
+
+    // Delete the agent
+    const response = await onFetch(`${GO_API_URL}/user/agent/${agentId}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+
+    // Check if the response is ok
+    if (!response.ok) {
+      throw new Error(`Failed to delete agent: ${response.statusText}`)
+    }
+
+    // Return true if the agent deletes successfully
+    return { success: true }
+  } catch (error) {
+    // Log the error
+    console.error("Error deleting agent: ", error)
+
+    // Return false if the agent fails to delete
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to delete agent",
+    }
+  }
+}

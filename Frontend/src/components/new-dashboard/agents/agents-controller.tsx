@@ -1,6 +1,6 @@
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { cn } from "@/lib/utils"
-import { Agent, AgentStatus } from "@/new-src/actions/types/agent"
+import { AgentTypes } from "@/new-src/new-actions/types"
 import React from "react"
 import AgentCard, {
   AgentCardFooter,
@@ -18,8 +18,8 @@ export default function AgentsController({
 }: {
   user: UserInfo
   title?: string
-  agents?: Agent[]
-  agentStatus?: AgentStatus
+  agents?: AgentTypes.AgentSchema[]
+  agentStatus?: AgentTypes.AgentStatusSchema
   background?: "default" | "dark" | "transparent"
   rows?: 2 | 3 | 4
 }) {

@@ -2,12 +2,8 @@
 
 import { useToast } from "@/hooks/use-toast"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
-import {
-  deleteAgent,
-  startAgent,
-  stopAgent,
-} from "@/new-src/actions/client/agents"
-import { Agent } from "@/new-src/actions/types/agent"
+import { deleteAgent, startAgent, stopAgent } from "@/new-src/new-actions/agent"
+import { AgentTypes } from "@/new-src/new-actions/types"
 import {
   EllipsisVerticalIcon,
   PlayCircleIcon,
@@ -39,8 +35,8 @@ export function AgentCardActions({
   userId?: string
   status: "running" | "stopped"
   setIsLoading: (isLoading: boolean) => void
-  agents?: Agent[]
-  agentStatus?: Record<string, boolean>
+  agents?: AgentTypes.AgentSchema[]
+  agentStatus?: AgentTypes.AgentStatusSchema
 }) {
   console.log(user)
 
@@ -88,7 +84,12 @@ export function AgentCardActions({
       setIsLoading(false)
       return
     }
-    const response = await startAgent(userId, agentId)
+    const response = await startAgent(
+      userId,
+      agentId,
+      agentStatus as AgentTypes.AgentStatusSchema,
+      user.agentLimit
+    )
 
     if (response.success) {
       toast({

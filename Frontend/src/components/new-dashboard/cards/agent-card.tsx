@@ -2,9 +2,9 @@
 
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { cn } from "@/lib/utils"
-import { Agent } from "@/new-src/actions/types/agent"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
 import { agentRoutes } from "@/new-src/constants/routes"
+import { AgentTypes } from "@/new-src/new-actions/types"
 import { ArrowRightIcon, Loader2, PencilIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -52,8 +52,8 @@ export function AgentCardHeader({
   status: "running" | "stopped"
   agentId?: string
   userId?: string
-  agents?: Agent[]
-  agentStatus?: Record<string, boolean>
+  agents?: AgentTypes.AgentSchema[]
+  agentStatus?: AgentTypes.AgentStatusSchema
 }) {
   const [isLoading, setIsLoading] = useState(false)
 
@@ -73,51 +73,53 @@ export function AgentCardHeader({
   }
 
   return (
-    <div className="flex flex-row items-start justify-between">
-      <div className="flex flex-col gap-4">
-        <MediaIcon media={platform} color="#000000" width={48} height={48} />
-        <div className="flex flex-row gap-4">
-          <h3 className="text-2xl font-medium">{name}</h3>
+    <div className="flex flex-col gap-4 items-start justify-between">
+      <div className="flex flex-row justify-between items-start gap-4 h-fit w-full">
+        <MediaIcon media={platform} color="#000000" width="64" height="64" />
+        <AgentCardActions
+          user={user}
+          status={status}
+          agentId={agentId}
+          userId={userId}
+          setIsLoading={setIsLoading}
+          agents={agents}
+          agentStatus={agentStatus}
+        />
+      </div>
+      <div className="flex flex-row justify-between gap-4 w-full">
+        <h3 className="text-2xl font-medium flex-1 truncate text-ellipsis">
+          {name}
+        </h3>
+        <div
+          className={cn(
+            isLoading ? "bg-gray-50" : statusClasses[status].badgeBg,
+            isLoading ? "border-gray-200" : statusClasses[status].border,
+            "flex flex-row items-center gap-2 rounded-md px-[10px] py-[2px] border"
+          )}
+        >
           <div
             className={cn(
-              isLoading ? "bg-gray-50" : statusClasses[status].badgeBg,
-              isLoading ? "border-gray-200" : statusClasses[status].border,
-              "flex flex-row items-center gap-2 rounded-md px-[10px] py-[2px] border"
+              isLoading ? "hidden" : statusClasses[status].bg,
+              "w-[6px] h-[6px] rounded-full"
             )}
-          >
-            <div
+          />
+          {isLoading ? (
+            <span className="text-xs h-fit font-medium text-gray-600 flex flex-row items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Pending
+            </span>
+          ) : (
+            <span
               className={cn(
-                isLoading ? "hidden" : statusClasses[status].bg,
-                "w-[6px] h-[6px] rounded-full"
+                statusClasses[status].text,
+                "text-xs font-medium h-fit"
               )}
-            />
-            {isLoading ? (
-              <span className="text-xs font-medium text-gray-600 flex flex-row items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Pending
-              </span>
-            ) : (
-              <span
-                className={cn(
-                  statusClasses[status].text,
-                  "text-xs font-medium"
-                )}
-              >
-                {status === "running" ? "Running" : "Stopped"}
-              </span>
-            )}
-          </div>
+            >
+              {status === "running" ? "Running" : "Stopped"}
+            </span>
+          )}
         </div>
       </div>
-      <AgentCardActions
-        user={user}
-        status={status}
-        agentId={agentId}
-        userId={userId}
-        setIsLoading={setIsLoading}
-        agents={agents}
-        agentStatus={agentStatus}
-      />
     </div>
   )
 }

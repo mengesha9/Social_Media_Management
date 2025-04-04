@@ -1,9 +1,10 @@
 "use client"
 
 import Separator from "@/components/interface/separator/separator"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/new-dashboard/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -15,6 +16,7 @@ import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { Agent } from "@/lib/types/dbFetches"
 import { stopAgent } from "@/new-src/actions/client/agents"
 import { StopIcon } from "@heroicons/react/24/outline"
+import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -83,23 +85,17 @@ export default function DialogStopAgent({
         </div>
         <DialogFooter className="mt-4">
           <div className="flex justify-between w-full">
-            <Button
-              variant="outline"
-              className="text-gray-700 border-gray-300"
-              size="sm"
+            <DialogClose asChild>
+              <Button variant="outline" size="sm">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Link
+              href="/dashboard/settings?page=subscription"
+              className={buttonVariants({ variant: "default", size: "sm" })}
             >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              asChild
-              className="bg-blue-600 text-white"
-              size="sm"
-            >
-              <Link href="/dashboard/settings?activePage=subscription">
-                Purchase additional agent
-              </Link>
-            </Button>
+              Purchase additional agent
+            </Link>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -127,11 +123,19 @@ function AgentManager({
           variant="destructive-outline"
           size="sm"
           className="gap-2"
-          loading={isLoading}
           onClick={handleStopAgent}
         >
-          Stop
-          <StopIcon className="w-4 h-4" />
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Stopping...
+            </>
+          ) : (
+            <>
+              Stop
+              <StopIcon className="w-4 h-4" />
+            </>
+          )}
         </Button>
       </div>
     </div>

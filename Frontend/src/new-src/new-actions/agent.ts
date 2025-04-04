@@ -90,3 +90,172 @@ export const getAgents = async (
     }
   }
 }
+
+/**
+ * Start an agent with proper error handling and timeout
+ * @param userId - The user's ID
+ * @param agentId - The agent's ID
+ * @param agentStatus - The agent's status
+ * @param maxAgents - The maximum number of agents
+ * @returns The success status and the error message
+ */
+export const startAgent = async (
+  userId: string,
+  agentId: string,
+  agentStatus: AgentTypes.AgentStatusSchema,
+  maxAgents: number
+): Promise<{ success: boolean; error?: string; maxReached?: boolean }> => {
+  // Check if the userId and agentId are provided
+  if (!userId || !agentId) {
+    return {
+      success: false,
+      error: "User ID and agent ID are required",
+    }
+  }
+
+  // Check if the agent status is provided
+  if (!agentStatus) {
+    return {
+      success: false,
+      error: "Agent status is required",
+    }
+  }
+
+  // Check if the max agents is provided
+  if (!maxAgents) {
+    return {
+      success: false,
+      error: "Max agents is required",
+    }
+  }
+
+  try {
+    // Get the total number of running agents
+    const totalRunningAgents = Object.values(agentStatus).filter(
+      (status) => status === true
+    ).length
+
+    // Check if the max agents are reached
+    if (maxAgents && totalRunningAgents >= maxAgents) {
+      // Log the error
+      console.error("Max agents reached")
+
+      // Return false if the max agents are reached
+      return {
+        success: false,
+        error: "Max agents reached",
+        maxReached: true,
+      }
+    }
+
+    // Update the agent status
+    const response = await AgentHelpers.updateAgentStatus(
+      userId,
+      agentId,
+      "start"
+    )
+
+    // Check if the response is ok
+    if (!response.success) {
+      throw new Error(response.error ?? "Failed to start agent")
+    }
+
+    // Return true if the agent starts successfully
+    return { success: true }
+  } catch (error) {
+    // Log the error
+    console.error("Error starting agent:", error)
+
+    // Return false if the agent fails to start
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to start agent",
+    }
+  }
+}
+
+/**
+ * Stop an agent with proper error handling and timeout
+ * @param userId - The user's ID
+ * @param agentId - The agent's ID
+ * @returns The success status and the error message
+ */
+export const stopAgent = async (
+  userId: string,
+  agentId: string
+): Promise<{ success: boolean; error?: string }> => {
+  // Check if the userId and agentId are provided
+  if (!userId || !agentId) {
+    return {
+      success: false,
+      error: "User ID and agent ID are required",
+    }
+  }
+
+  try {
+    // Update the agent status
+    const response = await AgentHelpers.updateAgentStatus(
+      userId,
+      agentId,
+      "stop"
+    )
+
+    // Check if the response is ok
+    if (!response.success) {
+      throw new Error(response.error ?? "Failed to stop agent")
+    }
+
+    // Return true if the agent stops successfully
+    return { success: true }
+  } catch (error) {
+    // Log the error
+    console.error("Error stopping agent:", error)
+
+    // Return false if the agent fails to stop
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to stop agent",
+    }
+  }
+}
+
+/**
+ * Delete an agent with proper error handling and timeout
+ * @param userId - The user's ID
+ * @param agentId - The agent's ID
+ * @returns The success status and the error message
+ */
+export const deleteAgent = async (
+  userId: string,
+  agentId: string
+): Promise<{ success: boolean; error?: string }> => {
+  // Check if the userId and agentId are provided
+  if (!userId || !agentId) {
+    return {
+      success: false,
+      error: "User ID and agent ID are required",
+    }
+  }
+
+  try {
+    // Delete the agent
+    const response = await AgentHelpers.deleteAgent(userId, agentId)
+
+    // Check if the response is ok
+    if (!response.success) {
+      throw new Error(response.error ?? "Failed to delete agent")
+    }
+
+    // Return true if the agent deletes successfully
+    return { success: true }
+  } catch (error) {
+    // Log the error
+    console.error("Error deleting agent:", error)
+
+    // Return false if the agent fails to delete
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to delete agent",
+    }
+  }
+}

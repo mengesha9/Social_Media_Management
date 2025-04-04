@@ -52,7 +52,7 @@ export function AgentsActivityItem({
       )}
     >
       <div className="flex flex-row items-center gap-4">
-        <MediaIcon media={platform} color="#000000" width={32} height={32} />
+        <MediaIcon media={platform} color="#000000" width="32" height="32" />
         <div className="flex flex-col gap-1">
           <div className="flex flex-row items-center gap-2">
             <span className="text-md font-medium">{name}</span>
