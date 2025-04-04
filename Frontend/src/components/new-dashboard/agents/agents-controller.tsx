@@ -1,6 +1,6 @@
-import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { cn } from "@/lib/utils"
 import { AgentTypes } from "@/new-src/new-actions/types"
+import { UserData } from "@/new-src/utils/supabase/getUserData"
 import React from "react"
 import AgentCard, {
   AgentCardFooter,
@@ -11,17 +11,17 @@ import { LayoutContentCard } from "../layouts/layout-content"
 export default function AgentsController({
   user,
   title,
-  agents,
-  agentStatus,
   background = "dark",
   rows = 2,
+  initialAgents = [],
+  initialAgentStatus = {},
 }: {
-  user: UserInfo
+  user: UserData
   title?: string
-  agents?: AgentTypes.AgentSchema[]
-  agentStatus?: AgentTypes.AgentStatusSchema
   background?: "default" | "dark" | "transparent"
   rows?: 2 | 3 | 4
+  initialAgents?: AgentTypes.AgentSchema[]
+  initialAgentStatus?: AgentTypes.AgentStatusSchema
 }) {
   return (
     <AgentsControllerBackground background={background}>
@@ -38,17 +38,17 @@ export default function AgentsController({
           rows === 4 && "grid-cols-4"
         )}
       >
-        {agents?.map((agent) => (
+        {initialAgents?.map((agent) => (
           <AgentCard key={agent.id} platform={"x"}>
             <AgentCardHeader
               user={user}
               name={agent.name}
               platform={"x"}
-              status={agentStatus?.[agent.id] ? "running" : "stopped"}
               agentId={agent.id}
               userId={agent.userId}
-              agents={agents}
-              agentStatus={agentStatus}
+              status={initialAgentStatus?.[agent.id] ? "running" : "stopped"}
+              initialAgents={initialAgents}
+              initialAgentStatus={initialAgentStatus}
             />
             <AgentCardFooter agentId={agent.id} />
           </AgentCard>

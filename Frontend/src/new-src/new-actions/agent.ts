@@ -4,6 +4,15 @@ import { AgentHelpers } from "@/new-src/new-actions/helpers"
 import { AgentTypes } from "@/new-src/new-actions/types"
 
 /**
+ * Create a delay promise that resolves after the specified time
+ * @param ms - The time to wait in milliseconds
+ * @returns A promise that resolves after the specified time
+ */
+const delay = (ms: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
  * Get the agents and the agent status
  * @param userId - The user's ID
  * @returns The agents and the agent status
@@ -95,14 +104,12 @@ export const getAgents = async (
  * Start an agent with proper error handling and timeout
  * @param userId - The user's ID
  * @param agentId - The agent's ID
- * @param agentStatus - The agent's status
  * @param maxAgents - The maximum number of agents
  * @returns The success status and the error message
  */
 export const startAgent = async (
   userId: string,
   agentId: string,
-  agentStatus: AgentTypes.AgentStatusSchema,
   maxAgents: number
 ): Promise<{ success: boolean; error?: string; maxReached?: boolean }> => {
   // Check if the userId and agentId are provided
@@ -110,14 +117,6 @@ export const startAgent = async (
     return {
       success: false,
       error: "User ID and agent ID are required",
-    }
-  }
-
-  // Check if the agent status is provided
-  if (!agentStatus) {
-    return {
-      success: false,
-      error: "Agent status is required",
     }
   }
 
@@ -130,13 +129,16 @@ export const startAgent = async (
   }
 
   try {
-    // Get the total number of running agents
-    const totalRunningAgents = Object.values(agentStatus).filter(
+    const {
+      data: { agentStatus },
+    } = await getAgents(userId)
+
+    const runningAgents = Object.values(agentStatus).filter(
       (status) => status === true
     ).length
 
     // Check if the max agents are reached
-    if (maxAgents && totalRunningAgents >= maxAgents) {
+    if (maxAgents && runningAgents >= maxAgents) {
       // Log the error
       console.error("Max agents reached")
 
@@ -148,12 +150,18 @@ export const startAgent = async (
       }
     }
 
+    // Create a minimum delay of 5 seconds
+    const minimumDelay = delay(5000)
+
     // Update the agent status
-    const response = await AgentHelpers.updateAgentStatus(
+    const updatePromise = AgentHelpers.updateAgentStatus(
       userId,
       agentId,
       "start"
     )
+
+    // Wait for both the update to complete and the minimum delay
+    const [response] = await Promise.all([updatePromise, minimumDelay])
 
     // Check if the response is ok
     if (!response.success) {
@@ -193,12 +201,18 @@ export const stopAgent = async (
   }
 
   try {
+    // Create a minimum delay of 5 seconds
+    const minimumDelay = delay(5000)
+
     // Update the agent status
-    const response = await AgentHelpers.updateAgentStatus(
+    const updatePromise = AgentHelpers.updateAgentStatus(
       userId,
       agentId,
       "stop"
     )
+
+    // Wait for both the update to complete and the minimum delay
+    const [response] = await Promise.all([updatePromise, minimumDelay])
 
     // Check if the response is ok
     if (!response.success) {

@@ -32,7 +32,9 @@ export async function fetchCommonPageData(): Promise<{
     )
 
     if (!completionStatus.success || !completionStatus.data) {
-      throw new Error("Error checking profile completion")
+      throw new Error(
+        completionStatus.error || "Error checking profile completion"
+      )
     }
 
     const { agents, agentStatus } = completionStatus.data
@@ -51,7 +53,10 @@ export async function fetchCommonPageData(): Promise<{
 
     return {
       success: false,
-      error: "Error fetching common page data",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Error fetching common page data",
     }
   }
 }

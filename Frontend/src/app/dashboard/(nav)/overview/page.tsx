@@ -54,8 +54,8 @@ export default async function OverviewPage() {
             <AgentsController
               user={user}
               title="Your Agents"
-              agents={agents}
-              agentStatus={agentStatus}
+              initialAgents={agents}
+              initialAgentStatus={agentStatus}
             />
             <AgentsActivity recentActivities={recentActivities} />
           </>

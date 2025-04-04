@@ -11,51 +11,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useToast } from "@/hooks/use-toast"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { Agent } from "@/lib/types/dbFetches"
-import { stopAgent } from "@/new-src/actions/client/agents"
 import { StopIcon } from "@heroicons/react/24/outline"
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 
 export default function DialogStopAgent({
   user,
   open,
   onOpenChange,
   runningAgents = [],
+  onStop,
+  isLoading,
 }: {
   user: UserInfo
   open: boolean
   onOpenChange: (open: boolean) => void
   runningAgents?: Agent[]
+  onStop: (agentId: string) => void
+  isLoading: string | undefined
 }) {
-  const { toast } = useToast()
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState<string | undefined>(undefined)
-
-  const onStop = async ({ agentId }: { agentId: string }) => {
-    setIsLoading(agentId)
-    const response = await stopAgent(user.id, agentId)
-    if (response.success) {
-      toast({
-        title: "Agent stopped",
-        description: "Agent stopped successfully",
-      })
-      onOpenChange(false)
-      router.refresh()
-    } else {
-      toast({
-        title: "Error stopping agent",
-        description: response.error || "Please try again later",
-        variant: "destructive",
-      })
-    }
-    setIsLoading(undefined)
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-white shadow-lg rounded-lg p-6">
@@ -76,7 +52,7 @@ export default function DialogStopAgent({
               <AgentManager
                 key={agent.id}
                 agent={agent}
-                handleStopAgent={() => onStop({ agentId: agent.id })}
+                handleStopAgent={() => onStop(agent.id)}
                 isLoading={isLoading === agent.id}
               />
             ))}

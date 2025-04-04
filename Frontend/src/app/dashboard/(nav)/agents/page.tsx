@@ -8,7 +8,6 @@ import LayoutContent, {
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
 import { fetchAgentsPageData } from "@/new-src/new-actions"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -27,6 +26,8 @@ export default async function AgentsPage() {
 
   const { user, agents, agentStatus, completionStatus } = agentsPageData.data
 
+  console.log("Initial agentStatus: ", agentStatus)
+
   return (
     <LayoutContent>
       <LayoutContentMain>
@@ -42,14 +43,14 @@ export default async function AgentsPage() {
 
         {agents.length > 0 ? (
           <AgentsController
-            user={user as UserInfo}
             background="transparent"
-            agents={agents}
-            agentStatus={agentStatus}
             rows={3}
+            user={user}
+            initialAgents={agents}
+            initialAgentStatus={agentStatus}
           />
         ) : (
-          <NoAgents message="You haven’t built or deployed any AI agents yet. Get started by creating your first Twitter AI agent and see the platform in action. More agent options are being added soon!" />
+          <NoAgents message="You haven't built or deployed any AI agents yet. Get started by creating your first Twitter AI agent and see the platform in action. More agent options are being added soon!" />
         )}
       </LayoutContentMain>
 
