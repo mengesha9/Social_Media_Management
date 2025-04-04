@@ -541,7 +541,8 @@ export async function formatRecentActivity(action: {
 
 /**
  * Get the recent activities
- * @param userId The user ID
+ * @param agentIds The agent IDs
+ * @param limit The limit of activities to return
  * @returns The recent activities
  */
 export const getRecentActivities = async (

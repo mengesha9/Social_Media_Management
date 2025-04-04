@@ -4,7 +4,7 @@ import { db } from "@/db"
 import { usersTable } from "@/db/schema/user/user-schema"
 import { AuthConstants } from "@/new-src/new-actions/constants"
 import { AgentHelpers, AuthHelpers } from "@/new-src/new-actions/helpers"
-import { AuthTypes } from "@/new-src/new-actions/types"
+import { AgentTypes, AuthTypes } from "@/new-src/new-actions/types"
 import { randomBytes } from "crypto"
 import { eq } from "drizzle-orm"
 
@@ -13,7 +13,7 @@ import { eq } from "drizzle-orm"
  * @returns A secure random string
  */
 const generateSecureToken = (): string => {
-  return randomBytes(32).toString('hex');
+  return randomBytes(32).toString("hex")
 }
 
 /**
@@ -45,7 +45,7 @@ export const sendVerificationEmail = async (
   try {
     // Generate a secure random token
     const secretToken = generateSecureToken()
-    
+
     // Generate a new verification URL with the secret token
     const newVerificationUrl = await AuthHelpers.generateVerificationUrl(
       userId,
@@ -167,7 +167,7 @@ export const validateEmailVerification = async (
       }
 
       const user = userData[0]
-      
+
       // Verify the secret token
       if (user.verificationSecret !== secretFromToken) {
         return {
@@ -210,11 +210,14 @@ export const validateEmailVerification = async (
  * @returns Returns the completion status of the user's profile
  */
 export const checkProfileCompletion = async (
-  userId: string
+  userId: string,
+  agents: AgentTypes.AgentSchema[]
 ): Promise<{
   success: boolean
   error?: string
   data: {
+    agents: AgentTypes.AgentSchema[]
+    agentStatus: AgentTypes.AgentStatusSchema
     completionStatus: AuthTypes.ProfileCompletion
   }
 }> => {
@@ -235,41 +238,35 @@ export const checkProfileCompletion = async (
       success: false,
       error: "Missing required parameters",
       data: {
+        agents: [],
+        agentStatus: {},
         completionStatus: defaultCompletionStatus,
       },
     }
   }
 
   try {
-    // Check if the user's profile is complete
-    const isEmailVerifiedPromise = AuthHelpers.checkEmailValidation(userId)
+    // Check if the agent is provided
+    const isAgentExists = agents
+      ? { success: true, data: { agents } }
+      : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
 
-    // Check if the agent exists
-    const isAgentExistsPromise = AgentHelpers.getAgentsByUser(userId)
+    // Check if the agent exists successfully
+    if (isAgentExists && !isAgentExists.success) {
+      throw new Error(isAgentExists.error ?? "Failed to check agent existence")
+    }
 
     // Initialize the pending completion status
     const pendingCompletionStatus = defaultCompletionStatus
 
-    // Promise.all to check the completion status values in parallel
-    const [isEmailVerified, isAgentExists] = await Promise.all([
-      isEmailVerifiedPromise,
-      isAgentExistsPromise,
-    ])
+    // Check if the user's profile is complete
+    const isEmailVerified = await AuthHelpers.checkEmailValidation(userId)
 
     // Check if the email verification status was checked successfully
     if (!isEmailVerified.success || !isEmailVerified.data) {
       throw new Error(
         isEmailVerified.error ?? "Failed to check email validation"
       )
-    }
-
-    // Check if the agent exists
-    if (
-      !isAgentExists.success ||
-      !isAgentExists.data ||
-      !isAgentExists.data.agents
-    ) {
-      throw new Error(isAgentExists.error ?? "Failed to check agent existence")
     }
 
     // Check for the agent status
@@ -312,6 +309,8 @@ export const checkProfileCompletion = async (
     return {
       success: true,
       data: {
+        agents: isAgentExists.data.agents,
+        agentStatus: isAgentStatus.data.agentStatus,
         completionStatus: pendingCompletionStatus,
       },
     }
@@ -323,6 +322,8 @@ export const checkProfileCompletion = async (
     return {
       success: false,
       data: {
+        agents: [],
+        agentStatus: {},
         completionStatus: defaultCompletionStatus,
       },
       error:

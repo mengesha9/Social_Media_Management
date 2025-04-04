@@ -5,11 +5,12 @@ import { AgentTypes, OverviewTypes } from "./types"
 /**
  * Get the dashboard metrics
  * @param userId The user ID
+ * @param agents The agents
  * @returns The dashboard metrics
  */
 export const getDashboardMetrics = async (
   userId: string,
-  agents: AgentTypes.AgentSchema[]
+  defaultAgents?: AgentTypes.AgentSchema[]
 ): Promise<{
   success: boolean
   error?: string
@@ -31,14 +32,14 @@ export const getDashboardMetrics = async (
   }
 
   // Validate the userId
-  if (!userId || !agents) {
+  if (!userId) {
     // Log the error
     console.error("Missing required parameters")
 
     // Return false if the parameters are missing
     return {
       success: false,
-      error: "User ID and agents are required",
+      error: "User ID is required",
       data: {
         metrics: defaultMetrics,
       },
@@ -46,22 +47,26 @@ export const getDashboardMetrics = async (
   }
 
   try {
-    // Get the pending metrics
-    let pendingMetrics = defaultMetrics
+    // Get the agents
+    const agents = defaultAgents
+      ? { success: true, data: { agents: defaultAgents } }
+      : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
 
-    // Get the agents and total count
-    const result = await AgentHelpers.getAgentsByUser(userId)
-
-    // Validate the result
-    if (!result.success || !result.data || !result.data.agents) {
-      throw new Error(result.error || "Error getting agents")
+    // Validate the agents
+    if (!agents || !agents.success || !agents.data || !agents.data.agents) {
+      throw new Error(agents.error || "No agents found")
     }
 
-    // Get the agents
-    const agents = result.data.agents
+    // Assign the pending metrics
+    let pendingMetrics = defaultMetrics
 
-    // Get the total running agents count
-    const totalCount = agents.length
+    // Get the total agents count
+    const totalCount = agents.data.agents.length
+
+    // If there are no agents, return the default metrics
+    if (totalCount === 0) {
+      return { success: true, data: { metrics: defaultMetrics } }
+    }
 
     // Get the period dates
     const periodDates = await OverviewHelpers.calculatePeriodDates()
@@ -80,7 +85,7 @@ export const getDashboardMetrics = async (
     const { currentPeriodStart, previousPeriodStart } = periodDates
 
     // Get the agent IDs
-    const agentIds = agents.map((agent) => agent.id)
+    const agentIds = agents.data.agents.map((agent) => agent.id)
 
     // Get the metrics
     const [
@@ -197,10 +202,12 @@ export const getDashboardMetrics = async (
 /**
  * Get the recent activities
  * @param userId The user ID
+ * @param defaultAgents The default agents
  * @returns The recent activities
  */
 export const getRecentActivities = async (
-  userId: string
+  userId: string,
+  defaultAgents?: AgentTypes.AgentSchema[]
 ): Promise<{
   success: boolean
   error?: string
@@ -222,7 +229,10 @@ export const getRecentActivities = async (
   }
 
   try {
-    const agents = await AgentHelpers.getAgentsByUser(userId)
+    // Get the provided agents
+    const agents = defaultAgents
+      ? { success: true, data: { agents: defaultAgents } }
+      : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
 
     // Validate the agents
     if (!agents || !agents.success || !agents.data || !agents.data.agents) {
@@ -235,7 +245,7 @@ export const getRecentActivities = async (
     // Get the recent activities
     const recentActivities = await OverviewHelpers.getRecentActivities(
       agentIds,
-      8
+      6
     )
 
     // Validate the recent activities

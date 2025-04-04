@@ -1,18 +1,15 @@
-import {
-  LayoutContentMain,
-  LayoutContentSidebar,
-} from "@/components/new-dashboard/layouts/layout-content"
-
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import BuildButton from "@/components/new-dashboard/agents/build-button"
 import EmailValidation from "@/components/new-dashboard/email/email-validation"
-import LayoutContent from "@/components/new-dashboard/layouts/layout-content"
+import LayoutContent, {
+  LayoutContentMain,
+  LayoutContentSidebar,
+} from "@/components/new-dashboard/layouts/layout-content"
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { getUserInfo, UserInfo } from "@/lib/database/user/getUserInfo"
-import { getAgents } from "@/new-src/new-actions/agent"
-import { checkProfileCompletion } from "@/new-src/new-actions/auth"
+import { UserInfo } from "@/lib/database/user/getUserInfo"
+import { fetchAgentsPageData } from "@/new-src/new-actions"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -22,27 +19,13 @@ export const metadata: Metadata = {
 }
 
 export default async function AgentsPage() {
-  const user = await getUserInfo()
+  const agentsPageData = await fetchAgentsPageData()
 
-  if (!user) {
+  if (!agentsPageData.success || !agentsPageData.data) {
     notFound()
   }
 
-  const response = await getAgents(user.id)
-
-  if (!response.success) {
-    notFound()
-  }
-
-  const { agents, agentStatus } = response.data
-
-  const profileResponse = await checkProfileCompletion(user.id)
-
-  if (!profileResponse.success) {
-    notFound()
-  }
-
-  const { completionStatus } = profileResponse.data
+  const { user, agents, agentStatus, completionStatus } = agentsPageData.data
 
   return (
     <LayoutContent>
