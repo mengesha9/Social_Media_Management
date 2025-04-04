@@ -32,7 +32,14 @@ export function AgentCardActions({
   userId?: string
   status: "running" | "stopped"
 }) {
-  const controller = useController.getState()
+  const {
+    isOperationInProgress,
+    updateAgentStatus,
+    removeAgent,
+    setIsOperationInProgress,
+    runningAgents,
+  } = useController()
+
   const { toast } = useToast()
   const [isDialogStopAgentOpen, setIsDialogStopAgentOpen] = useState(false)
 
@@ -41,47 +48,48 @@ export function AgentCardActions({
   }
 
   const onDelete = async () => {
-    if (controller.isOperationInProgress.status) {
+    if (isOperationInProgress.status) {
       return
     }
 
-    controller.setIsOperationInProgress(true, agentId)
-    
+    setIsOperationInProgress(true, agentId)
+
     // Show progress toast
     const progressToast = toast({
       title: "Deleting agent...",
       description: "This may take a moment",
     })
-    
+
     const response = await deleteAgent(userId, agentId)
-    
+
     // Dismiss progress toast
     progressToast.dismiss()
-    
+
     if (response.success) {
       toast({
         title: "Agent deleted",
         description: "Your agent has been successfully deleted",
         variant: "default",
       })
-      controller.removeAgent(agentId)
+      removeAgent(agentId)
     } else {
       toast({
         title: "Failed to delete agent",
-        description: "There was an error deleting your agent. Please try again.",
+        description:
+          "There was an error deleting your agent. Please try again.",
         variant: "destructive",
       })
     }
-    controller.setIsOperationInProgress(false, null)
+    setIsOperationInProgress(false, null)
   }
 
   const onStart = async () => {
-    if (controller.isOperationInProgress.status) {
+    if (isOperationInProgress.status) {
       return
     }
 
-    controller.setIsOperationInProgress(true, agentId)
-    
+    setIsOperationInProgress(true, agentId)
+
     // Show progress toast
     const progressToast = toast({
       title: "Starting agent...",
@@ -89,7 +97,7 @@ export function AgentCardActions({
     })
 
     const response = await startAgent(userId, agentId, user.agentLimit)
-    
+
     // Dismiss progress toast
     progressToast.dismiss()
 
@@ -97,7 +105,7 @@ export function AgentCardActions({
       setIsDialogStopAgentOpen(true)
       return
     } else if (response.success) {
-      controller.updateAgentStatus(agentId, true)
+      updateAgentStatus(agentId, true)
       toast({
         title: "Agent started",
         description: "Your agent is now running and processing content",
@@ -106,20 +114,22 @@ export function AgentCardActions({
     } else {
       toast({
         title: "Failed to start agent",
-        description: response.error || "There was an error starting your agent. Please try again.",
+        description:
+          response.error ||
+          "There was an error starting your agent. Please try again.",
         variant: "destructive",
       })
     }
-    controller.setIsOperationInProgress(false, null)
+    setIsOperationInProgress(false, null)
   }
 
   const onStop = async (agentId: string) => {
-    if (controller.isOperationInProgress.status) {
+    if (isOperationInProgress.status) {
       return
     }
 
-    controller.setIsOperationInProgress(true, agentId)
-    
+    setIsOperationInProgress(true, agentId)
+
     // Show progress toast
     const progressToast = toast({
       title: "Stopping agent...",
@@ -127,12 +137,12 @@ export function AgentCardActions({
     })
 
     const response = await stopAgent(userId, agentId)
-    
+
     // Dismiss progress toast
     progressToast.dismiss()
-    
+
     if (response.success) {
-      controller.updateAgentStatus(agentId, false)
+      updateAgentStatus(agentId, false)
       toast({
         title: "Agent stopped",
         description: "Your agent has been successfully stopped",
@@ -141,11 +151,13 @@ export function AgentCardActions({
     } else {
       toast({
         title: "Failed to stop agent",
-        description: response.error || "There was an error stopping your agent. Please try again.",
+        description:
+          response.error ||
+          "There was an error stopping your agent. Please try again.",
         variant: "destructive",
       })
     }
-    controller.setIsOperationInProgress(false, null)
+    setIsOperationInProgress(false, null)
     setIsDialogStopAgentOpen(false)
   }
 
@@ -155,19 +167,19 @@ export function AgentCardActions({
         user={user}
         open={isDialogStopAgentOpen}
         onOpenChange={setIsDialogStopAgentOpen}
-        runningAgents={controller.runningAgents}
+        runningAgents={runningAgents}
         onStop={onStop}
-        isLoading={controller.isOperationInProgress.agentId ?? undefined}
+        isLoading={isOperationInProgress.agentId ?? undefined}
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
             size="icon"
-            disabled={controller.isOperationInProgress.status}
+            disabled={isOperationInProgress.status}
           >
-            {controller.isOperationInProgress.status &&
-            controller.isOperationInProgress.agentId === agentId ? (
+            {isOperationInProgress.status &&
+            isOperationInProgress.agentId === agentId ? (
               <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
             ) : (
               <EllipsisVerticalIcon className="w-4 h-4 text-gray-500" />

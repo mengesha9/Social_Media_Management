@@ -1,3 +1,4 @@
+import AgentStoreInitializer from "@/components/new-dashboard/agents/agent-store-initializer"
 import AgentsActivity from "@/components/new-dashboard/agents/agents-activity"
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import AgentsOverview from "@/components/new-dashboard/agents/agents-overview"
@@ -38,6 +39,7 @@ export default async function OverviewPage() {
   return (
     <LayoutContent>
       <LayoutContentMain>
+        <AgentStoreInitializer initialAgents={agents} initialAgentStatus={agentStatus} />
         <PageHeader title={`Welcome to Squib, ${user.fullName}`} />
 
         {!user.emailVerified && (

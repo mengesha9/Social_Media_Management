@@ -44,8 +44,6 @@ export function AgentCardHeader({
   agentId,
   userId,
   status,
-  initialAgents,
-  initialAgentStatus,
 }: {
   user: UserData
   name: string
@@ -53,12 +51,12 @@ export function AgentCardHeader({
   agentId?: string
   userId?: string
   status: "running" | "stopped"
-  initialAgents: AgentTypes.AgentSchema[]
-  initialAgentStatus: AgentTypes.AgentStatusSchema
+  initialAgents?: AgentTypes.AgentSchema[]
+  initialAgentStatus?: AgentTypes.AgentStatusSchema
 }) {
   const [agentStatus, setAgentStatus] = useState(status)
   const controller = useController()
-  const { setInitialData, agentStatus: controllerAgentStatus } = controller
+  const { agentStatus: controllerAgentStatus } = controller
 
   useEffect(() => {
     if (controllerAgentStatus[agentId ?? ""]) {
@@ -71,12 +69,6 @@ export function AgentCardHeader({
   useEffect(() => {
     setAgentStatus(status)
   }, [status])
-
-  useEffect(() => {
-    if (initialAgents.length > 0 && initialAgentStatus) {
-      setInitialData(initialAgents, initialAgentStatus)
-    }
-  }, [initialAgents, initialAgentStatus, setInitialData])
 
   const statusClasses = {
     running: {

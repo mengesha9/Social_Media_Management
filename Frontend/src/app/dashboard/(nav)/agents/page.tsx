@@ -1,3 +1,4 @@
+import AgentStoreInitializer from "@/components/new-dashboard/agents/agent-store-initializer"
 import AgentsController from "@/components/new-dashboard/agents/agents-controller"
 import BuildButton from "@/components/new-dashboard/agents/build-button"
 import EmailValidation from "@/components/new-dashboard/email/email-validation"
@@ -26,10 +27,13 @@ export default async function AgentsPage() {
 
   const { user, agents, agentStatus, completionStatus } = agentsPageData.data
 
-  console.log("Initial agentStatus: ", agentStatus)
-
   return (
     <LayoutContent>
+      <AgentStoreInitializer
+        initialAgents={agents}
+        initialAgentStatus={agentStatus}
+      />
+
       <LayoutContentMain>
         <PageHeader title="Agents" />
 

@@ -15,6 +15,7 @@ export default function Logo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       alt="Agent Logo"
       width={baseWidth * scalingRatios[size]}
       height={baseHeight * scalingRatios[size]}
+      priority
     />
   )
 }

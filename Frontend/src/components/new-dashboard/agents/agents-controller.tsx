@@ -47,8 +47,6 @@ export default function AgentsController({
               agentId={agent.id}
               userId={agent.userId}
               status={initialAgentStatus?.[agent.id] ? "running" : "stopped"}
-              initialAgents={initialAgents}
-              initialAgentStatus={initialAgentStatus}
             />
             <AgentCardFooter agentId={agent.id} />
           </AgentCard>
