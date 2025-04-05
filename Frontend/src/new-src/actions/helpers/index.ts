@@ -10,5 +10,13 @@ import * as AgentHelpers from "./agent"
 import * as AuthHelpers from "./auth"
 import * as OverviewHelpers from "./overview"
 import * as SettingsHelpers from "./settings"
+import * as StripeHelpers from "./subscription"
 
-export { AgentHelpers, AuthHelpers, OverviewHelpers, SettingsHelpers }
+export {
+    AgentHelpers,
+    AuthHelpers,
+    OverviewHelpers,
+    SettingsHelpers,
+    StripeHelpers
+}
+

@@ -9,7 +9,7 @@ import LayoutContent, {
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { fetchAgentsPageData } from "@/new-src/new-actions"
+import { fetchAgentsPageData } from "@/new-src/actions"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 

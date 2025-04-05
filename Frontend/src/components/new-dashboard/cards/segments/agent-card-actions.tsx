@@ -1,7 +1,7 @@
 "use client"
 
 import { useToast } from "@/hooks/use-toast"
-import { deleteAgent, startAgent, stopAgent } from "@/new-src/new-actions/agent"
+import { deleteAgent, startAgent, stopAgent } from "@/new-src/actions/agent"
 import { useController } from "@/new-src/store/use-controller"
 import { UserData } from "@/new-src/utils/supabase/getUserData"
 import {

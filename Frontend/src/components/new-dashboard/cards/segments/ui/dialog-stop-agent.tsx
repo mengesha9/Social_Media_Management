@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
-import { AgentTypes } from "@/new-src/new-actions/types"
+import { AgentTypes } from "@/new-src/actions/types"
+import { UserData } from "@/new-src/utils/supabase/getUserData"
 import { StopIcon } from "@heroicons/react/24/outline"
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -23,7 +23,7 @@ export default function DialogStopAgent({
   onStop,
   isLoading,
 }: {
-  user: UserInfo
+  user: UserData
   open: boolean
   onOpenChange: (open: boolean) => void
   runningAgents?: AgentTypes.AgentSchema[]

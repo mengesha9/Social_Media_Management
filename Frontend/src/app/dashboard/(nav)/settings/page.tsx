@@ -6,9 +6,8 @@ import SettingsMenu from "@/components/new-dashboard/navigation/settings/setting
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import AccountManagement from "@/components/new-dashboard/settings/account/account-management"
 import SecurityManagement from "@/components/new-dashboard/settings/security/security-management"
-import SubscriptionManagement from "@/components/new-dashboard/settings/subscription/subscription-management"
-import { fetchSettingsPageData } from "@/new-src/actions/server/utils/data-fetching"
 import { SettingsParamPage } from "@/new-src/constants/navigation/types"
+import { getUserData } from "@/new-src/utils/supabase/getUserData"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -23,11 +22,15 @@ export default async function SettingsPage({
 }) {
   const params = await searchParams
   const page = params.page
-  const { isVerified, user, billingInfo, runningAgents } =
-    await fetchSettingsPageData()
+  const { data: user } = await getUserData({
+    withAgentRuntimeSessions: false,
+    withOngoingAgentRuntimeSessions: false,
+    withSubscriptions: false,
+    withAgents: false,
+  })
 
   const isAccountPage = page === "account" || page === undefined
-  const isSubscriptionPage = page === "subscription"
+  // const isSubscriptionPage = page === "subscription"
   const isSecurityPage = page === "security"
 
   if (!user) {
@@ -39,7 +42,7 @@ export default async function SettingsPage({
       <LayoutContentMain>
         <PageHeader title="Settings" />
 
-        {!isVerified && (
+        {!user.emailVerified && (
           <EmailValidation
             email={user.email}
             name={user.fullName}
@@ -55,14 +58,14 @@ export default async function SettingsPage({
             name={user.fullName ?? ""}
           />
         )}
-        {isSubscriptionPage && (
+        {/* {isSubscriptionPage && (
           <SubscriptionManagement
             initialUser={user}
             initialBillingInfo={billingInfo ?? { type: "free", items: [] }}
             initialRunningAgents={runningAgents ?? []}
           />
-        )}
-        {isSecurityPage && <SecurityManagement />}
+        )} */}
+        {isSecurityPage && <SecurityManagement userId={user.id} />}
       </LayoutContentMain>
     </LayoutContent>
   )

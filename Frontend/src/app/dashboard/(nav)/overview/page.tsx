@@ -11,7 +11,7 @@ import LayoutContent, {
 import PageHeader from "@/components/new-dashboard/page/general/page-header"
 import NoAgents from "@/components/new-dashboard/placeholders/no-agents"
 import ProfileOnboarding from "@/components/new-dashboard/profile/profile-onboarding"
-import { fetchOverviewPageData } from "@/new-src/new-actions"
+import { fetchOverviewPageData } from "@/new-src/actions"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -36,10 +36,15 @@ export default async function OverviewPage() {
     completionStatus,
   } = overviewPageData.data
 
+  console.log("Metrics", metrics)
+
   return (
     <LayoutContent>
       <LayoutContentMain>
-        <AgentStoreInitializer initialAgents={agents} initialAgentStatus={agentStatus} />
+        <AgentStoreInitializer
+          initialAgents={agents}
+          initialAgentStatus={agentStatus}
+        />
         <PageHeader title={`Welcome to Squib, ${user.fullName}`} />
 
         {!user.emailVerified && (
@@ -59,10 +64,13 @@ export default async function OverviewPage() {
               initialAgents={agents}
               initialAgentStatus={agentStatus}
             />
-            <AgentsActivity recentActivities={recentActivities} />
           </>
         ) : (
           <NoAgents message="You haven’t built or deployed any AI agents yet. Get started by creating your first Twitter AI agent and see the platform in action. More agent options are being added soon!" />
+        )}
+
+        {recentActivities.length > 0 && (
+          <AgentsActivity recentActivities={recentActivities} />
         )}
       </LayoutContentMain>
 

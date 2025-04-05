@@ -148,6 +148,11 @@ export const getDashboardMetrics = async ({
     const { count: totalInteractionsAllTimeData } = totalInteractionsAllTime.data
     const { reliabilityPercentageChange, currentReliability } = reliabilityMetrics.data
 
+    console.log("Previous Period Agent Count", previousPeriodAgentCountData)
+    console.log("Total Count", totalCount)
+    console.log("Current Interactions", currentPeriodInteractionsData)
+    console.log("Previous Interactions", previousPeriodInteractionsData)
+
     // Calculate percentage changes in parallel
     const [agentPercentageChange, interactionPercentageChange] = await Promise.all([
       OverviewHelpers.calculateAgentPercentageChange(
@@ -159,6 +164,9 @@ export const getDashboardMetrics = async ({
         previousPeriodInteractionsData
       ),
     ])
+
+    console.log("Agent Percentage Change", agentPercentageChange)
+    console.log("Interaction Percentage Change", interactionPercentageChange)
 
     // Ensure metrics are valid numbers and prevent NaN values
     const safeAgentChange = Number.isFinite(agentPercentageChange) ? agentPercentageChange : 0

@@ -1,4 +1,4 @@
-import { AuthTypes } from "@/new-src/new-actions/types"
+import { AuthTypes } from "@/new-src/actions/types"
 import { CheckCircleIcon } from "lucide-react"
 import { Progress } from "../ui/progress"
 

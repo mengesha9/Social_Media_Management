@@ -472,7 +472,7 @@ export async function calculateAgentPercentageChange(
   previousPeriodAgentCount: number
 ): Promise<number> {
   // Handle case where there were no agents in previous period
-  if (previousPeriodAgentCount === 0) {
+  if (previousPeriodAgentCount == 0) {
     return totalCount > 0 ? 100 : 0; // 100% increase if we went from 0 to something
   }
 
@@ -481,7 +481,7 @@ export async function calculateAgentPercentageChange(
 
   // Handle invalid results
   if (!Number.isFinite(change) || Number.isNaN(change)) {
-    return totalCount > previousPeriodAgentCount ? 100 : -100;
+    return totalCount >= previousPeriodAgentCount ? 0 : 0;
   }
 
   // Cap extremely large changes for readability
@@ -506,7 +506,7 @@ export async function calculateInteractionPercentageChange(
   previousPeriodInteractions: number
 ): Promise<number> {
   // Handle case where there were no interactions in previous period
-  if (previousPeriodInteractions === 0) {
+  if (previousPeriodInteractions == 0) {
     return currentPeriodInteractions > 0 ? 100 : 0; // 100% increase if we went from 0 to something
   }
 
@@ -515,7 +515,7 @@ export async function calculateInteractionPercentageChange(
 
   // Handle invalid results
   if (!Number.isFinite(change) || Number.isNaN(change)) {
-    return currentPeriodInteractions > previousPeriodInteractions ? 100 : -100;
+    return currentPeriodInteractions >= previousPeriodInteractions ? 0 : 0;
   }
 
   // Cap extremely large changes for readability

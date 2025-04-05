@@ -1,8 +1,8 @@
-import { createClient } from "@/lib/utils/supabase/server"
 import {
   mainLinks,
   profileLinks,
 } from "@/new-src/constants/navigation/main-links"
+import { getUserData } from "@/new-src/utils/supabase/getUserData"
 import ElementLinks from "../elements/element-links"
 import ElementLogo from "../elements/element-logo"
 import ElementProfile from "../elements/element-profile"
@@ -12,10 +12,12 @@ import ElementWrapper, {
 } from "../elements/element-wrapper"
 
 export default async function MainNavigation() {
-  const client = await createClient()
-  const {
-    data: { user },
-  } = await client.auth.getUser()
+  const { data: user } = await getUserData({
+    withAgentRuntimeSessions: false,
+    withOngoingAgentRuntimeSessions: false,
+    withSubscriptions: false,
+    withAgents: false,
+  })
 
   return (
     <ElementWrapper>

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { AgentTypes } from "@/new-src/new-actions/types"
+import { AgentTypes } from "@/new-src/actions/types"
 import { UserData } from "@/new-src/utils/supabase/getUserData"
 import React from "react"
 import AgentCard, {

@@ -1,11 +1,11 @@
 "use server"
 
-import * as SettingsHelpers from "@/new-src/actions/helpers/settings";
-import { UserData } from "@/new-src/utils/supabase/getUserData";
+import * as SettingsHelpers from "@/new-src/actions/helpers/settings"
+import { UserData } from "@/new-src/utils/supabase/getUserData"
 
 /**
  * Settings Module
- * 
+ *
  * Provides server-side actions for user profile settings management.
  * Handles profile updates, password changes, and account deletion.
  */
@@ -18,9 +18,9 @@ import { UserData } from "@/new-src/utils/supabase/getUserData";
  * @property {UserData} [data] - Updated user data when operation succeeds
  */
 interface UpdateProfileResponse {
-  success: boolean;
-  error?: string;
-  data?: UserData;
+  success: boolean
+  error?: string
+  data?: UserData
 }
 
 /**
@@ -30,8 +30,8 @@ interface UpdateProfileResponse {
  * @property {string} [error] - Error message in case of failure
  */
 interface UpdatePasswordResponse {
-  success: boolean;
-  error?: string;
+  success: boolean
+  error?: string
 }
 
 /**
@@ -41,14 +41,14 @@ interface UpdatePasswordResponse {
  * @property {string} [error] - Error message in case of failure
  */
 interface DeleteAccountResponse {
-  success: boolean;
-  error?: string;
+  success: boolean
+  error?: string
 }
 
 /**
  * Updates a user's profile information
  * Allows changing display name and email address
- * 
+ *
  * @param {string} userId - User's unique identifier
  * @param {string} fullName - User's updated full name
  * @param {string} email - User's updated email address
@@ -65,26 +65,31 @@ export async function updateProfile(
       return {
         success: false,
         error: "User ID, full name, and email are all required",
-      };
+      }
     }
 
     // Call helper function to perform the update
-    const result = await SettingsHelpers.updateUserProfile(userId, fullName, email);
-    
-    return result;
+    const result = await SettingsHelpers.updateUserProfile(
+      userId,
+      fullName,
+      email
+    )
+
+    return result
   } catch (error) {
-    console.error("Error in updateProfile action:", error);
-    
+    console.error("Error in updateProfile action:", error)
+
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update profile",
-    };
+      error:
+        error instanceof Error ? error.message : "Failed to update profile",
+    }
   }
 }
 
 /**
  * Updates a user's password after verifying current password
- * 
+ *
  * @param {string} userId - User's unique identifier
  * @param {string} currentPassword - User's current password for verification
  * @param {string} newPassword - New password to set
@@ -101,7 +106,7 @@ export async function updatePassword(
       return {
         success: false,
         error: "User ID, current password, and new password are all required",
-      };
+      }
     }
 
     // Password complexity validation
@@ -109,7 +114,7 @@ export async function updatePassword(
       return {
         success: false,
         error: "New password must be at least 8 characters long",
-      };
+      }
     }
 
     // Call helper function to perform the password update
@@ -117,22 +122,23 @@ export async function updatePassword(
       userId,
       currentPassword,
       newPassword
-    );
-    
-    return result;
+    )
+
+    return result
   } catch (error) {
-    console.error("Error in updatePassword action:", error);
-    
+    console.error("Error in updatePassword action:", error)
+
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update password",
-    };
+      error:
+        error instanceof Error ? error.message : "Failed to update password",
+    }
   }
 }
 
 /**
  * Permanently deletes a user's account and all associated data
- * 
+ *
  * @param {string} userId - User's unique identifier
  * @returns {Promise<DeleteAccountResponse>} Result of account deletion operation
  */
@@ -145,19 +151,24 @@ export async function deleteAccount(
       return {
         success: false,
         error: "User ID is required",
-      };
+      }
     }
 
     // Call helper function to perform the account deletion
-    const result = await SettingsHelpers.deleteUserAccount(userId);
-    
-    return result;
+    const result = await SettingsHelpers.deleteUserAccount(userId)
+
+    if (!result.success) {
+      return result
+    }
+
+    return result
   } catch (error) {
-    console.error("Error in deleteAccount action:", error);
-    
+    console.error("Error in deleteAccount action:", error)
+
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to delete account",
-    };
+      error:
+        error instanceof Error ? error.message : "Failed to delete account",
+    }
   }
-} 
+}

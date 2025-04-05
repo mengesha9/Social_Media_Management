@@ -1,6 +1,6 @@
 "use client"
 
-import { AgentTypes } from "@/new-src/new-actions/types"
+import { AgentTypes } from "@/new-src/actions/types"
 import { useController } from "@/new-src/store/use-controller"
 import { useEffect } from "react"
 

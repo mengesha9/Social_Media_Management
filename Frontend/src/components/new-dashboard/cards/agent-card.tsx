@@ -1,9 +1,9 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { AgentTypes } from "@/new-src/actions/types"
 import { mediaSlugs } from "@/new-src/constants/agents/types"
 import { agentRoutes } from "@/new-src/constants/routes"
-import { AgentTypes } from "@/new-src/new-actions/types"
 import { useController } from "@/new-src/store/use-controller"
 import { UserData } from "@/new-src/utils/supabase/getUserData"
 import { ArrowRightIcon, Loader2, PencilIcon } from "lucide-react"

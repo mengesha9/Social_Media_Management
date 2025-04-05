@@ -1,6 +1,6 @@
 import { LayoutPageContent } from "@/components/new-dashboard/layouts/layout-page"
 import EmailValidationMessage from "@/components/new-dashboard/validation/email-validation-message"
-import { validateEmailVerification } from "@/new-src/new-actions/auth"
+import { validateEmailVerification } from "@/new-src/actions/auth"
 
 export default async function EmailVerificationPage({
   searchParams,

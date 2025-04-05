@@ -1,4 +1,4 @@
-import { OverviewTypes } from "@/new-src/new-actions/types"
+import { OverviewTypes } from "@/new-src/actions/types"
 import CardOverview from "../cards/card-overview"
 import { LayoutContentCard } from "../layouts/layout-content"
 

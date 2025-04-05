@@ -1,4 +1,4 @@
-import { SettingsMutations as ServerSettingsMutations } from "@/new-src/actions/server/mutations";
+import { SettingsMutations as ServerSettingsMutations } from "@/new-src/old-actions/server/mutations";
 import { SettingsMutations as ClientSettingsMutations } from "./mutations";
 
 export const updateUser = async (
