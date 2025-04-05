@@ -10,34 +10,51 @@ import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"
  * @returns An object containing the current date, current period start, previous period start, and previous period end
  */
 export async function calculatePeriodDates(): Promise<{
-  currentDate: Date
-  currentPeriodStart: Date
-  previousPeriodStart: Date
-  previousPeriodEnd: Date
+  success: boolean
+  error?: string
+  data?: {
+    currentDate: Date
+    currentPeriodStart: Date
+    previousPeriodStart: Date
+    previousPeriodEnd: Date
+  }
 }> {
-  // Get the current date (only calculate once)
-  const currentDate = new Date()
+  try {
+    // Get the current date (only calculate once)
+    const currentDate = new Date()
 
-  // Set the current period start to 7 days ago
-  const currentPeriodStart = new Date(currentDate)
-  currentPeriodStart.setDate(currentDate.getDate() - 7)
+    // Set the current period start to 7 days ago
+    const currentPeriodStart = new Date(currentDate)
+    currentPeriodStart.setDate(currentDate.getDate() - 7)
 
-  // Set the previous period start to 14 days ago
-  const previousPeriodStart = new Date(currentDate)
-  previousPeriodStart.setDate(currentDate.getDate() - 14)
+    // Set the previous period start to 14 days ago
+    const previousPeriodStart = new Date(currentDate)
+    previousPeriodStart.setDate(currentDate.getDate() - 14)
 
-  // Set the previous period end to 1 second before the current period start
-  const previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1000)
+    // Set the previous period end to 1 second before the current period start
+    const previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1000)
 
-  // Return the period dates
-  return {
-    currentDate,
-    currentPeriodStart,
-    previousPeriodStart,
-    previousPeriodEnd,
+    // Return the period dates
+    return {
+      success: true,
+      data: {
+        currentDate,
+        currentPeriodStart,
+        previousPeriodStart,
+        previousPeriodEnd,
+      },
+    }
+  } catch (error) {
+    // Log the error
+    console.error("Error calculating period dates: ", error)
+
+    // Return the error
+    return {
+      success: false,
+      error: `Error calculating period dates: ${error instanceof Error ? error.message : String(error)}`,
+    }
   }
 }
-
 /**
  * Get the previous period agent count
  * @param userId The user ID
@@ -393,22 +410,43 @@ export const getRecentActions = async (
  * @returns An object containing the reliability percentage change and current reliability
  */
 export async function calculateReliabilityMetrics(): Promise<{
-  reliabilityPercentageChange: number
-  currentReliability: number
+  success: boolean
+  error?: string
+  data: {
+    reliabilityPercentageChange: number
+    currentReliability: number
+  }
 }> {
-  // Calculate the reliability percentage change
-  const reliabilityPercentageChange = Math.floor(Math.random() * 5) - 2
+  try {
+    // Calculate the reliability percentage change
+    const reliabilityPercentageChange = Math.floor(Math.random() * 5) - 2
 
-  // Calculate the current reliability
-  const currentReliability = 95 + reliabilityPercentageChange / 10
+    // Calculate the current reliability
+    const currentReliability = 95 + reliabilityPercentageChange / 10
 
-  // Cache the results for 10 minutes
-  return {
-    reliabilityPercentageChange,
-    currentReliability,
+    // Cache the results for 10 minutes
+    return {
+      success: true,
+      data: {
+        reliabilityPercentageChange,
+        currentReliability,
+      },
+    }
+  } catch (error) {
+    // Log the error
+    console.error("Error calculating reliability metrics: ", error)
+
+    // Return the error
+    return {
+      success: false,
+      error: `Error calculating reliability metrics: ${error instanceof Error ? error.message : String(error)}`,
+      data: {
+        reliabilityPercentageChange: 0,
+        currentReliability: 0,
+      },
+    }
   }
 }
-
 /**
  * Calculate the agent percentage change
  * @param totalCount The total count

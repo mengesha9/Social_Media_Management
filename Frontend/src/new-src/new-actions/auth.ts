@@ -1,10 +1,17 @@
 "use server"
 
+// Database
 import { db } from "@/db"
 import { usersTable } from "@/db/schema/user/user-schema"
+
+// Actions
 import { AuthConstants } from "@/new-src/new-actions/constants"
 import { AgentHelpers, AuthHelpers } from "@/new-src/new-actions/helpers"
+
+// Types
 import { AgentTypes, AuthTypes } from "@/new-src/new-actions/types"
+
+// Utils
 import { randomBytes } from "crypto"
 import { eq } from "drizzle-orm"
 
@@ -205,23 +212,58 @@ export const validateEmailVerification = async (
 }
 
 /**
- * Check if the user's profile is complete
- * @param userId - The user's ID
- * @returns Returns the completion status of the user's profile
+ * Options for the checkProfileCompletion function
+ * @param options - The options for the check profile completion
+ * @param options.userId - The user's ID
+ * @param options.emailVerified - Whether the user's email is verified
+ * @param options.agents - The user's agents
  */
-export const checkProfileCompletion = async (
-  userId: string,
-  agents: AgentTypes.AgentSchema[]
-): Promise<{
+interface CheckProfileCompletionOptions {
+  userId: string
+  emailVerified: boolean
+  agents?: AgentTypes.AgentSchema[]
+}
+
+/**
+ * Response for the checkProfileCompletion function
+ * @property {boolean} success - Whether the operation was successful
+ * @property {string} [error] - Error message if the operation failed
+ * @property {object} data - The data returned if the operation was successful
+ * @property {AuthTypes.ProfileCompletion} data.completionStatus - The user's profile completion status
+ * @property {AgentTypes.AgentSchema[]} data.agents - The user's agents
+ * @property {AgentTypes.AgentStatusSchema} data.agentStatus - The user's agent status
+ */
+interface CheckProfileCompletionResponse {
   success: boolean
   error?: string
   data: {
+    completionStatus: AuthTypes.ProfileCompletion
     agents: AgentTypes.AgentSchema[]
     agentStatus: AgentTypes.AgentStatusSchema
-    completionStatus: AuthTypes.ProfileCompletion
   }
-}> => {
-  // Initialize the completion status
+}
+
+/**
+ * Check if the user's profile is complete
+ * @param {CheckProfileCompletionOptions} options - The options for the check profile completion
+ * @param {string} options.userId - The user's ID
+ * @param {boolean} options.emailVerified - Whether the user's email is verified
+ * @param {AgentTypes.AgentSchema[]} [options.agents] - The user's agents
+ * @returns {CheckProfileCompletionResponse} The completion status of the user's profile
+ * @returns {CheckProfileCompletionResponse.success} - Whether the operation was successful
+ * @returns {CheckProfileCompletionResponse.error} - Error message if the operation failed
+ * @returns {CheckProfileCompletionResponse.data} - The data returned if the operation was successful
+ * @throws {Error} If the user is not found
+ * @throws {Error} If the profile completion is not found
+ * @throws {Error} If the agents are not found
+ * @throws {Error} If the agent status is not found
+ */
+export const checkProfileCompletion = async ({
+  userId,
+  emailVerified,
+  agents,
+}: CheckProfileCompletionOptions): Promise<CheckProfileCompletionResponse> => {
+  // Initialize the default completion status
   const defaultCompletionStatus: AuthTypes.ProfileCompletion = {
     profileCompleted: false,
     buildCompleted: false,
@@ -229,7 +271,7 @@ export const checkProfileCompletion = async (
   }
 
   // Check if required parameters are provided
-  if (!userId) {
+  if (!emailVerified || !userId) {
     // Log the error
     console.error("Missing required parameters")
 
@@ -238,80 +280,84 @@ export const checkProfileCompletion = async (
       success: false,
       error: "Missing required parameters",
       data: {
-        agents: [],
-        agentStatus: {},
-        completionStatus: defaultCompletionStatus,
+        completionStatus: defaultCompletionStatus, // Default completion status
+        agents: [], // Default agents
+        agentStatus: {}, // Default agent status
       },
     }
   }
 
   try {
+    // Initialize the pending completion status
+    const pendingCompletionStatus = defaultCompletionStatus
+
+    // Update the completion status (profile completed)
+    pendingCompletionStatus.profileCompleted = emailVerified
+
     // Check if the agent is provided
-    const isAgentExists = agents
+    const agentsResponse = agents
       ? { success: true, data: { agents } }
       : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
 
     // Check if the agent exists successfully
-    if (isAgentExists && !isAgentExists.success) {
-      throw new Error(isAgentExists.error ?? "Failed to check agent existence")
+    if (agentsResponse && !agentsResponse.success) {
+      throw new Error(agentsResponse.error ?? "Failed to check agent existence")
     }
 
-    // Initialize the pending completion status
-    const pendingCompletionStatus = defaultCompletionStatus
+    // Destructure the agents
+    const { agents: agentsArray } = agentsResponse.data
 
-    // Check if the user's profile is complete
-    const isEmailVerified = await AuthHelpers.checkEmailValidation(userId)
+    // Check if the agents array is empty
+    const isAgentsArrayEmpty = agentsArray.length === 0
 
-    // Check if the email verification status was checked successfully
-    if (!isEmailVerified.success || !isEmailVerified.data) {
-      throw new Error(
-        isEmailVerified.error ?? "Failed to check email validation"
-      )
+    // Update the completion status (build completed)
+    pendingCompletionStatus.buildCompleted = !isAgentsArrayEmpty
+
+    // Check if the agents array is empty
+    if (isAgentsArrayEmpty) {
+      // Return the completion status with empty agents and agent status
+      return {
+        success: true,
+        data: {
+          completionStatus: pendingCompletionStatus,
+          agents: [],
+          agentStatus: {},
+        },
+      }
     }
 
-    // Check for the agent status
-    const isAgentStatus = await AgentHelpers.getAgentsStatus(
-      isAgentExists.data.agents
-    )
+    // Get the agent status
+    const isAgentStatus = await AgentHelpers.getAgentsStatus(agentsArray)
 
     // Check if the agent status was retrieved successfully
-    if (
-      !isAgentStatus.success ||
-      !isAgentStatus.data ||
-      !isAgentStatus.data.agentStatus
-    ) {
+    if (!isAgentStatus.success) {
       throw new Error(isAgentStatus.error ?? "Failed to get agent status")
     }
 
-    // Initialize the agent deployed status
+    // Destructure the agent status
+    const { agentStatus } = isAgentStatus.data
+
+    // Initialize the agent deployed status boolean
     let isAgentStarted = false
 
     // Check if the agent status is empty
-    if (Object.keys(isAgentStatus.data.agentStatus).length > 0) {
+    if (Object.keys(agentStatus).length > 0) {
       // Loops through the agent status and returns true if the agent is deployed
-      isAgentStarted = Object.values(isAgentStatus.data.agentStatus).some(
+      isAgentStarted = Object.values(agentStatus).some(
         (status) => status === true
       )
     }
 
-    // Update the completion status (profile completed)
-    pendingCompletionStatus.profileCompleted =
-      isEmailVerified.data.emailVerified
-
-    // Update the completion status (build completed)
-    pendingCompletionStatus.buildCompleted =
-      isAgentExists.data.agents.length > 0
-
-    // Update the completion status (agent deployed)
+    // Update the completion status (agent started)
     pendingCompletionStatus.agentStarted = isAgentStarted
 
     // Return the completion status
     return {
       success: true,
       data: {
-        agents: isAgentExists.data.agents,
-        agentStatus: isAgentStatus.data.agentStatus,
         completionStatus: pendingCompletionStatus,
+        agents: agentsArray,
+        agentStatus,
       },
     }
   } catch (error) {

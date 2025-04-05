@@ -35,15 +35,16 @@ export const generateVerificationUrl = async (
 
   try {
     // Generate a new token with the secret if provided
-    const tokenData = secretToken 
+    const tokenData = secretToken
       ? `${userId}:${Date.now()}:${secretToken}`
       : `${userId}:${Date.now()}`
-    
+
     const newToken = btoa(tokenData)
 
     // Store the secret token in the database if provided
     if (secretToken) {
-      await db.update(usersTable)
+      await db
+        .update(usersTable)
         .set({
           verificationSecret: secretToken,
         })
@@ -215,68 +216,3 @@ export const updateUserValidation = async (
   }
 }
 
-/**
- * Check if the user's email verification status is true
- * @param userId - The user's ID
- * @returns True if the user's email verification status is true, false otherwise
- */
-export const checkEmailValidation = async (
-  userId: string
-): Promise<{
-  success: boolean
-  error?: string
-  data?: { emailVerified: boolean }
-}> => {
-  // Check if required parameters are provided
-  if (!userId) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return false if the parameters are missing
-    return {
-      success: false,
-      error: "Missing required parameters",
-    }
-  }
-
-  try {
-    // Check if the user's email verification status is true
-    const userData = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-
-    // Check if the user was found
-    if (userData.length === 0) {
-      throw new Error("User not found")
-    }
-
-    // Get the user
-    const user = userData[0]
-
-    // Check if the user was found
-    if (!user) {
-      throw new Error("User not found")
-    }
-
-    // Return true if the user's email verification status is true
-    return {
-      success: true,
-      data: {
-        emailVerified: user.emailVerified,
-      },
-    }
-  } catch (error) {
-    // Log the error
-    console.error("Error checking email validation: ", error)
-
-    // Return false if the email fails to validate
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to check email validation",
-    }
-  }
-}

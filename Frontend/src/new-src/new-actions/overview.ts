@@ -1,23 +1,54 @@
 "use server"
 
-import { AgentHelpers, OverviewHelpers } from "./helpers"
-import { AgentTypes, OverviewTypes } from "./types"
+// Actions
+import { AgentHelpers, OverviewHelpers } from "@/new-src/new-actions/helpers"
+
+// Types
+import { AgentTypes, OverviewTypes } from "@/new-src/new-actions/types"
+
 /**
- * Get the dashboard metrics
- * @param userId The user ID
- * @param agents The agents
+ * Options for the getDashboardMetrics function
+ * @param options - The options for the get dashboard metrics
+ * @param options.userId - The user ID
+ * @param options.defaultAgents - The default agents
  * @returns The dashboard metrics
  */
-export const getDashboardMetrics = async (
-  userId: string,
+interface GetDashboardMetricsOptions {
+  userId: string
   defaultAgents?: AgentTypes.AgentSchema[]
-): Promise<{
+}
+
+/**
+ * Response for the getDashboardMetrics function
+ * @param {boolean} success - Whether the operation was successful
+ * @param {string} [error] - Error message if the operation failed
+ * @param {object} data - The data returned if the operation was successful
+ * @param {OverviewTypes.DashboardMetrics} data.metrics - The dashboard metrics
+ */
+interface GetDashboardMetricsResponse {
   success: boolean
   error?: string
   data: {
     metrics: OverviewTypes.DashboardMetrics
   }
-}> => {
+}
+
+/**
+ * Get the dashboard metrics
+ * @param {GetDashboardMetricsOptions} options - The options for the get dashboard metrics
+ * @param {string} options.userId - The user ID
+ * @param {AgentTypes.AgentSchema[]} [options.defaultAgents] - The default agents
+ * @returns {GetDashboardMetricsResponse} The dashboard metrics
+ * @returns {GetDashboardMetricsResponse.success} - Whether the operation was successful
+ * @returns {GetDashboardMetricsResponse.error} - Error message if the operation failed
+ * @returns {GetDashboardMetricsResponse.data} - The data returned if the operation was successful
+ * @returns {GetDashboardMetricsResponse.data.metrics} - The dashboard metrics
+ * @throws {Error} If the user ID is missing
+ */
+export const getDashboardMetrics = async ({
+  userId,
+  defaultAgents,
+}: GetDashboardMetricsOptions): Promise<GetDashboardMetricsResponse> => {
   // Create the default metrics
   const defaultMetrics: OverviewTypes.DashboardMetrics = {
     totalAgents: 0,
@@ -53,7 +84,7 @@ export const getDashboardMetrics = async (
       : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
 
     // Validate the agents
-    if (!agents || !agents.success || !agents.data || !agents.data.agents) {
+    if (!agents || !agents.success) {
       throw new Error(agents.error || "No agents found")
     }
 
@@ -63,26 +94,21 @@ export const getDashboardMetrics = async (
     // Get the total agents count
     const totalCount = agents.data.agents.length
 
-    // If there are no agents, return the default metrics
+    // If there are no agents, return the pending metrics
     if (totalCount === 0) {
-      return { success: true, data: { metrics: defaultMetrics } }
+      return { success: true, data: { metrics: pendingMetrics } }
     }
 
     // Get the period dates
-    const periodDates = await OverviewHelpers.calculatePeriodDates()
+    const periodDatesResponse = await OverviewHelpers.calculatePeriodDates()
 
     // Validate the period dates
-    if (
-      !periodDates.currentDate ||
-      !periodDates.currentPeriodStart ||
-      !periodDates.previousPeriodStart ||
-      !periodDates.previousPeriodEnd
-    ) {
-      throw new Error("Error getting period dates")
+    if (!periodDatesResponse.success || !periodDatesResponse.data) {
+      throw new Error(periodDatesResponse.error || "Error getting period dates")
     }
 
     // Get the period dates
-    const { currentPeriodStart, previousPeriodStart } = periodDates
+    const { currentPeriodStart, previousPeriodStart } = periodDatesResponse.data
 
     // Get the agent IDs
     const agentIds = agents.data.agents.map((agent) => agent.id)
@@ -122,21 +148,30 @@ export const getDashboardMetrics = async (
           currentPeriodInteractions.error ||
           previousPeriodInteractions.error ||
           totalInteractionsAllTime.error ||
+          reliabilityMetrics.error ||
           "Error getting metrics"
       )
     }
 
-    // Get the data
+    // Get the previous period agent count
     const { count: previousPeriodAgentCountData } =
       previousPeriodAgentCount.data
+
+    // Get the current period interactions
     const { count: currentPeriodInteractionsData } =
       currentPeriodInteractions.data
+
+    // Get the previous period interactions
     const { count: previousPeriodInteractionsData } =
       previousPeriodInteractions.data
+
+    // Get the total interactions all time
     const { count: totalInteractionsAllTimeData } =
       totalInteractionsAllTime.data
+
+    // Get the reliability metrics
     const { reliabilityPercentageChange, currentReliability } =
-      reliabilityMetrics
+      reliabilityMetrics.data
 
     // Calculate percentages once we have the data
     const [agentPercentageChange, interactionPercentageChange] =
@@ -200,21 +235,47 @@ export const getDashboardMetrics = async (
 }
 
 /**
- * Get the recent activities
- * @param userId The user ID
- * @param defaultAgents The default agents
+ * Options for the getRecentActivities function
+ * @param options - The options for the get recent activities
+ * @param options.userId - The user ID
+ * @param options.defaultAgents - The default agents
  * @returns The recent activities
  */
-export const getRecentActivities = async (
-  userId: string,
+interface GetRecentActivitiesOptions {
+  userId: string
   defaultAgents?: AgentTypes.AgentSchema[]
-): Promise<{
+}
+
+/**
+ * Response for the getRecentActivities function
+ * @param {boolean} success - Whether the operation was successful
+ * @param {string} [error] - Error message if the operation failed
+ * @param {object} data - The data returned if the operation was successful
+ * @param {OverviewTypes.RecentActivity[]} data.recentActivities - The recent activities
+ */
+interface GetRecentActivitiesResponse {
   success: boolean
   error?: string
   data: {
     recentActivities: OverviewTypes.RecentActivity[]
   }
-}> => {
+}
+
+/**
+ * Get the recent activities
+ * @param {GetRecentActivitiesOptions} options - The options for the get recent activities
+ * @param {string} options.userId - The user ID
+ * @param {AgentTypes.AgentSchema[]} [options.defaultAgents] - The default agents
+ * @returns {GetRecentActivitiesResponse} The recent activities
+ * @returns {GetRecentActivitiesResponse.success} - Whether the operation was successful
+ * @returns {GetRecentActivitiesResponse.error} - Error message if the operation failed
+ * @returns {GetRecentActivitiesResponse.data} - The data returned if the operation was successful
+ * @returns {GetRecentActivitiesResponse.data.recentActivities} - The recent activities
+ */
+export const getRecentActivities = async ({
+  userId,
+  defaultAgents,
+}: GetRecentActivitiesOptions): Promise<GetRecentActivitiesResponse> => {
   // Validate the userId
   if (!userId) {
     // Log the error
