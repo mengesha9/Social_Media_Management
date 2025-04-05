@@ -61,7 +61,7 @@ interface RemainingDaysResponse {
 }
 
 // Initialize Stripe with API key from environment variables
-const stripeSecretKey = await getServerEnvVar("STRIPE_SECRET_KEY")
+const stripeSecretKey = await getServerEnvVar("STRIPE_SK")
 if (!stripeSecretKey) {
   throw new Error("STRIPE_SECRET_KEY is not set")
 }

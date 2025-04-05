@@ -5,11 +5,7 @@ import * as AuthActions from "@/new-src/actions/auth"
 import * as OverviewActions from "@/new-src/actions/overview"
 
 // Types
-import {
-  AgentTypes,
-  AuthTypes,
-  OverviewTypes,
-} from "@/new-src/actions/types"
+import { AgentTypes, AuthTypes, OverviewTypes } from "@/new-src/actions/types"
 
 // Utils
 import { getUserData, UserData } from "@/new-src/utils/supabase/getUserData"
@@ -52,7 +48,7 @@ interface FetchCommonPageDataResponse {
 /**
  * Fetches common data required across multiple pages of the application
  * This is a core utility function that centralizes data fetching for user context
- * 
+ *
  * @param {FetchCommonPageDataOptions} options - Configuration options
  * @returns {Promise<FetchCommonPageDataResponse>} Standardized response with user data
  * @throws {Error} When unable to retrieve required user information
@@ -145,14 +141,18 @@ interface FetchOverviewPageResponse {
 /**
  * Fetches all data required for the Overview/Dashboard page
  * Combines common user data with dashboard-specific metrics and activity history
- * 
+ *
  * @returns {Promise<FetchOverviewPageResponse>} Complete dashboard data package
  * @throws {Error} When unable to retrieve required data components
  */
 export async function fetchOverviewPageData(): Promise<FetchOverviewPageResponse> {
   try {
     // Fetch common data as foundation
-    const commonResponse = await fetchCommonPageData({})
+    const commonResponse = await fetchCommonPageData({
+      withSubscriptions: false,
+      withAgentRuntimeSessions: false,
+      withOngoingAgentRuntimeSessions: false,
+    })
 
     // Validate common data
     if (!commonResponse.success || !commonResponse.data) {
@@ -171,8 +171,8 @@ export async function fetchOverviewPageData(): Promise<FetchOverviewPageResponse
       OverviewActions.getRecentActivities({
         userId: user.id,
         defaultAgents: agents,
-      })
-    ]);
+      }),
+    ])
 
     // Validate metrics response
     if (!metricsResponse.success || !metricsResponse.data) {
@@ -240,14 +240,18 @@ interface FetchAgentsPageDataResponse {
 /**
  * Fetches all data required for the Agents management page
  * Uses common data fetching to provide agent-related information
- * 
+ *
  * @returns {Promise<FetchAgentsPageDataResponse>} Complete agents page data package
  * @throws {Error} When unable to retrieve user or agent data
  */
 export async function fetchAgentsPageData(): Promise<FetchAgentsPageDataResponse> {
   try {
     // Fetch common data which includes all needed agent information
-    const commonResponse = await fetchCommonPageData({})
+    const commonResponse = await fetchCommonPageData({
+      withSubscriptions: false,
+      withAgentRuntimeSessions: false,
+      withOngoingAgentRuntimeSessions: false,
+    })
 
     // Validate common data
     if (!commonResponse.success || !commonResponse.data) {
