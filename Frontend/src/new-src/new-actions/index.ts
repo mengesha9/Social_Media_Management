@@ -15,14 +15,12 @@ import {
 import { getUserData, UserData } from "@/new-src/utils/supabase/getUserData"
 
 /**
- * Options for the fetchCommonPageData function
- * @param options - The options for the fetch common page data
- * @param options.userId - The user ID
- * @param options.withSubscriptions - Whether to include the subscriptions in the user data
- * @param options.withAgentRuntimeSessions - Whether to include the agent runtime sessions in the user data
- * @param options.withOngoingAgentRuntimeSessions - Whether to include the ongoing agent runtime sessions in the user data
+ * Options for fetching common page data across the application
+ * @interface FetchCommonPageDataOptions
+ * @property {boolean} [withSubscriptions=true] - Include user subscription information
+ * @property {boolean} [withAgentRuntimeSessions=true] - Include all agent runtime sessions
+ * @property {boolean} [withOngoingAgentRuntimeSessions=true] - Include only ongoing agent runtime sessions
  */
-
 interface FetchCommonPageDataOptions {
   withSubscriptions?: boolean
   withAgentRuntimeSessions?: boolean
@@ -30,14 +28,15 @@ interface FetchCommonPageDataOptions {
 }
 
 /**
- * Response object for fetchCommonPageData
- * @property {boolean} success - Whether the operation was successful
- * @property {string} [error] - Error message if the operation failed
- * @property {object} [data] - The data returned if the operation was successful
- * @property {UserData} data.user - The user data
- * @property {AgentTypes.AgentSchema[]} data.agents - The user's agents
- * @property {AgentTypes.AgentStatusSchema} data.agentStatus - The status of the user's agents
- * @property {AuthTypes.ProfileCompletion} data.completionStatus - The completion status of the user's profile
+ * Response structure for the fetchCommonPageData function
+ * @interface FetchCommonPageDataResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ * @property {object} [data] - Result data when operation succeeds
+ * @property {UserData} data.user - Complete user profile and related data
+ * @property {AgentTypes.AgentSchema[]} data.agents - User's configured agents
+ * @property {AgentTypes.AgentStatusSchema} data.agentStatus - Current runtime status of all agents
+ * @property {AuthTypes.ProfileCompletion} data.completionStatus - User onboarding progress status
  */
 interface FetchCommonPageDataResponse {
   success: boolean
@@ -51,59 +50,50 @@ interface FetchCommonPageDataResponse {
 }
 
 /**
- * Fetch the common page data
- * @param {FetchCommonPageDataOptions} options - The options for the fetch common page data
- * @param {boolean} [options.withSubscriptions] - Whether to include the subscriptions in the user data
- * @param {boolean} [options.withAgentRuntimeSessions] - Whether to include the agent runtime sessions in the user data
- * @param {boolean} [options.withOngoingAgentRuntimeSessions] - Whether to include the ongoing agent runtime sessions in the user data
- * @returns {FetchCommonPageDataResponse} The common page data response
- * @returns {FetchCommonPageDataResponse.success} - Whether the operation was successful
- * @returns {FetchCommonPageDataResponse.error} - Error message if the operation failed
- * @returns {FetchCommonPageDataResponse.data} - The data returned if the operation was successful
- * @returns {FetchCommonPageDataResponse.data.user} - The user data
- * @returns {FetchCommonPageDataResponse.data.agents} - The user's agents
- * @returns {FetchCommonPageDataResponse.data.agentStatus} - The status of the user's agents
- * @returns {FetchCommonPageDataResponse.data.completionStatus} - The completion status of the user's profile
- * @throws {Error} If the user is not found
- * @throws {Error} If the profile completion is not found
+ * Fetches common data required across multiple pages of the application
+ * This is a core utility function that centralizes data fetching for user context
+ * 
+ * @param {FetchCommonPageDataOptions} options - Configuration options
+ * @returns {Promise<FetchCommonPageDataResponse>} Standardized response with user data
+ * @throws {Error} When unable to retrieve required user information
  */
 export async function fetchCommonPageData({
   withSubscriptions = true,
   withAgentRuntimeSessions = true,
   withOngoingAgentRuntimeSessions = true,
-}: FetchCommonPageDataOptions): Promise<FetchCommonPageDataResponse> {
+}: FetchCommonPageDataOptions = {}): Promise<FetchCommonPageDataResponse> {
   try {
-    // Get the user data
+    // Fetch user data with specified options
     const userResponse = await getUserData({
       withSubscriptions,
       withAgentRuntimeSessions,
       withOngoingAgentRuntimeSessions,
     })
 
-    // If the user is not found, throw an error
+    // Early validation of user response
     if (!userResponse.success || !userResponse.data) {
-      throw new Error("User not found")
+      throw new Error(userResponse.error || "User not found")
     }
 
-    // Check the profile completion
+    // Check profile completion status with type safety
     const completionStatusResponse = await AuthActions.checkProfileCompletion({
       userId: userResponse.data.id,
       emailVerified: userResponse.data.emailVerified,
       agents: userResponse.data.agents as AgentTypes.AgentSchema[],
     })
 
-    // If the profile completion is not found, throw an error
+    // Early validation of completion status response
     if (!completionStatusResponse.success || !completionStatusResponse.data) {
       throw new Error(
         completionStatusResponse.error || "Error checking profile completion"
       )
     }
 
-    // Get the agents, agent status and completion status from the completion status response
+    // Destructure the response data for clarity
     const { agents, agentStatus, completionStatus } =
       completionStatusResponse.data
 
-    // Return the common page data
+    // Return consolidated data
     return {
       success: true,
       data: {
@@ -114,10 +104,8 @@ export async function fetchCommonPageData({
       },
     }
   } catch (error) {
-    // Log the error
-    console.error("Error fetching common page data: ", error)
+    console.error("Error fetching common page data:", error)
 
-    // Return false if the common page data fails to fetch
     return {
       success: false,
       error:
@@ -129,16 +117,17 @@ export async function fetchCommonPageData({
 }
 
 /**
- * Response object for fetchOverviewPageData
- * @property {boolean} success - Whether the operation was successful
- * @property {string} [error] - Error message if the operation failed
- * @property {object} [data] - The data returned if the operation was successful
- * @property {UserData} data.user - The user data
- * @property {AuthTypes.ProfileCompletion} data.completionStatus - The completion status of the user's profile
- * @property {AgentTypes.AgentSchema[]} data.agents - The user's agents
- * @property {AgentTypes.AgentStatusSchema} data.agentStatus - The status of the user's agents
- * @property {OverviewTypes.DashboardMetrics} data.metrics - The metrics of the user's agents
- * @property {OverviewTypes.RecentActivity[]} data.recentActivities - The recent activities of the user's agents
+ * Response structure for the Overview page data
+ * @interface FetchOverviewPageResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ * @property {object} [data] - Result data when operation succeeds
+ * @property {UserData} data.user - User profile information
+ * @property {AuthTypes.ProfileCompletion} data.completionStatus - User onboarding progress
+ * @property {AgentTypes.AgentSchema[]} data.agents - User's configured agents
+ * @property {AgentTypes.AgentStatusSchema} data.agentStatus - Current runtime status of agents
+ * @property {OverviewTypes.DashboardMetrics} data.metrics - Performance metrics for dashboard
+ * @property {OverviewTypes.RecentActivity[]} data.recentActivities - Recent user agent activities
  */
 interface FetchOverviewPageResponse {
   success: boolean
@@ -154,72 +143,54 @@ interface FetchOverviewPageResponse {
 }
 
 /**
- * Fetch the overview page data
- * @returns {FetchOverviewPageResponse} The overview page data response
- * @returns {FetchOverviewPageResponse.success} - Whether the operation was successful
- * @returns {FetchOverviewPageResponse.error} - Error message if the operation failed
- * @returns {FetchOverviewPageResponse.data} - The data returned if the operation was successful
- * @returns {FetchOverviewPageResponse.data.user} - The user data
- * @returns {FetchOverviewPageResponse.data.completionStatus} - The completion status of the user's profile
- * @returns {FetchOverviewPageResponse.data.agents} - The user's agents
- * @returns {FetchOverviewPageResponse.data.agentStatus} - The status of the user's agents
- * @returns {FetchOverviewPageResponse.data.metrics} - The metrics of the user's agents
- * @returns {FetchOverviewPageResponse.data.recentActivities} - The recent activities of the user's agents
- * @throws {Error} If the user is not found
- * @throws {Error} If the profile completion is not found
+ * Fetches all data required for the Overview/Dashboard page
+ * Combines common user data with dashboard-specific metrics and activity history
+ * 
+ * @returns {Promise<FetchOverviewPageResponse>} Complete dashboard data package
+ * @throws {Error} When unable to retrieve required data components
  */
 export async function fetchOverviewPageData(): Promise<FetchOverviewPageResponse> {
   try {
-    // Fetch the common page data
+    // Fetch common data as foundation
     const commonResponse = await fetchCommonPageData({})
 
-    // If the common page data is not fetched successfully, throw an error
+    // Validate common data
     if (!commonResponse.success || !commonResponse.data) {
       throw new Error(commonResponse.error || "Error fetching common page data")
     }
 
-    // Get the user, completion status, agents and agent status from the common page data
+    // Destructure common data for readability
     const { user, completionStatus, agents, agentStatus } = commonResponse.data
 
-    // Fetch the metrics
-    const metricsResponsePromise = OverviewActions.getDashboardMetrics({
-      userId: user.id,
-      defaultAgents: agents,
-    })
-
-    // Fetch the recent activities
-    const recentActivitiesResponsePromise = OverviewActions.getRecentActivities(
-      {
+    // Optimize by making parallel requests for metrics and activities
+    const [metricsResponse, recentActivitiesResponse] = await Promise.all([
+      OverviewActions.getDashboardMetrics({
         userId: user.id,
         defaultAgents: agents,
-      }
-    )
+      }),
+      OverviewActions.getRecentActivities({
+        userId: user.id,
+        defaultAgents: agents,
+      })
+    ]);
 
-    // Fetch the metrics and recent activities
-    const [metricsResponse, recentActivitiesResponse] = await Promise.all([
-      metricsResponsePromise,
-      recentActivitiesResponsePromise,
-    ])
-
-    // If the metrics are not fetched successfully, throw an error
+    // Validate metrics response
     if (!metricsResponse.success || !metricsResponse.data) {
       throw new Error(metricsResponse.error || "Error fetching metrics")
     }
 
-    // If the recent activities are not fetched successfully, throw an error
+    // Validate activities response
     if (!recentActivitiesResponse.success || !recentActivitiesResponse.data) {
       throw new Error(
         recentActivitiesResponse.error || "Error fetching recent activities"
       )
     }
 
-    // Get the metrics from the metrics response
+    // Extract data from responses
     const { metrics } = metricsResponse.data
-
-    // Get the recent activities from the recent activities response
     const { recentActivities } = recentActivitiesResponse.data
 
-    // Return the overview page data
+    // Return consolidated dashboard data
     return {
       success: true,
       data: {
@@ -232,10 +203,8 @@ export async function fetchOverviewPageData(): Promise<FetchOverviewPageResponse
       },
     }
   } catch (error) {
-    // Log the error
-    console.error("Error fetching overview page data: ", error)
+    console.error("Error fetching overview page data:", error)
 
-    // Return false if the overview page data fails to fetch
     return {
       success: false,
       error:
@@ -247,14 +216,15 @@ export async function fetchOverviewPageData(): Promise<FetchOverviewPageResponse
 }
 
 /**
- * Response object for fetchAgentsPageData
- * @property {boolean} success - Whether the operation was successful
- * @property {string} [error] - Error message if the operation failed
- * @property {object} [data] - The data returned if the operation was successful
- * @property {UserData} data.user - The user data
- * @property {AuthTypes.ProfileCompletion} data.completionStatus - The completion status of the user's profile
- * @property {AgentTypes.AgentSchema[]} data.agents - The user's agents
- * @property {AgentTypes.AgentStatusSchema} data.agentStatus - The status of the user's agents
+ * Response structure for the Agents page data
+ * @interface FetchAgentsPageDataResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ * @property {object} [data] - Result data when operation succeeds
+ * @property {UserData} data.user - User profile information
+ * @property {AuthTypes.ProfileCompletion} data.completionStatus - User onboarding progress
+ * @property {AgentTypes.AgentSchema[]} data.agents - User's configured agents
+ * @property {AgentTypes.AgentStatusSchema} data.agentStatus - Current runtime status of agents
  */
 interface FetchAgentsPageDataResponse {
   success: boolean
@@ -268,31 +238,26 @@ interface FetchAgentsPageDataResponse {
 }
 
 /**
- * Fetch the agents page data
- * @returns {FetchAgentsPageDataResponse} The agents page data response
- * @returns {FetchAgentsPageDataResponse.success} - Whether the operation was successful
- * @returns {FetchAgentsPageDataResponse.error} - Error message if the operation failed
- * @returns {FetchAgentsPageDataResponse.data} - The data returned if the operation was successful
- * @returns {FetchAgentsPageDataResponse.data.user} - The user data
- * @returns {FetchAgentsPageDataResponse.data.completionStatus} - The completion status of the user's profile
- * @returns {FetchAgentsPageDataResponse.data.agents} - The user's agents
- * @returns {FetchAgentsPageDataResponse.data.agentStatus} - The status of the user's agents
- * @throws {Error} If the user is not found
- * @throws {Error} If the profile completion is not found
+ * Fetches all data required for the Agents management page
+ * Uses common data fetching to provide agent-related information
+ * 
+ * @returns {Promise<FetchAgentsPageDataResponse>} Complete agents page data package
+ * @throws {Error} When unable to retrieve user or agent data
  */
 export async function fetchAgentsPageData(): Promise<FetchAgentsPageDataResponse> {
   try {
-    // Fetch the common page data
+    // Fetch common data which includes all needed agent information
     const commonResponse = await fetchCommonPageData({})
 
-    // If the common page data is not fetched successfully, throw an error
+    // Validate common data
     if (!commonResponse.success || !commonResponse.data) {
       throw new Error(commonResponse.error || "Error fetching common page data")
     }
 
-    // Get the user and completion status from the common page data
+    // Extract relevant data for agents page
     const { user, completionStatus, agents, agentStatus } = commonResponse.data
 
+    // Return the agents page data
     return {
       success: true,
       data: {
@@ -303,10 +268,8 @@ export async function fetchAgentsPageData(): Promise<FetchAgentsPageDataResponse
       },
     }
   } catch (error) {
-    // Log the error
-    console.error("Error fetching agents page data: ", error)
+    console.error("Error fetching agents page data:", error)
 
-    // Return false if the agents page data fails to fetch
     return {
       success: false,
       error:

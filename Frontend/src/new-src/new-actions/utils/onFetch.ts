@@ -1,100 +1,135 @@
 "use server"
 
-import { createClient } from "@/new-src/utils/supabase/server"
+import { createClient } from "@/new-src/utils/supabase/server";
 
 /**
- * Comprehensive server-side fetch utility with authentication, abort control,
- * automatic retries, and token refresh
- *
- * @param url The URL to fetch from
- * @param options Request options
- * @param timeoutMs Timeout in milliseconds
- * @param requireAuth Whether authentication is required (defaults to true)
- * @param retryCount Number of retries for failed requests
- * @returns Response object
+ * Options for the fetch utility
+ * @interface FetchOptions
+ * @extends RequestInit
+ * @property {boolean} [requireAuth=true] - Whether to include auth headers
+ * @property {number} [timeoutMs=30000] - Request timeout in milliseconds
+ * @property {number} [retryCount=1] - Number of retry attempts
+ * @property {number} [retryDelayMs=500] - Base delay between retries in milliseconds
+ */
+interface FetchOptions extends RequestInit {
+  requireAuth?: boolean;
+  timeoutMs?: number;
+  retryCount?: number;
+  retryDelayMs?: number;
+}
+
+/**
+ * Enhanced fetch utility with authentication, timeout, and retry capabilities
+ * Automatically adds authorization headers from Supabase session
+ * 
+ * @param {string} url - The URL to send the request to
+ * @param {FetchOptions} [options] - Request configuration options
+ * @returns {Promise<Response>} Fetch response
+ * @throws {Error} On network errors, aborted requests, or timeouts
  */
 export async function onFetch(
   url: string,
-  options: RequestInit = {},
-  timeoutMs: number = 30000, // Default 30 second timeout
-  requireAuth: boolean = true, // Default to requiring auth
-  retryCount: number = 1 // Default retry once
+  options: FetchOptions = {}
 ): Promise<Response> {
-  const controller = new AbortController()
-  const { signal } = controller
+  // Validate URL
+  if (!url) {
+    throw new Error("URL is required for fetch operations");
+  }
 
-  // Create a timeout that will abort the request if it takes too long
+  // Extract and set default options
+  const {
+    requireAuth = true,
+    timeoutMs = 30000,
+    retryCount = 1,
+    retryDelayMs = 500,
+    ...fetchOptions
+  } = options;
+
+  // Set up abort controller for timeout handling
+  const controller = new AbortController();
+  const { signal } = controller;
+
+  // Set up timeout
   const timeoutId = setTimeout(() => {
-    controller.abort()
-  }, timeoutMs)
+    controller.abort("Request timeout exceeded");
+  }, timeoutMs);
 
   try {
-    let attempts = 0
-    let lastError: Error | null = null
+    let attempts = 0;
+    let lastError: Error | null = null;
 
-    // Only get auth token if required (and not during SSR/build)
-    let authHeaders = {}
+    // Get authentication token if required (skip during SSR)
+    let authHeaders = {};
     if (requireAuth && typeof window === "undefined") {
       try {
-        const supabase = await createClient()
-        const { data } = await supabase.auth.getSession()
+        const supabase = await createClient();
+        const { data } = await supabase.auth.getSession();
         if (data.session?.access_token) {
           authHeaders = {
             Authorization: `Bearer ${data.session.access_token}`,
-          }
+          };
         }
       } catch (error) {
-        console.error("Auth error:", error)
+        console.error("Authentication error:", error);
       }
     }
 
-    // Continue trying until retries are exhausted
+    // Attempt request with retries
     while (attempts <= retryCount) {
       try {
+        // Merge headers
         const headers = {
-          ...options.headers,
+          ...fetchOptions.headers,
           ...authHeaders,
-        }
+        };
 
-        // Make the request with proper signal handling
+        // Make request with signal handling
         const response = await fetch(url, {
-          ...options,
+          ...fetchOptions,
           headers,
-          signal: options.signal || signal,
-        })
+          signal: fetchOptions.signal || signal,
+        });
 
-        // For server errors, retry if we have retries left
+        // Retry server errors if we have attempts left
         if (response.status >= 500 && attempts < retryCount) {
-          attempts++
-          // Exponential backoff: 500ms, 1000ms, 2000ms, etc.
-          await new Promise((r) => setTimeout(r, 500 * 2 ** attempts))
-          continue
+          attempts++;
+          // Wait with exponential backoff before retry
+          await new Promise(resolve => 
+            setTimeout(resolve, retryDelayMs * Math.pow(2, attempts))
+          );
+          continue;
         }
 
-        return response
+        return response;
       } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error))
+        // Cast error to proper type
+        lastError = error instanceof Error 
+          ? error 
+          : new Error(String(error));
 
-        // Don't retry if the request was aborted
+        // Don't retry aborted requests
         if (lastError.name === "AbortError") {
-          throw lastError
+          throw lastError;
         }
 
-        // Retry for network errors if we have retries left
+        // Retry for network errors if we have attempts left
         if (attempts < retryCount) {
-          attempts++
-          // Exponential backoff: 500ms, 1000ms, 2000ms, etc.
-          await new Promise((r) => setTimeout(r, 500 * 2 ** attempts))
-          continue
+          attempts++;
+          // Wait with exponential backoff before retry
+          await new Promise(resolve => 
+            setTimeout(resolve, retryDelayMs * Math.pow(2, attempts))
+          );
+          continue;
         }
 
-        throw lastError
+        throw lastError;
       }
     }
 
-    // This should never happen, but TypeScript needs it
-    throw lastError || new Error("Maximum retries reached")
+    // This should never happen due to the throw in the catch block
+    throw lastError || new Error("Maximum retries reached");
   } finally {
-    clearTimeout(timeoutId)
+    // Always clear the timeout to prevent memory leaks
+    clearTimeout(timeoutId);
   }
 }

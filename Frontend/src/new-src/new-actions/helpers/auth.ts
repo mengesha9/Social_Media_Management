@@ -1,218 +1,229 @@
 "use server"
 
-import { eq } from "drizzle-orm"
+import { eq } from "drizzle-orm";
 
-import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { db } from "@/db";
+import { usersTable } from "@/db/schema/user/user-schema";
 
 /**
- * Generate a new verification URL
- * @param userId - The user's ID
- * @param verificationUrl - The verification URL
- * @param secretToken - Optional secret token for additional security
- * @returns The new verification URL
+ * Response structure for verification URL generation
+ * @interface VerificationUrlResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ * @property {object} [data] - Result data when operation succeeds
+ * @property {string} data.verificationUrl - Complete verification URL with embedded token
+ */
+interface VerificationUrlResponse {
+  success: boolean;
+  error?: string;
+  data?: {
+    verificationUrl: string;
+  };
+}
+
+/**
+ * Response structure for email operations
+ * @interface EmailOperationResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ */
+interface EmailOperationResponse {
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Response structure for user validation operations
+ * @interface UserValidationResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message in case of failure
+ */
+interface UserValidationResponse {
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Generates a verification URL with an embedded secure token
+ * Used for email verification and secure operations
+ * 
+ * @param {string} userId - User's unique identifier
+ * @param {string} verificationUrl - Base URL for verification
+ * @param {string} [secretToken] - Optional secure token for additional validation
+ * @returns {Promise<VerificationUrlResponse>} Generated verification URL with token
  */
 export const generateVerificationUrl = async (
   userId: string,
   verificationUrl: string,
   secretToken?: string
-): Promise<{
-  success: boolean
-  error?: string
-  data?: { verificationUrl: string }
-}> => {
-  // Check if required parameters are provided
+): Promise<VerificationUrlResponse> => {
+  // Validate required parameters
   if (!userId || !verificationUrl) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return false if the parameters are missing
+    console.error("Missing user ID or verification URL");
     return {
       success: false,
-      error: "Missing required parameters",
-    }
+      error: "User ID and verification URL are required",
+    };
   }
 
   try {
-    // Generate a new token with the secret if provided
+    // Create token data with userId, timestamp, and optional secret
     const tokenData = secretToken
       ? `${userId}:${Date.now()}:${secretToken}`
-      : `${userId}:${Date.now()}`
+      : `${userId}:${Date.now()}`;
 
-    const newToken = btoa(tokenData)
+    // Encode token in base64
+    const newToken = btoa(tokenData);
 
-    // Store the secret token in the database if provided
+    // If a secret token is provided, store it in the database for later verification
     if (secretToken) {
       await db
         .update(usersTable)
-        .set({
-          verificationSecret: secretToken,
-        })
-        .where(eq(usersTable.id, userId))
+        .set({ verificationSecret: secretToken })
+        .where(eq(usersTable.id, userId));
     }
 
-    // Return the new verification URL
     return {
       success: true,
       data: {
         verificationUrl: `${verificationUrl}?token=${newToken}`,
       },
-    }
+    };
   } catch (error) {
-    // Log the error
-    console.error("Error generating verification URL: ", error)
-
-    // Return the error
+    console.error("Error generating verification URL:", error);
+    
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to generate verification URL",
-    }
+      error: error instanceof Error 
+        ? error.message 
+        : "Failed to generate verification URL",
+    };
   }
-}
+};
 
 /**
- * Send an email
- * @param email - The email to send the email to
- * @param name - The name of the recipient
- * @param subject - The subject of the email
- * @param content - The content of the email
- * @returns True if the email was sent successfully, false otherwise
+ * Sends an email using the SendGrid API
+ * Used for verification emails and notifications
+ * 
+ * @param {string} email - Recipient's email address
+ * @param {string} name - Recipient's name
+ * @param {string} subject - Email subject line
+ * @param {string} content - HTML content of the email
+ * @returns {Promise<EmailOperationResponse>} Email sending result
  */
 export const sendEmail = async (
   email: string,
   name: string,
   subject: string,
   content: string
-): Promise<{ success: boolean; error?: string }> => {
-  // Check if required parameters are provided
+): Promise<EmailOperationResponse> => {
+  // Validate required parameters
   if (!email || !name || !subject || !content) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return false if the parameters are missing
+    console.error("Missing email parameters");
     return {
       success: false,
-      error: "Missing required parameters",
-    }
+      error: "Email, name, subject, and content are all required",
+    };
   }
 
-  // Check if the SendGrid API key is provided
-  if (!process.env.SENDGRID_API_KEY) {
-    // Log the error
-    console.error("Missing required environment variable")
-
-    // Return false if the environment variable is missing
+  // Validate SendGrid API key
+  const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
+  if (!SENDGRID_API_KEY) {
+    console.error("Missing SendGrid API key");
     return {
       success: false,
-      error: "Missing required environment variable",
-    }
+      error: "SendGrid API key is not configured",
+    };
   }
 
   try {
-    // Send the email
+    // Configure SendGrid payload
+    const payload = {
+      personalizations: [
+        {
+          to: [{ email, name }],
+          subject: subject,
+        },
+      ],
+      from: {
+        email: "matt@heysquib.com",
+        name: "Squib AI Agents",
+      },
+      content: [
+        {
+          type: "text/html",
+          value: content,
+        },
+      ],
+    };
+
+    // Send request to SendGrid API
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`,
+        Authorization: `Bearer ${SENDGRID_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        personalizations: [
-          {
-            to: [{ email, name }],
-            subject: subject,
-          },
-        ],
-        from: {
-          email: "matt@heysquib.com",
-          name: "Squib AI Agents",
-        },
-        content: [
-          {
-            type: "text/html",
-            value: content,
-          },
-        ],
-      }),
-    })
+      body: JSON.stringify(payload),
+    });
 
-    // Check if the email was sent successfully
     if (!response.ok) {
-      throw new Error("Failed to send email")
+      const responseText = await response.text();
+      throw new Error(`SendGrid API error (${response.status}): ${responseText}`);
     }
 
-    // Return true if the email was sent successfully
-    return {
-      success: true,
-    }
+    return { success: true };
   } catch (error) {
-    // Log the error
-    console.error("Error sending email: ", error)
-
-    // Return the error
+    console.error("Error sending email:", error);
+    
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to send email",
-    }
+    };
   }
-}
+};
 
 /**
- * Update the user's email verification status
- * @param userId - The user's ID
- * @returns True if the user's email verification status was updated successfully, false otherwise
+ * Updates a user's email verification status
+ * Used after a successful verification token validation
+ * 
+ * @param {string} userId - User's unique identifier
+ * @returns {Promise<UserValidationResponse>} Verification status update result
  */
 export const updateUserValidation = async (
   userId: string
-): Promise<{
-  success: boolean
-  error?: string
-}> => {
-  // Check if required parameters are provided
+): Promise<UserValidationResponse> => {
+  // Validate required parameters
   if (!userId) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return false if the parameters are missing
+    console.error("Missing user ID for validation update");
     return {
       success: false,
-      error: "Missing required parameters",
-    }
+      error: "User ID is required",
+    };
   }
 
   try {
-    // Update the user's email verification status
-    const updatedUser = await db
+    // Update user record to mark email as verified
+    const updateResult = await db
       .update(usersTable)
-      .set({
-        emailVerified: true,
-      })
-      .where(eq(usersTable.id, userId))
+      .set({ emailVerified: true })
+      .where(eq(usersTable.id, userId));
 
-    // Check if the user was updated successfully
-    if (!updatedUser) {
-      throw new Error("Failed to update user validation")
+    // Check if update was successful
+    if (!updateResult) {
+      throw new Error("User not found or update failed");
     }
 
-    // Return true if the user's email verification status was updated successfully
-    return {
-      success: true,
-    }
+    return { success: true };
   } catch (error) {
-    // Log the error
-    console.error("Error updating user validation: ", error)
-
-    // Return the error
+    console.error("Error updating user validation status:", error);
+    
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to update user validation",
-    }
+      error: error instanceof Error 
+        ? error.message 
+        : "Failed to update user validation status",
+    };
   }
-}
+};
 

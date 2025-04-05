@@ -4,35 +4,47 @@ import { AgentHelpers } from "@/new-src/new-actions/helpers"
 import { AgentTypes } from "@/new-src/new-actions/types"
 
 /**
- * Create a delay promise that resolves after the specified time
- * @param ms - The time to wait in milliseconds
- * @returns A promise that resolves after the specified time
+ * Creates a delay promise that resolves after the specified time
+ * Used for synchronizing operations and providing user feedback
+ * 
+ * @param {number} ms - Milliseconds to delay
+ * @returns {Promise<void>} Promise that resolves after the delay
  */
 const delay = (ms: number): Promise<void> => {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
- * Get the agents and the agent status
- * @param userId - The user's ID
- * @returns The agents and the agent status
+ * Response structure for agent operations
+ * @interface AgentOperationResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message if operation failed
+ * @property {object} data - Result data container
+ * @property {AgentTypes.AgentSchema[]} data.agents - User's configured agents
+ * @property {AgentTypes.AgentStatusSchema} data.agentStatus - Current runtime status of agents
  */
-export const getAgents = async (
-  userId: string
-): Promise<{
+interface AgentOperationResponse {
   success: boolean
   error?: string
   data: {
     agents: AgentTypes.AgentSchema[]
     agentStatus: AgentTypes.AgentStatusSchema
   }
-}> => {
-  // Check if the userId is provided
-  if (!userId) {
-    // Log the error
-    console.error("Missing required parameters")
+}
 
-    // Return false if the parameters are missing
+/**
+ * Retrieves all agents and their current runtime status for a user
+ * Provides core information for agent management interfaces
+ * 
+ * @param {string} userId - User's unique identifier
+ * @returns {Promise<AgentOperationResponse>} Agents and their status
+ */
+export const getAgents = async (
+  userId: string
+): Promise<AgentOperationResponse> => {
+  // Validate required user ID
+  if (!userId) {
+    console.error("Missing required user ID for agent retrieval")
     return {
       success: false,
       error: "User ID is required",
@@ -44,17 +56,16 @@ export const getAgents = async (
   }
 
   try {
-    // Get the agents by user
+    // Fetch user's agents
     const agents = await AgentHelpers.getAgentsByUser(userId)
 
-    // Check if the agents were retrieved successfully
-    if ((agents && !agents.success) || !agents.data || !agents.data.agents) {
+    // Validate agent retrieval
+    if (!agents.success || !agents.data?.agents) {
       throw new Error(agents.error ?? "Failed to get agents")
     }
 
-    // Check if the agents are empty
+    // Return early if user has no agents
     if (agents.data.agents.length === 0) {
-      // Create an empty agent response
       return {
         success: true,
         data: {
@@ -64,31 +75,25 @@ export const getAgents = async (
       }
     }
 
-    // Get the agent status
+    // Fetch runtime status for all agents
     const agentStatus = await AgentHelpers.getAgentsStatus(agents.data.agents)
 
-    // Check if the agent status was retrieved successfully
-    if (
-      !agentStatus.success ||
-      !agentStatus.data ||
-      !agentStatus.data.agentStatus
-    ) {
+    // Validate status retrieval
+    if (!agentStatus.success || !agentStatus.data?.agentStatus) {
       throw new Error(agentStatus.error ?? "Failed to get agent status")
     }
 
-    // Return the agents and the agent status
+    // Return agents with their status
     return {
       success: true,
       data: {
-        agents: agents.data.agents ?? [],
-        agentStatus: agentStatus.data.agentStatus ?? {},
+        agents: agents.data.agents,
+        agentStatus: agentStatus.data.agentStatus,
       },
     }
   } catch (error) {
-    // Log the error
-    console.error("Error getting agents: ", error)
-
-    // Return false if the agents fail to get
+    console.error("Error getting agents:", error)
+    
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to get agents",
@@ -101,18 +106,33 @@ export const getAgents = async (
 }
 
 /**
- * Start an agent with proper error handling and timeout
- * @param userId - The user's ID
- * @param agentId - The agent's ID
- * @param maxAgents - The maximum number of agents
- * @returns The success status and the error message
+ * Response structure for agent control operations
+ * @interface AgentControlResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message if operation failed
+ * @property {boolean} [maxReached] - Whether maximum running agents limit was reached
+ */
+interface AgentControlResponse {
+  success: boolean
+  error?: string
+  maxReached?: boolean
+}
+
+/**
+ * Starts an agent with proper error handling and user feedback
+ * Enforces maximum running agent limit based on user's subscription
+ * 
+ * @param {string} userId - User's unique identifier
+ * @param {string} agentId - Agent's unique identifier
+ * @param {number} maxAgents - Maximum allowed running agents
+ * @returns {Promise<AgentControlResponse>} Start operation result
  */
 export const startAgent = async (
   userId: string,
   agentId: string,
   maxAgents: number
-): Promise<{ success: boolean; error?: string; maxReached?: boolean }> => {
-  // Check if the userId and agentId are provided
+): Promise<AgentControlResponse> => {
+  // Validate required parameters
   if (!userId || !agentId) {
     return {
       success: false,
@@ -120,8 +140,8 @@ export const startAgent = async (
     }
   }
 
-  // Check if the max agents is provided
-  if (!maxAgents) {
+  // Validate max agents limit
+  if (!maxAgents || maxAgents < 1) {
     return {
       success: false,
       error: "Max agents is required",
@@ -129,20 +149,15 @@ export const startAgent = async (
   }
 
   try {
-    const {
-      data: { agentStatus },
-    } = await getAgents(userId)
+    // Get current agent status to check running count
+    const { data: { agentStatus } } = await getAgents(userId)
 
-    const runningAgents = Object.values(agentStatus).filter(
-      (status) => status === true
-    ).length
+    // Count currently running agents
+    const runningAgents = Object.values(agentStatus).filter(status => status === true).length
 
-    // Check if the max agents are reached
-    if (maxAgents && runningAgents >= maxAgents) {
-      // Log the error
-      console.error("Max agents reached")
-
-      // Return false if the max agents are reached
+    // Check if starting another agent would exceed the limit
+    if (runningAgents >= maxAgents) {
+      console.error("Maximum agent limit reached")
       return {
         success: false,
         error: "Max agents reached",
@@ -150,31 +165,29 @@ export const startAgent = async (
       }
     }
 
-    // Create a minimum delay of 5 seconds
-    const minimumDelay = delay(5000)
+    // Create a minimum delay for better user experience
+    const MINIMUM_RESPONSE_TIME = 5000; // 5 seconds
+    const minimumDelay = delay(MINIMUM_RESPONSE_TIME)
 
-    // Update the agent status
+    // Start the agent
     const updatePromise = AgentHelpers.updateAgentStatus(
       userId,
       agentId,
       "start"
     )
 
-    // Wait for both the update to complete and the minimum delay
+    // Wait for both the update and minimum delay
     const [response] = await Promise.all([updatePromise, minimumDelay])
 
-    // Check if the response is ok
+    // Validate response
     if (!response.success) {
       throw new Error(response.error ?? "Failed to start agent")
     }
 
-    // Return true if the agent starts successfully
     return { success: true }
   } catch (error) {
-    // Log the error
     console.error("Error starting agent:", error)
-
-    // Return false if the agent fails to start
+    
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to start agent",
@@ -183,16 +196,18 @@ export const startAgent = async (
 }
 
 /**
- * Stop an agent with proper error handling and timeout
- * @param userId - The user's ID
- * @param agentId - The agent's ID
- * @returns The success status and the error message
+ * Stops a running agent with proper error handling
+ * Provides a minimum delay for user feedback
+ * 
+ * @param {string} userId - User's unique identifier
+ * @param {string} agentId - Agent's unique identifier
+ * @returns {Promise<AgentControlResponse>} Stop operation result
  */
 export const stopAgent = async (
   userId: string,
   agentId: string
-): Promise<{ success: boolean; error?: string }> => {
-  // Check if the userId and agentId are provided
+): Promise<AgentControlResponse> => {
+  // Validate required parameters
   if (!userId || !agentId) {
     return {
       success: false,
@@ -201,31 +216,29 @@ export const stopAgent = async (
   }
 
   try {
-    // Create a minimum delay of 5 seconds
-    const minimumDelay = delay(5000)
+    // Create a minimum delay for better user experience
+    const MINIMUM_RESPONSE_TIME = 5000; // 5 seconds
+    const minimumDelay = delay(MINIMUM_RESPONSE_TIME)
 
-    // Update the agent status
+    // Stop the agent
     const updatePromise = AgentHelpers.updateAgentStatus(
       userId,
       agentId,
       "stop"
     )
 
-    // Wait for both the update to complete and the minimum delay
+    // Wait for both the update and minimum delay
     const [response] = await Promise.all([updatePromise, minimumDelay])
 
-    // Check if the response is ok
+    // Validate response
     if (!response.success) {
       throw new Error(response.error ?? "Failed to stop agent")
     }
 
-    // Return true if the agent stops successfully
     return { success: true }
   } catch (error) {
-    // Log the error
     console.error("Error stopping agent:", error)
-
-    // Return false if the agent fails to stop
+    
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to stop agent",
@@ -234,16 +247,18 @@ export const stopAgent = async (
 }
 
 /**
- * Delete an agent with proper error handling and timeout
- * @param userId - The user's ID
- * @param agentId - The agent's ID
- * @returns The success status and the error message
+ * Permanently deletes an agent with proper error handling
+ * Removes agent from database and deallocates any resources
+ * 
+ * @param {string} userId - User's unique identifier
+ * @param {string} agentId - Agent's unique identifier
+ * @returns {Promise<AgentControlResponse>} Delete operation result
  */
 export const deleteAgent = async (
   userId: string,
   agentId: string
-): Promise<{ success: boolean; error?: string }> => {
-  // Check if the userId and agentId are provided
+): Promise<AgentControlResponse> => {
+  // Validate required parameters
   if (!userId || !agentId) {
     return {
       success: false,
@@ -255,18 +270,15 @@ export const deleteAgent = async (
     // Delete the agent
     const response = await AgentHelpers.deleteAgent(userId, agentId)
 
-    // Check if the response is ok
+    // Validate response
     if (!response.success) {
       throw new Error(response.error ?? "Failed to delete agent")
     }
 
-    // Return true if the agent deletes successfully
     return { success: true }
   } catch (error) {
-    // Log the error
     console.error("Error deleting agent:", error)
-
-    // Return false if the agent fails to delete
+    
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to delete agent",

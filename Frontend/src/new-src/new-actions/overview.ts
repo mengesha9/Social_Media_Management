@@ -7,11 +7,10 @@ import { AgentHelpers, OverviewHelpers } from "@/new-src/new-actions/helpers"
 import { AgentTypes, OverviewTypes } from "@/new-src/new-actions/types"
 
 /**
- * Options for the getDashboardMetrics function
- * @param options - The options for the get dashboard metrics
- * @param options.userId - The user ID
- * @param options.defaultAgents - The default agents
- * @returns The dashboard metrics
+ * Configuration options for dashboard metrics retrieval
+ * @interface GetDashboardMetricsOptions
+ * @property {string} userId - User's unique identifier
+ * @property {AgentTypes.AgentSchema[]} [defaultAgents] - Optional pre-fetched agent data
  */
 interface GetDashboardMetricsOptions {
   userId: string
@@ -19,11 +18,12 @@ interface GetDashboardMetricsOptions {
 }
 
 /**
- * Response for the getDashboardMetrics function
- * @param {boolean} success - Whether the operation was successful
- * @param {string} [error] - Error message if the operation failed
- * @param {object} data - The data returned if the operation was successful
- * @param {OverviewTypes.DashboardMetrics} data.metrics - The dashboard metrics
+ * Response structure for dashboard metrics
+ * @interface GetDashboardMetricsResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message if operation failed
+ * @property {object} data - Metrics data container
+ * @property {OverviewTypes.DashboardMetrics} data.metrics - Dashboard performance metrics
  */
 interface GetDashboardMetricsResponse {
   success: boolean
@@ -34,22 +34,17 @@ interface GetDashboardMetricsResponse {
 }
 
 /**
- * Get the dashboard metrics
- * @param {GetDashboardMetricsOptions} options - The options for the get dashboard metrics
- * @param {string} options.userId - The user ID
- * @param {AgentTypes.AgentSchema[]} [options.defaultAgents] - The default agents
- * @returns {GetDashboardMetricsResponse} The dashboard metrics
- * @returns {GetDashboardMetricsResponse.success} - Whether the operation was successful
- * @returns {GetDashboardMetricsResponse.error} - Error message if the operation failed
- * @returns {GetDashboardMetricsResponse.data} - The data returned if the operation was successful
- * @returns {GetDashboardMetricsResponse.data.metrics} - The dashboard metrics
- * @throws {Error} If the user ID is missing
+ * Retrieves and calculates dashboard performance metrics for a user
+ * Includes agent counts, interaction statistics, and reliability measurements
+ * 
+ * @param {GetDashboardMetricsOptions} options - User context and optional cached data
+ * @returns {Promise<GetDashboardMetricsResponse>} Dashboard metrics with success status
  */
 export const getDashboardMetrics = async ({
   userId,
   defaultAgents,
 }: GetDashboardMetricsOptions): Promise<GetDashboardMetricsResponse> => {
-  // Create the default metrics
+  // Initialize default metrics structure
   const defaultMetrics: OverviewTypes.DashboardMetrics = {
     totalAgents: 0,
     agentsRateChange: 0,
@@ -62,12 +57,9 @@ export const getDashboardMetrics = async ({
     uptimeRateChangeStatus: "positive",
   }
 
-  // Validate the userId
+  // Validate required user ID
   if (!userId) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return false if the parameters are missing
+    console.error("Missing required user ID for metrics")
     return {
       success: false,
       error: "User ID is required",
@@ -78,42 +70,39 @@ export const getDashboardMetrics = async ({
   }
 
   try {
-    // Get the agents
+    // Get agents (use provided or fetch from database)
     const agents = defaultAgents
       ? { success: true, data: { agents: defaultAgents } }
-      : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
+      : await AgentHelpers.getAgentsByUser(userId)
 
-    // Validate the agents
-    if (!agents || !agents.success) {
+    if (!agents.success || !agents.data) {
       throw new Error(agents.error || "No agents found")
     }
 
-    // Assign the pending metrics
-    let pendingMetrics = defaultMetrics
+    // Initialize working metrics
+    let pendingMetrics = { ...defaultMetrics }
 
-    // Get the total agents count
+    // Get total agent count
     const totalCount = agents.data.agents.length
 
-    // If there are no agents, return the pending metrics
+    // Return early if no agents exist
     if (totalCount === 0) {
       return { success: true, data: { metrics: pendingMetrics } }
     }
 
-    // Get the period dates
+    // Get time periods for comparative metrics
     const periodDatesResponse = await OverviewHelpers.calculatePeriodDates()
 
-    // Validate the period dates
     if (!periodDatesResponse.success || !periodDatesResponse.data) {
       throw new Error(periodDatesResponse.error || "Error getting period dates")
     }
 
-    // Get the period dates
     const { currentPeriodStart, previousPeriodStart } = periodDatesResponse.data
 
-    // Get the agent IDs
+    // Extract agent IDs for queries
     const agentIds = agents.data.agents.map((agent) => agent.id)
 
-    // Get the metrics
+    // Fetch all metrics in parallel for performance
     const [
       previousPeriodAgentCount,
       currentPeriodInteractions,
@@ -122,10 +111,7 @@ export const getDashboardMetrics = async ({
       reliabilityMetrics,
     ] = await Promise.all([
       OverviewHelpers.getPreviousPeriodAgentCount(userId, currentPeriodStart),
-      OverviewHelpers.getCurrentPeriodInteractions(
-        agentIds,
-        currentPeriodStart
-      ),
+      OverviewHelpers.getCurrentPeriodInteractions(agentIds, currentPeriodStart),
       OverviewHelpers.getPreviousPeriodInteractions(
         agentIds,
         previousPeriodStart,
@@ -135,72 +121,52 @@ export const getDashboardMetrics = async ({
       OverviewHelpers.calculateReliabilityMetrics(),
     ])
 
-    // Validate the result
+    // Validate all response data
     if (
       !previousPeriodAgentCount.success ||
       !currentPeriodInteractions.success ||
       !previousPeriodInteractions.success ||
       !totalInteractionsAllTime.success ||
-      !reliabilityMetrics
+      !reliabilityMetrics.success
     ) {
-      throw new Error(
-        previousPeriodAgentCount.error ||
-          currentPeriodInteractions.error ||
-          previousPeriodInteractions.error ||
-          totalInteractionsAllTime.error ||
-          reliabilityMetrics.error ||
-          "Error getting metrics"
-      )
+      // Combine error messages for better debugging
+      const errorMessages = [
+        previousPeriodAgentCount.error,
+        currentPeriodInteractions.error,
+        previousPeriodInteractions.error,
+        totalInteractionsAllTime.error,
+        reliabilityMetrics.error,
+      ].filter(Boolean).join("; ");
+
+      throw new Error(errorMessages || "Error getting metrics")
     }
 
-    // Get the previous period agent count
-    const { count: previousPeriodAgentCountData } =
-      previousPeriodAgentCount.data
+    // Extract metric values
+    const { count: previousPeriodAgentCountData } = previousPeriodAgentCount.data
+    const { count: currentPeriodInteractionsData } = currentPeriodInteractions.data
+    const { count: previousPeriodInteractionsData } = previousPeriodInteractions.data
+    const { count: totalInteractionsAllTimeData } = totalInteractionsAllTime.data
+    const { reliabilityPercentageChange, currentReliability } = reliabilityMetrics.data
 
-    // Get the current period interactions
-    const { count: currentPeriodInteractionsData } =
-      currentPeriodInteractions.data
+    // Calculate percentage changes in parallel
+    const [agentPercentageChange, interactionPercentageChange] = await Promise.all([
+      OverviewHelpers.calculateAgentPercentageChange(
+        totalCount,
+        previousPeriodAgentCountData
+      ),
+      OverviewHelpers.calculateInteractionPercentageChange(
+        currentPeriodInteractionsData,
+        previousPeriodInteractionsData
+      ),
+    ])
 
-    // Get the previous period interactions
-    const { count: previousPeriodInteractionsData } =
-      previousPeriodInteractions.data
+    // Ensure metrics are valid numbers and prevent NaN values
+    const safeAgentChange = Number.isFinite(agentPercentageChange) ? agentPercentageChange : 0
+    const safeInteractionChange = Number.isFinite(interactionPercentageChange) ? interactionPercentageChange : 0
+    const safeReliabilityChange = Number.isFinite(reliabilityPercentageChange) ? reliabilityPercentageChange : 0
+    const safeReliability = Number.isFinite(currentReliability) ? currentReliability : 95
 
-    // Get the total interactions all time
-    const { count: totalInteractionsAllTimeData } =
-      totalInteractionsAllTime.data
-
-    // Get the reliability metrics
-    const { reliabilityPercentageChange, currentReliability } =
-      reliabilityMetrics.data
-
-    // Calculate percentages once we have the data
-    const [agentPercentageChange, interactionPercentageChange] =
-      await Promise.all([
-        OverviewHelpers.calculateAgentPercentageChange(
-          totalCount,
-          previousPeriodAgentCountData
-        ),
-        OverviewHelpers.calculateInteractionPercentageChange(
-          currentPeriodInteractionsData,
-          previousPeriodInteractionsData
-        ),
-      ])
-
-    // Ensure we have valid numeric values for all metrics
-    const safeAgentChange = Number.isFinite(agentPercentageChange)
-      ? agentPercentageChange
-      : 0
-    const safeInteractionChange = Number.isFinite(interactionPercentageChange)
-      ? interactionPercentageChange
-      : 0
-    const safeReliabilityChange = Number.isFinite(reliabilityPercentageChange)
-      ? reliabilityPercentageChange
-      : 0
-    const safeReliability = Number.isFinite(currentReliability)
-      ? currentReliability
-      : 95
-
-    // Update the pending metrics
+    // Construct final metrics object
     pendingMetrics = {
       totalAgents: totalCount,
       agentsRateChange: safeAgentChange,
@@ -210,23 +176,16 @@ export const getDashboardMetrics = async ({
       rateChangeStatus: safeInteractionChange >= 0 ? "positive" : "negative",
       uptimePercentage: safeReliability,
       uptimeRateChange: safeReliabilityChange,
-      uptimeRateChangeStatus:
-        safeReliabilityChange >= 0 ? "positive" : "negative",
+      uptimeRateChangeStatus: safeReliabilityChange >= 0 ? "positive" : "negative",
     }
 
-    // Return the pending metrics
     return { success: true, data: { metrics: pendingMetrics } }
   } catch (error) {
-    // Log the error
-    console.error("Error getting dashboard metrics: ", error)
+    console.error("Error getting dashboard metrics:", error)
 
-    // Return the error
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Error getting dashboard metrics",
+      error: error instanceof Error ? error.message : "Error getting dashboard metrics",
       data: {
         metrics: defaultMetrics,
       },
@@ -235,11 +194,10 @@ export const getDashboardMetrics = async ({
 }
 
 /**
- * Options for the getRecentActivities function
- * @param options - The options for the get recent activities
- * @param options.userId - The user ID
- * @param options.defaultAgents - The default agents
- * @returns The recent activities
+ * Configuration options for recent activities retrieval
+ * @interface GetRecentActivitiesOptions
+ * @property {string} userId - User's unique identifier
+ * @property {AgentTypes.AgentSchema[]} [defaultAgents] - Optional pre-fetched agent data
  */
 interface GetRecentActivitiesOptions {
   userId: string
@@ -247,11 +205,12 @@ interface GetRecentActivitiesOptions {
 }
 
 /**
- * Response for the getRecentActivities function
- * @param {boolean} success - Whether the operation was successful
- * @param {string} [error] - Error message if the operation failed
- * @param {object} data - The data returned if the operation was successful
- * @param {OverviewTypes.RecentActivity[]} data.recentActivities - The recent activities
+ * Response structure for recent activities
+ * @interface GetRecentActivitiesResponse
+ * @property {boolean} success - Operation success indicator
+ * @property {string} [error] - Error message if operation failed
+ * @property {object} data - Activity data container
+ * @property {OverviewTypes.RecentActivity[]} data.recentActivities - Recent user agent activities
  */
 interface GetRecentActivitiesResponse {
   success: boolean
@@ -262,26 +221,19 @@ interface GetRecentActivitiesResponse {
 }
 
 /**
- * Get the recent activities
- * @param {GetRecentActivitiesOptions} options - The options for the get recent activities
- * @param {string} options.userId - The user ID
- * @param {AgentTypes.AgentSchema[]} [options.defaultAgents] - The default agents
- * @returns {GetRecentActivitiesResponse} The recent activities
- * @returns {GetRecentActivitiesResponse.success} - Whether the operation was successful
- * @returns {GetRecentActivitiesResponse.error} - Error message if the operation failed
- * @returns {GetRecentActivitiesResponse.data} - The data returned if the operation was successful
- * @returns {GetRecentActivitiesResponse.data.recentActivities} - The recent activities
+ * Retrieves recent agent activity records for a user
+ * Used to populate activity feeds and history timelines
+ * 
+ * @param {GetRecentActivitiesOptions} options - User context and optional cached data
+ * @returns {Promise<GetRecentActivitiesResponse>} List of recent activities with success status
  */
 export const getRecentActivities = async ({
   userId,
   defaultAgents,
 }: GetRecentActivitiesOptions): Promise<GetRecentActivitiesResponse> => {
-  // Validate the userId
+  // Validate required user ID
   if (!userId) {
-    // Log the error
-    console.error("Missing required parameters")
-
-    // Return the error
+    console.error("Missing required user ID for activities")
     return {
       success: false,
       error: "User ID is required",
@@ -290,60 +242,46 @@ export const getRecentActivities = async ({
   }
 
   try {
-    // Get the provided agents
+    // Get agents (use provided or fetch from database)
     const agents = defaultAgents
       ? { success: true, data: { agents: defaultAgents } }
-      : await AgentHelpers.getAgentsByUser(userId) // If not, get the agents from the database
+      : await AgentHelpers.getAgentsByUser(userId)
 
-    // Validate the agents
-    if (!agents || !agents.success || !agents.data || !agents.data.agents) {
+    // Validate agent retrieval
+    if (!agents.success || !agents.data || !agents.data.agents) {
       throw new Error(agents.error || "No agents found")
     }
 
-    // Get the agent IDs
+    // Extract agent IDs for querying activities
     const agentIds = agents.data.agents.map((agent) => agent.id)
 
-    // Get the recent activities
+    // Default limit of activities to return
+    const ACTIVITY_LIMIT = 6;
+
+    // Get recent activities for all user agents
     const recentActivities = await OverviewHelpers.getRecentActivities(
       agentIds,
-      6
+      ACTIVITY_LIMIT
     )
 
-    // Validate the recent activities
-    if (
-      !recentActivities ||
-      !recentActivities.success ||
-      !Array.isArray(recentActivities.data.recentActivities)
-    ) {
-      throw new Error(
-        recentActivities.error || "Error getting recent activities"
-      )
+    // Validate activities response
+    if (!recentActivities.success || !Array.isArray(recentActivities.data?.recentActivities)) {
+      throw new Error(recentActivities.error || "Error getting recent activities")
     }
 
-    // Validate the recent activities
-    if (recentActivities.data.recentActivities.length === 0) {
-      return {
-        success: true,
-        data: { recentActivities: [] },
-      }
-    }
-
-    // Return the recent activities
+    // Return activities (empty array if none found)
     return {
       success: true,
-      data: { recentActivities: recentActivities.data.recentActivities },
+      data: { 
+        recentActivities: recentActivities.data.recentActivities || [] 
+      },
     }
   } catch (error) {
-    // Log the error
-    console.error("Error getting recent activities: ", error)
+    console.error("Error getting recent activities:", error)
 
-    // Return the error
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Error getting recent activities",
+      error: error instanceof Error ? error.message : "Error getting recent activities",
       data: {
         recentActivities: [],
       },

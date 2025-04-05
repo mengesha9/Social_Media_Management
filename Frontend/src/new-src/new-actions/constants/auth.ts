@@ -1,13 +1,29 @@
 /**
- * The subject of the verification email
+ * Authentication Constants Module
+ * 
+ * Defines constant values related to user authentication, verification,
+ * and communication. These constants ensure consistent messaging and
+ * styling across all authentication-related features.
+ */
+
+/**
+ * Email Verification Subject Line
+ * 
+ * The standardized subject line used for all email verification messages.
+ * Maintains consistent branding and helps users identify official communications.
  */
 export const VERIFICATION_EMAIL_SUBJECT = "Verify Your Email - Squib AI Agents"
 
 /**
- * The content of the verification email
- * @param name - The name of the user
- * @param newVerificationUrl - The new verification URL
- * @returns The content of the verification email
+ * Email Verification Content Template
+ * 
+ * HTML template for email verification messages.
+ * Dynamically incorporates user name and verification URL into a branded,
+ * responsive email template with consistent styling.
+ * 
+ * @param {string} name - The recipient's display name for personalization
+ * @param {string} newVerificationUrl - The unique verification URL with embedded token
+ * @returns {string} Complete HTML email content with inline CSS styling
  */
 export const VERIFICATION_EMAIL_CONTENT = (
   name: string,
