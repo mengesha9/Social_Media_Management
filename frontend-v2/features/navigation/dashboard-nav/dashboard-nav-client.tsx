@@ -58,7 +58,7 @@ export function ElementLink({
     <>
       <Link
         href={link.href}
-        id={link.href}
+        id={link.href.split("?")[0]}
         className={`text-foreground-secondary hover:bg-secondary hover:text-foreground relative z-10 flex flex-row items-center justify-between rounded-md border border-transparent p-2`}
       >
         <div className="flex h-fit flex-row items-center gap-2">

@@ -28,6 +28,9 @@ export const OverviewDataViewClient = ({
   if (isNaN(trendPercent)) {
     trendPercent = 0
   }
+  if (!isFinite(trendPercent)) {
+    trendPercent = 0
+  }
 
   return (
     <div className="bg-background-secondary flex flex-col rounded-lg border">

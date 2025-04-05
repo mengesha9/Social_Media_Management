@@ -2,9 +2,7 @@
 
 import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-
 import { User } from "@supabase/supabase-js"
-
 import {
   BuildSchema,
   CharacterEvaluation,
@@ -14,7 +12,6 @@ import {
 } from "@/hooks/agents/types"
 import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
-
 import { buildAction } from "./fetches"
 import { toast } from "../use-toast"
 import { LoadingSteps, templateData } from "./constants"

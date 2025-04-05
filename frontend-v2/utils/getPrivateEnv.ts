@@ -1,4 +1,4 @@
-"server-only"
+import "server-only"
 
 export function getPrivateEnv(key: string) {
   const value = process.env[key]

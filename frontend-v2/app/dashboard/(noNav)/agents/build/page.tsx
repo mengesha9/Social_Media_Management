@@ -1,5 +1,10 @@
 import React from "react"
 
-export default function page() {
-  return <div>Build page, no nav</div>
+export default async function page({
+  searchParams,
+}: {
+  searchParams: Promise<{ id: string }>
+}) {
+  const { id } = await searchParams
+  return <div>Build page, no nav, {id}</div>
 }

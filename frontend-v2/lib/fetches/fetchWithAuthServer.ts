@@ -1,4 +1,4 @@
-"server-only"
+import "server-only"
 // just to make sure we don't accidentally use this on the client
 // not security intensive or anything, just easier error messages
 import { createClient } from "@/lib/supabase/server"

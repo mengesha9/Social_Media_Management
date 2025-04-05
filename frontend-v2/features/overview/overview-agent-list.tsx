@@ -14,8 +14,8 @@ export default function OverviewAgentList({ user }: OverviewAgentListProps) {
       <div className="flex flex-col gap-4 p-4">
         <h2 className="text-lg font-medium">Your Agents</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {user.agents.map((agent) => (
-            <AgentCard key={agent.id} agent={agent} />
+          {user.agents.slice(0, 6).map((agent) => (
+            <AgentCard key={agent.id} agent={agent} user={user} />
           ))}
         </div>
         <div className="flex flex-col items-center gap-2">
@@ -32,7 +32,7 @@ export default function OverviewAgentList({ user }: OverviewAgentListProps) {
               </Link>
 
               <p className="text-muted-foreground text-xs">
-                Showing 6 of {user.agents.length} agents
+                Showing 6 of {user.agents.length} agents.
               </p>
             </>
           )}

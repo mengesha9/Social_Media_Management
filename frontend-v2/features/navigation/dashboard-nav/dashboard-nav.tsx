@@ -5,6 +5,7 @@ import Logo from "@/components/interface/logo"
 import DashboardNavUserClient from "./dashboard-nav-user"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
+
 export default async function DashboardNav() {
   return (
     <div className="bg-background sticky top-2 flex h-[calc(100vh_-_16px)] flex-col rounded-md border p-2">
