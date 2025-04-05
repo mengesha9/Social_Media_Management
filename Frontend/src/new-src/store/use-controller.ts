@@ -1,4 +1,4 @@
-import { AgentTypes } from "@/new-src/new-actions/types"
+import { AgentTypes } from "@/new-src/actions/types"
 import { create } from "zustand"
 
 interface UseController {

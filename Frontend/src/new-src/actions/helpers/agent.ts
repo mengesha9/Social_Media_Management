@@ -2,8 +2,8 @@
 
 import { db } from "@/db"
 import { agentsTable } from "@/db/schema/agent/agent-schema"
-import { AgentTypes } from "@/new-src/new-actions/types"
-import { onFetch } from "@/new-src/new-actions/utils/onFetch"
+import { AgentTypes } from "@/new-src/actions/types"
+import { onFetch } from "@/new-src/actions/utils/onFetch"
 import { desc, eq } from "drizzle-orm"
 
 /**

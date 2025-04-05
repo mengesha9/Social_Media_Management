@@ -1,10 +1,10 @@
 "use server"
 
 // Actions
-import { AgentHelpers, OverviewHelpers } from "@/new-src/new-actions/helpers"
+import { AgentHelpers, OverviewHelpers } from "@/new-src/actions/helpers"
 
 // Types
-import { AgentTypes, OverviewTypes } from "@/new-src/new-actions/types"
+import { AgentTypes, OverviewTypes } from "@/new-src/actions/types"
 
 /**
  * Configuration options for dashboard metrics retrieval

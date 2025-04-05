@@ -1,6 +1,6 @@
 "use server"
 
-import * as SettingsHelpers from "@/new-src/new-actions/helpers/settings";
+import * as SettingsHelpers from "@/new-src/actions/helpers/settings";
 import { UserData } from "@/new-src/utils/supabase/getUserData";
 
 /**

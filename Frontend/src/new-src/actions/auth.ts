@@ -5,11 +5,11 @@ import { db } from "@/db"
 import { usersTable } from "@/db/schema/user/user-schema"
 
 // Actions
-import { AuthConstants } from "@/new-src/new-actions/constants"
-import { AgentHelpers, AuthHelpers } from "@/new-src/new-actions/helpers"
+import { AuthConstants } from "@/new-src/actions/constants"
+import { AgentHelpers, AuthHelpers } from "@/new-src/actions/helpers"
 
 // Types
-import { AgentTypes, AuthTypes } from "@/new-src/new-actions/types"
+import { AgentTypes, AuthTypes } from "@/new-src/actions/types"
 
 // Utils
 import { randomBytes } from "crypto"

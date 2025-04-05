@@ -1,15 +1,15 @@
 "use server"
 
 // Actions
-import * as AuthActions from "@/new-src/new-actions/auth"
-import * as OverviewActions from "@/new-src/new-actions/overview"
+import * as AuthActions from "@/new-src/actions/auth"
+import * as OverviewActions from "@/new-src/actions/overview"
 
 // Types
 import {
   AgentTypes,
   AuthTypes,
   OverviewTypes,
-} from "@/new-src/new-actions/types"
+} from "@/new-src/actions/types"
 
 // Utils
 import { getUserData, UserData } from "@/new-src/utils/supabase/getUserData"

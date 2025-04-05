@@ -2,7 +2,7 @@
 
 import { db } from "@/db"
 import { actionsTable, agentsTable } from "@/db/schema"
-import { OverviewTypes } from "@/new-src/new-actions/types"
+import { OverviewTypes } from "@/new-src/actions/types"
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"
 
 /**

@@ -1,7 +1,7 @@
 "use server"
 
-import { AgentHelpers } from "@/new-src/new-actions/helpers"
-import { AgentTypes } from "@/new-src/new-actions/types"
+import { AgentHelpers } from "@/new-src/actions/helpers"
+import { AgentTypes } from "@/new-src/actions/types"
 
 /**
  * Creates a delay promise that resolves after the specified time
