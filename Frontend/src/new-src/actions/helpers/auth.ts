@@ -3,7 +3,8 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { usersTable } from "@/db/schema/user/user-schema";
+import { usersTable } from "@/new-src/db/schema/user/user-schema";
+import { getServerEnvVar } from "@/new-src/utils/env";
 
 /**
  * Response structure for verification URL generation
@@ -127,7 +128,7 @@ export const sendEmail = async (
   }
 
   // Validate SendGrid API key
-  const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
+  const SENDGRID_API_KEY = await getServerEnvVar("SENDGRID_API_KEY");
   if (!SENDGRID_API_KEY) {
     console.error("Missing SendGrid API key");
     return {

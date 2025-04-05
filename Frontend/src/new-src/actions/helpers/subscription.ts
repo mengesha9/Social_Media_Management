@@ -1,9 +1,10 @@
 "use server"
 
 import { db } from "@/db"
-import { subscriptionsTable } from "@/db/schema/stripe/subscriptions-schema"
 import { getUsersRunningAgents } from "@/lib/database/agents/getUserRunningAgents"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { subscriptionsTable } from "@/new-src/db/schema/stripe/subscriptions-schema"
+import { getServerEnvVar } from "@/new-src/utils/env"
 import { and, eq, isNotNull, isNull } from "drizzle-orm"
 import Stripe from "stripe"
 
@@ -60,7 +61,7 @@ interface RemainingDaysResponse {
 }
 
 // Initialize Stripe with API key from environment variables
-const stripeSecretKey = process.env.STRIPE_SK!
+const stripeSecretKey = await getServerEnvVar("STRIPE_SECRET_KEY");
 if (!stripeSecretKey) {
   throw new Error("STRIPE_SECRET_KEY is not set")
 }
@@ -68,9 +69,9 @@ const stripe = new Stripe(stripeSecretKey)
 
 // Price IDs for different subscription types
 const PRICE_IDS = {
-  MONTHLY: process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID!,
-  HOURLY: process.env.NEXT_PUBLIC_HOURLY_PRICE_ID!,
-  ADDITIONAL_AGENT: process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID!,
+  MONTHLY: await getServerEnvVar("NEXT_PUBLIC_MONTHLY_PRICE_ID"),
+  HOURLY: await getServerEnvVar("NEXT_PUBLIC_HOURLY_PRICE_ID"),
+  ADDITIONAL_AGENT: await getServerEnvVar("NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID"),
 }
 
 /**
@@ -91,9 +92,13 @@ export const createSubscriptionCheckout = async (
       };
     }
 
+    // Get the app URL from environment variables
+    const APP_URL = await getServerEnvVar("NEXT_PUBLIC_APP_URL");
+
+    // Create the checkout session
     const session = await stripe.checkout.sessions.create({
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?activePage=subscription&success=${plan.toLowerCase()}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?activePage=subscription&success=false`,
+      success_url: `${APP_URL}/dashboard/settings?activePage=subscription&success=${plan.toLowerCase()}`,
+      cancel_url: `${APP_URL}/dashboard/settings?activePage=subscription&success=false`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       line_items: [
@@ -258,11 +263,14 @@ export const upgradeFromHourlyToMonthly = async (): Promise<StripeSessionRespons
       currency: "usd",
       name: "Hourly to Monthly Upgrade Coupon",
     });
+
+    // Get the app URL from environment variables
+    const APP_URL = await getServerEnvVar("NEXT_PUBLIC_APP_URL");
     
     // Create checkout session with proration discount
     const session = await stripe.checkout.sessions.create({
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?activePage=subscription&success=monthly`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?activePage=subscription&success=false`,
+      success_url: `${APP_URL}/dashboard/settings?activePage=subscription&success=monthly`,
+      cancel_url: `${APP_URL}/dashboard/settings?activePage=subscription&success=false`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       line_items: [

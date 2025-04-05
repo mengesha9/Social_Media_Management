@@ -5,7 +5,7 @@
  * These types model the structure and behavior of AI agents and their runtime status.
  */
 
-import { agentsTable } from "@/db/schema/agent/agent-schema"
+import { agentsTable } from "@/new-src/db/schema/agent/agent-schema"
 import { InferSelectModel } from "drizzle-orm"
 
 /**

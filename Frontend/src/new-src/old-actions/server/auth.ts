@@ -1,8 +1,8 @@
 "use server"
 
 import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
 import { UserInfo } from "@/lib/database/user/getUserInfo"
+import { usersTable } from "@/new-src/db/schema/user/user-schema"
 import { eq } from "drizzle-orm"
 import { ProfileCompletion } from "../types/auth"
 import { getDefaultProfileCompletion } from "./helpers/auth"

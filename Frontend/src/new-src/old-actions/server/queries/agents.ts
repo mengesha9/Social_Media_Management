@@ -1,8 +1,8 @@
 "use server"
 
 import { db } from "@/db"
-import { agentsTable } from "@/db/schema"
 import { fetchFromServer } from "@/new-src/actions/server/utils/fetch-server-utils"
+import { agentsTable } from "@/new-src/db/schema"
 import { getServerEnvVar } from "@/new-src/utils/env"
 import { desc, eq } from "drizzle-orm"
 import { Agent } from "../../types/agent"

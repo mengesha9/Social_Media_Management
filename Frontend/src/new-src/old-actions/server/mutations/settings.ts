@@ -2,8 +2,8 @@
 import { eq } from "drizzle-orm"
 
 import { db } from "@/db"
-import { users as authUsers, usersTable } from "@/db/schema/user/user-schema"
 import { getUserInfo } from "@/lib/database/user/getUserInfo"
+import { users as authUsers, usersTable } from "@/new-src/db/schema/user/user-schema"
 import Stripe from "stripe"
 
 const stripeSecretKey = process.env.STRIPE_SK!

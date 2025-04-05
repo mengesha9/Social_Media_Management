@@ -1,8 +1,9 @@
 "use server"
 
 import { db } from "@/db"
-import { users as authUsers, usersTable } from "@/db/schema/user/user-schema"
 import { sendVerificationEmail } from "@/new-src/actions/auth"
+import { users as authUsers, usersTable } from "@/new-src/db/schema/user/user-schema"
+import { getServerEnvVar } from "@/new-src/utils/env"
 import { getUserData, UserData } from "@/new-src/utils/supabase/getUserData"
 import { createClient } from "@/new-src/utils/supabase/server"
 import { eq } from "drizzle-orm"
@@ -107,12 +108,14 @@ export const updateUserProfile = async (
         )
       }
 
+      const APP_URL = await getServerEnvVar("NEXT_PUBLIC_APP_URL");
+
       // Send verification email for the new email address
       const emailVerificationResponse = await sendVerificationEmail(
         userId,
         email,
         fullName || "User",
-        `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/verification/email-verification`
+        `${APP_URL}/dashboard/verification/email-verification`
       )
 
       if (!emailVerificationResponse.success) {

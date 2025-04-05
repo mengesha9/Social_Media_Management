@@ -2,7 +2,7 @@
 
 // Database
 import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { usersTable } from "@/new-src/db/schema/user/user-schema"
 
 // Actions
 import { AuthConstants } from "@/new-src/actions/constants"

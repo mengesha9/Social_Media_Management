@@ -1,16 +1,14 @@
 import {
+  boolean,
+  jsonb,
   pgTable,
-  uuid,
   text,
   timestamp,
-  jsonb,
-  boolean,
+  uuid,
 } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
+import { usersTable } from "../user/user-schema"
 
-// Changes being made
-// - buildStep is being removed
 
 // for now we are going to dump this all into one huge table, then we will break it up as appropriate
 export const agentsTable = pgTable("agent_data", {

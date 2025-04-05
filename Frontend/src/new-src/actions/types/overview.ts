@@ -6,7 +6,7 @@
  * providing structures for performance metrics and user activity tracking.
  */
 
-import { actionsTable } from "@/db/schema"
+import { actionsTable } from "@/new-src/db/schema"
 import { InferSelectModel } from "drizzle-orm"
 
 /**

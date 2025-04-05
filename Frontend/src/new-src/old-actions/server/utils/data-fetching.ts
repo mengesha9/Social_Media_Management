@@ -1,7 +1,6 @@
 "use server"
 
 import { db } from "@/db"
-import { usersTable } from "@/db/schema"
 import { getUserInfo, UserInfo } from "@/lib/database/user/getUserInfo"
 import { getAgents } from "@/new-src/actions/server/agents"
 import {
@@ -17,6 +16,7 @@ import {
   DashboardMetrics,
   RecentActivity,
 } from "@/new-src/actions/types/overview"
+import { usersTable } from "@/new-src/db/schema"
 import { validateServerEnvVars } from "@/new-src/utils/env"
 import { eq } from "drizzle-orm"
 import { cache } from "react"

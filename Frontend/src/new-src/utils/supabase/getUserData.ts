@@ -1,7 +1,7 @@
 // Gets complete info of user
 
 import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { usersTable } from "@/new-src/db/schema/user/user-schema"
 import { createClient } from "@/new-src/utils/supabase/server"
 import { eq } from "drizzle-orm"
 

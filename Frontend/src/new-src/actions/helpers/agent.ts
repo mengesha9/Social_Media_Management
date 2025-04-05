@@ -1,9 +1,10 @@
 "use server"
 
 import { db } from "@/db"
-import { agentsTable } from "@/db/schema/agent/agent-schema"
 import { AgentTypes } from "@/new-src/actions/types"
 import { onFetch } from "@/new-src/actions/utils/onFetch"
+import { agentsTable } from "@/new-src/db/schema/agent/agent-schema"
+import { getServerEnvVar } from "@/new-src/utils/env"
 import { desc, eq } from "drizzle-orm"
 
 /**
@@ -126,7 +127,7 @@ export const getAgentsStatus = async (
     const queryString = agentIds.join(",");
     
     // Get API URL from environment
-    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL;
+    const GO_API_URL = await getServerEnvVar("NEXT_PUBLIC_GO_API_URL");
     
     if (!GO_API_URL) {
       throw new Error("Missing GO_API_URL environment variable");
@@ -187,7 +188,7 @@ export const updateAgentStatus = async (
 
   try {
     // Get API URL from environment
-    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL;
+    const GO_API_URL = await getServerEnvVar("NEXT_PUBLIC_GO_API_URL");
     
     if (!GO_API_URL) {
       throw new Error("Missing GO_API_URL environment variable");
@@ -239,7 +240,7 @@ export const deleteAgent = async (
 
   try {
     // Get API URL from environment
-    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL;
+    const GO_API_URL = await getServerEnvVar("NEXT_PUBLIC_GO_API_URL");
     
     if (!GO_API_URL) {
       throw new Error("Missing GO_API_URL environment variable");
