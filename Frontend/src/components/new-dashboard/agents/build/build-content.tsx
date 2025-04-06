@@ -114,7 +114,7 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
 
   return (
     <>
-      {!isScraping && !isGenerating && <BuildHeader />}
+      {!isScraping && !isGenerating && <BuildHeader mode={mode} />}
       <BuildWrapper>
         {displayMenu && (
           <BuildMenu

@@ -8,10 +8,7 @@ import { IconInput, Input } from "@/components/new-dashboard/ui/input"
 import { Switch } from "@/components/new-dashboard/ui/switch"
 import { Button } from "@/components/ui/button"
 import { socialSchema } from "@/new-src/hooks/build/schemas"
-import {
-  BuildSchema,
-  SocialSchema
-} from "@/new-src/hooks/build/types"
+import { BuildSchema, SocialSchema } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
@@ -150,31 +147,33 @@ export default function StepSocial({
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="scrape"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <div className="flex flex-row gap-2 items-center">
-                        <FormItemWrapper
-                          label="Scrape"
-                          description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
-                          required
-                          direction="row"
-                          order="reverse"
-                        >
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            className="mt-1"
-                          />
-                        </FormItemWrapper>
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              {mode === "build" && (
+                <FormField
+                  control={form.control}
+                  name="scrape"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <div className="flex flex-row gap-2 items-center">
+                          <FormItemWrapper
+                            label="Scrape"
+                            description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
+                            required
+                            direction="row"
+                            order="reverse"
+                          >
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              className="mt-1"
+                            />
+                          </FormItemWrapper>
+                        </div>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
             </StepWrapperInner>
           </form>
         </Form>
