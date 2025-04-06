@@ -1,15 +1,24 @@
 "use client"
 
 import { useBuild } from "@/new-src/hooks/build/use-build"
-import { Camera, Cog, Link, Volume2 } from "lucide-react"
+import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
+import BuildHeader from "./build-header"
 import BuildMenu from "./build-menu"
 import BuildWrapper from "./build-wrapper"
+import StepEvaluation from "./steps/step-evaluation"
+import StepInspiration from "./steps/step-inspiration"
 import StepProfile from "./steps/step-profile"
 import StepSettings from "./steps/step-settings"
 import StepSocial from "./steps/step-social"
 import StepVoice from "./steps/step-voice"
 
-export type BuildStep = "social" | "profile" | "voice" | "settings"
+export type BuildStep =
+  | "social"
+  | "profile"
+  | "voice"
+  | "settings"
+  | "inspiration"
+  | "evaluation"
 
 export type NavigationItem = {
   step: BuildStep
@@ -24,6 +33,12 @@ export const navigationItems: NavigationItem[] = [
     icon: Camera,
     title: "Connect Social Media",
     description: "Link your social accounts for agent integration",
+  },
+  {
+    step: "inspiration",
+    icon: Link,
+    title: "Inspiration",
+    description: "Get inspiration from other social accounts",
   },
   {
     step: "profile",
@@ -43,62 +58,138 @@ export const navigationItems: NavigationItem[] = [
     title: "Advanced Settings",
     description: "Fine-tune performance and behavior parameters",
   },
+  {
+    step: "evaluation",
+    icon: Check,
+    title: "Evaluation",
+    description:
+      "Evaluate your agent by giving feedback to the generated content",
+  },
 ]
 
-export default function Build() {
+export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
   const {
+    // navigation
     currentStep,
     setCurrentStep,
     currentStepData,
     handleNextStep,
     handlePreviousStep,
+
+    // form
     updateFormData,
     formData,
+
+    // actions
+    startScrape,
+    scrapingStatus,
+    resetScrapingStatus,
+    startEvaluation,
+    evaluationStatus,
+    resetEvaluationStatus,
+    deployAgent,
+    deployStatus,
   } = useBuild()
 
+  const isBuildMode = mode === "build"
+  const isEditMode = mode === "edit"
+  const isSocialStep = currentStep === "social"
+  const isInspirationStep = currentStep === "inspiration"
+  const isScraping = scrapingStatus === "scraping" || scrapingStatus === "done"
+  const isGenerating =
+    evaluationStatus === "generating" || evaluationStatus === "done"
+  const isEvaluationStep = currentStep === "evaluation"
+  const isDeploying = deployStatus === "deploying" || deployStatus === "done"
+
+  const displayMenu = !(
+    (isBuildMode &&
+      (isSocialStep ||
+        isInspirationStep ||
+        isGenerating ||
+        isEvaluationStep ||
+        isDeploying)) ||
+    (isEditMode &&
+      (isInspirationStep || isGenerating || isEvaluationStep || isDeploying))
+  )
+
   return (
-    <BuildWrapper>
-      <BuildMenu
-        menuItems={navigationItems}
-        currentStep={currentStep}
-        setCurrentStep={setCurrentStep}
-      />
-      {currentStep === "social" && (
-        <StepSocial
-          formData={formData}
-          currentStepData={currentStepData}
-          handlePreviousStep={handlePreviousStep}
-          handleNextStep={handleNextStep}
-          updateFormData={updateFormData}
-        />
-      )}
-      {currentStep === "profile" && (
-        <StepProfile
-          formData={formData}
-          currentStepData={currentStepData}
-          handlePreviousStep={handlePreviousStep}
-          handleNextStep={handleNextStep}
-          updateFormData={updateFormData}
-        />
-      )}
-      {currentStep === "voice" && (
-        <StepVoice
-          formData={formData}
-          currentStepData={currentStepData}
-          handlePreviousStep={handlePreviousStep}
-          handleNextStep={handleNextStep}
-          updateFormData={updateFormData}
-        />
-      )}
-      {currentStep === "settings" && (
-        <StepSettings
-          formData={formData}
-          currentStepData={currentStepData}
-          handlePreviousStep={handlePreviousStep}
-          handleNextStep={handleNextStep}
-          updateFormData={updateFormData}
-        />
-      )}
-    </BuildWrapper>
+    <>
+      {!isScraping && !isGenerating && <BuildHeader />}
+      <BuildWrapper>
+        {displayMenu && (
+          <BuildMenu
+            menuItems={navigationItems}
+            currentStep={currentStep}
+            setCurrentStep={setCurrentStep}
+            mode={mode}
+          />
+        )}
+        {currentStep === "social" && (
+          <StepSocial
+            formData={formData}
+            currentStepData={currentStepData}
+            handlePreviousStep={handlePreviousStep}
+            handleNextStep={handleNextStep}
+            updateFormData={updateFormData}
+            startScrape={startScrape}
+            scrapingStatus={scrapingStatus}
+            resetScrapingStatus={resetScrapingStatus}
+            mode={mode}
+          />
+        )}
+        {currentStep === "inspiration" && (
+          <StepInspiration
+            formData={formData}
+            currentStepData={currentStepData}
+            handlePreviousStep={handlePreviousStep}
+            handleNextStep={handleNextStep}
+            updateFormData={updateFormData}
+            startScrape={startScrape}
+            scrapingStatus={scrapingStatus}
+            resetScrapingStatus={resetScrapingStatus}
+            mode={mode}
+          />
+        )}
+        {currentStep === "profile" && (
+          <StepProfile
+            formData={formData}
+            currentStepData={currentStepData}
+            handlePreviousStep={handlePreviousStep}
+            handleNextStep={handleNextStep}
+            updateFormData={updateFormData}
+          />
+        )}
+        {currentStep === "voice" && (
+          <StepVoice
+            formData={formData}
+            currentStepData={currentStepData}
+            handlePreviousStep={handlePreviousStep}
+            handleNextStep={handleNextStep}
+            updateFormData={updateFormData}
+          />
+        )}
+        {currentStep === "settings" && (
+          <StepSettings
+            formData={formData}
+            currentStepData={currentStepData}
+            handlePreviousStep={handlePreviousStep}
+            handleNextStep={handleNextStep}
+            updateFormData={updateFormData}
+            startEvaluation={startEvaluation}
+            evaluationStatus={evaluationStatus}
+            resetEvaluationStatus={resetEvaluationStatus}
+          />
+        )}
+        {currentStep === "evaluation" && (
+          <StepEvaluation
+            mode={mode}
+            generatedPosts={[]}
+            currentStepData={currentStepData}
+            deployAgent={deployAgent}
+            deployStatus={deployStatus}
+          />
+        )}
+      </BuildWrapper>
+    </>
   )
 }

@@ -3,7 +3,7 @@ import { voiceSchema } from "@/new-src/hooks/build/schemas"
 import { VoiceSchema } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { NavigationItem } from "../build-content"
+import { BuildStep, NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
 
 export default function StepVoice({
@@ -14,8 +14,8 @@ export default function StepVoice({
   formData,
 }: {
   currentStepData: NavigationItem
-  handlePreviousStep: () => void
-  handleNextStep: () => void
+  handlePreviousStep: (step?: BuildStep) => void
+  handleNextStep: (step?: BuildStep) => void
   updateFormData: (data: Partial<VoiceSchema>) => void
   formData: VoiceSchema
 }) {
@@ -43,10 +43,18 @@ export default function StepVoice({
         <StepHeader currentStepData={currentStepData} />
       </div>
       <div className="flex justify-between">
-        <Button size="sm" variant="outline" onClick={handlePreviousStep}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => handlePreviousStep()}
+        >
           Previous
         </Button>
-        <Button size="sm" onClick={form.handleSubmit(onSubmit)}>
+        <Button
+          size="sm"
+          onClick={form.handleSubmit(onSubmit)}
+          disabled={!form.formState.isValid}
+        >
           Next
         </Button>
       </div>

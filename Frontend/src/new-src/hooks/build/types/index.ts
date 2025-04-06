@@ -2,6 +2,7 @@ import { twitterUsernameSchema } from "@/hooks/agents/utils/twitter-validation"
 import { z } from "zod"
 import {
   buildSchema,
+  inspirationSchema,
   profileSchema,
   settingsSchema,
   socialSchema,
@@ -31,3 +32,4 @@ export type SocialSchema = z.infer<typeof socialSchema>
 export type ProfileSchema = z.infer<typeof profileSchema>
 export type VoiceSchema = z.infer<typeof voiceSchema>
 export type SettingsSchema = z.infer<typeof settingsSchema>
+export type InspirationSchema = z.infer<typeof inspirationSchema>

@@ -6,14 +6,34 @@ export default function BuildMenu({
   menuItems,
   currentStep,
   setCurrentStep,
+  mode,
 }: {
   menuItems: NavigationItem[]
   currentStep: BuildStep
   setCurrentStep: (step: BuildStep) => void
+  mode: "build" | "edit"
 }) {
+  const isBuildMode = mode === "build"
+  const isEditMode = mode === "edit"
+  const filteredMenuItems = menuItems.filter((item) => {
+    if (isBuildMode) {
+      return (
+        item.step !== "social" &&
+        item.step !== "inspiration" &&
+        item.step !== "evaluation"
+      )
+    }
+
+    if (isEditMode) {
+      return item.step !== "inspiration" && item.step !== "evaluation"
+    }
+
+    return true
+  })
+
   return (
     <div className="col-span-3 bg-gray-50 border border-gray-200 rounded-md flex flex-col gap-3 p-2 shadow-sm">
-      {menuItems.map((item) => {
+      {filteredMenuItems.map((item) => {
         return (
           <BuildMenuItem
             key={item.step}

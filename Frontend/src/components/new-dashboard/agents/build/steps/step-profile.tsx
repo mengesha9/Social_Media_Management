@@ -3,7 +3,7 @@ import { profileSchema } from "@/new-src/hooks/build/schemas"
 import { ProfileSchema } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { NavigationItem } from "../build-content"
+import { BuildStep, NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
 
 export default function StepProfile({
@@ -14,8 +14,8 @@ export default function StepProfile({
   formData,
 }: {
   currentStepData: NavigationItem
-  handlePreviousStep: () => void
-  handleNextStep: () => void
+  handlePreviousStep: (step?: BuildStep) => void
+  handleNextStep: (step?: BuildStep) => void
   updateFormData: (data: Partial<ProfileSchema>) => void
   formData: ProfileSchema
 }) {
@@ -42,10 +42,18 @@ export default function StepProfile({
         <StepHeader currentStepData={currentStepData} />
       </div>
       <div className="flex justify-between">
-        <Button size="sm" variant="outline" onClick={handlePreviousStep}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => handlePreviousStep("social")}
+        >
           Previous
         </Button>
-        <Button size="sm" onClick={form.handleSubmit(onSubmit)}>
+        <Button
+          size="sm"
+          onClick={form.handleSubmit(onSubmit)}
+          disabled={!form.formState.isValid}
+        >
           Next
         </Button>
       </div>

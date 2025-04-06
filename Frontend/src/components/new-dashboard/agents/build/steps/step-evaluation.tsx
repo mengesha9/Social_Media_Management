@@ -1,0 +1,66 @@
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import Link from "next/link"
+import { NavigationItem } from "../build-content"
+import StepHeader from "./ui/step-header"
+
+export default function StepEvaluation({
+  mode,
+  generatedPosts,
+  currentStepData,
+  deployAgent,
+  deployStatus,
+}: {
+  mode: "build" | "edit"
+  generatedPosts: string[]
+  currentStepData: NavigationItem
+  deployAgent: () => void
+  deployStatus: "idle" | "deploying" | "done"
+}) {
+  console.log("generatedPosts", generatedPosts)
+
+  const onDeploy = () => {
+    deployAgent()
+  }
+
+  if (deployStatus === "deploying") {
+    return (
+      <div className="flex flex-col gap-4">
+        <div>Deploying...</div>
+        <Button size="sm" onClick={onDeploy} disabled={true} className="w-fit">
+          Return to Dashboard
+        </Button>
+      </div>
+    )
+  }
+
+  if (deployStatus === "done") {
+    return (
+      <div className="flex flex-col gap-4">
+        <div>Deployed</div>
+        <Link
+          href="/dashboard/agents"
+          className={cn(
+            buttonVariants({ variant: "primary", size: "sm" }),
+            "w-fit"
+          )}
+        >
+          Return to Dashboard
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="col-span-9 flex flex-col gap-4">
+      <div className="flex flex-col border border-gray-200 rounded-md p-4">
+        <StepHeader currentStepData={currentStepData} />
+      </div>
+      <div className="flex flex-row justify-end">
+        <Button size="sm" onClick={onDeploy}>
+          {mode === "build" ? "Deploy Agent" : "Redeploy Agent"}
+        </Button>
+      </div>
+    </div>
+  )
+}

@@ -13,7 +13,7 @@ export const socialSchema = z.object({
   scrape: z.boolean(),
 })
 
-export const cloningSchema = z.object({
+export const inspirationSchema = z.object({
   websites: z.array(z.string().url()).optional(),
   twitterAccount: twitterAccountArraySchema,
 })
@@ -55,7 +55,7 @@ export const settingsSchema = z.object({
 
 export const buildSchema = z.object({
   ...socialSchema.shape,
-  ...cloningSchema.shape,
+  ...inspirationSchema.shape,
   ...profileSchema.shape,
   ...voiceSchema.shape,
   ...settingsSchema.shape,
