@@ -1,16 +1,45 @@
-import AgentBuildInitServer from "@/context/build/agent-build-init-server"
-import { BuildFormRender } from "@/features/build/build-form-render"
-import React from "react"
+import BuildContent from "@/features/build-v2/interface/build-content"
+import BuildNavigation from "@/features/build-v2/navigation/main/build-navigation"
+import { AgentSchema, CharacterSchema } from "@/features/build-v2/types"
+import { getModifyData } from "@/utils/build/getModifyData"
+import { Suspense } from "react"
 
-export default async function page({
+export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ id: string }>
+  searchParams: Promise<{ agentId: string }>
 }) {
-  const { id } = await searchParams
+  const { agentId } = await searchParams
+  const response = await getModifyData(agentId)
+
+  if (!response.success || !response.data) {
+    return <div>Error: {response.error}</div>
+  }
+
+  const { character, agent } = response.data
+
   return (
-    <AgentBuildInitServer id={id}>
-      <BuildFormRender />
-    </AgentBuildInitServer>
+    <Suspense fallback={<div>Loading...</div>}>
+      <BuildPage character={character} agent={agent} />
+    </Suspense>
+  )
+}
+
+function BuildPage({
+  character,
+  agent,
+}: {
+  character: CharacterSchema
+  agent: AgentSchema
+}) {
+  return (
+    <div className="grid grid-cols-12 gap-8">
+      <div className="col-span-3">
+        <BuildNavigation />
+      </div>
+      <div className="col-span-9">
+        <BuildContent mode="build" character={character} agent={agent} />
+      </div>
+    </div>
   )
 }
