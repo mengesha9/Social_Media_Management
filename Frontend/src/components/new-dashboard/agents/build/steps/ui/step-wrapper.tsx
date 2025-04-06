@@ -1,11 +1,17 @@
 import { cn } from "@/lib/utils"
 
 export default function StepWrapper({
+  className,
   children,
 }: {
+  className?: string
   children: React.ReactNode
 }) {
-  return <div className="col-span-9 flex flex-col gap-4">{children}</div>
+  return (
+    <div className={cn("col-span-9 flex flex-col gap-4", className)}>
+      {children}
+    </div>
+  )
 }
 
 export function StepWrapperInner({

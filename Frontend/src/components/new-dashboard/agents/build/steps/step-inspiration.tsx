@@ -1,17 +1,12 @@
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/new-dashboard/ui/form"
-import { Input } from "@/components/new-dashboard/ui/input"
+import { Form, FormField, FormItem } from "@/components/new-dashboard/ui/form"
 import { Button } from "@/components/ui/button"
 import { inspirationSchema } from "@/new-src/hooks/build/schemas"
 import { BuildSchema, InspirationSchema } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
+import InputCollection from "./inputs/input-collection"
+import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
@@ -85,7 +80,7 @@ export default function StepInspiration({
   }
 
   return (
-    <StepWrapper>
+    <StepWrapper className={mode === "build" ? "col-span-7" : ""}>
       <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
         <Form {...form}>
@@ -96,10 +91,18 @@ export default function StepInspiration({
                 name="websites"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Websites</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
+                    <FormItemWrapper
+                      label="Websites"
+                      direction="column"
+                      note="Maximum 3"
+                    >
+                      <InputCollection
+                        field={field}
+                        placeholder="Enter website"
+                        buttonText="Add Website"
+                        limit={3}
+                      />
+                    </FormItemWrapper>
                   </FormItem>
                 )}
               />
@@ -108,10 +111,18 @@ export default function StepInspiration({
                 name="twitterAccount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Twitter Account</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
+                    <FormItemWrapper
+                      label="Twitter Account"
+                      direction="column"
+                      note="Maximum 2"
+                    >
+                      <InputCollection
+                        field={field}
+                        placeholder="Enter Twitter account"
+                        buttonText="Add Twitter Account"
+                        limit={2}
+                      />
+                    </FormItemWrapper>
                   </FormItem>
                 )}
               />

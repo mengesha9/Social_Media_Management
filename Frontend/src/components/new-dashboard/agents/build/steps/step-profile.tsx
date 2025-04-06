@@ -74,7 +74,7 @@ export default function StepProfile({
                       required
                     >
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} className="w-full" />
                       </FormControl>
                     </FormItemWrapper>
                   </FormItem>

@@ -8,10 +8,12 @@ export default function InputCollection({
   field,
   placeholder,
   buttonText,
+  limit,
 }: {
   field: any
   placeholder: string
   buttonText: string
+  limit?: number
 }) {
   const [activePage, setActivePage] = useState(0)
 
@@ -37,6 +39,9 @@ export default function InputCollection({
         variant="outline"
         type="button"
         onClick={() => {
+          if (limit && field.value.length >= limit) {
+            return
+          }
           const newItems = ["", ...field.value]
           field.onChange(newItems)
         }}

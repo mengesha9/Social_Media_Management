@@ -13,10 +13,7 @@ export const useBuildActions = () => {
   >("idle")
 
   const startScrape = async (
-    data:
-      | Partial<SocialSchema>
-      | InspirationSchema
-      | (Partial<SocialSchema> & Partial<InspirationSchema>)
+    data: Partial<SocialSchema> | InspirationSchema
   ) => {
     console.log("startScrape")
     console.log(data)

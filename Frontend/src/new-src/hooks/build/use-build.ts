@@ -57,7 +57,7 @@ const initialFormData: BuildSchema = {
 // }
 
 export const useBuild = () => {
-  const [currentStep, setCurrentStep] = useState<BuildStep>("profile")
+  const [currentStep, setCurrentStep] = useState<BuildStep>("social")
   const [formData, setFormData] = useState<BuildSchema>(initialFormData)
 
   const {

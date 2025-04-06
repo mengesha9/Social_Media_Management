@@ -3,7 +3,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
 } from "@/components/new-dashboard/ui/form"
 import { IconInput, Input } from "@/components/new-dashboard/ui/input"
 import { Switch } from "@/components/new-dashboard/ui/switch"
@@ -11,12 +10,12 @@ import { Button } from "@/components/ui/button"
 import { socialSchema } from "@/new-src/hooks/build/schemas"
 import {
   BuildSchema,
-  InspirationSchema,
-  SocialSchema,
+  SocialSchema
 } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
+import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
@@ -34,9 +33,7 @@ export default function StepSocial({
   handleNextStep: (step?: BuildStep) => void
   updateFormData: (data: Partial<SocialSchema>) => void
   formData: BuildSchema
-  startScrape: (
-    data: Partial<SocialSchema> | Partial<InspirationSchema>
-  ) => Promise<void>
+  startScrape: (data: Partial<SocialSchema>) => Promise<void>
   scrapingStatus: "idle" | "scraping" | "done"
   resetScrapingStatus: () => void
   mode: "build" | "edit"
@@ -59,8 +56,6 @@ export default function StepSocial({
         username: data.username,
         password: data.password,
         email: data.email,
-        websites: formData.websites,
-        twitterAccount: formData.twitterAccount,
       })
     } else if (mode === "build") {
       handleNextStep()
@@ -97,7 +92,7 @@ export default function StepSocial({
   }
 
   return (
-    <StepWrapper>
+    <StepWrapper className={mode === "build" ? "col-span-7" : ""}>
       <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
         <Form {...form}>
@@ -108,10 +103,15 @@ export default function StepSocial({
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
+                    <FormItemWrapper
+                      label="Username"
+                      required
+                      direction="column"
+                    >
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItemWrapper>
                   </FormItem>
                 )}
               />
@@ -120,15 +120,20 @@ export default function StepSocial({
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <IconInput
-                        type="password"
-                        iconPosition="right"
-                        className="w-full"
-                        {...field}
-                      />
-                    </FormControl>
+                    <FormItemWrapper
+                      label="Password"
+                      required
+                      direction="column"
+                    >
+                      <FormControl>
+                        <IconInput
+                          type="password"
+                          iconPosition="right"
+                          className="w-full"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItemWrapper>
                   </FormItem>
                 )}
               />
@@ -137,10 +142,11 @@ export default function StepSocial({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
+                    <FormItemWrapper label="Email" required direction="column">
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItemWrapper>
                   </FormItem>
                 )}
               />
@@ -151,11 +157,19 @@ export default function StepSocial({
                   <FormItem>
                     <FormControl>
                       <div className="flex flex-row gap-2 items-center">
-                        <FormLabel>Scrape</FormLabel>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
+                        <FormItemWrapper
+                          label="Scrape"
+                          description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
+                          required
+                          direction="row"
+                          order="reverse"
+                        >
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            className="mt-1"
+                          />
+                        </FormItemWrapper>
                       </div>
                     </FormControl>
                   </FormItem>
