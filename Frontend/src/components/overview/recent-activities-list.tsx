@@ -1,14 +1,14 @@
 "use client"
 
+import React, { Fragment } from "react"
+import getPublicUrl from "@/lib/getPublicUrl"
+import { Skeleton } from "@/components/ui/skeleton"
 import SectionLayout from "@/components/layout/section-layout"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { ActivityContent } from "@/features/agents/components/recent-activities"
-import getPublicUrl from "@/lib/getPublicUrl"
 import { Cog8ToothIcon } from "@heroicons/react/24/outline"
 import Image from "next/image"
+import { ActivityContent } from "@/features/agents/components/recent-activities"
 import Link from "next/link"
-import { Fragment } from "react"
 
 // Map of platform names to their logo paths
 const platformLogos: Record<string, string> = {

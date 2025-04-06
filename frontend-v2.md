@@ -6,6 +6,9 @@ We will go from backend to frontend:
 
 1. [Database](#database)
 2. [Fetching and Mutations](#fetching)
+3. [File structure and conventions](#fileStructure)
+4. [Types](#typeStuff)
+5. [Authentication](#authentication)
 
 ## <a name="database"></a> Database
 
@@ -234,7 +237,27 @@ The second way will make it so that if we change what relations getUserInfo incl
 
 ## <a name="fetching"></a> Fetching and Mutations
 
-We are going to try to always fetch from the server, this is not always possible, but whenever we can, we will do this. We fetch from our top level server components and then pass that data into a context or the lower level components. Additionally, we will use react `Suspense` components for our loading UI. Here is an example of the pattern where we need user data inside a client component.
+First, almost all database operations should happen through a fetch or mutation on the front end. This is because we get full typescript support when we do this with Drizzle. Our go api does not have access to the types of our database, so we have to manually keep track of these things. Our go api acts as a gateway to our other services, like eliza and the scraper, so it should only ever be concerned with that. Now of course sometimes, like when starting an agent, we will have to query the database from our go api, but we should not be making the go api responsible for creating or updating agents. A simplified example for how the backend logic of updating an agent should go is:
+
+```ts
+// in frontend repo: updateAgent.ts
+const updateAgent = (data, id) => {
+	// do checks to make sure user is logged in and they own agent
+    const isRunning = await fetch(AGENT_STATUS_ENDPOINT(id)) // go api, since we need to interact directly with agent
+
+    if (isRunning) { await fetch(AGENT_STOP_ENDPOINT(id)) // go api, since we need to interact directly with agent
+
+    await db.update(agentsTable, data) // direct update from frontend
+
+    if (isRunning) { await fetch(AGENT_START_ENDPOINT(id)) // start agent again, go api now has updated data
+}
+```
+
+We should do it how we do above, rather than having the go api handle everything, because if we have to change anything about how we store agent data, the ts linter will tell us that function has to be changed, because the shape of data it gets has changed.
+
+#### Fetching data
+
+We are going to try to always fetch from the server (on frontend, but in server component), this is not always possible, but whenever we can, we will do this. We fetch from our top level server components and then pass that data into a context or the lower level components. Additionally, we will use react `Suspense` components for our loading UI. Here is an example of the pattern where we need user data inside a client component.
 
 ```ts
 // bad way
@@ -347,7 +370,107 @@ The folder structure is as follows:
   - `/utils` Simple utility functions that may be called from more than once place.
   - `/...` again, catch all.
 
-## <a name="authentication"></a> Types
+### Conventions
+
+Obviously this is very case by case, but we should try to follow these conventions when applicable:
+
+#### Asynchronous components
+
+Virtually all asynchronous components should have a loading skeleton, and the exported component should be the suspense wrapper:
+
+```tsx
+// this one is exported and used
+export const AsyncComponent = async (props: {prop1, prop2}) => {
+  return (<Suspense fallback={<AsyncComponentSkeleton />}>
+      <AsyncComponentInner {...props} />
+  </Suspense>)
+}
+
+// this is the real component that handles all logic and such
+const AsyncComponentInner = async ({prop1, prop2}) => {
+  return ...
+}
+```
+
+#### Component props
+
+Props should not be spread out, so for example, if a component needs the users plan as a prop, and its parent has the entire user object, the components prop should be `user`, not `plan`. Again, this leads to better typescript support and better readability if the component will use many properties from the user object.
+
+```tsx
+// bad
+interface ComponentProps {
+	plan: string
+    allowedAgents: number
+    email: string
+}
+
+export const component = async ({plan, allowedAgents, email}: ComponentProps) => {
+  return ...
+}
+
+// good
+export const component = async ({user}: {user: UserInfo}) => {
+  return ...
+}
+```
+
+#### Tailwind colors
+
+Simple, 99% of the time, do not use any tailwind colors, like `text-gray-600`, instead use `text-muted-foreground`. If the existing tailwind config does not have a color you need, just add it and name it appropriately. We are going to use tailwind-v4 going forwards, and so it is very easy to add a color, just add a css variable to `tailwind.css`. We do this so that we can have a dark and light mode.
+
+#### Fetching for components that need lots of data
+
+**Do not create wrappers**. Take for example the overview page, it needs 1. recent actions for a user's agents, 2. user information, 3. users agents. 2 and 3 are provided by `getUserInfo()`, and 1 will be provided by `getUserRecentActions()`. The fetching should happen like this:
+
+```tsx
+// top level component
+export default async function page() {
+  const { data, error } = await getUserInfo()
+  if (error || !data) {
+    return <SomeErrorBoundary />
+  }
+  return ...
+}
+
+// for recent-actions.tsx
+export default async function RecentActions() {
+  const { data, error } = await getUserRecentActions()
+  if (error || !data) {
+    return <SomeErrorBoundary />
+  }
+  return ...
+}
+```
+
+Note how no wrappers are used, and how since we don't use any wrapper, if we hit an error boundary, we can easily trace where it came from, and how the only check we need to do if `if(!data || error)`.
+
+#### Locating functionality for components
+
+When a component needs functionality, it is either:
+
+1. Specific to that component
+2. Reusable functionality
+
+If the functionality is specific to that component, the functions should be written in that component. The only time this shouldn't apply, is if the functionality is so complex and long that it becomes unreadable, then it can be extracted to a helper file, but it should only be extracted to 1 file that mirrors the name of the component, so if `agent-card.tsx` needs the functionality, the file should be `agent-card-functions.ts`. Do not write a hook, unless the situation truly warrants it. Lets say you want to display loading UI while a function completes, use state on the component and make the function call async:
+
+```tsx
+import { fn } from "..."
+const Component = () => {
+  const [isLoading, setIsLoading] = useState(null)
+
+  const handleFn = async () => {
+    setIsLoading(true)
+    await fn()
+    setIsLoading(false)
+  }
+}
+```
+
+#### Function returns
+
+Any time we have a function that can error or have something go wrong, it should return data in the format `{data: null | Data, error: null | string}`. This should be done so that we can import all functions, and trust that we can check if they executed properly with `if(!data || error)`. If there was an error, we know that we can display it with `error`, since it will be string representing the error. Additionally, we get full inferred typesafety with this approach.
+
+## <a name="typeStuff"></a> Types
 
 We need to always try to infer types, so when creating types for the props of a component, use the return type of the function it will be expecting rather than manually creating the type. If all of our helper functions follow the return convention of `{ data, error }`, you can create any type like: `type TypeName = NonNullable<Awaited<ReturnType<typeof helperFunction>>["data"]>`. This will make our lives so so so much easier as far as deploying to Vercel, since we want no typing errors. It is crucial that we make all functions return like that, and that we make sure that `data` can only be the valid type or `null`, not `undefined` and `null`.
 

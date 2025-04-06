@@ -46,6 +46,9 @@ func (s *StripeService) CreateHourlySubscription(subscription *stripe.Subscripti
 	}
 	defer tx.Rollback()
 
+	// wait 5 seconds
+	time.Sleep(5 * time.Second)
+
 	// since hourly subscriptions can only be created by free users, we skip the check for existing subscriptions
 
 	// get userId with subscription.customer.id from db

@@ -5,5 +5,9 @@ export default function PageHeader({
 }: {
   children: React.ReactNode
 }) {
-  return <h1 className="my-5 text-2xl font-medium">{children}</h1>
+  return (
+    <h1 className="my-5 flex items-center gap-2 text-2xl font-medium">
+      {children}
+    </h1>
+  )
 }

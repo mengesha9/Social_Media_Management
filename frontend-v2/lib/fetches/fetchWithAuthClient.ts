@@ -1,3 +1,7 @@
+"use client"
+
+// !! ONLY FOR CLIENT SIDE FETCHES !!
+
 import { createClient } from "@/lib/supabase/client"
 
 export const fetchWithAuthClient = async (

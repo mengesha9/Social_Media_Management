@@ -3,7 +3,7 @@ import DashboardNav from "@/features/navigation/dashboard-nav/dashboard-nav"
 export default function layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen gap-3">
-      <header className="hidden h-full w-56 flex-shrink-0 flex-col p-2 pr-0 lg:flex 2xl:w-77">
+      <header className="sticky top-0 hidden h-full w-56 flex-shrink-0 flex-col p-2 pr-0 lg:flex xl:w-77">
         <DashboardNav />
       </header>
       <main className="flex h-full flex-grow flex-col p-2 pr-4">

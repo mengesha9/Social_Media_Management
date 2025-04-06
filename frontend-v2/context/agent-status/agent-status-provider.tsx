@@ -55,6 +55,7 @@ export function AgentStatusProvider({
         { signal: abortControllerRef.current.signal }
       )
       if (!res.ok) {
+        console.error("Error fetching agent status", res)
         toast({
           title: "Error fetching agent status",
           description: "Please try again later",
@@ -75,11 +76,14 @@ export function AgentStatusProvider({
         description: "Please try again later",
         variant: "destructive",
       })
+    } finally {
+      setIsLoading([])
     }
   }
 
   // get agent status every 15 seconds
   useEffect(() => {
+    fetchAgentStatus()
     intervalRef.current = setInterval(() => {
       fetchAgentStatus()
     }, 15000)
@@ -92,7 +96,18 @@ export function AgentStatusProvider({
   const handleStartAgent = async (agentId: string) => {
     setIsLoading((prev) => [...(prev as string[]), agentId])
     try {
-      await fetchWithAuthClient(AGENT_API_START_URL(agentId))
+      const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
+        method: "POST",
+      })
+      if (res.status !== 200) {
+        console.error("Error starting agent", res)
+        toast({
+          title: "Error starting agent",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
       toast({
         title: "Agent started",
         description: "Agent started successfully",
@@ -115,7 +130,19 @@ export function AgentStatusProvider({
   const handleStopAgent = async (agentId: string) => {
     setIsLoading((prev) => [...(prev as string[]), agentId])
     try {
-      await fetchWithAuthClient(AGENT_API_STOP_URL(agentId))
+      const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
+        method: "POST",
+      })
+
+      if (res.status !== 200) {
+        console.error("Error stopping agent", res)
+        toast({
+          title: "Error stopping agent",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
       toast({
         title: "Agent stopped",
         description: "Agent stopped successfully",

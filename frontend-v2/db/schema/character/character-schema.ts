@@ -1,3 +1,4 @@
+import { MessageExample } from "@/types/agent"
 import { sql } from "drizzle-orm"
 import { pgTable, text, uuid, jsonb } from "drizzle-orm/pg-core"
 
@@ -19,7 +20,11 @@ export const charactersTable = pgTable("characters", {
     .notNull()
     .default(sql`'{}'::text[]`),
 
-  messageExamples: jsonb("message_examples"),
+  messageExamples: jsonb("message_examples")
+    .$type<MessageExample>()
+    .array()
+    .notNull()
+    .default(sql`'[]'::jsonb[]`),
 
   systemPrompt: text("system_prompt").notNull(), // Maybe not allow the user to change this (no george droyd posts, etc.)
 })

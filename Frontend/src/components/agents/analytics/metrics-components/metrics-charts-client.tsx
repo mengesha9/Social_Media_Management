@@ -16,17 +16,6 @@ import { useState } from "react"
 import TopTweetsCard from "./top-tweets-card"
 import { AgentTopTweetsRow } from "@/lib/database/metrics/getAgentTopTweets"
 
-type EngagementMetricType =
-  | "likesReceivedCount"
-  | "repostsReceivedCount"
-  | "repliesReceivedCount"
-
-type SelectorValue = {
-  label: string
-  value: EngagementMetricType
-  icon: React.ReactNode
-}
-
 export default function MetricsChartsClient({
   data,
   changePercentage,

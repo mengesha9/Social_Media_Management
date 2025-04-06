@@ -12,13 +12,14 @@ import { BuildSchema, VoiceSchema } from "@/hooks/agents/types"
 
 import { useProgress } from "@/store/agents/use-progress"
 
-import { Form, FormField } from "@/components/ui/form"
+import { Form, FormControl, FormField } from "@/components/ui/form"
 import SectionWrapper from "@/components/agents/new-build/ui/form/section/section-wrapper"
 import GridSection from "@/components/layout/grid/grid-section"
 import StandardHeader from "@/components/interface/header/standard-header"
 import FieldCheckbox from "@/components/agents/new-build/ui/form/field/field-checkbox"
 import FieldCollection from "@/components/agents/new-build/ui/form/field/field-collection"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 type StepVoiceProps = {
   mode: "build" | "modify" | "clone"
@@ -74,15 +75,23 @@ export default function StepVoice({
                 control={form.control}
                 name="adjectives"
                 render={({ field }) => (
-                  <FieldCollection
-                    label="Adjectives"
-                    description="Characteristics that define your agent"
-                    onChange={field.onChange}
-                    values={field.value}
-                    required={true}
-                    placeholder="New Adjective"
-                    buttonMessage="Create Adjective"
-                  />
+                  <>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>Form field label</div>
+                      <FormControl>
+                        <Input />
+                      </FormControl>
+                    </div>
+                    <FieldCollection
+                      label="Adjectives"
+                      description="Characteristics that define your agent"
+                      onChange={field.onChange}
+                      values={field.value}
+                      required={true}
+                      placeholder="New Adjective"
+                      buttonMessage="Create Adjective"
+                    />
+                  </>
                 )}
               />
               <FormField

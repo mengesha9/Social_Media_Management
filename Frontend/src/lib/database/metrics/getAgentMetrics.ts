@@ -19,14 +19,6 @@ export async function getAgentMetrics(id: string, length: number = 24) {
       }),
     ])
 
-    // currentSum is the sum of the metrics for the current period, so
-    // {
-    //   repliesSentCount: 10,
-    //   postsSentCount: 5,
-    //   likesReceivedCount: 2,
-    //   repostsReceivedCount: 1,
-    //   repliesReceivedCount: 3,
-    // }
     const currentSum = metrics.reduce(
       (acc, metric) => {
         return {
@@ -79,35 +71,48 @@ export async function getAgentMetrics(id: string, length: number = 24) {
       }
     )
 
-    const changePercentage = {
-      likesSentCount:
-        ((currentSum.likesSentCount - previousSum.likesSentCount) /
-          previousSum.likesSentCount) *
-        100,
-      postsSentCount:
-        ((currentSum.postsSentCount - previousSum.postsSentCount) /
-          previousSum.postsSentCount) *
-        100,
-      repliesSentCount:
-        ((currentSum.repliesSentCount - previousSum.repliesSentCount) /
-          previousSum.repliesSentCount) *
-        100,
-      repostsSentCount:
-        ((currentSum.repostsSentCount - previousSum.repostsSentCount) /
-          previousSum.repostsSentCount) *
-        100,
-      likesReceivedCount:
-        ((currentSum.likesReceivedCount - previousSum.likesReceivedCount) /
-          previousSum.likesReceivedCount) *
-        100,
-      repliesReceivedCount:
-        ((currentSum.repliesReceivedCount - previousSum.repliesReceivedCount) /
-          previousSum.repliesReceivedCount) *
-        100,
-      repostsReceivedCount:
-        ((currentSum.repostsReceivedCount - previousSum.repostsReceivedCount) /
-          previousSum.repostsReceivedCount) *
-        100,
+    let changePercentage = {
+      likesSentCount: NaN,
+      postsSentCount: NaN,
+      repliesSentCount: NaN,
+      repostsSentCount: NaN,
+      likesReceivedCount: NaN,
+      repliesReceivedCount: NaN,
+      repostsReceivedCount: NaN,
+    }
+    if (metrics.length === previousMetrics.length) {
+      changePercentage = {
+        likesSentCount:
+          ((currentSum.likesSentCount - previousSum.likesSentCount) /
+            previousSum.likesSentCount) *
+          100,
+        postsSentCount:
+          ((currentSum.postsSentCount - previousSum.postsSentCount) /
+            previousSum.postsSentCount) *
+          100,
+        repliesSentCount:
+          ((currentSum.repliesSentCount - previousSum.repliesSentCount) /
+            previousSum.repliesSentCount) *
+          100,
+        repostsSentCount:
+          ((currentSum.repostsSentCount - previousSum.repostsSentCount) /
+            previousSum.repostsSentCount) *
+          100,
+        likesReceivedCount:
+          ((currentSum.likesReceivedCount - previousSum.likesReceivedCount) /
+            previousSum.likesReceivedCount) *
+          100,
+        repliesReceivedCount:
+          ((currentSum.repliesReceivedCount -
+            previousSum.repliesReceivedCount) /
+            previousSum.repliesReceivedCount) *
+          100,
+        repostsReceivedCount:
+          ((currentSum.repostsReceivedCount -
+            previousSum.repostsReceivedCount) /
+            previousSum.repostsReceivedCount) *
+          100,
+      }
     }
 
     return { data: { metrics, changePercentage, currentSum }, error: null }

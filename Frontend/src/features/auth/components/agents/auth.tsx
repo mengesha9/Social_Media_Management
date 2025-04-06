@@ -17,10 +17,10 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { PasswordInput } from "@/components/ui/password-input"
-import { createClient } from "@/lib/utils/supabase/client"
 import { TriangleAlertIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { PasswordInput } from "@/components/ui/password-input"
+import { createClient } from "@/lib/utils/supabase/client"
 
 const authSchema = z.object({
   email: z.string().email(),

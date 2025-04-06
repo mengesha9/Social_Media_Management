@@ -5,13 +5,18 @@ import {
   timestamp,
   jsonb,
   boolean,
+  pgEnum,
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
 import { AgentAuthData, AgentFrequencyLimit } from "@/types/agent"
+import { CLIENTS, MODEL_PROVIDERS } from "@/constants/build"
 
-// Changes being made
-// - buildStep is being removed
+export const agentClientsEnum = pgEnum("agent_clients", CLIENTS)
+export const agentModelProvidersEnum = pgEnum(
+  "agent_model_providers",
+  MODEL_PROVIDERS
+)
 
 // for now we are going to dump this all into one huge table, then we will break it up as appropriate
 export const agentsTable = pgTable("agent_data", {
@@ -22,8 +27,8 @@ export const agentsTable = pgTable("agent_data", {
 
   // basic information
   name: text("name").notNull(),
-  clients: text("clients").array().notNull(),
-  modelProvider: text("model_provider").notNull(),
+  clients: agentClientsEnum("clients").array().notNull(),
+  modelProvider: agentModelProvidersEnum("model_provider").notNull(),
   voiceModel: text("voice_model").notNull(),
 
   characterId: uuid("character_id")
