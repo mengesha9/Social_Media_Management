@@ -39,9 +39,12 @@ export const OverviewDataViewClient = ({
         <div className="bg-background flex flex-col gap-4 rounded-lg border p-4 pb-2">
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
-            <h3 className="text-3xl font-semibold">{agentStatus.length}</h3>
+            <h3 className="animate-fade-in text-3xl font-semibold">
+              {agentStatus.length}
+            </h3>
             <div className="text-muted-foreground flex flex-row items-center gap-1 text-sm">
-              /{user.agentLimit} concurrent agents
+              /<span className="animate-fade-in">{user.agentLimit}</span>
+              concurrent agents
             </div>
           </div>
 
@@ -50,21 +53,21 @@ export const OverviewDataViewClient = ({
               href="/dashboard/agents"
               className={cn(
                 buttonVariants({ variant: "link" }),
-                "text-primary hover:text-primary-hover p-0 text-sm font-medium"
+                "animate-fade-in text-primary hover:text-primary-hover p-0 text-sm font-medium"
               )}
             >
               Go to agents
             </Link>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="bg-background flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
             <div className="flex flex-row items-end justify-between">
-              <h3 className="text-3xl font-semibold">
+              <h3 className="animate-fade-in text-3xl font-semibold">
                 {recentActions.thisPeriod.length}
               </h3>
-              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
+              <div className="animate-fade-in flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
                 {trendPercent >= 0 ? (
                   <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
                 ) : (
@@ -79,8 +82,8 @@ export const OverviewDataViewClient = ({
           <div className="bg-background flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
             <div className="flex flex-row items-end justify-between">
-              <h3 className="text-3xl font-semibold">98.2%</h3>
-              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
+              <h3 className="animate-fade-in text-3xl font-semibold">98.2%</h3>
+              <div className="animate-fade-in flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
                 <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
                 <p className="text-muted-foreground text-xs font-medium">
                   1.2%

@@ -6,8 +6,8 @@ export const personalUserInfoSchema = z.object({
   email: z.string().min(1, { message: "Email is required" }).email({
     message: "Invalid email address",
   }),
-  country: z.string(),
-  shareData: z.boolean(),
+  // country: z.string(),
+  // shareData: z.boolean(),
 })
 
 export const newPasswordSchema = z

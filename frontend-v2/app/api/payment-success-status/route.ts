@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
-  const plan = params.get("plan")
+  const plan = params.get("plan") as "free" | "basic" | "growth"
   if (!plan) {
     return NextResponse.json(
       { data: null, error: "Plan not found" },
@@ -19,7 +19,15 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (data === plan) {
+  const planMap = {
+    free: "free",
+    hourly: "basic",
+    monthly: "growth",
+  }
+
+  const userPlan = planMap[data as keyof typeof planMap]
+
+  if (userPlan === plan) {
     return NextResponse.json({ data, error: null }, { status: 201 })
   } else {
     return NextResponse.json({ data, error }, { status: 200 })

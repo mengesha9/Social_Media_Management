@@ -8,14 +8,13 @@ export default async function page({
 }: {
   searchParams: Promise<{ tab: string }>
 }) {
-  const { tab } = await searchParams
   return (
     <div className="flex flex-col">
       <PageHeader>Settings</PageHeader>
       <div className="flex gap-3">
         <div className="flex flex-grow flex-col gap-3">
           <EmailVerifyAlert />
-          <SettingsPage tab={tab} />
+          <SettingsPage searchParams={searchParams} />
         </div>
       </div>
     </div>

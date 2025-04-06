@@ -1,5 +1,3 @@
-"use client"
-
 import { UserInfo } from "@/types/user"
 import { loadStripe } from "@stripe/stripe-js"
 import {
@@ -7,7 +5,7 @@ import {
   upgradeFromHourlyToMonthly,
 } from "./stripe-server"
 
-const STRIPE_PK = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY
+const STRIPE_PK = process.env.NEXT_PUBLIC_STRIPE_PK
 
 // just to make sure this isn't imported on the server
 export const upgradeSubscription = async (
@@ -39,6 +37,7 @@ export const upgradeSubscription = async (
     if (res?.error) {
       return { data: null, error: res.error.message }
     }
+    return { data: res, error: null }
   } catch (error) {
     console.error(error)
     return { data: null, error: "An unknown error occurred" }

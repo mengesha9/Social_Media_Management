@@ -9,7 +9,7 @@ export default async function page({
 }) {
   const { plan } = await searchParams
 
-  if (plan !== "basic" && plan !== "growth") {
+  if (plan !== "basic" && plan !== "growth" && plan !== "free") {
     notFound()
   }
 

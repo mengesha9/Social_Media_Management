@@ -6,9 +6,32 @@ import SecuritySettings from "./security/security-settings"
 import SubscriptionSettings from "./subscription/subscription-settings"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
-export default async function SettingsPage({ tab }: { tab: string }) {
+import { Suspense } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
+
+export default function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab: string }>
+}) {
+  return (
+    <Suspense fallback={<SettingsPageSkeleton />}>
+      <SettingsPageInner searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function SettingsPageInner({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab: string }>
+}) {
+  const { tab } = await searchParams
   if (!tab) {
     redirect("/dashboard/settings?tab=account")
+  }
+  if (tab !== "account" && tab !== "subscription" && tab !== "security") {
+    notFound()
   }
 
   const { data, error } = await getUserInfo()
@@ -53,6 +76,21 @@ export default async function SettingsPage({ tab }: { tab: string }) {
         {tab === "subscription" && <SubscriptionSettings user={data} />}
         {tab === "security" && <SecuritySettings />}
       </Tabs>
+    </div>
+  )
+}
+
+export function SettingsPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-10 w-92.5" />
+      {/* {tab === "account" && <AccountSettings user={data} />}
+        {tab === "subscription" && <SubscriptionSettings user={data} />}
+        {tab === "security" && <SecuritySettings />} */}
+      <div className="mt-4 flex flex-col gap-1">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-5 w-46" />
+      </div>
     </div>
   )
 }

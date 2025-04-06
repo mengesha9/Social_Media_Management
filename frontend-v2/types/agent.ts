@@ -1,10 +1,18 @@
-import { actionsTable, agentsTable } from "@/db/schema"
+import {
+  actionsTable,
+  actionStatusEnum,
+  actionTypeEnum,
+  agentsTable,
+} from "@/db/schema"
 import { InferSelectModel } from "drizzle-orm"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 
 export type AgentInfo = InferSelectModel<typeof agentsTable>
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
+
+export type ActionType = (typeof actionTypeEnum.enumValues)[number]
+export type ActionApprovalStates = (typeof actionStatusEnum.enumValues)[number]
 
 export type FullAgentInfo = NonNullable<
   Awaited<ReturnType<typeof getAgentInfo>>["data"]

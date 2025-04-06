@@ -13,7 +13,6 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
@@ -40,8 +38,8 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
     defaultValues: {
       name: user.fullName,
       email: user.email,
-      country: "",
-      shareData: true,
+      // country: "",
+      // shareData: true,
     },
   })
   const [isDeleteAccountLoading, setIsDeleteAccountLoading] = useState(false)
@@ -127,7 +125,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
               )}
             />
             <Separator />
-            <FormField
+            {/* <FormField
               control={form.control}
               name="country"
               render={({ field }) => (
@@ -167,7 +165,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
                 </FormItem>
               )}
             />
-            <Separator />
+            <Separator /> */}
             <div className="flex gap-2">
               <Button
                 variant="outline"
