@@ -1,10 +1,9 @@
 import {
   integer,
-  uuid,
-  timestamp,
   pgTable,
   text,
-  decimal,
+  timestamp,
+  uuid,
 } from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
 import { usersTable } from "../user/user-schema"

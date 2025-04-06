@@ -1,8 +1,12 @@
 "use client"
 
-import { useReducer, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
+import { useReducer, useState } from "react"
+
 import { User } from "@supabase/supabase-js"
+
+import { HttpStatusCode, Model, StepNumber } from "@/hooks/agents/enums"
+import { getBuildRoute } from "@/hooks/agents/helper"
 import {
   BuildSchema,
   CharacterEvaluation,
@@ -10,11 +14,9 @@ import {
   LoadingConfig,
   LoadingStep,
 } from "@/hooks/agents/types"
-import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
-import { getBuildRoute } from "@/hooks/agents/helper"
-import { buildAction } from "./fetches"
 import { toast } from "../use-toast"
 import { LoadingSteps, templateData } from "./constants"
+import { buildAction } from "./fetches"
 
 const initialValues: BuildSchema = {
   username: "",
@@ -631,7 +633,7 @@ const useBuild = ({
         )
         break
       case StepNumber.BUILD:
-        router.push("/dashboard/ai-agents?success=true&agentId=" + agentId)
+        router.push("/dashboard/agents")
         break
       case StepNumber.SUBSCRIPTION:
         console.log("Subscription")

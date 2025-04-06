@@ -1,59 +1,35 @@
-"use client"
-
 import Separator from "@/components/interface/separator/separator"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/new-dashboard/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useToast } from "@/hooks/use-toast"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
-import { Agent } from "@/lib/types/dbFetches"
-import { stopAgent } from "@/new-src/actions/client/agents"
+import { AgentTypes } from "@/new-src/actions/types"
+import { UserData } from "@/new-src/utils/supabase/getUserData"
 import { StopIcon } from "@heroicons/react/24/outline"
+import { Loader2 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 
 export default function DialogStopAgent({
   user,
   open,
   onOpenChange,
   runningAgents = [],
+  onStop,
+  isLoading,
 }: {
-  user: UserInfo
+  user: UserData
   open: boolean
   onOpenChange: (open: boolean) => void
-  runningAgents?: Agent[]
+  runningAgents?: AgentTypes.AgentSchema[]
+  onStop: (agentId: string) => void
+  isLoading: string | undefined
 }) {
-  const { toast } = useToast()
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState<string | undefined>(undefined)
-
-  const onStop = async ({ agentId }: { agentId: string }) => {
-    setIsLoading(agentId)
-    const response = await stopAgent(user.id, agentId)
-    if (response.success) {
-      toast({
-        title: "Agent stopped",
-        description: "Agent stopped successfully",
-      })
-      onOpenChange(false)
-      router.refresh()
-    } else {
-      toast({
-        title: "Error stopping agent",
-        description: response.error || "Please try again later",
-        variant: "destructive",
-      })
-    }
-    setIsLoading(undefined)
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-white shadow-lg rounded-lg p-6">
@@ -74,7 +50,7 @@ export default function DialogStopAgent({
               <AgentManager
                 key={agent.id}
                 agent={agent}
-                handleStopAgent={() => onStop({ agentId: agent.id })}
+                handleStopAgent={() => onStop(agent.id)}
                 isLoading={isLoading === agent.id}
               />
             ))}
@@ -83,23 +59,17 @@ export default function DialogStopAgent({
         </div>
         <DialogFooter className="mt-4">
           <div className="flex justify-between w-full">
-            <Button
-              variant="outline"
-              className="text-gray-700 border-gray-300"
-              size="sm"
+            <DialogClose asChild>
+              <Button variant="outline" size="sm">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Link
+              href="/dashboard/settings?page=subscription"
+              className={buttonVariants({ variant: "default", size: "sm" })}
             >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              asChild
-              className="bg-blue-600 text-white"
-              size="sm"
-            >
-              <Link href="/dashboard/settings?activePage=subscription">
-                Purchase additional agent
-              </Link>
-            </Button>
+              Purchase additional agent
+            </Link>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -112,7 +82,7 @@ function AgentManager({
   handleStopAgent,
   isLoading,
 }: {
-  agent: Agent
+  agent: AgentTypes.AgentSchema
   handleStopAgent: () => void
   isLoading: boolean
 }) {
@@ -127,11 +97,19 @@ function AgentManager({
           variant="destructive-outline"
           size="sm"
           className="gap-2"
-          loading={isLoading}
           onClick={handleStopAgent}
         >
-          Stop
-          <StopIcon className="w-4 h-4" />
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Stopping...
+            </>
+          ) : (
+            <>
+              Stop
+              <StopIcon className="w-4 h-4" />
+            </>
+          )}
         </Button>
       </div>
     </div>

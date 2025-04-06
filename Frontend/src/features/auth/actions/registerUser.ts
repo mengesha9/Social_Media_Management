@@ -3,10 +3,10 @@
 import { db } from "@/db"
 import { usersTable } from "@/db/schema/user/user-schema"
 import { createClient } from "@/lib/utils/supabase/server"
+import { User } from "@supabase/supabase-js"
 import { eq } from "drizzle-orm"
 import Stripe from "stripe"
 import { agentSignUpSchema } from "../schemas/agent-schema"
-import { User } from "@supabase/supabase-js"
 
 const stripeSecretKey = process.env.STRIPE_SK!
 
@@ -72,7 +72,13 @@ export default async function registerUser(data: {
         },
       })
       if (res.error) {
-        throw new Error("Signup error")
+        console.error("Supabase auth error details:", {
+          message: res.error.message,
+          status: res.error.status,
+          name: res.error.name,
+          stack: res.error.stack
+        })
+        throw new Error(`Signup error: ${res.error.message || res.error.name}`)
       }
 
       if (!res.data.user) {

@@ -1,19 +1,18 @@
 "use client"
 
 import { Button } from "@/components/new-dashboard/ui/button"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
-import { resendVerificationEmail } from "@/new-src/actions/server/auth"
+import { sendVerificationEmail } from "@/new-src/actions/auth"
 import { useEffect, useState } from "react"
 import IconRender from "../icon/icon-render"
 
 export default function EmailValidation({
   email,
   name,
-  user,
+  userId,
 }: {
   email: string
   name: string
-  user: UserInfo
+  userId: string
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
@@ -38,14 +37,14 @@ export default function EmailValidation({
   const handleResendVerificationEmail = async () => {
     setIsLoading(true)
     try {
-      const result = await resendVerificationEmail(
-        user,
+      const response = await sendVerificationEmail(
+        userId,
         email,
         name,
-        `${process.env.NEXT_PUBLIC_APP_URL}/new-dashboard/verification/email-verification`
+        `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/verification/email-verification`
       )
       setIsLoading(false)
-      if (result) {
+      if (response.success) {
         setEmailSent(true)
       }
     } catch (error) {

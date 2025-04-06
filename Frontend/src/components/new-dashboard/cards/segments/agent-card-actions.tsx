@@ -1,19 +1,15 @@
 "use client"
 
 import { useToast } from "@/hooks/use-toast"
-import { UserInfo } from "@/lib/database/user/getUserInfo"
-import {
-  deleteAgent,
-  startAgent,
-  stopAgent,
-} from "@/new-src/actions/client/agents"
-import { Agent } from "@/new-src/actions/types/agent"
+import { deleteAgent, startAgent, stopAgent } from "@/new-src/actions/agent"
+import { useController } from "@/new-src/store/use-controller"
+import { UserData } from "@/new-src/utils/supabase/getUserData"
 import {
   EllipsisVerticalIcon,
+  Loader2,
   PlayCircleIcon,
   StopCircleIcon,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Button } from "../../ui/button"
 import {
@@ -30,103 +26,140 @@ export function AgentCardActions({
   agentId,
   userId,
   status,
-  setIsLoading,
-  agents,
-  agentStatus,
 }: {
-  user: UserInfo
+  user: UserData
   agentId?: string
   userId?: string
   status: "running" | "stopped"
-  setIsLoading: (isLoading: boolean) => void
-  agents?: Agent[]
-  agentStatus?: Record<string, boolean>
 }) {
-  console.log(user)
+  const {
+    isOperationInProgress,
+    updateAgentStatus,
+    removeAgent,
+    setIsOperationInProgress,
+    runningAgents,
+  } = useController()
 
   const { toast } = useToast()
-  const router = useRouter()
   const [isDialogStopAgentOpen, setIsDialogStopAgentOpen] = useState(false)
 
   if (!agentId || !userId) {
     return null
   }
 
-  const runningAgents = agents?.filter(
-    (agent) => agentStatus?.[agent.id] === true
-  )
-  const totalRunningAgents = runningAgents?.length
-  const runningAgentsArray = agents?.filter((agent) =>
-    runningAgents?.some((runningAgent) => runningAgent.id === agent.id)
-  )
-
   const onDelete = async () => {
-    setIsLoading(true)
+    if (isOperationInProgress.status) {
+      return
+    }
+
+    setIsOperationInProgress(true, agentId)
+
+    // Show progress toast
+    const progressToast = toast({
+      title: "Deleting agent...",
+      description: "This may take a moment",
+    })
+
     const response = await deleteAgent(userId, agentId)
+
+    // Dismiss progress toast
+    progressToast.dismiss()
+
     if (response.success) {
       toast({
         title: "Agent deleted",
-        description: "Agent deleted successfully",
+        description: "Your agent has been successfully deleted",
+        variant: "default",
       })
-
-      // Always do client-side refresh as fallback
-      router.refresh()
+      removeAgent(agentId)
     } else {
       toast({
-        title: "Error deleting agent",
-        description: "Please try again later",
+        title: "Failed to delete agent",
+        description:
+          "There was an error deleting your agent. Please try again.",
         variant: "destructive",
       })
     }
-    setIsLoading(false)
+    setIsOperationInProgress(false, null)
   }
 
   const onStart = async () => {
-    setIsLoading(true)
-    if (totalRunningAgents && totalRunningAgents >= user.agentLimit) {
-      setIsDialogStopAgentOpen(true)
-      setIsLoading(false)
+    if (isOperationInProgress.status) {
       return
     }
-    const response = await startAgent(userId, agentId)
 
-    if (response.success) {
+    setIsOperationInProgress(true, agentId)
+
+    // Show progress toast
+    const progressToast = toast({
+      title: "Starting agent...",
+      description: "Your agent is being started. This may take a moment.",
+    })
+
+    const response = await startAgent(userId, agentId, user.agentLimit)
+
+    // Dismiss progress toast
+    progressToast.dismiss()
+
+    if (response.maxReached) {
+      setIsDialogStopAgentOpen(true)
+      setIsOperationInProgress(false, null)
+      return
+    } else if (response.success) {
+      updateAgentStatus(agentId, true)
       toast({
         title: "Agent started",
-        description: "Agent started successfully",
+        description: "Your agent is now running and processing content",
+        variant: "default",
       })
-
-      // Always do client-side refresh as fallback
-      router.refresh()
     } else {
       toast({
-        title: "Error starting agent",
-        description: response.error || "Please try again later",
+        title: "Failed to start agent",
+        description:
+          response.error ||
+          "There was an error starting your agent. Please try again.",
         variant: "destructive",
       })
     }
-    setIsLoading(false)
+    setIsOperationInProgress(false, null)
   }
 
-  const onStop = async () => {
-    setIsLoading(true)
+  const onStop = async (agentId: string) => {
+    if (isOperationInProgress.status) {
+      return
+    }
+
+    setIsOperationInProgress(true, agentId)
+
+    // Show progress toast
+    const progressToast = toast({
+      title: "Stopping agent...",
+      description: "Your agent is being stopped. This may take a moment.",
+    })
+
     const response = await stopAgent(userId, agentId)
+
+    // Dismiss progress toast
+    progressToast.dismiss()
+
     if (response.success) {
+      updateAgentStatus(agentId, false)
       toast({
         title: "Agent stopped",
-        description: "Agent stopped successfully",
+        description: "Your agent has been successfully stopped",
+        variant: "default",
       })
-
-      // Always do client-side refresh as fallback
-      router.refresh()
     } else {
       toast({
-        title: "Error stopping agent",
-        description: response.error || "Please try again later",
+        title: "Failed to stop agent",
+        description:
+          response.error ||
+          "There was an error stopping your agent. Please try again.",
         variant: "destructive",
       })
     }
-    setIsLoading(false)
+    setIsOperationInProgress(false, null)
+    setIsDialogStopAgentOpen(false)
   }
 
   return (
@@ -135,12 +168,23 @@ export function AgentCardActions({
         user={user}
         open={isDialogStopAgentOpen}
         onOpenChange={setIsDialogStopAgentOpen}
-        runningAgents={runningAgentsArray || []}
+        runningAgents={runningAgents}
+        onStop={onStop}
+        isLoading={isOperationInProgress.agentId ?? undefined}
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon">
-            <EllipsisVerticalIcon className="w-4 h-4 text-gray-500" />
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={isOperationInProgress.status}
+          >
+            {isOperationInProgress.status &&
+            isOperationInProgress.agentId === agentId ? (
+              <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
+            ) : (
+              <EllipsisVerticalIcon className="w-4 h-4 text-gray-500" />
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
@@ -148,7 +192,7 @@ export function AgentCardActions({
           {status === "running" ? (
             <DropdownMenuItem
               className="flex items-center gap-2 text-red-500 focus:bg-red-500/5 focus:text-red-600"
-              onClick={onStop}
+              onClick={() => onStop(agentId)}
             >
               <StopCircleIcon className="w-4 h-4" />
               <span>Stop</span>

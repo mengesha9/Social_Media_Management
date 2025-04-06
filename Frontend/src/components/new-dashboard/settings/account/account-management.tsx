@@ -9,11 +9,11 @@ import {
 } from "@/components/new-dashboard/ui/form"
 import { Input } from "@/components/new-dashboard/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { deleteUser, updateUser } from "@/new-src/actions/client/settings"
 import {
   SettingsAccount,
   SettingsAccountSchema,
 } from "@/new-src/actions/schemas/settings"
+import { deleteAccount, updateProfile } from "@/new-src/actions/settings"
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -71,7 +71,7 @@ export default function AccountManagement({
       }
 
       // Update both user_metadata and public user
-      const response = await updateUser(
+      const response = await updateProfile(
         userId,
         parsedData.data.name,
         parsedData.data.email
@@ -110,7 +110,7 @@ export default function AccountManagement({
   const onDelete = async () => {
     try {
       setIsSubmitting(true)
-      const response = await deleteUser(userId)
+      const response = await deleteAccount(userId)
       if (!response.success) {
         toast({
           title: "Delete Failed",
@@ -123,7 +123,7 @@ export default function AccountManagement({
         title: "Success",
         description: "Your account has been deleted successfully.",
       })
-      router.push("/dashboard/accounts/sign-in")
+      router.push("/accounts/sign-in")
     } catch (error) {
       console.error("Error deleting account:", error)
     } finally {

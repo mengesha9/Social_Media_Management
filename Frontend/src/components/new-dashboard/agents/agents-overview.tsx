@@ -1,11 +1,11 @@
-import { DashboardMetrics } from "@/new-src/actions/types/overview"
+import { OverviewTypes } from "@/new-src/actions/types"
 import CardOverview from "../cards/card-overview"
 import { LayoutContentCard } from "../layouts/layout-content"
 
 export default function AgentsOverview({
   dashboardMetrics,
 }: {
-  dashboardMetrics: DashboardMetrics
+  dashboardMetrics: OverviewTypes.DashboardMetrics
 }) {
   return (
     <LayoutContentCard variant="dark" className="flex flex-col gap-4">
@@ -13,8 +13,9 @@ export default function AgentsOverview({
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2">
           <CardOverview
-            title="Total Interactions"
-            number={dashboardMetrics.totalInteractions}
+            title="Total Agents"
+            number={dashboardMetrics.totalAgents}
+            numberType="amount"
             changeRate={dashboardMetrics.agentsRateChange}
             changeRateStatus={dashboardMetrics.agentsRateChangeStatus}
             variant="large"

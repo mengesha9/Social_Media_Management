@@ -1,3 +1,5 @@
+'use server'
+
 /**
  * Validates required server-side environment variables
  * @throws Error if any required variables are missing

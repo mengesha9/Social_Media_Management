@@ -1,12 +1,12 @@
 import {
+  boolean,
+  integer,
+  pgEnum,
   pgSchema,
   pgTable,
   text,
   timestamp,
   uuid,
-  boolean,
-  integer,
-  pgEnum,
 } from "drizzle-orm/pg-core"
 
 const authSchema = pgSchema("auth")
@@ -29,6 +29,7 @@ export const usersTable = pgTable("users", {
   plan: userPlans("plan").notNull().default("free"),
   timezone: text("timezone").notNull().default("America/New_York"),
   agentLimit: integer("agent_limit").notNull().default(1),
+  verificationSecret: text("verification_secret"),
 })
 
 export const usersOnboardingTable = pgTable("user_onboarding", {
