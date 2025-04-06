@@ -45,7 +45,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
    plan "user_plans" DEFAULT 'free' NOT NULL,
    timezone text DEFAULT 'America/New_York' NOT NULL,
    agent_limit integer DEFAULT 1 NOT NULL,
-   stripe_customer_id text NOT NULL
+   stripe_customer_id text NOT NULL,
+   new_collection_limit integer DEFAULT 1 NOT NULL
  );
  
  --> statement-breakpoint

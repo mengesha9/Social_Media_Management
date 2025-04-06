@@ -1,3 +1,5 @@
+import AgentBuildInitServer from "@/context/build/agent-build-init-server"
+import { BuildFormRender } from "@/features/build/build-form-render"
 import React from "react"
 
 export default async function page({
@@ -6,5 +8,9 @@ export default async function page({
   searchParams: Promise<{ id: string }>
 }) {
   const { id } = await searchParams
-  return <div>Build page, no nav, {id}</div>
+  return (
+    <AgentBuildInitServer id={id}>
+      <BuildFormRender />
+    </AgentBuildInitServer>
+  )
 }

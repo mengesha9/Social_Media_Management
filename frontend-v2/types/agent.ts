@@ -1,9 +1,14 @@
 import { actionsTable, agentsTable } from "@/db/schema"
 import { InferSelectModel } from "drizzle-orm"
+import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 
 export type AgentInfo = InferSelectModel<typeof agentsTable>
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
+
+export type FullAgentInfo = NonNullable<
+  Awaited<ReturnType<typeof getAgentInfo>>["data"]
+>
 
 export type ActionMetadata = {
   postContent: string
@@ -21,4 +26,11 @@ export type AgentAuthData = {
   username: string
   password: string
   email: string
+}
+
+export type MessageExample = {
+  user: string
+  content: {
+    text: string
+  }
 }
