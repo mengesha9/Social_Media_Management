@@ -11,7 +11,7 @@ import { convertAgentToFormData } from "@/utils/build/convertAgentToFormData"
 
 export type AgentBuildFormData = z.infer<typeof partialAgentBuildSchema>
 
-const initialFormData: AgentBuildFormData = {
+const initialFormData = {
   name: "",
   clients: [],
   modelProvider: "openai",
@@ -30,7 +30,8 @@ const initialFormData: AgentBuildFormData = {
   topics: [],
   postExamples: [],
   messageExamples: [],
-}
+} satisfies AgentBuildFormData
+
 interface AgentBuildContextType {
   user: UserInfo
   formData: AgentBuildFormData
