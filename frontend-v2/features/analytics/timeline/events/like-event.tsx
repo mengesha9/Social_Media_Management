@@ -1,0 +1,82 @@
+import { useAgentAnalytics } from "@/context/analytics-provider"
+import { ActionInfo } from "@/types/agent"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import EventTimestamp from "./event-timestamp"
+import styles from "@/styles/agent-activity.module.css"
+import PostApprove from "./post-approve"
+import { limitConsecutiveNewlines } from "./post-event"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+
+export default function LikeEvent({ action }: { action: ActionInfo }) {
+  const { agentData, newActionId, setNewActionHeight, newActionHeight } =
+    useAgentAnalytics()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
+
+  useEffect(() => {
+    if (containerRef.current) {
+      setNewActionHeight(containerRef.current.clientHeight)
+    }
+  }, [containerRef.current])
+
+  useEffect(() => {
+    if (isNewItem) {
+      setTimeout(() => {
+        setIsNewItem(false)
+      }, 3500)
+    }
+  }, [isNewItem])
+
+  const processedContent = useMemo(
+    () => limitConsecutiveNewlines(action.data.postContent),
+    [action.data.postContent]
+  )
+
+  return (
+    <div
+      ref={isNewItem ? containerRef : null}
+      className={`flex gap-2 rounded-xl border border-transparent px-6 py-2.5 ${isNewItem && styles.newTimelineItem} ${newActionId !== null && !isNewItem && styles.shiftTimelineItemDown}`}
+      style={
+        {
+          "--new-action-height": `${(newActionHeight || 0) + 32}px`,
+        } as React.CSSProperties
+      }
+    >
+      <div className="flex flex-shrink-0 flex-col items-center gap-2">
+        {/* <Avatar
+          initials={agentData.name[0].toUpperCase()}
+          onlineStatus={!!agentStatus}
+        /> */}
+        <div className="bg-border h-1/2 w-0.5 rounded-full" />
+      </div>
+      <div className="flex flex-col">
+        <EventTimestamp createdAt={action.createdAt} />
+        <div className="text-muted-foreground mb-2 flex gap-1">
+          <span className="font-medium text-black">{agentData.name}</span>
+          {action.status === "pending" && "wants to like"}
+          {action.status === "approved" && "liked"}
+          {action.status === "rejected" && "wanted to like, but was rejected"}
+        </div>
+        <div className="flex flex-col gap-2 rounded-md border p-2 shadow">
+          <a
+            href={`https://x.com/${action.data.postAuthorId}`}
+            target="_blank"
+            className="group flex w-fit items-center gap-2"
+          >
+            {/* <Avatar
+              initials={action.data.postAuthorId[0].toUpperCase()}
+              onlineStatus={null}
+              src={getTwitterProfileImageUrl(action.data.postAuthorId)}
+            /> */}
+
+            <span className="text-sm font-medium group-hover:underline">
+              @{action.data.postAuthorId}
+            </span>
+          </a>
+          <p className="text-sm">{processedContent}</p>
+        </div>
+        <PostApprove action={action} />
+      </div>
+    </div>
+  )
+}

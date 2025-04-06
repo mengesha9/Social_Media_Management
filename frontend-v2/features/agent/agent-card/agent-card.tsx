@@ -186,18 +186,40 @@ export default function AgentCard({
           )}
           {user.plan === "hourly" && !isUnderAgentLimit && (
             <MaxAgentsDialog plan={user.plan}>
-              <Button loading={statusLoading}>
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
+              {isRunning ? (
+                <Button
+                  loading={statusLoading}
+                  onClick={() => handleStopAgent(agent.id)}
+                >
+                  Stop agent <StopIcon className="h-4 w-4" />
+                </Button>
+              ) : (
+                <MaxAgentsDialog plan={user.plan}>
+                  <Button loading={statusLoading}>
+                    Start agent <PlayIcon className="h-4 w-4" />
+                  </Button>
+                </MaxAgentsDialog>
+              )}
             </MaxAgentsDialog>
           )}
           {user.plan === "hourly" &&
             isUnderAgentLimit &&
-            isWithinTimeWindow && (
-              <Button loading={statusLoading}>
+            isWithinTimeWindow &&
+            (isRunning ? (
+              <Button
+                loading={statusLoading}
+                onClick={() => handleStopAgent(agent.id)}
+              >
+                Stop agent <StopIcon className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                loading={statusLoading}
+                onClick={() => handleStartAgent(agent.id)}
+              >
                 Start agent <PlayIcon className="h-4 w-4" />
               </Button>
-            )}
+            ))}
           {user.plan === "monthly" && !isUnderAgentLimit && (
             <>
               {isRunning ? (

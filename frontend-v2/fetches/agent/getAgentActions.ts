@@ -1,10 +1,9 @@
 import { db } from "@/db"
 import { getUserInfo } from "../user/getUserInfo"
-import { eq, inArray, lte } from "drizzle-orm"
+import { inArray, lte } from "drizzle-orm"
 import { gte } from "drizzle-orm"
 import { and } from "drizzle-orm"
 import { actionsTable } from "@/db/schema"
-import { createClient } from "@/lib/supabase/server"
 
 interface GetAgentActionsProps {
   userId?: string
@@ -28,6 +27,11 @@ export async function getAgentActions({
     }
 
     const userAgentIds = data.agents.map((agent) => agent.id)
+    if (agentId) {
+      if (!userAgentIds.includes(agentId)) {
+        return { data: null, error: "Agent not found" }
+      }
+    }
 
     // special case for overview page
     if (
