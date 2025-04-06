@@ -64,6 +64,8 @@ export function AgentBuildProvider({
 
   const handleStartScraping = async () => {
     // TODO: implement
+    // hit start scraping endpoint
+    // set step to loading ui
   }
 
   return (
