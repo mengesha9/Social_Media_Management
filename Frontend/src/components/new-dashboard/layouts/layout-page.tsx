@@ -39,3 +39,19 @@ export function LayoutPageContent({
     </main>
   )
 }
+
+export function LayoutSinglePageContent({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <main
+      className={`col-span-12 lg:col-start-3 lg:col-span-8 flex flex-col p-2 h-full ${className}`}
+    >
+      {children}
+    </main>
+  )
+}

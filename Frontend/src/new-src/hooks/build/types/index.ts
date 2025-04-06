@@ -1,0 +1,33 @@
+import { twitterUsernameSchema } from "@/hooks/agents/utils/twitter-validation"
+import { z } from "zod"
+import {
+  buildSchema,
+  profileSchema,
+  settingsSchema,
+  socialSchema,
+  voiceSchema,
+} from "../schemas"
+
+export const validateTwitterUsername = (
+  username: string
+): {
+  valid: boolean
+  error?: string
+} => {
+  const result = twitterUsernameSchema.safeParse(username)
+  if (result.success) {
+    return { valid: true }
+  } else {
+    return {
+      valid: false,
+      error: result.error.errors[0]?.message || "Invalid Twitter username",
+    }
+  }
+}
+
+export type BuildSchema = z.infer<typeof buildSchema>
+
+export type SocialSchema = z.infer<typeof socialSchema>
+export type ProfileSchema = z.infer<typeof profileSchema>
+export type VoiceSchema = z.infer<typeof voiceSchema>
+export type SettingsSchema = z.infer<typeof settingsSchema>

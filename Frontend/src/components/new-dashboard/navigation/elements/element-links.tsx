@@ -34,7 +34,7 @@ export function ElementLink({
   return (
     <>
       <Link
-        href={link.href}
+        href={link.href || "/"}
         className={`flex flex-row justify-between items-center p-2 rounded-md hover:bg-gray-50 text-gray-700 hover:text-gray-900 ${
           active ? "bg-gray-100 text-gray-950" : ""
         }`}
