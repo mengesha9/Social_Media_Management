@@ -1,7 +1,15 @@
 "use server"
 
-import { InspirationSchema, SocialSchema } from "../hooks/build/types"
+import { db } from "@/db"
+import { agentsTable, charactersTable } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import {
+  CharacterSchema,
+  InspirationSchema,
+  SocialSchema,
+} from "../hooks/build/types"
 import { getServerEnvVar } from "../utils/env"
+import { AgentSchema } from "./types/agent"
 import { onFetch } from "./utils/onFetch"
 
 export async function createScrapeJob(
@@ -87,6 +95,55 @@ export async function checkScrapeJobStatus(jobId: string) {
       success: false,
       error:
         error instanceof Error ? error.message : "Failed to check scrape job",
+    }
+  }
+}
+
+export async function getModifyData(agentId: string): Promise<{
+  success: boolean
+  error?: string
+  data?: {
+    character: CharacterSchema
+    agent: AgentSchema
+  }
+}> {
+  if (!agentId) {
+    return {
+      success: false,
+      error: "Agent ID is required",
+    }
+  }
+
+  try {
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      throw new Error("Agent not found")
+    }
+
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.id, agent.characterId),
+    })
+
+    if (!character) {
+      throw new Error("Character not found")
+    }
+
+    return {
+      success: true,
+      data: {
+        character: character,
+        agent: agent,
+      },
+    }
+  } catch (error) {
+    console.error(error)
+
+    return {
+      success: false,
+      error: "Failed to get modify data",
     }
   }
 }

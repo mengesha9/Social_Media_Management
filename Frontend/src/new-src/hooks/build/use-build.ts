@@ -2,8 +2,9 @@ import {
   BuildStep,
   navigationItems,
 } from "@/components/new-dashboard/agents/build/build-content"
+import { AgentSchema } from "@/new-src/actions/types/agent"
 import { useCallback, useEffect, useState } from "react"
-import { BuildSchema } from "./types"
+import { BuildSchema, CharacterSchema } from "./types"
 import { useBuildActions } from "./use-build-action"
 
 const initialFormData: BuildSchema = {
@@ -30,35 +31,21 @@ const initialFormData: BuildSchema = {
   },
 }
 
-// const initialFormData: BuildSchema = {
-//   username: "username",
-//   password: "password",
-//   email: "email@email.com",
-//   scrape: false,
-//   websites: ["https://www.google.com"],
-//   twitterAccount: ["twitterAccount"],
-//   name: "name",
-//   bio: ["bio"],
-//   system: "system",
-//   lore: ["lore"],
-//   postExamples: ["postExamples"],
-//   messageExamples: [{ user: "user", content: "content" }],
-//   adjectives: ["adjectives"],
-//   knowledge: ["knowledge"],
-//   topics: ["topics"],
-//   styleAll: ["styleAll"],
-//   stylePost: ["stylePost"],
-//   styleChat: ["styleChat"],
-//   terms: true,
-//   postRange: {
-//     min: 1,
-//     max: 10,
-//   },
-// }
-
-export const useBuild = () => {
+export const useBuild = ({
+  character,
+  agent,
+}: {
+  character?: CharacterSchema
+  agent?: AgentSchema
+}) => {
   const [currentStep, setCurrentStep] = useState<BuildStep>("social")
-  const [formData, setFormData] = useState<BuildSchema>(initialFormData)
+  const [formData, setFormData] = useState<BuildSchema>(
+    character ? initialFormData : initialFormData
+  )
+
+  console.log("formData: ", formData)
+  console.log("character: ", character)
+  console.log("agent: ", agent)
 
   const {
     // scraping

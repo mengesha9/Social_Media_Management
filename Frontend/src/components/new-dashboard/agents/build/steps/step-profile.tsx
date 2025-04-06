@@ -42,12 +42,15 @@ export default function StepProfile({
       system: formData.system || "",
       lore: formData.lore || [],
       postExamples: formData.postExamples || [],
-      messageExamples: formData.messageExamples || [
-        {
-          user: "",
-          content: "",
-        },
-      ],
+      messageExamples:
+        formData.messageExamples.length > 0
+          ? formData.messageExamples
+          : [
+              {
+                user: "",
+                content: "",
+              },
+            ],
     },
   })
 

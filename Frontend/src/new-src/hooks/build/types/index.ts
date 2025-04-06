@@ -1,4 +1,6 @@
+import { charactersTable } from "@/db/schema"
 import { twitterUsernameSchema } from "@/hooks/agents/utils/twitter-validation"
+import { InferSelectModel } from "drizzle-orm"
 import { z } from "zod"
 import {
   buildSchema,
@@ -33,3 +35,5 @@ export type ProfileSchema = z.infer<typeof profileSchema>
 export type VoiceSchema = z.infer<typeof voiceSchema>
 export type SettingsSchema = z.infer<typeof settingsSchema>
 export type InspirationSchema = z.infer<typeof inspirationSchema>
+
+export type CharacterSchema = InferSelectModel<typeof charactersTable>

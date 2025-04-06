@@ -1,5 +1,7 @@
 "use client"
 
+import { AgentSchema } from "@/new-src/actions/types/agent"
+import { CharacterSchema } from "@/new-src/hooks/build/types"
 import { useBuild } from "@/new-src/hooks/build/use-build"
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
 import BuildHeader from "./build-header"
@@ -67,7 +69,15 @@ export const navigationItems: NavigationItem[] = [
   },
 ]
 
-export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
+export default function BuildContent({
+  mode,
+  character,
+  agent,
+}: {
+  mode: "build" | "edit"
+  character: CharacterSchema
+  agent: AgentSchema
+}) {
   const {
     // navigation
     currentStep,
@@ -90,7 +100,7 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
     resetEvaluationStatus,
     deployAgent,
     deployStatus,
-  } = useBuild()
+  } = useBuild({ character, agent })
 
   const isBuildMode = mode === "build"
   const isEditMode = mode === "edit"
