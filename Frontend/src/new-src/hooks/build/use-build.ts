@@ -2,7 +2,7 @@ import {
   BuildStep,
   navigationItems,
 } from "@/components/new-dashboard/agents/build/build-content"
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { BuildSchema } from "./types"
 import { useBuildActions } from "./use-build-action"
 
@@ -65,6 +65,8 @@ export const useBuild = () => {
     startScrape,
     scrapingStatus,
     resetScrapingStatus,
+    scrapingProgress,
+    scrapedData,
 
     // evaluation
     startEvaluation,
@@ -76,9 +78,31 @@ export const useBuild = () => {
     deployStatus,
   } = useBuildActions()
 
-  const updateFormData = (data: Partial<BuildSchema>) => {
-    setFormData((prev) => ({ ...prev, ...data }))
-  }
+  const updateFormData = useCallback(
+    (data: Partial<BuildSchema>) => {
+      setFormData((prev) => ({ ...prev, ...data }))
+    },
+    [setFormData]
+  )
+
+  useEffect(() => {
+    if (scrapedData && scrapingStatus === "done") {
+      updateFormData({
+        name: scrapedData.name || "",
+        bio: scrapedData.bio || [],
+        system: scrapedData.system || "",
+        lore: scrapedData.lore || [],
+        postExamples: scrapedData.postExamples || [],
+        messageExamples: scrapedData.messageExamples || [],
+        adjectives: scrapedData.adjectives || [],
+        knowledge: scrapedData.knowledge || [],
+        topics: scrapedData.topics || [],
+        styleAll: scrapedData.styleAll || [],
+        stylePost: scrapedData.stylePost || [],
+        styleChat: scrapedData.styleChat || [],
+      })
+    }
+  }, [scrapedData, scrapingStatus, updateFormData])
 
   const currentStepData =
     navigationItems.find((item) => item.step === currentStep) ||
@@ -121,6 +145,7 @@ export const useBuild = () => {
     // actions
     startScrape,
     scrapingStatus,
+    scrapingProgress,
     resetScrapingStatus,
     startEvaluation,
     evaluationStatus,

@@ -5,6 +5,7 @@ import {
   FormItem,
 } from "@/components/new-dashboard/ui/form"
 import { IconInput, Input } from "@/components/new-dashboard/ui/input"
+import { Progress } from "@/components/new-dashboard/ui/progress"
 import { Switch } from "@/components/new-dashboard/ui/switch"
 import { Button } from "@/components/ui/button"
 import { socialSchema } from "@/new-src/hooks/build/schemas"
@@ -25,6 +26,7 @@ export default function StepSocial({
   scrapingStatus,
   resetScrapingStatus,
   mode,
+  scrapingProgress,
 }: {
   currentStepData: NavigationItem
   handleNextStep: (step?: BuildStep) => void
@@ -34,6 +36,7 @@ export default function StepSocial({
   scrapingStatus: "idle" | "scraping" | "done"
   resetScrapingStatus: () => void
   mode: "build" | "edit"
+  scrapingProgress: number
 }) {
   const form = useForm<SocialSchema>({
     resolver: zodResolver(socialSchema),
@@ -68,11 +71,17 @@ export default function StepSocial({
 
   if (scrapingStatus === "scraping") {
     return (
-      <div className="flex flex-col gap-4">
-        <div>Scraping...</div>
-        <Button size="sm" onClick={handleScrapeDone} disabled={true}>
-          Next
-        </Button>
+      <div className="flex flex-col gap-4 w-[600px]">
+        <div className="flex flex-col gap-2">
+          <div>Scraping...</div>
+          <div className="flex flex-row gap-2 items-center w-full">
+            <Progress value={scrapingProgress} />
+            <div>{scrapingProgress}%</div>
+          </div>
+          <Button size="sm" onClick={handleScrapeDone} disabled={true}>
+            Next
+          </Button>
+        </div>
       </div>
     )
   }
@@ -81,6 +90,8 @@ export default function StepSocial({
     return (
       <div className="flex flex-col gap-4">
         <div>Done</div>
+        <Progress value={scrapingProgress} />
+        <div>{scrapingProgress}%</div>
         <Button size="sm" onClick={handleScrapeDone}>
           Next
         </Button>

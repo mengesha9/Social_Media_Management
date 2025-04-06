@@ -84,6 +84,7 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
     startScrape,
     scrapingStatus,
     resetScrapingStatus,
+    scrapingProgress,
     startEvaluation,
     evaluationStatus,
     resetEvaluationStatus,
@@ -134,6 +135,7 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
             scrapingStatus={scrapingStatus}
             resetScrapingStatus={resetScrapingStatus}
             mode={mode}
+            scrapingProgress={scrapingProgress}
           />
         )}
         {currentStep === "inspiration" && (
