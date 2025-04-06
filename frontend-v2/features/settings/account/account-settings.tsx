@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
 import { UserInfo } from "@/types/user"
@@ -44,10 +45,20 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   })
   const [isDeleteAccountLoading, setIsDeleteAccountLoading] = useState(false)
 
-  const onSubmit = (values: z.infer<typeof personalUserInfoSchema>) => {
+  const onSubmit = async (values: z.infer<typeof personalUserInfoSchema>) => {
     console.log(values)
-    // TODO: updating the user email in the database doesn't actually update the email with auth.
-    // TODO: we need to do a validation flow, that is important security to have for our users.
+    const supabase = createClient()
+    const { data, error } = await supabase.auth.updateUser({
+      email: values.email,
+    })
+    console.log(data, error)
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+    }
   }
 
   const onDelete = async () => {
@@ -179,7 +190,11 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={!form.formState.isDirty}>
+              <Button
+                type="submit"
+                disabled={!form.formState.isDirty}
+                loading={form.formState.isSubmitting}
+              >
                 Save changes
               </Button>
             </div>

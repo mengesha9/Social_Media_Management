@@ -1,6 +1,8 @@
 CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content', 'grid', 'positive-message', 'info-message');--> statement-breakpoint
  CREATE TYPE "public"."content_block_type" AS ENUM('text', 'list', 'image', 'video', 'FAQ', 'icon');--> statement-breakpoint
  CREATE TYPE "public"."content_type" AS ENUM('header-1', 'header-2', 'header-3', 'header-4', 'paragraph', 'subtitle', 'list', 'image', 'video', 'icon', 'FAQ');--> statement-breakpoint
+ CREATE TYPE "public"."status" AS ENUM('rejected', 'pending', 'approved');--> statement-breakpoint
+ CREATE TYPE "public"."action_type" AS ENUM('post', 'reply', 'like', 'repost');--> statement-breakpoint
  CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
  CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
  CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
@@ -112,8 +114,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
  	"client" text NOT NULL,
- 	"type" text NOT NULL,
- 	"status" text NOT NULL,
+ 	"type" "action_type" NOT NULL,
+ 	"status" "status" NOT NULL,
  	"data" jsonb NOT NULL,
 	"rejection_reason" text,
  	"updated_at" timestamp DEFAULT now() NOT NULL,
