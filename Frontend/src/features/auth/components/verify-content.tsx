@@ -6,7 +6,7 @@ import { createClientComponentClient } from "@supabase/auth-helpers-nextjs"
 import { Button } from "@/components/ui/button"
 import { logApiCall } from "@/lib/api/utils"
 
-export default function VerifyContent() {
+export default function VerifyContent({ token }: { token: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [verificationStatus, setVerificationStatus] = useState<

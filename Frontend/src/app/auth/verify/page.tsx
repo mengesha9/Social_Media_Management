@@ -5,12 +5,15 @@
  * It verifies the token from the URL against the user's ID and provides appropriate feedback.
  */
 
-"use client"
-
 import { Suspense } from "react"
 import VerifyContent from "@/features/auth/components/verify-content"
 
-export default function VerifyPage() {
+export default async function VerifyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token: string }>
+}) {
+  const { token } = await searchParams
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-8 shadow-md dark:border-gray-700 dark:bg-gray-800">
@@ -27,7 +30,7 @@ export default function VerifyPage() {
             </div>
           }
         >
-          <VerifyContent />
+          <VerifyContent token={token} />
         </Suspense>
       </div>
     </div>
