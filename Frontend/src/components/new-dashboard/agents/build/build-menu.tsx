@@ -32,7 +32,7 @@ export default function BuildMenu({
   })
 
   return (
-    <div className="col-span-3 bg-gray-50 border border-gray-200 rounded-md flex flex-col gap-3 p-2 shadow-sm">
+    <div className="col-span-3 bg-gray-50 border border-gray-200 rounded-md flex flex-col gap-3 p-2 shadow-sm h-fit">
       {filteredMenuItems.map((item) => {
         return (
           <BuildMenuItem

@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
+import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepSettings({
   currentStepData,
@@ -68,10 +69,10 @@ export default function StepSettings({
   }
 
   return (
-    <div className="col-span-9 flex flex-col gap-4">
-      <div className="flex flex-col border border-gray-200 rounded-md p-4">
+    <StepWrapper>
+      <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
-      </div>
+      </StepWrapperInner>
       <div className="flex justify-between">
         <Button
           size="sm"
@@ -88,6 +89,6 @@ export default function StepSettings({
           Begin Evaluation
         </Button>
       </div>
-    </div>
+    </StepWrapper>
   )
 }

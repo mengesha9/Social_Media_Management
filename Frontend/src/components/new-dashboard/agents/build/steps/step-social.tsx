@@ -1,3 +1,12 @@
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@/components/new-dashboard/ui/form"
+import { IconInput, Input } from "@/components/new-dashboard/ui/input"
+import { Switch } from "@/components/new-dashboard/ui/switch"
 import { Button } from "@/components/ui/button"
 import { socialSchema } from "@/new-src/hooks/build/schemas"
 import {
@@ -9,10 +18,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
+import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepSocial({
   currentStepData,
-  handlePreviousStep,
   handleNextStep,
   updateFormData,
   formData,
@@ -22,7 +31,6 @@ export default function StepSocial({
   mode,
 }: {
   currentStepData: NavigationItem
-  handlePreviousStep: (step?: BuildStep) => void
   handleNextStep: (step?: BuildStep) => void
   updateFormData: (data: Partial<SocialSchema>) => void
   formData: BuildSchema
@@ -39,7 +47,7 @@ export default function StepSocial({
       username: formData.username || "",
       password: formData.password || "",
       email: formData.email || "",
-      scrape: false,
+      scrape: formData.scrape || false,
     },
   })
 
@@ -89,26 +97,84 @@ export default function StepSocial({
   }
 
   return (
-    <div className="col-span-9 flex flex-col gap-4">
-      <div className="flex flex-col border border-gray-200 rounded-md p-4">
+    <StepWrapper>
+      <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
-      </div>
-      <div className="flex justify-between">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} id="social-form">
+            <StepWrapperInner>
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Username</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <IconInput
+                        type="password"
+                        iconPosition="right"
+                        className="w-full"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="scrape"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="flex flex-row gap-2 items-center">
+                        <FormLabel>Scrape</FormLabel>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </div>
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </StepWrapperInner>
+          </form>
+        </Form>
+      </StepWrapperInner>
+      <div className="flex flex-row justify-end">
         <Button
           size="sm"
-          variant="outline"
-          onClick={() => handlePreviousStep()}
-        >
-          Previous
-        </Button>
-        <Button
-          size="sm"
-          onClick={form.handleSubmit(onSubmit)}
+          type="submit"
+          form="social-form"
           disabled={!form.formState.isValid}
         >
           Next
         </Button>
       </div>
-    </div>
+    </StepWrapper>
   )
 }

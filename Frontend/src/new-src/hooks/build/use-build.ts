@@ -6,58 +6,58 @@ import { useState } from "react"
 import { BuildSchema } from "./types"
 import { useBuildActions } from "./use-build-action"
 
-// const initialFormData: BuildSchema = {
-//   username: "",
-//   password: "",
-//   email: "",
-//   scrape: false,
-//   name: "",
-//   bio: [],
-//   system: "",
-//   lore: [],
-//   postExamples: [],
-//   messageExamples: [],
-//   adjectives: [],
-//   knowledge: [],
-//   topics: [],
-//   styleAll: [],
-//   stylePost: [],
-//   styleChat: [],
-//   terms: false,
-//   postRange: {
-//     min: 1,
-//     max: 10,
-//   },
-// }
-
 const initialFormData: BuildSchema = {
-  username: "username",
-  password: "password",
-  email: "email@email.com",
+  username: "",
+  password: "",
+  email: "",
   scrape: false,
-  websites: ["https://www.google.com"],
-  twitterAccount: ["twitterAccount"],
-  name: "name",
-  bio: ["bio"],
-  system: "system",
-  lore: ["lore"],
-  postExamples: ["postExamples"],
-  messageExamples: [{ user: "user", content: "content" }],
-  adjectives: ["adjectives"],
-  knowledge: ["knowledge"],
-  topics: ["topics"],
-  styleAll: ["styleAll"],
-  stylePost: ["stylePost"],
-  styleChat: ["styleChat"],
-  terms: true,
+  name: "",
+  bio: [],
+  system: "",
+  lore: [],
+  postExamples: [],
+  messageExamples: [],
+  adjectives: [],
+  knowledge: [],
+  topics: [],
+  styleAll: [],
+  stylePost: [],
+  styleChat: [],
+  terms: false,
   postRange: {
     min: 1,
     max: 10,
   },
 }
 
+// const initialFormData: BuildSchema = {
+//   username: "username",
+//   password: "password",
+//   email: "email@email.com",
+//   scrape: false,
+//   websites: ["https://www.google.com"],
+//   twitterAccount: ["twitterAccount"],
+//   name: "name",
+//   bio: ["bio"],
+//   system: "system",
+//   lore: ["lore"],
+//   postExamples: ["postExamples"],
+//   messageExamples: [{ user: "user", content: "content" }],
+//   adjectives: ["adjectives"],
+//   knowledge: ["knowledge"],
+//   topics: ["topics"],
+//   styleAll: ["styleAll"],
+//   stylePost: ["stylePost"],
+//   styleChat: ["styleChat"],
+//   terms: true,
+//   postRange: {
+//     min: 1,
+//     max: 10,
+//   },
+// }
+
 export const useBuild = () => {
-  const [currentStep, setCurrentStep] = useState<BuildStep>("social")
+  const [currentStep, setCurrentStep] = useState<BuildStep>("profile")
   const [formData, setFormData] = useState<BuildSchema>(initialFormData)
 
   const {

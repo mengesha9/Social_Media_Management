@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
+import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepEvaluation({
   mode,
@@ -52,15 +53,15 @@ export default function StepEvaluation({
   }
 
   return (
-    <div className="col-span-9 flex flex-col gap-4">
-      <div className="flex flex-col border border-gray-200 rounded-md p-4">
+    <StepWrapper>
+      <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
-      </div>
+      </StepWrapperInner>
       <div className="flex flex-row justify-end">
         <Button size="sm" onClick={onDeploy}>
           {mode === "build" ? "Deploy Agent" : "Redeploy Agent"}
         </Button>
       </div>
-    </div>
+    </StepWrapper>
   )
 }

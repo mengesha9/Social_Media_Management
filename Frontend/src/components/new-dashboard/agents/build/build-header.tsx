@@ -1,6 +1,6 @@
 export default function BuildHeader() {
   return (
-    <div className="flex flex-col gap-2 mt-12">
+    <div className="flex flex-col gap-2 mt-6">
       <h1 className="text-xl font-medium">Build Your Agent</h1>
       <p className="text-md text-gray-700">
         Follow the instruction to build your very own, fully autonomous agent

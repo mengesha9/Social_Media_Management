@@ -1,3 +1,11 @@
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@/components/new-dashboard/ui/form"
+import { Input } from "@/components/new-dashboard/ui/input"
 import { Button } from "@/components/ui/button"
 import { inspirationSchema } from "@/new-src/hooks/build/schemas"
 import { BuildSchema, InspirationSchema } from "@/new-src/hooks/build/types"
@@ -5,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { BuildStep, NavigationItem } from "../build-content"
 import StepHeader from "./ui/step-header"
+import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepInspiration({
   currentStepData,
@@ -76,10 +85,40 @@ export default function StepInspiration({
   }
 
   return (
-    <div className="col-span-9 flex flex-col gap-4">
-      <div className="flex flex-col border border-gray-200 rounded-md p-4">
+    <StepWrapper>
+      <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={currentStepData} />
-      </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} id="inspiration-form">
+            <StepWrapperInner>
+              <FormField
+                control={form.control}
+                name="websites"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Websites</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="twitterAccount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Twitter Account</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </StepWrapperInner>
+          </form>
+        </Form>
+      </StepWrapperInner>
       <div className="flex justify-between">
         <Button
           size="sm"
@@ -90,12 +129,13 @@ export default function StepInspiration({
         </Button>
         <Button
           size="sm"
-          onClick={form.handleSubmit(onSubmit)}
+          type="submit"
+          form="inspiration-form"
           disabled={!form.formState.isValid}
         >
           Next
         </Button>
       </div>
-    </div>
+    </StepWrapper>
   )
 }

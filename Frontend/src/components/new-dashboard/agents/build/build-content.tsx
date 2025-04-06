@@ -128,7 +128,6 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
           <StepSocial
             formData={formData}
             currentStepData={currentStepData}
-            handlePreviousStep={handlePreviousStep}
             handleNextStep={handleNextStep}
             updateFormData={updateFormData}
             startScrape={startScrape}
@@ -152,6 +151,7 @@ export default function BuildContent({ mode }: { mode: "build" | "edit" }) {
         )}
         {currentStep === "profile" && (
           <StepProfile
+            mode={mode}
             formData={formData}
             currentStepData={currentStepData}
             handlePreviousStep={handlePreviousStep}
