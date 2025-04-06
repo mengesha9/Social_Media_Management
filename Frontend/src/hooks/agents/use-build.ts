@@ -1,16 +1,12 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-<<<<<<< HEAD
 import { useReducer, useState } from "react"
 
 import { User } from "@supabase/supabase-js"
 
 import { HttpStatusCode, Model, StepNumber } from "@/hooks/agents/enums"
 import { getBuildRoute } from "@/hooks/agents/helper"
-=======
-import { User } from "@supabase/supabase-js"
->>>>>>> frontend-v2
 import {
   BuildSchema,
   CharacterEvaluation,
@@ -18,13 +14,6 @@ import {
   LoadingConfig,
   LoadingStep,
 } from "@/hooks/agents/types"
-<<<<<<< HEAD
-
-=======
-import { StepNumber, Model, HttpStatusCode } from "@/hooks/agents/enums"
-import { getBuildRoute } from "@/hooks/agents/helper"
-import { buildAction } from "./fetches"
->>>>>>> frontend-v2
 import { toast } from "../use-toast"
 import { LoadingSteps, templateData } from "./constants"
 import { buildAction } from "./fetches"
