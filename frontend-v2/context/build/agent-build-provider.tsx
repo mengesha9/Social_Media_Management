@@ -1,25 +1,21 @@
 "use client"
-import React, { createContext, useContext, useState } from "react"
-import { UserInfo } from "@/types/user"
+import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import { FullAgentInfo } from "@/types/agent"
-import { z } from "zod"
-import {
-  fullAgentBuildSchema,
-  partialAgentBuildSchema,
-} from "@/schemas/build/build-schemas"
+import { UserInfo } from "@/types/user"
 import { convertAgentToFormData } from "@/utils/build/convertAgentToFormData"
+import React, { createContext, useContext, useState } from "react"
+import { z } from "zod"
 
-export type AgentBuildFormData = z.infer<typeof partialAgentBuildSchema>
+export type AgentBuildFormData = z.infer<typeof fullAgentBuildSchema>
 
 const initialFormData = {
   name: "",
-  clients: [],
   modelProvider: "openai",
   email: "",
   username: "",
   password: "",
-  linkedin: null,
-  website: null,
+  linkedin: "",
+  website: "",
   adjectives: [],
   bio: [],
   knowledge: [],
@@ -30,6 +26,11 @@ const initialFormData = {
   topics: [],
   postExamples: [],
   messageExamples: [],
+  shouldScrape: false,
+  postRate: {
+    min: 1,
+    max: 10,
+  },
 } satisfies AgentBuildFormData
 
 interface AgentBuildContextType {
