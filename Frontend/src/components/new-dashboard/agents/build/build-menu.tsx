@@ -25,7 +25,11 @@ export default function BuildMenu({
     }
 
     if (isEditMode) {
-      return item.step !== "inspiration" && item.step !== "evaluation"
+      return (
+        item.step !== "inspiration" &&
+        item.step !== "evaluation" &&
+        item.step !== "social"
+      )
     }
 
     return true

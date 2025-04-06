@@ -75,8 +75,8 @@ export default function BuildContent({
   agent,
 }: {
   mode: "build" | "edit"
-  character: CharacterSchema
-  agent: AgentSchema
+  character?: CharacterSchema
+  agent?: AgentSchema
 }) {
   const {
     // navigation
@@ -100,7 +100,7 @@ export default function BuildContent({
     resetEvaluationStatus,
     deployAgent,
     deployStatus,
-  } = useBuild({ character, agent })
+  } = useBuild({ character, agent, mode })
 
   const isBuildMode = mode === "build"
   const isEditMode = mode === "edit"
@@ -178,6 +178,7 @@ export default function BuildContent({
             handlePreviousStep={handlePreviousStep}
             handleNextStep={handleNextStep}
             updateFormData={updateFormData}
+            mode={mode}
           />
         )}
         {currentStep === "settings" && (

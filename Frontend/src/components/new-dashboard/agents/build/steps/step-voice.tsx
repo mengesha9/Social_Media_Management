@@ -24,12 +24,14 @@ export default function StepVoice({
   handleNextStep,
   updateFormData,
   formData,
+  mode,
 }: {
   currentStepData: NavigationItem
   handlePreviousStep: (step?: BuildStep) => void
   handleNextStep: (step?: BuildStep) => void
   updateFormData: (data: Partial<VoiceSchema>) => void
   formData: VoiceSchema
+  mode: "build" | "edit"
 }) {
   const form = useForm<VoiceSchema>({
     resolver: zodResolver(voiceSchema),
@@ -192,31 +194,33 @@ export default function StepVoice({
                 )}
               />
             </StepWrapperInner>
-            <FormField
-              control={form.control}
-              name="terms"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <div className="flex flex-row gap-2 items-center">
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                      <FormLabel className="text-gray-800 font-normal">
-                        By completing this process, you accept our{" "}
-                        <Link
-                          href="/terms"
-                          className="hover:underline text-gray-950 font-medium"
-                        >
-                          terms of service
-                        </Link>
-                      </FormLabel>
-                    </div>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+            {mode === "build" && (
+              <FormField
+                control={form.control}
+                name="terms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="flex flex-row gap-2 items-center">
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                        <FormLabel className="text-gray-800 font-normal">
+                          By completing this process, you accept our{" "}
+                          <Link
+                            href="/terms"
+                            className="hover:underline text-gray-950 font-medium"
+                          >
+                            terms of service
+                          </Link>
+                        </FormLabel>
+                      </div>
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            )}
           </form>
         </Form>
       </StepWrapperInner>

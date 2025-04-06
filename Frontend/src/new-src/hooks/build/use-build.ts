@@ -31,21 +31,70 @@ const initialFormData: BuildSchema = {
   },
 }
 
+const safelyGetMessageExamples = (
+  data: unknown
+): { user: string; content: string }[] => {
+  if (!data || !Array.isArray(data)) return []
+  return data.map((item) => ({
+    user:
+      item && typeof item === "object" && "user" in item
+        ? String(item.user)
+        : "",
+    content:
+      item && typeof item === "object" && "content" in item
+        ? String(item.content)
+        : "",
+  }))
+}
+
+const initialFormDataFromAgent = (
+  agent: AgentSchema,
+  character: CharacterSchema
+): BuildSchema => {
+  return {
+    ...initialFormData,
+    username: "",
+    password: "",
+    email: "",
+    name: agent.name,
+    bio: character.bio,
+    system: character.systemPrompt,
+    lore: character.lore,
+    postExamples: character.postExamples,
+    messageExamples: safelyGetMessageExamples(character.messageExamples),
+    adjectives: character.adjectives,
+    knowledge: character.knowledge,
+    topics: character.topics,
+    styleAll: character.generalStyle,
+    stylePost: character.postStyle,
+    styleChat: character.chatStyle,
+    terms: true,
+    postRange: {
+      min: 1,
+      max: 10,
+    },
+  }
+}
 export const useBuild = ({
   character,
   agent,
+  mode,
 }: {
   character?: CharacterSchema
   agent?: AgentSchema
+  mode: "build" | "edit"
 }) => {
-  const [currentStep, setCurrentStep] = useState<BuildStep>("social")
+  const [currentStep, setCurrentStep] = useState<BuildStep>(
+    mode === "build" ? "social" : "profile"
+  )
   const [formData, setFormData] = useState<BuildSchema>(
-    character ? initialFormData : initialFormData
+    character && agent
+      ? initialFormDataFromAgent(agent, character)
+      : initialFormData
   )
 
-  console.log("formData: ", formData)
-  console.log("character: ", character)
   console.log("agent: ", agent)
+  console.log("character: ", character)
 
   const {
     // scraping

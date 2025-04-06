@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "@/db"
-import { agentsTable, charactersTable } from "@/db/schema"
+import { charactersTable } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import {
   CharacterSchema,
@@ -9,6 +9,7 @@ import {
   SocialSchema,
 } from "../hooks/build/types"
 import { getServerEnvVar } from "../utils/env"
+import { getUserData } from "../utils/supabase/getUserData"
 import { AgentSchema } from "./types/agent"
 import { onFetch } from "./utils/onFetch"
 
@@ -115,16 +116,39 @@ export async function getModifyData(agentId: string): Promise<{
   }
 
   try {
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, agentId),
+    const userResponse = await getUserData({
+      withAgents: true,
+      withSubscriptions: false,
+      withAgentRuntimeSessions: false,
+      withOngoingAgentRuntimeSessions: false,
     })
+
+    if (!userResponse.success || !userResponse.data) {
+      throw new Error(userResponse.error || "User not found")
+    }
+
+    if (!userResponse.data.agents) {
+      throw new Error("No agents found")
+    }
+
+    const agent = userResponse.data.agents.find(
+      (agent) => agent.id === agentId
+    )
 
     if (!agent) {
       throw new Error("Agent not found")
     }
 
+    // const agent = await db.query.agentsTable.findFirst({
+    //   where: eq(agentsTable.id, agentId),
+    // })
+
+    // if (!agent) {
+    //   throw new Error("Agent not found")
+    // }
+
     const character = await db.query.charactersTable.findFirst({
-      where: eq(charactersTable.id, agent.characterId),
+      where: eq(charactersTable.id, agent.characterId as string),
     })
 
     if (!character) {
@@ -135,7 +159,7 @@ export async function getModifyData(agentId: string): Promise<{
       success: true,
       data: {
         character: character,
-        agent: agent,
+        agent: agent as AgentSchema,
       },
     }
   } catch (error) {
@@ -143,7 +167,8 @@ export async function getModifyData(agentId: string): Promise<{
 
     return {
       success: false,
-      error: "Failed to get modify data",
+      error:
+        error instanceof Error ? error.message : "Failed to get modify data",
     }
   }
 }

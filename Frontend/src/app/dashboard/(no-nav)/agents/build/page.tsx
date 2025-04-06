@@ -4,8 +4,8 @@ import BuildNavigation from "@/components/new-dashboard/navigation/main/build-na
 
 export default function Page() {
   return (
-    <LayoutSinglePageContent className="gap-6 pb-12">
-      <BuildNavigation />
+    <LayoutSinglePageContent className="gap-8">
+      <BuildNavigation /> 
       <BuildContent mode="build" />
     </LayoutSinglePageContent>
   )

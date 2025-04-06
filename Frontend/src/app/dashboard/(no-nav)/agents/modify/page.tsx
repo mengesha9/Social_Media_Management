@@ -9,7 +9,6 @@ export default async function Page({
   searchParams: Promise<{ agentId: string }>
 }) {
   const { agentId } = await searchParams
-
   const response = await getModifyData(agentId)
 
   if (!response.success || !response.data) {
@@ -17,10 +16,6 @@ export default async function Page({
   }
 
   const { character, agent } = response.data
-
-  console.log("Agent ID: ", agentId)
-  console.log("Character: ", character)
-  console.log("Agent: ", agent)
 
   return (
     <LayoutSinglePageContent className="gap-6 pb-12">
