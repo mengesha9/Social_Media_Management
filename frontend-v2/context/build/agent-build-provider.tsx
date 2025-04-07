@@ -71,7 +71,7 @@ export function AgentBuildProvider({
   const mode = initialAgent ? "edit" : "build"
   const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
-  const handleDeployAgent = ({
+  const handleDeployAgent = async ({
     postRate,
   }: {
     postRate: { min: number; max: number }
@@ -84,14 +84,10 @@ export function AgentBuildProvider({
     console.log("handleDeployAgent")
     console.log(buildData)
 
-    if (initialAgent?.id) {
-      modifyAgent(buildData, initialAgent.id)
-    } else {
-      buildAgent(buildData)
-    }
+    await buildAgent(buildData)
   }
 
-  const handleUpdateAgent = ({
+  const handleUpdateAgent = async ({
     postRate,
   }: {
     postRate: { min: number; max: number }
@@ -105,7 +101,7 @@ export function AgentBuildProvider({
     console.log(buildData)
 
     if (initialAgent?.id) {
-      modifyAgent(buildData, initialAgent.id)
+      await modifyAgent(buildData, initialAgent.id)
     }
   }
 
