@@ -1,23 +1,23 @@
+import { PasswordInput } from "@/components/custom/password-input"
+import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { useToast } from "@/hooks/use-toast"
+import { socialSchema } from "@/schemas/build/build-schemas"
+import { createScrapeJob } from "@/utils/build/createScrapeJob"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
+import { z } from "zod"
+import StepScraping from "./step-scraping"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
-import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { socialSchema } from "@/schemas/build/build-schemas"
-import { z } from "zod"
-import { Switch } from "@/components/ui/switch"
-import { useState } from "react"
-import { PasswordInput } from "@/components/custom/password-input"
-import { createScrapeJob } from "@/utils/build/createScrapeJob"
-import { useToast } from "@/hooks/use-toast"
-import StepScraping from "./step-scraping"
 
 export default function StepSocial() {
-  const { setFormData, setStep } = useAgentBuild()
+  const { setFormData, setStep, formData } = useAgentBuild()
   const { toast } = useToast()
 
   const [scrapingJobId, setScrapingJobId] = useState<string | null>(null)
@@ -25,9 +25,9 @@ export default function StepSocial() {
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: "",
-      password: "",
-      email: "",
+      username: formData.username || "",
+      password: formData.password || "",
+      email: formData.email || "",
       scrape: true,
     },
   })
@@ -68,7 +68,7 @@ export default function StepSocial() {
   }
 
   return (
-    <StepWrapper className={true ? "col-span-7" : ""}>
+    <StepWrapper className="col-span-6">
       <StepWrapperInner type="wrapper">
         <StepHeader currentStepData={1} />
         <Form {...form}>

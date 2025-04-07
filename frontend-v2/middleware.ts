@@ -1,5 +1,5 @@
-import { type NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
+import { type NextRequest, NextResponse } from "next/server"
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -72,7 +72,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (isCantAccessWhileLoggedIn && user.data.user) {
-    return NextResponse.redirect(new URL("/dashboard/ai-agents", request.url))
+    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
   }
 
   // check if user needs to complete onboarding
@@ -91,7 +91,7 @@ export async function middleware(request: NextRequest) {
     user.data.user.user_metadata.onboard_complete === true &&
     request.nextUrl.pathname === "/accounts/onboarding"
   ) {
-    return NextResponse.redirect(new URL("/dashboard/ai-agents", request.url))
+    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
   }
 
   return response

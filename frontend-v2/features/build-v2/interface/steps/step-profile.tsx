@@ -1,68 +1,57 @@
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-} from "@/components/new-dashboard/ui/form"
-import { Input } from "@/components/new-dashboard/ui/input"
-import { Textarea } from "@/components/new-dashboard/ui/textarea"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { profileSchema } from "@/new-src/hooks/build/schemas"
-import { ProfileSchema } from "@/new-src/hooks/build/types"
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { profileSchema } from "@/schemas/build/build-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { BuildStep, NavigationItem } from "../build-content"
+import { z } from "zod"
 import InputCollection from "./inputs/input-collection"
 import InputContent from "./inputs/input-content"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
-export default function StepProfile({
-  mode,
-  currentStepData,
-  handlePreviousStep,
-  handleNextStep,
-  updateFormData,
-  formData,
-}: {
-  mode: "build" | "edit"
-  currentStepData: NavigationItem
-  handlePreviousStep: (step?: BuildStep) => void
-  handleNextStep: (step?: BuildStep) => void
-  updateFormData: (data: Partial<ProfileSchema>) => void
-  formData: ProfileSchema
-}) {
-  const form = useForm<ProfileSchema>({
+export default function StepProfile() {
+  const { setFormData, setStep, formData } = useAgentBuild()
+
+  const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: formData.name || "",
       bio: formData.bio || [],
-      system: formData.system || "",
-      lore: formData.lore || [],
+      adjectives: formData.adjectives || [],
       postExamples: formData.postExamples || [],
       messageExamples:
         formData.messageExamples.length > 0
           ? formData.messageExamples
           : [
               {
-                user: "",
-                content: "",
+                user: "community_member",
+                content: { text: "" },
               },
             ],
     },
   })
 
-  const onSubmit = (data: ProfileSchema) => {
-    updateFormData(data)
-    handleNextStep()
+  const onSubmit = (data: z.infer<typeof profileSchema>) => {
+    setFormData((prev) => ({
+      ...prev,
+      name: data.name,
+      bio: data.bio,
+      adjectives: data.adjectives,
+      postExamples: data.postExamples,
+      messageExamples: data.messageExamples,
+    }))
+
+    setStep(4)
   }
 
   return (
     <StepWrapper>
       <StepWrapperInner type="wrapper">
-        <StepHeader currentStepData={currentStepData} />
+        <StepHeader currentStepData={3} />
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} id="profile-form">
             <StepWrapperInner>
@@ -104,7 +93,7 @@ export default function StepProfile({
               />
               <FormField
                 control={form.control}
-                name="system"
+                name="adjectives"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -115,25 +104,6 @@ export default function StepProfile({
                       <FormControl>
                         <Textarea {...field} rows={4} />
                       </FormControl>
-                    </FormItemWrapper>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="lore"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormItemWrapper
-                      label="Agent History & Achievements"
-                      description="What professional or personal accomplishments has your agent achieved? Awards won? Certifications?"
-                      required
-                    >
-                      <InputCollection
-                        field={field}
-                        placeholder="Enter lore"
-                        buttonText="Add Lore"
-                      />
                     </FormItemWrapper>
                   </FormItem>
                 )}
@@ -170,7 +140,12 @@ export default function StepProfile({
                       required
                     >
                       <FormControl>
-                        <InputContent field={field} />
+                        <InputContent
+                          field={{
+                            value: field.value,
+                            onChange: field.onChange,
+                          }}
+                        />
                       </FormControl>
                     </FormItemWrapper>
                   </FormItem>
@@ -180,21 +155,7 @@ export default function StepProfile({
           </form>
         </Form>
       </StepWrapperInner>
-      <div
-        className={cn(
-          "flex",
-          mode === "edit" ? "justify-between" : "justify-end"
-        )}
-      >
-        {mode === "edit" && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => handlePreviousStep("social")}
-          >
-            Previous
-          </Button>
-        )}
+      <div className="flex justify-end">
         <Button
           size="sm"
           type="submit"

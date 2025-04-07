@@ -1,84 +1,98 @@
 import { Button } from "@/components/ui/button"
-import { settingsSchema } from "@/new-src/hooks/build/schemas"
-import { SettingsSchema } from "@/new-src/hooks/build/types"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { useToast } from "@/hooks/use-toast"
+import { settingsSchema } from "@/schemas/build/build-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
-import { BuildStep, NavigationItem } from "../build-content"
+import { z } from "zod"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
-export default function StepSettings({
-  currentStepData,
-  handlePreviousStep,
-  handleNextStep,
-  updateFormData,
-  formData,
-  startEvaluation,
-  evaluationStatus,
-  resetEvaluationStatus,
-}: {
-  currentStepData: NavigationItem
-  handlePreviousStep: (step?: BuildStep) => void
-  handleNextStep: (step?: BuildStep) => void
-  updateFormData: (data: Partial<SettingsSchema>) => void
-  formData: SettingsSchema
-  startEvaluation: () => void
-  evaluationStatus: "idle" | "generating" | "done"
-  resetEvaluationStatus: () => void
-}) {
-  const form = useForm<SettingsSchema>({
+export default function StepSettings() {
+  const { toast } = useToast()
+  const router = useRouter()
+
+  const {
+    setFormData,
+    setStep,
+    formData,
+    mode,
+    handleDeployAgent,
+    handleUpdateAgent,
+  } = useAgentBuild()
+
+  const form = useForm<z.infer<typeof settingsSchema>>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
-      postRange: {
-        min: formData.postRange.min || 1,
-        max: formData.postRange.max || 10,
+      postRate: {
+        min: formData.postRate.min || 1,
+        max: formData.postRate.max || 10,
       },
     },
   })
 
-  const onSubmit = (data: SettingsSchema) => {
-    updateFormData(data)
-    startEvaluation()
-  }
+  const onSubmit = async (data: z.infer<typeof settingsSchema>) => {
+    setFormData((prev) => ({
+      ...prev,
+      postRate: data.postRate,
+    }))
+    if (mode === "build") {
+      const response = await handleDeployAgent({ postRate: data.postRate })
+      console.log(response)
 
-  const handleEvaluationDone = () => {
-    resetEvaluationStatus()
-    handleNextStep()
-  }
+      if (response.error) {
+        toast({
+          title: "Build Error",
+          description: response.error,
+        })
+        return
+      }
 
-  if (evaluationStatus === "generating") {
-    return (
-      <div className="flex flex-col gap-4">
-        <div>Generating...</div>
-        <Button size="sm" onClick={handleEvaluationDone} disabled={true}>
-          Next
-        </Button>
-      </div>
-    )
-  }
+      if (response.data) {
+        toast({
+          title: "Build Success",
+          description: "Agent deployed successfully",
+        })
+      }
 
-  if (evaluationStatus === "done") {
-    return (
-      <div className="flex flex-col gap-4">
-        <div>Done</div>
-        <Button size="sm" onClick={handleEvaluationDone}>
-          Next
-        </Button>
-      </div>
-    )
+      router.push(`/dashboard/agents`)
+
+      // TODO: Implement Evaluation
+      // setStep(6)
+    } else {
+      const response = await handleUpdateAgent({ postRate: data.postRate })
+      console.log(response)
+
+      if (response.error) {
+        toast({
+          title: "Build Error",
+          description: response.error,
+        })
+        return
+      }
+
+      if (response.data) {
+        toast({
+          title: "Build Success",
+          description: "Agent updated successfully",
+        })
+      }
+
+      router.push(`/dashboard/agents`)
+
+      // TODO: Implement Evaluation
+      // setStep(6)
+    }
   }
 
   return (
     <StepWrapper>
       <StepWrapperInner type="wrapper">
-        <StepHeader currentStepData={currentStepData} />
+        <StepHeader currentStepData={5} />
       </StepWrapperInner>
       <div className="flex justify-between">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => handlePreviousStep()}
-        >
+        <Button size="sm" variant="outline" onClick={() => setStep(4)}>
           Previous
         </Button>
         <Button
@@ -86,7 +100,7 @@ export default function StepSettings({
           onClick={form.handleSubmit(onSubmit)}
           disabled={!form.formState.isValid}
         >
-          Begin Evaluation
+          Deploy Agent
         </Button>
       </div>
     </StepWrapper>

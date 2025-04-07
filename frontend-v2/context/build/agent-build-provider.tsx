@@ -1,8 +1,9 @@
 "use client"
 import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import { FullAgentInfo } from "@/types/agent"
-import { UserInfo } from "@/types/user"
+import { buildAgent } from "@/utils/build/buildAgent"
 import { convertAgentToFormData } from "@/utils/build/convertAgentToFormData"
+import { modifyAgent } from "@/utils/build/modifyAgent"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -26,7 +27,6 @@ const initialFormData = {
   topics: [],
   postExamples: [],
   messageExamples: [],
-
   postRate: {
     min: 1,
     max: 10,
@@ -38,7 +38,17 @@ interface AgentBuildContextType {
   step: number
   setStep: (step: number) => void
   setFormData: React.Dispatch<React.SetStateAction<AgentBuildFormData>>
-  handleStartScraping: () => void
+  mode: "build" | "edit"
+  handleDeployAgent: ({
+    postRate,
+  }: {
+    postRate: { min: number; max: number }
+  }) => Promise<{ data: string | null; error: string | null }>
+  handleUpdateAgent: ({
+    postRate,
+  }: {
+    postRate: { min: number; max: number }
+  }) => Promise<{ data: string | null; error: string | null }>
 }
 
 const AgentBuildContext = createContext<AgentBuildContextType>(
@@ -58,14 +68,43 @@ export function AgentBuildProvider({
   const [formData, setFormData] = useState<AgentBuildFormData>(
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
-  const [step, setStep] = useState<number>(1)
+  const mode = initialAgent ? "edit" : "build"
+  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
-  console.log(formData)
+  const handleDeployAgent = async ({
+    postRate,
+  }: {
+    postRate: { min: number; max: number }
+  }) => {
+    const buildData = {
+      ...formData,
+      postRate,
+    }
 
-  const handleStartScraping = async () => {
-    // TODO: implement
-    // hit start scraping endpoint
-    // set step to loading ui
+    console.log("handleDeployAgent")
+    console.log(buildData)
+
+    return await buildAgent(buildData)
+  }
+
+  const handleUpdateAgent = async ({
+    postRate,
+  }: {
+    postRate: { min: number; max: number }
+  }) => {
+    const buildData = {
+      ...formData,
+      postRate,
+    }
+
+    console.log("handleUpdateAgent")
+    console.log(buildData)
+
+    if (initialAgent?.id) {
+      return await modifyAgent(buildData, initialAgent.id)
+    }
+
+    return { data: null, error: "Agent not found" }
   }
 
   return (
@@ -75,7 +114,9 @@ export function AgentBuildProvider({
         step,
         setStep,
         setFormData,
-        handleStartScraping,
+        mode,
+        handleDeployAgent,
+        handleUpdateAgent,
       }}
     >
       {children}

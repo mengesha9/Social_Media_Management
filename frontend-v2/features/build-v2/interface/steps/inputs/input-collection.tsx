@@ -1,6 +1,5 @@
-import { Button } from "@/components/new-dashboard/ui/button"
-import { Input } from "@/components/new-dashboard/ui/input"
-import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 
@@ -10,7 +9,7 @@ export default function InputCollection({
   buttonText,
   limit,
 }: {
-  field: any
+  field: { value: string[]; onChange: (value: string[]) => void }
   placeholder: string
   buttonText: string
   limit?: number
@@ -18,8 +17,8 @@ export default function InputCollection({
   const [activePage, setActivePage] = useState(0)
 
   const itemsPerPage = 3
-  const totalPages = Math.ceil(field.value.length / itemsPerPage)
-  const values = field.value.slice(
+  const totalPages = Math.ceil(field.value?.length / itemsPerPage)
+  const values = field.value?.slice(
     activePage * itemsPerPage,
     (activePage + 1) * itemsPerPage
   )
@@ -34,7 +33,7 @@ export default function InputCollection({
   const isPreviousDisabled = activePage === 0
 
   return (
-    <div className="flex flex-col gap-2 w-full">
+    <div className="flex w-full flex-col gap-2">
       <Button
         variant="outline"
         type="button"
@@ -45,14 +44,14 @@ export default function InputCollection({
           const newItems = ["", ...field.value]
           field.onChange(newItems)
         }}
-        className="flex flex-row justify-between items-center px-3 h-10 font-normal border-dashed border-gray-300 opacity-70 hover:opacity-100 hover:border-solid hover:border-gray-200 hover:bg-white transition-all duration-200 ease-in-out"
+        className="flex h-10 flex-row items-center justify-between border-dashed border-gray-300 px-3 font-normal opacity-70 transition-all duration-200 ease-in-out hover:border-solid hover:border-gray-200 hover:bg-white hover:opacity-100"
       >
         {buttonText || "Add Item"}
-        <Plus className="w-4 h-4" />
+        <Plus className="h-4 w-4" />
       </Button>
-      <div className="flex flex-col gap-2 w-full">
-        {values.map((item: any, index: number) => (
-          <div key={index} className="flex flex-row gap-2 items-center">
+      <div className="flex w-full flex-col gap-2">
+        {values?.map((item: string, index: number) => (
+          <div key={index} className="flex flex-row items-center gap-2">
             <Input
               value={item}
               placeholder={placeholder}
@@ -67,43 +66,40 @@ export default function InputCollection({
               variant="outline"
               size="icon"
               type="button"
-              className="h-10 w-10 group"
+              className="group h-10 w-10"
               onClick={() => {
                 const newItems = [...field.value]
                 newItems.splice(index, 1)
                 field.onChange(newItems)
               }}
             >
-              <Trash2 className="w-4 h-4 text-gray-500 group-hover:text-gray-700 transition-all duration-200 ease-in-out" />
+              <Trash2 className="h-4 w-4 text-gray-500 transition-all duration-200 ease-in-out group-hover:text-gray-700" />
             </Button>
           </div>
         ))}
       </div>
-      <div
-        className={cn(
-          "flex flex-row gap-2 justify-end",
-          values.length === 0 || totalPages === 1 ? "hidden" : ""
-        )}
-      >
-        <Button
-          variant="outline"
-          size="icon"
-          type="button"
-          onClick={() => handlePageChange(activePage - 1)}
-          disabled={isPreviousDisabled}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          type="button"
-          onClick={() => handlePageChange(activePage + 1)}
-          disabled={isNextDisabled}
-        >
-          <ChevronRight className="w-4 h-4" />
-        </Button>
-      </div>
+      {values?.length > 0 && totalPages > 1 && (
+        <div className="flex flex-row justify-end gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            type="button"
+            onClick={() => handlePageChange(activePage - 1)}
+            disabled={isPreviousDisabled}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            type="button"
+            onClick={() => handlePageChange(activePage + 1)}
+            disabled={isNextDisabled}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

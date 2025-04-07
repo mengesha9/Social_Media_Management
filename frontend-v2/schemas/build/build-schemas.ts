@@ -49,12 +49,12 @@ export const socialSchema = z.object({
   scrape: z.boolean(),
 })
 
-export const buildStep2Schema = z.object({
-  linkedin: z.string().min(1),
-  website: z.string().min(1),
+export const inspirationSchema = z.object({
+  websites: z.string().min(1),
+  twitterAccount: z.string().min(1),
 })
 
-export const buildStep3Schema = z.object({
+export const profileSchema = z.object({
   name: z.string().min(1),
   bio: z.array(z.string()).min(1),
   adjectives: z.array(z.string()).min(1),
@@ -62,17 +62,19 @@ export const buildStep3Schema = z.object({
   messageExamples: z.array(messageExampleSchema).min(1),
 })
 
-export const buildStep4Schema = z.object({
+export const voiceSchema = z.object({
   knowledge: z.array(z.string()).min(1),
   lore: z.array(z.string()).min(1),
   topics: z.array(z.string()).min(1),
   generalStyle: z.array(z.string()).min(1),
   chatStyle: z.array(z.string()).min(1),
   postStyle: z.array(z.string()).min(1),
+  terms: z.boolean().refine((val) => val === true, {
+    message: "You must accept the terms of service to continue",
+  }),
 })
 
-export const buildStep5Schema = z.object({
-  modelProvider: z.enum(MODEL_PROVIDERS),
+export const settingsSchema = z.object({
   postRate: z.object({
     min: z.number().min(1),
     max: z.number().min(1),
