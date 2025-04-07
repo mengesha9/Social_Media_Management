@@ -69,7 +69,7 @@ export function AgentBuildProvider({
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
   const mode = initialAgent ? "edit" : "build"
-  const [step, setStep] = useState<number>(mode === "build" ? 3 : 3)
+  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
   const handleDeployAgent = ({
     postRate,
