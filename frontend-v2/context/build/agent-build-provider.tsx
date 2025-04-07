@@ -43,12 +43,12 @@ interface AgentBuildContextType {
     postRate,
   }: {
     postRate: { min: number; max: number }
-  }) => void
+  }) => Promise<{ data: string | null; error: string | null }>
   handleUpdateAgent: ({
     postRate,
   }: {
     postRate: { min: number; max: number }
-  }) => void
+  }) => Promise<{ data: string | null; error: string | null }>
 }
 
 const AgentBuildContext = createContext<AgentBuildContextType>(
@@ -84,7 +84,7 @@ export function AgentBuildProvider({
     console.log("handleDeployAgent")
     console.log(buildData)
 
-    await buildAgent(buildData)
+    return await buildAgent(buildData)
   }
 
   const handleUpdateAgent = async ({
@@ -101,8 +101,10 @@ export function AgentBuildProvider({
     console.log(buildData)
 
     if (initialAgent?.id) {
-      await modifyAgent(buildData, initialAgent.id)
+      return await modifyAgent(buildData, initialAgent.id)
     }
+
+    return { data: null, error: "Agent not found" }
   }
 
   return (

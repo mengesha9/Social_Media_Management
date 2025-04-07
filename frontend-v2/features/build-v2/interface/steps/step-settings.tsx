@@ -1,13 +1,18 @@
 import { Button } from "@/components/ui/button"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { useToast } from "@/hooks/use-toast"
 import { settingsSchema } from "@/schemas/build/build-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepSettings() {
+  const { toast } = useToast()
+  const router = useRouter()
+
   const {
     setFormData,
     setStep,
@@ -27,17 +32,55 @@ export default function StepSettings() {
     },
   })
 
-  const onSubmit = (data: z.infer<typeof settingsSchema>) => {
+  const onSubmit = async (data: z.infer<typeof settingsSchema>) => {
     setFormData((prev) => ({
       ...prev,
       postRate: data.postRate,
     }))
     if (mode === "build") {
-      handleDeployAgent({ postRate: data.postRate })
+      const response = await handleDeployAgent({ postRate: data.postRate })
+      console.log(response)
+
+      if (response.error) {
+        toast({
+          title: "Build Error",
+          description: response.error,
+        })
+        return
+      }
+
+      if (response.data) {
+        toast({
+          title: "Build Success",
+          description: "Agent deployed successfully",
+        })
+      }
+
+      router.push(`/dashboard/agents`)
+
       // TODO: Implement Evaluation
       // setStep(6)
     } else {
-      handleUpdateAgent({ postRate: data.postRate })
+      const response = await handleUpdateAgent({ postRate: data.postRate })
+      console.log(response)
+
+      if (response.error) {
+        toast({
+          title: "Build Error",
+          description: response.error,
+        })
+        return
+      }
+
+      if (response.data) {
+        toast({
+          title: "Build Success",
+          description: "Agent updated successfully",
+        })
+      }
+
+      router.push(`/dashboard/agents`)
+
       // TODO: Implement Evaluation
       // setStep(6)
     }
