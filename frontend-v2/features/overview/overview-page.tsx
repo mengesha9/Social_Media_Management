@@ -1,6 +1,6 @@
 import PageHeader from "@/components/interface/page-header"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import React, { Suspense } from "react"
+import React from "react"
 import OverviewDataView, {
   OverviewDataViewSkeleton,
 } from "./overview-data-view"
@@ -12,15 +12,7 @@ import RightSideMenu from "../navigation/right-side-menu/right-side-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import BuildAgentDropdown from "../navigation/right-side-menu/build-agent-dropdown"
 
-export default function OverviewPage() {
-  return (
-    <Suspense fallback={<OverviewPageSkeleton />}>
-      <OverviewPageInner />
-    </Suspense>
-  )
-}
-
-async function OverviewPageInner() {
+export default async function OverviewPage() {
   const { data, error } = await getUserInfo()
   if (error || !data) {
     return <></>
@@ -41,7 +33,7 @@ async function OverviewPageInner() {
   )
 }
 
-const OverviewPageSkeleton = () => {
+export const OverviewPageSkeleton = () => {
   return (
     <div className="flex flex-col">
       <PageHeader>
