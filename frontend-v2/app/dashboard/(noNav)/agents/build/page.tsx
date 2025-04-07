@@ -18,9 +18,11 @@ export default async function Page({
 
   const { character, agent } = response.data
 
+  const isModify = !!character && !!agent
+
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <BuildPage character={character} agent={agent} />
+      <BuildPage character={character} agent={agent} isModify={isModify} />
     </Suspense>
   )
 }
@@ -28,9 +30,11 @@ export default async function Page({
 function BuildPage({
   character,
   agent,
+  isModify,
 }: {
   character: CharacterSchema
   agent: AgentSchema
+  isModify: boolean
 }) {
   return (
     <div className="grid grid-cols-12 gap-8">
@@ -38,7 +42,11 @@ function BuildPage({
         <BuildNavigation />
       </div>
       <div className="col-span-9">
-        <BuildContent mode="build" character={character} agent={agent} />
+        <BuildContent
+          mode={isModify ? "edit" : "build"}
+          character={character}
+          agent={agent}
+        />
       </div>
     </div>
   )
