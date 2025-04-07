@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { BuildStep, navigationItems } from "./interface/build-content"
 import { BuildSchema } from "./types"
 import { useBuildActions } from "./use-build-action"
+import { FullAgentInfo } from "@/types/agent"
 
 const initialFormData: BuildSchema = {
   username: "",
@@ -76,15 +77,7 @@ const initialFormDataFromAgent = (
     },
   }
 }
-export const useBuild = ({
-  character,
-  agent,
-  mode,
-}: {
-  character?: CharacterSchema
-  agent?: AgentSchema
-  mode: "build" | "edit"
-}) => {
+export const useBuild = ({ agent }: { agent?: FullAgentInfo }) => {
   const [currentStep, setCurrentStep] = useState<BuildStep>(
     mode === "build" ? "social" : "profile"
   )

@@ -1,5 +1,5 @@
-import { FormDescription, FormLabel } from "@/components/new-dashboard/ui/form"
-import { cn } from "@/lib/utils"
+import { FormDescription, FormLabel } from "@/components/ui/form"
+import { cn } from "@/utils/ui/utils"
 
 export default function FormItemWrapper({
   children,
@@ -21,14 +21,14 @@ export default function FormItemWrapper({
   return (
     <div
       className={cn(
-        "flex gap-6 items-start group",
+        "group flex items-start gap-6",
         direction === "column" && "flex-col gap-2",
         order === "reverse" && "flex-row-reverse"
       )}
     >
       <div
         className={cn(
-          "flex flex-col gap-1 w-[26%]",
+          "flex w-[26%] flex-col gap-1",
           direction === "column" && "w-full",
           order === "reverse" && "flex-1"
         )}
@@ -37,16 +37,16 @@ export default function FormItemWrapper({
           {label}
           {required && <span className="text-gray-700">*</span>}
           {note && (
-            <span className="text-gray-500 text-xs font-normal"> ({note})</span>
+            <span className="text-xs font-normal text-gray-500"> ({note})</span>
           )}
         </FormLabel>
         {description && (
-          <FormDescription className="text-xs text-gray-500 group-hover:text-gray-600 transition-all duration-200 ease-in-out">
+          <FormDescription className="text-xs text-gray-500 transition-all duration-200 ease-in-out group-hover:text-gray-600">
             {description}
           </FormDescription>
         )}
       </div>
-      <div className={cn(order === "reverse" ? "w-fit" : "flex-1 w-full")}>
+      <div className={cn(order === "reverse" ? "w-fit" : "w-full flex-1")}>
         {children}
       </div>
     </div>

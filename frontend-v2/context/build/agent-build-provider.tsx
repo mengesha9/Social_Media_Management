@@ -14,8 +14,8 @@ const initialFormData = {
   email: "",
   username: "",
   password: "",
-  linkedin: "",
-  website: "",
+  twitterAccounts: "",
+  websites: "",
   adjectives: [],
   bio: [],
   knowledge: [],
@@ -26,7 +26,7 @@ const initialFormData = {
   topics: [],
   postExamples: [],
   messageExamples: [],
-  shouldScrape: false,
+
   postRate: {
     min: 1,
     max: 10,
@@ -34,11 +34,10 @@ const initialFormData = {
 } satisfies AgentBuildFormData
 
 interface AgentBuildContextType {
-  user: UserInfo
   formData: AgentBuildFormData
   step: number
   setStep: (step: number) => void
-  setFormData: (formData: AgentBuildFormData) => void
+  setFormData: React.Dispatch<React.SetStateAction<AgentBuildFormData>>
   handleStartScraping: () => void
 }
 
@@ -48,13 +47,12 @@ const AgentBuildContext = createContext<AgentBuildContextType>(
 
 interface AgentBuildProviderProps {
   children: React.ReactNode
-  user: UserInfo
+
   initialAgent?: FullAgentInfo
 }
 
 export function AgentBuildProvider({
   children,
-  user,
   initialAgent,
 }: AgentBuildProviderProps) {
   const [formData, setFormData] = useState<AgentBuildFormData>(
@@ -73,7 +71,6 @@ export function AgentBuildProvider({
   return (
     <AgentBuildContext.Provider
       value={{
-        user,
         formData,
         step,
         setStep,

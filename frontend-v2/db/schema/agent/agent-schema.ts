@@ -80,6 +80,6 @@ export const agentBackgroundDataTable = pgTable("agent_background_data", {
   agentId: uuid("agent_id")
     .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
-  linkedIn: text("linked_in"),
-  website: text("website"),
+  twitterAccounts: text("twitter_accounts").notNull().default(""),
+  websites: text("websites").notNull().default(""),
 })

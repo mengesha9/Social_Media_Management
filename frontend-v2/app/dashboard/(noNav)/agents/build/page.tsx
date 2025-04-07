@@ -1,7 +1,8 @@
+import { AgentBuildProvider } from "@/context/build/agent-build-provider"
 import BuildContent from "@/features/build-v2/interface/build-content"
 import BuildNavigation from "@/features/build-v2/navigation/main/build-navigation"
-import { AgentSchema, CharacterSchema } from "@/features/build-v2/types"
-import { getModifyData } from "@/utils/build/getModifyData"
+import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
+import { AgentInfo, FullAgentInfo } from "@/types/agent"
 import { Suspense } from "react"
 
 export default async function Page({
@@ -10,44 +11,34 @@ export default async function Page({
   searchParams: Promise<{ agentId: string }>
 }) {
   const { agentId } = await searchParams
-  const response = await getModifyData(agentId)
+  let agentData: FullAgentInfo | undefined = undefined
+  if (agentId) {
+    const { data, error } = await getAgentInfo(agentId)
 
-  if (!response.success || !response.data) {
-    return <div>Error: {response.error}</div>
+    if (!data || error) {
+      return <div>Error: {error}</div>
+    }
+    agentData = data
   }
-
-  const { character, agent } = response.data
-
-  const isModify = !!character && !!agent
 
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <BuildPage character={character} agent={agent} isModify={isModify} />
+      <BuildPage agent={agentData} />
     </Suspense>
   )
 }
 
-function BuildPage({
-  character,
-  agent,
-  isModify,
-}: {
-  character: CharacterSchema
-  agent: AgentSchema
-  isModify: boolean
-}) {
+function BuildPage({ agent }: { agent?: FullAgentInfo }) {
   return (
-    <div className="grid grid-cols-12 gap-8">
-      <div className="col-span-3">
-        <BuildNavigation />
+    <AgentBuildProvider initialAgent={agent}>
+      <div className="grid grid-cols-12 gap-8">
+        <div className="col-span-3">
+          <BuildNavigation />
+        </div>
+        <div className="col-span-9">
+          <BuildContent />
+        </div>
       </div>
-      <div className="col-span-9">
-        <BuildContent
-          mode={isModify ? "edit" : "build"}
-          character={character}
-          agent={agent}
-        />
-      </div>
-    </div>
+    </AgentBuildProvider>
   )
 }

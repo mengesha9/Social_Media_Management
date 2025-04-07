@@ -1,108 +1,76 @@
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-} from "@/components/new-dashboard/ui/form"
-import { IconInput, Input } from "@/components/new-dashboard/ui/input"
-import { Progress } from "@/components/new-dashboard/ui/progress"
-import { Switch } from "@/components/new-dashboard/ui/switch"
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { socialSchema } from "@/new-src/hooks/build/schemas"
-import { BuildSchema, SocialSchema } from "@/new-src/hooks/build/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { BuildStep, NavigationItem } from "../build-content"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { socialSchema } from "@/schemas/build/build-schemas"
+import { z } from "zod"
+import { Switch } from "@/components/ui/switch"
+import { useState } from "react"
+import { PasswordInput } from "@/components/custom/password-input"
+import { createScrapeJob } from "@/utils/build/createScrapeJob"
+import { useToast } from "@/hooks/use-toast"
+import StepScraping from "./step-scraping"
 
-export default function StepSocial({
-  currentStepData,
-  handleNextStep,
-  updateFormData,
-  formData,
-  startScrape,
-  scrapingStatus,
-  resetScrapingStatus,
-  mode,
-  scrapingProgress,
-}: {
-  currentStepData: NavigationItem
-  handleNextStep: (step?: BuildStep) => void
-  updateFormData: (data: Partial<SocialSchema>) => void
-  formData: BuildSchema
-  startScrape: (data: Partial<SocialSchema>) => Promise<void>
-  scrapingStatus: "idle" | "scraping" | "done"
-  resetScrapingStatus: () => void
-  mode: "build" | "edit"
-  scrapingProgress: number
-}) {
-  const form = useForm<SocialSchema>({
+export default function StepSocial() {
+  const { setFormData, setStep } = useAgentBuild()
+  const { toast } = useToast()
+
+  const [scrapingJobId, setScrapingJobId] = useState<string | null>(null)
+
+  const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: formData.username || "",
-      password: formData.password || "",
-      email: formData.email || "",
-      scrape: formData.scrape || false,
+      username: "",
+      password: "",
+      email: "",
+      scrape: true,
     },
   })
 
-  const onSubmit = async (data: SocialSchema) => {
-    updateFormData(data)
-
-    if (data.scrape && mode === "build") {
-      await startScrape({
+  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
+    setFormData((prev) => ({
+      ...prev,
+      username: data.username,
+      password: data.password,
+      email: data.email,
+    }))
+    if (data.scrape) {
+      const { data: scrapeData, error } = await createScrapeJob({
+        username: data.username,
+        websites: [],
+      })
+      if (error) {
+        toast({
+          title: "Error",
+          description: "Failed to create scrape job",
+        })
+        return
+      }
+      setScrapingJobId(scrapeData)
+    } else {
+      setFormData((prev) => ({
+        ...prev,
         username: data.username,
         password: data.password,
         email: data.email,
-      })
-    } else if (mode === "build") {
-      handleNextStep()
-    } else {
-      handleNextStep("profile")
+      }))
+      setStep(2)
     }
   }
 
-  const handleScrapeDone = () => {
-    resetScrapingStatus()
-    handleNextStep("profile")
-  }
-
-  if (scrapingStatus === "scraping") {
-    return (
-      <div className="flex flex-col gap-4 w-[600px]">
-        <div className="flex flex-col gap-2">
-          <div>Scraping...</div>
-          <div className="flex flex-row gap-2 items-center w-full">
-            <Progress value={scrapingProgress} />
-            <div>{scrapingProgress}%</div>
-          </div>
-          <Button size="sm" onClick={handleScrapeDone} disabled={true}>
-            Next
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (scrapingStatus === "done") {
-    return (
-      <div className="flex flex-col gap-4">
-        <div>Done</div>
-        <Progress value={scrapingProgress} />
-        <div>{scrapingProgress}%</div>
-        <Button size="sm" onClick={handleScrapeDone}>
-          Next
-        </Button>
-      </div>
-    )
+  if (scrapingJobId) {
+    return <StepScraping scrapingJobId={scrapingJobId} />
   }
 
   return (
-    <StepWrapper className={mode === "build" ? "col-span-7" : ""}>
+    <StepWrapper className={true ? "col-span-7" : ""}>
       <StepWrapperInner type="wrapper">
-        <StepHeader currentStepData={currentStepData} />
+        <StepHeader currentStepData={1} />
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} id="social-form">
             <StepWrapperInner>
@@ -134,12 +102,7 @@ export default function StepSocial({
                       direction="column"
                     >
                       <FormControl>
-                        <IconInput
-                          type="password"
-                          iconPosition="right"
-                          className="w-full"
-                          {...field}
-                        />
+                        <PasswordInput className="w-full" {...field} />
                       </FormControl>
                     </FormItemWrapper>
                   </FormItem>
@@ -158,33 +121,31 @@ export default function StepSocial({
                   </FormItem>
                 )}
               />
-              {mode === "build" && (
-                <FormField
-                  control={form.control}
-                  name="scrape"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <div className="flex flex-row gap-2 items-center">
-                          <FormItemWrapper
-                            label="Scrape"
-                            description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
-                            required
-                            direction="row"
-                            order="reverse"
-                          >
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              className="mt-1"
-                            />
-                          </FormItemWrapper>
-                        </div>
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              )}
+              <FormField
+                control={form.control}
+                name="scrape"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="flex flex-row items-center gap-2">
+                        <FormItemWrapper
+                          label="Scrape"
+                          description="Clone your Twitter profile and use it to autofill key fields - use this feature to build your agent in seconds"
+                          required
+                          direction="row"
+                          order="reverse"
+                        >
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            className="mt-1"
+                          />
+                        </FormItemWrapper>
+                      </div>
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
             </StepWrapperInner>
           </form>
         </Form>

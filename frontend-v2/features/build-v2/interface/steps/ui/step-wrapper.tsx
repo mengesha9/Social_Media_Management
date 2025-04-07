@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/utils/ui/utils"
 
 export default function StepWrapper({
   className,
@@ -24,7 +24,7 @@ export function StepWrapperInner({
   return (
     <div
       className={cn(
-        "flex flex-col gap-6 border border-gray-200 rounded-md p-5",
+        "flex flex-col gap-6 rounded-md border border-gray-200 p-5",
         type === "wrapper" && "pb-6"
       )}
     >

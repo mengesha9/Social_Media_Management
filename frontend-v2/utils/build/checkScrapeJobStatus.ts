@@ -1,10 +1,6 @@
-"server-only"
-
-import { getPrivateEnv } from "../getPrivateEnv"
-
 export async function checkScrapeJobStatus(jobId: string) {
   try {
-    const GO_API_URL = getPrivateEnv("NEXT_PUBLIC_GO_API_URL")
+    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
     if (!GO_API_URL) {
       throw new Error("Missing GO_API_URL environment variable")

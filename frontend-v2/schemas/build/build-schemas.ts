@@ -14,11 +14,10 @@ export const fullAgentBuildSchema = z.object({
   username: z.string().min(1),
   email: z.string().email(),
   password: z.string().min(1),
-  shouldScrape: z.boolean(),
 
   // Step 2
-  linkedin: z.string().min(1),
-  website: z.string().min(1),
+  twitterAccounts: z.string().min(1),
+  websites: z.string().min(1),
 
   // Step 3
   name: z.string().min(1),
@@ -43,11 +42,11 @@ export const fullAgentBuildSchema = z.object({
   }),
 })
 
-export const buildStep1Schema = z.object({
+export const socialSchema = z.object({
   username: z.string().min(1),
-  email: z.string().email(),
   password: z.string().min(1),
-  shouldScrape: z.boolean(),
+  email: z.string().email(),
+  scrape: z.boolean(),
 })
 
 export const buildStep2Schema = z.object({

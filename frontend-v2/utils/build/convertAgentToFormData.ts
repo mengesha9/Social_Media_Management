@@ -4,13 +4,17 @@ import { FullAgentInfo, MessageExample } from "@/types/agent"
 export const convertAgentToFormData = (agent: FullAgentInfo) => {
   return {
     name: agent.name,
-    clients: agent.clients,
     modelProvider: agent.modelProvider,
     email: agent.auth.twitter!.email,
     username: agent.auth.twitter!.username,
     password: agent.auth.twitter!.password,
-    linkedin: agent.backgroundData.linkedIn,
-    website: agent.backgroundData.website,
+
+    postRate: {
+      min: 1,
+      max: 10,
+    },
+    twitterAccounts: agent.backgroundData.twitterAccounts,
+    websites: agent.backgroundData.websites,
     adjectives: agent.character.adjectives,
     bio: agent.character.bio,
     knowledge: agent.character.knowledge,

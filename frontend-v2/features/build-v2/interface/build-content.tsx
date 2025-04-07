@@ -1,17 +1,16 @@
 "use client"
 
-import { AgentSchema, CharacterSchema } from "@/features/build-v2/types"
 import { useBuild } from "@/features/build-v2/use-build"
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
-import BuildHeader from "./build-header"
 import BuildMenu from "./build-menu"
-import BuildWrapper from "./build-wrapper"
 import StepEvaluation from "./steps/step-evaluation"
 import StepInspiration from "./steps/step-inspiration"
 import StepProfile from "./steps/step-profile"
 import StepSettings from "./steps/step-settings"
 import StepSocial from "./steps/step-social"
 import StepVoice from "./steps/step-voice"
+import { FullAgentInfo } from "@/types/agent"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
 
 export type BuildStep =
   | "social"
@@ -68,140 +67,160 @@ export const navigationItems: NavigationItem[] = [
   },
 ]
 
-export default function BuildContent({
-  mode,
-  character,
-  agent,
-}: {
-  mode: "build" | "edit"
-  character?: CharacterSchema
-  agent?: AgentSchema
-}) {
-  const {
-    // navigation
-    currentStep,
-    setCurrentStep,
-    currentStepData,
-    handleNextStep,
-    handlePreviousStep,
+export default function BuildContent() {
+  const { step } = useAgentBuild()
 
-    // form
-    updateFormData,
-    formData,
+  switch (step) {
+    case 1:
+      return <StepSocial />
 
-    // actions
-    startScrape,
-    scrapingStatus,
-    resetScrapingStatus,
-    scrapingProgress,
-    startEvaluation,
-    evaluationStatus,
-    resetEvaluationStatus,
-    deployAgent,
-    deployStatus,
-  } = useBuild({ character, agent, mode })
+    // case 2:
+    //   return <StepProfile />
+    // case 3:
+    //   return <StepVoice />
+    // case 4:
+    //   return <StepSettings />
+    // case 5:
+    //   return <StepEvaluation />
+    default:
+      return <div>Invalid step</div>
+  }
 
-  const isBuildMode = mode === "build"
-  const isEditMode = mode === "edit"
-  const isSocialStep = currentStep === "social"
-  const isInspirationStep = currentStep === "inspiration"
-  const isScraping = scrapingStatus === "scraping" || scrapingStatus === "done"
-  const isGenerating =
-    evaluationStatus === "generating" || evaluationStatus === "done"
-  const isEvaluationStep = currentStep === "evaluation"
-  const isDeploying = deployStatus === "deploying" || deployStatus === "done"
+  // const {
+  //   // navigation
+  //   currentStep,
+  //   setCurrentStep,
+  //   currentStepData,
+  //   handleNextStep,
+  //   handlePreviousStep,
 
-  const displayMenu = !(
-    (isBuildMode &&
-      (isSocialStep ||
-        isInspirationStep ||
-        isGenerating ||
-        isEvaluationStep ||
-        isDeploying)) ||
-    (isEditMode &&
-      (isInspirationStep || isGenerating || isEvaluationStep || isDeploying))
-  )
+  //   // form
+  //   updateFormData,
+  //   formData,
 
-  return (
-    <>
-      {!isScraping && !isGenerating && <BuildHeader mode={mode} />}
-      <BuildWrapper>
-        {displayMenu && (
-          <BuildMenu
-            menuItems={navigationItems}
-            currentStep={currentStep}
-            setCurrentStep={setCurrentStep}
-            mode={mode}
-          />
-        )}
-        {currentStep === "social" && (
-          <StepSocial
-            formData={formData}
-            currentStepData={currentStepData}
-            handleNextStep={handleNextStep}
-            updateFormData={updateFormData}
-            startScrape={startScrape}
-            scrapingStatus={scrapingStatus}
-            resetScrapingStatus={resetScrapingStatus}
-            mode={mode}
-            scrapingProgress={scrapingProgress}
-          />
-        )}
-        {currentStep === "inspiration" && (
-          <StepInspiration
-            formData={formData}
-            currentStepData={currentStepData}
-            handlePreviousStep={handlePreviousStep}
-            handleNextStep={handleNextStep}
-            updateFormData={updateFormData}
-            startScrape={startScrape}
-            scrapingStatus={scrapingStatus}
-            resetScrapingStatus={resetScrapingStatus}
-            mode={mode}
-          />
-        )}
-        {currentStep === "profile" && (
-          <StepProfile
-            mode={mode}
-            formData={formData}
-            currentStepData={currentStepData}
-            handlePreviousStep={handlePreviousStep}
-            handleNextStep={handleNextStep}
-            updateFormData={updateFormData}
-          />
-        )}
-        {currentStep === "voice" && (
-          <StepVoice
-            formData={formData}
-            currentStepData={currentStepData}
-            handlePreviousStep={handlePreviousStep}
-            handleNextStep={handleNextStep}
-            updateFormData={updateFormData}
-            mode={mode}
-          />
-        )}
-        {currentStep === "settings" && (
-          <StepSettings
-            formData={formData}
-            currentStepData={currentStepData}
-            handlePreviousStep={handlePreviousStep}
-            handleNextStep={handleNextStep}
-            updateFormData={updateFormData}
-            startEvaluation={startEvaluation}
-            evaluationStatus={evaluationStatus}
-            resetEvaluationStatus={resetEvaluationStatus}
-          />
-        )}
-        {currentStep === "evaluation" && (
-          <StepEvaluation
-            mode={mode}
-            generatedPosts={[]}
-            currentStepData={currentStepData}
-            deployAgent={deployAgent}
-            deployStatus={deployStatus}
-          />
-        )}
-      </BuildWrapper>
-    </>
-  )
+  //   // actions
+  //   startScrape,
+  //   scrapingStatus,
+  //   resetScrapingStatus,
+  //   scrapingProgress,
+  //   startEvaluation,
+  //   evaluationStatus,
+  //   resetEvaluationStatus,
+  //   deployAgent,
+  //   deployStatus,
+  // } = useBuild({ agent })
+
+  // const isBuildMode = agent === undefined
+  // const isSocialStep = currentStep === "social"
+  // const isInspirationStep = currentStep === "inspiration"
+  // const isScraping = scrapingStatus === "scraping" || scrapingStatus === "done"
+  // const isGenerating =
+  //   evaluationStatus === "generating" || evaluationStatus === "done"
+  // const isEvaluationStep = currentStep === "evaluation"
+  // const isDeploying = deployStatus === "deploying" || deployStatus === "done"
+
+  // const displayMenu = !(
+  //   (isBuildMode &&
+  //     (isSocialStep ||
+  //       isInspirationStep ||
+  //       isGenerating ||
+  //       isEvaluationStep ||
+  //       isDeploying)) ||
+  //   (!isBuildMode &&
+  //     (isInspirationStep || isGenerating || isEvaluationStep || isDeploying))
+  // )
+
+  // return (
+  //   <>
+  //     {!isScraping && !isGenerating && (
+  //       <div className="mt-6 flex flex-col gap-2">
+  //         <h1 className="text-xl font-medium">
+  //           {isBuildMode ? "Build Your Agent" : "Modify Your Agent"}
+  //         </h1>
+  //         <p className="text-md text-gray-700">
+  //           {isBuildMode
+  //             ? "Follow the instruction to build your very own, fully autonomous agent"
+  //             : "Modify your agent to change its behavior"}
+  //         </p>
+  //       </div>
+  //     )}
+  //     <div className="grid grid-cols-12 gap-6">
+  //       {displayMenu && (
+  //         <BuildMenu
+  //           menuItems={navigationItems}
+  //           currentStep={currentStep}
+  //           setCurrentStep={setCurrentStep}
+  //           mode={mode}
+  //         />
+  //       )}
+  //       {currentStep === "social" && (
+  //         <StepSocial
+  //           formData={formData}
+  //           currentStepData={currentStepData}
+  //           handleNextStep={handleNextStep}
+  //           updateFormData={updateFormData}
+  //           startScrape={startScrape}
+  //           scrapingStatus={scrapingStatus}
+  //           resetScrapingStatus={resetScrapingStatus}
+  //           mode={mode}
+  //           scrapingProgress={scrapingProgress}
+  //         />
+  //       )}
+  //       {currentStep === "inspiration" && (
+  //         <StepInspiration
+  //           formData={formData}
+  //           currentStepData={currentStepData}
+  //           handlePreviousStep={handlePreviousStep}
+  //           handleNextStep={handleNextStep}
+  //           updateFormData={updateFormData}
+  //           startScrape={startScrape}
+  //           scrapingStatus={scrapingStatus}
+  //           resetScrapingStatus={resetScrapingStatus}
+  //           mode={mode}
+  //         />
+  //       )}
+  //       {currentStep === "profile" && (
+  //         <StepProfile
+  //           mode={mode}
+  //           formData={formData}
+  //           currentStepData={currentStepData}
+  //           handlePreviousStep={handlePreviousStep}
+  //           handleNextStep={handleNextStep}
+  //           updateFormData={updateFormData}
+  //         />
+  //       )}
+  //       {currentStep === "voice" && (
+  //         <StepVoice
+  //           formData={formData}
+  //           currentStepData={currentStepData}
+  //           handlePreviousStep={handlePreviousStep}
+  //           handleNextStep={handleNextStep}
+  //           updateFormData={updateFormData}
+  //           mode={mode}
+  //         />
+  //       )}
+  //       {currentStep === "settings" && (
+  //         <StepSettings
+  //           formData={formData}
+  //           currentStepData={currentStepData}
+  //           handlePreviousStep={handlePreviousStep}
+  //           handleNextStep={handleNextStep}
+  //           updateFormData={updateFormData}
+  //           startEvaluation={startEvaluation}
+  //           evaluationStatus={evaluationStatus}
+  //           resetEvaluationStatus={resetEvaluationStatus}
+  //         />
+  //       )}
+  //       {currentStep === "evaluation" && (
+  //         <StepEvaluation
+  //           mode={mode}
+  //           generatedPosts={[]}
+  //           currentStepData={currentStepData}
+  //           deployAgent={deployAgent}
+  //           deployStatus={deployStatus}
+  //         />
+  //       )}
+  //     </div>
+  //   </>
+  // )
 }
