@@ -1,14 +1,36 @@
-import { Input } from "@/components/new-dashboard/ui/input"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { ChevronLeft, ChevronRight, Plus, Trash } from "lucide-react"
 import { useState } from "react"
 
-export default function InputContent({ field }: { field: any }) {
+type InputMessageExampleSchema = {
+  user: string
+  content: {
+    text: string
+  }
+}[]
+
+export default function InputContent({
+  field,
+}: {
+  field: {
+    value: InputMessageExampleSchema
+    onChange: (value: InputMessageExampleSchema) => void
+  }
+}) {
+  console.log("InputContent", field.value)
+
+  if (field.value.length === 0) {
+    field.onChange([{ user: "", content: { text: "" } }])
+  }
+
+  // Set the initial state for the current index to 0
   const [currentIndex, setCurrentIndex] = useState(0)
 
   const handleAdd = () => {
     const newItems = [...field.value]
-    newItems.push({ user: "", content: "" })
+    newItems.push({ user: "", content: { text: "" } })
     field.onChange(newItems)
     setCurrentIndex(newItems.length - 1)
   }
@@ -39,8 +61,8 @@ export default function InputContent({ field }: { field: any }) {
   const isPreviousDisabled = currentIndex === 0
 
   return (
-    <div className="flex flex-col gap-2 w-full">
-      <div className="flex flex-col gap-2 border border-gray-200 rounded-md p-3">
+    <div className="flex w-full flex-col gap-2">
+      <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-3">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">User</span>
           <Input
@@ -54,17 +76,17 @@ export default function InputContent({ field }: { field: any }) {
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">Content</span>
-          <Input
-            value={field.value[currentIndex].content}
+          <Textarea
+            value={field.value[currentIndex].content.text}
             onChange={(e) => {
               const newItems = [...field.value]
-              newItems[currentIndex].content = e.target.value
+              newItems[currentIndex].content.text = e.target.value
               field.onChange(newItems)
             }}
           />
         </div>
       </div>
-      <div className="flex justify-between items-center">
+      <div className="flex items-center justify-between">
         <div className="flex gap-2">
           <Button
             onClick={handleRemove}
@@ -72,7 +94,7 @@ export default function InputContent({ field }: { field: any }) {
             variant="outline"
             type="button"
           >
-            <Trash className="w-4 h-4" />
+            <Trash className="h-4 w-4" />
           </Button>
           <Button
             onClick={handleAdd}
@@ -81,7 +103,7 @@ export default function InputContent({ field }: { field: any }) {
             className="h-9"
             type="button"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
             Create New Example
           </Button>
         </div>
@@ -93,7 +115,7 @@ export default function InputContent({ field }: { field: any }) {
             variant="outline"
             type="button"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
             onClick={handleNext}
@@ -102,7 +124,7 @@ export default function InputContent({ field }: { field: any }) {
             variant="outline"
             type="button"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>

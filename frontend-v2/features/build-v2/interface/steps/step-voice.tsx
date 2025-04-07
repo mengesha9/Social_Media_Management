@@ -1,60 +1,56 @@
-import { Checkbox } from "@/components/new-dashboard/ui/checkbox"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
-} from "@/components/new-dashboard/ui/form"
-import { Button } from "@/components/ui/button"
-import { voiceSchema } from "@/new-src/hooks/build/schemas"
-import { VoiceSchema } from "@/new-src/hooks/build/types"
+} from "@/components/ui/form"
+import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { voiceSchema } from "@/schemas/build/build-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
-import { BuildStep, NavigationItem } from "../build-content"
+import { z } from "zod"
 import InputCollection from "./inputs/input-collection"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
-export default function StepVoice({
-  currentStepData,
-  handlePreviousStep,
-  handleNextStep,
-  updateFormData,
-  formData,
-  mode,
-}: {
-  currentStepData: NavigationItem
-  handlePreviousStep: (step?: BuildStep) => void
-  handleNextStep: (step?: BuildStep) => void
-  updateFormData: (data: Partial<VoiceSchema>) => void
-  formData: VoiceSchema
-  mode: "build" | "edit"
-}) {
-  const form = useForm<VoiceSchema>({
+export default function StepVoice() {
+  const { setFormData, setStep, formData } = useAgentBuild()
+
+  const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
     defaultValues: {
-      adjectives: formData.adjectives || [],
       knowledge: formData.knowledge || [],
       topics: formData.topics || [],
-      styleAll: formData.styleAll || [],
-      stylePost: formData.stylePost || [],
-      styleChat: formData.styleChat || [],
-      terms: formData.terms || false,
+      generalStyle: formData.generalStyle || [],
+      chatStyle: formData.chatStyle || [],
+      postStyle: formData.postStyle || [],
+      terms: false,
     },
   })
 
-  const onSubmit = (data: VoiceSchema) => {
-    updateFormData(data)
-    handleNextStep()
+  const onSubmit = (data: z.infer<typeof voiceSchema>) => {
+    setFormData((prev) => ({
+      ...prev,
+      knowledge: data.knowledge,
+      topics: data.topics,
+      generalStyle: data.generalStyle,
+      chatStyle: data.chatStyle,
+      postStyle: data.postStyle,
+      terms: data.terms,
+    }))
+
+    setStep(5)
   }
 
   return (
     <StepWrapper>
       <StepWrapperInner type="wrapper">
-        <StepHeader currentStepData={currentStepData} />
+        <StepHeader currentStepData={4} />
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -64,19 +60,19 @@ export default function StepVoice({
             <StepWrapperInner>
               <FormField
                 control={form.control}
-                name="adjectives"
+                name="lore"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
-                      label="Adjectives"
+                      label="Lore"
                       description="Characteristics that define your agent"
                       required
                     >
                       <FormControl>
                         <InputCollection
                           field={field}
-                          placeholder="Enter adjective"
-                          buttonText="Add Adjective"
+                          placeholder="Enter lore"
+                          buttonText="Add Lore"
                         />
                       </FormControl>
                     </FormItemWrapper>
@@ -129,7 +125,7 @@ export default function StepVoice({
             <StepWrapperInner>
               <FormField
                 control={form.control}
-                name="styleAll"
+                name="generalStyle"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -151,7 +147,7 @@ export default function StepVoice({
               />
               <FormField
                 control={form.control}
-                name="stylePost"
+                name="postStyle"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -173,7 +169,7 @@ export default function StepVoice({
               />
               <FormField
                 control={form.control}
-                name="styleChat"
+                name="chatStyle"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -194,42 +190,40 @@ export default function StepVoice({
                 )}
               />
             </StepWrapperInner>
-            {mode === "build" && (
-              <FormField
-                control={form.control}
-                name="terms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <div className="flex flex-row gap-2 items-center">
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                        <FormLabel className="text-gray-800 font-normal">
-                          By completing this process, you accept our{" "}
-                          <Link
-                            href="/terms"
-                            className="hover:underline text-gray-950 font-medium"
-                          >
-                            terms of service
-                          </Link>
-                        </FormLabel>
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name="terms"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <div className="flex flex-row items-center gap-2">
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        id="terms"
+                      />
+                      <FormLabel
+                        className="font-normal text-gray-800"
+                        htmlFor="terms"
+                      >
+                        By completing this process, you accept our{" "}
+                        <Link
+                          href="/terms"
+                          className="font-medium text-gray-950 hover:underline"
+                        >
+                          terms of service
+                        </Link>
+                      </FormLabel>
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
           </form>
         </Form>
       </StepWrapperInner>
       <div className="flex justify-between">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => handlePreviousStep()}
-        >
+        <Button size="sm" variant="outline" onClick={() => setStep(3)}>
           Previous
         </Button>
         <Button

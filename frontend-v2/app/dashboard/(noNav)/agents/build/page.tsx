@@ -2,7 +2,7 @@ import { AgentBuildProvider } from "@/context/build/agent-build-provider"
 import BuildContent from "@/features/build-v2/interface/build-content"
 import BuildNavigation from "@/features/build-v2/navigation/main/build-navigation"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
-import { AgentInfo, FullAgentInfo } from "@/types/agent"
+import { FullAgentInfo } from "@/types/agent"
 import { Suspense } from "react"
 
 export default async function Page({
@@ -32,10 +32,8 @@ function BuildPage({ agent }: { agent?: FullAgentInfo }) {
   return (
     <AgentBuildProvider initialAgent={agent}>
       <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-3">
+        <div className="col-span-10 col-start-2 flex flex-col gap-8">
           <BuildNavigation />
-        </div>
-        <div className="col-span-9">
           <BuildContent />
         </div>
       </div>
