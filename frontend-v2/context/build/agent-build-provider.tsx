@@ -1,9 +1,16 @@
 "use client"
+import { useToast } from "@/hooks/use-toast"
 import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
-import { FullAgentInfo } from "@/types/agent"
+import {
+  CharacterEvaluation,
+  EvaluationPost,
+  FullAgentInfo,
+} from "@/types/agent"
 import { buildAgent } from "@/utils/build/buildAgent"
 import { convertAgentToFormData } from "@/utils/build/convertAgentToFormData"
+import { evaluatePost } from "@/utils/build/evaluatePost"
 import { modifyAgent } from "@/utils/build/modifyAgent"
+import { prepareEvaluation } from "@/utils/build/prepareEvaluation"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -26,29 +33,52 @@ const initialFormData = {
   postStyle: [],
   topics: [],
   postExamples: [],
-  messageExamples: [],
+  messageExamples: [
+    {
+      user: "community_member",
+      content: {
+        text: "",
+      },
+    },
+  ],
   postRate: {
-    min: 1,
-    max: 10,
+    min: 10,
+    max: 50,
   },
 } satisfies AgentBuildFormData
 
 interface AgentBuildContextType {
+  // Form
   formData: AgentBuildFormData
   step: number
   setStep: (step: number) => void
   setFormData: React.Dispatch<React.SetStateAction<AgentBuildFormData>>
   mode: "build" | "edit"
-  handleDeployAgent: ({
+
+  // Build
+  handleDeployAgent: () => Promise<{
+    data: string | null
+    error: string | null
+  }>
+  handleUpdateAgent: () => Promise<{
+    data: string | null
+    error: string | null
+  }>
+
+  // Evaluation
+  evaluationPosts: EvaluationPost[]
+  handlePrepareEvaluation: ({
     postRate,
   }: {
     postRate: { min: number; max: number }
-  }) => Promise<{ data: string | null; error: string | null }>
-  handleUpdateAgent: ({
-    postRate,
-  }: {
-    postRate: { min: number; max: number }
-  }) => Promise<{ data: string | null; error: string | null }>
+  }) => Promise<{
+    data: EvaluationPost[]
+    error: string | null
+  }>
+  handleEvaluatePosts: (evaluation: CharacterEvaluation) => Promise<{
+    data: EvaluationPost[]
+    error: string | null
+  }>
 }
 
 const AgentBuildContext = createContext<AgentBuildContextType>(
@@ -57,7 +87,6 @@ const AgentBuildContext = createContext<AgentBuildContextType>(
 
 interface AgentBuildProviderProps {
   children: React.ReactNode
-
   initialAgent?: FullAgentInfo
 }
 
@@ -65,58 +94,104 @@ export function AgentBuildProvider({
   children,
   initialAgent,
 }: AgentBuildProviderProps) {
+  const { toast } = useToast()
   const [formData, setFormData] = useState<AgentBuildFormData>(
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
+  const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
+
   const mode = initialAgent ? "edit" : "build"
-  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
+  const [step, setStep] = useState<number>(mode === "build" ? 5 : 3)
 
-  const handleDeployAgent = async ({
-    postRate,
-  }: {
-    postRate: { min: number; max: number }
-  }) => {
-    const buildData = {
-      ...formData,
-      postRate,
-    }
-
+  const handleDeployAgent = async () => {
     console.log("handleDeployAgent")
-    console.log(buildData)
-
-    return await buildAgent(buildData)
+    return await buildAgent(formData)
   }
 
-  const handleUpdateAgent = async ({
+  const handleUpdateAgent = async () => {
+    console.log("handleUpdateAgent")
+    if (initialAgent?.id) {
+      return await modifyAgent(formData, initialAgent.id)
+    }
+
+    return { data: null, error: "Agent ID not found" }
+  }
+
+  const handlePrepareEvaluation = async ({
     postRate,
   }: {
     postRate: { min: number; max: number }
   }) => {
+    console.log("handlePrepareEvaluation")
+
     const buildData = {
       ...formData,
-      postRate,
+      postRate: postRate ?? formData.postRate,
     }
 
-    console.log("handleUpdateAgent")
-    console.log(buildData)
+    const result = await prepareEvaluation(buildData)
 
-    if (initialAgent?.id) {
-      return await modifyAgent(buildData, initialAgent.id)
+    if (result.error) {
+      toast({
+        title: "Evaluation Error",
+        description: result.error,
+      })
+      return { data: [], error: result.error }
     }
 
-    return { data: null, error: "Agent not found" }
+    setEvaluationPosts(result.data)
+
+    toast({
+      title: "Evaluation Prepared",
+      description:
+        "Your agent has been prepared for evaluation and is ready for review.",
+    })
+
+    return { data: result.data, error: null }
+  }
+
+  const handleEvaluatePosts = async (evaluation: CharacterEvaluation) => {
+    console.log("handleEvaluatePosts")
+
+    const result = await evaluatePost(evaluation, formData)
+
+    if (result.error) {
+      toast({
+        title: "Evaluation Error",
+        description: result.error,
+      })
+      return { data: [], error: result.error }
+    }
+
+    setEvaluationPosts(result.data)
+
+    toast({
+      title: "Evaluation Completed",
+      description:
+        "Your agent has been re-evaluated and is ready for your review.",
+    })
+
+    return { data: result.data, error: null }
   }
 
   return (
     <AgentBuildContext.Provider
       value={{
+        // Form
         formData,
         step,
         setStep,
         setFormData,
         mode,
+
+        // Build
         handleDeployAgent,
         handleUpdateAgent,
+
+        // Evaluation
+        evaluationPosts,
+        handlePrepareEvaluation,
+        handleEvaluatePosts,
       }}
     >
       {children}

@@ -3,6 +3,7 @@
 import { useAgentBuild } from "@/context/build/agent-build-provider"
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
 import BuildMenu from "./build-menu"
+import StepEvaluation from "./steps/step-evaluation"
 import StepInspiration from "./steps/step-inspiration"
 import StepProfile from "./steps/step-profile"
 import StepSettings from "./steps/step-settings"
@@ -76,11 +77,14 @@ export default function BuildContent() {
     case 5:
       stepComponent = <StepSettings />
       break
+    case 6:
+      stepComponent = <StepEvaluation />
+      break
     default:
       stepComponent = <div>Invalid step</div>
   }
 
-  const renderMenu = step !== 1 && step !== 2
+  const renderMenu = step !== 1 && step !== 2 && step !== 6
 
   return (
     <div className="mx-16 flex flex-col gap-8 pb-16">

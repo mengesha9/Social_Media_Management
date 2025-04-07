@@ -4,10 +4,10 @@ import {
   actionTypeEnum,
   agentsTable,
 } from "@/db/schema"
-import { InferSelectModel } from "drizzle-orm"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
-import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
+import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
+import { InferSelectModel } from "drizzle-orm"
 
 export type AgentInfo = InferSelectModel<typeof agentsTable>
 
@@ -51,4 +51,51 @@ export type MessageExample = {
   content: {
     text: string
   }
+}
+
+export type EvaluationMetadata =
+  | "Tone"
+  | "Writing Style"
+  | "Content Length"
+  | "Topic Focus"
+  | "Personality"
+  | "Engagement Style"
+
+export type EvaluationPost = {
+  content: string
+  tone: string
+  purpose: string
+  styleTechniques: string[]
+}
+
+export type EvaluationPostFeedback = {
+  post: EvaluationPost
+  metadata: EvaluationMetadata[]
+  feedback: string
+}
+
+export type CharacterEvaluation = {
+  acceptedPosts: EvaluationPost[]
+  rejectedPosts: EvaluationPost[]
+  improvements: EvaluationPostFeedback[]
+}
+
+export type EvaluationPostEdit = {
+  id: string
+  content: string
+  tone: string
+  purpose: string
+  styleTechniques: string[]
+}
+
+export type EvaluationPostEditFeedback = {
+  id: string
+  metadata: EvaluationMetadata[]
+  feedback: string
+}
+
+export type CharacterEvaluationEdit = {
+  acceptedPosts: EvaluationPostEdit[]
+  rejectedPosts: EvaluationPostEdit[]
+  improvements: EvaluationPostEditFeedback[]
 }

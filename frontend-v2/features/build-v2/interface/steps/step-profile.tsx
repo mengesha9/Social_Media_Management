@@ -156,14 +156,24 @@ export default function StepProfile() {
         </Form>
       </StepWrapperInner>
       <div className="flex justify-end">
-        <Button
-          size="sm"
-          type="submit"
-          form="profile-form"
-          disabled={!form.formState.isValid}
-        >
-          Next
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => form.reset(formData)}
+            disabled={!form.formState.isDirty}
+          >
+            Reset
+          </Button>
+          <Button
+            size="sm"
+            type="submit"
+            form="profile-form"
+            disabled={!form.formState.isValid}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </StepWrapper>
   )

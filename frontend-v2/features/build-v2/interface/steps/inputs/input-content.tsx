@@ -1,7 +1,19 @@
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
-import { ChevronLeft, ChevronRight, Plus, Trash } from "lucide-react"
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash,
+} from "lucide-react"
 import { useState } from "react"
 
 type InputMessageExampleSchema = {
@@ -20,10 +32,6 @@ export default function InputContent({
   }
 }) {
   console.log("InputContent", field.value)
-
-  if (field.value.length === 0) {
-    field.onChange([{ user: "", content: { text: "" } }])
-  }
 
   // Set the initial state for the current index to 0
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -60,24 +68,65 @@ export default function InputContent({
   const isNextDisabled = currentIndex === field.value.length - 1
   const isPreviousDisabled = currentIndex === 0
 
+  const userOptions = [
+    { label: "Community Member", value: "community_member" },
+    { label: "Investor", value: "investor" },
+    { label: "Industry Peer", value: "industry_peer" },
+    { label: "New Founder", value: "new_founder" },
+    { label: "Friend", value: "friend" },
+    { label: "Customer", value: "customer" },
+    { label: "Competitor", value: "competitor" },
+    { label: "Celebrity", value: "celebrity" },
+  ]
+
+  const findUserLabel = (value: string) => {
+    return userOptions.find((user) => user.value === value)?.label
+  }
+
   return (
     <div className="flex w-full flex-col gap-2">
-      <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-3">
+      <div className="flex flex-col gap-4 rounded-md border border-gray-200 p-3">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">User</span>
-          <Input
-            value={field.value[currentIndex].user}
-            onChange={(e) => {
-              const newItems = [...field.value]
-              newItems[currentIndex].user = e.target.value
-              field.onChange(newItems)
-            }}
-          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="flex w-full justify-between px-3 font-normal"
+              >
+                {findUserLabel(field.value?.[currentIndex]?.user) ||
+                  "Select User"}
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-[200px]">
+              {userOptions.map((option) => {
+                const isSelected =
+                  field.value?.[currentIndex]?.user === option.value
+                const findLabel = findUserLabel(option.value)
+
+                return (
+                  <DropdownMenuItem
+                    key={option.value}
+                    onClick={() => {
+                      const newItems = [...field.value]
+                      newItems[currentIndex].user = option.value
+                      field.onChange(newItems)
+                    }}
+                    className="flex items-center justify-between"
+                  >
+                    {findLabel}
+                    {isSelected && <Check className="h-4 w-4" />}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">Content</span>
           <Textarea
-            value={field.value[currentIndex].content.text}
+            value={field.value?.[currentIndex]?.content?.text || ""}
             onChange={(e) => {
               const newItems = [...field.value]
               newItems[currentIndex].content.text = e.target.value

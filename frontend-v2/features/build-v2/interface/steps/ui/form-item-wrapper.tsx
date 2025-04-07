@@ -9,6 +9,7 @@ export default function FormItemWrapper({
   note,
   direction = "row",
   order = "default",
+  align = "default",
 }: {
   children: React.ReactNode
   label: string
@@ -17,13 +18,15 @@ export default function FormItemWrapper({
   note?: string
   direction?: "row" | "column"
   order?: "default" | "reverse"
+  align?: "default" | "center"
 }) {
   return (
     <div
       className={cn(
         "group flex items-start gap-6",
         direction === "column" && "flex-col gap-2",
-        order === "reverse" && "flex-row-reverse"
+        order === "reverse" && "flex-row-reverse",
+        align === "center" && "items-center"
       )}
     >
       <div
