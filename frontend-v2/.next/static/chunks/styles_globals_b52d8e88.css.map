@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 1, "column": 0}, "map": {"version":3,"sources":["turbopack:///[project]/styles/globals.css"],"sourcesContent":["body {\n  font-family: var(--font-inter);\n}\n\n@layer base {\n  * {\n    border-color: var(--border);\n    outline-color: var(--ring);\n  }\n  body {\n    background-color: var(--background);\n    color: var(--foreground);\n  }\n}\n"],"names":[],"mappings":"AAAA;;;;AAIA;EACE;;;;;EAIA"}}]
+}

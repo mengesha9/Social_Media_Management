@@ -1,0 +1,16 @@
+{
+  "node": {
+    "4002be4bd69448d69dbefeb6463e16429575d7f1d4": {
+      "workers": {
+        "app/accounts/onboarding/page": {
+          "moduleId": "[project]/.next-internal/server/app/accounts/onboarding/page/actions.js { ACTIONS_MODULE0 => \"[project]/mutations/user/onboardUser.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/accounts/onboarding/page": "action-browser"
+      }
+    }
+  },
+  "edge": {}
+}

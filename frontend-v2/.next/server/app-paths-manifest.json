@@ -1,0 +1,9 @@
+{
+  "/(landing)/page": "app/(landing)/page.js",
+  "/accounts/onboarding/page": "app/accounts/onboarding/page.js",
+  "/accounts/sign-in/page": "app/accounts/sign-in/page.js",
+  "/accounts/sign-up/page": "app/accounts/sign-up/page.js",
+  "/dashboard/(withNav)/agents/page": "app/dashboard/(withNav)/agents/page.js",
+  "/dashboard/(withNav)/settings/page": "app/dashboard/(withNav)/settings/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js"
+}

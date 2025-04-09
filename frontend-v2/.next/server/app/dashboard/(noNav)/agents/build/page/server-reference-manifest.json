@@ -1,0 +1,71 @@
+{
+  "node": {
+    "0072dbf3616434b6d52e0862e45f1e8af6773d4d61": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "rsc"
+      }
+    },
+    "40aa92cdee850087841c19ee4d508bdfa33fc31304": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "action-browser"
+      }
+    },
+    "60b4c963bcf98c556bf56224fa9ed2e04a92dda334": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "action-browser"
+      }
+    },
+    "7f81aafe15f3c69e1a970617c6b684ed694d015d5e": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "action-browser"
+      }
+    },
+    "7f9ebdc557633a33173b9191b0bde0a3af42623c0e": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "action-browser"
+      }
+    },
+    "7fd4a7fc010934537d2350e9aa6d55b785a9635b1c": {
+      "workers": {
+        "app/dashboard/(noNav)/agents/build/page": {
+          "moduleId": "[project]/.next-internal/server/app/dashboard/(noNav)/agents/build/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE1 => \"[project]/mutations/agent/createAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE2 => \"[project]/mutations/agent/modifyAgent.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE3 => \"[project]/utils/build/evaluation/createCharacter.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE4 => \"[project]/utils/build/evaluation/generatePosts.ts [app-rsc] (ecmascript)\", ACTIONS_MODULE5 => \"[project]/utils/build/evaluation/updatePosts.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/dashboard/(noNav)/agents/build/page": "action-browser"
+      }
+    }
+  },
+  "edge": {}
+}

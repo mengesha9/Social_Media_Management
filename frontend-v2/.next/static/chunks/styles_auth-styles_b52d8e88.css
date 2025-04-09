@@ -1,0 +1,31 @@
+/* [project]/styles/auth-styles.css [app-client] (css) */
+.auth-gradient-grid {
+  background-image: linear-gradient(to right, color-mix(in oklch, var(--foreground), transparent 95%) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklch, var(--foreground), transparent 95%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  z-index: -1;
+  pointer-events: none;
+  background-position: center;
+  mask-image: radial-gradient(circle, #000 0% 20%, #0000 40%);
+  -webkit-mask-image: radial-gradient(circle at top, #000 0% 20%, #0000 40%);
+}
+
+.glassy-gradient-grid:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to right, color-mix(in oklch, var(--background), transparent 50%) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklch, var(--background), transparent 50%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.glassy-gradient-grid:after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(at 25% 0, #aa00ff4d, #0000 30%), radial-gradient(circle at 50% -10%, #00ffff4d, #0000 25%), radial-gradient(circle at 85% 5%, #ff00aa4d, #0000 25%);
+  z-index: 0;
+  filter: blur(30px);
+}
+
+/*# sourceMappingURL=styles_auth-styles_b52d8e88.css.map*/

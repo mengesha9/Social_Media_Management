@@ -1,0 +1,16 @@
+{
+  "node": {
+    "0072dbf3616434b6d52e0862e45f1e8af6773d4d61": {
+      "workers": {
+        "app/auth/verify/page": {
+          "moduleId": "[project]/.next-internal/server/app/auth/verify/page/actions.js { ACTIONS_MODULE0 => \"[project]/lib/supabase/server.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/auth/verify/page": "rsc"
+      }
+    }
+  },
+  "edge": {}
+}
