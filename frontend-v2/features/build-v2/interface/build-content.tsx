@@ -57,7 +57,7 @@ export const navigationItems = [
 ]
 
 export default function BuildContent() {
-  const { step, setStep, mode } = useAgentBuild()
+  const { step, setStep, mode, displayHeader } = useAgentBuild()
 
   let stepComponent
 
@@ -88,16 +88,18 @@ export default function BuildContent() {
 
   return (
     <div className="mx-16 flex flex-col gap-8 pb-16">
-      <div className="mt-6 flex flex-col gap-2">
-        <h1 className="text-xl font-medium">
-          {mode === "build" ? "Build Your Agent" : "Modify Your Agent"}
-        </h1>
-        <p className="text-md text-gray-700">
-          {mode === "build"
-            ? "Follow the instruction to build your very own, fully autonomous agent"
-            : "Modify your agent to change its behavior"}
-        </p>
-      </div>
+      {displayHeader && (
+        <div className="mt-6 flex flex-col gap-2">
+          <h1 className="text-xl font-medium">
+            {mode === "build" ? "Build Your Agent" : "Modify Your Agent"}
+          </h1>
+          <p className="text-md text-gray-700">
+            {mode === "build"
+              ? "Follow the instruction to build your very own, fully autonomous agent"
+              : "Modify your agent to change its behavior"}
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-12 gap-8">
         {renderMenu && (
           <BuildMenu

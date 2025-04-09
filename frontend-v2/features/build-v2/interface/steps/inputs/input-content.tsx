@@ -127,6 +127,7 @@ export default function InputContent({
           <span className="text-sm font-medium">Content</span>
           <Textarea
             value={field.value?.[currentIndex]?.content?.text || ""}
+            rows={5}
             onChange={(e) => {
               const newItems = [...field.value]
               newItems[currentIndex].content.text = e.target.value

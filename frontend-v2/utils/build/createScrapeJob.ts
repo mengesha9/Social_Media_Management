@@ -35,6 +35,8 @@ export async function createScrapeJob(data: {
 
     const data = await response.json()
 
+    console.log("Scrape Job Data: ", data)
+
     return {
       data: data.jobId,
       error: null,

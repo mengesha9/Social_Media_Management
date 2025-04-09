@@ -24,6 +24,7 @@ export default function StepVoice() {
   const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
     defaultValues: {
+      lore: formData.lore || [],
       knowledge: formData.knowledge || [],
       topics: formData.topics || [],
       generalStyle: formData.generalStyle || [],
@@ -36,6 +37,7 @@ export default function StepVoice() {
   const onSubmit = (data: z.infer<typeof voiceSchema>) => {
     setFormData((prev) => ({
       ...prev,
+      lore: data.lore,
       knowledge: data.knowledge,
       topics: data.topics,
       generalStyle: data.generalStyle,
