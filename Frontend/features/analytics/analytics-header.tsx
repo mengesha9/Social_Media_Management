@@ -41,14 +41,16 @@ export default function AnalyticsHeader() {
       </div>
       <div className="flex items-center gap-2">
         {user.plan === "free" && (
-          <FreeUserDialog>
+          <FreeUserDialog title="Free users cannot start agents"
+          message="To start your agent, you have to upgrade from the free plan.">
             <Button loading={statusLoading}>
               Start agent <PlayIcon className="h-4 w-4" />
             </Button>
           </FreeUserDialog>
         )}
         {user.plan === "hourly" && !isWithinTimeWindow && (
-          <HourlyUserDialog message="On the basic plan, you can only start an agent between 9am and 5pm.">
+          <HourlyUserDialog title="Outside Operating Hours"
+          message="Your hourly plan only allows agent usage between 9am-5pm. Upgrade to a monthly plan for 24/7 access and additional features.">
             <Button loading={statusLoading}>
               Start agent <PlayIcon className="h-4 w-4" />
             </Button>
