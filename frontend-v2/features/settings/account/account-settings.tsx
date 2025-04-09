@@ -23,6 +23,7 @@ import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { deleteUser } from "@/mutations/user/deleteUser"
+import { updateUser } from "@/mutations/user/updateUser"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
 import { UserInfo } from "@/types/user"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -46,19 +47,27 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   const [isDeleteAccountLoading, setIsDeleteAccountLoading] = useState(false)
 
   const onSubmit = async (values: z.infer<typeof personalUserInfoSchema>) => {
-    console.log(values)
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.updateUser({
-      email: values.email,
-    })
-    console.log(data, error)
+    const { data, error } = await updateUser(values)
     if (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error,
         variant: "destructive",
       })
+      return
     }
+    if (data === "email_changed") {
+      toast({
+        title: "Success",
+        description: "Your email has been updated successfully",
+      })
+      return
+    }
+    toast({
+      title: "Success",
+      description: "Your account has been updated successfully",
+    })
+    form.reset(values)
   }
 
   const onDelete = async () => {

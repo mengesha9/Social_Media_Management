@@ -16,9 +16,10 @@ import Link from "next/link"
 export default async function page({
   searchParams,
 }: {
-  searchParams: Promise<{ token: string; type: string }>
+  searchParams: Promise<{ token: string }>
 }) {
-  const { token, type } = await searchParams
+  // type was given, but not sure why its here so I removed it
+  const { token } = await searchParams
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
@@ -36,6 +37,7 @@ export default async function page({
       .set({ emailVerified: true })
       .where(eq(usersTable.id, data.user.id))
   } catch (error) {
+    console.error(error)
     return <VerifyEmailFailed />
   }
 

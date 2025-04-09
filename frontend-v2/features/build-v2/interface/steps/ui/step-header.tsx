@@ -1,5 +1,4 @@
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
-import { NavigationItem } from "../../build-content"
 
 export const navigationItems = [
   {
