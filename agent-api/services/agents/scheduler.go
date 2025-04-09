@@ -126,7 +126,7 @@ func (s *SchedulerService) shutdownOrStartAgents() {
 					Bio:             agentData.Bio,
 					Clients:         agentData.Clients,
 					Knowledge:       agentData.Knowledge,
-					LinkedIn:        agentData.LinkedIn,
+					TwitterAccounts: agentData.TwitterAccounts,
 					Lore:            agentData.Lore,
 					MessageExamples: agentData.MessageExamples,
 					ModelProvider:   agentData.ModelProvider,
@@ -137,7 +137,7 @@ func (s *SchedulerService) shutdownOrStartAgents() {
 					Style:           agentData.Style,
 					System:          agentData.System,
 					Topics:          agentData.Topics,
-					Website:         agentData.Website,
+					Websites:        agentData.Websites,
 				}
 				err = s.agentService.StartAgent(agentUUID, directAgentData, agent.UserID)
 				if err != nil {

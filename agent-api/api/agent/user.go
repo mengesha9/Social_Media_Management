@@ -288,7 +288,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		Bio:             agentData.Bio,
 		Clients:         agentData.Clients,
 		Knowledge:       agentData.Knowledge,
-		LinkedIn:        agentData.LinkedIn,
+		TwitterAccounts: agentData.TwitterAccounts,
 		Lore:            agentData.Lore,
 		MessageExamples: agentData.MessageExamples,
 		ModelProvider:   agentData.ModelProvider,
@@ -299,7 +299,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		Style:           agentData.Style,
 		System:          agentData.System,
 		Topics:          agentData.Topics,
-		Website:         agentData.Website,
+		Websites:        agentData.Websites,
 		BehaviorLimits:  agentData.BehaviorLimits,
 	}
 
