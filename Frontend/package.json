@@ -82,5 +82,8 @@
     "tailwindcss": "^4",
     "tsx": "^4.19.3",
     "typescript": "^5"
+  },
+  "overrides": {
+    "date-fns": "^3.0.0"
   }
 }
