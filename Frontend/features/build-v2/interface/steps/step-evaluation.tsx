@@ -10,6 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { toast } from "@/hooks/use-toast"
 import {
   CharacterEvaluation,
   CharacterEvaluationEdit,
@@ -20,12 +21,10 @@ import {
 } from "@/types/agent"
 import { cn } from "@/utils/ui/utils"
 import { TicketIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
-import { toast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 
 const formatEvaluationPosts = (
   posts: EvaluationPost[]
@@ -101,7 +100,6 @@ export default function StepEvaluation() {
     handleUpdateAgent,
     handleEvaluatePosts,
   } = useAgentBuild()
-  const { handleUserChangedAgentList } = useAgentStatus()
 
   // Initial posts to display
   const [initialPosts, setInitialPosts] = useState<EvaluationPostEdit[]>(

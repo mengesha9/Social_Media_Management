@@ -1,7 +1,8 @@
 "use client"
-import React, { useEffect, useRef, useState } from "react"
-import * as Tabs from "@radix-ui/react-tabs"
 import styles from "@/styles/agent-activity.module.css"
+import * as Tabs from "@radix-ui/react-tabs"
+import { useEffect, useRef, useState } from "react"
+import AgentSettings from "./settings/agent-settings"
 import AgentActivityFilters from "./timeline/agent-activity-filters"
 import AgentTimeline from "./timeline/agent-timeline"
 
@@ -65,9 +66,7 @@ export default function AnalyticsBody() {
           </div>
         </Tabs.Content>
         <Tabs.Content value="settings" className={styles.tabContent}>
-          <div className="relative flex gap-12 rounded-xl border p-8">
-            {/* <AgentControls /> */}
-          </div>
+          <AgentSettings />
         </Tabs.Content>
       </div>
     </Tabs.Root>
