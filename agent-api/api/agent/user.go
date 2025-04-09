@@ -290,7 +290,7 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		Knowledge:       agentData.Knowledge,
 		TwitterAccounts: agentData.TwitterAccounts,
 		Lore:            agentData.Lore,
-		MessageExamples: agentData.MessageExamples,
+		MessageExamples: [][]models.MessageExample{agentData.MessageExamples},
 		ModelProvider:   agentData.ModelProvider,
 		Name:            agentData.Name,
 		Plugins:         agentData.Plugins,

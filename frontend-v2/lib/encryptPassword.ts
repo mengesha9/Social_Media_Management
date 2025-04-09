@@ -31,8 +31,8 @@ export async function encryptPassword(password: string) {
     // Combine nonce, encrypted data, and auth tag
     const result = Buffer.concat([
       nonce,
-      authTag,
       Buffer.from(encrypted, "base64"),
+      authTag,
     ])
 
     return {

@@ -85,7 +85,7 @@ func (s *AgentService) GetAllAgentsForScheduler(ctx context.Context) ([]models.A
 // - if list is empty, and there is no userID, then it returns all agents on platform
 // - if userID is not nil, then it returns all agents for that user
 // - otherwise, it returns the agents in the list
-func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID *string) ([]models.SupabaseAgent, error) {
+func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID *string) ([]models.SupabaseAgent2, error) {
 	query := `
 		SELECT 
 			a.id,
@@ -153,10 +153,11 @@ func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID 
 	}
 	defer rows.Close()
 
-	var agents []models.SupabaseAgent
+	var agents []models.SupabaseAgent2
 	for rows.Next() {
-		var agent models.SupabaseAgent
-		var twitterAuthJSON, messageExamplesJSON []byte
+		var agent models.SupabaseAgent2
+		var twitterAuthJSON []byte
+		var messageExamplesJSON []string
 		var postFrequencyJSON, replyFrequencyJSON, repostFrequencyJSON, likeFrequencyJSON []byte
 
 		err := rows.Scan(
@@ -178,7 +179,7 @@ func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID 
 			pq.Array(&agent.PostExamples),
 			pq.Array(&agent.Plugins),
 			&agent.System,
-			&messageExamplesJSON,
+			pq.Array(&messageExamplesJSON),
 			&twitterAuthJSON,
 			&agent.TwitterAccounts,
 			&agent.Websites,
@@ -197,8 +198,13 @@ func (s *AgentService) GetAgents(ctx context.Context, agentIDs []string, userID 
 
 		// Parse message examples
 		if len(messageExamplesJSON) > 0 {
-			if err := json.Unmarshal(messageExamplesJSON, &agent.MessageExamples); err != nil {
-				return nil, fmt.Errorf("failed to unmarshal message examples: %v", err)
+			agent.MessageExamples = make([]models.MessageExample, 0, len(messageExamplesJSON))
+			for _, jsonStr := range messageExamplesJSON {
+				var example models.MessageExample
+				if err := json.Unmarshal([]byte(jsonStr), &example); err != nil {
+					return nil, fmt.Errorf("failed to unmarshal message example: %v", err)
+				}
+				agent.MessageExamples = append(agent.MessageExamples, example)
 			}
 		}
 

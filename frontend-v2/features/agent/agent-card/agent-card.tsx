@@ -67,7 +67,9 @@ export default function AgentCard({
       description: "Agent deleted successfully",
     })
     handleUserChangedAgentList()
-    router.refresh()
+    setTimeout(() => {
+      router.refresh()
+    }, 1000)
   }
 
   return (
