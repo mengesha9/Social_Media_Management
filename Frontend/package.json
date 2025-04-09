@@ -38,7 +38,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "date-fns": "^4.1.0",
+    "date-fns": "^3.0.0",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.41.0",
     "framer-motion": "^12.6.3",
@@ -82,8 +82,5 @@
     "tailwindcss": "^4",
     "tsx": "^4.19.3",
     "typescript": "^5"
-  },
-  "overrides": {
-    "date-fns": "^3.0.0"
   }
 }
