@@ -2,7 +2,6 @@ import { getAgentActions } from "@/fetches/agent/getAgentActions"
 import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import { OverviewDataViewClient } from "./overview-data-view-client"
-import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 
 interface OverviewDataViewProps {
@@ -34,7 +33,7 @@ async function OverviewDataViewInner({ user }: OverviewDataViewProps) {
 
 export function OverviewDataViewSkeleton() {
   return (
-    <div className="bg-background-secondary flex flex-col rounded-lg border">
+    <div className="bg-card-background flex flex-col rounded-lg border">
       <div className="flex flex-col gap-4 p-4">
         <h2 className="text-lg font-medium">Overview</h2>
         <div className="bg-background flex flex-col gap-4 rounded-lg border p-4 pb-2">

@@ -33,7 +33,7 @@ export const OverviewDataViewClient = ({
   }
 
   return (
-    <div className="bg-background-secondary flex flex-col rounded-lg border">
+    <div className="bg-card-background flex flex-col rounded-lg border">
       <div className="flex flex-col gap-4 p-4">
         <h2 className="text-lg font-medium">Overview</h2>
         <div className="bg-background flex flex-col gap-4 rounded-lg border p-4 pb-2">

@@ -53,13 +53,13 @@ export default function SubscriptionAgents({
           their billing period.
         </p>
       </div>
-      <div className="flex flex-row items-center justify-between gap-4 rounded-md border border-gray-200 bg-gray-50 p-4">
+      <div className="bg-card-background flex flex-row items-center justify-between gap-4 rounded-md border p-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-row items-center gap-2">
-            <UserPlusIcon className="h-5 w-5 text-gray-500" />
-            <p className="text-mg font-medium">Extra Agents</p>
+            <UserPlusIcon className="text-muted-foreground h-5 w-5" />
+            <p className="font-medium">Extra Agents</p>
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-muted-foreground text-sm">
             {user.agentLimit - 1} extra agent
             {user.agentLimit - 1 > 1 ? "s" : ""} will auto-renew next billing
             cycle
@@ -123,7 +123,7 @@ export default function SubscriptionAgents({
           .map((subscription) => (
             <div
               key={subscription.subscriptionId}
-              className="bg-secondary flex items-center gap-2 rounded-md border p-4"
+              className={`flex items-center gap-2 rounded-md border p-4 ${subscription.subscriptionStatus === "canceled" ? "bg-secondary" : "bg-card-background"}`}
             >
               <div className="flex w-64 flex-row items-center gap-4">
                 <div

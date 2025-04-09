@@ -71,19 +71,21 @@ export default function AgentCard({
   }
 
   return (
-    <div className="bg-background flex flex-col overflow-hidden rounded-md border">
+    <div className="bg-dark-elevated flex flex-col overflow-hidden rounded-md border">
       <div className="flex items-center px-4 py-3">
         <span className="animate-fade-in text-sm font-medium">
           {`${agent.clients[0].charAt(0).toUpperCase()}${agent.clients[0].slice(1)} `}
           Agent
         </span>
       </div>
-      <div className="bg-background -mx-px -mb-px flex flex-col rounded-md border p-4">
+      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-4">
         <div className="flex flex-row items-start justify-between">
           <div className="flex flex-col gap-2">
-            {agent.clients[0] === "twitter" && (
-              <TwitterIcon className="animate-fade-in h-8 w-8" />
-            )}
+            <div className="bg-card-background flex w-fit items-center justify-center rounded-md border p-2">
+              {agent.clients[0] === "twitter" && (
+                <TwitterIcon className="animate-fade-in h-7 w-7" />
+              )}
+            </div>
             <div className="flex flex-col items-start gap-1">
               <h3 className="animate-fade-in text-2xl font-medium">
                 {agent.name}

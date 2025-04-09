@@ -41,7 +41,7 @@ export default function SubscriptionSuccess({
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-12">
-      <div className="flex max-w-111.5 flex-col items-center justify-center gap-4 rounded-lg border p-6 py-10">
+      <div className="bg-card-background flex max-w-111.5 flex-col items-center justify-center gap-4 rounded-lg border p-6 py-10">
         <h1 className="mb-4 text-2xl font-semibold">Updating subscription</h1>
         <div
           className={`flex items-center justify-center rounded-full border p-2 transition-colors duration-300 ${isUpdated ? "bg-success-background border-success-border text-success" : "bg-muted border-border text-muted-foreground"}`}

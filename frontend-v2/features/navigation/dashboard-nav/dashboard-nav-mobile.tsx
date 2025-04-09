@@ -2,7 +2,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import DashboardNavClient from "./dashboard-nav-client"
 import { redirect } from "next/navigation"
 import Logo from "@/components/interface/logo"
-import DashboardNavUserClient from "./dashboard-nav-user"
+import DashboardNavUserClient from "./dashboard-nav-user-client"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
 
