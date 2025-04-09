@@ -32,8 +32,8 @@ export const fullAgentBuildSchema = z.object({
   password: z.string().min(1),
 
   // Step 2
-  twitterAccounts: z.string().min(1),
-  websites: z.string().min(1),
+  twitterAccounts: z.string().optional(),
+  websites: z.string().optional(),
 
   // Step 3
   name: z.string().min(1),

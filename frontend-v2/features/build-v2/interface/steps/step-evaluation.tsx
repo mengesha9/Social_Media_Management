@@ -23,6 +23,9 @@ import { TicketIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
+import { toast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 
 const formatEvaluationPosts = (
   posts: EvaluationPost[]
@@ -89,6 +92,7 @@ const metadataOptions: EvaluationMetadata[] = [
 ]
 
 export default function StepEvaluation() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const {
     mode,
@@ -97,6 +101,7 @@ export default function StepEvaluation() {
     handleUpdateAgent,
     handleEvaluatePosts,
   } = useAgentBuild()
+  const { handleUserChangedAgentList } = useAgentStatus()
 
   // Initial posts to display
   const [initialPosts, setInitialPosts] = useState<EvaluationPostEdit[]>(
@@ -139,9 +144,25 @@ export default function StepEvaluation() {
   const onCompleteEvaluation = async () => {
     setIsLoading(true)
     if (mode === "build") {
-      await handleDeployAgent()
+      const { error } = await handleDeployAgent()
+      if (error) {
+        toast({
+          title: "Failed to create agent",
+          description: error,
+        })
+      } else {
+        router.push("/dashboard/agents")
+      }
     } else {
-      await handleUpdateAgent()
+      const { error } = await handleUpdateAgent()
+      if (error) {
+        toast({
+          title: "Failed to update agent",
+          description: error,
+        })
+      } else {
+        router.push("/dashboard/agents")
+      }
     }
     setIsLoading(false)
   }
@@ -297,10 +318,10 @@ export default function StepEvaluation() {
           >
             {mode === "build"
               ? isReadyForDeployment
-                ? "Deploy Agent"
+                ? "Create Agent"
                 : "Evaluate Posts"
               : isReadyForEvaluation
-                ? "Redeploy Agent"
+                ? "Update Agent"
                 : "Evaluate Posts"}
           </Button>
         </div>

@@ -6,6 +6,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
  CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
  CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
+ CREATE TYPE "public"."agent_clients" AS ENUM('twitter');--> statement-breakpoint
+CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> statement-breakpoint
  CREATE TABLE "characters" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"adjectives" text[] NOT NULL,
@@ -18,7 +20,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"topics" text[] NOT NULL,
  	"post_examples" text[] NOT NULL,
  	"plugins" text[] DEFAULT '{}'::text[] NOT NULL,
- 	"message_examples" jsonb,
+ 	"message_examples" jsonb[] DEFAULT '{}'::jsonb[] NOT NULL,
  	"system_prompt" text NOT NULL
  );
  --> statement-breakpoint
@@ -47,8 +49,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
    plan "user_plans" DEFAULT 'free' NOT NULL,
    timezone text DEFAULT 'America/New_York' NOT NULL,
    agent_limit integer DEFAULT 1 NOT NULL,
-   stripe_customer_id text NOT NULL,
-   new_collection_limit integer DEFAULT 1 NOT NULL
+   stripe_customer_id text NOT NULL
  );
  
  --> statement-breakpoint
@@ -61,8 +62,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TABLE "agent_background_data" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
- 	"linked_in" text,
- 	"website" text
+ 	"twitter_accounts" text DEFAULT '' NOT NULL,
+ 	"websites" text DEFAULT '' NOT NULL
  );
  --> statement-breakpoint
  CREATE TABLE "agent_behavior_limits" (
@@ -82,8 +83,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"user_id" uuid NOT NULL,
  	"name" text NOT NULL,
- 	"clients" text[] NOT NULL,
- 	"model_provider" text NOT NULL,
+ 	"clients" "agent_clients"[] NOT NULL,
+ 	"model_provider" "agent_model_providers" NOT NULL,
  	"voice_model" text NOT NULL,
  	"character_id" uuid NOT NULL,
  	"created_at" timestamp DEFAULT now() NOT NULL,

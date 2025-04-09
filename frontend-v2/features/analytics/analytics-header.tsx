@@ -2,12 +2,13 @@
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import { Loader2 } from "lucide-react"
+import { Loader2, PencilLineIcon } from "lucide-react"
 import React from "react"
 import FreeUserDialog from "../accounts/marketing/free-user-dialog"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import MaxAgentsDialog from "../accounts/marketing/max-agents-dialog"
 import HourlyUserDialog from "../accounts/marketing/hourly-user-dialog"
+import Link from "next/link"
 
 export default function AnalyticsHeader() {
   const { agentData, user } = useAgentAnalytics()
@@ -126,9 +127,12 @@ export default function AnalyticsHeader() {
             )}
           </>
         )}
-        <Button variant="outline" disabled={statusLoading}>
-          Modify agent
-        </Button>
+        <Link
+          href={`/dashboard/agents/build?agentId=${agentData.id}`}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Modify agent <PencilLineIcon className="h-4 w-4" />
+        </Link>
       </div>
     </div>
   )

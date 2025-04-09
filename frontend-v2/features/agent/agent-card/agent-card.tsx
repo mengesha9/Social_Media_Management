@@ -141,9 +141,12 @@ export default function AgentCard({
                   />
                 )}
               <DropdownMenuItem asChild>
-                <span className="flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75">
+                <Link
+                  href={`/dashboard/agents/build?agentId=${agent.id}`}
+                  className="flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
+                >
                   Modify agent <PencilLineIcon className="h-4 w-4" />
-                </span>
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>

@@ -54,10 +54,10 @@ async function AnalyticsPageInner({
       <div className="flex h-full flex-col gap-6 pt-12 pb-6">
         <div className="flex flex-col gap-6">
           <Link
-            className="text-muted-foreground hover:text-foreground-secondary flex items-center gap-2 text-sm"
-            href="/dashboard/ai-agents"
+            className="text-muted-foreground hover:text-foreground group flex items-center gap-2 text-sm transition-colors duration-100"
+            href="/dashboard/agents"
           >
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4 translate-x-0.5 transition-transform duration-100 group-hover:-translate-x-0.5" />
             Back
           </Link>
           <AnalyticsHeader />

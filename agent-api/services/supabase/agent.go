@@ -720,6 +720,35 @@ func (s *AgentService) GetUserInfo(ctx context.Context, userID string) (models.S
 	return user, nil
 }
 
+func (s *AgentService) GetUserAgentsIDs(ctx context.Context, userID string) ([]string, error) {
+	query := `
+		SELECT id 
+		FROM agent_data 
+		WHERE user_id = $1`
+
+	rows, err := s.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query agents: %v", err)
+	}
+	defer rows.Close()
+
+	var agentIDs []string
+	for rows.Next() {
+		var agentID string
+		err := rows.Scan(&agentID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan agent ID: %v", err)
+		}
+		agentIDs = append(agentIDs, agentID)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over rows: %v", err)
+	}
+
+	return agentIDs, nil
+}
+
 // GetUserAgents retrieves all agents for a given user
 func (s *AgentService) GetUserAgents(ctx context.Context, userID string) ([]models.SupabaseAgent, error) {
 	query := `

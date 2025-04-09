@@ -1,12 +1,13 @@
 "use client"
 import { useToast } from "@/hooks/use-toast"
+import { createAgent } from "@/mutations/agent/createAgent"
+import { modifyAgent } from "@/mutations/agent/modifyAgent"
 import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import {
   CharacterEvaluation,
   EvaluationPost,
   FullAgentInfo,
 } from "@/types/agent"
-import { buildAgent } from "@/utils/build/buildAgent"
 import {
   convertAgentToFormData,
   convertEvaluationCharacterToFormData,
@@ -15,7 +16,6 @@ import { createEvaluationData } from "@/utils/build/createEvaluationData"
 import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
 import { updatePosts } from "@/utils/build/evaluation/updatePosts"
-import { modifyAgent } from "@/utils/build/modifyAgent"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -235,11 +235,11 @@ interface AgentBuildContextType {
 
   // Build
   handleDeployAgent: () => Promise<{
-    data: string | null
+    data: boolean | null
     error: string | null
   }>
   handleUpdateAgent: () => Promise<{
-    data: string | null
+    data: boolean | null
     error: string | null
   }>
 
@@ -280,17 +280,15 @@ export function AgentBuildProvider({
   const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
   const handleDeployAgent = async () => {
-    console.log("handleDeployAgent")
-    return await buildAgent(formData)
+    return await createAgent(formData)
   }
 
   const handleUpdateAgent = async () => {
-    console.log("handleUpdateAgent")
-    if (initialAgent?.id) {
-      return await modifyAgent(formData, initialAgent.id)
+    if (!initialAgent?.id) {
+      return { data: null, error: "Agent ID not found" }
     }
 
-    return { data: null, error: "Agent ID not found" }
+    return await modifyAgent(initialAgent.id, formData)
   }
 
   const handlePrepareEvaluation = async (): Promise<{

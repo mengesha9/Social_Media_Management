@@ -14,3 +14,9 @@ export const AGENT_ACTION_APPROVE_URL = (actionId: string) =>
 
 export const AGENT_SCRAPE_STATUS_URL = (jobId: string) =>
   `${GO_API_URL}/twitter-scraper/jobs/${jobId}`
+
+export const AGENT_SUBMIT_ANALYTICS_JOB_URL = (
+  agentId: string,
+  username: string
+) =>
+  `${GO_API_URL}/analytics/submit-raw-job?agentId=${agentId}&username=${username}`

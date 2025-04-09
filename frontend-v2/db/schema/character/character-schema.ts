@@ -21,10 +21,10 @@ export const charactersTable = pgTable("characters", {
     .default(sql`'{}'::text[]`),
 
   messageExamples: jsonb("message_examples")
-    .$type<MessageExample>()
     .array()
     .notNull()
-    .default(sql`'[]'::jsonb[]`),
+    .default(sql`'[]'::jsonb[]`)
+    .$type<MessageExample[]>(),
 
   systemPrompt: text("system_prompt").notNull(), // Maybe not allow the user to change this (no george droyd posts, etc.)
 })

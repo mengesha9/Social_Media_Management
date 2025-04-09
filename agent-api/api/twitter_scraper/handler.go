@@ -86,6 +86,31 @@ func (h *Handler) CancelJob(w http.ResponseWriter, r *http.Request) {
 
 // Analytics Handlers
 
+func (h *Handler) SubmitRawAnalyticsJob(w http.ResponseWriter, r *http.Request) {
+	queryParams := r.URL.Query()
+	agentID := queryParams.Get("agentId")
+	username := queryParams.Get("username")
+
+	if agentID == "" || username == "" {
+		http.Error(w, "Agent ID and username are required", http.StatusBadRequest)
+		return
+	}
+
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentID,
+		Username:  username,
+		TimeRange: "30d",
+	}
+
+	response, err := h.scraperService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+}
 func (h *Handler) SubmitAnalyticsJob(w http.ResponseWriter, r *http.Request) {
 	var job scraper.AnalyticsJob
 	if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
