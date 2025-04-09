@@ -27,9 +27,13 @@ type PendingTweet struct {
 
 type TweetData struct {
 	PostContent  string `json:"postContent,omitempty"`
-	PostID       string `json:"postId,omitempty"`
-	PostAuthorID string `json:"postAuthorId,omitempty"`
 	ReplyContent string `json:"replyContent,omitempty"`
+	Tweet        Tweet  `json:"tweet"`
+}
+
+type Tweet struct {
+	ID     string `json:"id"`
+	Author string `json:"username"`
 }
 
 type AgentService struct {
@@ -112,7 +116,7 @@ func (s *AgentService) ApprovePendingTweet(rowId uuid.UUID) error {
 	}{
 		Type:        tweet.Type,
 		PostContent: tweet.Data.PostContent,
-		PostID:      tweet.Data.PostID, // Will be omitted from JSON if empty
+		PostID:      tweet.Data.Tweet.ID, // Will be omitted from JSON if empty
 		AgentID:     tweet.AgentID,
 	}
 
@@ -150,15 +154,9 @@ func (s *AgentService) ApprovePendingTweet(rowId uuid.UUID) error {
 	_, err = s.db.Exec(`
 		UPDATE actions 
 		SET status = 'approved',
-		    data = jsonb_set(
-		        data,
-		        '{postId}',
-		        $1,
-		        true
-		    ),
 		    updated_at = NOW()
-		WHERE id = $2
-	`, fmt.Sprintf(`"%s"`, respBody.TweetId), tweet.ID)
+		WHERE id = $1
+	`, tweet.ID)
 	if err != nil {
 		return fmt.Errorf("error updating tweet status: %v", err)
 	}

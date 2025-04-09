@@ -5,6 +5,9 @@ import EventTimestamp from "./event-timestamp"
 import styles from "@/styles/agent-activity.module.css"
 import PostApprove from "./post-approve"
 import { limitConsecutiveNewlines } from "./post-event"
+import { AvatarFallback } from "@/components/ui/avatar"
+import { Avatar } from "@/components/ui/avatar"
+import { UserIcon } from "lucide-react"
 
 export default function RepostEvent({ action }: { action: ActionInfo }) {
   const { agentData, newActionId, setNewActionHeight, newActionHeight } =
@@ -26,8 +29,8 @@ export default function RepostEvent({ action }: { action: ActionInfo }) {
     }
   }, [isNewItem])
   const processedContent = useMemo(
-    () => limitConsecutiveNewlines(action.data.postContent),
-    [action.data.postContent]
+    () => limitConsecutiveNewlines(action.data.tweet.text || ""),
+    [action.data.tweet.text]
   )
 
   return (
@@ -41,10 +44,11 @@ export default function RepostEvent({ action }: { action: ActionInfo }) {
       }
     >
       <div className="flex flex-shrink-0 flex-col items-center gap-2">
-        {/* <Avatar
-          initials={agentData.name[0].toUpperCase()}
-          onlineStatus={!!agentStatus}
-        /> */}
+        <Avatar className="h-10 w-10">
+          <AvatarFallback>
+            {agentData.name?.[0].toUpperCase() || <UserIcon />}
+          </AvatarFallback>
+        </Avatar>
         <div className="bg-border h-1/2 w-0.5 rounded-full" />
       </div>
       <div className="flex flex-col">
@@ -57,7 +61,7 @@ export default function RepostEvent({ action }: { action: ActionInfo }) {
         </div>
         <div className="flex flex-col gap-2 rounded-md border p-2 shadow">
           <a
-            href={`https://x.com/${action.data.postAuthorId}`}
+            href={`https://x.com/${action.data.tweet.username}`}
             target="_blank"
             className="group flex w-fit items-center gap-2"
           >
@@ -67,7 +71,7 @@ export default function RepostEvent({ action }: { action: ActionInfo }) {
               src={getTwitterProfileImageUrl(action.data.postAuthorId)}
             /> */}
             <span className="text-sm font-medium group-hover:underline">
-              @{action.data.postAuthorId}
+              @{action.data.tweet.username}
             </span>
           </a>
           <p className="text-sm">{processedContent}</p>

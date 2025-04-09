@@ -5,6 +5,9 @@ import React, { useEffect, useRef, useState, useMemo } from "react"
 import EventTimestamp from "./event-timestamp"
 import styles from "@/styles/agent-activity.module.css"
 import PostApprove from "./post-approve"
+import { Avatar } from "@/components/ui/avatar"
+import { AvatarFallback } from "@/components/ui/avatar"
+import { UserIcon } from "lucide-react"
 
 export const limitConsecutiveNewlines = (text: string): string => {
   return text.replace(/\n{2,}/g, "\n\n")
@@ -17,7 +20,7 @@ export default function PostEvent({ action }: { action: ActionInfo }) {
   const [isNewItem, setIsNewItem] = useState(newActionId === action.id)
 
   const processedContent = useMemo(
-    () => limitConsecutiveNewlines(action.data.postContent),
+    () => limitConsecutiveNewlines(action.data.postContent || ""),
     [action.data.postContent]
   )
 
@@ -48,10 +51,11 @@ export default function PostEvent({ action }: { action: ActionInfo }) {
       <div
         className={`flex flex-shrink-0 flex-col items-center gap-2 transition-opacity duration-150`}
       >
-        {/* <Avatar
-          initials={agentData.name[0].toUpperCase()}
-          onlineStatus={!!agentStatus}
-        /> */}
+        <Avatar className="h-10 w-10">
+          <AvatarFallback>
+            {agentData.name?.[0].toUpperCase() || <UserIcon />}
+          </AvatarFallback>
+        </Avatar>
         <div className="bg-border h-1/2 w-0.5 rounded-full" />
       </div>
       <div className={`flex flex-col transition-opacity duration-150`}>
@@ -62,7 +66,7 @@ export default function PostEvent({ action }: { action: ActionInfo }) {
           {action.status === "approved" && "posted"}
           {action.status === "rejected" && "wanted to post, but was rejected"}
         </div>
-        <div className="flex items-center gap-2 rounded-xl rounded-tl-none bg-slate-200 p-4">
+        <div className="flex items-center gap-2 rounded-xl rounded-tl-none border border-slate-300 bg-slate-200 p-4 shadow">
           <p className="text-sm whitespace-pre-line">{processedContent}</p>
         </div>
         <PostApprove action={action} />

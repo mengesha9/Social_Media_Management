@@ -193,7 +193,12 @@ export function AgentAnalyticsProvider({
 
   const handleApproveItem = async (actionId: string) => {
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(actionId))
+      const res = await fetchWithAuthClient(
+        AGENT_ACTION_APPROVE_URL(actionId),
+        {
+          method: "POST",
+        }
+      )
       if (!res.ok) {
         toast({
           title: "Error",
