@@ -33,9 +33,7 @@ export default function StepSettings() {
       postRate: data.postRate,
     }))
 
-    const result = await handlePrepareEvaluation({
-      postRate: data.postRate,
-    })
+    const result = await handlePrepareEvaluation()
 
     if (!result.error) {
       setIsLoading(false)

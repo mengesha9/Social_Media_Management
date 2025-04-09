@@ -1,5 +1,6 @@
 import { AgentBuildFormData } from "@/context/build/agent-build-provider"
 import { FullAgentInfo, MessageExample } from "@/types/agent"
+import { EvaluationData } from "./evaluation/createCharacter"
 
 export const convertAgentToFormData = (agent: FullAgentInfo) => {
   return {
@@ -8,7 +9,6 @@ export const convertAgentToFormData = (agent: FullAgentInfo) => {
     email: agent.auth.twitter!.email,
     username: agent.auth.twitter!.username,
     password: agent.auth.twitter!.password,
-
     postRate: {
       min: 1,
       max: 10,
@@ -25,5 +25,15 @@ export const convertAgentToFormData = (agent: FullAgentInfo) => {
     topics: agent.character.topics,
     postExamples: agent.character.postExamples,
     messageExamples: agent.character.messageExamples as MessageExample[],
+  } satisfies AgentBuildFormData
+}
+
+export const convertEvaluationCharacterToFormData = (
+  formData: AgentBuildFormData,
+  character: EvaluationData
+) => {
+  return {
+    ...formData,
+    ...character,
   } satisfies AgentBuildFormData
 }

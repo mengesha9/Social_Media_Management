@@ -9,6 +9,22 @@ const messageExampleSchema = z.object({
   }),
 })
 
+export const evaluationSchema = z.object({
+  id: z.string().min(1).optional(),
+  name: z.string().min(1),
+  modelProvider: z.enum(MODEL_PROVIDERS).default("openai"),
+  bio: z.array(z.string()).min(1),
+  lore: z.array(z.string()).min(1),
+  messageExamples: z.array(messageExampleSchema).min(1),
+  postExamples: z.array(z.string()).min(1),
+  adjectives: z.array(z.string()).min(1),
+  knowledge: z.array(z.string()).min(1),
+  topics: z.array(z.string()).min(1),
+  generalStyle: z.array(z.string()).min(1),
+  chatStyle: z.array(z.string()).min(1),
+  postStyle: z.array(z.string()).min(1),
+})
+
 export const fullAgentBuildSchema = z.object({
   // Step 1
   username: z.string().min(1),

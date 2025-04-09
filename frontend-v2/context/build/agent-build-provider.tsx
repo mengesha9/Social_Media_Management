@@ -7,10 +7,15 @@ import {
   FullAgentInfo,
 } from "@/types/agent"
 import { buildAgent } from "@/utils/build/buildAgent"
-import { convertAgentToFormData } from "@/utils/build/convertAgentToFormData"
-import { evaluatePost } from "@/utils/build/evaluatePost"
+import {
+  convertAgentToFormData,
+  convertEvaluationCharacterToFormData,
+} from "@/utils/build/convertAgentToFormData"
+import { createEvaluationData } from "@/utils/build/createEvaluationData"
+import { createCharacter } from "@/utils/build/evaluation/createCharacter"
+import { generatePosts } from "@/utils/build/evaluation/generatePosts"
+import { updatePosts } from "@/utils/build/evaluation/updatePosts"
 import { modifyAgent } from "@/utils/build/modifyAgent"
-import { prepareEvaluation } from "@/utils/build/prepareEvaluation"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -240,11 +245,7 @@ interface AgentBuildContextType {
 
   // Evaluation
   evaluationPosts: EvaluationPost[]
-  handlePrepareEvaluation: ({
-    postRate,
-  }: {
-    postRate: { min: number; max: number }
-  }) => Promise<{
+  handlePrepareEvaluation: () => Promise<{
     data: EvaluationPost[]
     error: string | null
   }>
@@ -273,6 +274,7 @@ export function AgentBuildProvider({
   )
   const [displayHeader, setDisplayHeader] = useState<boolean>(true)
   const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
+  const [characterId, setCharacterId] = useState<string | null>(null)
 
   const mode = initialAgent ? "edit" : "build"
   const [step, setStep] = useState<number>(mode === "build" ? 3 : 3)
@@ -291,29 +293,52 @@ export function AgentBuildProvider({
     return { data: null, error: "Agent ID not found" }
   }
 
-  const handlePrepareEvaluation = async ({
-    postRate,
-  }: {
-    postRate: { min: number; max: number }
-  }) => {
+  const handlePrepareEvaluation = async (): Promise<{
+    data: EvaluationPost[]
+    error: string | null
+  }> => {
     console.log("handlePrepareEvaluation")
 
-    const buildData = {
-      ...formData,
-      postRate: postRate ?? formData.postRate,
-    }
+    const evaluationData = await createEvaluationData(formData)
 
-    const result = await prepareEvaluation(buildData)
+    const characterResponse = await createCharacter(evaluationData)
 
-    if (result.error) {
+    if (characterResponse.error) {
       toast({
         title: "Evaluation Error",
-        description: result.error,
+        description: characterResponse.error,
       })
-      return { data: [], error: result.error }
+      return { data: [], error: characterResponse.error }
     }
 
-    setEvaluationPosts(result.data)
+    console.log("characterResponse", characterResponse)
+
+    if (!characterResponse.character?.id) {
+      console.log(
+        "characterResponse.character?.id",
+        characterResponse.character?.id
+      )
+
+      toast({
+        title: "Evaluation Error",
+        description: "Character ID not found",
+      })
+      return { data: [], error: "Character ID not found" }
+    }
+
+    setCharacterId(characterResponse.character.id)
+
+    const evaluationPosts = await generatePosts(characterResponse.character.id)
+
+    if (evaluationPosts.length === 0) {
+      toast({
+        title: "Evaluation Error",
+        description: "Failed to generate posts",
+      })
+      return { data: [], error: "Failed to generate posts" }
+    }
+
+    setEvaluationPosts(evaluationPosts)
 
     toast({
       title: "Evaluation Prepared",
@@ -321,15 +346,28 @@ export function AgentBuildProvider({
         "Your agent has been prepared for evaluation and is ready for review.",
     })
 
-    return { data: result.data, error: null }
+    return { data: evaluationPosts, error: null }
   }
 
-  const handleEvaluatePosts = async (evaluation: CharacterEvaluation) => {
+  const handleEvaluatePosts = async (
+    evaluation: CharacterEvaluation
+  ): Promise<{
+    data: EvaluationPost[]
+    error: string | null
+  }> => {
     console.log("handleEvaluatePosts")
 
-    const result = await evaluatePost(evaluation, formData)
+    if (!characterId) {
+      toast({
+        title: "Evaluation Error",
+        description: "Character ID not found",
+      })
+      return { data: [], error: "Character ID not found" }
+    }
 
-    if (result.error) {
+    const result = await updatePosts(characterId, evaluation)
+
+    if (result.error || !result.data.updatedCharacter) {
       toast({
         title: "Evaluation Error",
         description: result.error,
@@ -337,7 +375,16 @@ export function AgentBuildProvider({
       return { data: [], error: result.error }
     }
 
-    setEvaluationPosts(result.data)
+    const { posts, updatedCharacter } = result.data
+
+    setEvaluationPosts(posts)
+
+    const updatedFormData = convertEvaluationCharacterToFormData(
+      formData,
+      updatedCharacter
+    )
+
+    setFormData(updatedFormData)
 
     toast({
       title: "Evaluation Completed",
@@ -345,7 +392,7 @@ export function AgentBuildProvider({
         "Your agent has been re-evaluated and is ready for your review.",
     })
 
-    return { data: result.data, error: null }
+    return { data: posts, error: null }
   }
 
   return (
