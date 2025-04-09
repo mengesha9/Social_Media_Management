@@ -1,9 +1,13 @@
 CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content', 'grid', 'positive-message', 'info-message');--> statement-breakpoint
  CREATE TYPE "public"."content_block_type" AS ENUM('text', 'list', 'image', 'video', 'FAQ', 'icon');--> statement-breakpoint
  CREATE TYPE "public"."content_type" AS ENUM('header-1', 'header-2', 'header-3', 'header-4', 'paragraph', 'subtitle', 'list', 'image', 'video', 'icon', 'FAQ');--> statement-breakpoint
+ CREATE TYPE "public"."status" AS ENUM('rejected', 'pending', 'approved');--> statement-breakpoint
+ CREATE TYPE "public"."action_type" AS ENUM('post', 'reply', 'like', 'repost');--> statement-breakpoint
  CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
  CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
  CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
+ CREATE TYPE "public"."agent_clients" AS ENUM('twitter');--> statement-breakpoint
+CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> statement-breakpoint
  CREATE TABLE "characters" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"adjectives" text[] NOT NULL,
@@ -16,7 +20,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"topics" text[] NOT NULL,
  	"post_examples" text[] NOT NULL,
  	"plugins" text[] DEFAULT '{}'::text[] NOT NULL,
- 	"message_examples" jsonb,
+ 	"message_examples" jsonb[] DEFAULT '{}'::jsonb[] NOT NULL,
  	"system_prompt" text NOT NULL
  );
  --> statement-breakpoint
@@ -31,7 +35,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"hours" text NOT NULL,
  	"social_channels" text[] NOT NULL,
  	"priorities" text[] NOT NULL,
- 	"has_viewed_templates" boolean DEFAULT false NOT NULL,
+ 	"has_built_agent" boolean DEFAULT false NOT NULL,
+ 	"has_started_agent" boolean DEFAULT false NOT NULL,
  	"has_monitored_agent" boolean DEFAULT false NOT NULL
  );
  --> statement-breakpoint
@@ -57,8 +62,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TABLE "agent_background_data" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
- 	"linked_in" text,
- 	"website" text
+ 	"twitter_accounts" text DEFAULT '' NOT NULL,
+ 	"websites" text DEFAULT '' NOT NULL
  );
  --> statement-breakpoint
  CREATE TABLE "agent_behavior_limits" (
@@ -78,8 +83,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"user_id" uuid NOT NULL,
  	"name" text NOT NULL,
- 	"clients" text[] NOT NULL,
- 	"model_provider" text NOT NULL,
+ 	"clients" "agent_clients"[] NOT NULL,
+ 	"model_provider" "agent_model_providers" NOT NULL,
  	"voice_model" text NOT NULL,
  	"character_id" uuid NOT NULL,
  	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -110,8 +115,8 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"agent_id" uuid NOT NULL,
  	"client" text NOT NULL,
- 	"type" text NOT NULL,
- 	"status" text NOT NULL,
+ 	"type" "action_type" NOT NULL,
+ 	"status" "status" NOT NULL,
  	"data" jsonb NOT NULL,
 	"rejection_reason" text,
  	"updated_at" timestamp DEFAULT now() NOT NULL,
