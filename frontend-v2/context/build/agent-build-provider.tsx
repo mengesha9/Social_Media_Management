@@ -277,7 +277,7 @@ export function AgentBuildProvider({
   const [characterId, setCharacterId] = useState<string | null>(null)
 
   const mode = initialAgent ? "edit" : "build"
-  const [step, setStep] = useState<number>(mode === "build" ? 3 : 3)
+  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
   const handleDeployAgent = async () => {
     console.log("handleDeployAgent")
@@ -310,8 +310,6 @@ export function AgentBuildProvider({
       })
       return { data: [], error: characterResponse.error }
     }
-
-    console.log("characterResponse", characterResponse)
 
     if (!characterResponse.character?.id) {
       console.log(
