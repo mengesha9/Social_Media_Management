@@ -43,14 +43,14 @@ export default function AnalyticsBody() {
           <Tabs.Trigger
             data-tab-label="activity"
             value="activity"
-            className={`hover:text-foreground z-10 px-4 py-1 text-2xl font-medium transition-colors duration-150 ${styles.tabTrigger}`}
+            className={`hover:text-foreground z-10 px-4 py-1 text-lg font-medium transition-colors duration-150 ${styles.tabTrigger}`}
           >
             Activity
           </Tabs.Trigger>
           <Tabs.Trigger
             data-tab-label="settings"
             value="settings"
-            className={`hover:text-foreground z-10 px-4 py-1 text-2xl font-medium transition-colors duration-150 ${styles.tabTrigger}`}
+            className={`hover:text-foreground z-10 px-4 py-1 text-lg font-medium transition-colors duration-150 ${styles.tabTrigger}`}
           >
             Settings
           </Tabs.Trigger>

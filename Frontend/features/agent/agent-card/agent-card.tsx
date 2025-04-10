@@ -1,16 +1,7 @@
 "use client"
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import { AgentInfo } from "@/types/agent"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import {
-  ChartBarIcon,
-  EllipsisVerticalIcon,
-  Loader2,
-  PencilLineIcon,
-  TrashIcon,
-} from "lucide-react"
-import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,15 +9,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { UserInfo } from "@/types/user"
-import { deleteAgent } from "@/mutations/agent/deleteAgent"
-import { toast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import FreeUserDialog from "@/features/accounts/marketing/free-user-dialog"
 import HourlyUserDialog from "@/features/accounts/marketing/hourly-user-dialog"
 import MaxAgentsDialog from "@/features/accounts/marketing/max-agents-dialog"
+import { toast } from "@/hooks/use-toast"
+import { deleteAgent } from "@/mutations/agent/deleteAgent"
+import { AgentInfo } from "@/types/agent"
+import { UserInfo } from "@/types/user"
+import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
+import {
+  ChartBarIcon,
+  EllipsisVerticalIcon,
+  Loader2,
+  PencilLineIcon,
+  TrashIcon,
+} from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 export default function AgentCard({
   agent,
@@ -83,12 +83,12 @@ export default function AgentCard({
       <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-4">
         <div className="flex flex-row items-start justify-between">
           <div className="flex flex-col gap-2">
-            <div className="bg-card-background flex w-fit items-center justify-center rounded-md border p-2">
+            <div className="bg-white flex w-fit items-center justify-center rounded-md border p-2">
               {agent.clients[0] === "twitter" && (
                 <TwitterIcon className="animate-fade-in h-7 w-7" />
               )}
             </div>
-            <div className="flex flex-col items-start gap-1">
+            <div className="flex flex-col items-start gap-2">
               <h3 className="animate-fade-in text-2xl font-medium">
                 {agent.name}
               </h3>

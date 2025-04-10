@@ -4,10 +4,10 @@ import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
-import React, { Suspense } from "react"
+import { Suspense } from "react"
+import AnalyticsBody from "./analytics-body"
 import AnalyticsHeader from "./analytics-header"
 import MetricsCharts from "./metrics/metrics-chart"
-import AnalyticsBody from "./analytics-body"
 
 export default function AnalyticsPage({
   params,
@@ -51,7 +51,7 @@ async function AnalyticsPageInner({
       latestActionDate={dateBoundaries.data.latest}
       user={user.data}
     >
-      <div className="flex h-full flex-col gap-6 pt-12 pb-6">
+      <div className="flex h-full flex-col gap-6 pt-4 pb-6">
         <div className="flex flex-col gap-6">
           <Link
             className="text-muted-foreground hover:text-foreground group flex items-center gap-2 text-sm transition-colors duration-100"

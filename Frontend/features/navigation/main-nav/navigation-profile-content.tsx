@@ -1,8 +1,9 @@
 "use client"
 
-import { Separator } from "@/components/ui/separator"
+import { createClient } from "@/lib/supabase/client"
 import { UserInfo } from "@/types/user"
-import { ChevronsUpDown, LogOutIcon, MoonIcon, SunIcon } from "lucide-react"
+import { ChevronsUpDown, LogOutIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { NavigationLink } from "./navigation-links"
 
@@ -36,16 +37,11 @@ export function NavigationProfileContent({ user }: ProfileContentProps) {
 
   return (
     <div className="flex flex-col gap-2" ref={dropdownRef}>
-      {isDropdownOpen && (
-        <ProfileDropdown
-          setIsDropdownOpen={setIsDropdownOpen}
-          user={user}
-        />
-      )}
-      <ProfileButton 
-        user={user} 
+      {isDropdownOpen && <ProfileDropdown />}
+      <ProfileButton
+        user={user}
         isOpen={isDropdownOpen}
-        onClick={() => setIsDropdownOpen(!isDropdownOpen)} 
+        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
       />
     </div>
   )
@@ -63,16 +59,16 @@ type ProfileButtonProps = {
 function ProfileButton({ user, onClick }: ProfileButtonProps) {
   return (
     <button
-      className="group mb-12 flex cursor-pointer flex-row items-center justify-between gap-2 rounded-md border border-gray-200 bg-white p-2 text-gray-800 transition-all duration-300 ease-in-out hover:shadow-xs"
+      className="group mb-4 flex cursor-pointer flex-row items-center justify-between gap-2 rounded-md border bg-background p-2 text-foreground transition-all duration-300 ease-in-out hover:shadow-xs"
       onClick={onClick}
     >
       <div className="flex flex-row items-center gap-2">
         <ProfileAvatar fullName={user.fullName} />
         <div className="flex flex-col items-start">
-          <div className="text-sm font-medium text-gray-800">
+          <div className="text-sm font-medium text-accent-foreground">
             {user.fullName}
           </div>
-          <div className="text-xs text-gray-500">{user.email}</div>
+          <div className="text-xs text-muted-foreground">{user.email}</div>
         </div>
       </div>
       <div className="flex h-full items-start justify-center pt-1">
@@ -91,7 +87,7 @@ type ProfileAvatarProps = {
  */
 function ProfileAvatar({ fullName }: ProfileAvatarProps) {
   return (
-    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
+    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-background-secondary border border-border-secondary">
       <ProfileInitials fullName={fullName} />
     </div>
   )
@@ -105,37 +101,35 @@ function ProfileInitials({ fullName }: ProfileAvatarProps) {
     .split(" ")
     .map((name) => name[0])
     .join("")
-    
-  return (
-    <div className="text-sm font-medium text-gray-800">
-      {initials}
-    </div>
-  )
-}
 
-type ProfileDropdownProps = {
-  setIsDropdownOpen: (isOpen: boolean) => void
-  user: UserInfo
+  return <div className="text-sm font-medium text-foreground-secondary">{initials}</div>
 }
 
 /**
  * Dropdown menu that appears when profile button is clicked
  */
-function ProfileDropdown({
-  setIsDropdownOpen,
-  user,
-}: ProfileDropdownProps) {
+function ProfileDropdown() {
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleSignOut = async () => {
+    setIsLoading(true)
+    const client = createClient()
+    await client.auth.signOut()
+    router.push("/accounts/sign-in")
+  }
+
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-gray-200 bg-white p-1">
-      <ThemeModeToggle setIsDropdownOpen={setIsDropdownOpen} />
-      <Separator />
+    <div className="flex flex-col gap-1 rounded-md border bg-background p-1">
+      {/* <ThemeModeToggle setIsDropdownOpen={setIsDropdownOpen} />
+      <Separator /> */}
       <NavigationLink
         link={{
-          label: "Sign Out",
+          label: isLoading ? "Signing Out..." : "Sign Out",
           icon: LogOutIcon,
           blank: false,
         }}
-        onClick={() => {/* Sign out logic */}}
+        onClick={handleSignOut}
         className="flex-row-reverse justify-between text-sm"
         iconSize="sm"
         variant="dangerous"
@@ -144,45 +138,43 @@ function ProfileDropdown({
   )
 }
 
-type ThemeModeToggleProps = {
-  setIsDropdownOpen: (isOpen: boolean) => void
-}
+// type ThemeModeToggleProps = {
+//   setIsDropdownOpen: (isOpen: boolean) => void
+// }
 
 /**
  * Toggle for switching between light and dark mode
  */
-function ThemeModeToggle({
-  setIsDropdownOpen,
-}: ThemeModeToggleProps) {
-  const [isDarkMode, setIsDarkMode] = useState(false)
+// function ThemeModeToggle({ setIsDropdownOpen }: ThemeModeToggleProps) {
+//   const [isDarkMode, setIsDarkMode] = useState(false)
 
-  useEffect(() => {
-    const theme = localStorage.getItem("theme")
-    if (theme === "dark") {
-      setIsDarkMode(true)
-    }
-  }, [])
+//   useEffect(() => {
+//     const theme = localStorage.getItem("theme")
+//     if (theme === "dark") {
+//       setIsDarkMode(true)
+//     }
+//   }, [])
 
-  const handleChangeLightMode = () => {
-    document.documentElement.classList.toggle("dark")
-    localStorage.setItem(
-      "theme",
-      document.documentElement.classList.contains("dark") ? "dark" : "light"
-    )
-    setIsDarkMode(document.documentElement.classList.contains("dark"))
-    setIsDropdownOpen(false)
-  }
+//   const handleChangeLightMode = () => {
+//     document.documentElement.classList.toggle("dark")
+//     localStorage.setItem(
+//       "theme",
+//       document.documentElement.classList.contains("dark") ? "dark" : "light"
+//     )
+//     setIsDarkMode(document.documentElement.classList.contains("dark"))
+//     setIsDropdownOpen(false)
+//   }
 
-  return (
-    <NavigationLink
-      link={{
-        label: isDarkMode ? "Light Mode" : "Dark Mode",
-        icon: isDarkMode ? SunIcon : MoonIcon,
-        blank: false,
-      }}
-      onClick={handleChangeLightMode}
-      reverse={true}
-      iconSize="sm"
-    />
-  )
-}
+//   return (
+//     <NavigationLink
+//       link={{
+//         label: isDarkMode ? "Light Mode" : "Dark Mode",
+//         icon: isDarkMode ? SunIcon : MoonIcon,
+//         blank: false,
+//       }}
+//       onClick={handleChangeLightMode}
+//       reverse={true}
+//       iconSize="sm"
+//     />
+//   )
+// }

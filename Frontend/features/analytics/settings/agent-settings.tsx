@@ -2,12 +2,12 @@
 
 import { Button } from "@/components/ui/button"
 import {
-    Form,
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
 } from "@/components/ui/form"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
@@ -72,7 +72,7 @@ export default function AgentSettings() {
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-8 rounded-md border border-gray-200 p-6">
+    <div className="flex flex-col gap-8 rounded-md border border-gray-200 p-6">
       <div className="flex justify-between gap-4">
         <div className="flex w-1/2 flex-col">
           <h2 className="text-xl font-medium">Agent Settings</h2>

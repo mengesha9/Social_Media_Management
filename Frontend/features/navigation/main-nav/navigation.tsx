@@ -7,7 +7,7 @@ import { NavigationProfileContent } from "./navigation-profile-content"
 
 export default function Navigation() {
   return (
-    <div className="flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border border-gray-200 bg-white p-2 pt-4">
+    <div className="sticky top-2 flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border bg-background p-2 pt-4">
       <div className="flex flex-col gap-4">
         <Logo size="default" className="px-[4px]" href="/dashboard/overview" />
         <div className="flex flex-col gap-4">

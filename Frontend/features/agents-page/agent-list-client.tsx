@@ -1,11 +1,11 @@
 "use client"
 import StandardInput from "@/components/custom/standard-input"
 import { UserInfo } from "@/types/user"
-import React, { useState } from "react"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
-import AgentCard from "../agent/agent-card/agent-card"
 import fuzzysort from "fuzzysort"
 import { InfoIcon } from "lucide-react"
+import React, { useState } from "react"
+import AgentCard from "../agent/agent-card/agent-card"
 // import {
 //   Select,
 //   SelectContent,
@@ -41,7 +41,6 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <label className="flex flex-col">
-          <span className="text-muted-foreground text-xs">Search by name</span>
           <StandardInput
             placeholder="Search agents"
             className="w-64"

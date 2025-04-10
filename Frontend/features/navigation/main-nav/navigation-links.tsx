@@ -71,12 +71,12 @@ export function NavigationLink({
   // Different styles based on variant
   const navigationLinkClasses = {
     default: cn(
-      "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md border border-transparent bg-white p-2 text-gray-800 transition-colors duration-200 ease-in-out hover:border-gray-100 hover:bg-gray-100 hover:text-gray-900",
-      isItemActive && "border-gray-200 bg-gray-100 font-medium text-gray-900",
+      "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md text-foreground border border-transparent bg-background p-2 transition-colors duration-200 ease-in-out hover:border-border-hover hover:bg-accent",
+      isItemActive && "border-border-hover bg-accent font-medium text-foreground",
       className
     ),
     dangerous: cn(
-      "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md border border-transparent bg-white p-2 text-red-500 transition-colors duration-200 ease-in-out hover:border-red-100 hover:bg-red-100 hover:text-red-600",
+      "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md border border-transparent bg-background p-2 text-red-500 transition-colors duration-200 ease-in-out hover:border-red-100 hover:bg-red-100 hover:text-red-600",
       className
     ),
   }
