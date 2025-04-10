@@ -63,7 +63,10 @@ export default async function registerUser(
       },
     })
     if (res.error) {
-      return { data: null, error: res.error.code }
+      return {
+        data: null,
+        error: `Supabase create user error: ${res.error.code}, Message: ${res.error.message}, Reason: ${res.error.cause}`,
+      }
     }
 
     if (!res.data.user) {
