@@ -5,11 +5,12 @@ import { z } from "zod"
 import Stripe from "stripe"
 import { createClient } from "@/lib/supabase/server"
 import { User } from "@supabase/supabase-js"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
 
 export default async function registerUser(
   values: z.infer<typeof signUpSchema>
 ) {
-  const stripeSecretKey = process.env.STRIPE_SK
+  const stripeSecretKey = getPrivateEnv("STRIPE_SK")
 
   if (!stripeSecretKey)
     return { data: null, error: "STRIPE_SECRET_KEY is not set" }
@@ -32,7 +33,7 @@ export default async function registerUser(
       name: result.data.fullName,
     })
     if (!customer) {
-      throw new Error("Failed to create Stripe customer")
+      return { data: null, error: "Failed to create Stripe customer" }
     }
   } catch (error) {
     console.error("Error creating Stripe customer:", error)
