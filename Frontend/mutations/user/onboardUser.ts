@@ -26,6 +26,9 @@ export default async function onboardUser(
       hours: ONBOARDING_HOUR_LABEL_ARRAY[result.data.hours],
       socialChannels: result.data.socialChannels.map((e) => e.label),
       priorities: result.data.priorities,
+      hasBuiltFirstAgent: false,
+      hasStartedAgent: false,
+      hasMonitoredAgent: false,
     })
     const { error } = await supabase.auth.updateUser({
       data: { onboard_complete: true },
@@ -42,6 +45,16 @@ export default async function onboardUser(
     return { data: true, error: null }
   } catch (error) {
     console.error("Failed to onboard user:", error)
+    if (
+      error instanceof Error &&
+      error.message.includes("could not open relation")
+    ) {
+      return {
+        data: null,
+        error:
+          "RLS policy error. Please ensure RLS is properly configured for the user_onboarding table.",
+      }
+    }
     return {
       data: null,
       error: `Failed to onboard user: ${error}`,

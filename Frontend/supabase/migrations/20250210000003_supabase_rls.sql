@@ -140,7 +140,14 @@ select
 -- User onboarding table RLS
 alter table public.user_onboarding enable row level security;
 
-create policy "Users can only access their own onboarding data" on public.user_onboarding for all using (user_id = auth.uid ());
+create policy "Users can read their own onboarding data" on public.user_onboarding 
+    for select using (user_id = auth.uid());
+
+create policy "Users can insert their own onboarding data" on public.user_onboarding
+    for insert with check (user_id = auth.uid());
+
+create policy "Users can update their own onboarding data" on public.user_onboarding
+    for update using (user_id = auth.uid());
 
 -- Enable RLS for content_blocks
 ALTER TABLE content_blocks ENABLE ROW LEVEL SECURITY;
