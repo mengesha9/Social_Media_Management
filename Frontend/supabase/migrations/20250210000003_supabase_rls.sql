@@ -18,8 +18,8 @@ update using (
     (
         select
             auth.uid ()
-    ) = id
-);
+        ) = id
+    );
 
 -- Actions table RLS
 alter table public.actions enable row level security;
@@ -162,3 +162,28 @@ ALTER TABLE sections ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow read access for all users" ON sections FOR
 SELECT
     TO public USING (true);
+
+-- Enable RLS for agent_shutdown_events
+ALTER TABLE public.agent_shutdown_events ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read their own agent shutdown events" ON public.agent_shutdown_events
+FOR SELECT USING (user_id = auth.uid());
+
+-- Enable RLS for agent_top_tweets
+ALTER TABLE public.agent_top_tweets ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read tweets from their own agents" ON public.agent_top_tweets
+FOR SELECT USING (
+    EXISTS (
+        SELECT 1
+        FROM public.agent_data
+        WHERE agent_data.id = agent_top_tweets.agent_id
+        AND agent_data.user_id = auth.uid()
+    )
+);
+
+-- Enable RLS for ongoing_agent_runtime_sessions
+ALTER TABLE public.ongoing_agent_runtime_sessions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read their own ongoing agent runtime sessions" ON public.ongoing_agent_runtime_sessions
+FOR SELECT USING (user_id = auth.uid());
