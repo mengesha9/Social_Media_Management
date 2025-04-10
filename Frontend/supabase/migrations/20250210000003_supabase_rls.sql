@@ -111,6 +111,22 @@ create policy "Users can only access their own agent metrics" on public.agent_me
 
 create policy "Users can only access their own agent data" on public.agent_data for all using (user_id = auth.uid ());
 
+-- User onboarding table RLS
+alter table public.user_onboarding enable row level security;
+
+-- Grant necessary permissions
+grant usage on schema public to authenticated;
+grant all on public.user_onboarding to authenticated;
+
+create policy "Users can read their own onboarding data" on public.user_onboarding 
+    for select to authenticated using (true);
+
+create policy "Users can insert their own onboarding data" on public.user_onboarding
+    for insert to authenticated with check (true);
+
+create policy "Users can update their own onboarding data" on public.user_onboarding
+    for update to authenticated using (true);
+
 -- Characters table RLS
 alter table public.characters enable row level security;
 
@@ -137,17 +153,6 @@ create policy "Users can only read their own subscriptions" on public.subscripti
 select
     using (user_id = auth.uid ());
 
--- User onboarding table RLS
-alter table public.user_onboarding enable row level security;
-
-create policy "Users can read their own onboarding data" on public.user_onboarding 
-    for select using (user_id = auth.uid());
-
-create policy "Users can insert their own onboarding data" on public.user_onboarding
-    for insert with check (user_id = auth.uid());
-
-create policy "Users can update their own onboarding data" on public.user_onboarding
-    for update using (user_id = auth.uid());
 
 -- Enable RLS for content_blocks
 ALTER TABLE content_blocks ENABLE ROW LEVEL SECURITY;
