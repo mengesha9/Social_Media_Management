@@ -1,4 +1,4 @@
-// import * as schema from "@/db/schema"
+import * as schema from "@/db/schema"
 // import { config } from "dotenv"
 // import { drizzle } from "drizzle-orm/postgres-js"
 // import postgres from "postgres"
@@ -52,9 +52,6 @@
 // gonna test this to see if it fixeds
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
-async function main() {
-  // Disable prefetch as it is not supported for "Transaction" pool mode
-  const client = postgres(process.env.DATABASE_URL!, { prepare: false })
-  const db = drizzle({ client })
-}
-main()
+// Disable prefetch as it is not supported for "Transaction" pool mode
+const client = postgres(process.env.DATABASE_URL!, { prepare: false })
+export const db = drizzle({ client, schema })
