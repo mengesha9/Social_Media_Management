@@ -1,4 +1,4 @@
-import { Option } from "@/components/custom/multiple-select"
+import { Option } from "@/types/ui"
 
 export const ONBOARDING_HOUR_LABEL_ARRAY = [
   "Less than 1",

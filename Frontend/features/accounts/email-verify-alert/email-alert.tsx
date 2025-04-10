@@ -23,6 +23,7 @@ export default function EmailAlert({ user }: EmailAlertProps) {
     try {
       const { data, error } = await sendVerificationEmail(user.email)
       if (!data || error) {
+        console.error("Failed to send verification email:", error)
         setMessage("failed")
         setIsSending(false)
         return
@@ -35,6 +36,7 @@ export default function EmailAlert({ user }: EmailAlertProps) {
         variant: "default",
       })
     } catch (error) {
+      console.error("Failed to send verification email:", error)
       setMessage("failed")
       toast({
         title: "Error",

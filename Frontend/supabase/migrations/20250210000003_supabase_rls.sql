@@ -18,8 +18,8 @@ update using (
     (
         select
             auth.uid ()
-    ) = id
-);
+        ) = id
+    );
 
 -- Actions table RLS
 alter table public.actions enable row level security;
@@ -111,6 +111,22 @@ create policy "Users can only access their own agent metrics" on public.agent_me
 
 create policy "Users can only access their own agent data" on public.agent_data for all using (user_id = auth.uid ());
 
+-- User onboarding table RLS
+alter table public.user_onboarding enable row level security;
+
+-- Grant necessary permissions
+grant usage on schema public to authenticated;
+grant all on public.user_onboarding to authenticated;
+
+create policy "Users can read their own onboarding data" on public.user_onboarding 
+    for select to authenticated using (true);
+
+create policy "Users can insert their own onboarding data" on public.user_onboarding
+    for insert to authenticated with check (true);
+
+create policy "Users can update their own onboarding data" on public.user_onboarding
+    for update to authenticated using (true);
+
 -- Characters table RLS
 alter table public.characters enable row level security;
 
@@ -137,10 +153,6 @@ create policy "Users can only read their own subscriptions" on public.subscripti
 select
     using (user_id = auth.uid ());
 
--- User onboarding table RLS
-alter table public.user_onboarding enable row level security;
-
-create policy "Users can only access their own onboarding data" on public.user_onboarding for all using (user_id = auth.uid ());
 
 -- Enable RLS for content_blocks
 ALTER TABLE content_blocks ENABLE ROW LEVEL SECURITY;
@@ -162,3 +174,28 @@ ALTER TABLE sections ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow read access for all users" ON sections FOR
 SELECT
     TO public USING (true);
+
+-- Enable RLS for agent_shutdown_events
+ALTER TABLE public.agent_shutdown_events ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read their own agent shutdown events" ON public.agent_shutdown_events
+FOR SELECT USING (user_id = auth.uid());
+
+-- Enable RLS for agent_top_tweets
+ALTER TABLE public.agent_top_tweets ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read tweets from their own agents" ON public.agent_top_tweets
+FOR SELECT USING (
+    EXISTS (
+        SELECT 1
+        FROM public.agent_data
+        WHERE agent_data.id = agent_top_tweets.agent_id
+        AND agent_data.user_id = auth.uid()
+    )
+);
+
+-- Enable RLS for ongoing_agent_runtime_sessions
+ALTER TABLE public.ongoing_agent_runtime_sessions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only read their own ongoing agent runtime sessions" ON public.ongoing_agent_runtime_sessions
+FOR SELECT USING (user_id = auth.uid());

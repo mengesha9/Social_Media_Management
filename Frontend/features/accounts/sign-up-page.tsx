@@ -77,7 +77,7 @@ export default function SignUpPage() {
       // Call the server action to register the user
       const { data, error } = await register(values)
 
-      if (!data) {
+      if (!data || error) {
         console.error("Registration error:", error)
         setIsLoading(false)
         setError(error || "Unknown error")
