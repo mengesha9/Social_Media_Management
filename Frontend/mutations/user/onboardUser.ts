@@ -41,6 +41,10 @@ export default async function onboardUser(
     await supabase.auth.refreshSession()
     return { data: true, error: null }
   } catch (error) {
-    return { data: null, error: "failed_onboarding" }
+    console.error("Failed to onboard user:", error)
+    return {
+      data: null,
+      error: `Failed to onboard user: ${error}`,
+    }
   }
 }
