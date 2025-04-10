@@ -6,11 +6,19 @@ import { ChevronsUpDown, LogOutIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { NavigationLink } from "./navigation-links"
 
-export function NavigationProfileContent({ user }: { user: UserInfo }) {
+type ProfileContentProps = {
+  user: UserInfo
+}
+
+/**
+ * Main profile component that shows user info and handles dropdown
+ */
+export function NavigationProfileContent({ user }: ProfileContentProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    // Close dropdown when clicking outside
     const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
@@ -29,61 +37,97 @@ export function NavigationProfileContent({ user }: { user: UserInfo }) {
   return (
     <div className="flex flex-col gap-2" ref={dropdownRef}>
       {isDropdownOpen && (
-        <NavigationProfileDropdown
+        <ProfileDropdown
           setIsDropdownOpen={setIsDropdownOpen}
           user={user}
         />
       )}
-      <button
-        className="group mb-12 flex cursor-pointer flex-row items-center justify-between gap-2 rounded-md border border-gray-200 bg-white p-2 text-gray-800 transition-all duration-300 ease-in-out hover:shadow-xs"
-        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-      >
-        <div className="flex flex-row items-center gap-2">
-          <Avatar fullName={user.fullName} />
-          <div className="flex flex-col items-start">
-            <div className="text-sm font-medium text-gray-800">
-              {user.fullName}
-            </div>
-            <div className="text-xs text-gray-500">{user.email}</div>
-          </div>
-        </div>
-        <div className="flex h-full items-start justify-center pt-1">
-          <ChevronsUpDown className="h-4 w-4 text-gray-500 group-hover:text-gray-800" />
-        </div>
-      </button>
+      <ProfileButton 
+        user={user} 
+        isOpen={isDropdownOpen}
+        onClick={() => setIsDropdownOpen(!isDropdownOpen)} 
+      />
     </div>
   )
 }
 
-const Avatar = ({ fullName }: { fullName: string }) => {
+type ProfileButtonProps = {
+  user: UserInfo
+  isOpen: boolean
+  onClick: () => void
+}
+
+/**
+ * Button that displays user info and toggles the profile dropdown
+ */
+function ProfileButton({ user, onClick }: ProfileButtonProps) {
+  return (
+    <button
+      className="group mb-12 flex cursor-pointer flex-row items-center justify-between gap-2 rounded-md border border-gray-200 bg-white p-2 text-gray-800 transition-all duration-300 ease-in-out hover:shadow-xs"
+      onClick={onClick}
+    >
+      <div className="flex flex-row items-center gap-2">
+        <ProfileAvatar fullName={user.fullName} />
+        <div className="flex flex-col items-start">
+          <div className="text-sm font-medium text-gray-800">
+            {user.fullName}
+          </div>
+          <div className="text-xs text-gray-500">{user.email}</div>
+        </div>
+      </div>
+      <div className="flex h-full items-start justify-center pt-1">
+        <ChevronsUpDown className="h-4 w-4 text-gray-500 group-hover:text-gray-800" />
+      </div>
+    </button>
+  )
+}
+
+type ProfileAvatarProps = {
+  fullName: string
+}
+
+/**
+ * Profile avatar component that shows user initials
+ */
+function ProfileAvatar({ fullName }: ProfileAvatarProps) {
   return (
     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-      <Initials fullName={fullName} />
+      <ProfileInitials fullName={fullName} />
     </div>
   )
 }
 
-const Initials = ({ fullName }: { fullName: string }) => {
+/**
+ * Component that displays user initials
+ */
+function ProfileInitials({ fullName }: ProfileAvatarProps) {
+  const initials = fullName
+    .split(" ")
+    .map((name) => name[0])
+    .join("")
+    
   return (
     <div className="text-sm font-medium text-gray-800">
-      {fullName
-        .split(" ")
-        .map((name) => name[0])
-        .join("")}
+      {initials}
     </div>
   )
 }
 
-const NavigationProfileDropdown = ({
+type ProfileDropdownProps = {
+  setIsDropdownOpen: (isOpen: boolean) => void
+  user: UserInfo
+}
+
+/**
+ * Dropdown menu that appears when profile button is clicked
+ */
+function ProfileDropdown({
   setIsDropdownOpen,
   user,
-}: {
-  setIsDropdownOpen: (isDropdownOpen: boolean) => void
-  user: UserInfo
-}) => {
+}: ProfileDropdownProps) {
   return (
     <div className="flex flex-col gap-1 rounded-md border border-gray-200 bg-white p-1">
-      <NavigationLightModeToggle setIsDropdownOpen={setIsDropdownOpen} />
+      <ThemeModeToggle setIsDropdownOpen={setIsDropdownOpen} />
       <Separator />
       <NavigationLink
         link={{
@@ -91,7 +135,7 @@ const NavigationProfileDropdown = ({
           icon: LogOutIcon,
           blank: false,
         }}
-        onClick={() => {}}
+        onClick={() => {/* Sign out logic */}}
         className="flex-row-reverse justify-between text-sm"
         iconSize="sm"
         variant="dangerous"
@@ -100,11 +144,16 @@ const NavigationProfileDropdown = ({
   )
 }
 
-const NavigationLightModeToggle = ({
+type ThemeModeToggleProps = {
+  setIsDropdownOpen: (isOpen: boolean) => void
+}
+
+/**
+ * Toggle for switching between light and dark mode
+ */
+function ThemeModeToggle({
   setIsDropdownOpen,
-}: {
-  setIsDropdownOpen: (isDropdownOpen: boolean) => void
-}) => {
+}: ThemeModeToggleProps) {
   const [isDarkMode, setIsDarkMode] = useState(false)
 
   useEffect(() => {
