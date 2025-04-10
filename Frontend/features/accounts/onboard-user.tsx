@@ -130,13 +130,13 @@ export default function OnboardUser() {
     setIsLoading(true)
     setError(null)
 
-    const { data, error } = await onboardUser(dataToSubmit)
-    if (data) {
-      router.push("/dashboard/agents")
-    } else {
+    const { error } = await onboardUser(dataToSubmit)
+    if (error) {
       console.error(error)
       setError(error || "failed_onboarding")
       setIsLoading(false)
+    } else {
+      router.push("/dashboard/agents")
     }
   }
 
