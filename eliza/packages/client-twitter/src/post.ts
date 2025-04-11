@@ -167,7 +167,8 @@ export class TwitterPostClient {
             const randomMinutes =
                 Math.floor(Math.random() * (maxMinutes - minMinutes + 1)) +
                 minMinutes;
-            const delay = 2 * 60 * 1000; // 2 minutes, you can adjust if needed
+            // const delay = 2 * 60 * 1000; // 2 minutes, you can adjust if needed
+            const delay = 1 * 30 * 1000; // 2 minutes, you can adjust if needed
 
             if (Date.now() > lastPostTimestamp + delay) {
                 elizaLogger.log("Generating new tweet now...");
@@ -956,9 +957,7 @@ export class TwitterPostClient {
                                             client: "twitter",
                                             agentId: this.runtime.agentId,
                                             data: {
-                                                postId: tweet.id,
-                                                postAuthorId: tweet.username,
-                                                postContent: tweet.text,
+                                                tweet: tweet,
                                             },
                                         }),
                                     }
@@ -995,9 +994,7 @@ export class TwitterPostClient {
                                             type: "like",
                                             status: "approved",
                                             data: {
-                                                postId: tweet.id,
-                                                postAuthorId: tweet.username,
-                                                postContent: tweet.text,
+                                                tweet: tweet,
                                             },
                                         }),
                                     }
@@ -1053,9 +1050,7 @@ export class TwitterPostClient {
                                             client: "twitter",
                                             agentId: this.runtime.agentId,
                                             data: {
-                                                postId: tweet.id,
-                                                postAuthorId: tweet.username,
-                                                postContent: tweet.text,
+                                                tweet: tweet,
                                             },
                                         }),
                                     }
@@ -1091,9 +1086,7 @@ export class TwitterPostClient {
                                             type: "repost",
                                             status: "approved",
                                             data: {
-                                                postId: tweet.id,
-                                                postAuthorId: tweet.username,
-                                                postContent: tweet.text,
+                                                tweet: tweet,
                                             },
                                         }),
                                     }
@@ -1446,9 +1439,7 @@ export class TwitterPostClient {
                             client: "twitter",
                             agentId: this.runtime.agentId,
                             data: {
-                                postId: tweet.id,
-                                postAuthorId: tweet.username,
-                                postContent: tweet.text,
+                                tweet: tweet,
                                 replyContent: replyText,
                             },
                         }),
@@ -1485,9 +1476,7 @@ export class TwitterPostClient {
                             client: "twitter",
                             agentId: this.runtime.agentId,
                             data: {
-                                postId: tweet.id,
-                                postAuthorId: tweet.username,
-                                postContent: tweet.text,
+                                tweet: tweet,
                                 replyContent: replyText,
                             },
                         }),

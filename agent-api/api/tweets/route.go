@@ -37,26 +37,7 @@ func (h *TweetsHandler) CreatePendingTweet(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	// Validate request based on type
-	if req.Type == "reply" {
-		// For reply type, validate reply metadata
-		replyData, ok := req.Data.(map[string]interface{})
-		if !ok {
-			log.Printf("invalid reply data format")
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-
-		// Check required fields for reply
-		requiredFields := []string{"postId", "postAuthorId", "postContent", "replyContent"}
-		for _, field := range requiredFields {
-			if _, exists := replyData[field]; !exists {
-				log.Printf("missing required field for reply: %s", field)
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
-		}
-	} else if req.Type == "post" {
+	if req.Type == "post" {
 		// For post type, validate post metadata
 		postData, ok := req.Data.(map[string]interface{})
 		if !ok {
@@ -71,23 +52,21 @@ func (h *TweetsHandler) CreatePendingTweet(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-	} else if req.Type == "like" || req.Type == "repost" {
-		likeData, ok := req.Data.(map[string]interface{})
+	} else if req.Type == "reply" {
+		// For reply type, validate reply metadata
+		replyData, ok := req.Data.(map[string]interface{})
 		if !ok {
 			log.Printf("invalid reply data format")
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
 
-		if _, exists := likeData["postId"]; !exists {
-			log.Printf("missing required field for post: postId")
+		// Check required field for reply
+		if _, exists := replyData["replyContent"]; !exists {
+			log.Printf("missing required field for reply: replyContent")
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-	} else {
-		log.Printf("invalid tweet type: %s", req.Type)
-		w.WriteHeader(http.StatusBadRequest)
-		return
 	}
 
 	err := h.tweetsService.CreatePendingTweet(req)

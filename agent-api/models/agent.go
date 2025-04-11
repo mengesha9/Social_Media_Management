@@ -22,7 +22,7 @@ type DirectAgentData struct {
 	Bio             []string           `json:"bio"`
 	Clients         []string           `json:"clients"`
 	Knowledge       []string           `json:"knowledge"`
-	LinkedIn        string             `json:"linkedIn"`
+	TwitterAccounts string             `json:"twitterAccounts"`
 	Lore            []string           `json:"lore"`
 	MessageExamples [][]MessageExample `json:"messageExamples"`
 	ModelProvider   string             `json:"modelProvider"`
@@ -33,7 +33,7 @@ type DirectAgentData struct {
 	Style           CharacterStyle     `json:"style"`
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
-	Website         string             `json:"website"`
+	Websites        string             `json:"websites"`
 	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
 }
 
@@ -69,7 +69,7 @@ type DirectAgentDataRaw struct {
 	Bio             []string          `json:"bio"`
 	Clients         []string          `json:"clients"`
 	Knowledge       []string          `json:"knowledge"`
-	LinkedIn        string            `json:"linkedIn"`
+	TwitterAccounts string            `json:"twitterAccounts"`
 	Lore            []string          `json:"lore"`
 	MessageExamples json.RawMessage   `json:"messageExamples"`
 	ModelProvider   string            `json:"modelProvider"`
@@ -80,7 +80,7 @@ type DirectAgentDataRaw struct {
 	Style           CharacterStyle    `json:"style"`
 	System          string            `json:"system"`
 	Topics          []string          `json:"topics"`
-	Website         string            `json:"website"`
+	Websites        string            `json:"websites"`
 }
 
 func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
@@ -93,7 +93,7 @@ func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
 	d.Bio = raw.Bio
 	d.Clients = raw.Clients
 	d.Knowledge = raw.Knowledge
-	d.LinkedIn = raw.LinkedIn
+	d.TwitterAccounts = raw.TwitterAccounts
 	d.Lore = raw.Lore
 	d.ModelProvider = raw.ModelProvider
 	d.Name = raw.Name
@@ -103,7 +103,7 @@ func (d *DirectAgentData) UnmarshalJSON(data []byte) error {
 	d.Style = raw.Style
 	d.System = raw.System
 	d.Topics = raw.Topics
-	d.Website = raw.Website
+	d.Websites = raw.Websites
 
 	var messageExamples [][]MessageExample
 	err := json.Unmarshal(raw.MessageExamples, &messageExamples)
@@ -141,7 +141,7 @@ type SupabaseAgent struct {
 	Bio             []string           `json:"bio"`
 	Clients         []string           `json:"clients"`
 	Knowledge       []string           `json:"knowledge"`
-	LinkedIn        string             `json:"linkedIn,omitempty"`
+	TwitterAccounts string             `json:"twitterAccounts,omitempty"`
 	Lore            []string           `json:"lore"`
 	MessageExamples [][]MessageExample `json:"messageExamples"`
 	ModelProvider   string             `json:"modelProvider"`
@@ -152,10 +152,34 @@ type SupabaseAgent struct {
 	Style           CharacterStyle     `json:"style"`
 	System          string             `json:"system"`
 	Topics          []string           `json:"topics"`
-	Website         string             `json:"website,omitempty"`
+	Websites        string             `json:"websites,omitempty"`
 	CreatedAt       time.Time          `json:"createdAt"`
 	UpdatedAt       time.Time          `json:"updatedAt"`
 	BehaviorLimits  BehaviorLimits     `json:"behaviorLimits"`
+}
+
+type SupabaseAgent2 struct {
+	ID              string            `json:"id"`
+	UserID          string            `json:"userId"`
+	Adjectives      []string          `json:"adjectives"`
+	Bio             []string          `json:"bio"`
+	Clients         []string          `json:"clients"`
+	Knowledge       []string          `json:"knowledge"`
+	TwitterAccounts string            `json:"twitterAccounts,omitempty"`
+	Lore            []string          `json:"lore"`
+	MessageExamples []MessageExample  `json:"messageExamples"`
+	ModelProvider   string            `json:"modelProvider"`
+	Name            string            `json:"name"`
+	Plugins         []interface{}     `json:"plugins"`
+	PostExamples    []string          `json:"postExamples"`
+	Settings        CharacterSettings `json:"settings"`
+	Style           CharacterStyle    `json:"style"`
+	System          string            `json:"system"`
+	Topics          []string          `json:"topics"`
+	Websites        string            `json:"websites,omitempty"`
+	CreatedAt       time.Time         `json:"createdAt"`
+	UpdatedAt       time.Time         `json:"updatedAt"`
+	BehaviorLimits  BehaviorLimits    `json:"behaviorLimits"`
 }
 
 type SupabaseUser struct {
@@ -195,18 +219,13 @@ type CharacterData struct {
 }
 
 type Content struct {
-	Text                 string                  `json:"text"`
-	Action               *string                 `json:"action,omitempty"`
-	Source               *string                 `json:"source,omitempty"`
-	Url                  *string                 `json:"url,omitempty"`
-	InReplyTo            *string                 `json:"inReplyTo,omitempty"`
-	Attachments          *[]interface{}          `json:"attachments,omitempty"`
-	AdditionalProperties *map[string]interface{} `json:"additionalProperties,omitempty"`
+	Text string `json:"text"`
 }
-
 type MessageExample struct {
-	Role    string  `json:"user"`
-	Content Content `json:"content"`
+	Role    string `json:"user"`
+	Content struct {
+		Text string `json:"text"`
+	} `json:"content"`
 }
 
 type MessageExampleInput struct {

@@ -83,10 +83,6 @@ func main() {
 	scraperAuth.Use(middleware.ScraperAuthMiddleware)
 
 	// Protected routes
-	userAuth.HandleFunc("/user/agent/create", userAgentHandler.CreateUserAgent).Methods("POST")
-	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.GetUserAgent).Methods("GET")
-	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.DeleteUserAgent).Methods("DELETE")
-	userAuth.HandleFunc("/user/agent/{id}", userAgentHandler.UpdateUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// agent start/stop routes
@@ -98,11 +94,11 @@ func main() {
 	userAuth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
 	elizaAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
 
-	// TODO: Update agent behavior settings
-	userAuth.HandleFunc("/user/agent/{id}/update/behavior-settings", userAgentHandler.UpdateBehaviorSettings).Methods("POST")
-
 	// Add scrapper endpoint
 	userAuth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
+
+	// create analytics job
+	userAuth.HandleFunc("/analytics/submit-raw-job", twitterScraperHandler.SubmitRawAnalyticsJob).Methods("POST")
 
 	// Twitter scraper routes
 	userAuth.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
@@ -129,6 +125,7 @@ func main() {
 		"X-Agent-ID",
 		"content-type",
 		"authorization",
+		"Authorization",
 		"accept",
 		"origin",
 		"Stripe-Signature",
@@ -140,6 +137,7 @@ func main() {
 		"http://agents.localhost.com:8080",
 		"http://localhost:3000",
 		"http://localhost:3001",
+		"http://localhost:3002",
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",
@@ -198,24 +196,4 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
-}
-
-func corsMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-
-		// Allow all origins or implement more specific checks
-		w.Header().Set("Access-Control-Allow-Origin", origin)
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-ID, X-Agent-ID")
-		w.Header().Set("Access-Control-Allow-Credentials", "true")
-
-		// Handle preflight requests
-		if r.Method == "OPTIONS" {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
 }
