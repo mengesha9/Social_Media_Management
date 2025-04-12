@@ -19,6 +19,7 @@ import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import TiltedCard from "./ui/tilted-card"
 
 // Lazily load heavy components
 const AnimatedBeam = lazy(() => import("./ui/animated-beam").then(mod => ({ default: mod.AnimatedBeam })))
@@ -97,8 +98,7 @@ const Content0 = React.memo(() => {
     <div className="flex h-full w-full items-center justify-center overflow-hidden p-4">
       <div className="flex flex-col items-center justify-center gap-2">
         <div className="flex flex-row items-center justify-center gap-2">
-          {/* Simplified to use only 2 agent buttons instead of 3 */}
-          {[0, 1].map((i) => (
+          {[0, 1, 2].map((i) => (
             <kbd key={i} className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
               <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
                 <span className="block text-end">
@@ -385,19 +385,20 @@ const Content5 = React.memo(() => {
     >
       {isVisible && (
         <Suspense fallback={<Skeleton className="h-full w-full" />}>
-          {/* <MetaBalls
-            color="#999999"
-            cursorBallColor="#999999"
-            cursorBallSize={0.8}
-            // Further reduced ball count and animation complexity
-            ballCount={8}
-            animationSize={20}
-            enableMouseInteraction={false}
-            enableTransparency={true}
-            hoverSmoothness={0.02}
-            clumpFactor={1.2}
-            speed={0.25}
-          /> */}
+          <TiltedCard 
+          imageSrc="/branding/internal/landing/squib_cpu2.png"
+          imageHeight={150}
+          imageWidth={150}
+          rotateAmplitude={40}
+          scaleOnHover={1.2}
+          showMobileWarning={false}
+          displayOverlayContent={true}
+          overlayContent={
+              <div className="absolute left-4 top-8 text-black font-medium text-md bg-black/20 p-2 rounded">
+                <p>Agents by Squib</p>
+              </div>
+          }
+          />
         </Suspense>
       )}
     </div>
@@ -449,7 +450,7 @@ export const SectionBento = React.memo(function SectionBento() {
     {
       Icon: Bot,
       name: "Social Media Agents",
-      description: "Description Card 0",
+      description: "Automate your presence with agents that sound like you and grow your brand effortlessly. Hands-free posting, replying, and engagement.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1", 
@@ -458,7 +459,7 @@ export const SectionBento = React.memo(function SectionBento() {
     {
       Icon: UserIcon,
       name: "Lead Generation Agents",
-      description: "Description Card 1",
+      description: "Identify your most engaged followers and turn passive interest into pipeline.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1 row-span-2",
@@ -467,7 +468,7 @@ export const SectionBento = React.memo(function SectionBento() {
     {
       Icon: Bot,
       name: "Enrichment Agents",
-      description: "Description Card 2",
+      description: "Turn raw leads into detailed profiles with deep insights into behavior, preferences, and intent. Data-backed personalization at scale.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1",
@@ -477,7 +478,7 @@ export const SectionBento = React.memo(function SectionBento() {
       Icon: Bot,
       name: "Templates",
       description:
-        "Select from pre-trained agent templates designed for specific industries or online personas.",
+        "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1",
