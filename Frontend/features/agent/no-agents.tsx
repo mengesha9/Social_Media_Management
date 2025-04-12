@@ -11,7 +11,7 @@ export default function NoAgents({
 }) {
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-6 rounded-md border border-gray-100 bg-gray-50/70 p-4 py-16 ${className}`}
+      className={`bg-card-background flex flex-col items-center justify-center gap-6 rounded-md border p-4 py-16 ${className}`}
       style={style}
     >
       <Image
