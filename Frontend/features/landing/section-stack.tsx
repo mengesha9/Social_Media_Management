@@ -32,17 +32,10 @@ const ClientSectionContent = () => {
           <SectionContent />
         </Suspense>
       </div>
-      <div className="mr-10 flex h-full flex-col justify-center gap-4">
-        <div className="flex h-1/2 w-full flex-col justify-end">
-          <Suspense fallback={<Skeleton className="h-full w-full" />}>
-            <SectionChat className="h-full w-full" />
-          </Suspense>
-        </div>
-        <div className="h-1/2 w-full">
-          <Suspense fallback={<Skeleton className="h-full w-full" />}>
-            <SectionPreview className="h-full w-full" />
-          </Suspense>
-        </div>
+      <div className="flex flex-col items-center justify-center">
+        <Suspense fallback={<Skeleton className="h-full w-full" />}>
+          <SectionChat />
+        </Suspense>
       </div>
     </div>
   )
@@ -50,7 +43,7 @@ const ClientSectionContent = () => {
 
 const SectionStack = () => {
   return (
-    <LazySection>
+    <LazySection threshold={0.15}>
       <div className="mb-10 text-center">
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
           Streamlined Lead Intelligence
