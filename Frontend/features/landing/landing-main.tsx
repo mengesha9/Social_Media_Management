@@ -6,13 +6,17 @@ import SectionImpact from "./section-impact"
 import SectionFeatures from "./section-features"
 import SectionPricing from "./section-pricing"
 import SectionCta from "./ui/section-cta"
+import SectionStack from "./section-stack"
 import { Particles } from "./ui/particles"
+import { SectionBento } from "./section-bento"
 
 const LandingMain = () => {
   return (
     <main className="relative flex h-fit flex-col">
       <div className="relative flex flex-col justify-between gap-12 pt-0 pb-0 sm:gap-24 sm:pt-12 sm:pb-24">
         <SectionHeader />
+        <SectionStack />
+        <SectionBento />
         {/* Container for Scroll + Preview */}
         <div className="relative z-10 mx-auto w-full max-w-screen-xl">
           {/* Side-by-side layout */}

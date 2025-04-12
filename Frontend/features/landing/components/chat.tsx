@@ -1,0 +1,391 @@
+"use client"
+
+import React, { useEffect, useReducer, useRef } from "react"
+import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/utils/ui/utils"
+
+// Define conversation data
+const PREDEFINED_CONVERSATION = [
+  {
+    question: "What are Camden's buying habits?",
+    answer: "Camden doesn't like to rush buying. He takes his time, does his research, and then buys when he's ready. Any added pressure can make him much less likely to buy."
+  },
+  {
+    question: "I want to sell to Camden. What unique selling points can I offer?",
+    answer: "Camden is highly active on Twitter, following two of your competitors. I would suggest starting a 8 touch targeted campaign on multiple platforms to reach him."
+  },
+  {
+    question: "How can I use Camden's hobbies, interests and signals to convert Camden?",
+    answer: "Camden is a huge fan of the New York Yankees. You could sponsor him or send him tickets to a game. (Somthing else - refine this sentence)"
+  }
+]
+
+// Message type definition
+interface Message {
+  id: string
+  text: string
+  sender: 'user' | 'bot'
+  timestamp: Date
+}
+
+// Component props
+interface SectionChatProps {
+  className?: string
+}
+
+// Define FSM states
+type ChatStage = 
+  | 'GREETING'
+  | 'TYPING_QUESTION' 
+  | 'LOADING_ANSWER' 
+  | 'TYPING_ANSWER' 
+  | 'TRANSITION' 
+  | 'COMPLETE'
+
+// Define state shape
+interface ChatState {
+  stage: ChatStage
+  messages: Message[]
+  currentPairIndex: number
+  typingProgress: {
+    text: string
+    isComplete: boolean
+  }
+  showLoadingDots: boolean
+}
+
+// Define action types
+type ChatAction =
+  | { type: 'START_CONVERSATION' }
+  | { type: 'START_TYPING_QUESTION'; pairIndex: number }
+  | { type: 'UPDATE_TYPING_PROGRESS'; text: string }
+  | { type: 'FINISH_TYPING'; text: string; sender: 'user' | 'bot' }
+  | { type: 'START_LOADING_ANSWER' }
+  | { type: 'START_TYPING_ANSWER' }
+  | { type: 'MOVE_TO_TRANSITION' }
+  | { type: 'ADVANCE_TO_NEXT_QUESTION' }
+  | { type: 'COMPLETE_CONVERSATION' }
+
+// Initial state
+const initialState: ChatState = {
+  stage: 'GREETING',
+  messages: [
+    {
+      id: "initial-greeting",
+      text: "What would you like to know about Camden Saylor?",
+      sender: 'bot',
+      timestamp: new Date(),
+    }
+  ],
+  currentPairIndex: 0,
+  typingProgress: {
+    text: '',
+    isComplete: true
+  },
+  showLoadingDots: false
+}
+
+// State reducer
+function chatReducer(state: ChatState, action: ChatAction): ChatState {
+  switch (action.type) {
+    case 'START_CONVERSATION':
+      return {
+        ...state,
+        stage: 'TYPING_QUESTION',
+        currentPairIndex: 0
+      }
+      
+    case 'START_TYPING_QUESTION':
+      return {
+        ...state,
+        stage: 'TYPING_QUESTION',
+        currentPairIndex: action.pairIndex,
+        typingProgress: {
+          text: '',
+          isComplete: false
+        }
+      }
+      
+    case 'UPDATE_TYPING_PROGRESS':
+      return {
+        ...state,
+        typingProgress: {
+          text: action.text,
+          isComplete: false
+        }
+      }
+      
+    case 'FINISH_TYPING':
+      const newMessage: Message = {
+        id: `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+        text: action.text,
+        sender: action.sender,
+        timestamp: new Date()
+      }
+      
+      return {
+        ...state,
+        messages: [...state.messages, newMessage],
+        typingProgress: {
+          text: '',
+          isComplete: true
+        },
+        stage: action.sender === 'user' ? 'LOADING_ANSWER' : 'TRANSITION'
+      }
+      
+    case 'START_LOADING_ANSWER':
+      return {
+        ...state,
+        stage: 'LOADING_ANSWER',
+        showLoadingDots: true
+      }
+      
+    case 'START_TYPING_ANSWER':
+      return {
+        ...state,
+        stage: 'TYPING_ANSWER',
+        showLoadingDots: false,
+        typingProgress: {
+          text: '',
+          isComplete: false
+        }
+      }
+      
+    case 'MOVE_TO_TRANSITION':
+      return {
+        ...state,
+        stage: 'TRANSITION'
+      }
+      
+    case 'ADVANCE_TO_NEXT_QUESTION':
+      const nextPairIndex = state.currentPairIndex + 1
+      
+      // If we've reached the end of conversation
+      if (nextPairIndex >= PREDEFINED_CONVERSATION.length) {
+        return {
+          ...state,
+          stage: 'COMPLETE'
+        }
+      }
+      
+      return {
+        ...state,
+        stage: 'TYPING_QUESTION',
+        currentPairIndex: nextPairIndex
+      }
+      
+    case 'COMPLETE_CONVERSATION':
+      return {
+        ...state,
+        stage: 'COMPLETE'
+      }
+      
+    default:
+      return state
+  }
+}
+
+const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
+  const [state, dispatch] = useReducer(chatReducer, initialState)
+  
+  // Refs for animation and DOM elements
+  const messageContainerRef = useRef<HTMLDivElement>(null)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const animationFrameRef = useRef<number | null>(null)
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  
+  // Auto-scroll to bottom when messages update
+  useEffect(() => {
+    if (messageContainerRef.current) {
+      messageContainerRef.current.scrollTop = messageContainerRef.current.scrollHeight
+    }
+  }, [state.messages, state.typingProgress, state.showLoadingDots])
+  
+  // Clean up animations and timers on unmount
+  useEffect(() => {
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current)
+      }
+      if (timerRef.current) {
+        clearTimeout(timerRef.current)
+      }
+    }
+  }, [])
+  
+  // Main state machine controller
+  useEffect(() => {
+    // Don't proceed if we've completed the conversation
+    if (state.stage === 'COMPLETE') return
+    
+    // Handle each stage
+    switch (state.stage) {
+      case 'GREETING':
+        // Start conversation after brief delay
+        timerRef.current = setTimeout(() => {
+          dispatch({ type: 'START_CONVERSATION' })
+        }, 2000)
+        break
+        
+      case 'TYPING_QUESTION':
+        // Get the question text for the current pair
+        const questionText = PREDEFINED_CONVERSATION[state.currentPairIndex].question
+        
+        // Start typing animation for question
+        animateTyping(questionText, (completedText) => {
+          dispatch({ type: 'FINISH_TYPING', text: completedText, sender: 'user' })
+        })
+        break
+        
+      case 'LOADING_ANSWER':
+        // Show loading dots for a brief period
+        timerRef.current = setTimeout(() => {
+          dispatch({ type: 'START_TYPING_ANSWER' })
+        }, 1500)
+        break
+        
+      case 'TYPING_ANSWER':
+        // Get the answer text for the current pair
+        const answerText = PREDEFINED_CONVERSATION[state.currentPairIndex].answer
+        
+        // Start typing animation for answer
+        animateTyping(answerText, (completedText) => {
+          dispatch({ type: 'FINISH_TYPING', text: completedText, sender: 'bot' })
+        })
+        break
+        
+      case 'TRANSITION':
+        // Wait briefly before moving to next question
+        timerRef.current = setTimeout(() => {
+          dispatch({ type: 'ADVANCE_TO_NEXT_QUESTION' })
+        }, 2000)
+        break
+    }
+  }, [state.stage, state.currentPairIndex])
+  
+  // Typing animation function using requestAnimationFrame
+  const animateTyping = (
+    text: string, 
+    onComplete: (completedText: string) => void
+  ) => {
+    let lastTimestamp = 0
+    let charIndex = 0
+    const minDelay = 20 // Minimum delay between characters in ms
+    const maxDelay = 40 // Maximum delay for variety
+    
+    // Start with first character
+    dispatch({ type: 'UPDATE_TYPING_PROGRESS', text: text.charAt(0) })
+    charIndex = 1
+    
+    const animate = (timestamp: number) => {
+      // Control the typing speed with natural variation
+      const elapsed = timestamp - lastTimestamp
+      const delay = Math.floor(Math.random() * (maxDelay - minDelay)) + minDelay
+      
+      if (elapsed > delay) {
+        lastTimestamp = timestamp
+        
+        if (charIndex < text.length) {
+          // Update the typing progress with the next character
+          dispatch({ 
+            type: 'UPDATE_TYPING_PROGRESS', 
+            text: text.substring(0, charIndex + 1) 
+          })
+          charIndex++
+          animationFrameRef.current = requestAnimationFrame(animate)
+        } else {
+          // Typing is complete
+          onComplete(text)
+        }
+      } else {
+        // Not enough time has passed, continue animation
+        animationFrameRef.current = requestAnimationFrame(animate)
+      }
+    }
+    
+    // Start the animation
+    animationFrameRef.current = requestAnimationFrame(animate)
+  }
+  
+  return (
+    <Card
+      className={cn(
+        "z-10 flex h-screen max-h-[335px] w-full flex-col shadow-md md:h-[600px]",
+        className
+      )}
+    >
+      <CardContent className="flex h-full flex-col p-6">
+        <div
+          ref={messageContainerRef}
+          className="mb-4 flex-1 space-y-4 overflow-y-auto"
+        >
+          {/* Display completed messages */}
+          {state.messages.map((message) => (
+            <div
+              key={message.id}
+              className={`flex ${message.sender === 'user' ? "justify-end" : "justify-start"} opacity-100 transition-opacity duration-500`}
+            >
+              <div
+                className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                  message.sender === 'user'
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted"
+                }`}
+              >
+                <p>{message.text}</p>
+                <div
+                  className={`mt-1 text-xs ${message.sender === 'user' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                >
+                  {message.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
+          
+          {/* Show typing animation */}
+          {!state.typingProgress.isComplete && (
+            <div
+              className={`flex ${state.stage === 'TYPING_QUESTION' ? "justify-end" : "justify-start"} animate-fadeIn`}
+            >
+              <div
+                className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                  state.stage === 'TYPING_QUESTION'
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted"
+                }`}
+              >
+                <p>{state.typingProgress.text}<span className="inline-block animate-pulse">|</span></p>
+                <div
+                  className={`mt-1 text-xs ${state.stage === 'TYPING_QUESTION' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                >
+                  {new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Show loading dots */}
+          {state.showLoadingDots && (
+            <div className="flex justify-start">
+              <div className="flex items-center space-x-1.5 px-4 py-2">
+                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "0ms", animationDuration: "1s" }}></div>
+                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "200ms", animationDuration: "1s" }}></div>
+                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "400ms", animationDuration: "1s" }}></div>
+              </div>
+            </div>
+          )}
+          
+          <div ref={messagesEndRef} />
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default SectionChat
