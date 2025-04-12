@@ -17,11 +17,12 @@ import {
 
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import MetaBalls from "@/features/landing/components/meta-balls"
-import TiltedCard from "@/features/landing/ui/tilted-card"
+// import TiltedCard from "@/features/landing/ui/tilted-card"
 import Carousel from "@/features/landing/ui/carousel"
-import GlassIcons from "@/features/landing/ui/glassicon"
+// import GlassIcons from "@/features/landing/ui/glassicon"
 import { AnimatedBeam } from "@/features/landing/ui/animated-beam"
 import { AnimatedList } from "@/features/landing/ui/animated-list"
+import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 
 const Circle = forwardRef<
@@ -109,7 +110,9 @@ const Content0 = () => {
 }
 
 const Content1 = () => {
+  const [isVisible, setIsVisible] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
   const div1Ref = useRef<HTMLDivElement>(null)
   const div2Ref = useRef<HTMLDivElement>(null)
   const div3Ref = useRef<HTMLDivElement>(null)
@@ -117,6 +120,25 @@ const Content1 = () => {
   const div5Ref = useRef<HTMLDivElement>(null)
   const div6Ref = useRef<HTMLDivElement>(null)
   const div7Ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    observerRef.current = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    
+    observerRef.current.observe(containerRef.current);
+    
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -156,66 +178,70 @@ const Content1 = () => {
           </Circle>
         </div>
       </div>
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div1Ref}
-        toRef={div6Ref}
-        reverse={true}
-        curvature={20}
-        duration={2}
-        delay={0}
-        repeatDelay={0}
-      />
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div2Ref}
-        toRef={div6Ref}
-        reverse={true}
-        curvature={10}
-        duration={2}
-        delay={0.4}
-        repeatDelay={0}
-      />
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div3Ref}
-        toRef={div6Ref}
-        reverse={true}
-        curvature={0}
-        duration={2}
-        delay={0.8}
-        repeatDelay={0}
-      />
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div4Ref}
-        toRef={div6Ref}
-        reverse={true}
-        curvature={-10}
-        duration={2}
-        delay={1.2}
-        repeatDelay={0}
-      />
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div5Ref}
-        toRef={div6Ref}
-        reverse={true}
-        curvature={-20}
-        duration={2}
-        delay={1.6}
-        repeatDelay={0}
-      />
-      <AnimatedBeam
-        containerRef={containerRef}
-        fromRef={div6Ref}
-        toRef={div7Ref}
-        reverse={true}
-        curvature={0}
-        duration={2}
-        delay={0}
-        repeatDelay={1}
-      />
+      {isVisible && (
+        <>
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div1Ref}
+            toRef={div6Ref}
+            reverse={true}
+            curvature={20}
+            duration={2}
+            delay={0}
+            repeatDelay={0}
+          />
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div2Ref}
+            toRef={div6Ref}
+            reverse={true}
+            curvature={10}
+            duration={2}
+            delay={0.4}
+            repeatDelay={0}
+          />
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div3Ref}
+            toRef={div6Ref}
+            reverse={true}
+            curvature={0}
+            duration={2}
+            delay={0.8}
+            repeatDelay={0}
+          />
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div4Ref}
+            toRef={div6Ref}
+            reverse={true}
+            curvature={-10}
+            duration={2}
+            delay={1.2}
+            repeatDelay={0}
+          />
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div5Ref}
+            toRef={div6Ref}
+            reverse={true}
+            curvature={-20}
+            duration={2}
+            delay={1.6}
+            repeatDelay={0}
+          />
+          <AnimatedBeam
+            containerRef={containerRef}
+            fromRef={div6Ref}
+            toRef={div7Ref}
+            reverse={true}
+            curvature={0}
+            duration={2}
+            delay={0}
+            repeatDelay={1}
+          />
+        </>
+      )}
     </div>
   )
 }
@@ -270,7 +296,31 @@ const Content2 = () => {
     },
   ]
 
-  notifications = Array.from({ length: 200 }, () => notifications).flat()
+  // Limit the number of copies to 20 instead of 200 (80 notifications instead of 800)
+  notifications = Array.from({ length: 20 }, () => notifications).flat()
+
+  const [isVisible, setIsVisible] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    observerRef.current = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    
+    observerRef.current.observe(containerRef.current);
+    
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
 
   const Notification = ({
     name,
@@ -281,13 +331,13 @@ const Content2 = () => {
     profilePic,
     time,
   }: Item) => {
-    const [isVisible, setIsVisible] = useState(false)
+    const [isItemVisible, setIsItemVisible] = useState(false)
     const notificationRef = useRef<HTMLElement>(null)
 
     useEffect(() => {
       const observer = new IntersectionObserver(
         ([entry]) => {
-          setIsVisible(entry.isIntersecting)
+          setIsItemVisible(entry.isIntersecting)
         },
         { threshold: 0.1 }
       )
@@ -303,7 +353,7 @@ const Content2 = () => {
       }
     }, [])
 
-    if (!isVisible && notificationRef.current) {
+    if (!isItemVisible && notificationRef.current) {
       return (
         <figure
           ref={notificationRef as React.RefObject<HTMLElement>}
@@ -384,113 +434,113 @@ const Content2 = () => {
   }
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-2 sm:p-4">
+    <div className="flex h-full w-full items-center justify-center p-2 sm:p-4" ref={containerRef}>
       <div className="relative flex h-full w-full flex-col overflow-hidden">
-        <AnimatedList className="px-1 sm:px-2">
-          {notifications.map((item, idx) => (
-            <Notification {...item} key={idx} />
-          ))}
-        </AnimatedList>
+        {isVisible && (
+          <AnimatedList className="px-1 sm:px-2" delay={2000}>
+            {notifications.map((item, idx) => (
+              <Notification {...item} key={idx} />
+            ))}
+          </AnimatedList>
+        )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 dark:from-black/50"></div>
       </div>
     </div>
   )
 }
 
-const Content3 = () => {
-  return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <div className="max-h-full w-full overflow-y-auto"></div>
-    </div>
-  )
-}
-
-const Content4 = () => {
-  return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <div className="text-center text-neutral-400">
-        <p>Custom content for 5</p>
-        <p className="mt-2 text-xs">Add your component here</p>
-      </div>
-    </div>
-  )
-}
-
 const Content5 = () => {
-  return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <MetaBalls
-        color="#999999"
-        cursorBallColor="#999999"
-        cursorBallSize={1}
-        ballCount={25}
-        animationSize={30}
-        enableMouseInteraction={true}
-        enableTransparency={true}
-        hoverSmoothness={0.05}
-        clumpFactor={1.35}
-        speed={0.4}
-      />
-    </div>
-  )
-}
+  const [isVisible, setIsVisible] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
 
-const Content6 = () => {
-  const items = [
-    { icon: <GearIcon className="h-6 w-6" />, color: "blue", label: "Files" },
-    { icon: <GearIcon className="h-6 w-6" />, color: "purple", label: "Books" },
-    { icon: <GearIcon className="h-6 w-6" />, color: "red", label: "Health" },
-  ]
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    observerRef.current = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    
+    observerRef.current.observe(containerRef.current);
+    
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <div className="text-center text-neutral-400">
-        <GlassIcons items={items} className="custom-class" />
-      </div>
+    <div 
+      className="flex h-full w-full items-center justify-center p-4"
+      ref={containerRef}
+    >
+      {isVisible && (
+        <MetaBalls
+          color="#999999"
+          cursorBallColor="#999999"
+          cursorBallSize={1}
+          ballCount={25}
+          animationSize={30}
+          enableMouseInteraction={true}
+          enableTransparency={true}
+          hoverSmoothness={0.05}
+          clumpFactor={1.35}
+          speed={0.4}
+        />
+      )}
     </div>
   )
 }
 
 const Content7 = () => {
   const [isHovered, setIsHovered] = useState<boolean>(false)
+  const [isVisible, setIsVisible] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    observerRef.current = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    
+    observerRef.current.observe(containerRef.current);
+    
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
 
   return (
     <div
       className="flex h-full w-full items-center justify-center p-4"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      ref={containerRef}
     >
-      <Carousel
-        baseWidth={175}
-        baseHeight={200}
-        autoplay={true}
-        autoplayDelay={3000}
-        fastAutoplayDelay={500}
-        pauseOnHover={true}
-        loop={true}
-        round={false}
-        isCardHovered={isHovered}
-      />
-    </div>
-  )
-}
-
-const Content8 = () => {
-  return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <div className="relative h-full w-full">
-        <TiltedCard
-          imageSrc="/branding/internal/landing/dashboard-analytics.png"
-          altText="Analytics dashboard showing trend analysis"
-          captionText="Trend Analysis Dashboard"
-          containerHeight="100%"
-          containerWidth="100%"
-          imageHeight="90%"
-          imageWidth="90%"
-          scaleOnHover={1.05}
-          rotateAmplitude={30}
+      {isVisible && (
+        <Carousel
+          baseWidth={175}
+          baseHeight={200}
+          autoplay={true}
+          autoplayDelay={3000}
+          fastAutoplayDelay={500}
+          pauseOnHover={true}
+          loop={true}
+          round={false}
+          isCardHovered={isHovered}
         />
-      </div>
+      )}
     </div>
   )
 }
@@ -547,22 +597,24 @@ const features = [
 
 export function SectionBento() {
   return (
-    <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
-      <div className="mb-8 text-center">
-        <h2 className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
-          Everything you need for your brand
-        </h2>
-        <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
-          Sub text description goes here. Sub text description goes here. Sub
-          text description goes here.
-        </p>
+    <LazySection threshold={0.05}>
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
+        <div className="mb-8 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
+            Everything you need for your brand
+          </h2>
+          <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
+            Sub text description goes here. Sub text description goes here. Sub
+            text description goes here.
+          </p>
+        </div>
+        <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((feature) => (
+            <BentoCard key={feature.name} {...feature} />
+          ))}
+        </BentoGrid>
       </div>
-      <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((feature) => (
-          <BentoCard key={feature.name} {...feature} />
-        ))}
-      </BentoGrid>
-    </div>
+    </LazySection>
   )
 }
 

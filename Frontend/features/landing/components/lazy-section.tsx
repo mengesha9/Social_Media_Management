@@ -7,12 +7,14 @@ interface LazySectionProps {
   children: React.ReactNode
   className?: string
   threshold?: number
+  rootMargin?: string
 }
 
 export function LazySection({
   children,
   className,
   threshold = 0.1,
+  rootMargin = "100px",
 }: LazySectionProps) {
   const [isVisible, setIsVisible] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -27,7 +29,7 @@ export function LazySection({
       },
       {
         threshold,
-        rootMargin: "50px",
+        rootMargin,
       }
     )
 
@@ -38,7 +40,7 @@ export function LazySection({
     return () => {
       observer.disconnect()
     }
-  }, [threshold])
+  }, [threshold, rootMargin])
 
   return (
     <div ref={ref} className={cn("min-h-[1px]", className)}>

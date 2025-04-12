@@ -134,7 +134,7 @@ const SectionHeader = () => {
               }}
               transition={{ duration: 0.5 }}
             >
-              <Button variant="primary" size="md" onClick={handleClick}>
+              <Button variant="primary" size="default" onClick={handleClick}>
                 <TypingAnimation
                   makeTypos={false}
                   className="text-md font-normal text-white"
@@ -216,7 +216,7 @@ const SectionHeader = () => {
               }}
               transition={{ duration: 0.5 }}
             >
-              <Button variant="primary" size="md" onClick={handleClick}>
+              <Button variant="primary" size="default" onClick={handleClick}>
                 <TypingAnimation
                   makeTypos={false}
                   className="text-md font-normal text-white"
@@ -304,7 +304,7 @@ const SectionHeader = () => {
               }}
               transition={{ duration: 0.5 }}
             >
-              <Button variant="primary" size="lg" onClick={handleClick}>
+              <Button variant="primary" size="default" onClick={handleClick}>
                 <TypingAnimation
                   makeTypos={false}
                   className="text-md font-normal text-white"

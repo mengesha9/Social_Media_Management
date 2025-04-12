@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useReducer, useRef } from "react"
+import React, { useEffect, useReducer, useRef, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/utils/ui/utils"
 
@@ -187,20 +187,57 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
 const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
   const [state, dispatch] = useReducer(chatReducer, initialState)
+  const [userHasScrolled, setUserHasScrolled] = useState(false);
   
   // Refs for animation and DOM elements
-  const messageContainerRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const animationFrameRef = useRef<number | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const lastScrollHeightRef = useRef<number>(0);
+  const lastScrollTopRef = useRef<number>(0);
   
-  // Auto-scroll to bottom when messages update
-  useEffect(() => {
-    if (messageContainerRef.current) {
-      messageContainerRef.current.scrollTop = messageContainerRef.current.scrollHeight
+  // Handler for user scroll events
+  const handleScroll = () => {
+    if (scrollContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+      
+      // If user has scrolled up (not at bottom), mark as user scrolled
+      if (scrollTop + clientHeight < scrollHeight - 10) {
+        setUserHasScrolled(true);
+      } 
+      // If user has scrolled to bottom, reset the flag
+      else if (scrollTop + clientHeight >= scrollHeight - 10) {
+        setUserHasScrolled(false);
+      }
+      
+      // Store the current scroll position for reference
+      lastScrollTopRef.current = scrollTop;
+      lastScrollHeightRef.current = scrollHeight;
     }
-  }, [state.messages, state.typingProgress, state.showLoadingDots])
+  };
+
+  // Auto-scroll only when a new message first appears and user hasn't scrolled up
+  useEffect(() => {
+    // Only scroll if the container exists
+    if (scrollContainerRef.current) {
+      // Only auto-scroll if user hasn't manually scrolled up
+      if (!userHasScrolled) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+      }
+    }
+  }, [state.messages, userHasScrolled]);
   
+  // Scroll once when typing starts
+  useEffect(() => {
+    // Only scroll when typing begins and user hasn't manually scrolled up
+    if (!state.typingProgress.isComplete && state.typingProgress.text.length === 1 && !userHasScrolled) {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+      }
+    }
+  }, [state.typingProgress, userHasScrolled]);
+
   // Clean up animations and timers on unmount
   useEffect(() => {
     return () => {
@@ -308,83 +345,105 @@ const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
   }
   
   return (
-    <Card
-      className={cn(
-        "z-10 flex h-screen max-h-[335px] w-full flex-col shadow-md md:h-[600px]",
-        className
-      )}
+    <div
+      className={cn("relative z-10 w-full py-12 sm:py-16 md:py-24", className)}
     >
-      <CardContent className="flex h-full flex-col p-6">
-        <div
-          ref={messageContainerRef}
-          className="mb-4 flex-1 space-y-4 overflow-y-auto"
-        >
-          {/* Display completed messages */}
-          {state.messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.sender === 'user' ? "justify-end" : "justify-start"} opacity-100 transition-opacity duration-500`}
-            >
-              <div
-                className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                  message.sender === 'user'
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted"
-                }`}
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        {/* Single Card Container - Using Tailwind CSS isolation to prevent scroll bubbling */}
+        <div className="relative mx-auto w-full max-w-2xl isolation-auto">
+          <div className="m-2 w-full min-w-0">
+            {/* Main chat container with fixed height */}
+            <div className="h-[670px] w-full rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-md sm:p-6 dark:bg-neutral-900/60">
+              {/* Scrollable container with contained scroll context */}
+              <div 
+                ref={scrollContainerRef}
+                className="h-full w-full overflow-y-auto overscroll-contain" 
+                style={{
+                  scrollbarWidth: "thin",
+                  scrollbarColor: "rgba(156, 163, 175, 0.5) transparent",
+                  msOverflowStyle: "auto"
+                }}
+                onScroll={handleScroll}
               >
-                <p>{message.text}</p>
-                <div
-                  className={`mt-1 text-xs ${message.sender === 'user' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
-                >
-                  {message.timestamp.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                {/* Flex container to push content to bottom */}
+                <div className="flex h-full flex-col">
+                  {/* Spacer to push messages to the bottom */}
+                  <div className="flex-grow"></div>
+                  
+                  {/* Message container */}
+                  <div className="flex flex-col space-y-4 p-1">
+                    {/* Display completed messages in chronological order */}
+                    {state.messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex ${message.sender === 'user' ? "justify-end" : "justify-start"} opacity-100 transition-opacity duration-500`}
+                      >
+                        <div
+                          className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                            message.sender === 'user'
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted"
+                          }`}
+                        >
+                          <p>{message.text}</p>
+                          <div
+                            className={`mt-1 text-xs ${message.sender === 'user' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                          >
+                            {message.timestamp.toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    
+                    {/* Show typing animation */}
+                    {!state.typingProgress.isComplete && (
+                      <div
+                        className={`flex ${state.stage === 'TYPING_QUESTION' ? "justify-end" : "justify-start"} animate-fadeIn`}
+                      >
+                        <div
+                          className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                            state.stage === 'TYPING_QUESTION'
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted"
+                          }`}
+                        >
+                          <p>{state.typingProgress.text}<span className="inline-block animate-pulse">|</span></p>
+                          <div
+                            className={`mt-1 text-xs ${state.stage === 'TYPING_QUESTION' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                          >
+                            {new Date().toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Show loading dots */}
+                    {state.showLoadingDots && (
+                      <div className="flex justify-start">
+                        <div className="flex items-center space-x-1.5 px-4 py-2">
+                          <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "0ms", animationDuration: "1s" }}></div>
+                          <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "200ms", animationDuration: "1s" }}></div>
+                          <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "400ms", animationDuration: "1s" }}></div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Message end marker for auto-scrolling */}
+                    <div ref={messagesEndRef} />
+                  </div>
                 </div>
               </div>
             </div>
-          ))}
-          
-          {/* Show typing animation */}
-          {!state.typingProgress.isComplete && (
-            <div
-              className={`flex ${state.stage === 'TYPING_QUESTION' ? "justify-end" : "justify-start"} animate-fadeIn`}
-            >
-              <div
-                className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                  state.stage === 'TYPING_QUESTION'
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted"
-                }`}
-              >
-                <p>{state.typingProgress.text}<span className="inline-block animate-pulse">|</span></p>
-                <div
-                  className={`mt-1 text-xs ${state.stage === 'TYPING_QUESTION' ? "text-primary-foreground/70" : "text-muted-foreground"}`}
-                >
-                  {new Date().toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-          
-          {/* Show loading dots */}
-          {state.showLoadingDots && (
-            <div className="flex justify-start">
-              <div className="flex items-center space-x-1.5 px-4 py-2">
-                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "0ms", animationDuration: "1s" }}></div>
-                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "200ms", animationDuration: "1s" }}></div>
-                <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/40" style={{ animationDelay: "400ms", animationDuration: "1s" }}></div>
-              </div>
-            </div>
-          )}
-          
-          <div ref={messagesEndRef} />
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
