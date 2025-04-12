@@ -143,6 +143,7 @@ func main() {
 		"http://eliza:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
+		"https://preview.heysquib.com",
 		"https://squib-git-dev-setup-squib.vercel.app",
 		"https://api.heysquib.com",
 		"https://squib-git-env-config-squib.vercel.app", // Add the specific Vercel URL
