@@ -28,11 +28,25 @@ const ClientSectionContent = () => {
   return (
     <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2">
       <div className="flex flex-col items-center justify-center">
+        <div className="text-center">
+          <p className="text-[#9153C5] font-medium">Unstoppable insight. Unfair advantage.</p>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2">Know Your Leads Like Never Before</h3>
+          <p className="text-muted-foreground mt-2 max-w-lg">
+            Unlock deep, human-level lead profiles - demographics, intent, style, and signals your competitors can't even touch.
+          </p>
+        </div>
         <Suspense fallback={<Skeleton className="h-full w-full" />}>
           <SectionContent />
         </Suspense>
       </div>
       <div className="flex flex-col items-center justify-center">
+        <div className="text-center">
+          <p className="text-[#9153C5] font-medium">Talk Before You Pitch</p>
+          <h3 className="text-2xl font-bold mt-2">Practice the Close, Perfect the Pitch</h3>
+          <p className="text-muted-foreground mt-2 max-w-lg">
+            Rehearse your pitch against enriched lead profiles to convert faster and sell smarter.
+          </p>
+        </div>
         <Suspense fallback={<Skeleton className="h-full w-full" />}>
           <SectionChat />
         </Suspense>
@@ -44,15 +58,6 @@ const ClientSectionContent = () => {
 const SectionStack = () => {
   return (
     <LazySection threshold={0.15}>
-      <div className="mb-10 text-center">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Streamlined Lead Intelligence
-        </h2>
-        <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg">
-          Gain deep insights into your leads with enriched data and intelligent
-          conversation.
-        </p>
-      </div>
       <ClientSectionContent />
     </LazySection>
   )

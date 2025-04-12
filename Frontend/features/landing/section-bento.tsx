@@ -600,12 +600,12 @@ export function SectionBento() {
     <LazySection threshold={0.05}>
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
         <div className="mb-8 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
-            Everything you need for your brand
+        <p className="text-[#9153C5] font-medium mb-2">Everything You Need for Your Brand, All in One Stack</p>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
+            Agents That Know, Grow, and Close
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
-            Sub text description goes here. Sub text description goes here. Sub
-            text description goes here.
+            Launch agents that build your presence, capture your hottest leads, and convert them with enrichment that feels like magic.
           </p>
         </div>
         <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
