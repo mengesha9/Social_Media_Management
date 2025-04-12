@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useRef, forwardRef, useEffect } from "react"
+import React, { useState, useRef, forwardRef, lazy, Suspense } from "react"
 import {
   BellIcon,
   CalendarIcon,
@@ -16,15 +16,16 @@ import {
 } from "@heroicons/react/24/outline"
 
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
-import MetaBalls from "@/features/landing/components/meta-balls"
-// import TiltedCard from "@/features/landing/ui/tilted-card"
-import Carousel from "@/features/landing/ui/carousel"
-// import GlassIcons from "@/features/landing/ui/glassicon"
-import { AnimatedBeam } from "@/features/landing/ui/animated-beam"
-import { AnimatedList } from "@/features/landing/ui/animated-list"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 
+// Lazily load heavy components
+const AnimatedBeam = lazy(() => import("./ui/animated-beam").then(mod => ({ default: mod.AnimatedBeam })))
+const AnimatedList = lazy(() => import("./ui/animated-list").then(mod => ({ default: mod.AnimatedList })))
+const Carousel = lazy(() => import("./ui/carousel"))
+
+// A lightweight Circle component for the network visualization
 const Circle = forwardRef<
   HTMLDivElement,
   { className?: string; children?: React.ReactNode }
@@ -44,53 +45,73 @@ const Circle = forwardRef<
 
 Circle.displayName = "Circle"
 
-const Content0 = () => {
+// First, improve the useIntersectionObserver hook to prevent memory leaks and be more efficient
+const useIntersectionObserver = (threshold = 0.1, once = true) => {
+  const [isVisible, setIsVisible] = useState(false)
+  const ref = useRef(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+
+  React.useEffect(() => {
+    // If already visible and once=true, don't create a new observer
+    if (once && isVisible) return;
+    
+    // Create observer only if we don't already have one
+    if (!observerRef.current) {
+      observerRef.current = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setIsVisible(true)
+            // If once is true, disconnect after becoming visible
+            if (once && observerRef.current) {
+              observerRef.current.disconnect();
+              observerRef.current = null;
+            }
+          } else if (!once) {
+            setIsVisible(false)
+          }
+        },
+        { threshold, rootMargin: '100px' }
+      );
+    }
+    
+    const currentElement = ref.current;
+    if (currentElement && observerRef.current) {
+      observerRef.current.observe(currentElement);
+    }
+    
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
+    };
+  }, [threshold, once, isVisible]);
+
+  return [isVisible, ref] as const;
+};
+
+// Memoize the Content components to prevent unnecessary re-renders
+
+const Content0 = React.memo(() => {
   return (
     <div className="flex h-full w-full items-center justify-center overflow-hidden p-4">
       <div className="flex flex-col items-center justify-center gap-2">
         <div className="flex flex-row items-center justify-center gap-2">
-          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
-            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
-              <span className="block text-end">
-                <div className="flex h-[24px] w-[24px] items-center justify-center">
-                  <Bot className="h-4 w-4" />
-                </div>
+          {/* Simplified to use only 2 agent buttons instead of 3 */}
+          {[0, 1].map((i) => (
+            <kbd key={i} className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
+              <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
+                <span className="block text-end">
+                  <div className="flex h-[24px] w-[24px] items-center justify-center">
+                    <Bot className="h-4 w-4" />
+                  </div>
+                </span>
+                <span className="text-xs font-medium text-nowrap">agent</span>
               </span>
-              <span className="text-xs font-medium text-nowrap">agent</span>
-            </span>
-          </kbd>
-          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
-            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
-              <span className="block text-end">
-                <div className="flex h-[24px] w-[24px] items-center justify-center">
-                  <Bot className="h-4 w-4" />
-                </div>
-              </span>
-              <span className="text-xs font-medium text-nowrap">agent</span>
-            </span>
-          </kbd>
-          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
-            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
-              <span className="block text-end">
-                <div className="flex h-[24px] w-[24px] items-center justify-center">
-                  <Bot className="h-4 w-4" />
-                </div>
-              </span>
-              <span className="text-xs font-medium text-nowrap">agent</span>
-            </span>
-          </kbd>
+            </kbd>
+          ))}
         </div>
         <div className="flex flex-row items-center justify-center gap-2">
-          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
-            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
-              <span className="block text-end">
-                <div className="flex h-[24px] w-[24px] items-center justify-center">
-                  <Bot className="h-4 w-4" />
-                </div>
-              </span>
-              <span className="text-xs font-medium text-nowrap">agent</span>
-            </span>
-          </kbd>
           <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
             <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
               <span className="block text-end">
@@ -107,38 +128,16 @@ const Content0 = () => {
       </div>
     </div>
   )
-}
+});
 
-const Content1 = () => {
-  const [isVisible, setIsVisible] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
+// Optimize the animations component to only render beams when in view and disconnect observer when no longer needed
+const Content1 = React.memo(() => {
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
   const div1Ref = useRef<HTMLDivElement>(null)
   const div2Ref = useRef<HTMLDivElement>(null)
   const div3Ref = useRef<HTMLDivElement>(null)
-  const div4Ref = useRef<HTMLDivElement>(null)
-  const div5Ref = useRef<HTMLDivElement>(null)
   const div6Ref = useRef<HTMLDivElement>(null)
   const div7Ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    
-    observerRef.current = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-    
-    observerRef.current.observe(containerRef.current);
-    
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, []);
 
   return (
     <div
@@ -148,7 +147,7 @@ const Content1 = () => {
       <div className="flex size-full max-w-lg flex-col items-center justify-between gap-5">
         <div className="flex justify-center">
           <Circle ref={div7Ref}>
-            <Icons.user />
+            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
           </Circle>
         </div>
         <div className="flex justify-center">
@@ -161,25 +160,20 @@ const Content1 = () => {
           </Circle>
         </div>
         <div className="flex flex-row justify-center gap-2">
+          {/* Reduced number of circles from 5 to 3 */}
           <Circle ref={div1Ref}>
-            <Icons.user />
+            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
           </Circle>
           <Circle ref={div2Ref}>
-            <Icons.user />
+            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
           </Circle>
           <Circle ref={div3Ref}>
-            <Icons.user />
-          </Circle>
-          <Circle ref={div4Ref}>
-            <Icons.user />
-          </Circle>
-          <Circle ref={div5Ref}>
-            <Icons.user />
+            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
           </Circle>
         </div>
       </div>
       {isVisible && (
-        <>
+        <Suspense fallback={null}>
           <AnimatedBeam
             containerRef={containerRef}
             fromRef={div1Ref}
@@ -195,9 +189,9 @@ const Content1 = () => {
             fromRef={div2Ref}
             toRef={div6Ref}
             reverse={true}
-            curvature={10}
+            curvature={0}
             duration={2}
-            delay={0.4}
+            delay={0.6}
             repeatDelay={0}
           />
           <AnimatedBeam
@@ -205,29 +199,9 @@ const Content1 = () => {
             fromRef={div3Ref}
             toRef={div6Ref}
             reverse={true}
-            curvature={0}
-            duration={2}
-            delay={0.8}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div4Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={-10}
-            duration={2}
-            delay={1.2}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div5Ref}
-            toRef={div6Ref}
-            reverse={true}
             curvature={-20}
             duration={2}
-            delay={1.6}
+            delay={1.2}
             repeatDelay={0}
           />
           <AnimatedBeam
@@ -240,24 +214,29 @@ const Content1 = () => {
             delay={0}
             repeatDelay={1}
           />
-        </>
+        </Suspense>
       )}
     </div>
   )
-}
+});
 
-const Content2 = () => {
-  interface Item {
-    name: string
-    description: string
-    location: string
-    industry: string
-    buyingIntent: string
-    profilePic: string
-    time: string
+// Greatly reduce the number of notifications and optimize rendering
+const Content2 = React.memo(() => {
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
+  
+  // Define a proper interface for notification items
+  interface NotificationItem {
+    name: string;
+    description: string;
+    location: string;
+    industry: string;
+    buyingIntent: string;
+    profilePic: string;
+    time: string;
   }
-
-  let notifications = [
+  
+  // Significantly reduced the number of notifications to improve performance
+  const notifications: NotificationItem[] = React.useMemo(() => [
     {
       name: "Oliver Mildenhall",
       description: "Founder",
@@ -294,84 +273,29 @@ const Content2 = () => {
       profilePic: "/branding/internal/landing/squib_cpu2.png",
       time: "2m ago",
     },
-  ]
+  ], []);
 
-  // Limit the number of copies to 20 instead of 200 (80 notifications instead of 800)
-  notifications = Array.from({ length: 20 }, () => notifications).flat()
+  // Create only 3 copies instead of 8 to reduce rendering load - 12 total items
+  const extendedNotifications = React.useMemo(() => 
+    Array.from({ length: 3 }, () => notifications).flat(), 
+  [notifications]);
 
-  const [isVisible, setIsVisible] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    
-    observerRef.current = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-    
-    observerRef.current.observe(containerRef.current);
-    
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, []);
-
-  const Notification = ({
-    name,
-    description,
-    location,
-    industry,
-    buyingIntent,
-    profilePic,
-    time,
-  }: Item) => {
-    const [isItemVisible, setIsItemVisible] = useState(false)
-    const notificationRef = useRef<HTMLElement>(null)
-
-    useEffect(() => {
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          setIsItemVisible(entry.isIntersecting)
-        },
-        { threshold: 0.1 }
-      )
-
-      if (notificationRef.current) {
-        observer.observe(notificationRef.current)
-      }
-
-      return () => {
-        if (notificationRef.current) {
-          observer.unobserve(notificationRef.current)
-        }
-      }
-    }, [])
-
-    if (!isItemVisible && notificationRef.current) {
-      return (
-        <figure
-          ref={notificationRef as React.RefObject<HTMLElement>}
-          className="min-h-[120px] w-full max-w-full sm:min-h-[180px] sm:w-8/9 sm:max-w-[400px]"
-        />
-      )
-    }
-
+  // Memoize notification component to prevent re-renders
+  const Notification = React.memo(({ 
+    name, 
+    description, 
+    location, 
+    industry, 
+    buyingIntent, 
+    profilePic, 
+    time 
+  }: NotificationItem) => {
     return (
       <figure
-        ref={notificationRef as React.RefObject<HTMLElement>}
         className={cn(
           "relative mx-auto min-h-fit w-full max-w-full overflow-hidden rounded-xl p-2.5 sm:w-8/9 sm:max-w-[400px] sm:rounded-2xl sm:p-4",
-          // animation styles
           "transition-all duration-200 ease-in-out hover:scale-[103%]",
-          // light styles
           "border-1 border-neutral-200 bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
-          // dark styles
           "transform-gpu dark:bg-transparent dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)]"
         )}
       >
@@ -382,10 +306,6 @@ const Content2 = () => {
                 src={profilePic}
                 alt={`${name}'s profile`}
                 className="size-full object-cover"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement
-                  target.src = "/branding/internal/landing/squib_cpu2.png"
-                }}
               />
             </div>
           </div>
@@ -431,47 +351,32 @@ const Content2 = () => {
         </div>
       </figure>
     )
-  }
+  });
+
+  // Fixed delay for better performance
+  const LIST_DELAY = 500;
 
   return (
     <div className="flex h-full w-full items-center justify-center p-2 sm:p-4" ref={containerRef}>
       <div className="relative flex h-full w-full flex-col overflow-hidden">
         {isVisible && (
-          <AnimatedList className="px-1 sm:px-2" delay={2000}>
-            {notifications.map((item, idx) => (
-              <Notification {...item} key={idx} />
-            ))}
-          </AnimatedList>
+          <Suspense fallback={<Skeleton className="h-full w-full" />}>
+            <AnimatedList className="px-1 sm:px-2" delay={LIST_DELAY}>
+              {extendedNotifications.map((item, idx) => (
+                <Notification {...item} key={idx} />
+              ))}
+            </AnimatedList>
+          </Suspense>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 dark:from-black/50"></div>
       </div>
     </div>
   )
-}
+});
 
-const Content5 = () => {
-  const [isVisible, setIsVisible] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    
-    observerRef.current = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-    
-    observerRef.current.observe(containerRef.current);
-    
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, []);
+// Optimize the MetaBalls component to reduce CPU usage
+const Content5 = React.memo(() => {
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
 
   return (
     <div 
@@ -479,125 +384,120 @@ const Content5 = () => {
       ref={containerRef}
     >
       {isVisible && (
-        <MetaBalls
-          color="#999999"
-          cursorBallColor="#999999"
-          cursorBallSize={1}
-          ballCount={25}
-          animationSize={30}
-          enableMouseInteraction={true}
-          enableTransparency={true}
-          hoverSmoothness={0.05}
-          clumpFactor={1.35}
-          speed={0.4}
-        />
+        <Suspense fallback={<Skeleton className="h-full w-full" />}>
+          {/* <MetaBalls
+            color="#999999"
+            cursorBallColor="#999999"
+            cursorBallSize={0.8}
+            // Further reduced ball count and animation complexity
+            ballCount={8}
+            animationSize={20}
+            enableMouseInteraction={false}
+            enableTransparency={true}
+            hoverSmoothness={0.02}
+            clumpFactor={1.2}
+            speed={0.25}
+          /> */}
+        </Suspense>
       )}
     </div>
   )
-}
+});
 
-const Content7 = () => {
+// Optimize carousel to prevent unnecessary renders
+const Content7 = React.memo(() => {
   const [isHovered, setIsHovered] = useState<boolean>(false)
-  const [isVisible, setIsVisible] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-    
-    observerRef.current = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-    
-    observerRef.current.observe(containerRef.current);
-    
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, []);
+  // Use callback to prevent recreation on each render
+  const handleMouseEnter = React.useCallback(() => setIsHovered(true), []);
+  const handleMouseLeave = React.useCallback(() => setIsHovered(false), []);
+
+  // Create simple loading fallback
+  const LoadingFallback = React.memo(() => <Skeleton className="h-full w-full" />);
 
   return (
     <div
       className="flex h-full w-full items-center justify-center p-4"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       ref={containerRef}
     >
       {isVisible && (
-        <Carousel
-          baseWidth={175}
-          baseHeight={200}
-          autoplay={true}
-          autoplayDelay={3000}
-          fastAutoplayDelay={500}
-          pauseOnHover={true}
-          loop={true}
-          round={false}
-          isCardHovered={isHovered}
-        />
+        <Suspense fallback={<LoadingFallback />}>
+          <Carousel
+            baseWidth={175}
+            baseHeight={200}
+            autoplay={true}
+            autoplayDelay={5000}
+            fastAutoplayDelay={2000}
+            pauseOnHover={true}
+            loop={true}
+            round={false}
+            isCardHovered={isHovered}
+          />
+        </Suspense>
       )}
     </div>
   )
-}
+});
 
-const features = [
-  {
-    Icon: FileTextIcon,
-    name: "Social Media Agents",
-    description: "Description Card 0",
-    href: "/",
-    background: <img className="absolute -top-20 -right-20 opacity-60" />,
-    className: "sm:col-span-1 md:col-span-1", // Small card
-    customContent: <Content0 />,
-  },
-  {
-    Icon: MagicWandIcon,
-    name: "Lead Generation Agents",
-    description: "Description Card 1",
-    href: "/",
-    background: <img className="absolute -top-20 -right-20 opacity-60" />,
-    className: "sm:col-span-1 md:col-span-1 row-span-2", // Large card (2 rows)
-    customContent: <Content1 />,
-  },
-  {
-    Icon: MixerHorizontalIcon,
-    name: "Enrichment Agents",
-    description: "Description Card 2",
-    href: "/",
-    background: <img className="absolute -top-20 -right-20 opacity-60" />,
-    className: "sm:col-span-1 md:col-span-1", // Small card
-    customContent: <Content2 />,
-  },
-  {
-    Icon: CalendarIcon,
-    name: "Templates",
-    description:
-      "Select from pre-trained agent templates designed for specific industries or online personas. Tailor your posts based on a selection that fits your brand's style and goals.",
-    href: "/",
-    background: <img className="absolute -top-20 -right-20 opacity-60" />,
-    className: "sm:col-span-1 md:col-span-1", // Small card
-    customContent: <Content7 />,
-  },
-  {
-    Icon: LockClosedIcon,
-    name: "Audience Analysis",
-    description:
-      "We analyze your audience to find high buying intent leads, and then we send them to your sales team.",
-    href: "/",
-    background: <img className="absolute -top-20 -right-20 opacity-60" />,
-    className: "sm:col-span-1 md:col-span-1", // Small card
-    customContent: <Content5 />,
-  },
-]
-
-export function SectionBento() {
+// Memoize the SectionBento component to prevent unnecessary re-renders
+export const SectionBento = React.memo(function SectionBento() {
+  // Define features inside the component so useMemo works properly
+  const features = React.useMemo(() => [
+    {
+      Icon: Bot,
+      name: "Social Media Agents",
+      description: "Description Card 0",
+      href: "/",
+      background: null,
+      className: "sm:col-span-1 md:col-span-1", 
+      customContent: <Content0 />,
+    },
+    {
+      Icon: UserIcon,
+      name: "Lead Generation Agents",
+      description: "Description Card 1",
+      href: "/",
+      background: null,
+      className: "sm:col-span-1 md:col-span-1 row-span-2",
+      customContent: <Content1 />,
+    },
+    {
+      Icon: Bot,
+      name: "Enrichment Agents",
+      description: "Description Card 2",
+      href: "/",
+      background: null,
+      className: "sm:col-span-1 md:col-span-1",
+      customContent: <Content2 />,
+    },
+    {
+      Icon: Bot,
+      name: "Templates",
+      description:
+        "Select from pre-trained agent templates designed for specific industries or online personas.",
+      href: "/",
+      background: null,
+      className: "sm:col-span-1 md:col-span-1",
+      customContent: <Content7 />,
+    },
+    {
+      Icon: Bot,
+      name: "Audience Analysis",
+      description:
+        "We analyze your audience to find high buying intent leads, and then we send them to your sales team.",
+      href: "/",
+      background: null,
+      className: "sm:col-span-1 md:col-span-1",
+      customContent: <Content5 />,
+    },
+  ], []);
+  
+  // Use a higher threshold to ensure components are really on screen before loading
   return (
-    <LazySection threshold={0.05}>
+    <LazySection threshold={0.2}>
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
         <div className="mb-8 text-center">
         <p className="text-[#9153C5] font-medium mb-2">Everything You Need for Your Brand, All in One Stack</p>
@@ -616,7 +516,7 @@ export function SectionBento() {
       </div>
     </LazySection>
   )
-}
+})
 
 const Icons = {
   notion: () => (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, memo } from "react"
 import { cn } from "@/utils/ui/utils"
 
 interface LazySectionProps {
@@ -10,7 +10,8 @@ interface LazySectionProps {
   rootMargin?: string
 }
 
-export function LazySection({
+// Memoize the LazySection component to prevent unnecessary re-renders
+export const LazySection = memo(function LazySection({
   children,
   className,
   threshold = 0.1,
@@ -18,33 +19,48 @@ export function LazySection({
 }: LazySectionProps) {
   const [isVisible, setIsVisible] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
+    // Skip if already visible
+    if (isVisible) return;
+    
+    // Create observer only once
+    if (!observerRef.current) {
+      observerRef.current = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setIsVisible(true)
+            // Immediately disconnect after becoming visible
+            observerRef.current?.disconnect()
+            observerRef.current = null
+          }
+        },
+        {
+          threshold,
+          rootMargin,
         }
-      },
-      {
-        threshold,
-        rootMargin,
-      }
-    )
+      )
+    }
 
-    if (ref.current) {
-      observer.observe(ref.current)
+    // Observe the current element
+    const currentRef = ref.current
+    if (currentRef) {
+      observerRef.current.observe(currentRef)
     }
 
     return () => {
-      observer.disconnect()
+      // Only disconnect if observer exists
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+        observerRef.current = null
+      }
     }
-  }, [threshold, rootMargin])
+  }, [isVisible, threshold, rootMargin])
 
   return (
     <div ref={ref} className={cn("min-h-[1px]", className)}>
       {isVisible && children}
     </div>
   )
-}
+})

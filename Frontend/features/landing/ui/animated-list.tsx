@@ -7,9 +7,15 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react"
 
-export function AnimatedListItem({ children }: { children: React.ReactNode }) {
+// Memoize list item to prevent unnecessary re-renders
+export const AnimatedListItem = React.memo(function AnimatedListItem({ 
+  children 
+}: { 
+  children: React.ReactNode 
+}) {
   const animations = {
     initial: { scale: 0, opacity: 0 },
     animate: { scale: 1, opacity: 1, originY: 0 },
@@ -22,7 +28,7 @@ export function AnimatedListItem({ children }: { children: React.ReactNode }) {
       {children}
     </motion.div>
   )
-}
+})
 
 export interface AnimatedListProps extends ComponentPropsWithoutRef<"div"> {
   children: React.ReactNode
@@ -36,18 +42,38 @@ export const AnimatedList = React.memo(
       () => React.Children.toArray(children),
       [children]
     )
+    
+    // Use ref for timer to prevent memory leaks
+    const timerRef = useRef<NodeJS.Timeout | null>(null)
 
     useEffect(() => {
-      const timeout = setTimeout(() => {
-        setIndex((prevIndex) => (prevIndex + 1) % childrenArray.length)
-      }, delay)
+      // Clear existing timer if it exists
+      if (timerRef.current) {
+        clearTimeout(timerRef.current)
+      }
+      
+      // Only create a new timer if we haven't shown all items yet
+      if (index < childrenArray.length - 1) {
+        timerRef.current = setTimeout(() => {
+          setIndex((prevIndex) => {
+            const nextIndex = prevIndex + 1;
+            return nextIndex < childrenArray.length ? nextIndex : prevIndex;
+          })
+        }, delay)
+      }
 
-      return () => clearTimeout(timeout)
+      // Clean up timer on unmount or when index changes
+      return () => {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current)
+          timerRef.current = null
+        }
+      }
     }, [index, delay, childrenArray.length])
 
+    // Memoize the items to show to prevent recalculation on every render
     const itemsToShow = useMemo(() => {
-      const result = childrenArray.slice(0, index + 1).reverse()
-      return result
+      return childrenArray.slice(0, index + 1).reverse()
     }, [index, childrenArray])
 
     return (

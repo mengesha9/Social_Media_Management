@@ -92,13 +92,19 @@ export default function Carousel({
   const x = useMotionValue(0)
   const [isHovered, setIsHovered] = useState<boolean>(false)
   const [isResetting, setIsResetting] = useState<boolean>(false)
-
+  
+  // Add refs for improved performance
   const containerRef = useRef<HTMLDivElement>(null)
+  const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const resetTimerRef = useRef<NodeJS.Timeout | null>(null)
+  
+  // Memoize hover event handlers
+  const handleMouseEnter = React.useCallback(() => setIsHovered(true), []);
+  const handleMouseLeave = React.useCallback(() => setIsHovered(false), []);
+  
   useEffect(() => {
     if (pauseOnHover && containerRef.current) {
       const container = containerRef.current
-      const handleMouseEnter = () => setIsHovered(true)
-      const handleMouseLeave = () => setIsHovered(false)
       container.addEventListener("mouseenter", handleMouseEnter)
       container.addEventListener("mouseleave", handleMouseLeave)
       return () => {
@@ -106,13 +112,20 @@ export default function Carousel({
         container.removeEventListener("mouseleave", handleMouseLeave)
       }
     }
-  }, [pauseOnHover])
+  }, [pauseOnHover, handleMouseEnter, handleMouseLeave])
 
+  // Optimize autoplay effect with cleanup
   useEffect(() => {
+    // Clear any existing timer
+    if (autoplayTimerRef.current) {
+      clearInterval(autoplayTimerRef.current)
+      autoplayTimerRef.current = null
+    }
+    
     if (autoplay && (!pauseOnHover || !isHovered)) {
       const currentDelay = isCardHovered ? fastAutoplayDelay : autoplayDelay
-
-      const timer = setInterval(() => {
+      
+      autoplayTimerRef.current = setInterval(() => {
         setCurrentIndex((prev) => {
           if (prev === items.length - 1 && loop) {
             return prev + 1 // Animate to clone.
@@ -123,7 +136,13 @@ export default function Carousel({
           return prev + 1
         })
       }, currentDelay)
-      return () => clearInterval(timer)
+    }
+    
+    return () => {
+      if (autoplayTimerRef.current) {
+        clearInterval(autoplayTimerRef.current)
+        autoplayTimerRef.current = null
+      }
     }
   }, [
     autoplay,
@@ -139,16 +158,25 @@ export default function Carousel({
 
   const effectiveTransition = isResetting ? { duration: 0 } : SPRING_OPTIONS
 
-  const handleAnimationComplete = () => {
+  const handleAnimationComplete = React.useCallback(() => {
     if (loop && currentIndex === carouselItems.length - 1) {
       setIsResetting(true)
       x.set(0)
       setCurrentIndex(0)
-      setTimeout(() => setIsResetting(false), 50)
+      
+      // Clean up any existing timer
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current)
+      }
+      
+      resetTimerRef.current = setTimeout(() => {
+        setIsResetting(false)
+        resetTimerRef.current = null
+      }, 50)
     }
-  }
+  }, [loop, currentIndex, carouselItems.length, x]);
 
-  const handleDragEnd = (
+  const handleDragEnd = React.useCallback((
     _: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo
   ): void => {
@@ -167,16 +195,29 @@ export default function Carousel({
         setCurrentIndex((prev) => Math.max(prev - 1, 0))
       }
     }
-  }
+  }, [loop, currentIndex, items.length, carouselItems.length]);
 
-  const dragProps = loop
+  // Memoize drag constraints
+  const dragProps = React.useMemo(() => loop
     ? {}
     : {
         dragConstraints: {
           left: -trackItemOffset * (carouselItems.length - 1),
           right: 0,
         },
+      }, [loop, trackItemOffset, carouselItems.length]);
+
+  // Cleanup timers when component unmounts
+  useEffect(() => {
+    return () => {
+      if (autoplayTimerRef.current) {
+        clearInterval(autoplayTimerRef.current)
       }
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current)
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -202,6 +243,8 @@ export default function Carousel({
           perspective: 1000,
           perspectiveOrigin: `${currentIndex * trackItemOffset + itemWidth / 2}px 50%`,
           x,
+          // Add will-change to improve performance
+          willChange: "transform",
         }}
         onDragEnd={handleDragEnd}
         animate={{ x: -(currentIndex * trackItemOffset) }}
