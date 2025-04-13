@@ -2,19 +2,10 @@
 
 import React, { useState, useRef, forwardRef, lazy, Suspense } from "react"
 import {
-  BellIcon,
-  CalendarIcon,
-  DocumentTextIcon as FileTextIcon,
-  GlobeAltIcon as GlobeIcon,
-  ArrowRightOnRectangleIcon as InputIcon,
-  SparklesIcon as MagicWandIcon,
-  LockClosedIcon,
-  AdjustmentsHorizontalIcon as MixerHorizontalIcon,
-  Cog6ToothIcon as GearIcon,
   UserIcon,
-  ChatBubbleLeftRightIcon as Bot,
 } from "@heroicons/react/24/outline"
 
+import { Bot } from "lucide-react"
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
