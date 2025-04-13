@@ -7,16 +7,16 @@ import { cn } from "@/utils/ui/utils"
 // Define conversation data
 const PREDEFINED_CONVERSATION = [
   {
-    question: "What are Camden's buying habits?",
-    answer: "Camden doesn't like to rush buying. He takes his time, does his research, and then buys when he's ready. Any added pressure can make him much less likely to buy."
+    question: "What kind of messaging does Camden respond to best?",
+    answer: "Camden scans fast and skips fluff. He's sharp, so lead with a punchy insight or ROI stat. If your product has a slick UX and makes him feel like he's ahead of the curve, he'll lean in. Don't oversell - he'll see through it."
   },
   {
-    question: "I want to sell to Camden. What unique selling points can I offer?",
-    answer: "Camden is highly active on Twitter, following two of your competitors. I would suggest starting a 8 touch targeted campaign on multiple platforms to reach him."
+    question: "What kind of outreach is most likely to convert to a demo?",
+    answer: "A cold pitch won't stick unless it's tailored. He's active on Twitter, so a smart reply or DM after he engages with a competitor's post can break the ice. Then follow with a clean, GenZ style LinkedIn message that shows you've actually done your homework."
   },
   {
     question: "How can I use Camden's hobbies, interests and signals to convert Camden?",
-    answer: "Camden is a huge fan of the New York Yankees. You could sponsor him or send him tickets to a game. (Somthing else - refine this sentence)"
+    answer: "Tap into his love for niche coffee and golf - offer a personalized gift or event invite that feels thoughtful, not salesy. Then connect it to a clear, data-backed value prop that aligns with his no-fluff style."
   }
 ]
 

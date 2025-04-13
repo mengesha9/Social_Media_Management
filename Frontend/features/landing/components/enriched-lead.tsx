@@ -56,11 +56,11 @@ const person = {
       status: "green",
     },
     {
-      text: "Interested in health-tech space",
+      text: "Interested in Real Estate",
       status: "green",
     },
     {
-      text: "Follower of main competitor",
+      text: "Follower of multiple competitors",
       status: "green",
     },
   ],

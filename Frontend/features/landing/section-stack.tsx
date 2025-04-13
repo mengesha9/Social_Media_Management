@@ -1,58 +1,116 @@
 "use client"
 
 import { LazySection } from "./components/lazy-section"
-import dynamic from "next/dynamic"
-import { Suspense } from "react"
+import { Suspense, lazy, memo, useState, useRef, useEffect } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 
-// Dynamically import the heavy components
-const SectionPreview = dynamic(() => import("./section-preview"), {
-  loading: () => <Skeleton className="h-1/2 w-full" />,
-  ssr: false,
-})
-
-const SectionContent = dynamic(
-  () => import("./components/enriched-lead").then((mod) => mod.SectionContent),
-  {
-    loading: () => <Skeleton className="h-full w-full" />,
-    ssr: false,
-  }
+// Pre-load components statically, but use lazy to defer execution with better error handling
+const SectionPreview = lazy(() => 
+  import("./section-preview")
+    .then(mod => ({ default: mod.default }))
+    .catch(() => ({ default: () => <div>Error loading preview</div> }))
 )
 
-const SectionChat = dynamic(() => import("./components/chat"), {
-  loading: () => <Skeleton className="h-full w-full" />,
-  ssr: false,
+const SectionContent = lazy(() => 
+  import("./components/enriched-lead")
+    .then(mod => ({ default: mod.SectionContent }))
+    .catch(() => ({ default: () => <div>Error loading content</div> }))
+)
+
+const SectionChat = lazy(() => 
+  import("./components/chat")
+    .then(mod => ({ default: mod.default }))
+    .catch(() => ({ default: () => <div>Error loading chat</div> }))
+)
+
+// A lightweight loading component to reduce unnecessary complexity
+const SkeletonLoader = memo(({ className = "" }: { className?: string }) => (
+  <Skeleton className={`${className} w-full`} />
+))
+
+// Custom hook to only load components when they become visible
+const useVisibilityLoading = (threshold = 0.1) => {
+  const [isVisible, setIsVisible] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  
+  useEffect(() => {
+    // Once visible, keep it visible without observing again
+    if (isVisible) return
+    
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true)
+          observer.disconnect()
+        }
+      },
+      { threshold, rootMargin: "100px" }
+    )
+    
+    if (ref.current) {
+      observer.observe(ref.current)
+    }
+    
+    return () => observer.disconnect()
+  }, [isVisible, threshold])
+  
+  return { isVisible, ref }
+}
+
+// Component that only loads its children when visible
+interface VisibilityWrapperProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+const VisibilityWrapper = memo(({ children, className = "" }: VisibilityWrapperProps) => {
+  const { isVisible, ref } = useVisibilityLoading(0.1)
+  
+  return (
+    <div ref={ref} className={className}>
+      {isVisible ? children : <SkeletonLoader className="h-[400px]" />}
+    </div>
+  )
 })
 
-const ClientSectionContent = () => {
+const ClientSectionContent = memo(() => {
   return (
     <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2">
       <div className="flex flex-col items-center justify-center">
-        <Suspense fallback={<Skeleton className="h-full w-full" />}>
-          <SectionContent />
-        </Suspense>
+        <div className="text-center">
+          <p className="text-[#9153C5] font-medium">Unstoppable insight. Unfair advantage.</p>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2">Know Your Leads Like Never Before</h3>
+          <p className="text-muted-foreground mt-2 max-w-lg">
+            Unlock deep, human-level lead profiles - demographics, intent, style, and signals your competitors can't even touch.
+          </p>
+        </div>
+        <VisibilityWrapper>
+          <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
+            <SectionContent />
+          </Suspense>
+        </VisibilityWrapper>
       </div>
       <div className="flex flex-col items-center justify-center">
-        <Suspense fallback={<Skeleton className="h-full w-full" />}>
-          <SectionChat />
-        </Suspense>
+        <div className="text-center">
+          <p className="text-[#9153C5] font-medium">Talk Before You Pitch</p>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2">Practice the Close, Perfect the Pitch</h3>
+          <p className="text-muted-foreground mt-2 max-w-lg">
+            Rehearse your pitch against enriched lead profiles to convert faster and sell smarter.
+          </p>
+        </div>
+        <VisibilityWrapper>
+          <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
+            <SectionChat />
+          </Suspense>
+        </VisibilityWrapper>
       </div>
     </div>
   )
-}
+})
 
 const SectionStack = () => {
   return (
-    <LazySection threshold={0.15}>
-      <div className="mb-10 text-center">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Streamlined Lead Intelligence
-        </h2>
-        <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg">
-          Gain deep insights into your leads with enriched data and intelligent
-          conversation.
-        </p>
-      </div>
+    <LazySection threshold={0.2}>
       <ClientSectionContent />
     </LazySection>
   )
