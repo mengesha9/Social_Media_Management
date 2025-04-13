@@ -1,11 +1,15 @@
 "use client"
 
-import React, { useState, useRef, forwardRef, lazy, Suspense } from "react"
+import React, { useState, useRef, forwardRef, lazy, Suspense, useEffect } from "react"
 import {
   UserIcon,
 } from "@heroicons/react/24/outline"
 
-import { Bot } from "lucide-react"
+// Import social media icons
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon" 
+import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
+import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
@@ -89,29 +93,48 @@ const Content0 = React.memo(() => {
     <div className="flex h-full w-full items-center justify-center overflow-hidden p-4">
       <div className="flex flex-col items-center justify-center gap-2">
         <div className="flex flex-row items-center justify-center gap-2">
-          {[0, 1, 2].map((i) => (
-            <kbd key={i} className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
-              <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
-                <span className="block text-end">
-                  <div className="flex h-[24px] w-[24px] items-center justify-center">
-                    <Bot className="h-4 w-4" />
-                  </div>
-                </span>
-                <span className="text-xs font-medium text-nowrap">agent</span>
+          {/* Replace Bot icons with social media icons */}
+          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
+            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
+              <span className="block text-end">
+                <div className="flex h-[24px] w-[24px] items-center justify-center">
+                  <TwitterIcon className="h-4 w-4" />
+                </div>
               </span>
-            </kbd>
-          ))}
+              <span className="text-xs font-medium text-nowrap">twitter</span>
+            </span>
+          </kbd>
+          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
+            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
+              <span className="block text-end">
+                <div className="flex h-[24px] w-[24px] items-center justify-center">
+                  <LinkedInIcon className="h-4 w-4" />
+                </div>
+              </span>
+              <span className="text-xs font-medium text-nowrap">linkedin</span>
+            </span>
+          </kbd>
+          <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
+            <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
+              <span className="block text-end">
+                <div className="flex h-[24px] w-[24px] items-center justify-center">
+                  <InstagramIcon className="h-4 w-4" />
+                </div>
+              </span>
+              <span className="text-xs font-medium text-nowrap">instagram</span>
+            </span>
+          </kbd>
         </div>
         <div className="flex flex-row items-center justify-center gap-2">
           <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
             <span className="z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.8)] transition-all duration-150 active:translate-y-0 active:shadow-transparent dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-[inset_0px_2px_4px_rgba(255,255,255,0.05)]">
               <span className="block text-end">
                 <div className="flex h-[24px] w-[24px] items-center justify-center">
-                  <Bot className="h-4 w-4" />
+                  <DiscordIcon className="h-4 w-4" />
                 </div>
               </span>
               <span className="text-xs font-medium text-nowrap">
-                Squib Agents
+                Social Agents
               </span>
             </span>
           </kbd>
@@ -365,32 +388,170 @@ const Content2 = React.memo(() => {
   )
 });
 
-// Optimize the MetaBalls component to reduce CPU usage
+// Optimize the Content5 component to include the lead scanner functionality
 const Content5 = React.memo(() => {
   const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
+  
+  // Lead scanner state
+  const [leads, setLeads] = useState<Array<{id: number, x: number, y: number, isScanned: boolean, canBeScanned: boolean, rejected: boolean}>>([])
+  const [currentLeadIndex, setCurrentLeadIndex] = useState<number>(0)
+  const [scannerPosition, setScannerPosition] = useState({ x: 0, y: 0 })
+  const [isPulsing, setIsPulsing] = useState(false)
+  const [isComplete, setIsComplete] = useState(false)
+  const [scanCount, setScanCount] = useState(0)
+  
+  // Generate random leads positions
+  useEffect(() => {
+    if (!isVisible) return;
+    
+    const generateLeads = () => {
+      const newLeads = []
+      // Create 12 random leads
+      for (let i = 0; i < 12; i++) {
+        newLeads.push({
+          id: i,
+          x: 10 + Math.random() * 80, // 10-90% of container width
+          y: 10 + Math.random() * 80, // 10-90% of container height
+          isScanned: false,
+          // Randomly determine if the lead can be converted (turned green) - 60% chance
+          canBeScanned: Math.random() < 0.6,
+          rejected: false
+        })
+      }
+      return newLeads
+    }
+    
+    setLeads(generateLeads())
+    setIsComplete(false)
+    setScanCount(0)
+  }, [isVisible])
+  
+  // Reset the scanning process
+  const resetScanning = React.useCallback(() => {
+    setLeads(prevLeads => 
+      prevLeads.map(lead => ({
+        ...lead,
+        isScanned: false,
+        rejected: false
+      }))
+    )
+    setCurrentLeadIndex(0)
+    setIsComplete(false)
+    setScanCount(0)
+    
+    // If we have leads, reset scanner position to the first lead
+    if (leads.length > 0) {
+      setScannerPosition({ x: leads[0].x, y: leads[0].y })
+    }
+  }, [leads])
+  
+  // Move scanner to next lead every 2 seconds
+  useEffect(() => {
+    if (!isVisible || leads.length === 0 || isComplete) return;
+    
+    const moveScanner = () => {
+      const nextIndex = (currentLeadIndex + 1) % leads.length
+      const targetLead = leads[nextIndex]
+      
+      // Set scanner position to target lead
+      setScannerPosition({ x: targetLead.x, y: targetLead.y })
+      
+      // Set pulsing effect
+      setIsPulsing(true)
+      
+      // Mark lead as scanned after a short delay - only if it can be scanned
+      setTimeout(() => {
+        // Track when we've scanned all leads to start the reset process
+        const newScanCount = scanCount + 1
+        setScanCount(newScanCount)
+        
+        // Update the scanned state and mark as rejected if it can't be scanned
+        setLeads(prevLeads => 
+          prevLeads.map(lead => 
+            lead.id === targetLead.id ? 
+              { 
+                ...lead, 
+                isScanned: lead.canBeScanned,
+                rejected: !lead.canBeScanned
+              } : 
+              lead
+          )
+        )
+        setIsPulsing(false)
+        
+        // If we've gone through all leads, set as complete
+        if (newScanCount >= leads.length) {
+          setIsComplete(true)
+        }
+      }, 500)
+      
+      // Update current lead index
+      setCurrentLeadIndex(nextIndex)
+    }
+    
+    // Set initial position
+    if (currentLeadIndex === 0 && scannerPosition.x === 0 && leads.length > 0) {
+      setScannerPosition({ x: leads[0].x, y: leads[0].y })
+    }
+    
+    const intervalId = setInterval(moveScanner, 2000)
+    return () => clearInterval(intervalId)
+  }, [isVisible, leads, currentLeadIndex, scannerPosition, scanCount, isComplete])
+  
+  // Auto reset when all leads have been scanned
+  useEffect(() => {
+    if (isComplete && isVisible) {
+      const resetTimer = setTimeout(() => {
+        resetScanning()
+      }, 3000) // Wait 3 seconds before resetting
+      
+      return () => clearTimeout(resetTimer)
+    }
+  }, [isComplete, isVisible, resetScanning])
 
   return (
     <div 
       className="flex h-full w-full items-center justify-center p-4"
       ref={containerRef}
     >
-      {isVisible && (
-        <Suspense fallback={<Skeleton className="h-full w-full" />}>
-          <TiltedCard 
-          imageSrc="/branding/internal/landing/squib_cpu2.png"
-          imageHeight={150}
-          imageWidth={150}
-          rotateAmplitude={40}
-          scaleOnHover={1.2}
-          showMobileWarning={false}
-          displayOverlayContent={true}
-          overlayContent={
-              <div className="absolute left-4 top-8 text-black font-medium text-md bg-black/20 p-2 rounded">
-                <p>Agents by Squib</p>
-              </div>
-          }
+      {isVisible ? (
+        <div className="relative w-full h-full rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 overflow-hidden">
+          {/* Lead dots */}
+          {leads.map((lead) => (
+            <div
+              key={lead.id}
+              className={cn(
+                "absolute w-3 h-3 rounded-full transition-colors duration-500",
+                lead.isScanned 
+                  ? "bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]" 
+                  : lead.rejected
+                    ? "bg-red-400 shadow-[0_0_10px_rgba(248,113,113,0.6)]"
+                    : "bg-gray-300 dark:bg-gray-600"
+              )}
+              style={{
+                left: `${lead.x}%`,
+                top: `${lead.y}%`,
+                transform: "translate(-50%, -50%)"
+              }}
+            />
+          ))}
+          
+          {/* Scanner circle */}
+          <div
+            className={cn(
+              "absolute w-8 h-8 rounded-full bg-gradient-to-r from-[#9153C5] to-[#7e44b8] transition-all duration-500 ease-out",
+              isPulsing && "scale-125 opacity-80"
+            )}
+            style={{
+              left: `${scannerPosition.x}%`,
+              top: `${scannerPosition.y}%`,
+              transform: "translate(-50%, -50%)",
+              boxShadow: "0 0 15px rgba(145, 83, 197, 0.4)"
+            }}
           />
-        </Suspense>
+        </div>
+      ) : (
+        <Skeleton className="h-full w-full" />
       )}
     </div>
   )
@@ -439,7 +600,7 @@ export const SectionBento = React.memo(function SectionBento() {
   // Define features inside the component so useMemo works properly
   const features = React.useMemo(() => [
     {
-      Icon: Bot,
+      Icon: TwitterIcon,
       name: "Social Media Agents",
       description: "Automate your presence with agents that sound like you and grow your brand effortlessly. Hands-free posting, replying, and engagement.",
       href: "/",
@@ -448,7 +609,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content0 />,
     },
     {
-      Icon: UserIcon,
+      Icon: LinkedInIcon,
       name: "Lead Generation Agents",
       description: "Identify your most engaged followers and turn passive interest into pipeline.",
       href: "/",
@@ -457,7 +618,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content1 />,
     },
     {
-      Icon: Bot,
+      Icon: InstagramIcon,
       name: "Enrichment Agents",
       description: "Turn raw leads into detailed profiles with deep insights into behavior, preferences, and intent. Data-backed personalization at scale.",
       href: "/",
@@ -466,7 +627,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content2 />,
     },
     {
-      Icon: Bot,
+      Icon: DiscordIcon,
       name: "Templates",
       description:
         "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
@@ -476,7 +637,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content7 />,
     },
     {
-      Icon: Bot,
+      Icon: TwitterIcon,
       name: "Audience Analysis",
       description:
         "We analyze your audience to find high buying intent leads, and then we send them to your sales team.",
@@ -492,8 +653,8 @@ export const SectionBento = React.memo(function SectionBento() {
     <LazySection threshold={0.2}>
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
         <div className="mb-8 text-center">
-        <p className="text-[#9153C5] font-medium mb-2">Everything You Need for Your Brand, All in One Stack</p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
+        <p className="text-[#9153C5] font-medium mb-2 pb-2 sm:pb-0">Everything Your Brand Needs</p>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 pb-3 sm:pb-2">
             Agents That Know, Grow, and Close
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">

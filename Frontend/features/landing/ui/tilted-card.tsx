@@ -3,9 +3,10 @@
 import type { SpringOptions } from "framer-motion"
 import { useRef, useState } from "react"
 import { motion, useMotionValue, useSpring } from "framer-motion"
+import Image, { StaticImageData } from "next/image"
 
 interface TiltedCardProps {
-  imageSrc: React.ComponentProps<"img">["src"]
+  imageSrc: string | StaticImageData
   altText?: string
   captionText?: string
   containerHeight?: React.CSSProperties["height"]
@@ -18,6 +19,9 @@ interface TiltedCardProps {
   showTooltip?: boolean
   overlayContent?: React.ReactNode
   displayOverlayContent?: boolean
+  useNextImage?: boolean
+  priority?: boolean
+  quality?: number
 }
 
 const springValues: SpringOptions = {
@@ -40,6 +44,9 @@ export default function TiltedCard({
   showTooltip = true,
   overlayContent = null,
   displayOverlayContent = false,
+  useNextImage = false,
+  priority = false,
+  quality = 85,
 }: TiltedCardProps) {
   const ref = useRef<HTMLElement>(null)
   const x = useMotionValue(0)
@@ -93,7 +100,7 @@ export default function TiltedCard({
   return (
     <figure
       ref={ref}
-      className="relative flex h-full w-full flex-col items-center justify-center [perspective:800px]"
+      className="group relative flex h-full w-full flex-col items-center justify-center [perspective:800px]"
       style={{
         height: containerHeight,
         width: containerWidth,
@@ -109,27 +116,42 @@ export default function TiltedCard({
       )}
 
       <motion.div
-        className="relative [transform-style:preserve-3d]"
+        className="relative h-full w-full [transform-style:preserve-3d]"
         style={{
-          width: imageWidth,
-          height: imageHeight,
           rotateX,
           rotateY,
           scale,
         }}
       >
-        <motion.img
-          src={imageSrc}
-          alt={altText}
-          className="absolute top-0 left-0 [transform:translateZ(0)] rounded-[15px] object-cover will-change-transform"
-          style={{
-            width: imageWidth,
-            height: imageHeight,
-          }}
-        />
+        {useNextImage ? (
+          <Image
+            src={imageSrc}
+            alt={altText}
+            fill
+            priority={priority}
+            quality={quality}
+            className="absolute top-0 left-0 [transform:translateZ(0)] rounded-[15px] object-contain will-change-transform"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 50vw"
+          />
+        ) : (
+          <motion.img
+            src={typeof imageSrc === 'string' ? imageSrc : imageSrc.src}
+            alt={altText}
+            className="absolute top-0 left-0 h-full w-full [transform:translateZ(0)] rounded-[15px] object-contain will-change-transform"
+            style={{
+              width: imageWidth,
+              height: imageHeight,
+            }}
+          />
+        )}
 
         {displayOverlayContent && overlayContent && (
-          <motion.div className="absolute top-0 left-0 z-[2] [transform:translateZ(30px)] will-change-transform">
+          <motion.div 
+            className="absolute inset-0 z-[2] h-full w-full [transform:translateZ(30px)] will-change-transform"
+            style={{
+              opacity,
+            }}
+          >
             {overlayContent}
           </motion.div>
         )}

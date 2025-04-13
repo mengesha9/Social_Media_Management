@@ -75,11 +75,24 @@ const VisibilityWrapper = memo(({ children, className = "" }: VisibilityWrapperP
 
 const ClientSectionContent = memo(() => {
   return (
-    <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2">
+    <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-2 mx-auto" style={{ maxWidth: "1400px" }}>
       <div className="flex flex-col items-center justify-center">
-        <div className="text-center">
-          <p className="text-[#9153C5] font-medium">Unstoppable insight. Unfair advantage.</p>
-          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2">Know Your Leads Like Never Before</h3>
+        <div className="text-center px-2 sm:px-6">
+          <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
+            <div>
+              <p>Unstoppable insight. Unfair advantage.</p>
+            </div>
+          </div>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
+            <div className="block sm:hidden">
+              <p>Know Your Leads</p>
+              <p>Like Never Before</p>
+            </div>
+            <div className="hidden sm:block">
+              <p>Know Your Leads Like</p>
+              <p>Never Before</p>
+            </div>
+          </h3>
           <p className="text-muted-foreground mt-2 max-w-lg">
             Unlock deep, human-level lead profiles - demographics, intent, style, and signals your competitors can't even touch.
           </p>
@@ -91,9 +104,16 @@ const ClientSectionContent = memo(() => {
         </VisibilityWrapper>
       </div>
       <div className="flex flex-col items-center justify-center">
-        <div className="text-center">
-          <p className="text-[#9153C5] font-medium">Talk Before You Pitch</p>
-          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2">Practice the Close, Perfect the Pitch</h3>
+        <div className="text-center px-2 sm:px-6">
+          <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
+            <div>
+              <p>Talk Before You Pitch</p>
+            </div>
+          </div>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
+            <p>Practice the Pitch,</p>
+            <p>Perfect the Close</p>
+          </h3>
           <p className="text-muted-foreground mt-2 max-w-lg">
             Rehearse your pitch against enriched lead profiles to convert faster and sell smarter.
           </p>
