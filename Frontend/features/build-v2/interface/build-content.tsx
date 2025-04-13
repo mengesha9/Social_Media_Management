@@ -1,6 +1,6 @@
 "use client"
 
-import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { FormStep, useAgentBuild } from "@/context/build/agent-build-provider"
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
 import BuildMenu from "./build-menu"
 import StepEvaluation from "./steps/step-evaluation"
@@ -10,7 +10,13 @@ import StepSettings from "./steps/step-settings"
 import StepSocial from "./steps/step-social"
 import StepVoice from "./steps/step-voice"
 
-export const navigationItems = [
+export const navigationItems: {
+  id: number
+  step: FormStep
+  icon: React.ElementType
+  title: string
+  description: string
+}[] = [
   {
     id: 1,
     step: "social",

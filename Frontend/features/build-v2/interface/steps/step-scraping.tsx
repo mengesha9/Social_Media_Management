@@ -108,7 +108,7 @@ export default function StepScraping({
   }, [scrapingProgress, getScrapingProgress])
 
   return (
-    <div className="col-span-3 col-start-6 mt-32 flex flex-col gap-4">
+    <div className="col-span-4 col-start-5 mt-32 flex flex-col gap-4">
       <div className="flex flex-col justify-center gap-2 text-center">
         <h3 className="text-xl font-medium">Scraping Data</h3>
         <p className="text-muted-foreground text-sm">
