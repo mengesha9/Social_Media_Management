@@ -2,10 +2,12 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import { headers } from "next/headers"
 
 export async function sendVerificationEmail(email: string) {
   try {
-    const APP_URL = process.env.NEXT_PUBLIC_APP_URL
+    const headersList = await headers()
+    const APP_URL = headersList.get("X-App-Url")
     const SENDGRID_KEY = getPrivateEnv("SENDGRID_API_KEY")
 
     if (!APP_URL) {
