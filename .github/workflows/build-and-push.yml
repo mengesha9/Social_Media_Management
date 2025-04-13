@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - ".github/workflows/build-and-push-prod.yml"
     paths:
       - "agent-api/**"
       - "eliza/**"
