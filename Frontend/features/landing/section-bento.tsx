@@ -101,7 +101,7 @@ const Content0 = React.memo(() => {
                   <TwitterIcon className="h-4 w-4" />
                 </div>
               </span>
-              <span className="text-xs font-medium text-nowrap">twitter</span>
+              <span className="text-xs font-medium text-nowrap">Twitter</span>
             </span>
           </kbd>
           <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
@@ -111,7 +111,7 @@ const Content0 = React.memo(() => {
                   <LinkedInIcon className="h-4 w-4" />
                 </div>
               </span>
-              <span className="text-xs font-medium text-nowrap">linkedin</span>
+              <span className="text-xs font-medium text-nowrap">Linkedin</span>
             </span>
           </kbd>
           <kbd className="transform-gpu cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-[-10px_0px_15px_rgba(255,255,255,1),3px_10px_12.5px_rgba(0,0,0,0.1)] outline-hidden transition-all duration-150 active:shadow-none dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-[-10px_0px_15px_rgba(0,0,0,0.3),3px_10px_12.5px_rgba(255,255,255,0.05)]">
@@ -121,7 +121,7 @@ const Content0 = React.memo(() => {
                   <InstagramIcon className="h-4 w-4" />
                 </div>
               </span>
-              <span className="text-xs font-medium text-nowrap">instagram</span>
+              <span className="text-xs font-medium text-nowrap">Instagram</span>
             </span>
           </kbd>
         </div>
@@ -367,15 +367,14 @@ const Content2 = React.memo(() => {
     )
   });
 
-  // Fixed delay for better performance
-  const LIST_DELAY = 500;
+  const LIST_DELAY = 1400;
 
   return (
     <div className="flex h-full w-full items-center justify-center p-2 sm:p-4" ref={containerRef}>
       <div className="relative flex h-full w-full flex-col overflow-hidden">
         {isVisible && (
           <Suspense fallback={<Skeleton className="h-full w-full" />}>
-            <AnimatedList className="px-1 sm:px-2" delay={LIST_DELAY}>
+            <AnimatedList className="px-1 sm:px-2" delay={LIST_DELAY} loop={true}>
               {extendedNotifications.map((item, idx) => (
                 <Notification {...item} key={idx} />
               ))}

@@ -33,10 +33,11 @@ export const AnimatedListItem = React.memo(function AnimatedListItem({
 export interface AnimatedListProps extends ComponentPropsWithoutRef<"div"> {
   children: React.ReactNode
   delay?: number
+  loop?: boolean
 }
 
 export const AnimatedList = React.memo(
-  ({ children, className, delay = 1000, ...props }: AnimatedListProps) => {
+  ({ children, className, delay = 1000, loop = false, ...props }: AnimatedListProps) => {
     const [index, setIndex] = useState(0)
     const childrenArray = useMemo(
       () => React.Children.toArray(children),
@@ -52,15 +53,17 @@ export const AnimatedList = React.memo(
         clearTimeout(timerRef.current)
       }
       
-      // Only create a new timer if we haven't shown all items yet
-      if (index < childrenArray.length - 1) {
-        timerRef.current = setTimeout(() => {
-          setIndex((prevIndex) => {
-            const nextIndex = prevIndex + 1;
-            return nextIndex < childrenArray.length ? nextIndex : prevIndex;
-          })
-        }, delay)
-      }
+      // Create a new timer for the next item
+      timerRef.current = setTimeout(() => {
+        setIndex((prevIndex) => {
+          const nextIndex = prevIndex + 1;
+          // If looping is enabled and we've reached the end, start over
+          if (nextIndex >= childrenArray.length && loop) {
+            return 0;
+          }
+          return nextIndex < childrenArray.length ? nextIndex : prevIndex;
+        })
+      }, delay)
 
       // Clean up timer on unmount or when index changes
       return () => {
@@ -69,7 +72,7 @@ export const AnimatedList = React.memo(
           timerRef.current = null
         }
       }
-    }, [index, delay, childrenArray.length])
+    }, [index, delay, childrenArray.length, loop])
 
     // Memoize the items to show to prevent recalculation on every render
     const itemsToShow = useMemo(() => {
