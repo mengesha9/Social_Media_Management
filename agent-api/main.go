@@ -150,8 +150,8 @@ func main() {
 		"https://squib-git-main-squib.vercel.app",       // For main deployment
 		"https://dev.heysquib.com",
 		"https://heysquib.com",
-		"https://squib-git-prod-squib.vercel.app",
-		"https://squib-git-vercel-test.vercel.app",
+		"https://app.heysquib.com",
+		"https://preview.heysquib.com",
 		"https://*.vercel.app", // Allow all Vercel preview deployments
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
