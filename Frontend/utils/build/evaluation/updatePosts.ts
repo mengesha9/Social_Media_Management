@@ -1,17 +1,14 @@
 "use server"
 
 import { CharacterEvaluation, EvaluationPost } from "@/types/agent"
-import fs from "fs/promises"
-import path from "path"
 import { callPrompt } from "../prompts/callPrompt"
 import { evaluationPrompt } from "../prompts/evaluationPrompt"
 import { EvaluationData } from "./createCharacter"
-import { CHARACTERS_DIR } from "./ensureDirectory"
 import { generatePosts } from "./generatePosts"
 import { validateCharacter } from "./validateCharacter"
 
 export const updatePosts = async (
-  characterId: string,
+  evaluationData: EvaluationData,
   evaluation: CharacterEvaluation
 ): Promise<{
   data: {
@@ -20,19 +17,12 @@ export const updatePosts = async (
   }
   error: string | null
 }> => {
-  const characterPath = path.join(CHARACTERS_DIR, `${characterId}.json`)
   try {
-    const characterData = JSON.parse(await fs.readFile(characterPath, "utf-8"))
-    const prompt = evaluationPrompt.review(characterData, evaluation)
-    const updatedCharacter = await callPrompt<CharacterData>(prompt)
+    const prompt = evaluationPrompt.review(evaluationData, evaluation)
+    const updatedCharacter = await callPrompt<EvaluationData>(prompt)
     const validatedCharacter = validateCharacter(updatedCharacter)
 
-    await fs.writeFile(
-      characterPath,
-      JSON.stringify(validatedCharacter, null, 2)
-    )
-
-    const updatedPosts = await generatePosts(characterId)
+    const updatedPosts = await generatePosts(evaluationData)
 
     return {
       data: {
