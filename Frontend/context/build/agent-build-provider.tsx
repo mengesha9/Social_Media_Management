@@ -19,7 +19,7 @@ import {
 } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
 import { updatePosts } from "@/utils/build/evaluation/updatePosts"
-import React, { createContext, useContext, useEffect, useState } from "react"
+import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
 export type AgentBuildFormData = z.infer<typeof fullAgentBuildSchema>
@@ -284,12 +284,6 @@ export function AgentBuildProvider({
 
   const mode = initialAgent ? "edit" : "build"
   const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
-
-  useEffect(() => {
-    console.log("evaluationData", evaluationData)
-    console.log("evaluationPosts", evaluationPosts)
-    console.log("formData", formData)
-  }, [evaluationData, evaluationPosts, formData])
 
   const handleDeployAgent = async () => {
     const { data, error } = await createAgent(formData)
