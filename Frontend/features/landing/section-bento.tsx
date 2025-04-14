@@ -3,6 +3,11 @@
 import React, { useState, useRef, forwardRef, lazy, Suspense, useEffect } from "react"
 import {
   UserIcon,
+  UserCircleIcon,
+  PresentationChartLineIcon,
+  DocumentTextIcon,
+  ChartPieIcon,
+  AdjustmentsVerticalIcon
 } from "@heroicons/react/24/outline"
 
 // Import social media icons
@@ -14,7 +19,6 @@ import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
-import TiltedCard from "./ui/tilted-card"
 
 // Lazily load heavy components
 const AnimatedBeam = lazy(() => import("./ui/animated-beam").then(mod => ({ default: mod.AnimatedBeam })))
@@ -599,7 +603,7 @@ export const SectionBento = React.memo(function SectionBento() {
   // Define features inside the component so useMemo works properly
   const features = React.useMemo(() => [
     {
-      Icon: TwitterIcon,
+      Icon: PresentationChartLineIcon,
       name: "Social Media Agents",
       description: "Automate your presence with agents that sound like you and grow your brand effortlessly. Hands-free posting, replying, and engagement.",
       href: "/",
@@ -608,7 +612,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content0 />,
     },
     {
-      Icon: LinkedInIcon,
+      Icon: UserCircleIcon,
       name: "Lead Generation Agents",
       description: "Identify your most engaged followers and turn passive interest into pipeline.",
       href: "/",
@@ -617,7 +621,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content1 />,
     },
     {
-      Icon: InstagramIcon,
+      Icon: AdjustmentsVerticalIcon,
       name: "Enrichment Agents",
       description: "Turn raw leads into detailed profiles with deep insights into behavior, preferences, and intent. Data-backed personalization at scale.",
       href: "/",
@@ -626,7 +630,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content2 />,
     },
     {
-      Icon: DiscordIcon,
+      Icon: DocumentTextIcon,
       name: "Templates",
       description:
         "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
@@ -636,7 +640,7 @@ export const SectionBento = React.memo(function SectionBento() {
       customContent: <Content7 />,
     },
     {
-      Icon: TwitterIcon,
+      Icon: ChartPieIcon,
       name: "Audience Analysis",
       description:
         "We analyze your audience to find high buying intent leads, and then we send them to your sales team.",
@@ -651,8 +655,8 @@ export const SectionBento = React.memo(function SectionBento() {
   return (
     <LazySection threshold={0.2}>
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
-        <div className="mb-8 text-center">
-        <p className="text-[#9153C5] font-medium mb-2 pb-2 sm:pb-0">Everything Your Brand Needs</p>
+        <div className="mb-8 text-left sm:text-center px-0 sm:px-6">
+        <p className="text-[#9153C5] font-medium mb-2 pb-2 sm:pb-0 text-left sm:text-center">Everything Your Brand Needs</p>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 pb-3 sm:pb-2">
             Agents That Know, Grow, and Close
           </h2>
