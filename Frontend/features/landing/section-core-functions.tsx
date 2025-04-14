@@ -1,8 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import React, { useRef } from "react"
-import { cn } from "@/utils/ui/utils"
+import React, { useRef, useState } from "react"
 import {
   motion,
   useScroll,
@@ -11,6 +10,7 @@ import {
   useMotionValueEvent,
 } from "framer-motion"
 import Header from "./header/header"
+import { TextRevealSize } from "./ui/text-reveal-size"
 
 const platforms = [
   {
@@ -46,11 +46,13 @@ const platforms = [
     alt: "Discord",
     title: "Discord Moderation",
     description:
-      "Squib moderates, welcomes users, and engages your server 24/7 — automatically.",
+      "Squib moderates welcomes users and engages your server 24/7 — automatically.",
   },
 ]
 
 const radius = 24
+const baseStroke = 4
+const activeStroke = 6
 const circumference = 2 * Math.PI * radius
 
 const SectionCoreFunctions: React.FC = () => {
@@ -68,20 +70,18 @@ const SectionCoreFunctions: React.FC = () => {
   // Map overall scroll 0 -> length
   const currentIndex = useTransform(scrollYProgress, [0, 1], [0, platforms.length])
   const flooredIndex = useMotionValue(0)
+  const [activeIndex, setActiveIndex] = useState(0)
 
   useMotionValueEvent(currentIndex, "change", (latest) => {
-    flooredIndex.set(Math.floor(latest))
+    const floored = Math.min(platforms.length - 1, Math.floor(latest))
+    flooredIndex.set(floored)
+    setActiveIndex(floored)
   })
-
-  // Clamp final index between 0 and length-1
-  const activeIndex = useTransform(flooredIndex, (v) =>
-    Math.max(0, Math.min(platforms.length - 1, v))
-  )
 
   return (
     <div
       ref={containerRef}
-      className="relative z-10 w-full max-w-screen-md px-4 sm:mx-auto h-[400vh]"
+      className="relative z-10 w-full max-w-screen-md px-4 sm:mx-auto h-[425vh]"
     >
       <div
         ref={stickyRef}
@@ -98,105 +98,85 @@ const SectionCoreFunctions: React.FC = () => {
           {platforms.map((platform, index) => {
             const rangeStart = index * step
             const rangeEnd = rangeStart + step
-            // For each icon, progress from 0 -> 1 across that fraction of scroll
-            const progress = useTransform(
-              scrollYProgress,
-              [rangeStart, rangeEnd],
-              [0, 1]
-            )
-
-            // Animate ring fill
+            const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
             const strokeOffset = useTransform(progress, [0, 1], [circumference, 0])
-            // Animate grayscale -> full color
-            const filter = useTransform(progress, [0, 1], [
-              "grayscale(100%)",
-              "grayscale(0%)",
-            ])
+            const filter = useTransform(progress, [0, 1], ["grayscale(100%)", "grayscale(0%)"])
+            const isActive = index === activeIndex
+            const ringColor = index === platforms.length - 1 ? "#a855f7" : "#7e22ce"
 
             return (
               <React.Fragment key={index}>
-                <div className="relative flex flex-col items-center">
-                  {/* Outer circle container: 48x48 ensures perfect alignment */}
-                  <div className="relative w-12 h-12 bg-secondary rounded-full overflow-hidden flex items-center justify-center">
-                    {/* Purple ring (inset-0 means it fills entire parent) */}
-                    <svg
-                      width="48"
-                      height="48"
-                      viewBox="0 0 48 48"
-                      className="absolute inset-0"
-                    >
+                <div className="flex flex-col items-center">
+                  <motion.div
+                    whileHover={{ scale: 1.1 }}
+                    animate={isActive ? { scale: 1.1 } : { scale: 1 }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                    className="relative w-12 h-12 rounded-full overflow-hidden flex items-center justify-center"
+                  >
+                    <svg width="48" height="48" viewBox="0 0 48 48" className="absolute inset-0">
                       <circle
                         cx="24"
                         cy="24"
                         r={radius}
                         stroke="#e5e7eb"
-                        strokeWidth="4"
+                        strokeWidth={baseStroke}
                         fill="none"
                       />
                       <motion.circle
                         cx="24"
                         cy="24"
                         r={radius}
-                        stroke="#7e22ce"
-                        strokeWidth="4"
+                        stroke={ringColor}
+                        strokeWidth={isActive ? activeStroke : baseStroke}
                         fill="none"
                         strokeDasharray={circumference}
                         style={{ strokeDashoffset: strokeOffset }}
                         transform="rotate(-90 24 24)"
                       />
                     </svg>
-
-                    {/* Icon container (slightly smaller than outer) */}
                     <motion.div
                       style={{ filter }}
-                      className="z-10 bg-background flex items-center justify-center rounded-full w-10 h-10"
+                      className="z-10 bg-background flex items-center justify-center w-10 h-10 rounded-full"
                     >
-                      <Image
-                        src={platform.src}
-                        alt={platform.alt}
-                        width={24}
-                        height={24}
-                      />
+                      <Image src={platform.src} alt={platform.alt} width={24} height={24} />
                     </motion.div>
-                  </div>
-
-                  {/* Label */}
-                  <span className="absolute -bottom-6 text-xs text-muted-foreground">
+                  </motion.div>
+                  <span className="mt-2 text-xs text-muted-foreground text-center">
                     {platform.alt}
                   </span>
                 </div>
 
                 {/* Connector line between icons */}
                 {index < platforms.length - 1 && (
-                  <div className="flex flex-col items-center">
-                    <div className="h-[2px] w-10 bg-muted" />
-                  </div>
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }}
+                    transition={{ duration: 0.4, ease: "easeInOut" }}
+                    className="h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
+                  />
                 )}
               </React.Fragment>
             )
           })}
         </div>
 
-        {/* Only show the single active platform description */}
-        <div className="mt-16 w-full text-center max-w-xl space-y-2 relative h-[4rem]">
-          {platforms.map((platform, index) => (
-            <motion.div
-              key={index}
-              className="absolute top-0 left-0 w-full space-y-2"
-              style={{
-                display: useTransform(activeIndex, (v) =>
-                  v === index ? "block" : "none"
-                ),
-              }}
-            >
-              <h3 className="text-xl font-semibold text-foreground">
-                {platform.title}
-              </h3>
-              <p className="text-muted-foreground text-sm sm:text-base">
-                {platform.description}
-              </p>
-            </motion.div>
-          ))}
+        {/* Active description */}
+        <div className="mt-5 w-full max-w-xl min-h-[6rem] text-center">
+          {platforms.map((platform, index) => {
+            const rangeStart = index * step
+            const rangeEnd = rangeStart + step
+            const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
+
+            if (index !== activeIndex) return null
+
+            return (
+              <div key={index} className="w-full">
+                <TextRevealSize scrollProgress={progress}>
+                  {platform.description}
+                </TextRevealSize>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>
