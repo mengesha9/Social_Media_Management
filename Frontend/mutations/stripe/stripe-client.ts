@@ -39,7 +39,6 @@ export const upgradeSubscription = async (
     }
     return { data: res, error: null }
   } catch (error) {
-    console.error(error)
     return { data: null, error: "An unknown error occurred" }
   }
 }

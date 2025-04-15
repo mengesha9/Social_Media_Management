@@ -38,9 +38,6 @@ export async function prepareEvaluation(
   data: EvaluationPost[]
   error: string | null
 }> {
-  console.log("prepareEvaluation")
-  console.log(buildData)
-
   try {
     const result = await new Promise<EvaluationPost[]>((resolve) => {
       setTimeout(() => {
@@ -50,7 +47,6 @@ export async function prepareEvaluation(
 
     return { data: result, error: null }
   } catch (error) {
-    console.error(error)
     return { data: [], error: "Error preparing evaluation" }
   }
 }

@@ -39,12 +39,6 @@ export async function evaluatePost(
   data: EvaluationPost[]
   error: string | null
 }> {
-  console.log("evaluatePost")
-  console.log(evaluation)
-
-  console.log("buildData")
-  console.log(buildData)
-
   try {
     const result = await new Promise<EvaluationPost[]>((resolve) => {
       setTimeout(() => {
@@ -54,7 +48,6 @@ export async function evaluatePost(
 
     return { data: result, error: null }
   } catch (error) {
-    console.error(error)
     return { data: [], error: "Error evaluating posts" }
   }
 }

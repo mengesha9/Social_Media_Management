@@ -1,25 +1,25 @@
 "use client"
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-  useRef,
-  useCallback,
-} from "react"
+import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
+import { useToast } from "@/hooks/use-toast"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { createClient } from "@/lib/supabase/client"
+import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
 import {
   ActionApprovalStates,
-  ActionType,
   ActionInfo,
+  ActionType,
   FullAgentInfo,
 } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { createClient } from "@/lib/supabase/client"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
-import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
-import { useToast } from "@/hooks/use-toast"
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 
 export interface AgentActivityFiltersType {
   actionType: ActionType[]
@@ -170,7 +170,6 @@ export function AgentAnalyticsProvider({
   }, [])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
-    console.log("UPDATE", payload)
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
       const parsedPayload = parsePayload(payload)
@@ -185,7 +184,6 @@ export function AgentAnalyticsProvider({
         updatedActions[index] = parsedPayload
         return updatedActions
       } else {
-        console.log("Action not found, adding it anyways", parsedPayload)
         return [parsedPayload, ...prev]
       }
     })
@@ -205,7 +203,6 @@ export function AgentAnalyticsProvider({
           description: "Failed to approve item",
           variant: "destructive",
         })
-        console.error("Failed to approve item", res)
         return
       }
       toast({
@@ -218,7 +215,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to approve item",
         variant: "destructive",
       })
-      console.error("Failed to approve item", error)
     }
   }
 
@@ -231,7 +227,6 @@ export function AgentAnalyticsProvider({
           description: error,
           variant: "destructive",
         })
-        console.error("Failed to reject item", error)
         return
       }
       toast({
@@ -244,7 +239,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to reject item",
         variant: "destructive",
       })
-      console.error("Failed to reject item", error)
     }
   }
 
@@ -275,7 +269,6 @@ export function AgentAnalyticsProvider({
           description: "Failed to fetch new actions",
           variant: "destructive",
         })
-        console.error("Failed to fetch new actions", res)
         return
       }
       const json = await res.json()
@@ -292,7 +285,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to fetch new actions",
         variant: "destructive",
       })
-      console.error("Failed to fetch new actions", error)
     }
   }
 

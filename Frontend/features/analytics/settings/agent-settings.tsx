@@ -67,7 +67,6 @@ export default function AgentSettings() {
   })
 
   const onSubmit = (values: z.infer<typeof agentSettingsSchema>) => {
-    console.log(values)
     // TODO: Update the agent settings
   }
 

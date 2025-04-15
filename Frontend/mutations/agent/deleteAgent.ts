@@ -23,7 +23,6 @@ export const deleteAgent = async (agentId: string) => {
       `${AGENT_API_STATUS_URL}?agentIds=${agentId}`
     )
     if (res.status !== 200) {
-      console.error("Failed to get agent status", res)
       return { data: null, error: "Failed to get agent status" }
     }
 
@@ -34,7 +33,6 @@ export const deleteAgent = async (agentId: string) => {
         method: "POST",
       })
       if (res.status !== 200) {
-        console.error("Failed to stop agent", res)
         return { data: null, error: "Failed to stop agent" }
       }
     }
@@ -45,7 +43,6 @@ export const deleteAgent = async (agentId: string) => {
 
     return { data: null, error: null }
   } catch (error) {
-    console.error("Failed to delete agent", error)
     return { data: null, error: "Failed to delete agent" }
   }
 }

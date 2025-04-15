@@ -64,8 +64,6 @@ export default function StepScraping({
       return
     }
 
-    console.log("Scraping Results: ", scrapingResults)
-
     setFormData((prev) => ({
       ...prev,
       bio: scrapingResults.bio || [],
@@ -90,7 +88,6 @@ export default function StepScraping({
       AGENT_SCRAPE_STATUS_URL(scrapingJobId)
     )
     const parsed = await res.json()
-    console.log(parsed)
     if (parsed.data.progress === 100) {
       setScrapingResults(parsed.data.result.data.character)
     }

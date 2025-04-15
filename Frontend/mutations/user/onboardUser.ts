@@ -35,7 +35,6 @@ export default async function onboardUser(
     })
 
     if (error) {
-      console.error("Failed to update user metadata:", error)
       return {
         data: null,
         error: "update-user-meta",
@@ -44,7 +43,6 @@ export default async function onboardUser(
     await supabase.auth.refreshSession()
     return { data: true, error: null }
   } catch (error) {
-    console.error("Failed to onboard user:", error)
     if (
       error instanceof Error &&
       error.message.includes("could not open relation")

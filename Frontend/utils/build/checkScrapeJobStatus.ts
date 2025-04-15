@@ -27,7 +27,6 @@ export async function checkScrapeJobStatus(jobId: string) {
       data: data,
     }
   } catch (error) {
-    console.error(error)
 
     return {
       success: false,

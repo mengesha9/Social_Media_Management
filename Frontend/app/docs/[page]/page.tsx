@@ -1,17 +1,17 @@
-import { cn } from "@/utils/ui/utils"
-import { getPageContent } from "@/utils/docs/docs-transforms"
 import { SectionContent } from "@/types/docs"
+import { getPageContent } from "@/utils/docs/docs-transforms"
+import { cn } from "@/utils/ui/utils"
 
-import HeadingSection from "@/features/docs/sections/heading-section"
-import CardSection from "@/features/docs/sections/card-section"
-import BlockSection from "@/features/docs/sections/block-section"
-import GridSection from "@/features/docs/sections/grid-section"
-import PositiveMessageSection from "@/features/docs/sections/positive-message-section"
-import InfoMessageSection from "@/features/docs/sections/info-message-section"
-import PricingCardSection from "@/features/docs/sections/pricing-card-section"
 import { FooterNavigation } from "@/features/docs/footer-navigation"
-import DocsAside from "@/features/sidebar/docs-aside"
+import BlockSection from "@/features/docs/sections/block-section"
+import CardSection from "@/features/docs/sections/card-section"
 import ContentSection from "@/features/docs/sections/content-section"
+import GridSection from "@/features/docs/sections/grid-section"
+import HeadingSection from "@/features/docs/sections/heading-section"
+import InfoMessageSection from "@/features/docs/sections/info-message-section"
+import PositiveMessageSection from "@/features/docs/sections/positive-message-section"
+import PricingCardSection from "@/features/docs/sections/pricing-card-section"
+import DocsAside from "@/features/sidebar/docs-aside"
 
 interface DocPageProps {
   params: Promise<{ page: string }>
@@ -36,7 +36,6 @@ export default async function DocPage({ params }: DocPageProps) {
   const content = await getPageContent(page)
 
   if (!content) {
-    console.error("No page data found for slug:", page)
     return <div>Page content not found</div>
   }
 

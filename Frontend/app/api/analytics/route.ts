@@ -26,7 +26,6 @@ export async function GET(request: Request) {
 
     return new Response(JSON.stringify(actions), { status: 200 })
   } catch (error) {
-    console.error("Error fetching actions", error)
     return new Response("Error fetching actions", { status: 500 })
   }
 }

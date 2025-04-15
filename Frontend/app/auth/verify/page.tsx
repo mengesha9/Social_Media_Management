@@ -37,7 +37,6 @@ export default async function page({
       .set({ emailVerified: true })
       .where(eq(usersTable.id, data.user.id))
   } catch (error) {
-    console.error(error)
     return <VerifyEmailFailed />
   }
 
