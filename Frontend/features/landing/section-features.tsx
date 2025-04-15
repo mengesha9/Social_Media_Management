@@ -58,11 +58,12 @@ const SectionFeatures = () => {
   return (
     <div className="z-10 flex w-full flex-col items-center justify-center gap-8 px-4 py-16 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:py-24 md:py-32 lg:py-36">
       <div className="w-full px-0 sm:px-6 text-center">
-        <p className="text-[#9153C5] font-medium mb-2 pb-2 text-center">Effortless Growth</p>
+        <p className="text-[#9153C5] font-medium mb-2 pb-2 text-left sm:text-center">Effortless Growth</p>
         <Header
           title="Features That Drive Growth"
           subtitle="A deeper dive into Agents by Squib"
           size="xl"
+          className="text-left sm:text-center"
         />
       </div>
       <FeaturesMobile />

@@ -89,16 +89,18 @@ const SectionCoreFunctions: React.FC = () => {
           ref={stickyRef}
           className="sticky top-0 flex flex-col items-center justify-center gap-6 sm:gap-8 h-screen"
         >
-          <div className="w-full px-4 sm:px-6 max-w-2xl mx-auto text-center">
-            <Header
-              title="Core Functions"
-              subtitle="Meet the new age of brand management"
-              size="xl"
-              align="center"
-              className="text-center"
-              titleClassName="text-center"
-              subtitleClassName="text-center"
-            />
+          <div className="w-full px-4 sm:px-6 max-w-2xl mx-auto">
+            <div className="text-left sm:text-center">
+              {/* <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
+                <div>
+                  <p className="text-left sm:text-center">Meet the new age of brand management</p>
+                </div>
+              </div> */}
+              <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">Core Functions</h3>
+              <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
+                Connect with customers on their terms, across every platform that matters.
+              </p>
+            </div>
           </div>
           {/* Icons Row */}
           <div className="flex flex-wrap items-center justify-center gap-y-4 gap-x-3 sm:gap-x-4 px-2 w-full">

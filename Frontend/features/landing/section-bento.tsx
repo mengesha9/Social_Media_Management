@@ -614,7 +614,7 @@ export const SectionBento = React.memo(function SectionBento() {
     {
       Icon: UserCircleIcon,
       name: "Lead Generation Agents",
-      description: "Identify your most engaged followers and turn passive interest into pipeline.",
+      description: "Convert your social media audience into pipeline-ready leads with zero manual research.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1 row-span-2",
@@ -623,7 +623,7 @@ export const SectionBento = React.memo(function SectionBento() {
     {
       Icon: AdjustmentsVerticalIcon,
       name: "Enrichment Agents",
-      description: "Turn raw leads into detailed profiles with deep insights into behavior, preferences, and intent. Data-backed personalization at scale.",
+      description: "Instantly turn raw contacts into rich, actionable profiles at scale. Gain insights like you've never seen before.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1",
@@ -643,7 +643,7 @@ export const SectionBento = React.memo(function SectionBento() {
       Icon: ChartPieIcon,
       name: "Audience Analysis",
       description:
-        "We analyze your audience to find high buying intent leads, and then we send them to your sales team.",
+        "Pinpoint high intent leads, hiding in your audience, then route them directly to your sales team.",
       href: "/",
       background: null,
       className: "sm:col-span-1 md:col-span-1",

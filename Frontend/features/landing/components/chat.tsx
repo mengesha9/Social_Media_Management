@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useEffect, useReducer, useRef, useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/utils/ui/utils"
 
 // Define conversation data
@@ -16,7 +15,7 @@ const PREDEFINED_CONVERSATION = [
   },
   {
     question: "How can I use Camden's hobbies, interests and signals to convert Camden?",
-    answer: "Tap into his love for small coffee shops and golf - offer a personalized gift or an invite to an event that feels thoughtful, not salesy. Then connect it to a clear, data-backed value prop that matches with his no-fluff style."
+    answer: "Tap into his love for small coffee shops and golf - offer high-end coffee beans as a gift or an invite to the next large golf event in town. Then connect it to a clear, data-backed value prop that matches with his no-fluff style."
   }
 ]
 
@@ -188,6 +187,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
   const [state, dispatch] = useReducer(chatReducer, initialState)
   const [userHasScrolled, setUserHasScrolled] = useState(false);
+  const [isTouching, setIsTouching] = useState(false);
   
   // Refs for animation and DOM elements
   const scrollContainerRef = useRef<HTMLDivElement>(null)
@@ -196,6 +196,7 @@ const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const lastScrollHeightRef = useRef<number>(0);
   const lastScrollTopRef = useRef<number>(0);
+  const touchStartY = useRef<number | null>(null);
   
   // Handler for user scroll events
   const handleScroll = () => {
@@ -216,6 +217,128 @@ const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
       lastScrollHeightRef.current = scrollHeight;
     }
   };
+
+  // Handle wheel events to allow scroll propagation
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!scrollContainerRef.current) return;
+    
+    const isScrollingDown = e.deltaY > 0;
+    const isScrollingUp = e.deltaY < 0;
+    
+    // Only prevent default if we're not at a boundary or scrolling away from a boundary
+    if ((isAtScrollBoundary('down') && isScrollingDown) || (isAtScrollBoundary('up') && isScrollingUp)) {
+      // Allow propagation to parent by not preventing default
+      return;
+    } else {
+      // Prevent propagation only when scrolling within the chat container
+      e.stopPropagation();
+    }
+  };
+
+  // Helper function to determine if at boundaries (used across event handlers)
+  const isAtScrollBoundary = (direction: 'up' | 'down'): boolean => {
+    if (!scrollContainerRef.current) return false;
+    
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    const isAtBottom = Math.abs(scrollTop + clientHeight - scrollHeight) < 2;
+    const isAtTop = scrollTop <= 1;
+    
+    return (direction === 'up' && isAtTop) || (direction === 'down' && isAtBottom);
+  };
+
+  // Touch event handlers for mobile devices
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 1) {
+      touchStartY.current = e.touches[0].clientY;
+      setIsTouching(true);
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!scrollContainerRef.current || touchStartY.current === null || !isTouching) return;
+    
+    const currentY = e.touches[0].clientY;
+    const touchDeltaY = touchStartY.current - currentY;
+    
+    const isScrollingDown = touchDeltaY > 0;
+    const isScrollingUp = touchDeltaY < 0;
+    
+    // Allow parent scrolling when at boundaries
+    if ((isAtScrollBoundary('down') && isScrollingDown) || (isAtScrollBoundary('up') && isScrollingUp)) {
+      // Allow default behavior for parent scrolling
+      return;
+    } else {
+      // Prevent parent scrolling while staying within the container
+      e.stopPropagation();
+      // Don't prevent default here as it would stop the scrolling within the container
+    }
+  };
+
+  // Prevent default browser behavior when touching the scroll container
+  // This fixes iOS Safari overscroll issues
+  const handleTouchMovePreventDefault = (e: TouchEvent) => {
+    if (!scrollContainerRef.current || !isTouching) return;
+    
+    // Get touch information
+    if (e.touches.length !== 1) return;
+    const touchY = e.touches[0].clientY;
+    const touchDeltaY = (touchStartY.current || 0) - touchY;
+    const isScrollingDown = touchDeltaY > 0;
+    const isScrollingUp = touchDeltaY < 0;
+    
+    // Only prevent default if we're not at boundaries or scrolling away from them
+    if ((isAtScrollBoundary('down') && isScrollingDown) || (isAtScrollBoundary('up') && isScrollingUp)) {
+      // At boundary and trying to scroll beyond - allow parent to scroll
+      return;
+    } else if ((isAtScrollBoundary('up') && isScrollingDown) || 
+               (isAtScrollBoundary('down') && isScrollingUp) || 
+               (!isAtScrollBoundary('up') && !isAtScrollBoundary('down'))) {
+      // Within container bounds or scrolling away from boundaries
+      // Prevent default to avoid iOS Safari overscroll behavior
+      e.preventDefault();
+    }
+  };
+
+  const handleTouchEnd = () => {
+    touchStartY.current = null;
+    setIsTouching(false);
+  };
+
+  // Set up event listeners with passive option for better performance
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    // Add event listeners with passive option
+    const handleScrollPassive = () => handleScroll();
+    
+    scrollContainer.addEventListener('scroll', handleScrollPassive, { passive: true });
+    
+    // Add non-passive touchmove listener to prevent default when needed
+    // This has to be done with addEventListener because React's onTouchMove is always passive
+    scrollContainer.addEventListener('touchmove', handleTouchMovePreventDefault, { passive: false });
+    
+    // Debugging helper: report when scroll boundaries are reached
+    // Uncomment during development if needed
+    /* 
+    const debugBoundaries = () => {
+      if (isAtScrollBoundary('up')) {
+        console.log('At top boundary');
+      }
+      if (isAtScrollBoundary('down')) {
+        console.log('At bottom boundary');
+      }
+    };
+    scrollContainer.addEventListener('scroll', debugBoundaries, { passive: true });
+    */
+    
+    return () => {
+      // Clean up event listeners
+      scrollContainer.removeEventListener('scroll', handleScrollPassive);
+      scrollContainer.removeEventListener('touchmove', handleTouchMovePreventDefault);
+      // scrollContainer.removeEventListener('scroll', debugBoundaries);
+    };
+  }, [isTouching]);
 
   // Auto-scroll only when a new message first appears and user hasn't scrolled up
   useEffect(() => {
@@ -354,16 +477,19 @@ const SectionChat: React.FC<SectionChatProps> = ({ className }) => {
           <div className="m-2 w-full min-w-0">
             {/* Main chat container with fixed height */}
             <div className="h-[670px] w-full rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-md sm:p-6 dark:bg-neutral-900/60">
-              {/* Scrollable container with contained scroll context */}
+              {/* Scrollable container without overscroll-contain to allow propagation */}
               <div 
                 ref={scrollContainerRef}
-                className="h-full w-full overflow-y-auto overscroll-contain" 
+                className="h-full w-full overflow-y-auto" 
                 style={{
                   scrollbarWidth: "thin",
                   scrollbarColor: "rgba(156, 163, 175, 0.5) transparent",
                   msOverflowStyle: "auto"
                 }}
-                onScroll={handleScroll}
+                onWheel={handleWheel}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
               >
                 {/* Flex container to push content to bottom */}
                 <div className="flex h-full flex-col">

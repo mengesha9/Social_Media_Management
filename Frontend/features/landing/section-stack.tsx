@@ -107,7 +107,7 @@ const ClientSectionContent = memo(() => {
         <div className="text-left sm:text-center px-4 sm:px-6">
           <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
             <div>
-              <p className="text-left sm:text-center">Talk Before You Pitch</p>
+              <p className="text-left sm:text-center">Learn the Persona</p>
             </div>
           </div>
           <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">

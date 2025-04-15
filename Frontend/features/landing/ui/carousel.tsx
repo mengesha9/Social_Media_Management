@@ -34,32 +34,32 @@ export interface CarouselProps {
 
 const DEFAULT_ITEMS: CarouselItem[] = [
   {
-    title: "Dana White",
-    description: "UFC President",
+    title: "Social Media Manager",
+    description: "",
     id: 1,
     icon: <BellIcon className="h-4 w-4 text-white" />,
   },
   {
-    title: "Conor McGregor",
-    description: "Irish Fighter",
+    title: "SaaS CMO",
+    description: "",
     id: 2,
     icon: <CalendarIcon className="h-4 w-4 text-white" />,
   },
   {
-    title: "Donald Trump",
-    description: "President of the US",
+    title: "Technical CEO",
+    description: "",
     id: 3,
     icon: <DocumentTextIcon className="h-4 w-4 text-white" />,
   },
   {
-    title: "Elon Musk",
-    description: "CEO of Tesla",
+    title: "Founder",
+    description: "",
     id: 4,
     icon: <GlobeAltIcon className="h-4 w-4 text-white" />,
   },
   {
-    title: "Jensen Huang",
-    description: "CEO of Nvidia",
+    title: "Sales Manager",
+    description: "",
     id: 5,
     icon: <SparklesIcon className="h-4 w-4 text-white" />,
   },

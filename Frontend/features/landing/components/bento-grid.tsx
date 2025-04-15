@@ -1,7 +1,4 @@
-import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { ComponentPropsWithoutRef, ReactNode } from "react"
-
-import { Button } from "@/components/ui/button"
 import { cn } from "@/utils/ui/utils"
 
 interface BentoGridProps extends ComponentPropsWithoutRef<"div"> {
