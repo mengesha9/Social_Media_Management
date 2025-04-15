@@ -57,33 +57,33 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	// Handle different event types
 	switch event.Type {
-	case "invoice.payment_succeeded":
-		// var invoice stripe.Invoice
-		// err := json.Unmarshal(event.Data.Raw, &invoice)
-		// if err != nil {
-		// 	log.Printf("Error parsing invoice: %v", err)
-		// 	http.Error(w, "Error parsing invoice", http.StatusBadRequest)
-		// 	return
-		// }
-		// if err := h.stripeService.AddSubscriptionToDB(&invoice); err != nil {
-		// 	log.Printf("Error handling invoice payment: %v", err)
-		// 	http.Error(w, "Error handling invoice payment", http.StatusInternalServerError)
-		// 	return
-		// }
+	// case "invoice.payment_succeeded":
+	// 	// var invoice stripe.Invoice
+	// 	// err := json.Unmarshal(event.Data.Raw, &invoice)
+	// 	// if err != nil {
+	// 	// 	log.Printf("Error parsing invoice: %v", err)
+	// 	// 	http.Error(w, "Error parsing invoice", http.StatusBadRequest)
+	// 	// 	return
+	// 	// }
+	// 	// if err := h.stripeService.AddSubscriptionToDB(&invoice); err != nil {
+	// 	// 	log.Printf("Error handling invoice payment: %v", err)
+	// 	// 	http.Error(w, "Error handling invoice payment", http.StatusInternalServerError)
+	// 	// 	return
+	// 	// }
 
-	case "invoice.payment_failed":
-		// var invoice stripe.Invoice
-		// err := json.Unmarshal(event.Data.Raw, &invoice)
-		// if err != nil {
-		// 	log.Printf("Error parsing failed invoice: %v", err)
-		// 	http.Error(w, "Error parsing failed invoice", http.StatusBadRequest)
-		// 	return
-		// }
-		// if err := h.stripeService.HandleFailedPayment(&invoice); err != nil {
-		// 	log.Printf("Error handling failed payment: %v", err)
-		// 	http.Error(w, "Error handling failed payment", http.StatusInternalServerError)
-		// 	return
-		// }
+	// case "invoice.payment_failed":
+	// 	// var invoice stripe.Invoice
+	// 	// err := json.Unmarshal(event.Data.Raw, &invoice)
+	// 	// if err != nil {
+	// 	// 	log.Printf("Error parsing failed invoice: %v", err)
+	// 	// 	http.Error(w, "Error parsing failed invoice", http.StatusBadRequest)
+	// 	// 	return
+	// 	// }
+	// 	// if err := h.stripeService.HandleFailedPayment(&invoice); err != nil {
+	// 	// 	log.Printf("Error handling failed payment: %v", err)
+	// 	// 	http.Error(w, "Error handling failed payment", http.StatusInternalServerError)
+	// 	// 	return
+	// 	// }
 
 	case "customer.subscription.created":
 		var subscription stripe.Subscription
@@ -198,7 +198,7 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 
 	default:
-		// log.Printf("Unhandled stripe event type: %s", event.Type)
+		log.Printf("Unhandled stripe event type: %s", event.Type)
 	}
 
 	w.WriteHeader(http.StatusOK)
