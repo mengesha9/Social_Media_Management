@@ -13,26 +13,26 @@ import {
 } from "@/components/ui/tooltip"
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { UserInfo } from "@/types/user"
 import { ChevronDownIcon } from "lucide-react"
 import Link from "next/link"
+import { Suspense } from "react"
 
-export default async function BuildAgentDropdown() {
+export default function BuildAgentDropdown() {
+  return (
+    <Suspense fallback={<BuildAgentDropdownLoading />}>
+      <BuildAgentDropdownInner />
+    </Suspense>
+  )
+}
+
+async function BuildAgentDropdownInner() {
   const { data, error } = await getUserInfo()
 
   if (error || !data) {
-    return <BuildAgentDropdownInner isEmailVerified={false} />
+    return <EmailNotVerifiedBuild />
   }
 
-  return <BuildAgentDropdownInner isEmailVerified={data.emailVerified} />
-}
-
-function BuildAgentDropdownInner({
-  isEmailVerified,
-}: {
-  isEmailVerified: boolean
-}) {
-  if (!isEmailVerified) {
+  if (!data.emailVerified) {
     return <EmailNotVerifiedBuild />
   }
 
@@ -83,5 +83,14 @@ const EmailNotVerifiedBuild = () => {
         <p>Please verify your email to build an agent</p>
       </TooltipContent>
     </Tooltip>
+  )
+}
+
+const BuildAgentDropdownLoading = () => {
+  return (
+    <Button disabled className="w-full">
+      Build new Agent
+      <ChevronDownIcon className="h-4 w-4" />
+    </Button>
   )
 }
