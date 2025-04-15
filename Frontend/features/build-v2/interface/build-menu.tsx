@@ -1,3 +1,5 @@
+import { Progress } from "@/components/ui/progress"
+import { FormStep, useAgentBuild } from "@/context/build/agent-build-provider"
 import { cn } from "@/utils/ui/utils"
 import React from "react"
 
@@ -9,7 +11,7 @@ export default function BuildMenu({
 }: {
   menuItems: {
     id: number
-    step: string
+    step: FormStep
     icon: React.ElementType
     title: string
     description: string
@@ -18,6 +20,9 @@ export default function BuildMenu({
   setCurrentStep: (step: number) => void
   mode: "build" | "edit"
 }) {
+  const { completionPercentage, displayFormError, completionProgress } =
+    useAgentBuild()
+
   const isBuildMode = mode === "build"
   const isEditMode = mode === "edit"
   const filteredMenuItems = menuItems.filter((item) => {
@@ -41,7 +46,15 @@ export default function BuildMenu({
   })
 
   return (
-    <div className="col-span-3 flex h-fit flex-col gap-3 rounded-md border border-gray-200 bg-gray-50 p-2 shadow-sm">
+    <div className="col-span-3 flex h-fit flex-col gap-3 rounded-md border border-gray-200 bg-gray-50 p-3 py-2 shadow-sm">
+      <div className="mt-2 flex flex-col gap-2">
+        <div className="flex flex-row items-center justify-between gap-4">
+          <Progress value={completionPercentage() || 0} />
+          <p className="text-xs text-gray-700">
+            {completionPercentage().toFixed(0)}%
+          </p>
+        </div>
+      </div>
       {filteredMenuItems.map((item, index) => {
         return (
           <BuildMenuItem
@@ -51,6 +64,7 @@ export default function BuildMenu({
             description={item.description}
             isActive={currentStep === item.id}
             onClick={() => setCurrentStep(item.id)}
+            formError={displayFormError && !completionProgress[item.step]}
           />
         )
       })}
@@ -64,12 +78,14 @@ function BuildMenuItem({
   description,
   isActive,
   onClick,
+  formError,
 }: {
   icon: React.ElementType
   title: string
   description: string
   isActive: boolean
   onClick: () => void
+  formError: boolean
 }) {
   return (
     <button
@@ -82,10 +98,18 @@ function BuildMenuItem({
       )}
       onClick={onClick}
     >
-      <div className="h-fit w-fit rounded-md border border-gray-200 bg-white p-2 shadow-sm group-hover:shadow-none">
+      <div
+        className={cn(
+          "relative h-fit w-fit rounded-md border border-gray-200 bg-white p-2 shadow-sm group-hover:shadow-none",
+          formError && "border-red-600"
+        )}
+      >
         {React.createElement(icon, {
           className: "h-6 w-6 stroke-[1.5] text-gray-900",
         })}
+        {formError && (
+          <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-600" />
+        )}
       </div>
       <div className="flex flex-col items-start gap-0 text-start">
         <h4 className="text-sm font-medium text-gray-900">{title}</h4>

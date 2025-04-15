@@ -14,7 +14,8 @@ import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepProfile() {
-  const { setFormData, setStep, formData } = useAgentBuild()
+  const { setFormData, setStep, formData, handleUpdateCompletionProgress } =
+    useAgentBuild()
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -44,6 +45,8 @@ export default function StepProfile() {
       postExamples: data.postExamples,
       messageExamples: data.messageExamples,
     }))
+
+    handleUpdateCompletionProgress("profile", true)
 
     setStep(4)
   }
