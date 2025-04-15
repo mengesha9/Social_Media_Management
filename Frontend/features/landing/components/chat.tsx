@@ -8,15 +8,15 @@ import { cn } from "@/utils/ui/utils"
 const PREDEFINED_CONVERSATION = [
   {
     question: "What kind of messaging does Camden respond to best?",
-    answer: "Camden scans fast and skips fluff. He's sharp, so lead with a punchy insight or ROI stat. If your product has a slick UX and makes him feel like he's ahead of the curve, he'll lean in. Don't oversell - he'll see through it."
+    answer: "Camden scans quickly and skips fluff. He's sharp, so lead with a punchy insight or ROI stat. If your product has a slick UX and makes him feel like he's ahead of the curve, he'll lean in. Don't oversell - he'll see through it."
   },
   {
     question: "What kind of outreach is most likely to convert to a demo?",
-    answer: "A cold pitch won't stick unless it's tailored. He's active on Twitter, so a smart reply or DM after he engages with a competitor's post can break the ice. Then follow with a clean, GenZ style LinkedIn message that shows you've actually done your homework."
+    answer: "A cold pitch won't stick unless it's tailored. He's active on Twitter, so a smart reply or DM after he engages with a competitor's post can break the ice. Then hit him with a clean, GenZ style LinkedIn message that shows you've actually done your homework."
   },
   {
     question: "How can I use Camden's hobbies, interests and signals to convert Camden?",
-    answer: "Tap into his love for niche coffee and golf - offer a personalized gift or event invite that feels thoughtful, not salesy. Then connect it to a clear, data-backed value prop that aligns with his no-fluff style."
+    answer: "Tap into his love for small coffee shops and golf - offer a personalized gift or an invite to an event that feels thoughtful, not salesy. Then connect it to a clear, data-backed value prop that matches with his no-fluff style."
   }
 ]
 

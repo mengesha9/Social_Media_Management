@@ -56,9 +56,9 @@ const content: {
 
 const SectionFeatures = () => {
   return (
-    <div className="z-10 flex w-full flex-col gap-8 px-4 pt-12 pb-0 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:pt-16 sm:pb-0 md:pt-24 md:pb-0 lg:pt-24 lg:pb-0">
-      <div className="px-0 sm:px-6">
-        <p className="text-[#9153C5] font-medium mb-2 pb-2 sm:pb-0 text-left sm:text-center">Effortless Growth</p>
+    <div className="z-10 flex w-full flex-col items-center justify-center gap-8 px-4 py-16 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:py-24 md:py-32 lg:py-36">
+      <div className="w-full px-0 sm:px-6 text-center">
+        <p className="text-[#9153C5] font-medium mb-2 pb-2 text-center">Effortless Growth</p>
         <Header
           title="Features That Drive Growth"
           subtitle="A deeper dive into Agents by Squib"
@@ -66,7 +66,7 @@ const SectionFeatures = () => {
         />
       </div>
       <FeaturesMobile />
-      <div className="hidden grid-cols-1 gap-10 sm:grid md:grid-cols-2 lg:grid-cols-3">
+      <div className="hidden w-full grid-cols-1 gap-10 sm:grid md:grid-cols-2 lg:grid-cols-3">
         {content.map((item, index) => (
           <motion.div
             initial={{ opacity: 0 }}

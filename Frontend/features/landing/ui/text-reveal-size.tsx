@@ -46,10 +46,13 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
                   .slice(0, lineIndex)
                   .flat().length
                 const wordPosition = wordsBeforeThisLine + wordIndex
-
-                const start = wordPosition / totalWords
-                const end = start + 1 / totalWords
-
+                
+                // Use more compressed ranges to make reveal more distinct
+                // This makes each word reveal in a tighter window within the scrollProgress
+                const wordFraction = 1 / totalWords
+                const start = (wordPosition / totalWords) * 0.8
+                const end = start + (wordFraction * 1.5)
+                
                 const opacity = useTransform(scrollProgress, [start, end], [0, 1])
                 const scale = useTransform(scrollProgress, [start, end], [0.9, 1.05])
 

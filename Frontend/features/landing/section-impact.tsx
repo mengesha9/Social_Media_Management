@@ -8,7 +8,6 @@ import {
   ChatBubbleLeftIcon,
   ClockIcon,
 } from "@heroicons/react/24/outline"
-import Image from "next/image"
 import Header from "./header/header"
 import { motion } from "motion/react"
 import TiltedCard from "./ui/tilted-card"

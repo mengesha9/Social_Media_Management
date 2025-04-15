@@ -79,113 +79,130 @@ const SectionCoreFunctions: React.FC = () => {
   })
 
   return (
-    <div
-      ref={containerRef}
-      className="relative z-10 w-full max-w-screen-md px-4 sm:mx-auto h-[425vh]"
-    >
+    <section className="relative w-full">
       <div
-        ref={stickyRef}
-        className="sticky top-0 flex flex-col items-center justify-start gap-8 pt-[6rem] sm:pt-32 h-screen"
+        ref={containerRef}
+        className="relative z-10 w-full max-w-screen-md px-4 mx-auto"
+        style={{ height: `${platforms.length * 100}vh` }}
       >
-        <div className="w-full px-4 sm:px-6 max-w-2xl text-center">
-          <Header
-            title="Core Functions"
-            subtitle="Meet the new age of brand management"
-            size="xl"
-          />
-        </div>
-        {/* Icons Row */}
-        <div className="flex flex-wrap items-center justify-center gap-y-4 gap-x-3 sm:gap-x-4 px-2">
-          {platforms.map((platform, index) => {
-            const rangeStart = index * step
-            const rangeEnd = rangeStart + step
-            const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
-            const strokeOffset = useTransform(progress, [0, 1], [circumference, 0])
-            const filter = useTransform(progress, [0, 1], ["grayscale(100%)", "grayscale(0%)"])
-            const isActive = index === activeIndex
-            const ringColor = index === platforms.length - 1 ? "#a855f7" : "#7e22ce"
+        <div
+          ref={stickyRef}
+          className="sticky top-0 flex flex-col items-center justify-center gap-6 sm:gap-8 h-screen"
+        >
+          <div className="w-full px-4 sm:px-6 max-w-2xl mx-auto text-center">
+            <Header
+              title="Core Functions"
+              subtitle="Meet the new age of brand management"
+              size="xl"
+              align="center"
+              className="text-center"
+              titleClassName="text-center"
+              subtitleClassName="text-center"
+            />
+          </div>
+          {/* Icons Row */}
+          <div className="flex flex-wrap items-center justify-center gap-y-4 gap-x-3 sm:gap-x-4 px-2 w-full">
+            {platforms.map((platform, index) => {
+              const rangeStart = index * step
+              const rangeEnd = rangeStart + step
+              const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
+              const strokeOffset = useTransform(progress, [0, 1], [circumference, 0])
+              const filter = useTransform(progress, [0, 1], ["grayscale(100%)", "grayscale(0%)"])
+              const isActive = index === activeIndex
+              const ringColor = index === platforms.length - 1 ? "#a855f7" : "#7e22ce"
 
-            return (
-              <React.Fragment key={index}>
-                <div className="flex flex-col items-center">
-                  <motion.div
-                    whileHover={{ scale: 1.1 }}
-                    animate={isActive ? { scale: 1.1 } : { scale: 1 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                    className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center"
-                  >
-                    <svg
-                      width="120%"
-                      height="120%"
-                      viewBox="0 0 60 60"
-                      className="absolute inset-0 -left-[10%] -top-[10%]"
-                    >
-                      <circle
-                        cx="30"
-                        cy="30"
-                        r={radius}
-                        stroke="#e5e7eb"
-                        strokeWidth={baseStroke}
-                        fill="none"
-                      />
-                      <motion.circle
-                        cx="30"
-                        cy="30"
-                        r="24"
-                        stroke={ringColor}
-                        strokeWidth={isActive ? activeStroke : baseStroke}
-                        fill="none"
-                        strokeDasharray={circumference}
-                        style={{ strokeDashoffset: strokeOffset }}
-                        transform="rotate(-90 30 30)"
-                      />
-                    </svg>
+              return (
+                <React.Fragment key={index}>
+                  <div className="flex flex-col items-center">
                     <motion.div
-                      style={{ filter }}
-                      className="z-10 flex items-center justify-center w-full h-full rounded-full"
+                      whileHover={{ scale: 1.1 }}
+                      animate={isActive ? { scale: 1.1 } : { scale: 1 }}
+                      transition={{ type: "spring", stiffness: 300 }}
+                      className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center"
                     >
-                      <Image src={platform.src} alt={platform.alt} width={20} height={20} />
+                      <svg
+                        width="120%"
+                        height="120%"
+                        viewBox="0 0 60 60"
+                        className="absolute inset-0 -left-[10%] -top-[10%]"
+                      >
+                        <circle
+                          cx="30"
+                          cy="30"
+                          r={radius}
+                          stroke="#e5e7eb"
+                          strokeWidth={baseStroke}
+                          fill="none"
+                        />
+                        <motion.circle
+                          cx="30"
+                          cy="30"
+                          r="24"
+                          stroke={ringColor}
+                          strokeWidth={isActive ? activeStroke : baseStroke}
+                          fill="none"
+                          strokeDasharray={circumference}
+                          style={{ strokeDashoffset: strokeOffset }}
+                          transform="rotate(-90 30 30)"
+                        />
+                      </svg>
+                      <motion.div
+                        style={{ filter }}
+                        className="z-10 flex items-center justify-center w-full h-full rounded-full"
+                      >
+                        <Image src={platform.src} alt={platform.alt} width={20} height={20} className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px]" />
+                      </motion.div>
                     </motion.div>
-                  </motion.div>
-                  <span className="mt-2 text-xs text-muted-foreground text-center">
-                    {platform.alt}
-                  </span>
+                    <span className="mt-1 sm:mt-2 text-[10px] sm:text-xs text-muted-foreground text-center">
+                      {platform.alt}
+                    </span>
+                  </div>
+
+                  {/* Connector line between icons */}
+                  {index < platforms.length - 1 && (
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }}
+                      transition={{ duration: 0.4, ease: "easeInOut" }}
+                      className="hidden sm:block h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
+                    />
+                  )}
+                </React.Fragment>
+              )
+            })}
+          </div>
+
+          {/* Active description */}
+          <div className="mt-4 w-full max-w-md sm:max-w-xl min-h-[4rem] px-4 text-center">
+            {platforms.map((platform, index) => {
+              const rangeStart = index * step
+              const rangeEnd = rangeStart + step
+              
+              // Create a narrower progress window within each step for better text animation
+              const progressStart = rangeStart + (step * 0.1) // Start 10% into the step
+              const progressEnd = rangeStart + (step * 0.6)   // End 60% into the step
+              
+              const progress = useTransform(
+                scrollYProgress, 
+                [progressStart, progressEnd], 
+                [0, 1],
+                { clamp: true }
+              )
+
+              if (index !== activeIndex) return null
+
+              return (
+                <div key={index} className="w-full">
+                  <TextRevealSize scrollProgress={progress}>
+                    {platform.description}
+                  </TextRevealSize>
                 </div>
-
-                {/* Connector line between icons */}
-                {index < platforms.length - 1 && (
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    animate={activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }}
-                    transition={{ duration: 0.4, ease: "easeInOut" }}
-                    className="hidden sm:block h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
-                  />
-                )}
-              </React.Fragment>
-            )
-          })}
-        </div>
-
-        {/* Active description */}
-        <div className="mt-4 w-full max-w-md sm:max-w-xl min-h-[4rem] px-4 text-center">
-          {platforms.map((platform, index) => {
-            const rangeStart = index * step
-            const rangeEnd = rangeStart + step
-            const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
-
-            if (index !== activeIndex) return null
-
-            return (
-              <div key={index} className="w-full">
-                <TextRevealSize scrollProgress={progress}>
-                  {platform.description}
-                </TextRevealSize>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
