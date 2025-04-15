@@ -51,8 +51,8 @@ const platforms = [
 ]
 
 const radius = 24
-const baseStroke = 4
-const activeStroke = 6
+const baseStroke = 2
+const activeStroke = 3
 const circumference = 2 * Math.PI * radius
 
 const SectionCoreFunctions: React.FC = () => {
@@ -85,16 +85,17 @@ const SectionCoreFunctions: React.FC = () => {
     >
       <div
         ref={stickyRef}
-        className="sticky top-0 flex flex-col items-center justify-start gap-12 pt-24 sm:pt-32 h-screen"
+        className="sticky top-0 flex flex-col items-center justify-start gap-8 pt-[6rem] sm:pt-32 h-screen"
       >
-        <Header
-          title="Core Functions"
-          subtitle="Meet the new age of brand management"
-          size="xl"
-        />
-
+        <div className="w-full px-4 sm:px-6 max-w-2xl text-center">
+          <Header
+            title="Core Functions"
+            subtitle="Meet the new age of brand management"
+            size="xl"
+          />
+        </div>
         {/* Icons Row */}
-        <div className="flex items-center justify-center space-x-3">
+        <div className="flex flex-wrap items-center justify-center gap-y-4 gap-x-3 sm:gap-x-4 px-2">
           {platforms.map((platform, index) => {
             const rangeStart = index * step
             const rangeEnd = rangeStart + step
@@ -111,34 +112,39 @@ const SectionCoreFunctions: React.FC = () => {
                     whileHover={{ scale: 1.1 }}
                     animate={isActive ? { scale: 1.1 } : { scale: 1 }}
                     transition={{ type: "spring", stiffness: 300 }}
-                    className="relative w-12 h-12 rounded-full overflow-hidden flex items-center justify-center"
+                    className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center"
                   >
-                    <svg width="48" height="48" viewBox="0 0 48 48" className="absolute inset-0">
+                    <svg
+                      width="120%"
+                      height="120%"
+                      viewBox="0 0 60 60"
+                      className="absolute inset-0 -left-[10%] -top-[10%]"
+                    >
                       <circle
-                        cx="24"
-                        cy="24"
+                        cx="30"
+                        cy="30"
                         r={radius}
                         stroke="#e5e7eb"
                         strokeWidth={baseStroke}
                         fill="none"
                       />
                       <motion.circle
-                        cx="24"
-                        cy="24"
-                        r={radius}
+                        cx="30"
+                        cy="30"
+                        r="24"
                         stroke={ringColor}
                         strokeWidth={isActive ? activeStroke : baseStroke}
                         fill="none"
                         strokeDasharray={circumference}
                         style={{ strokeDashoffset: strokeOffset }}
-                        transform="rotate(-90 24 24)"
+                        transform="rotate(-90 30 30)"
                       />
                     </svg>
                     <motion.div
                       style={{ filter }}
-                      className="z-10 bg-background flex items-center justify-center w-10 h-10 rounded-full"
+                      className="z-10 flex items-center justify-center w-full h-full rounded-full"
                     >
-                      <Image src={platform.src} alt={platform.alt} width={24} height={24} />
+                      <Image src={platform.src} alt={platform.alt} width={20} height={20} />
                     </motion.div>
                   </motion.div>
                   <span className="mt-2 text-xs text-muted-foreground text-center">
@@ -152,7 +158,7 @@ const SectionCoreFunctions: React.FC = () => {
                     initial={{ scaleX: 0 }}
                     animate={activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }}
                     transition={{ duration: 0.4, ease: "easeInOut" }}
-                    className="h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
+                    className="hidden sm:block h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
                   />
                 )}
               </React.Fragment>
@@ -161,7 +167,7 @@ const SectionCoreFunctions: React.FC = () => {
         </div>
 
         {/* Active description */}
-        <div className="mt-5 w-full max-w-xl min-h-[6rem] text-center">
+        <div className="mt-4 w-full max-w-md sm:max-w-xl min-h-[4rem] px-4 text-center">
           {platforms.map((platform, index) => {
             const rangeStart = index * step
             const rangeEnd = rangeStart + step
