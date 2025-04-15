@@ -4,7 +4,7 @@ import { evaluationSchema } from "@/schemas/build/build-schemas"
 import { z } from "zod"
 import { callPrompt } from "../prompts/callPrompt"
 import { evaluationPrompt } from "../prompts/evaluationPrompt"
-import { ensureDirectory } from "./ensureDirectory"
+// import { ensureDirectory } from "./ensureDirectory"
 import { getCharacter } from "./getCharacter"
 import { validateCharacter } from "./validateCharacter"
 
@@ -17,7 +17,7 @@ export const createCharacter = async (
   character?: EvaluationData
   id?: string
 }> => {
-  await ensureDirectory()
+  // await ensureDirectory()
   try {
     const prompt = evaluationPrompt.character(formData)
     const character = await callPrompt<EvaluationData>(prompt)
