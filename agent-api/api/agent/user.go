@@ -218,16 +218,28 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// get their running agents
-	runningAgents, err := h.getUsersRunningAgents(user.ID)
+	agentIDs := make([]string, len(usersAgents))
+	for i, agent := range usersAgents {
+		agentIDs[i] = agent.ID
+	}
+
+	runningAgents, err := h.agentService.GetAgentStatus(agentIDs)
 	if err != nil {
-		log.Printf("Failed to check running agents: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to check running agents: %v", err), http.StatusInternalServerError)
+		log.Printf("Failed to get agent statuses: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to get agent statuses: %v", err), http.StatusInternalServerError)
 		return
 	}
 
+	// count running agents
+	runningCount := 0
+	for _, isRunning := range runningAgents {
+		if isRunning {
+			runningCount++
+		}
+	}
+
 	// check if they have reached their limit
-	if len(runningAgents) >= userInfo.AgentLimit {
+	if runningCount >= userInfo.AgentLimit {
 		log.Printf("Agent concurrency limit reached")
 		http.Error(w, "Agent concurrency limit reached", http.StatusForbidden)
 		return
@@ -266,8 +278,8 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// check if agent is already running
-	for _, runningAgentID := range runningAgents {
-		if runningAgentID == agentID {
+	for runningAgentID, isRunning := range runningAgents {
+		if isRunning && runningAgentID == agentID {
 			log.Printf("Agent %s is already running", agentID)
 			http.Error(w, "Agent is already running", http.StatusForbidden)
 			return
