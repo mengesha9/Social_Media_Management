@@ -73,7 +73,7 @@ export const OverviewDataViewClient = ({
                 ) : (
                   <TrendingDownIcon className="text-destructive mb-[1px] h-3 w-3 stroke-[2.5]" />
                 )}
-                <p className="text-xs font-medium text-gray-800">
+                <p className="text-muted-foreground text-xs font-medium">
                   {trendPercent}%
                 </p>
               </div>

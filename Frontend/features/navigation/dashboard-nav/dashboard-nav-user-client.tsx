@@ -47,7 +47,7 @@ export default function DashboardNavUserClient({
     <div className="relative w-full">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <div className="mb-4 flex flex-row items-center justify-between rounded-md border p-2">
+          <div className="hover:bg-popover data-[state=open]:bg-popover mb-4 flex cursor-pointer flex-row items-center justify-between rounded-md border p-2">
             <div className="flex flex-row items-center gap-2">
               <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full">
                 <span className="text-muted-foreground text-sm font-medium">
