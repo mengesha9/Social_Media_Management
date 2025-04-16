@@ -2,9 +2,13 @@ import { createServerClient } from "@supabase/ssr"
 import { type NextRequest, NextResponse } from "next/server"
 
 export async function middleware(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers)
+  const url = new URL(request.url)
+  requestHeaders.set("X-App-Url", `${url.protocol}//${url.host}`)
+
   let response = NextResponse.next({
     request: {
-      headers: request.headers,
+      headers: requestHeaders,
     },
   })
 

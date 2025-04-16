@@ -1,0 +1,261 @@
+services:
+  vector:
+    image: magacek/dev-vector:latest
+    build:
+      context: .
+      dockerfile: config/vector.Dockerfile
+    environment:
+      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
+      - VECTOR_LOG=debug
+    networks:
+      - backend
+    depends_on:
+      - manager
+      - eliza
+      - db
+    restart: unless-stopped
+    platform: linux/amd64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+  scrapper:
+    image: magacek/dev-scrapper:latest
+    platform: linux/amd64
+    build:
+      context: ../scrapper
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    environment:
+      PORT: 5055
+      OPENAI_API_KEY: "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"
+    ports:
+      - "5055:5055"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "1"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+  twitter-scraper:
+    image: magacek/dev-twitter-scraper:latest
+    # build:
+    #   context: ../twitter-scraper-finetune
+    #   dockerfile: Dockerfile
+    #   target: ${BUILD_TARGET:-dev}
+    #volumes:
+    #  - ../twitter-scraper-finetune:/app
+    #  - /app/node_modules
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      TWITTER_USERNAME: tuyrgvbvdfege
+      TWITTER_PASSWORD: zicmi4-paPwup-rothov
+      TWITTER_EMAIL: squib-tuyrgvbvdfege@keshavbabu.com
+      OPENAI_API_KEY: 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
+      TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAX_TWEETS: 100
+      MIN_DELAY: 1000
+      MAX_DELAY: 3000
+      MAX_RETRIES: 5
+      RETRY_DELAY: 5000
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    depends_on:
+      - redis
+  manager:
+    image: magacek/dev-squib:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - eliza
+    networks:
+      - backend
+    env_file:
+      - .env
+    environment:
+      - FIREBASE_ADMIN_PROJECT_ID
+      - FIREBASE_ADMIN_CLIENT_EMAIL
+      - FIREBASE_ADMIN_PRIVATE_KEY
+      - CLIENT_CERT_URL
+      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    platform: linux/amd64
+  eliza:
+    image: magacek/dev-eliza:latest
+    build:
+      context: ../eliza
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-dev}
+    platform: linux/amd64
+    stdin_open: true
+    tty: true
+    environment:
+      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
+      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
+      USE_OPENAI_EMBEDDING: "true"
+      OPENAI_API_KEY: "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"
+      REDPILL_API_KEY: "<redpill-api-key>"
+      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
+      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
+      ELEVENLABS_VOICE_STABILITY: "0.5"
+      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+      ELEVENLABS_VOICE_STYLE: "0.66"
+      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+      TWITTER_DRY_RUN: "false"
+      X_SERVER_URL: "https://api.red-pill.ai/v1"
+      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
+      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
+      SLIPPAGE: "1"
+      RPC_URL: "https://api.mainnet-beta.solana.com"
+      HELIUS_API_KEY: "<helius-api-key>"
+      SERVER_PORT: "3000"
+      WALLET_SECRET_SALT: "secret_salt"
+      POST_INTERVAL_MIN: "10"
+      POST_INTERVAL_MAX: "20"
+      ENFORCE_POST_INTERVAL: "true"
+      IQSOlRPC: ""
+      ENABLE_ACTION_PROCESSING: "true"
+      IQ_WALLET_ADDRESS: ""
+      AGENT_API_URL: "http://manager:8080"
+      TURBO_TELEMETRY_DISABLED: "1"
+    depends_on:
+      - db
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+  db:
+    image: pgvector/pgvector:pg17
+    platform: linux/amd64
+    shm_size: 128mb
+    networks:
+      - backend
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_PASSWORD: "password"
+      POSTGRES_USER: "user"
+      POSTGRES_DB: "dbname"
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      POSTGRES_PORT: "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - FOWNER
+      - DAC_OVERRIDE
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
+    user: redis
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  postgres_data:
+    name: postgres17_data_squib
+  redis_data:
+    name: redis_data_squib
+  go-mod-cache:
+  go-build-cache:
+  vector-data:
+  pnpm-store:
+    name: pnpm-store-cache
+networks:
+  backend:
+    name: backend

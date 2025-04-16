@@ -6,11 +6,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ChevronDownIcon } from "lucide-react"
 import Link from "next/link"
+import { Suspense } from "react"
 
 export default function BuildAgentDropdown() {
+  return (
+    <Suspense fallback={<BuildAgentDropdownLoading />}>
+      <BuildAgentDropdownInner />
+    </Suspense>
+  )
+}
+
+async function BuildAgentDropdownInner() {
+  const { data, error } = await getUserInfo()
+
+  if (error || !data) {
+    return <EmailNotVerifiedBuild />
+  }
+
+  if (!data.emailVerified) {
+    return <EmailNotVerifiedBuild />
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -40,5 +65,32 @@ export default function BuildAgentDropdown() {
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+const EmailNotVerifiedBuild = () => {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div>
+          <Button disabled className="w-full">
+            Build new Agent
+            <ChevronDownIcon className="h-4 w-4" />
+          </Button>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>Please verify your email to build an agent</p>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+const BuildAgentDropdownLoading = () => {
+  return (
+    <Button disabled className="w-full">
+      Build new Agent
+      <ChevronDownIcon className="h-4 w-4" />
+    </Button>
   )
 }

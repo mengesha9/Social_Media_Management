@@ -143,11 +143,15 @@ func main() {
 		"http://eliza:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
+		"https://preview.heysquib.com",
 		"https://squib-git-dev-setup-squib.vercel.app",
 		"https://api.heysquib.com",
 		"https://squib-git-env-config-squib.vercel.app", // Add the specific Vercel URL
+		"https://squib-git-main-squib.vercel.app",       // For main deployment
 		"https://dev.heysquib.com",
 		"https://heysquib.com",
+		"https://app.heysquib.com",
+		"https://preview.heysquib.com",
 		"https://*.vercel.app", // Allow all Vercel preview deployments
 	})
 	methodsOk := handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
