@@ -1,20 +1,46 @@
-FROM node:20-alpine
+# Use Node.js LTS version
+FROM node:20-alpine AS builder
 
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@latest --activate
+
+# Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy workspace configuration and lockfile from root
+COPY ../package.json ../pnpm-workspace.yaml ../pnpm-lock.yaml ./
 
-# Install dependencies
-RUN npm install
+# Copy only the needed directories
+COPY packages/db packages/db
+COPY express-api express-api
 
-# Copy source files
-COPY src/ ./src/
-COPY tsconfig.json ./
+# Install dependencies and build
+RUN pnpm install --frozen-lockfile
+RUN pnpm run --filter express-api build
 
-# Build the application
-RUN npm run build
+# Production stage
+FROM node:20-alpine
 
-EXPOSE 3000
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@latest --activate
 
-CMD ["npm", "start"] 
+# Set working directory
+WORKDIR /app
+
+# Copy workspace config and package files from root
+COPY ../package.json ../pnpm-workspace.yaml ../pnpm-lock.yaml ./
+COPY express-api/package.json ./express-api/
+COPY packages/db/package.json ./packages/db/
+
+# Copy built files from builder
+COPY --from=builder /app/express-api/dist ./express-api/dist
+COPY --from=builder /app/packages/db/dist ./packages/db/dist
+
+# Install production dependencies only
+RUN pnpm install --prod --frozen-lockfile
+
+# Expose the port the app runs on
+EXPOSE 8081
+
+# Start the application
+CMD ["pnpm", "--filter", "express-api", "start"] 
