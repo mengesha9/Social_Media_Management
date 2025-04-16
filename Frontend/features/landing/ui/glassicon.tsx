@@ -44,7 +44,6 @@ const GlassIcons: React.FC<GlassIconsProps> = ({ items, className }) => {
             item.customClass || ""
           }`}
         >
-          {/* Back layer */}
           <span
             className="absolute top-0 left-0 block h-full w-full origin-[100%_100%] rotate-[15deg] rounded-[0.625em] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.83,0,0.17,1)] group-hover:[transform:rotate(25deg)_translate3d(-0.25em,-0.25em,0.25em)]"
             style={{
@@ -53,7 +52,6 @@ const GlassIcons: React.FC<GlassIconsProps> = ({ items, className }) => {
             }}
           ></span>
 
-          {/* Front layer */}
           <span
             className="absolute top-0 left-0 flex h-full w-full origin-[80%_50%] transform rounded-[0.625em] bg-[hsla(0,0%,100%,0.15)] backdrop-blur-[0.375em] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.83,0,0.17,1)] [-webkit-backdrop-filter:blur(0.375em)] group-hover:[transform:translateZ(1em)]"
             style={{
@@ -68,7 +66,6 @@ const GlassIcons: React.FC<GlassIconsProps> = ({ items, className }) => {
             </span>
           </span>
 
-          {/* Label */}
           <span className="absolute top-full right-0 left-0 translate-y-0 text-center text-base leading-[2] whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.83,0,0.17,1)] group-hover:[transform:translateY(20%)] group-hover:opacity-100">
             {item.label}
           </span>

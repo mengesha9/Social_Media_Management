@@ -47,8 +47,6 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
                   .flat().length
                 const wordPosition = wordsBeforeThisLine + wordIndex
 
-                // Use more compressed ranges to make reveal more distinct
-                // This makes each word reveal in a tighter window within the scrollProgress
                 const wordFraction = 1 / totalWords
                 const start = (wordPosition / totalWords) * 0.8
                 const end = start + wordFraction * 1.5

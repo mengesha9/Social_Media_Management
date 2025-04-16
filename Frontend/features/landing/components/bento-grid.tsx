@@ -40,7 +40,6 @@ const BentoCard = ({
   customContent,
   ...props
 }: BentoCardProps) => {
-  // Determine height classes based on whether this is a large or regular card
   const isLargeCard = className.includes("row-span-2")
   const infoSectionHeight = isLargeCard ? "h-1/4" : "h-2/5"
   const customSectionHeight = isLargeCard ? "h-3/4" : "h-3/5"
@@ -50,9 +49,7 @@ const BentoCard = ({
       key={name}
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-xl",
-        // Exact same background as section-impact
         "bg-background-secondary",
-        // Simple shadow for definition
         "[box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
         className
       )}
@@ -60,7 +57,6 @@ const BentoCard = ({
     >
       <div>{background}</div>
 
-      {/* Info Section - Title and Description */}
       <div
         className={cn(
           "bg-background-secondary z-10 flex flex-col p-6",
@@ -74,7 +70,6 @@ const BentoCard = ({
         <p className="text-muted-foreground mt-2 text-sm">{description}</p>
       </div>
 
-      {/* Custom Content Section */}
       <div
         className={cn(
           "bg-background-secondary relative w-full",

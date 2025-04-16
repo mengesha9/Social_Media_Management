@@ -10,7 +10,7 @@ import SectionCoreFunctions from "./section-core-functions"
 const LandingMain = () => {
   return (
     <main className="relative flex h-fit flex-col">
-      <div className="relative flex flex-col justify-between gap-12 pt-0 pb-0 sm:gap-24 sm:pt-12 sm:pb-24">
+      <div className="relative flex flex-col justify-between gap-12 pt-0 pb-0 sm:gap-12 sm:pt-12 sm:pb-24">
         <SectionHeader />
         <SectionBento />
         <SectionCoreFunctions />

@@ -295,7 +295,7 @@ const Content2 = React.memo(() => {
       {
         name: "Cam Saylor",
         description: "CEO and Founder",
-        location: "Miami",
+        location: "New York City",
         industry: "SaaS",
         buyingIntent: "High",
         profilePic: "/branding/internal/landing/squib_cpu2.png",
@@ -304,7 +304,7 @@ const Content2 = React.memo(() => {
       {
         name: "Phoebe Rose",
         description: "Account Executive",
-        location: "New York City",
+        location: "Miami",
         industry: "Technology",
         buyingIntent: "Medium",
         profilePic: "/branding/internal/landing/squib_cpu2.png",
@@ -371,31 +371,38 @@ const Content2 = React.memo(() => {
               <p className="truncate text-xs font-normal text-gray-700 sm:text-sm dark:text-white/60">
                 {description}
               </p>
-              <div className="mt-1 flex flex-col items-start justify-between text-xs sm:flex-row">
-                <div className="mb-1 flex flex-col space-y-0.5 sm:mb-0 sm:space-y-1">
+
+              {/* Info & Intent Section - Complete Restructure */}
+              <div className="mt-1 flex flex-col gap-2">
+                {/* Location & Industry */}
+                <div className="flex flex-col space-y-0.5">
                   <div className="flex items-center text-gray-600 dark:text-gray-400">
-                    <span className="max-w-[170px] truncate sm:max-w-full">
+                    <span className="text-xs">
                       <span className="font-medium">Location:</span> {location}
                     </span>
                   </div>
                   <div className="flex items-center text-gray-600 dark:text-gray-400">
-                    <span className="max-w-[170px] truncate sm:max-w-full">
+                    <span className="text-xs">
                       <span className="font-medium">Industry:</span> {industry}
                     </span>
                   </div>
                 </div>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                    buyingIntent === "High"
-                      ? "bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-400"
-                      : buyingIntent === "Medium"
-                        ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-400"
-                        : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
-                  )}
-                >
-                  {buyingIntent} Intent
-                </span>
+
+                {/* Intent Badge - Always on its own line */}
+                <div className="flex">
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                      buyingIntent === "High"
+                        ? "bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-400"
+                        : buyingIntent === "Medium"
+                          ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-400"
+                          : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
+                    )}
+                  >
+                    {buyingIntent} Intent
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -584,7 +591,7 @@ const Content5 = React.memo(() => {
                 lead.isScanned
                   ? "bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]"
                   : lead.rejected
-                    ? "bg-red-400 shadow-[0_0_10px_rgba(248,113,113,0.6)]"
+                    ? "bg-gray-300 dark:bg-gray-600"
                     : "bg-gray-300 dark:bg-gray-600"
               )}
               style={{
@@ -720,7 +727,7 @@ export const SectionBento = React.memo(function SectionBento() {
     <LazySection threshold={0.2}>
       <div
         id="about"
-        className="relative z-10 mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 pt-24 sm:py-16 sm:pt-28 md:py-24 md:pt-32"
+        className="relative z-10 mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 pt-0 sm:py-24 sm:pt-28 md:py-24 md:pt-24"
       >
         <div className="mb-8 px-0 text-left sm:px-6 sm:text-center">
           <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">

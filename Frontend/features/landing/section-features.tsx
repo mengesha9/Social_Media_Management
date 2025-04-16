@@ -58,7 +58,7 @@ const SectionFeatures = () => {
   return (
     <div
       id="features"
-      className="z-10 flex w-full scroll-mt-20 flex-col items-center justify-center gap-8 px-4 py-16 pt-24 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:py-24 sm:pt-28 md:py-32 md:pt-32 lg:py-36 lg:pt-36"
+      className="z-10 flex w-full scroll-mt-20 flex-col items-center justify-center gap-8 px-4 py-16 pt-24 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:py-24 sm:pt-28 md:py-32 md:pt-32 lg:py-24 lg:pt-24"
     >
       <div className="w-full px-0 text-center sm:px-6">
         <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:text-center">
