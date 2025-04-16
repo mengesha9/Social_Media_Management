@@ -1,9 +1,9 @@
 services:
   vector:
     image: magacek/dev-vector:latest
-    build:
-      context: .
-      dockerfile: config/vector.Dockerfile
+    # build:
+    # context: .
+    # dockerfile: config/vector.Dockerfile
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
@@ -24,10 +24,10 @@ services:
   scrapper:
     image: magacek/dev-scrapper:latest
     platform: linux/amd64
-    build:
-      context: ../scrapper
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+    # build:
+    # context: ../scrapper
+    # dockerfile: Dockerfile
+    # target: ${BUILD_TARGET:-dev}
     environment:
       PORT: 5055
       OPENAI_API_KEY: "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"
@@ -56,10 +56,10 @@ services:
       - NET_BIND_SERVICE
   twitter-scraper:
     image: magacek/dev-twitter-scraper:latest
-    # build:
-    #   context: ../twitter-scraper-finetune
-    #   dockerfile: Dockerfile
-    #   target: ${BUILD_TARGET:-dev}
+    # # build:
+    #   # context: ../twitter-scraper-finetune
+    #   # dockerfile: Dockerfile
+    #   # target: ${BUILD_TARGET:-dev}
     #volumes:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
@@ -73,6 +73,7 @@ services:
       TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       MAX_TWEETS: 100
       MIN_DELAY: 1000
       MAX_DELAY: 3000
@@ -86,10 +87,10 @@ services:
       - redis
   manager:
     image: magacek/dev-squib:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+    # build:
+    # context: .
+    # dockerfile: Dockerfile
+    # target: ${BUILD_TARGET:-dev}
     ports:
       - "8080:8080"
     extra_hosts:
@@ -124,15 +125,17 @@ services:
     platform: linux/amd64
   eliza:
     image: magacek/dev-eliza:latest
-    build:
-      context: ../eliza
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+    # build:
+    # context: ../eliza
+    # dockerfile: Dockerfile
+    # target: ${BUILD_TARGET:-dev}
     platform: linux/amd64
     stdin_open: true
     tty: true
     environment:
-      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
+      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
+      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
+      POSTGRES_URL: "postgres://user:SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz%2B2ha7%2FMFI%3D@db:5432/dbname"
       TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
       USE_OPENAI_EMBEDDING: "true"
       OPENAI_API_KEY: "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"
@@ -186,9 +189,9 @@ services:
     networks:
       - backend
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
-      POSTGRES_PASSWORD: "password"
+      POSTGRES_PASSWORD: "SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz+2ha7/MFI="
       POSTGRES_USER: "user"
       POSTGRES_DB: "dbname"
       POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
@@ -224,7 +227,9 @@ services:
       - backend
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
+    command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes --appendfilename "appendonly.aof" --dir /data
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     user: redis
     logging:
       driver: "json-file"
