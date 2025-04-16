@@ -7,10 +7,18 @@ import { getUsersRunningAgents } from "@/fetches/agent/getUsersRunningAgents"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { and, eq, isNotNull, isNull } from "drizzle-orm"
+import { headers } from "next/headers"
 import "server-only"
 import Stripe from "stripe"
 
 export const upgradeFromHourlyToMonthly = async () => {
+  const headersList = await headers()
+  const APP_URL = headersList.get("X-App-Url")
+
+  if (!APP_URL) {
+    return JSON.stringify({ data: null, error: "App URL not found" })
+  }
+
   const { data: user, error } = await getUserInfo()
   if (!user || error) {
     return JSON.stringify({ data: null, error: "User not found" })
@@ -88,8 +96,8 @@ export const upgradeFromHourlyToMonthly = async () => {
     name: "Hourly to Monthly Upgrade Coupon",
   })
   const session = await stripe.checkout.sessions.create({
-    success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings/subscription-success?plan=growth`,
-    cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?tab=subscription&success=false`,
+    success_url: `${APP_URL}/dashboard/settings/subscription-success?plan=growth`,
+    cancel_url: `${APP_URL}/dashboard/settings?tab=subscription&success=false`,
     mode: "subscription",
 
     customer: user.stripeCustomerId,
@@ -114,6 +122,12 @@ export const createSubscriptionCheckout = async (
   plan: "HOURLY" | "MONTHLY" | "ADDITIONAL_AGENT"
 ) => {
   try {
+    const headersList = await headers()
+    const APP_URL = headersList.get("X-App-Url")
+
+    if (!APP_URL) {
+      return JSON.stringify({ data: null, error: "App URL not found" })
+    }
     const { data: user, error } = await getUserInfo()
     if (!user || error) {
       return JSON.stringify({ data: null, error: "User not found" })
@@ -144,8 +158,8 @@ export const createSubscriptionCheckout = async (
     }
 
     const session = await stripe.checkout.sessions.create({
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings/subscription-success?plan=${plan === "HOURLY" ? "basic" : "growth"}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?tab=subscription&success=false`,
+      success_url: `${APP_URL}/dashboard/settings/subscription-success?plan=${plan === "HOURLY" ? "basic" : "growth"}`,
+      cancel_url: `${APP_URL}/dashboard/settings?tab=subscription&success=false`,
       mode: "subscription",
 
       customer: user.stripeCustomerId,

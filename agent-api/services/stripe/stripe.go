@@ -123,7 +123,8 @@ func (s *StripeService) CancelHourlySubscription(subscription *stripe.Subscripti
 
 	// just incase there are somehow some running agents, stop them
 	// first get the users agents
-	agents, err := s.supabaseService.GetUserAgents(context.Background(), userID.String())
+	userIDStr := userID.String()
+	agents, err := s.supabaseService.GetAgents(context.Background(), []string{}, &userIDStr)
 	if err != nil {
 		return fmt.Errorf("error getting user agents: %v", err)
 	}
