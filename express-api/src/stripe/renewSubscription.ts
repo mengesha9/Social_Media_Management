@@ -17,8 +17,10 @@ if (!MONTHLY_PRICE_ID || !ADDITIONAL_AGENT_PRICE_ID) {
 export const renewSubscription = async (subscription: Stripe.Subscription) => {
   switch (subscription.items.data[0].price.id) {
     case MONTHLY_PRICE_ID:
+      console.log("renewing monthly subscription")
       return await renewMonthlySubscription(subscription)
     case ADDITIONAL_AGENT_PRICE_ID:
+      console.log("renewing additional agent subscription")
       return await renewAdditionalAgentSubscription(subscription)
     default:
       return { data: null, error: "Unknown subscription type" }
@@ -53,7 +55,7 @@ const renewAdditionalAgentSubscription = async (
         periodEnd: new Date(subscription.current_period_end * 1000),
         canceledAt: null,
       })
-      .where(eq(subscriptionsTable.id, subscription.id))
+      .where(eq(subscriptionsTable.subscriptionId, subscription.id))
     return { data: null, error: null }
   } catch (error) {
     console.error("Error renewing additional agent subscription:", error)

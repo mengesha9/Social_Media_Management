@@ -29,8 +29,10 @@ export const suspendSubscription = async (
 ) => {
   switch (subscription.items.data[0].price.id) {
     case MONTHLY_PRICE_ID:
+      console.log("suspending monthly subscription")
       return await suspendMonthlySubscription(subscription)
     case ADDITIONAL_AGENT_PRICE_ID:
+      console.log("suspending additional agent subscription")
       return await suspendAdditionalAgentSubscription(subscription)
     default:
       return { data: null, error: "Unknown subscription type" }
