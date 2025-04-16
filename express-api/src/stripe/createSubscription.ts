@@ -217,8 +217,8 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
       const invoiceParams = {
         customer: stripeCustomerId,
         subscription: oldSubscription.subscriptionId,
-        autoAdvance: true,
-      }
+        auto_advance: true,
+      } satisfies Stripe.InvoiceCreateParams
 
       try {
         await stripe.invoices.create(invoiceParams)
