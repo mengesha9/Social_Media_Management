@@ -20,6 +20,12 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useToast } from "@/hooks/use-toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { updateUser } from "@/mutations/user/updateUser"
@@ -34,6 +40,7 @@ import { z } from "zod"
 export default function AccountSettings({ user }: { user: UserInfo }) {
   const { toast } = useToast()
   const router = useRouter()
+  const { agentStatus } = useAgentStatus()
   const form = useForm<z.infer<typeof personalUserInfoSchema>>({
     resolver: zodResolver(personalUserInfoSchema),
     defaultValues: {
@@ -72,6 +79,14 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   const onDelete = async () => {
     try {
       setIsDeleteAccountLoading(true)
+      if (agentStatus.length > 0) {
+        toast({
+          title: "Error",
+          description: "You have agents that are still running.",
+          variant: "destructive",
+        })
+        return
+      }
       const { error } = await deleteUser()
       if (error) {
         toast({
@@ -227,11 +242,32 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
           Privacy Policy
         </a>
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" loading={isDeleteAccountLoading}>
-              Delete account
-            </Button>
-          </AlertDialogTrigger>
+          {agentStatus.length > 0 ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button
+                    variant="destructive"
+                    disabled
+                    loading={isDeleteAccountLoading}
+                  >
+                    Delete account
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>
+                  You must stop all running agents before deleting your account.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" loading={isDeleteAccountLoading}>
+                Delete account
+              </Button>
+            </AlertDialogTrigger>
+          )}
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
@@ -241,6 +277,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
+
               <Button
                 variant="destructive"
                 loading={isDeleteAccountLoading}

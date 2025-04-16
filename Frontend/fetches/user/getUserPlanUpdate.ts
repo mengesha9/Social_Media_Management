@@ -1,5 +1,4 @@
-import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 

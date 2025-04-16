@@ -1,8 +1,7 @@
 "use server"
 
 import { PRICE_IDS } from "@/constants/stripe"
-import { db } from "@/db"
-import { subscriptionsTable } from "@/db/schema"
+import { db, subscriptionsTable } from "@squib/db"
 import { getUsersRunningAgents } from "@/fetches/agent/getUsersRunningAgents"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"

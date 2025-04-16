@@ -1,5 +1,4 @@
-import { db } from "@/db"
-import { usersOnboardingTable } from "@/db/schema/user/user-schema"
+import { db, usersOnboardingTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
 

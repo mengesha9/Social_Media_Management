@@ -1,8 +1,6 @@
-import { db } from "@/db"
+import { db, agentsTable, actionsTable } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
-import { agentsTable } from "@/db/schema/agent/agent-schema"
 import { desc, eq } from "drizzle-orm"
-import { actionsTable } from "@/db/schema/actions/action-schema"
 
 export const getAgentInfo = async (agentId: string) => {
   const { data, error } = await getUserInfo()

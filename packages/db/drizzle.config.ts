@@ -1,5 +1,8 @@
 import { defineConfig } from "drizzle-kit"
 import "./envConfig"
+import { config } from "dotenv"
+
+config()
 
 const SCHEMA_ROUTES = [
   "./db/schema/character/character-schema.ts",

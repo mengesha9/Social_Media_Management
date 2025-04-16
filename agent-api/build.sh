@@ -124,6 +124,9 @@ docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
 echo "Building manager service..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS manager
 
+echo "Building express-api service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS express-api
+
 echo "Building scrapper service..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS scrapper
 
