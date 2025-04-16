@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useCallback } from "react"
 import Link from "next/link"
 import Logo from "@/components/interface/logo"
 import HeaderButton from "./ui/header-button"
@@ -12,7 +12,7 @@ import {
   SparklesIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/utils/ui/utils"
 
 const links = [
@@ -20,27 +20,55 @@ const links = [
     icon: SparklesIcon,
     label: "Features",
     href: "/#features",
+    id: "features",
   },
-  { icon: NewspaperIcon, label: "About", href: "/#about" },
+  {
+    icon: NewspaperIcon,
+    label: "About",
+    href: "/#about",
+    id: "about",
+  },
   {
     icon: ShoppingCartIcon,
     label: "Pricing",
     href: "/#pricing",
+    id: "pricing",
   },
   {
     icon: PaperClipIcon,
     label: "Docs",
     href: "/docs/get-started",
+    id: null,
   },
 ]
 
 const LandingNavigation = () => {
   const pathname = usePathname()
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
 
   const handleMenuClick = () => {
     setIsOpen((prev) => !prev)
   }
+
+  const handleScrollToSection = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, id: string | null) => {
+      // If it's a hash link and we're on the home page
+      if (id && (pathname === "/" || pathname === "")) {
+        e.preventDefault()
+        const element = document.getElementById(id)
+        if (element) {
+          // Close mobile menu if open
+          if (isOpen) {
+            setIsOpen(false)
+          }
+          // Scroll to the element
+          element.scrollIntoView({ behavior: "smooth" })
+        }
+      }
+    },
+    [pathname, isOpen]
+  )
 
   const isMain =
     pathname === "/" ||
@@ -56,11 +84,12 @@ const LandingNavigation = () => {
           <Logo className="w-25" />
         </Link>
         <ul className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-6 md:flex">
-          {links.map(({ label, href }, index) => (
+          {links.map(({ label, href, id }, index) => (
             <li key={index}>
               <Link
                 href={href}
                 className="group text-foreground-secondary text-sm font-medium hover:font-semibold"
+                onClick={(e) => handleScrollToSection(e, id)}
               >
                 {label}
               </Link>
@@ -125,11 +154,12 @@ const LandingNavigation = () => {
                 : "-translate-y-5 scale-y-0 opacity-0"
             }`}
           >
-            {links.map(({ icon, label, href }, index) => (
+            {links.map(({ icon, label, href, id }, index) => (
               <li key={index}>
                 <Link
                   href={href}
                   className="flex flex-row items-center gap-2 border-b py-4"
+                  onClick={(e) => handleScrollToSection(e, id)}
                 >
                   {icon && React.createElement(icon, { className: "w-5 h-5" })}
                   {label}

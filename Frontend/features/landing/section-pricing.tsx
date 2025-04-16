@@ -174,8 +174,11 @@ const SectionPricing = () => {
   ]
 
   return (
-    <div className="bg-background-secondary relative overflow-hidden">
-      <div id="pricing" className="absolute -top-20 left-0 z-50 h-10 w-10" />
+    <div
+      id="pricing"
+      className="bg-background-secondary relative scroll-mt-20 overflow-hidden"
+    >
+      {/* <div id="pricing" className="absolute -top-20 left-0 z-50 h-10 w-10" /> */}
 
       {/* Dotted background pattern */}
       <div

@@ -1,18 +1,25 @@
 "use client"
 
-import React, { useState, useRef, forwardRef, lazy, Suspense, useEffect } from "react"
+import React, {
+  useState,
+  useRef,
+  forwardRef,
+  lazy,
+  Suspense,
+  useEffect,
+} from "react"
 import {
   UserIcon,
   UserCircleIcon,
   PresentationChartLineIcon,
   DocumentTextIcon,
   ChartPieIcon,
-  AdjustmentsVerticalIcon
+  AdjustmentsVerticalIcon,
 } from "@heroicons/react/24/outline"
 
 // Import social media icons
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon" 
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
@@ -21,8 +28,12 @@ import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 
 // Lazily load heavy components
-const AnimatedBeam = lazy(() => import("./ui/animated-beam").then(mod => ({ default: mod.AnimatedBeam })))
-const AnimatedList = lazy(() => import("./ui/animated-list").then(mod => ({ default: mod.AnimatedList })))
+const AnimatedBeam = lazy(() =>
+  import("./ui/animated-beam").then((mod) => ({ default: mod.AnimatedBeam }))
+)
+const AnimatedList = lazy(() =>
+  import("./ui/animated-list").then((mod) => ({ default: mod.AnimatedList }))
+)
 const Carousel = lazy(() => import("./ui/carousel"))
 
 // A lightweight Circle component for the network visualization
@@ -53,8 +64,8 @@ const useIntersectionObserver = (threshold = 0.1, once = true) => {
 
   React.useEffect(() => {
     // If already visible and once=true, don't create a new observer
-    if (once && isVisible) return;
-    
+    if (once && isVisible) return
+
     // Create observer only if we don't already have one
     if (!observerRef.current) {
       observerRef.current = new IntersectionObserver(
@@ -63,32 +74,32 @@ const useIntersectionObserver = (threshold = 0.1, once = true) => {
             setIsVisible(true)
             // If once is true, disconnect after becoming visible
             if (once && observerRef.current) {
-              observerRef.current.disconnect();
-              observerRef.current = null;
+              observerRef.current.disconnect()
+              observerRef.current = null
             }
           } else if (!once) {
             setIsVisible(false)
           }
         },
-        { threshold, rootMargin: '100px' }
-      );
+        { threshold, rootMargin: "100px" }
+      )
     }
-    
-    const currentElement = ref.current;
+
+    const currentElement = ref.current
     if (currentElement && observerRef.current) {
-      observerRef.current.observe(currentElement);
+      observerRef.current.observe(currentElement)
     }
-    
+
     return () => {
       if (observerRef.current) {
-        observerRef.current.disconnect();
-        observerRef.current = null;
+        observerRef.current.disconnect()
+        observerRef.current = null
       }
-    };
-  }, [threshold, once, isVisible]);
+    }
+  }, [threshold, once, isVisible])
 
-  return [isVisible, ref] as const;
-};
+  return [isVisible, ref] as const
+}
 
 // Memoize the Content components to prevent unnecessary re-renders
 
@@ -146,11 +157,11 @@ const Content0 = React.memo(() => {
       </div>
     </div>
   )
-});
+})
 
 // Optimize the animations component to only render beams when in view and disconnect observer when no longer needed
 const Content1 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
   const div1Ref = useRef<HTMLDivElement>(null)
   const div2Ref = useRef<HTMLDivElement>(null)
   const div3Ref = useRef<HTMLDivElement>(null)
@@ -165,7 +176,11 @@ const Content1 = React.memo(() => {
       <div className="flex size-full max-w-lg flex-col items-center justify-between gap-5">
         <div className="flex justify-center">
           <Circle ref={div7Ref}>
-            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
+            <UserIcon
+              className="h-6 w-6"
+              stroke="currentColor"
+              strokeWidth={2}
+            />
           </Circle>
         </div>
         <div className="flex justify-center">
@@ -180,13 +195,25 @@ const Content1 = React.memo(() => {
         <div className="flex flex-row justify-center gap-2">
           {/* Reduced number of circles from 5 to 3 */}
           <Circle ref={div1Ref}>
-            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
+            <UserIcon
+              className="h-6 w-6"
+              stroke="currentColor"
+              strokeWidth={2}
+            />
           </Circle>
           <Circle ref={div2Ref}>
-            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
+            <UserIcon
+              className="h-6 w-6"
+              stroke="currentColor"
+              strokeWidth={2}
+            />
           </Circle>
           <Circle ref={div3Ref}>
-            <UserIcon className="h-6 w-6" stroke="currentColor" strokeWidth={2} />
+            <UserIcon
+              className="h-6 w-6"
+              stroke="currentColor"
+              strokeWidth={2}
+            />
           </Circle>
         </div>
       </div>
@@ -236,149 +263,162 @@ const Content1 = React.memo(() => {
       )}
     </div>
   )
-});
+})
 
 // Greatly reduce the number of notifications and optimize rendering
 const Content2 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
-  
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
+
   // Define a proper interface for notification items
   interface NotificationItem {
-    name: string;
-    description: string;
-    location: string;
-    industry: string;
-    buyingIntent: string;
-    profilePic: string;
-    time: string;
+    name: string
+    description: string
+    location: string
+    industry: string
+    buyingIntent: string
+    profilePic: string
+    time: string
   }
-  
+
   // Significantly reduced the number of notifications to improve performance
-  const notifications: NotificationItem[] = React.useMemo(() => [
-    {
-      name: "Oliver Mildenhall",
-      description: "Founder",
-      location: "New York City",
-      industry: "FinTech",
-      buyingIntent: "High",
-      profilePic: "/branding/internal/landing/squib_cpu2.png",
-      time: "15m ago",
-    },
-    {
-      name: "Cam Saylor",
-      description: "CEO and Founder",
-      location: "Miami",
-      industry: "SaaS",
-      buyingIntent: "High",
-      profilePic: "/branding/internal/landing/squib_cpu2.png",
-      time: "10m ago",
-    },
-    {
-      name: "Phoebe Rose",
-      description: "Account Executive",
-      location: "New York City",
-      industry: "Technology",
-      buyingIntent: "Medium",
-      profilePic: "/branding/internal/landing/squib_cpu2.png",
-      time: "5m ago",
-    },
-    {
-      name: "Jon Kestenbaum",
-      description: "Entrepreneur",
-      location: "New York City",
-      industry: "WorkTech",
-      buyingIntent: "High",
-      profilePic: "/branding/internal/landing/squib_cpu2.png",
-      time: "2m ago",
-    },
-  ], []);
+  const notifications: NotificationItem[] = React.useMemo(
+    () => [
+      {
+        name: "Oliver Mildenhall",
+        description: "Founder",
+        location: "New York City",
+        industry: "FinTech",
+        buyingIntent: "High",
+        profilePic: "/branding/internal/landing/squib_cpu2.png",
+        time: "15m ago",
+      },
+      {
+        name: "Cam Saylor",
+        description: "CEO and Founder",
+        location: "Miami",
+        industry: "SaaS",
+        buyingIntent: "High",
+        profilePic: "/branding/internal/landing/squib_cpu2.png",
+        time: "10m ago",
+      },
+      {
+        name: "Phoebe Rose",
+        description: "Account Executive",
+        location: "New York City",
+        industry: "Technology",
+        buyingIntent: "Medium",
+        profilePic: "/branding/internal/landing/squib_cpu2.png",
+        time: "5m ago",
+      },
+      {
+        name: "Jon Kestenbaum",
+        description: "Entrepreneur",
+        location: "New York City",
+        industry: "WorkTech",
+        buyingIntent: "High",
+        profilePic: "/branding/internal/landing/squib_cpu2.png",
+        time: "2m ago",
+      },
+    ],
+    []
+  )
 
   // Create only 3 copies instead of 8 to reduce rendering load - 12 total items
-  const extendedNotifications = React.useMemo(() => 
-    Array.from({ length: 3 }, () => notifications).flat(), 
-  [notifications]);
+  const extendedNotifications = React.useMemo(
+    () => Array.from({ length: 3 }, () => notifications).flat(),
+    [notifications]
+  )
 
   // Memoize notification component to prevent re-renders
-  const Notification = React.memo(({ 
-    name, 
-    description, 
-    location, 
-    industry, 
-    buyingIntent, 
-    profilePic, 
-    time 
-  }: NotificationItem) => {
-    return (
-      <figure
-        className={cn(
-          "relative mx-auto min-h-fit w-full max-w-full overflow-hidden rounded-xl p-2.5 sm:w-8/9 sm:max-w-[400px] sm:rounded-2xl sm:p-4",
-          "transition-all duration-200 ease-in-out hover:scale-[103%]",
-          "border-1 border-neutral-200 bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
-          "transform-gpu dark:bg-transparent dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)]"
-        )}
-      >
-        <div className="flex flex-row items-start gap-2 sm:gap-3">
-          <div className="flex-shrink-0">
-            <div className="size-10 overflow-hidden rounded-full border border-gray-200 bg-gray-100 sm:size-12">
-              <img
-                src={profilePic}
-                alt={`${name}'s profile`}
-                className="size-full object-cover"
-              />
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex flex-row items-center justify-between">
-              <figcaption className="truncate text-base font-medium text-gray-900 sm:text-lg dark:text-white">
-                {name}
-              </figcaption>
-              <span className="text-xs whitespace-nowrap text-gray-500">
-                {time}
-              </span>
-            </div>
-            <p className="truncate text-xs font-normal text-gray-700 sm:text-sm dark:text-white/60">
-              {description}
-            </p>
-            <div className="mt-1 flex flex-col items-start justify-between text-xs sm:flex-row">
-              <div className="mb-1 flex flex-col space-y-0.5 sm:mb-0 sm:space-y-1">
-                <div className="flex items-center text-gray-600 dark:text-gray-400">
-                  <span className="max-w-[170px] truncate sm:max-w-full">
-                    <span className="font-medium">Location:</span> {location}
-                  </span>
-                </div>
-                <div className="flex items-center text-gray-600 dark:text-gray-400">
-                  <span className="max-w-[170px] truncate sm:max-w-full">
-                    <span className="font-medium">Industry:</span> {industry}
-                  </span>
-                </div>
+  const Notification = React.memo(
+    ({
+      name,
+      description,
+      location,
+      industry,
+      buyingIntent,
+      profilePic,
+      time,
+    }: NotificationItem) => {
+      return (
+        <figure
+          className={cn(
+            "relative mx-auto min-h-fit w-full max-w-full overflow-hidden rounded-xl p-2.5 sm:w-8/9 sm:max-w-[400px] sm:rounded-2xl sm:p-4",
+            "transition-all duration-200 ease-in-out hover:scale-[103%]",
+            "border-1 border-neutral-200 bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
+            "transform-gpu dark:bg-transparent dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)]"
+          )}
+        >
+          <div className="flex flex-row items-start gap-2 sm:gap-3">
+            <div className="flex-shrink-0">
+              <div className="size-10 overflow-hidden rounded-full border border-gray-200 bg-gray-100 sm:size-12">
+                <img
+                  src={profilePic}
+                  alt={`${name}'s profile`}
+                  className="size-full object-cover"
+                />
               </div>
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                  buyingIntent === "High"
-                    ? "bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-400"
-                    : buyingIntent === "Medium"
-                      ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-400"
-                      : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
-                )}
-              >
-                {buyingIntent} Intent
-              </span>
+            </div>
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <div className="flex flex-row items-center justify-between">
+                <figcaption className="truncate text-base font-medium text-gray-900 sm:text-lg dark:text-white">
+                  {name}
+                </figcaption>
+                <span className="text-xs whitespace-nowrap text-gray-500">
+                  {time}
+                </span>
+              </div>
+              <p className="truncate text-xs font-normal text-gray-700 sm:text-sm dark:text-white/60">
+                {description}
+              </p>
+              <div className="mt-1 flex flex-col items-start justify-between text-xs sm:flex-row">
+                <div className="mb-1 flex flex-col space-y-0.5 sm:mb-0 sm:space-y-1">
+                  <div className="flex items-center text-gray-600 dark:text-gray-400">
+                    <span className="max-w-[170px] truncate sm:max-w-full">
+                      <span className="font-medium">Location:</span> {location}
+                    </span>
+                  </div>
+                  <div className="flex items-center text-gray-600 dark:text-gray-400">
+                    <span className="max-w-[170px] truncate sm:max-w-full">
+                      <span className="font-medium">Industry:</span> {industry}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                    buyingIntent === "High"
+                      ? "bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-400"
+                      : buyingIntent === "Medium"
+                        ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-400"
+                        : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
+                  )}
+                >
+                  {buyingIntent} Intent
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </figure>
-    )
-  });
+        </figure>
+      )
+    }
+  )
 
-  const LIST_DELAY = 1400;
+  const LIST_DELAY = 1400
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-2 sm:p-4" ref={containerRef}>
+    <div
+      className="flex h-full w-full items-center justify-center p-2 sm:p-4"
+      ref={containerRef}
+    >
       <div className="relative flex h-full w-full flex-col overflow-hidden">
         {isVisible && (
           <Suspense fallback={<Skeleton className="h-full w-full" />}>
-            <AnimatedList className="px-1 sm:px-2" delay={LIST_DELAY} loop={true}>
+            <AnimatedList
+              className="px-1 sm:px-2"
+              delay={LIST_DELAY}
+              loop={true}
+            >
               {extendedNotifications.map((item, idx) => (
                 <Notification {...item} key={idx} />
               ))}
@@ -389,24 +429,33 @@ const Content2 = React.memo(() => {
       </div>
     </div>
   )
-});
+})
 
 // Optimize the Content5 component to include the lead scanner functionality
 const Content5 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
-  
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
+
   // Lead scanner state
-  const [leads, setLeads] = useState<Array<{id: number, x: number, y: number, isScanned: boolean, canBeScanned: boolean, rejected: boolean}>>([])
+  const [leads, setLeads] = useState<
+    Array<{
+      id: number
+      x: number
+      y: number
+      isScanned: boolean
+      canBeScanned: boolean
+      rejected: boolean
+    }>
+  >([])
   const [currentLeadIndex, setCurrentLeadIndex] = useState<number>(0)
   const [scannerPosition, setScannerPosition] = useState({ x: 0, y: 0 })
   const [isPulsing, setIsPulsing] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
   const [scanCount, setScanCount] = useState(0)
-  
+
   // Generate random leads positions
   useEffect(() => {
-    if (!isVisible) return;
-    
+    if (!isVisible) return
+
     const generateLeads = () => {
       const newLeads = []
       // Create 12 random leads
@@ -418,115 +467,122 @@ const Content5 = React.memo(() => {
           isScanned: false,
           // Randomly determine if the lead can be converted (turned green) - 60% chance
           canBeScanned: Math.random() < 0.6,
-          rejected: false
+          rejected: false,
         })
       }
       return newLeads
     }
-    
+
     setLeads(generateLeads())
     setIsComplete(false)
     setScanCount(0)
   }, [isVisible])
-  
+
   // Reset the scanning process
   const resetScanning = React.useCallback(() => {
-    setLeads(prevLeads => 
-      prevLeads.map(lead => ({
+    setLeads((prevLeads) =>
+      prevLeads.map((lead) => ({
         ...lead,
         isScanned: false,
-        rejected: false
+        rejected: false,
       }))
     )
     setCurrentLeadIndex(0)
     setIsComplete(false)
     setScanCount(0)
-    
+
     // If we have leads, reset scanner position to the first lead
     if (leads.length > 0) {
       setScannerPosition({ x: leads[0].x, y: leads[0].y })
     }
   }, [leads])
-  
+
   // Move scanner to next lead every 2 seconds
   useEffect(() => {
-    if (!isVisible || leads.length === 0 || isComplete) return;
-    
+    if (!isVisible || leads.length === 0 || isComplete) return
+
     const moveScanner = () => {
       const nextIndex = (currentLeadIndex + 1) % leads.length
       const targetLead = leads[nextIndex]
-      
+
       // Set scanner position to target lead
       setScannerPosition({ x: targetLead.x, y: targetLead.y })
-      
+
       // Set pulsing effect
       setIsPulsing(true)
-      
+
       // Mark lead as scanned after a short delay - only if it can be scanned
       setTimeout(() => {
         // Track when we've scanned all leads to start the reset process
         const newScanCount = scanCount + 1
         setScanCount(newScanCount)
-        
+
         // Update the scanned state and mark as rejected if it can't be scanned
-        setLeads(prevLeads => 
-          prevLeads.map(lead => 
-            lead.id === targetLead.id ? 
-              { 
-                ...lead, 
-                isScanned: lead.canBeScanned,
-                rejected: !lead.canBeScanned
-              } : 
-              lead
+        setLeads((prevLeads) =>
+          prevLeads.map((lead) =>
+            lead.id === targetLead.id
+              ? {
+                  ...lead,
+                  isScanned: lead.canBeScanned,
+                  rejected: !lead.canBeScanned,
+                }
+              : lead
           )
         )
         setIsPulsing(false)
-        
+
         // If we've gone through all leads, set as complete
         if (newScanCount >= leads.length) {
           setIsComplete(true)
         }
       }, 500)
-      
+
       // Update current lead index
       setCurrentLeadIndex(nextIndex)
     }
-    
+
     // Set initial position
     if (currentLeadIndex === 0 && scannerPosition.x === 0 && leads.length > 0) {
       setScannerPosition({ x: leads[0].x, y: leads[0].y })
     }
-    
+
     const intervalId = setInterval(moveScanner, 2000)
     return () => clearInterval(intervalId)
-  }, [isVisible, leads, currentLeadIndex, scannerPosition, scanCount, isComplete])
-  
+  }, [
+    isVisible,
+    leads,
+    currentLeadIndex,
+    scannerPosition,
+    scanCount,
+    isComplete,
+  ])
+
   // Auto reset when all leads have been scanned
   useEffect(() => {
     if (isComplete && isVisible) {
       const resetTimer = setTimeout(() => {
         resetScanning()
       }, 3000) // Wait 3 seconds before resetting
-      
+
       return () => clearTimeout(resetTimer)
     }
   }, [isComplete, isVisible, resetScanning])
 
   return (
-    <div 
+    <div
       className="flex h-full w-full items-center justify-center p-4"
       ref={containerRef}
     >
       {isVisible ? (
-        <div className="relative w-full h-full rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 overflow-hidden">
+        <div className="relative h-full w-full overflow-hidden rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
           {/* Lead dots */}
           {leads.map((lead) => (
             <div
               key={lead.id}
               className={cn(
-                "absolute w-3 h-3 rounded-full transition-colors duration-500",
-                lead.isScanned 
-                  ? "bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]" 
+                "absolute h-3 w-3 rounded-full transition-colors duration-500",
+                lead.isScanned
+                  ? "bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.6)]"
                   : lead.rejected
                     ? "bg-red-400 shadow-[0_0_10px_rgba(248,113,113,0.6)]"
                     : "bg-gray-300 dark:bg-gray-600"
@@ -534,22 +590,22 @@ const Content5 = React.memo(() => {
               style={{
                 left: `${lead.x}%`,
                 top: `${lead.y}%`,
-                transform: "translate(-50%, -50%)"
+                transform: "translate(-50%, -50%)",
               }}
             />
           ))}
-          
+
           {/* Scanner circle */}
           <div
             className={cn(
-              "absolute w-8 h-8 rounded-full bg-gradient-to-r from-[#9153C5] to-[#7e44b8] transition-all duration-500 ease-out",
+              "absolute h-8 w-8 rounded-full bg-gradient-to-r from-[#9153C5] to-[#7e44b8] transition-all duration-500 ease-out",
               isPulsing && "scale-125 opacity-80"
             )}
             style={{
               left: `${scannerPosition.x}%`,
               top: `${scannerPosition.y}%`,
               transform: "translate(-50%, -50%)",
-              boxShadow: "0 0 15px rgba(145, 83, 197, 0.4)"
+              boxShadow: "0 0 15px rgba(145, 83, 197, 0.4)",
             }}
           />
         </div>
@@ -558,19 +614,21 @@ const Content5 = React.memo(() => {
       )}
     </div>
   )
-});
+})
 
 // Optimize carousel to prevent unnecessary renders
 const Content7 = React.memo(() => {
   const [isHovered, setIsHovered] = useState<boolean>(false)
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true);
+  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
 
   // Use callback to prevent recreation on each render
-  const handleMouseEnter = React.useCallback(() => setIsHovered(true), []);
-  const handleMouseLeave = React.useCallback(() => setIsHovered(false), []);
+  const handleMouseEnter = React.useCallback(() => setIsHovered(true), [])
+  const handleMouseLeave = React.useCallback(() => setIsHovered(false), [])
 
   // Create simple loading fallback
-  const LoadingFallback = React.memo(() => <Skeleton className="h-full w-full" />);
+  const LoadingFallback = React.memo(() => (
+    <Skeleton className="h-full w-full" />
+  ))
 
   return (
     <div
@@ -596,72 +654,84 @@ const Content7 = React.memo(() => {
       )}
     </div>
   )
-});
+})
 
 // Memoize the SectionBento component to prevent unnecessary re-renders
 export const SectionBento = React.memo(function SectionBento() {
   // Define features inside the component so useMemo works properly
-  const features = React.useMemo(() => [
-    {
-      Icon: PresentationChartLineIcon,
-      name: "Social Media Agents",
-      description: "Automate your presence with agents that sound like you and grow your brand effortlessly. Hands-free posting, replying, and engagement.",
-      href: "/",
-      background: null,
-      className: "sm:col-span-1 md:col-span-1", 
-      customContent: <Content0 />,
-    },
-    {
-      Icon: UserCircleIcon,
-      name: "Lead Generation Agents",
-      description: "Convert your social media audience into pipeline-ready leads with zero manual research.",
-      href: "/",
-      background: null,
-      className: "sm:col-span-1 md:col-span-1 row-span-2",
-      customContent: <Content1 />,
-    },
-    {
-      Icon: AdjustmentsVerticalIcon,
-      name: "Enrichment Agents",
-      description: "Instantly turn raw contacts into rich, actionable profiles at scale. Gain insights like you've never seen before.",
-      href: "/",
-      background: null,
-      className: "sm:col-span-1 md:col-span-1",
-      customContent: <Content2 />,
-    },
-    {
-      Icon: DocumentTextIcon,
-      name: "Templates",
-      description:
-        "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
-      href: "/",
-      background: null,
-      className: "sm:col-span-1 md:col-span-1",
-      customContent: <Content7 />,
-    },
-    {
-      Icon: ChartPieIcon,
-      name: "Audience Analysis",
-      description:
-        "Pinpoint high intent leads, hiding in your audience, then route them directly to your sales team.",
-      href: "/",
-      background: null,
-      className: "sm:col-span-1 md:col-span-1",
-      customContent: <Content5 />,
-    },
-  ], []);
-  
+  const features = React.useMemo(
+    () => [
+      {
+        Icon: PresentationChartLineIcon,
+        name: "Social Media Agents",
+        description:
+          "Automate your presence with agents that sound like you and grow your brand effortlessly. Hands-free posting, replying, and engagement.",
+        href: "/",
+        background: null,
+        className: "sm:col-span-1 md:col-span-1",
+        customContent: <Content0 />,
+      },
+      {
+        Icon: UserCircleIcon,
+        name: "Lead Generation Agents",
+        description:
+          "Convert your social media audience into pipeline-ready leads with zero manual research.",
+        href: "/",
+        background: null,
+        className: "sm:col-span-1 md:col-span-1 row-span-2",
+        customContent: <Content1 />,
+      },
+      {
+        Icon: AdjustmentsVerticalIcon,
+        name: "Enrichment Agents",
+        description:
+          "Instantly turn raw contacts into rich, actionable profiles at scale. Gain insights like you've never seen before.",
+        href: "/",
+        background: null,
+        className: "sm:col-span-1 md:col-span-1",
+        customContent: <Content2 />,
+      },
+      {
+        Icon: DocumentTextIcon,
+        name: "Templates",
+        description:
+          "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
+        href: "/",
+        background: null,
+        className: "sm:col-span-1 md:col-span-1",
+        customContent: <Content7 />,
+      },
+      {
+        Icon: ChartPieIcon,
+        name: "Audience Analysis",
+        description:
+          "Pinpoint high intent leads, hiding in your audience, then route them directly to your sales team.",
+        href: "/",
+        background: null,
+        className: "sm:col-span-1 md:col-span-1",
+        customContent: <Content5 />,
+      },
+    ],
+    []
+  )
+
   // Use a higher threshold to ensure components are really on screen before loading
   return (
     <LazySection threshold={0.2}>
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:py-16 md:py-24">
-        <div className="mb-8 text-left sm:text-center px-0 sm:px-6">
-        <p className="text-[#9153C5] font-medium mb-2 pb-2 sm:pb-0 text-left sm:text-center">Everything Your Brand Needs</p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 pb-3 sm:pb-2">
+      <div
+        id="about"
+        className="relative z-10 mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 pt-24 sm:py-16 sm:pt-28 md:py-24 md:pt-32"
+      >
+        <div className="mb-8 px-0 text-left sm:px-6 sm:text-center">
+          <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">
+            Everything Your Brand Needs
+          </p>
+          <h2 className="pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
             Agents That Know, Grow, and Close
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
-            Launch agents that build your presence, capture your hottest leads, and convert them with enrichment that feels like magic.
+            Launch agents that build your presence, capture your hottest leads,
+            and convert them with enrichment that feels like magic.
           </p>
         </div>
         <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
