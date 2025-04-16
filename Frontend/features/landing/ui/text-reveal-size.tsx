@@ -29,13 +29,13 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
       <div className="flex w-full items-center justify-center pt-6 sm:pt-8">
         <div
           className={cn(
-            "text-foreground/20 flex flex-col text-sm sm:text-base md:text-lg font-medium leading-relaxed max-w-3xl w-full items-center"
+            "text-foreground/20 flex w-full max-w-4xl flex-col items-center text-lg leading-relaxed font-medium sm:text-xl md:text-2xl"
           )}
         >
           {wordsByLine.map((lineWords, lineIndex) => (
             <div
               key={lineIndex}
-              className="flex flex-wrap justify-center gap-y-4 gap-x-3"
+              className="flex flex-wrap justify-center gap-x-3 gap-y-4"
               style={{
                 marginBottom: lineIndex < wordsByLine.length - 1 ? "64px" : 0,
               }}
@@ -46,27 +46,35 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
                   .slice(0, lineIndex)
                   .flat().length
                 const wordPosition = wordsBeforeThisLine + wordIndex
-                
+
                 // Use more compressed ranges to make reveal more distinct
                 // This makes each word reveal in a tighter window within the scrollProgress
                 const wordFraction = 1 / totalWords
                 const start = (wordPosition / totalWords) * 0.8
-                const end = start + (wordFraction * 1.5)
-                
-                const opacity = useTransform(scrollProgress, [start, end], [0, 1])
-                const scale = useTransform(scrollProgress, [start, end], [0.9, 1.05])
+                const end = start + wordFraction * 1.5
+
+                const opacity = useTransform(
+                  scrollProgress,
+                  [start, end],
+                  [0, 1]
+                )
+                const scale = useTransform(
+                  scrollProgress,
+                  [start, end],
+                  [0.9, 1.05]
+                )
 
                 const isHighlighted1 = word === "grind" || word === "grind."
                 const isHighlighted2 =
                   word === "messaging" || word === "messaging."
 
                 return (
-                  <span key={wordIndex} className="relative mr-3 md:mr-4">
+                  <span key={wordIndex} className="relative mr-1 md:mr-2">
                     <span className="absolute opacity-30">{word}</span>
                     <motion.span
                       style={{ opacity, scale }}
                       className={cn(
-                        "inline-block text-foreground",
+                        "text-foreground inline-block",
                         isHighlighted1 && "text-red-500",
                         isHighlighted2 && "text-primary"
                       )}

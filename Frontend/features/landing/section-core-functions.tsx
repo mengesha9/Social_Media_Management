@@ -9,7 +9,6 @@ import {
   useMotionValue,
   useMotionValueEvent,
 } from "framer-motion"
-import Header from "./header/header"
 import { TextRevealSize } from "./ui/text-reveal-size"
 
 const platforms = [
@@ -46,7 +45,7 @@ const platforms = [
     alt: "Discord",
     title: "Discord Moderation",
     description:
-      "Squib moderates welcomes users and engages your server 24/7 — automatically.",
+      "Squib moderates welcomes users and engages your server 24/7 - automatically.",
   },
 ]
 
@@ -68,7 +67,11 @@ const SectionCoreFunctions: React.FC = () => {
   const step = 1 / platforms.length
 
   // Map overall scroll 0 -> length
-  const currentIndex = useTransform(scrollYProgress, [0, 1], [0, platforms.length])
+  const currentIndex = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, platforms.length]
+  )
   const flooredIndex = useMotionValue(0)
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -82,36 +85,52 @@ const SectionCoreFunctions: React.FC = () => {
     <section className="relative w-full">
       <div
         ref={containerRef}
-        className="relative z-10 w-full max-w-screen-md px-4 mx-auto"
+        className="relative z-10 mx-auto w-full max-w-screen-md px-4"
         style={{ height: `${platforms.length * 100}vh` }}
       >
         <div
           ref={stickyRef}
-          className="sticky top-0 flex flex-col items-center justify-center gap-6 sm:gap-8 h-screen"
+          className="sticky top-0 flex h-screen flex-col items-center justify-center gap-6 sm:gap-8"
         >
-          <div className="w-full px-4 sm:px-6 max-w-2xl mx-auto">
+          <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
             <div className="text-left sm:text-center">
               {/* <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
                 <div>
                   <p className="text-left sm:text-center">Meet the new age of brand management</p>
                 </div>
               </div> */}
-              <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">Core Functions</h3>
-              <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
-                Connect with customers on their terms, across every platform that matters.
+              <h3 className="mt-2 pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
+                Core Functions
+              </h3>
+              <p className="text-muted-foreground mx-auto mt-2 max-w-lg">
+                Connect with customers on their terms, across every platform
+                that matters.
               </p>
             </div>
           </div>
           {/* Icons Row */}
-          <div className="flex flex-wrap items-center justify-center gap-y-4 gap-x-3 sm:gap-x-4 px-2 w-full">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-4 px-2 sm:gap-x-4">
             {platforms.map((platform, index) => {
               const rangeStart = index * step
               const rangeEnd = rangeStart + step
-              const progress = useTransform(scrollYProgress, [rangeStart, rangeEnd], [0, 1])
-              const strokeOffset = useTransform(progress, [0, 1], [circumference, 0])
-              const filter = useTransform(progress, [0, 1], ["grayscale(100%)", "grayscale(0%)"])
+              const progress = useTransform(
+                scrollYProgress,
+                [rangeStart, rangeEnd],
+                [0, 1]
+              )
+              const strokeOffset = useTransform(
+                progress,
+                [0, 1],
+                [circumference, 0]
+              )
+              const filter = useTransform(
+                progress,
+                [0, 1],
+                ["grayscale(100%)", "grayscale(0%)"]
+              )
               const isActive = index === activeIndex
-              const ringColor = index === platforms.length - 1 ? "#a855f7" : "#7e22ce"
+              const ringColor =
+                index === platforms.length - 1 ? "#a855f7" : "#7e22ce"
 
               return (
                 <React.Fragment key={index}>
@@ -120,13 +139,13 @@ const SectionCoreFunctions: React.FC = () => {
                       whileHover={{ scale: 1.1 }}
                       animate={isActive ? { scale: 1.1 } : { scale: 1 }}
                       transition={{ type: "spring", stiffness: 300 }}
-                      className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center"
+                      className="relative flex h-10 w-10 items-center justify-center sm:h-12 sm:w-12"
                     >
                       <svg
                         width="120%"
                         height="120%"
                         viewBox="0 0 60 60"
-                        className="absolute inset-0 -left-[10%] -top-[10%]"
+                        className="absolute inset-0 -top-[10%] -left-[10%]"
                       >
                         <circle
                           cx="30"
@@ -150,12 +169,18 @@ const SectionCoreFunctions: React.FC = () => {
                       </svg>
                       <motion.div
                         style={{ filter }}
-                        className="z-10 flex items-center justify-center w-full h-full rounded-full"
+                        className="z-10 flex h-full w-full items-center justify-center rounded-full"
                       >
-                        <Image src={platform.src} alt={platform.alt} width={20} height={20} className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px]" />
+                        <Image
+                          src={platform.src}
+                          alt={platform.alt}
+                          width={20}
+                          height={20}
+                          className="h-[18px] w-[18px] sm:h-[20px] sm:w-[20px]"
+                        />
                       </motion.div>
                     </motion.div>
-                    <span className="mt-1 sm:mt-2 text-[10px] sm:text-xs text-muted-foreground text-center">
+                    <span className="text-muted-foreground mt-1 text-center text-[10px] sm:mt-2 sm:text-xs">
                       {platform.alt}
                     </span>
                   </div>
@@ -164,9 +189,11 @@ const SectionCoreFunctions: React.FC = () => {
                   {index < platforms.length - 1 && (
                     <motion.div
                       initial={{ scaleX: 0 }}
-                      animate={activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }}
+                      animate={
+                        activeIndex > index ? { scaleX: 1 } : { scaleX: 0 }
+                      }
                       transition={{ duration: 0.4, ease: "easeInOut" }}
-                      className="hidden sm:block h-1 w-10 bg-gray-200 rounded-full -translate-y-2"
+                      className="hidden h-1 w-10 -translate-y-2 rounded-full bg-gray-200 sm:block"
                     />
                   )}
                 </React.Fragment>
@@ -175,18 +202,18 @@ const SectionCoreFunctions: React.FC = () => {
           </div>
 
           {/* Active description */}
-          <div className="mt-4 w-full max-w-md sm:max-w-xl min-h-[4rem] px-4 text-center">
+          <div className="mt-4 min-h-[4rem] w-full max-w-md px-4 text-center sm:max-w-xl">
             {platforms.map((platform, index) => {
               const rangeStart = index * step
               const rangeEnd = rangeStart + step
-              
+
               // Create a narrower progress window within each step for better text animation
-              const progressStart = rangeStart + (step * 0.1) // Start 10% into the step
-              const progressEnd = rangeStart + (step * 0.6)   // End 60% into the step
-              
+              const progressStart = rangeStart + step * 0.1 // Start 10% into the step
+              const progressEnd = rangeStart + step * 0.6 // End 60% into the step
+
               const progress = useTransform(
-                scrollYProgress, 
-                [progressStart, progressEnd], 
+                scrollYProgress,
+                [progressStart, progressEnd],
                 [0, 1],
                 { clamp: true }
               )
