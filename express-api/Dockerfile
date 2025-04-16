@@ -1,46 +1,98 @@
-# Use Node.js LTS version
-FROM node:20-alpine AS builder
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Use Node.js LTS as the base image
+FROM node:20-alpine AS base
 
 # Set working directory
 WORKDIR /app
 
-# Copy workspace configuration and lockfile from root
-COPY ../package.json ../pnpm-workspace.yaml ../pnpm-lock.yaml ./
+# Install pnpm globally
+RUN npm install -g pnpm
 
-# Copy only the needed directories
-COPY packages/db packages/db
-COPY express-api express-api
+# Copy workspace configuration
+COPY pnpm-workspace.yaml ./
+COPY package.json ./
+COPY pnpm-lock.yaml* ./
 
-# Install dependencies and build
+# Copy package.json files from all workspace packages
+COPY packages/db/package.json ./packages/db/
+COPY express-api/package.json ./express-api/
+
+# Install all dependencies at the workspace level
 RUN pnpm install --frozen-lockfile
-RUN pnpm run --filter express-api build
+
+# Development stage
+FROM base AS dev
+
+# Copy source code for all required packages
+COPY packages/db ./packages/db
+COPY express-api ./express-api
+
+# Install TypeScript globally to ensure it's available
+RUN npm install -g typescript
+
+# Build the db package first
+WORKDIR /app/packages/db
+# Use the global TypeScript installation
+RUN pnpm install
+RUN npx tsc
+
+# Set working directory to express-api for running the app
+WORKDIR /app/express-api
+
+# Command to run the development server
+CMD ["pnpm", "dev"]
+
+# Production build stage
+FROM base AS build
+
+# Install TypeScript globally to ensure it's available
+RUN npm install -g typescript
+
+# Copy source code for all required packages
+COPY packages/db ./packages/db
+COPY express-api ./express-api
+
+# Build the db package first
+WORKDIR /app/packages/db
+RUN npx tsc
+
+# Build the express-api
+WORKDIR /app/express-api
+RUN npx tsc
 
 # Production stage
-FROM node:20-alpine
+FROM node:20-alpine AS production
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
-# Set working directory
 WORKDIR /app
 
-# Copy workspace config and package files from root
-COPY ../package.json ../pnpm-workspace.yaml ../pnpm-lock.yaml ./
-COPY express-api/package.json ./express-api/
-COPY packages/db/package.json ./packages/db/
+# Install pnpm globally
+RUN npm install -g pnpm
 
-# Copy built files from builder
-COPY --from=builder /app/express-api/dist ./express-api/dist
-COPY --from=builder /app/packages/db/dist ./packages/db/dist
+# Copy workspace configuration
+COPY pnpm-workspace.yaml ./
+COPY package.json ./
+
+# Copy package.json files from workspace packages
+COPY packages/db/package.json ./packages/db/
+COPY express-api/package.json ./express-api/
+
+# Copy lock file if it exists
+COPY pnpm-lock.yaml* ./
+
+# Copy built files
+COPY --from=build /app/packages/db/dist ./packages/db/dist
+COPY --from=build /app/express-api/dist ./express-api/dist
 
 # Install production dependencies only
 RUN pnpm install --prod --frozen-lockfile
 
+# Set working directory to express-api for running the app
+WORKDIR /app/express-api
+
 # Expose the port the app runs on
 EXPOSE 8081
 
-# Start the application
-CMD ["pnpm", "--filter", "express-api", "start"] 
+# Command to run the application
+CMD ["node", "dist/index.js"]
+
+# Default target stage
+FROM dev

@@ -304,20 +304,26 @@ services:
   express-api:
     image: magacek/express-api:latest
     build:
-      context: ../express-api
-      dockerfile: Dockerfile
-      cache_from:
-        - magacek/express-api:latest
+      context: ../
+      dockerfile: express-api/Dockerfile
     ports:
-      - "3000:3000"
+      - "8081:8081"
     networks:
       - backend
     environment:
-      - SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-      - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
+      - PORT=8081
+      # uncomment below for local dev
+      - SUPABASE_URL=http://127.0.0.1:54321
+      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
+      # uncomment below for deploymnet
+      # - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      # - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      # end here
+      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
       - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
       - MONTHLY_PRICE_ID=price_1QpI9kFfI2kt71w5oQnT28Gp
       - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh

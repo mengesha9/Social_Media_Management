@@ -65,33 +65,41 @@ const suspendMonthlySubscription = async (
   }
 
   // check if user is subscribed to any additional agents
-  const additionalAgentSubscriptions = await db
-    .select({
-      id: subscriptionsTable.subscriptionId,
-    })
-    .from(subscriptionsTable)
-    .where(
-      and(
-        eq(subscriptionsTable.userId, user.id),
-        eq(subscriptionsTable.priceId, ADDITIONAL_AGENT_PRICE_ID),
-        eq(subscriptionsTable.subscriptionStatus, "active"),
-        isNotNull(subscriptionsTable.canceledAt)
-      )
-    )
-
-  if (additionalAgentSubscriptions.length > 0) {
-    // cancel the additional agent subscriptions with stripe and let webhook handle the rest
-    for (const subscription of additionalAgentSubscriptions) {
-      try {
-        await stripe.subscriptions.update(subscription.id, {
-          cancel_at_period_end: true,
-        })
-      } catch (error) {
-        console.error(
-          "Error suspending additional agent subscription, but continuing:",
-          error
+  try {
+    const additionalAgentSubscriptions = await db
+      .select({
+        id: subscriptionsTable.subscriptionId,
+      })
+      .from(subscriptionsTable)
+      .where(
+        and(
+          eq(subscriptionsTable.userId, user.id),
+          eq(subscriptionsTable.priceId, ADDITIONAL_AGENT_PRICE_ID),
+          eq(subscriptionsTable.subscriptionStatus, "active"),
+          isNotNull(subscriptionsTable.canceledAt)
         )
+      )
+
+    if (additionalAgentSubscriptions.length > 0) {
+      // cancel the additional agent subscriptions with stripe and let webhook handle the rest
+      for (const subscription of additionalAgentSubscriptions) {
+        try {
+          await stripe.subscriptions.update(subscription.id, {
+            cancel_at_period_end: true,
+          })
+        } catch (error) {
+          console.error(
+            "Error suspending additional agent subscription, but continuing:",
+            error
+          )
+        }
       }
+    }
+  } catch (error) {
+    console.error("Error suspending additional agent subscription:", error)
+    return {
+      data: null,
+      error: "Error suspending additional agent subscription",
     }
   }
 
@@ -108,6 +116,7 @@ const suspendMonthlySubscription = async (
     console.error("Error suspending monthly subscription:", error)
     return { data: null, error: "Error suspending monthly subscription" }
   }
+  return { data: true, error: null }
 }
 
 const suspendAdditionalAgentSubscription = async (
@@ -129,4 +138,5 @@ const suspendAdditionalAgentSubscription = async (
       error: "Error suspending additional agent subscription",
     }
   }
+  return { data: true, error: null }
 }

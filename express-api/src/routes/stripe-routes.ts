@@ -45,26 +45,41 @@ router.post(
       return res.status(400).send("Webhook signature verification failed")
     }
 
+    let result = {} as { data: any; error: string | null }
     // Handle different event types
     switch (event.type) {
       case "customer.subscription.created":
-        await createSubscription(event.data.object as Stripe.Subscription)
+        result = await createSubscription(
+          event.data.object as Stripe.Subscription
+        )
         break
       case "customer.subscription.updated":
         if (event.data.object.cancel_at_period_end) {
-          await suspendSubscription(event.data.object as Stripe.Subscription)
+          result = await suspendSubscription(
+            event.data.object as Stripe.Subscription
+          )
         } else {
-          await renewSubscription(event.data.object as Stripe.Subscription)
+          result = await renewSubscription(
+            event.data.object as Stripe.Subscription
+          )
         }
         break
       case "customer.subscription.deleted":
-        await deleteSubscription(event.data.object as Stripe.Subscription)
+        result = await deleteSubscription(
+          event.data.object as Stripe.Subscription
+        )
         break
       default:
+        result = { data: true, error: null }
         console.log(`Unhandled event type: ${event.type}`)
     }
 
-    res.json({ received: true })
+    if (result.error) {
+      console.error("Error in stripe webhook", result.error)
+      res.status(500).json({ error: result.error })
+    } else {
+      res.json({ received: true })
+    }
   }
 )
 

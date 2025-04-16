@@ -18,6 +18,7 @@ if (!dbUrl) {
 
 // Create a connection pool with max connections
 const getClient = () => {
+  console.log("Getting client with url", dbUrl)
   if (process.env.NODE_ENV === "production") {
     // In production, we create a new connection for each request
     return postgres(dbUrl, {

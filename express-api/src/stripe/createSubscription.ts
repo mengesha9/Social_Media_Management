@@ -117,10 +117,17 @@ const createHourlySubscription = async (subscription: Stripe.Subscription) => {
   }
 
   // stripe is already so slow, so im using a drizzle select to speed up maybe like 2ms
-  const [user] = await db
-    .select({ id: usersTable.id })
-    .from(usersTable)
-    .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+  let user
+  try {
+    ;[user] = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+  } catch (error) {
+    console.log("On failiure, we had url", process.env.DATABASE_URL)
+    console.error("Error getting user", error)
+    return { data: null, error: "Error creating subscription in database" }
+  }
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -157,7 +164,8 @@ const createHourlySubscription = async (subscription: Stripe.Subscription) => {
       ])
     })
   } catch (error) {
-    console.error(error)
+    console.log("On failiure, we had url", process.env.DATABASE_URL)
+    console.error("Error creating hourly subscription", error)
     return { data: null, error: "Error creating subscription in database" }
   }
 
