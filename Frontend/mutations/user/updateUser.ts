@@ -1,7 +1,6 @@
 "use server"
 
-import { db } from "@/db"
-import { usersTable } from "@/db/schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
 import { eq } from "drizzle-orm"

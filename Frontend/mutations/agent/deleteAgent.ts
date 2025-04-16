@@ -1,8 +1,7 @@
 "use server"
 
 import { AGENT_API_STATUS_URL, AGENT_API_STOP_URL } from "@/constants/api"
-import { db } from "@/db"
-import { agentsTable } from "@/db/schema"
+import { db, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { and, eq } from "drizzle-orm"

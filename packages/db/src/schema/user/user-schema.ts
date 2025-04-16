@@ -1,4 +1,3 @@
-import { InferSelectModel } from "drizzle-orm"
 import {
   pgSchema,
   pgTable,

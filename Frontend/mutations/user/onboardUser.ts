@@ -1,8 +1,7 @@
 "use server"
 
 import { ONBOARDING_HOUR_LABEL_ARRAY } from "@/constants/user/onboarding-constants"
-import { db } from "@/db"
-import { usersOnboardingTable } from "@/db/schema"
+import { db, usersOnboardingTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { onboardingSchema } from "@/schemas/accounts/onboarding-schema"
 import { z } from "zod"

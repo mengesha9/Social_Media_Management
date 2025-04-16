@@ -3,7 +3,7 @@ import {
   actionStatusEnum,
   actionTypeEnum,
   agentsTable,
-} from "@/db/schema"
+} from "@squib/db"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
 import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"

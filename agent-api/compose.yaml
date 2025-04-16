@@ -174,7 +174,8 @@ services:
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       - SERVICE_KEY
       - NEXT_PUBLIC_SUPABASE_URL
     deploy:
@@ -300,6 +301,33 @@ services:
       - SETUID
       - FOWNER
       - DAC_OVERRIDE
+  express-api:
+    image: magacek/express-api:latest
+    build:
+      context: ../express-api
+      dockerfile: Dockerfile
+      cache_from:
+        - magacek/express-api:latest
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    environment:
+      - SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+    depends_on:
+      - manager
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
 volumes:
   postgres_data:
     name: postgres17_data_squib

@@ -8,7 +8,6 @@ import (
 
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
-	stripeApi "agentapi/api/stripe"
 	"agentapi/api/tweets"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
@@ -16,7 +15,6 @@ import (
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
-	stripeService "agentapi/services/stripe"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -55,7 +53,7 @@ func main() {
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
-	stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
+	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
 	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
@@ -66,7 +64,7 @@ func main() {
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
-	stripeWebhookHandler := stripeApi.NewWebhookHandler(stripeService)
+	// stripeWebhookHandler := stripeApi.NewWebhookHandler(stripeService)
 
 	m := mux.NewRouter()
 
@@ -117,7 +115,8 @@ func main() {
 
 	// Stripe webhook route - this should NOT be protected as it's called by Stripe
 	// if some hacker gets past the built in stripe protection, were fucked anyways
-	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
+	// not fully removing yet incase we need to rollback, just commenting out for now
+	// m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 
