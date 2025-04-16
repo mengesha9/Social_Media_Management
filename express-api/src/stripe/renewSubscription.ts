@@ -34,7 +34,7 @@ const renewMonthlySubscription = async (subscription: Stripe.Subscription) => {
         periodEnd: new Date(subscription.current_period_end * 1000),
         canceledAt: null,
       })
-      .where(eq(subscriptionsTable.id, subscription.id))
+      .where(eq(subscriptionsTable.subscriptionId, subscription.id))
     return { data: null, error: null }
   } catch (error) {
     console.error("Error renewing monthly subscription:", error)
