@@ -29,6 +29,10 @@ export const deleteSubscription = async (subscription: Stripe.Subscription) => {
       console.log("Deleting additional agent subscription")
       return await deleteAdditionalAgent(subscription)
     default:
+      console.log(
+        "Unknown subscription type",
+        subscription.items.data[0].price.id
+      )
       return { data: null, error: "Unknown subscription type" }
   }
 }
@@ -51,6 +55,7 @@ const deleteHourlySubscription = async (subscription: Stripe.Subscription) => {
     })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -99,6 +104,7 @@ const deleteMonthlySubscription = async (subscription: Stripe.Subscription) => {
     })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -151,6 +157,7 @@ const deleteAdditionalAgent = async (subscription: Stripe.Subscription) => {
     })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }

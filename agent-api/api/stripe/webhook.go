@@ -1,26 +1,21 @@
 package stripe
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"log"
 	"net/http"
 	"os"
 
-	stripeService "agentapi/services/stripe"
-
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/webhook"
 )
 
-type WebhookHandler struct {
-	stripeService *stripeService.StripeService
-}
+type WebhookHandler struct{}
 
-func NewWebhookHandler(stripeService *stripeService.StripeService) *WebhookHandler {
-	return &WebhookHandler{
-		stripeService: stripeService,
-	}
+func NewWebhookHandler() *WebhookHandler {
+	return &WebhookHandler{}
 }
 
 func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +42,7 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Construct the event
+	// Construct and verify the event
 	event, err := webhook.ConstructEvent(body, stripeSignature, endpointSecret)
 	if err != nil {
 		log.Printf("Error verifying webhook signature: %v", err)
@@ -55,151 +50,73 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Handle different event types
-	switch event.Type {
-	// case "invoice.payment_succeeded":
-	// 	// var invoice stripe.Invoice
-	// 	// err := json.Unmarshal(event.Data.Raw, &invoice)
-	// 	// if err != nil {
-	// 	// 	log.Printf("Error parsing invoice: %v", err)
-	// 	// 	http.Error(w, "Error parsing invoice", http.StatusBadRequest)
-	// 	// 	return
-	// 	// }
-	// 	// if err := h.stripeService.AddSubscriptionToDB(&invoice); err != nil {
-	// 	// 	log.Printf("Error handling invoice payment: %v", err)
-	// 	// 	http.Error(w, "Error handling invoice payment", http.StatusInternalServerError)
-	// 	// 	return
-	// 	// }
-
-	// case "invoice.payment_failed":
-	// 	// var invoice stripe.Invoice
-	// 	// err := json.Unmarshal(event.Data.Raw, &invoice)
-	// 	// if err != nil {
-	// 	// 	log.Printf("Error parsing failed invoice: %v", err)
-	// 	// 	http.Error(w, "Error parsing failed invoice", http.StatusBadRequest)
-	// 	// 	return
-	// 	// }
-	// 	// if err := h.stripeService.HandleFailedPayment(&invoice); err != nil {
-	// 	// 	log.Printf("Error handling failed payment: %v", err)
-	// 	// 	http.Error(w, "Error handling failed payment", http.StatusInternalServerError)
-	// 	// 	return
-	// 	// }
-
-	case "customer.subscription.created":
-		var subscription stripe.Subscription
-
-		err := json.Unmarshal(event.Data.Raw, &subscription)
-		if err != nil {
-			log.Printf("Error parsing subscription: %v", err)
-			http.Error(w, "Error parsing subscription", http.StatusBadRequest)
-			return
-		}
-
-		if subscription.Items.Data[0].Price.ID == stripeService.MonthlyPriceID {
-			err := h.stripeService.CreateMonthlySubscription(&subscription)
-			if err != nil {
-				log.Printf("Error creating monthly subscription: %v", err)
-				http.Error(w, "Error creating monthly subscription", http.StatusInternalServerError)
-				return
-			}
-		} else if subscription.Items.Data[0].Price.ID == stripeService.HourlyPriceID {
-			err := h.stripeService.CreateHourlySubscription(&subscription)
-			if err != nil {
-				log.Printf("Error creating hourly subscription: %v", err)
-				http.Error(w, "Error creating hourly subscription", http.StatusInternalServerError)
-				return
-			}
-		} else if subscription.Items.Data[0].Price.ID == stripeService.AdditionalAgentPriceID {
-			err := h.stripeService.CreateAdditionalAgentSubscription(&subscription)
-			if err != nil {
-				log.Printf("Error creating additional agent subscription: %v", err)
-				http.Error(w, "Error creating additional agent subscription", http.StatusInternalServerError)
-				return
-			}
-		}
-
-	case "customer.subscription.updated":
-		var subscription stripe.Subscription
-		err := json.Unmarshal(event.Data.Raw, &subscription)
-		if err != nil {
-			log.Printf("Error parsing subscription: %v", err)
-			http.Error(w, "Error parsing subscription", http.StatusBadRequest)
-			return
-		}
-
-		if subscription.CancelAtPeriodEnd {
-			log.Printf("Subscription set to not renew, cancelling")
-			if subscription.Items.Data[0].Price.ID == stripeService.MonthlyPriceID {
-				err := h.stripeService.CancelMonthlySubscription(&subscription)
-				if err != nil {
-					log.Printf("Error updating monthly subscription: %v", err)
-					http.Error(w, "Error updating monthly subscription", http.StatusInternalServerError)
-					return
-				}
-			} else if subscription.Items.Data[0].Price.ID == stripeService.AdditionalAgentPriceID {
-				err := h.stripeService.CancelAdditionalAgentSubscription(&subscription)
-				if err != nil {
-					log.Printf("Error updating additional agent subscription: %v", err)
-					http.Error(w, "Error updating additional agent subscription", http.StatusInternalServerError)
-					return
-				}
-			}
-		} else {
-			log.Printf("Subscription set to renew, no action needed, lets update it in the db")
-			if subscription.Items.Data[0].Price.ID == stripeService.MonthlyPriceID {
-				err := h.stripeService.UpdateMonthlySubscription(&subscription)
-				if err != nil {
-					log.Printf("Error updating monthly subscription: %v", err)
-					http.Error(w, "Error updating monthly subscription", http.StatusInternalServerError)
-					return
-				}
-			} else if subscription.Items.Data[0].Price.ID == stripeService.AdditionalAgentPriceID {
-				err := h.stripeService.UpdateAdditionalAgentSubscription(&subscription)
-				if err != nil {
-					log.Printf("Error updating additional agent subscription: %v", err)
-					http.Error(w, "Error updating additional agent subscription", http.StatusInternalServerError)
-					return
-				}
-			}
-		}
-
-	case "customer.subscription.deleted":
-		// were going to have to modify the way this works (prob tmrw)
-		// basically this is called once the subscription actually ends and isn't paid again
-		// this is when we update agent limits and user plan stuff.
-		var subscription stripe.Subscription
-		err := json.Unmarshal(event.Data.Raw, &subscription)
-		if err != nil {
-			log.Printf("Error parsing subscription: %v", err)
-			http.Error(w, "Error parsing subscription", http.StatusBadRequest)
-			return
-		}
-		if subscription.Items.Data[0].Price.ID == stripeService.MonthlyPriceID {
-			err := h.stripeService.DeleteMonthlySubscription(&subscription)
-			if err != nil {
-				log.Printf("Error cancelling monthly subscription: %v", err)
-				http.Error(w, "Error cancelling monthly subscription", http.StatusInternalServerError)
-				return
-			}
-		} else if subscription.Items.Data[0].Price.ID == stripeService.HourlyPriceID {
-			err := h.stripeService.CancelHourlySubscription(&subscription)
-			if err != nil {
-				log.Printf("Error cancelling hourly subscription: %v", err)
-				http.Error(w, "Error cancelling hourly subscription", http.StatusInternalServerError)
-				return
-			}
-		} else if subscription.Items.Data[0].Price.ID == stripeService.AdditionalAgentPriceID {
-			err := h.stripeService.DeleteAdditionalAgentSubscription(&subscription)
-			if err != nil {
-				log.Printf("Error cancelling additional agent subscription: %v", err)
-				http.Error(w, "Error cancelling additional agent subscription", http.StatusInternalServerError)
-				return
-			}
-		}
-
-	default:
-		log.Printf("Unhandled stripe event type: %s", event.Type)
+	// Only forward specific subscription events
+	subscriptionEvents := map[stripe.EventType]bool{
+		"customer.subscription.created": true,
+		"customer.subscription.updated": true,
+		"customer.subscription.deleted": true,
 	}
 
-	w.WriteHeader(http.StatusOK)
+	if !subscriptionEvents[event.Type] {
+		log.Printf("Received non-subscription event: %s", event.Type)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Create a payload that matches the Stripe event structure
+	payload := struct {
+		Type stripe.EventType `json:"type"`
+		Data struct {
+			Object json.RawMessage `json:"object"`
+		} `json:"data"`
+	}{
+		Type: event.Type,
+		Data: struct {
+			Object json.RawMessage `json:"object"`
+		}{
+			Object: event.Data.Raw,
+		},
+	}
+
+	// Marshal the payload
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Error marshaling event payload: %v", err)
+		http.Error(w, "Error processing event", http.StatusInternalServerError)
+		return
+	}
+
+	// Forward the decoded event to the Express API
+	expressAPIURL := "http://host.docker.internal:8081/stripe/webhook"
+	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
+	if err != nil {
+		log.Printf("Error creating request to Express API: %v", err)
+		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type header
+	req.Header.Set("Content-Type", "application/json")
+
+	// Send the request to Express API
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error forwarding webhook to Express API: %v", err)
+		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
+		return
+	}
+	defer resp.Body.Close()
+
+	// Read the response from Express API
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Printf("Error reading Express API response: %v", err)
+		http.Error(w, "Error reading response", http.StatusInternalServerError)
+		return
+	}
+
+	// Forward the status code and response from Express API
+	w.WriteHeader(resp.StatusCode)
+	w.Write(respBody)
 }

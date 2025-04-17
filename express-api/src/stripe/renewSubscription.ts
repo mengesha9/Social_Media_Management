@@ -23,6 +23,10 @@ export const renewSubscription = async (subscription: Stripe.Subscription) => {
       console.log("renewing additional agent subscription")
       return await renewAdditionalAgentSubscription(subscription)
     default:
+      console.log(
+        "Unknown subscription type",
+        subscription.items.data[0].price.id
+      )
       return { data: null, error: "Unknown subscription type" }
   }
 }

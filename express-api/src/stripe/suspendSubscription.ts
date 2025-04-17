@@ -5,7 +5,7 @@
 
 import { db, subscriptionsTable, usersTable } from "@squib/db"
 import Stripe from "stripe"
-import { and, eq, isNotNull } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 const STRIPE_SK = process.env.STRIPE_SK
 const HOURLY_PRICE_ID = process.env.HOURLY_PRICE_ID
@@ -35,6 +35,10 @@ export const suspendSubscription = async (
       console.log("suspending additional agent subscription")
       return await suspendAdditionalAgentSubscription(subscription)
     default:
+      console.log(
+        "Unknown subscription type",
+        subscription.items.data[0].price.id
+      )
       return { data: null, error: "Unknown subscription type" }
   }
 }
@@ -57,6 +61,7 @@ const suspendMonthlySubscription = async (
     })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -78,7 +83,7 @@ const suspendMonthlySubscription = async (
           eq(subscriptionsTable.userId, user.id),
           eq(subscriptionsTable.priceId, ADDITIONAL_AGENT_PRICE_ID),
           eq(subscriptionsTable.subscriptionStatus, "active"),
-          isNotNull(subscriptionsTable.canceledAt)
+          isNull(subscriptionsTable.canceledAt)
         )
       )
 

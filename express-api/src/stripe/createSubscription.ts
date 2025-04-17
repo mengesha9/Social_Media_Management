@@ -40,6 +40,10 @@ export const createSubscription = async (subscription: Stripe.Subscription) => {
       console.log("Creating additional agent subscription")
       return await addAdditionalAgent(subscription)
     default:
+      console.log(
+        "Unknown subscription type",
+        subscription.items.data[0].price.id
+      )
       return { data: null, error: "Unknown subscription type" }
   }
 }
@@ -60,6 +64,7 @@ const addAdditionalAgent = async (subscription: Stripe.Subscription) => {
     })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -113,6 +118,7 @@ const createHourlySubscription = async (subscription: Stripe.Subscription) => {
   let stripeCustomerId = subscription.customer
 
   if (typeof stripeCustomerId === "object") {
+    console.log("stripeCustomerId is an object", stripeCustomerId)
     stripeCustomerId = stripeCustomerId.id
   }
 
@@ -123,6 +129,7 @@ const createHourlySubscription = async (subscription: Stripe.Subscription) => {
       .select({ id: usersTable.id })
       .from(usersTable)
       .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+      .limit(1)
   } catch (error) {
     console.log("On failiure, we had url", process.env.DATABASE_URL)
     console.error("Error getting user", error)
@@ -130,7 +137,10 @@ const createHourlySubscription = async (subscription: Stripe.Subscription) => {
   }
 
   if (!user) {
-    return { data: null, error: "User not found in database" }
+    return {
+      data: null,
+      error: `User not found in database: ${stripeCustomerId}`,
+    }
   }
 
   let productId = subscription.items.data[0].price.product
@@ -184,6 +194,7 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
     .select({ id: usersTable.id, plan: usersTable.plan })
     .from(usersTable)
     .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+    .limit(1)
 
   if (!user) {
     return { data: null, error: "User not found in database" }
@@ -241,6 +252,7 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
           .select({ id: usersTable.id, plan: usersTable.plan })
           .from(usersTable)
           .where(eq(usersTable.id, user.id))
+          .limit(1)
         userCheck = updatedUser
         checks++
       }
