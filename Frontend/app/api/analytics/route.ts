@@ -1,5 +1,6 @@
 import { AgentActivityFiltersType } from "@/context/analytics-provider"
 import { getAgentActionsWithFilters } from "@/fetches/agent/getAgentActions"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export async function GET(request: Request) {
   try {
@@ -24,8 +25,16 @@ export async function GET(request: Request) {
       parseInt(page)
     )
 
+    const { data: user, error: _error } = await getUserInfo()
+    if (_error || !user) {
+      return new Response(JSON.stringify({ error: "User not found" }), {
+        status: 500,
+      })
+    }
+
     return new Response(JSON.stringify(actions), { status: 200 })
-  } catch (error) {
+  } catch (_error) {
+    console.error(_error)
     return new Response("Error fetching actions", { status: 500 })
   }
 }

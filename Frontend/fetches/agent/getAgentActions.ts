@@ -6,8 +6,6 @@ import { and } from "drizzle-orm"
 import { AgentActivityFiltersType } from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
 import { startOfDay } from "date-fns"
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm"
-import { getUserInfo } from "../user/getUserInfo"
 
 interface GetAgentActionsProps {
   userId?: string
