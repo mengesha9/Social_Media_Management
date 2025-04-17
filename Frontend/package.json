@@ -10,6 +10,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@squib/db": "workspace:*",
     "@heroicons/react": "^2.2.0",
     "@hookform/resolvers": "^5.0.1",
     "@next/env": "^15.2.4",
@@ -40,13 +41,13 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "dotenv": "^16.4.7",
-    "drizzle-orm": "^0.41.0",
+    "drizzle-orm": "^0.42.0",
     "framer-motion": "^12.6.3",
     "fuzzysort": "^3.1.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^0.487.0",
     "motion": "^12.6.3",
-    "next": "15.2.4",
+    "next": "15.3.0",
     "pg": "^8.14.1",
     "postgres": "^3.4.5",
     "react": "^19.0.0",

@@ -1,22 +1,27 @@
-import * as schema from "@/db/schema"
 import { config } from "dotenv"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
+import * as schema from "./schema"
 
-// make sure when adding new schema files to the schema folder, you add them to the SCHEMA_ROUTES array in drizzle.config.ts
-
-config({ path: ".env" }) // or .env.local
+config()
 
 // Global declaration to maintain a singleton connection
 declare global {
   var postgresClient: ReturnType<typeof postgres> | undefined
 }
 
+const dbUrl = process.env.DATABASE_URL
+
+if (!dbUrl) {
+  throw new Error("DATABASE_URL is not set")
+}
+
 // Create a connection pool with max connections
 const getClient = () => {
+  console.log("Getting client with url", dbUrl)
   if (process.env.NODE_ENV === "production") {
     // In production, we create a new connection for each request
-    return postgres(process.env.DATABASE_URL!, {
+    return postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -25,7 +30,7 @@ const getClient = () => {
 
   // In development, reuse the connection across hot reloads
   if (!global.postgresClient) {
-    global.postgresClient = postgres(process.env.DATABASE_URL!, {
+    global.postgresClient = postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -35,9 +40,25 @@ const getClient = () => {
   return global.postgresClient
 }
 
-// Get client from the pool
-const client = getClient()
-export const db = drizzle({ client, schema })
+// Export the db instance directly
+export const db = drizzle(getClient(), { schema })
+
+// Export schema tables
+export const {
+  usersTable,
+  agentsTable,
+  actionsTable,
+  usersOnboardingTable,
+  agentMetricsTable,
+  subscriptionsTable,
+  agentTopTweetsTable,
+  agentAuthTable,
+  agentBackgroundDataTable,
+  agentBehaviorLimitsTable,
+  charactersTable,
+  actionStatusEnum,
+  actionTypeEnum,
+} = schema
 
 // Add cleanup handler for proper connection closing
 if (process.env.NODE_ENV !== "production") {

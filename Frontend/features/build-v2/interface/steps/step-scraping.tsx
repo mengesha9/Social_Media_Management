@@ -34,7 +34,7 @@ export default function StepScraping({
 
   useEffect(() => {
     setDisplayHeader(false)
-    
+
     return () => {
       setDisplayHeader(true)
     }
@@ -139,7 +139,10 @@ export default function StepScraping({
             </div>
             <div className="w-fit">
               <p className="text-muted-foreground text-sm">
-                {scrapingProgress <= 50 ? 0 : Math.min(100, (scrapingProgress - 50) * 2)}%
+                {scrapingProgress <= 50
+                  ? 0
+                  : Math.min(100, (scrapingProgress - 50) * 2)}
+                %
               </p>
             </div>
           </div>

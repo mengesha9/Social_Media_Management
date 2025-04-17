@@ -1,7 +1,6 @@
-import { db } from "@/db"
-import { agentMetricsTable } from "@/db/schema"
 import { desc, eq } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
+import { agentMetricsTable, db } from "@squib/db"
 
 export async function getAgentMetrics(agentId: string, length: number = 24) {
   try {

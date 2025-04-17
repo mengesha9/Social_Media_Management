@@ -1,5 +1,4 @@
-import { db } from "@/db"
-import { actionsTable } from "@/db/schema"
+import { db, actionsTable } from "@squib/db"
 import { asc, desc, eq } from "drizzle-orm"
 
 export async function getAgentActionDateBoundaries(agentId: string) {

@@ -6,8 +6,7 @@
  */
 
 import { buttonVariants } from "@/components/ui/button"
-import { db } from "@/db"
-import { usersTable } from "@/db/schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 import { CheckIcon, XIcon } from "lucide-react"

@@ -83,8 +83,8 @@ export default function StepSettings() {
         <Button
           size="sm"
           onClick={form.handleSubmit(onSubmit)}
-          disabled={!form.formState.isValid}
           loading={isLoading}
+          disabled={!form.formState.isValid || isLoading}
         >
           Begin Evaluation
         </Button>

@@ -20,6 +20,9 @@ import {
   useRef,
   useState,
 } from "react"
+import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
+import { z } from "zod"
+import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 
 export interface AgentActivityFiltersType {
   actionType: ActionType[]
@@ -30,19 +33,17 @@ export interface AgentActivityFiltersType {
   }
 }
 
-type AgentApprovalSettings = {
-  requiresPostApproval: boolean
-  requiresReplyApproval: boolean
-  requiresRepostApproval: boolean
-  requiresLikeApproval: boolean
-}
+type BehaviorLimits = Omit<
+  Omit<FullAgentInfo["agentBehaviorLimits"], "id">,
+  "agentId"
+>
 
 interface AgentAnalyticsContextType {
   agentData: FullAgentInfo
   agentActions: ActionInfo[]
   handleUpdateAgentApprovalSettings: (
-    settings: AgentApprovalSettings
-  ) => Promise<void>
+    settings: z.infer<typeof agentSettingsSchema>
+  ) => Promise<{ data: boolean | null; error: string | null }>
   handleApproveItem: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
   filters: AgentActivityFiltersType
@@ -309,9 +310,21 @@ export function AgentAnalyticsProvider({
   }
 
   const handleUpdateAgentApprovalSettings = async (
-    settings: AgentApprovalSettings
+    settings: z.infer<typeof agentSettingsSchema>
   ) => {
-    // TODO: implement
+    const { error } = await updateAgentBehaviorLimits(id, settings)
+    if (error) {
+      return { data: null, error }
+    }
+    setAgentData((prev) => ({
+      ...prev,
+      agentBehaviorLimits: {
+        id: prev.agentBehaviorLimits.id,
+        agentId: prev.agentBehaviorLimits.agentId,
+        ...settings,
+      },
+    }))
+    return { data: true, error: null }
   }
 
   useEffect(() => {
