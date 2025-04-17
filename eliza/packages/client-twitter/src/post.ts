@@ -168,7 +168,8 @@ export class TwitterPostClient {
                 Math.floor(Math.random() * (maxMinutes - minMinutes + 1)) +
                 minMinutes;
             // const delay = 2 * 60 * 1000; // 2 minutes, you can adjust if needed
-            const delay = 1 * 30 * 1000; // 2 minutes, you can adjust if needed
+            const delay = 10 * 30 * 1000; // 2 minutes, you can adjust if needed
+            elizaLogger.info("registering delay as 10 minutes");
 
             if (Date.now() > lastPostTimestamp + delay) {
                 elizaLogger.log("Generating new tweet now...");
@@ -198,8 +199,23 @@ export class TwitterPostClient {
         };
 
         const processActionsLoop = async () => {
-            elizaLogger.info("Starting action processing loop");
-            const actionInterval = this.client.twitterConfig.ACTION_INTERVAL; // Defaults to 5 minutes
+            elizaLogger.info(
+                "Starting action processing loop with the following behavior settings:"
+            );
+            elizaLogger.info(this.runtime.behaviorSettings);
+
+            // randomX is a random point between postFrequency.min and postFrequency.max
+            const randomX =
+                Math.floor(
+                    Math.random() *
+                        (this.runtime.behaviorSettings.postFrequency.max -
+                            this.runtime.behaviorSettings.postFrequency.min +
+                            1)
+                ) + this.runtime.behaviorSettings.postFrequency.min;
+
+            const slope = -1 * (156 / 11);
+            const intercept = 1455;
+            const actionInterval = slope * randomX + intercept;
 
             while (!this.stopProcessingActions) {
                 elizaLogger.info("Processing actions...");

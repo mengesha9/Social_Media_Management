@@ -33,8 +33,6 @@ export default function LikeEvent({ action }: { action: ActionInfo }) {
     [action.data.tweet.text]
   )
 
-  console.log(action.data.tweet)
-
   return (
     <div
       ref={isNewItem ? containerRef : null}

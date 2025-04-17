@@ -331,8 +331,6 @@ export function AgentBuildProvider({
     data: EvaluationPost[]
     error: string | null
   }> => {
-    console.log("handlePrepareEvaluation")
-
     const evaluationData = await createEvaluationData(formData)
 
     const characterResponse = await createCharacter(evaluationData)
@@ -346,11 +344,6 @@ export function AgentBuildProvider({
     }
 
     if (!characterResponse.character?.id) {
-      console.log(
-        "characterResponse.character?.id",
-        characterResponse.character?.id
-      )
-
       toast({
         title: "Evaluation Error",
         description: "Character ID not found",
@@ -388,8 +381,6 @@ export function AgentBuildProvider({
     data: EvaluationPost[]
     error: string | null
   }> => {
-    console.log("handleEvaluatePosts")
-
     if (!characterId) {
       toast({
         title: "Evaluation Error",
@@ -417,8 +408,6 @@ export function AgentBuildProvider({
     }
 
     const { posts, updatedCharacter } = result.data
-
-    console.log("updatedCharacter", updatedCharacter)
 
     setEvaluationPosts(posts)
     setEvaluationData(updatedCharacter)
