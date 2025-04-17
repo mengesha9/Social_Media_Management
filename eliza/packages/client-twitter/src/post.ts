@@ -167,10 +167,7 @@ export class TwitterPostClient {
             const randomMinutes =
                 Math.floor(Math.random() * (maxMinutes - minMinutes + 1)) +
                 minMinutes;
-            // const delay = 2 * 60 * 1000; // 2 minutes, you can adjust if needed
-            const delay = 10 * 30 * 1000; // 2 minutes, you can adjust if needed
-            elizaLogger.info("registering delay as 10 minutes");
-
+            const delay = 2 * 60 * 1000; // 2 minutes, you can adjust if needed
             if (Date.now() > lastPostTimestamp + delay) {
                 elizaLogger.log("Generating new tweet now...");
                 await this.generateNewTweet();

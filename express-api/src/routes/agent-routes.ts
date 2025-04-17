@@ -1,10 +1,9 @@
 import { Router } from "express"
-import { authenticateToken } from "../middleware/auth"
 
 const router = Router()
 
 // Protected route that requires authentication
-router.get("/agents/status", authenticateToken, (req, res) => {
+router.get("/agents/status", (req, res) => {
   res.json({ status: "ok", user: req.user })
 })
 

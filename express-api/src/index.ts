@@ -3,17 +3,19 @@ import cors from "cors"
 import dotenv from "dotenv"
 import agentsRouter from "./routes/agent-routes"
 import stripeRouter from "./routes/stripe-routes"
+import actionsRouter from "./routes/actions-routes"
 
 dotenv.config()
 
 const app = express()
 const port = process.env.PORT || 8081
 // create before middleware
-app.use("/stripe", stripeRouter)
-
-// Middleware
 app.use(express.json())
 app.use(cors())
+app.use("/stripe", stripeRouter)
+app.use("/actions", actionsRouter)
+
+// Middleware
 
 // Routes
 app.use("/agents", agentsRouter)

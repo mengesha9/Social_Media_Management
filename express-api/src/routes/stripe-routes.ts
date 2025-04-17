@@ -8,7 +8,7 @@ import { renewSubscription } from "../stripe/renewSubscription"
 const router = express.Router()
 
 // Webhook handler
-router.post("/webhook", express.json(), async (req, res) => {
+router.post("/webhook", async (req, res) => {
   const { type, data } = req.body
 
   if (!type || !data) {
