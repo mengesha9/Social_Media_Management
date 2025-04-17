@@ -172,7 +172,6 @@ export const createSubscriptionCheckout = async (
 
     return JSON.stringify({ data: session, error: null })
   } catch (error) {
-    console.error(error)
     return JSON.stringify({ data: null, error: "An unknown error occurred" })
   }
 }
@@ -235,7 +234,6 @@ export const renewSubscription = async (subscriptionId?: string) => {
     )
     return JSON.stringify({ data: renewedSubscription, error: null })
   } catch (error) {
-    console.error("Error renewing subscription:", error)
     return JSON.stringify({ data: null, error: error })
   }
 }

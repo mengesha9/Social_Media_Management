@@ -2,8 +2,8 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { sendVerificationEmail } from "@/mutations/user/sendVerificationEmail"
 import { useToast } from "@/hooks/use-toast"
+import { sendVerificationEmail } from "@/mutations/user/sendVerificationEmail"
 import { UserInfo } from "@/types/user"
 import { TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
@@ -23,7 +23,6 @@ export default function EmailAlert({ user }: EmailAlertProps) {
     try {
       const { data, error } = await sendVerificationEmail(user.email)
       if (!data || error) {
-        console.error("Failed to send verification email:", error)
         setMessage("failed")
         setIsSending(false)
         return
@@ -36,7 +35,6 @@ export default function EmailAlert({ user }: EmailAlertProps) {
         variant: "default",
       })
     } catch (error) {
-      console.error("Failed to send verification email:", error)
       setMessage("failed")
       toast({
         title: "Error",

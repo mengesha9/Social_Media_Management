@@ -35,8 +35,8 @@ export default async function page({
       .update(usersTable)
       .set({ emailVerified: true })
       .where(eq(usersTable.id, data.user.id))
-  } catch (error) {
-    console.error(error)
+  } catch (_error) {
+    console.error("Exception during email verification:", _error)
     return <VerifyEmailFailed />
   }
 

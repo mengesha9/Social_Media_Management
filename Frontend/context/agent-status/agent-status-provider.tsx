@@ -55,7 +55,6 @@ export function AgentStatusProvider({
         { signal: abortControllerRef.current.signal }
       )
       if (!res.ok) {
-        console.error("Error fetching agent status", res)
         toast({
           title: "Error fetching agent status",
           description: "Please try again later",
@@ -70,7 +69,6 @@ export function AgentStatusProvider({
         // Ignore abort errors
         return
       }
-      console.error("Error fetching agent status:", error)
       toast({
         title: "Error fetching agent status",
         description: "Please try again later",
@@ -100,7 +98,6 @@ export function AgentStatusProvider({
         method: "POST",
       })
       if (res.status !== 200) {
-        console.error("Error starting agent", res)
         toast({
           title: "Error starting agent",
           description: "Please try again later",
@@ -114,7 +111,6 @@ export function AgentStatusProvider({
       })
       setAgentStatus((prev) => [...prev, agentId])
     } catch (error) {
-      console.error("Error starting agent:", error)
       toast({
         title: "Error starting agent",
         description: "Please try again later",
@@ -135,7 +131,6 @@ export function AgentStatusProvider({
       })
 
       if (res.status !== 200) {
-        console.error("Error stopping agent", res)
         toast({
           title: "Error stopping agent",
           description: "Please try again later",
@@ -151,7 +146,6 @@ export function AgentStatusProvider({
         prev ? (prev as string[]).filter((id) => id !== agentId) : []
       )
     } catch (error) {
-      console.error("Error stopping agent:", error)
       toast({
         title: "Error stopping agent",
         description: "Please try again later",

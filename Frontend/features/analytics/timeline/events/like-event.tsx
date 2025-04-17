@@ -1,12 +1,12 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useAgentAnalytics } from "@/context/analytics-provider"
+import styles from "@/styles/agent-activity.module.css"
 import { ActionInfo } from "@/types/agent"
+import { UserIcon } from "lucide-react"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import EventTimestamp from "./event-timestamp"
-import styles from "@/styles/agent-activity.module.css"
 import PostApprove from "./post-approve"
 import { limitConsecutiveNewlines } from "./post-event"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { UserIcon } from "lucide-react"
 
 export default function LikeEvent({ action }: { action: ActionInfo }) {
   const { agentData, newActionId, setNewActionHeight, newActionHeight } =

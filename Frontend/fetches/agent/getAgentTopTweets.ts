@@ -17,7 +17,6 @@ export async function getAgentTopTweets(agentId: string) {
     })
     return { data: tweets, error: null }
   } catch (error) {
-    console.error("Error in getAgentTopTweets:", error)
     return { data: null, error: "Failed to fetch top tweets" }
   }
 }

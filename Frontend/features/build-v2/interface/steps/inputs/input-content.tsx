@@ -31,8 +31,6 @@ export default function InputContent({
     onChange: (value: InputMessageExampleSchema) => void
   }
 }) {
-  console.log("InputContent", field.value)
-
   // Set the initial state for the current index to 0
   const [currentIndex, setCurrentIndex] = useState(0)
 

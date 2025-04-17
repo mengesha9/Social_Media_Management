@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { ContentBlock } from "@/types/docs"
-import { usePathname } from "next/navigation"
-import { useEffect, useState, useRef } from "react"
 import { cn } from "@/utils/ui/utils"
+import { usePathname } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 
 // Helper function to generate consistent slugs - must match the one in markdown-parser.ts
 const generateSlug = (text: string): string => {
@@ -26,8 +25,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
   const linkRef = useRef<HTMLAnchorElement>(null)
 
   const scrollToSection = (slug: string) => {
-    console.log("Scrolling to section:", slug) // Add logging for debugging
-
     // Generate a normalized version of the slug for consistent matching
     const normalizedSlug = generateSlug(slug)
 
@@ -44,8 +41,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
       const whyUseTemplatesHeader = document.getElementById("why-use-templates")
 
       if (whyUseTemplatesHeader instanceof HTMLElement) {
-        console.log("Found Why Use Templates header by ID")
-
         // Calculate position with offset
         const offset = 100
         const elementPosition =
@@ -71,8 +66,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
           const headerTextSlug = generateSlug(headerElement.textContent.trim())
 
           if (headerTextSlug === "why-use-templates") {
-            console.log("Found Why Use Templates header by text content")
-
             // Set ID if not present
             if (!headerElement.id) {
               headerElement.id = "why-use-templates"
@@ -103,8 +96,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
         "h2[id='pricing'], h2#pricing"
       )
       if (pricingHeader instanceof HTMLElement) {
-        console.log("Found pricing header by special case")
-
         // Calculate position with offset
         const offset = 100
         const elementPosition = pricingHeader.getBoundingClientRect().top
@@ -126,8 +117,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
         ".pricing-section, [data-section-type='pricing']"
       )
       if (pricingSection instanceof HTMLElement) {
-        console.log("Found pricing section by special case")
-
         // Set ID if not present
         if (!pricingSection.id) {
           pricingSection.id = "pricing"
@@ -152,7 +141,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
 
     // If we found the element by ID, scroll to it
     if (element instanceof HTMLElement) {
-      console.log("Found element by ID:", slug)
       // Calculate position with offset
       const offset = 100 // Adjust this value based on your header height
       const elementPosition = element.getBoundingClientRect().top
@@ -171,7 +159,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
 
     // If we didn't find by ID, try to find by data-section-header attribute and matching text
     const headers = document.querySelectorAll("[data-section-header]")
-    console.log("Found headers:", headers.length)
 
     // Try to manually set IDs on headers if they don't have them
     headers.forEach((header, index) => {
@@ -187,7 +174,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
     element =
       document.getElementById(slug) || document.getElementById(normalizedSlug)
     if (element instanceof HTMLElement) {
-      console.log("Found element by ID after setting IDs:", slug)
       // Calculate position with offset
       const offset = 100
       const elementPosition = element.getBoundingClientRect().top
@@ -211,8 +197,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
         const headerTextSlug = generateSlug(headerElement.textContent.trim())
 
         if (headerTextSlug === normalizedSlug) {
-          console.log("Found matching header by text slug:", headerTextSlug)
-
           // Set ID if not present
           if (!headerElement.id) {
             headerElement.id = normalizedSlug
@@ -237,7 +221,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
     }
 
     // Last resort: just scroll to an approximate position
-    console.log("No matching header found, trying to scroll to position")
     const allHeaders = Array.from(headers)
     if (allHeaders.length > 0) {
       const headerIndex =
@@ -273,8 +256,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
       const whyUseTemplatesHeader = document.getElementById("why-use-templates")
 
       if (whyUseTemplatesHeader instanceof HTMLElement) {
-        console.log("Found Why Use Templates header by ID in HeaderLink")
-
         // Calculate position with offset
         const offset = 100
         const elementPosition =
@@ -300,10 +281,6 @@ export const HeaderLink = ({ header, activeHeader }: HeaderLinkProps) => {
           const headerTextSlug = generateSlug(headerElement.textContent.trim())
 
           if (headerTextSlug === "why-use-templates") {
-            console.log(
-              "Found Why Use Templates header by text content in HeaderLink"
-            )
-
             // Set ID if not present
             if (!headerElement.id) {
               headerElement.id = "why-use-templates"
@@ -475,7 +452,6 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
     // Set IDs on all headers when the component mounts
     setTimeout(() => {
       const headerElements = document.querySelectorAll("[data-section-header]")
-      console.log("Found header elements:", headerElements.length)
 
       // Special case for Why Use Templates section
       const allHeaders = document.querySelectorAll("h1, h2, h3, h4, h5, h6")
@@ -490,7 +466,6 @@ export default function DocsAside({ headers }: { headers: ContentBlock[] }) {
             whyUseTemplatesHeader = header
             if (!header.id) {
               header.id = "why-use-templates"
-              console.log("Set ID on Why Use Templates header")
             }
             break
           }

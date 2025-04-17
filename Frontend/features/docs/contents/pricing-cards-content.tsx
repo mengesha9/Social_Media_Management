@@ -1,5 +1,5 @@
-import React from "react"
 import { ContentBlock, PricingCardData } from "@/types/docs"
+import React from "react"
 import PricingCards from "./pricing-cards"
 
 type PricingCardsContentProps = {
@@ -15,7 +15,6 @@ const PricingCardsContent: React.FC<PricingCardsContentProps> = ({
     typeof content.content !== "object" ||
     !("cards" in content.content)
   ) {
-    console.error("Invalid pricing cards content", content)
     return null
   }
 

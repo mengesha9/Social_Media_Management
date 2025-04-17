@@ -36,7 +36,6 @@ export const updateUser = async (
     if (emailChangeError) {
       return { data: null, error: emailChangeError.message }
     }
-    console.log("emailChangeData", emailChangeData)
     return { data: "email_changed", error: null }
   } else {
     return { data: "", error: null }

@@ -120,7 +120,6 @@ export async function getAgentMetrics(agentId: string, length: number = 24) {
     }
     return { data: { metrics, changePercentage, currentSum }, error: null }
   } catch (e) {
-    console.error(e)
     return {
       data: null,
       error: "Failed to get agent metrics",

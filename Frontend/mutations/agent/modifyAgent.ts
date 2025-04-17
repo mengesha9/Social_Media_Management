@@ -82,7 +82,6 @@ export async function modifyAgent(
     })
     return { data: true, error: null }
   } catch (error) {
-    console.error(error)
     return { data: null, error: "Failed to modify agent" }
   }
 }

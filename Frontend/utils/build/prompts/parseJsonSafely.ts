@@ -6,10 +6,6 @@ export const parseJsonSafely = <T>(jsonString: string): T => {
     try {
       return JSON.parse(cleanedJson) as T
     } catch (parseError) {
-      // If parsing fails, try to identify the problematic area
-      console.error("JSON parse error:", parseError)
-
-      // Try to find the position where the error occurred
       if (parseError instanceof SyntaxError) {
         const match = parseError.message.match(/position (\d+)/)
         if (match) {
@@ -26,7 +22,6 @@ export const parseJsonSafely = <T>(jsonString: string): T => {
       throw parseError
     }
   } catch (error) {
-    console.error("Error in JSON cleanup/parsing:", error)
     throw new Error(
       `Failed to parse JSON: ${error instanceof Error ? error.message : "Unknown error"}`
     )

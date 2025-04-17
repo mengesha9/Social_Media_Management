@@ -10,7 +10,6 @@ export async function getUserInfo() {
   const { data, error } = await client.auth.getUser()
 
   if (error || !data.user) {
-    console.error("Failed to get user info", error)
     return { data: null, error: "Not logged in" }
   }
 

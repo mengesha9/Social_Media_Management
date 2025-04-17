@@ -109,7 +109,6 @@ export async function buildAgent(body: AgentBuildFormData) {
       error: null,
     }
   } catch (error) {
-    console.error(error)
 
     return {
       data: null,

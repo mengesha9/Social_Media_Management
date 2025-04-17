@@ -42,12 +42,6 @@ export const callPrompt = async <T>(prompt: string) => {
 
       return parseJsonSafely<T>(data.choices[0].message.content)
     },
-    3,
-    (error, attempt) => {
-      console.error(`Attempt ${attempt} failed:`, error)
-      if (attempt < 3) {
-        console.log(`Retrying... (attempt ${attempt + 1}/3)`)
-      }
-    }
+    3
   )
 }

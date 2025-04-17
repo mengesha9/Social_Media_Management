@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react"
-import Header from "./header/header"
 import {
   ArrowUpRightIcon,
-  PresentationChartBarIcon,
   PhoneIcon,
+  PresentationChartBarIcon,
 } from "@heroicons/react/24/outline"
+import React, { useEffect, useState } from "react"
+import Header from "./header/header"
 
 const content: {
   key: string
@@ -54,7 +54,6 @@ const SectionContact = () => {
         document.execCommand("copy")
         setCopied({ ...copied, [key]: true })
       } catch (err) {
-        console.error("Failed to copy text: ", err)
       }
       document.body.removeChild(textArea)
     } else {
@@ -62,7 +61,6 @@ const SectionContact = () => {
         await navigator.clipboard.writeText(value)
         setCopied({ ...copied, [key]: true })
       } catch (err) {
-        console.error("Failed to copy text: ", err)
       }
     }
   }
