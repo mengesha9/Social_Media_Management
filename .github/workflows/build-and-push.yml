@@ -65,7 +65,7 @@ jobs:
       - name: Build and push Express image
         uses: docker/build-push-action@v5
         with:
-          context: ./express-api
+          context: .
           file: ./express-api/Dockerfile
           push: true
           platforms: linux/amd64
