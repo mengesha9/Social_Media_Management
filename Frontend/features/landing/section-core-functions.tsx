@@ -157,7 +157,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
           </div>
 
           {/* Descriptions */}
-          <div className="mt-4 min-h-[4rem] w-full max-w-md px-4 text-center sm:max-w-xl">
+          <div className="mt-12 min-h-[4rem] w-full max-w-md px-4 text-center sm:max-w-xl">
             {platforms.map((platform, idx) => {
               if (idx !== activeIndex) return null
               const [start, end] = platformRanges[idx]
