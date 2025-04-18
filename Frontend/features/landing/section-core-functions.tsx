@@ -8,7 +8,7 @@ import {
   useTransform,
   useMotionValue,
   useMotionValueEvent,
-} from "framer-motion"
+} from "motion/react"
 import { TextRevealSize } from "./ui/text-reveal-size"
 
 const platforms = [
