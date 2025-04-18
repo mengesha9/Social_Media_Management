@@ -1,3 +1,5 @@
+"use client"
+
 import SectionHeader from "@/features/landing/header/landing-header"
 import SectionImpact from "./section-impact"
 import SectionFeatures from "./section-features"
