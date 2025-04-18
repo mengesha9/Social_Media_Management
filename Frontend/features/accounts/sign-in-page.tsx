@@ -1,11 +1,8 @@
 "use client"
 
-import React, { useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { PasswordInput } from "@/components/custom/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { TriangleAlertIcon } from "lucide-react"
 import {
   Form,
   FormControl,
@@ -14,12 +11,15 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
-import { PasswordInput } from "@/components/custom/password-input"
 import { createClient } from "@/lib/supabase/client"
 import { signInSchema } from "@/schemas/accounts/sign-in-schema"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { TriangleAlertIcon } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 const getErrorMessage = (error: string) => {
@@ -81,14 +81,12 @@ const SignInPage = () => {
 
       if (error) {
         setIsLoading(false)
-        console.error("Login error:", error)
         setError(error.code as string)
         return
       }
 
       if (!data?.user) {
         setIsLoading(false)
-        console.error("No user data returned after login")
         setError("session_error")
         return
       }
@@ -105,7 +103,6 @@ const SignInPage = () => {
       }
     } catch (err) {
       setIsLoading(false)
-      console.error("Unexpected login error:", err)
       setError("session_error")
     }
   }

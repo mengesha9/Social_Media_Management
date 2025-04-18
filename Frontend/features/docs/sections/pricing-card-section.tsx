@@ -15,7 +15,6 @@ export default function PricingCardSection({
   )
 
   if (!pricingContent) {
-    console.error("No pricing content found", section)
     return null
   }
 

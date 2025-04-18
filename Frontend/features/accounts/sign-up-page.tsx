@@ -1,4 +1,6 @@
 "use client"
+import { PasswordCheckItem } from "@/components/custom/password-check-item"
+import { PasswordInput } from "@/components/custom/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,16 +12,14 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { PasswordInput } from "@/components/custom/password-input"
+import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { TriangleAlertIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import register from "@/mutations/user/register"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
-import { PasswordCheckItem } from "@/components/custom/password-check-item"
 
 const getErrorMessage = (error: string) => {
   switch (error) {
@@ -78,7 +78,6 @@ export default function SignUpPage() {
       const { data, error } = await register(values)
 
       if (!data || error) {
-        console.error("Registration error:", error)
         setIsLoading(false)
         setError(error || "Unknown error")
         return
@@ -87,7 +86,6 @@ export default function SignUpPage() {
       router.push("/accounts/onboarding")
     } catch (error) {
       setIsLoading(false)
-      console.error("Unexpected error during registration:", error)
       setError("Something went wrong")
     }
   }

@@ -7,7 +7,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 import { agentsTable } from "../agent/agent-schema"
-import { ActionMetadata } from "@/types/agent"
+import { ActionMetadata } from "../../types/agent"
 
 export const actionStatusEnum = pgEnum("status", [
   "rejected",

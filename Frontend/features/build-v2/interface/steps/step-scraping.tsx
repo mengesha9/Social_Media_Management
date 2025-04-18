@@ -34,7 +34,7 @@ export default function StepScraping({
 
   useEffect(() => {
     setDisplayHeader(false)
-    
+
     return () => {
       setDisplayHeader(true)
     }
@@ -64,8 +64,6 @@ export default function StepScraping({
       return
     }
 
-    console.log("Scraping Results: ", scrapingResults)
-
     setFormData((prev) => ({
       ...prev,
       bio: scrapingResults.bio || [],
@@ -90,7 +88,6 @@ export default function StepScraping({
       AGENT_SCRAPE_STATUS_URL(scrapingJobId)
     )
     const parsed = await res.json()
-    console.log(parsed)
     if (parsed.data.progress === 100) {
       setScrapingResults(parsed.data.result.data.character)
     }
@@ -108,7 +105,7 @@ export default function StepScraping({
   }, [scrapingProgress, getScrapingProgress])
 
   return (
-    <div className="col-span-3 col-start-6 mt-32 flex flex-col gap-4">
+    <div className="col-span-4 col-start-5 mt-32 flex flex-col gap-4">
       <div className="flex flex-col justify-center gap-2 text-center">
         <h3 className="text-xl font-medium">Scraping Data</h3>
         <p className="text-muted-foreground text-sm">
@@ -142,7 +139,10 @@ export default function StepScraping({
             </div>
             <div className="w-fit">
               <p className="text-muted-foreground text-sm">
-                {scrapingProgress <= 50 ? 0 : Math.min(100, (scrapingProgress - 50) * 2)}%
+                {scrapingProgress <= 50
+                  ? 0
+                  : Math.min(100, (scrapingProgress - 50) * 2)}
+                %
               </p>
             </div>
           </div>

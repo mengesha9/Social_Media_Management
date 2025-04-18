@@ -1,4 +1,4 @@
-import { MessageExample } from "@/types/agent"
+import { MessageExample } from "../../types/agent"
 import { sql } from "drizzle-orm"
 import { pgTable, text, uuid, jsonb } from "drizzle-orm/pg-core"
 

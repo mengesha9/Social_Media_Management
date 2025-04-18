@@ -21,13 +21,11 @@ const isValidCharacterStructure = (data: unknown): data is EvaluationData => {
       typeof (data as EvaluationData)?.modelProvider === "string",
   }
 
-  console.log("Character Validation Steps:", validationSteps)
   return Object.values(validationSteps).every(Boolean)
 }
 
 export const validateCharacter = (data: unknown): EvaluationData => {
   if (!isValidCharacterStructure(data)) {
-    console.error("Invalid character structure:", data)
     throw new Error("Invalid character structure")
   }
   return data

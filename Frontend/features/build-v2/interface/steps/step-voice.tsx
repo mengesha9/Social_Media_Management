@@ -19,7 +19,8 @@ import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepVoice() {
-  const { setFormData, setStep, formData } = useAgentBuild()
+  const { setFormData, setStep, formData, handleUpdateCompletionProgress } =
+    useAgentBuild()
 
   const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
@@ -45,6 +46,8 @@ export default function StepVoice() {
       postStyle: data.postStyle,
       terms: data.terms,
     }))
+
+    handleUpdateCompletionProgress("voice", true)
 
     setStep(5)
   }

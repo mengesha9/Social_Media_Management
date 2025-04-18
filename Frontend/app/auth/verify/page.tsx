@@ -6,8 +6,7 @@
  */
 
 import { buttonVariants } from "@/components/ui/button"
-import { db } from "@/db"
-import { usersTable } from "@/db/schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 import { CheckIcon, XIcon } from "lucide-react"
@@ -36,8 +35,8 @@ export default async function page({
       .update(usersTable)
       .set({ emailVerified: true })
       .where(eq(usersTable.id, data.user.id))
-  } catch (error) {
-    console.error(error)
+  } catch (_error) {
+    console.error("Exception during email verification:", _error)
     return <VerifyEmailFailed />
   }
 

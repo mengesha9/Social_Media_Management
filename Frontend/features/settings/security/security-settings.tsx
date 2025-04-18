@@ -15,7 +15,6 @@ import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { newPasswordSchema } from "@/schemas/settings/settings-page-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
-import React from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -65,7 +64,6 @@ export default function SecuritySettings() {
       })
       form.reset()
     } catch (error) {
-      console.error(error)
       toast({
         title: "Error",
         description: "Failed to update password.",

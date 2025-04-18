@@ -1,8 +1,7 @@
 import "server-only"
 // Gets complete info of user
 
-import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 
@@ -11,7 +10,6 @@ export async function getUserInfo() {
   const { data, error } = await client.auth.getUser()
 
   if (error || !data.user) {
-    console.error("Failed to get user info", error)
     return { data: null, error: "Not logged in" }
   }
 

@@ -10,13 +10,11 @@ const isValidPost = (data: unknown): data is EvaluationPost => {
     ),
   }
 
-  console.log("Post Validation Steps:", validationSteps)
   return Object.values(validationSteps).every(Boolean)
 }
 
 export const validatePost = (data: unknown): EvaluationPost => {
   if (!isValidPost(data)) {
-    console.error("Invalid post structure:", data)
     throw new Error("Invalid post structure")
   }
   return data

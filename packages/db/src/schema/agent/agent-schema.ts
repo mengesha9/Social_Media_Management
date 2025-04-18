@@ -9,8 +9,8 @@ import {
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
-import { AgentAuthData, AgentFrequencyLimit } from "@/types/agent"
-import { CLIENTS, MODEL_PROVIDERS } from "@/constants/build"
+import { AgentAuthData, AgentFrequencyLimit } from "../../types/agent"
+import { CLIENTS, MODEL_PROVIDERS } from "../../constants/build"
 
 export const agentClientsEnum = pgEnum("agent_clients", CLIENTS)
 export const agentModelProvidersEnum = pgEnum(

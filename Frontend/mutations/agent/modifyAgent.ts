@@ -1,12 +1,12 @@
 "use server"
 
 import { AgentBuildFormData } from "@/context/build/agent-build-provider"
-import { db } from "@/db"
 import {
-  agentBehaviorLimitsTable,
+  db,
   agentsTable,
   charactersTable,
-} from "@/db/schema"
+  agentBehaviorLimitsTable,
+} from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import { eq } from "drizzle-orm"
@@ -82,7 +82,6 @@ export async function modifyAgent(
     })
     return { data: true, error: null }
   } catch (error) {
-    console.error(error)
     return { data: null, error: "Failed to modify agent" }
   }
 }

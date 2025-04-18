@@ -1,25 +1,28 @@
 "use client"
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-  useRef,
-  useCallback,
-} from "react"
+import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
+import { useToast } from "@/hooks/use-toast"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { createClient } from "@/lib/supabase/client"
+import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
 import {
   ActionApprovalStates,
-  ActionType,
   ActionInfo,
+  ActionType,
   FullAgentInfo,
 } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { createClient } from "@/lib/supabase/client"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
-import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
-import { useToast } from "@/hooks/use-toast"
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
+import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
+import { z } from "zod"
+import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 
 export interface AgentActivityFiltersType {
   actionType: ActionType[]
@@ -30,19 +33,17 @@ export interface AgentActivityFiltersType {
   }
 }
 
-type AgentApprovalSettings = {
-  requiresPostApproval: boolean
-  requiresReplyApproval: boolean
-  requiresRepostApproval: boolean
-  requiresLikeApproval: boolean
-}
+type BehaviorLimits = Omit<
+  Omit<FullAgentInfo["agentBehaviorLimits"], "id">,
+  "agentId"
+>
 
 interface AgentAnalyticsContextType {
   agentData: FullAgentInfo
   agentActions: ActionInfo[]
   handleUpdateAgentApprovalSettings: (
-    settings: AgentApprovalSettings
-  ) => Promise<void>
+    settings: z.infer<typeof agentSettingsSchema>
+  ) => Promise<{ data: boolean | null; error: string | null }>
   handleApproveItem: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
   filters: AgentActivityFiltersType
@@ -170,7 +171,6 @@ export function AgentAnalyticsProvider({
   }, [])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
-    console.log("UPDATE", payload)
     setAgentActions((prev) => {
       const index = prev.findIndex((action) => action.id === payload.new.id)
       const parsedPayload = parsePayload(payload)
@@ -185,7 +185,6 @@ export function AgentAnalyticsProvider({
         updatedActions[index] = parsedPayload
         return updatedActions
       } else {
-        console.log("Action not found, adding it anyways", parsedPayload)
         return [parsedPayload, ...prev]
       }
     })
@@ -205,7 +204,6 @@ export function AgentAnalyticsProvider({
           description: "Failed to approve item",
           variant: "destructive",
         })
-        console.error("Failed to approve item", res)
         return
       }
       toast({
@@ -218,7 +216,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to approve item",
         variant: "destructive",
       })
-      console.error("Failed to approve item", error)
     }
   }
 
@@ -231,7 +228,6 @@ export function AgentAnalyticsProvider({
           description: error,
           variant: "destructive",
         })
-        console.error("Failed to reject item", error)
         return
       }
       toast({
@@ -244,7 +240,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to reject item",
         variant: "destructive",
       })
-      console.error("Failed to reject item", error)
     }
   }
 
@@ -275,7 +270,6 @@ export function AgentAnalyticsProvider({
           description: "Failed to fetch new actions",
           variant: "destructive",
         })
-        console.error("Failed to fetch new actions", res)
         return
       }
       const json = await res.json()
@@ -292,7 +286,6 @@ export function AgentAnalyticsProvider({
         description: "Failed to fetch new actions",
         variant: "destructive",
       })
-      console.error("Failed to fetch new actions", error)
     }
   }
 
@@ -317,9 +310,21 @@ export function AgentAnalyticsProvider({
   }
 
   const handleUpdateAgentApprovalSettings = async (
-    settings: AgentApprovalSettings
+    settings: z.infer<typeof agentSettingsSchema>
   ) => {
-    // TODO: implement
+    const { error } = await updateAgentBehaviorLimits(id, settings)
+    if (error) {
+      return { data: null, error }
+    }
+    setAgentData((prev) => ({
+      ...prev,
+      agentBehaviorLimits: {
+        id: prev.agentBehaviorLimits.id,
+        agentId: prev.agentBehaviorLimits.agentId,
+        ...settings,
+      },
+    }))
+    return { data: true, error: null }
   }
 
   useEffect(() => {

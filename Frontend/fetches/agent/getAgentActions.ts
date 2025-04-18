@@ -1,9 +1,8 @@
-import { db } from "@/db"
+import { actionsTable, agentsTable, db } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 import { desc, eq, inArray, lte, sql } from "drizzle-orm"
 import { gte } from "drizzle-orm"
 import { and } from "drizzle-orm"
-import { actionsTable, agentsTable } from "@/db/schema"
 import { AgentActivityFiltersType } from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
 import { startOfDay } from "date-fns"
@@ -94,11 +93,9 @@ export async function getAgentActionsWithFilters(
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error) {
-    console.error("Error getting user", error)
     return null
   }
   if (!data.user) {
-    console.error("No user found")
     return null
   }
 
@@ -150,12 +147,10 @@ export async function getAgentActionsWithFilters(
     ])
 
     if (!agent || agent.userId !== data.user.id) {
-      console.error("Agent not found or unauthorized")
       return null
     }
     return actions
   } catch (error) {
-    console.error("Error getting agent actions", error)
     return null
   }
 }

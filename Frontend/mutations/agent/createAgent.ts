@@ -4,14 +4,14 @@ import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import { submitAnalyticsJob } from "../analytics/submitAnalyticsJob"
 import { AgentBuildFormData } from "@/context/build/agent-build-provider"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db } from "@/db"
 import {
   agentAuthTable,
   agentBackgroundDataTable,
   agentBehaviorLimitsTable,
   agentsTable,
   charactersTable,
-} from "@/db/schema"
+  db,
+} from "@squib/db"
 import { encryptPassword } from "@/lib/encryptPassword"
 
 export async function createAgent(agentData: AgentBuildFormData) {

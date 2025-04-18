@@ -6,7 +6,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <nav className="col-span-2 p-2">
         <Navigation />
       </nav>
-      <main className="col-span-10 p-2">{children}</main>
+      <main className="col-span-10 p-2 pr-4">{children}</main>
     </div>
   )
 }
