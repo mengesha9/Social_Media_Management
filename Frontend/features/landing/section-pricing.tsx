@@ -1,5 +1,3 @@
-"use client"
-
 import React from "react"
 import PricingCard from "./ui/card-pricing"
 import Header from "./header/header"

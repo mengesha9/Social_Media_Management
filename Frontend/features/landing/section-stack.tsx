@@ -1,5 +1,3 @@
-"use client"
-
 import { LazySection } from "./components/lazy-section"
 import { Suspense, lazy, memo, useState, useRef, useEffect } from "react"
 import { Skeleton } from "@/components/ui/skeleton"

@@ -1,5 +1,3 @@
-"use client"
-
 import { motion, MotionValue, useTransform } from "motion/react"
 import { ComponentPropsWithoutRef, FC, ReactNode } from "react"
 import { cn } from "@/utils/ui/utils"
