@@ -12,7 +12,6 @@ import InputContent from "./inputs/input-content"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
-import { useEffect } from "react"
 
 export default function StepProfile() {
   const { setFormData, setStep, formData, handleUpdateCompletionProgress } =
@@ -20,7 +19,6 @@ export default function StepProfile() {
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
-    mode: "onChange",
     defaultValues: {
       name: formData.name || "",
       bio: formData.bio || [],
@@ -38,15 +36,6 @@ export default function StepProfile() {
             ],
     },
   })
-
-  useEffect(() => {
-    if (formData.systemPrompt) {
-      setFormData((prev) => ({
-        ...prev,
-        systemPrompt: formData.systemPrompt,
-      }))
-    }
-  }, [formData.systemPrompt, setFormData])
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
     setFormData((prev) => ({
@@ -204,7 +193,8 @@ export default function StepProfile() {
           </Button>
           <Button
             size="sm"
-            onClick={form.handleSubmit(onSubmit)}
+            type="submit"
+            form="profile-form"
             disabled={!form.formState.isValid}
           >
             Next
