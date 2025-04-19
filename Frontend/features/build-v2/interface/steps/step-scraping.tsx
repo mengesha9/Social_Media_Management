@@ -17,7 +17,7 @@ type ScrapingResult = {
   topics: string[]
   adjectives: string[]
   style: { all: string[]; chat: string[]; post: string[] }
-  system: string
+  systemPrompt: string
   name: string
 }
 
@@ -77,7 +77,7 @@ export default function StepScraping({
       generalStyle: scrapingResults.style.all || [],
       chatStyle: scrapingResults.style.chat || [],
       postStyle: scrapingResults.style.post || [],
-      system: scrapingResults.system || "",
+      systemPrompt: scrapingResults.systemPrompt || "",
       name: scrapingResults.name || "",
     }))
     setStep(3)

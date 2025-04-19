@@ -17,6 +17,7 @@ export const convertAgentToFormData = (agent: FullAgentInfo) => {
     websites: agent.backgroundData.websites,
     adjectives: agent.character.adjectives,
     bio: agent.character.bio,
+    systemPrompt: agent.character.systemPrompt,
     knowledge: agent.character.knowledge,
     lore: agent.character.lore,
     generalStyle: agent.character.generalStyle,

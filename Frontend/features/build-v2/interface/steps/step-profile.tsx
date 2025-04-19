@@ -12,6 +12,7 @@ import InputContent from "./inputs/input-content"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
+import { useEffect } from "react"
 
 export default function StepProfile() {
   const { setFormData, setStep, formData, handleUpdateCompletionProgress } =
@@ -19,10 +20,12 @@ export default function StepProfile() {
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
+    mode: "onChange",
     defaultValues: {
       name: formData.name || "",
       bio: formData.bio || [],
       adjectives: formData.adjectives || [],
+      systemPrompt: formData.systemPrompt || "",
       postExamples: formData.postExamples || [],
       messageExamples:
         formData.messageExamples.length > 0
@@ -36,11 +39,21 @@ export default function StepProfile() {
     },
   })
 
+  useEffect(() => {
+    if (formData.systemPrompt) {
+      setFormData((prev) => ({
+        ...prev,
+        systemPrompt: formData.systemPrompt,
+      }))
+    }
+  }, [formData.systemPrompt, setFormData])
+
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
     setFormData((prev) => ({
       ...prev,
       name: data.name,
       bio: data.bio,
+      systemPrompt: data.systemPrompt,
       adjectives: data.adjectives,
       postExamples: data.postExamples,
       messageExamples: data.messageExamples,
@@ -96,7 +109,7 @@ export default function StepProfile() {
               />
               <FormField
                 control={form.control}
-                name="adjectives"
+                name="systemPrompt"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -106,6 +119,27 @@ export default function StepProfile() {
                     >
                       <FormControl>
                         <Textarea {...field} rows={4} />
+                      </FormControl>
+                    </FormItemWrapper>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="adjectives"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormItemWrapper
+                      label="Adjectives"
+                      description="What are some adjectives that describe your agent?"
+                      required
+                    >
+                      <FormControl>
+                        <InputCollection
+                          field={field}
+                          placeholder="Enter adjectives"
+                          buttonText="Add Adjective"
+                        />
                       </FormControl>
                     </FormItemWrapper>
                   </FormItem>
@@ -170,8 +204,7 @@ export default function StepProfile() {
           </Button>
           <Button
             size="sm"
-            type="submit"
-            form="profile-form"
+            onClick={form.handleSubmit(onSubmit)}
             disabled={!form.formState.isValid}
           >
             Next
