@@ -32,7 +32,7 @@ export type FormStep =
   | "social"
   | "inspiration"
 
-const initialFormData = {
+const initialFormData: AgentBuildFormData = {
   name: "",
   modelProvider: "openai",
   email: "",
@@ -40,6 +40,7 @@ const initialFormData = {
   password: "",
   twitterAccounts: "",
   websites: "",
+  systemPrompt: "",
   adjectives: [],
   bio: [],
   knowledge: [],
@@ -61,7 +62,7 @@ const initialFormData = {
     min: 10,
     max: 50,
   },
-} satisfies AgentBuildFormData
+}
 
 interface AgentBuildContextType {
   // Form

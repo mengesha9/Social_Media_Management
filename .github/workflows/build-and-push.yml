@@ -61,6 +61,20 @@ jobs:
           cache-from: type=registry,ref=magacek/dev-vector:buildcache
           cache-to: type=registry,ref=magacek/dev-vector:buildcache,mode=max
 
+      # Build and push Express image
+      - name: Build and push Express image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./express-api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: |
+            magacek/express-api:latest
+            magacek/express-api:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/express-api:buildcache
+          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
+
       # Build and push Scrapper image
       - name: Build and push Scrapper image
         uses: docker/build-push-action@v5

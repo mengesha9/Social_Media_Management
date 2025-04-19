@@ -38,6 +38,7 @@ export const fullAgentBuildSchema = z.object({
   // Step 3
   name: z.string().min(1),
   bio: z.array(z.string()).min(1),
+  systemPrompt: z.string().min(1),
   adjectives: z.array(z.string()).min(1),
   postExamples: z.array(z.string()).min(1),
   messageExamples: z.array(messageExampleSchema).min(1),
@@ -74,6 +75,7 @@ export const profileSchema = z.object({
   name: z.string().min(1),
   bio: z.array(z.string()).min(1),
   adjectives: z.array(z.string()).min(1),
+  systemPrompt: z.string().min(1),
   postExamples: z.array(z.string()).min(1),
   messageExamples: z.array(messageExampleSchema).min(1),
 })

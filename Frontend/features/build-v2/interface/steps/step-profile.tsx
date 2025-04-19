@@ -23,6 +23,7 @@ export default function StepProfile() {
       name: formData.name || "",
       bio: formData.bio || [],
       adjectives: formData.adjectives || [],
+      systemPrompt: formData.systemPrompt || "",
       postExamples: formData.postExamples || [],
       messageExamples:
         formData.messageExamples.length > 0
@@ -41,6 +42,7 @@ export default function StepProfile() {
       ...prev,
       name: data.name,
       bio: data.bio,
+      systemPrompt: data.systemPrompt,
       adjectives: data.adjectives,
       postExamples: data.postExamples,
       messageExamples: data.messageExamples,
@@ -96,7 +98,7 @@ export default function StepProfile() {
               />
               <FormField
                 control={form.control}
-                name="adjectives"
+                name="systemPrompt"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
@@ -106,6 +108,27 @@ export default function StepProfile() {
                     >
                       <FormControl>
                         <Textarea {...field} rows={4} />
+                      </FormControl>
+                    </FormItemWrapper>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="adjectives"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormItemWrapper
+                      label="Adjectives"
+                      description="What are some adjectives that describe your agent?"
+                      required
+                    >
+                      <FormControl>
+                        <InputCollection
+                          field={field}
+                          placeholder="Enter adjectives"
+                          buttonText="Add Adjective"
+                        />
                       </FormControl>
                     </FormItemWrapper>
                   </FormItem>
