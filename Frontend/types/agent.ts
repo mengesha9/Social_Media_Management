@@ -1,12 +1,12 @@
+import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
+import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
+import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
   actionStatusEnum,
   actionTypeEnum,
   agentsTable,
 } from "@squib/db"
-import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
-import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
-import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import { InferSelectModel } from "drizzle-orm"
 
 export type AgentInfo = InferSelectModel<typeof agentsTable>

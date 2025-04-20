@@ -6,17 +6,18 @@ export const createEvaluationData = async (
 ): Promise<EvaluationData> => {
   const evaluationData = {
     name: formData.name,
-    modelProvider: formData.modelProvider,
     bio: formData.bio,
-    lore: formData.lore,
-    messageExamples: formData.messageExamples,
-    postExamples: formData.postExamples,
     adjectives: formData.adjectives,
+    systemPrompt: formData.systemPrompt,
+    postExamples: formData.postExamples,
+    messageExamples: formData.messageExamples,
     knowledge: formData.knowledge,
+    lore: formData.lore,
     topics: formData.topics,
     generalStyle: formData.generalStyle,
     chatStyle: formData.chatStyle,
     postStyle: formData.postStyle,
+    modelProvider: formData.modelProvider,
   }
 
   return evaluationData

@@ -1,9 +1,10 @@
 "use server"
 
-import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
-import { submitAnalyticsJob } from "../analytics/submitAnalyticsJob"
 import { AgentBuildFormData } from "@/context/build/agent-build-provider"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { encryptPassword } from "@/lib/encryptPassword"
+import { submitAnalyticsJob } from "@/mutations/analytics/submitAnalyticsJob"
+import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import {
   agentAuthTable,
   agentBackgroundDataTable,
@@ -12,7 +13,6 @@ import {
   charactersTable,
   db,
 } from "@squib/db"
-import { encryptPassword } from "@/lib/encryptPassword"
 
 export async function createAgent(agentData: AgentBuildFormData) {
   try {
@@ -31,43 +31,48 @@ export async function createAgent(agentData: AgentBuildFormData) {
         error: "User not found",
       }
     }
+
     if (!user.emailVerified) {
       return {
         data: null,
         error: "Email not verified",
       }
     }
-    if (user.plan === "free" && user.agents.length >= 3) {
+
+    if (user.plan === "free" && user.agentLimit >= 3) {
       return {
         data: null,
         error: "Free users can only create 3 agents",
       }
     }
+
     const { data: encryptedPassword, error: encryptedPasswordError } =
       await encryptPassword(data.password)
+
     if (encryptedPasswordError || !encryptedPassword) {
       return {
         data: null,
         error: encryptedPasswordError || "Failed to encrypt password",
       }
     }
+
     // create a new db transaction
     const transaction = await db.transaction(async (tx) => {
       const [character] = await tx
         .insert(charactersTable)
         .values({
-          adjectives: data.adjectives,
           bio: data.bio,
+          adjectives: data.adjectives,
+          systemPrompt: data.systemPrompt,
+          postExamples: data.postExamples,
+          messageExamples: data.messageExamples,
           knowledge: data.knowledge,
           lore: data.lore,
+          topics: data.topics,
           generalStyle: data.generalStyle,
           chatStyle: data.chatStyle,
           postStyle: data.postStyle,
-          topics: data.topics,
-          postExamples: data.postExamples,
           plugins: [],
-          messageExamples: data.messageExamples,
-          systemPrompt: "", // TODO: add system prompt as a constant (no george droyd posts, etc.)
         })
         .returning({ id: charactersTable.id })
 

@@ -25,8 +25,8 @@ export default function StepVoice() {
   const form = useForm<z.infer<typeof voiceSchema>>({
     resolver: zodResolver(voiceSchema),
     defaultValues: {
-      lore: formData.lore || [],
       knowledge: formData.knowledge || [],
+      lore: formData.lore || [],
       topics: formData.topics || [],
       generalStyle: formData.generalStyle || [],
       chatStyle: formData.chatStyle || [],
@@ -38,13 +38,12 @@ export default function StepVoice() {
   const onSubmit = (data: z.infer<typeof voiceSchema>) => {
     setFormData((prev) => ({
       ...prev,
-      lore: data.lore,
       knowledge: data.knowledge,
+      lore: data.lore,
       topics: data.topics,
       generalStyle: data.generalStyle,
       chatStyle: data.chatStyle,
       postStyle: data.postStyle,
-      terms: data.terms,
     }))
 
     handleUpdateCompletionProgress("voice", true)
@@ -65,33 +64,12 @@ export default function StepVoice() {
             <StepWrapperInner>
               <FormField
                 control={form.control}
-                name="lore"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormItemWrapper
-                      label="Lore"
-                      description="Characteristics that define your agent"
-                      required
-                    >
-                      <FormControl>
-                        <InputCollection
-                          field={field}
-                          placeholder="Enter lore"
-                          buttonText="Add Lore"
-                        />
-                      </FormControl>
-                    </FormItemWrapper>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
                 name="knowledge"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
                       label="Knowledge"
-                      description="What is your agent aware of?"
+                      description="What specific information, facts, or expertise should your agent possess?"
                       required
                     >
                       <FormControl>
@@ -107,12 +85,33 @@ export default function StepVoice() {
               />
               <FormField
                 control={form.control}
+                name="lore"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormItemWrapper
+                      label="Lore"
+                      description="What background stories, personal history, or fictional elements define your agent's identity?"
+                      required
+                    >
+                      <FormControl>
+                        <InputCollection
+                          field={field}
+                          placeholder="Enter lore"
+                          buttonText="Add Lore"
+                        />
+                      </FormControl>
+                    </FormItemWrapper>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="topics"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
                       label="Topics"
-                      description="Key topics your agent will engage with"
+                      description="What subjects, themes, or areas of interest should your agent be comfortable discussing?"
                       required
                     >
                       <FormControl>
@@ -135,7 +134,7 @@ export default function StepVoice() {
                   <FormItem>
                     <FormItemWrapper
                       label="Style"
-                      description="How your agent talks in general"
+                      description="How should your agent express themselves in all interactions? (e.g., formal, casual, technical)"
                       note="All Interactions"
                       required
                     >
@@ -157,7 +156,7 @@ export default function StepVoice() {
                   <FormItem>
                     <FormItemWrapper
                       label="Style"
-                      description="How your agent talks when writing posts"
+                      description="How should your agent communicate when creating standalone posts or content?"
                       note="Post"
                       required
                     >
@@ -179,7 +178,7 @@ export default function StepVoice() {
                   <FormItem>
                     <FormItemWrapper
                       label="Style"
-                      description="How your agent talks when responding to comments"
+                      description="How should your agent communicate when directly engaging with users in conversations?"
                       note="Chat"
                       required
                     >
@@ -208,7 +207,7 @@ export default function StepVoice() {
                         id="terms"
                       />
                       <FormLabel
-                        className="font-normal text-gray-800"
+                        className="font-normal text-gray-800 gap-1"
                         htmlFor="terms"
                       >
                         By completing this process, you accept our{" "}

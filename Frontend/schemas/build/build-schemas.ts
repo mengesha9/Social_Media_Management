@@ -10,19 +10,19 @@ const messageExampleSchema = z.object({
 })
 
 export const evaluationSchema = z.object({
-  id: z.string().min(1).optional(),
   name: z.string().min(1),
-  modelProvider: z.enum(MODEL_PROVIDERS).default("openai"),
   bio: z.array(z.string()).min(1),
-  lore: z.array(z.string()).min(1),
-  messageExamples: z.array(messageExampleSchema).min(1),
-  postExamples: z.array(z.string()).min(1),
   adjectives: z.array(z.string()).min(1),
+  systemPrompt: z.string().min(1),
+  postExamples: z.array(z.string()).min(1),
+  messageExamples: z.array(messageExampleSchema).min(1),
   knowledge: z.array(z.string()).min(1),
+  lore: z.array(z.string()).min(1),
   topics: z.array(z.string()).min(1),
   generalStyle: z.array(z.string()).min(1),
   chatStyle: z.array(z.string()).min(1),
   postStyle: z.array(z.string()).min(1),
+  modelProvider: z.enum(MODEL_PROVIDERS).default("openai"),
 })
 
 export const fullAgentBuildSchema = z.object({
@@ -38,8 +38,8 @@ export const fullAgentBuildSchema = z.object({
   // Step 3
   name: z.string().min(1),
   bio: z.array(z.string()).min(1),
-  systemPrompt: z.string().min(1),
   adjectives: z.array(z.string()).min(1),
+  systemPrompt: z.string().min(1),
   postExamples: z.array(z.string()).min(1),
   messageExamples: z.array(messageExampleSchema).min(1),
 
@@ -67,15 +67,15 @@ export const socialSchema = z.object({
 })
 
 export const inspirationSchema = z.object({
+  twitterAccounts: z.string().min(1),
   websites: z.string().min(1),
-  twitterAccount: z.string().min(1),
 })
 
 export const profileSchema = z.object({
   name: z.string().min(1),
   bio: z.array(z.string()).min(1),
-  adjectives: z.array(z.string()).min(1),
   systemPrompt: z.string().min(1),
+  adjectives: z.array(z.string()).min(1),
   postExamples: z.array(z.string()).min(1),
   messageExamples: z.array(messageExampleSchema).min(1),
 })
