@@ -176,6 +176,12 @@ jobs:
           ssh-keyscan ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      - name: Copy Redis config files
+        run: |
+          echo "Copying Redis configuration files to server"
+          ssh -i ~/.ssh/id_ed25519 ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "mkdir -p ~/app/redis"
+          scp -i ~/.ssh/id_ed25519 ./agent-api/redis/node-*.conf ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/redis/
+
       - name: Prepare docker-compose file
         run: |
           # Copy the compose.dev.yaml to a temporary file
