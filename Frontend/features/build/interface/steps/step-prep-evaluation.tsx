@@ -24,10 +24,10 @@ export const StepPrepEvaluation = ({
     }
   }, [setDisplayHeader])
 
-  // Start first progress bar animation immediately
+  // Start first progress bar animation immediately, but slower
   useEffect(() => {
     let evaluationInterval: NodeJS.Timeout | null = null
-    
+
     evaluationInterval = setInterval(() => {
       setEvaluationProgress((prev) => {
         const newProgress = prev + 1
@@ -37,43 +37,43 @@ export const StepPrepEvaluation = ({
         }
         return newProgress
       })
-    }, 30)
+    }, 50) // Slowed down from 30ms to 50ms
 
     return () => {
       if (evaluationInterval) clearInterval(evaluationInterval)
     }
   }, [])
 
-  // Start the second progress bar after the first one reaches 100%
+  // Start the second progress bar after the first one reaches 100%, but slower
   useEffect(() => {
     if (evaluationProgress === 100) {
       let postInterval: NodeJS.Timeout | null = null
-      
+
       postInterval = setInterval(() => {
         setPostProgress((prev) => {
           const newProgress = prev + 1
-          
+
           // If we reach 90% and still loading, pause
           if (newProgress >= 90 && isLoading) {
             if (postInterval) clearInterval(postInterval)
             return 90
           }
-          
+
           // If loading is done, go to 100%
           if (!isLoading && newProgress >= 90) {
             if (postInterval) clearInterval(postInterval)
             return 100
           }
-          
+
           // If we reach 100%, stop interval
           if (newProgress >= 100) {
             if (postInterval) clearInterval(postInterval)
             return 100
           }
-          
+
           return newProgress
         })
-      }, 30)
+      }, 50) // Slowed down from 30ms to 50ms
 
       return () => {
         if (postInterval) clearInterval(postInterval)
@@ -91,14 +91,18 @@ export const StepPrepEvaluation = ({
   return (
     <div className="col-span-4 col-start-5 mt-32 flex flex-col gap-4">
       <div className="flex flex-col justify-center gap-2 text-center">
-        <h3 className="text-xl font-medium">Scraping Data</h3>
+        <h3 className="text-xl font-medium">Evaluation Preparation</h3>
         <p className="text-muted-foreground text-sm">
-          In the process of scraping profile information
+          We are preparing your evaluation data and generating posts to evaluate
+          your agent.
         </p>
       </div>
       <Separator />
       <div className="flex flex-col gap-2">
-        <ProgressStep title="Creating Evaluation Data" progress={evaluationProgress} />
+        <ProgressStep
+          title="Creating Evaluation Data"
+          progress={evaluationProgress}
+        />
         <ProgressStep title="Generating Posts" progress={postProgress} />
       </div>
       <div className="flex flex-row justify-between">
