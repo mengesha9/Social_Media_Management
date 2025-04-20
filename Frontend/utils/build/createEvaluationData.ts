@@ -1,5 +1,4 @@
-import { AgentBuildFormData } from "@/context/build/agent-build-provider"
-import { EvaluationData } from "./evaluation/createCharacter"
+import { AgentBuildFormData, EvaluationData } from "@/context/build/agent-build-provider"
 
 export const createEvaluationData = async (
   formData: AgentBuildFormData
