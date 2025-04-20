@@ -36,7 +36,7 @@ export default function FormItemWrapper({
           order === "reverse" && "flex-1"
         )}
       >
-        <FormLabel className="text-[13px] font-medium text-gray-950">
+        <FormLabel className="text-[13px] font-medium text-gray-950 flex flex-row gap-1">
           {label}
           {required && <span className="text-gray-700">*</span>}
           {note && (

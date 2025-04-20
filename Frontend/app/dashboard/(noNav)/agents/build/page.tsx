@@ -1,6 +1,6 @@
 import { AgentBuildProvider } from "@/context/build/agent-build-provider"
-import BuildContent from "@/features/build-v2/interface/build-content"
-import BuildNavigation from "@/features/build-v2/navigation/main/build-navigation"
+import BuildContent from "@/features/build/interface/build-content"
+import BuildNavigation from "@/features/build/navigation/main/build-navigation"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { FullAgentInfo } from "@/types/agent"

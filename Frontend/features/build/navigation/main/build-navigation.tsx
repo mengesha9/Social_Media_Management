@@ -1,5 +1,5 @@
-import ElementBuildLinks from "@/features/build-v2/navigation/elements/element-build-links"
-import ElementLogo from "@/features/build-v2/navigation/elements/element-logo"
+import ElementBuildLinks from "@/features/build/navigation/elements/element-build-links"
+import ElementLogo from "@/features/build/navigation/elements/element-logo"
 
 export default function BuildNavigation() {
   return (

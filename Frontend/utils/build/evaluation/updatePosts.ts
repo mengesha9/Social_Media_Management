@@ -1,9 +1,9 @@
 "use server"
 
+import { EvaluationData } from "@/context/build/agent-build-provider"
 import { CharacterEvaluation, EvaluationPost } from "@/types/agent"
 import { callPrompt } from "../prompts/callPrompt"
 import { evaluationPrompt } from "../prompts/evaluationPrompt"
-import { EvaluationData } from "./createCharacter"
 import { generatePosts } from "./generatePosts"
 import { validateCharacter } from "./validateCharacter"
 
@@ -24,9 +24,19 @@ export const updatePosts = async (
 
     const updatedPosts = await generatePosts(evaluationData)
 
+    if (updatedPosts.error) {
+      return {
+        data: {
+          posts: [],
+          updatedCharacter: evaluationData,
+        },
+        error: updatedPosts.error,
+      }
+    }
+
     return {
       data: {
-        posts: updatedPosts,
+        posts: updatedPosts.posts,
         updatedCharacter: validatedCharacter,
       },
       error: null,

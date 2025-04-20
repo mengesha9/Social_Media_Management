@@ -17,7 +17,7 @@ type ScrapingResult = {
   topics: string[]
   adjectives: string[]
   style: { all: string[]; chat: string[]; post: string[] }
-  systemPrompt: string
+  system: string
   name: string
 }
 
@@ -66,19 +66,18 @@ export default function StepScraping({
 
     setFormData((prev) => ({
       ...prev,
+      name: scrapingResults.name || "",
       bio: scrapingResults.bio || [],
-      people: scrapingResults.people || [],
+      adjectives: scrapingResults.adjectives || [],
+      systemPrompt: scrapingResults.system || "",
+      postExamples: scrapingResults.postExamples || [],
+      messageExamples: formatMessageExamples(scrapingResults.messageExamples),
       knowledge: scrapingResults.knowledge || [],
       lore: scrapingResults.lore || [],
-      messageExamples: formatMessageExamples(scrapingResults.messageExamples),
-      postExamples: scrapingResults.postExamples || [],
       topics: scrapingResults.topics || [],
-      adjectives: scrapingResults.adjectives || [],
       generalStyle: scrapingResults.style.all || [],
       chatStyle: scrapingResults.style.chat || [],
       postStyle: scrapingResults.style.post || [],
-      systemPrompt: scrapingResults.systemPrompt || "",
-      name: scrapingResults.name || "",
     }))
     setStep(3)
   }
@@ -87,7 +86,9 @@ export default function StepScraping({
     const res = await fetchWithAuthClient(
       AGENT_SCRAPE_STATUS_URL(scrapingJobId)
     )
+
     const parsed = await res.json()
+    console.log("Response: ", parsed)
     if (parsed.data.progress === 100) {
       setScrapingResults(parsed.data.result.data.character)
     }

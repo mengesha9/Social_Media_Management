@@ -2,7 +2,10 @@
 import { useToast } from "@/hooks/use-toast"
 import { createAgent } from "@/mutations/agent/createAgent"
 import { modifyAgent } from "@/mutations/agent/modifyAgent"
-import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
+import {
+  evaluationSchema,
+  fullAgentBuildSchema,
+} from "@/schemas/build/build-schemas"
 import {
   CharacterEvaluation,
   EvaluationPost,
@@ -13,16 +16,14 @@ import {
   convertEvaluationCharacterToFormData,
 } from "@/utils/build/convertAgentToFormData"
 import { createEvaluationData } from "@/utils/build/createEvaluationData"
-import {
-  createCharacter,
-  EvaluationData,
-} from "@/utils/build/evaluation/createCharacter"
+import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
 import { updatePosts } from "@/utils/build/evaluation/updatePosts"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
 export type AgentBuildFormData = z.infer<typeof fullAgentBuildSchema>
+export type EvaluationData = z.infer<typeof evaluationSchema>
 
 export type FormStep =
   | "voice"
@@ -116,9 +117,21 @@ export function AgentBuildProvider({
   initialAgent,
 }: AgentBuildProviderProps) {
   const { toast } = useToast()
+
   const [formData, setFormData] = useState<AgentBuildFormData>(
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
+
+  const [displayHeader, setDisplayHeader] = useState<boolean>(true)
+  const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
+  const [displayFormError, setDisplayFormError] = useState<boolean>(false)
+  const [evaluationData, setEvaluationData] = useState<EvaluationData | null>(
+    null
+  )
+
+  const mode = initialAgent ? "edit" : "build"
+  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
+
   const [completionProgress, setCompletionProgress] = useState<
     Partial<{
       [key in FormStep]: boolean
@@ -128,16 +141,6 @@ export function AgentBuildProvider({
     voice: false,
     settings: true,
   })
-  const [displayHeader, setDisplayHeader] = useState<boolean>(true)
-  const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
-  const [characterId, setCharacterId] = useState<string | null>(null)
-  const [evaluationData, setEvaluationData] = useState<EvaluationData | null>(
-    null
-  )
-  const [displayFormError, setDisplayFormError] = useState<boolean>(false)
-
-  const mode = initialAgent ? "edit" : "build"
-  const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
 
   const completionPercentage = () => {
     return (
@@ -152,6 +155,8 @@ export function AgentBuildProvider({
   }
 
   const handleDeployAgent = async () => {
+    console.log("Form Data: ", formData)
+
     const { data, error } = await createAgent(formData)
     if (error) {
       toast({
@@ -208,7 +213,6 @@ export function AgentBuildProvider({
     }
 
     const evaluationData = await createEvaluationData(formData)
-
     const characterResponse = await createCharacter(evaluationData)
 
     if (characterResponse.error) {
@@ -219,28 +223,29 @@ export function AgentBuildProvider({
       return { data: [], error: characterResponse.error }
     }
 
-    if (!characterResponse.character?.id) {
-      toast({
-        title: "Evaluation Error",
-        description: "Character ID not found",
-      })
-      return { data: [], error: "Character ID not found" }
-    }
-
-    setCharacterId(characterResponse.character.id)
     setEvaluationData(evaluationData)
 
     const evaluationPosts = await generatePosts(evaluationData)
 
-    if (evaluationPosts.length === 0) {
+    if (evaluationPosts.error) {
+      toast({
+        title: "Evaluation Error",
+        description: evaluationPosts.error,
+      })
+      setStep(5)
+      return { data: [], error: evaluationPosts.error }
+    }
+
+    if (evaluationPosts.posts.length === 0) {
       toast({
         title: "Evaluation Error",
         description: "Failed to generate posts",
       })
+      setStep(5)
       return { data: [], error: "Failed to generate posts" }
     }
 
-    setEvaluationPosts(evaluationPosts)
+    setEvaluationPosts(evaluationPosts.posts)
 
     toast({
       title: "Evaluation Prepared",
@@ -248,7 +253,7 @@ export function AgentBuildProvider({
         "Your agent has been prepared for evaluation and is ready for review.",
     })
 
-    return { data: evaluationPosts, error: null }
+    return { data: evaluationPosts.posts, error: null }
   }
 
   const handleEvaluatePosts = async (
@@ -257,14 +262,6 @@ export function AgentBuildProvider({
     data: EvaluationPost[]
     error: string | null
   }> => {
-    if (!characterId) {
-      toast({
-        title: "Evaluation Error",
-        description: "Character ID not found",
-      })
-      return { data: [], error: "Character ID not found" }
-    }
-
     if (!evaluationData) {
       toast({
         title: "Evaluation Error",
