@@ -22,8 +22,13 @@ RUN pnpm install --frozen-lockfile
 # Development stage
 FROM base AS dev
 
-# Copy source code for all required packages
-COPY packages/db ./packages/db
+# Copy source code for packages/db but exclude node_modules
+COPY --chown=node:node packages/db/src ./packages/db/src
+COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
+COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
+COPY --chown=node:node packages/db/package.json ./packages/db/
+
+# Copy express-api source code
 COPY express-api ./express-api
 
 # Install TypeScript globally to ensure it's available
@@ -47,8 +52,13 @@ FROM base AS build
 # Install TypeScript globally to ensure it's available
 RUN npm install -g typescript
 
-# Copy source code for all required packages
-COPY packages/db ./packages/db
+# Copy source code for packages/db but exclude node_modules
+COPY --chown=node:node packages/db/src ./packages/db/src
+COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
+COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
+COPY --chown=node:node packages/db/package.json ./packages/db/
+
+# Copy express-api source code
 COPY express-api ./express-api
 
 # Build the db package first

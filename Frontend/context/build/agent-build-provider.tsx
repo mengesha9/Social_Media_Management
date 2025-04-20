@@ -92,6 +92,8 @@ interface AgentBuildContextType {
   }>
 
   // Evaluation
+  evaluationLoading: boolean
+  setEvaluationLoading: (value: boolean) => void
   evaluationPosts: EvaluationPost[]
   handlePrepareEvaluation: () => Promise<{
     data: EvaluationPost[]
@@ -123,11 +125,12 @@ export function AgentBuildProvider({
   )
 
   const [displayHeader, setDisplayHeader] = useState<boolean>(true)
-  const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
   const [displayFormError, setDisplayFormError] = useState<boolean>(false)
+  const [evaluationPosts, setEvaluationPosts] = useState<EvaluationPost[]>([])
   const [evaluationData, setEvaluationData] = useState<EvaluationData | null>(
     null
   )
+  const [evaluationLoading, setEvaluationLoading] = useState<boolean>(false)
 
   const mode = initialAgent ? "edit" : "build"
   const [step, setStep] = useState<number>(mode === "build" ? 1 : 3)
@@ -322,6 +325,8 @@ export function AgentBuildProvider({
         handleUpdateAgent,
 
         // Evaluation
+        evaluationLoading,
+        setEvaluationLoading,
         evaluationPosts,
         handlePrepareEvaluation,
         handleEvaluatePosts,
