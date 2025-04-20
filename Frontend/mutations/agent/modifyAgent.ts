@@ -32,13 +32,14 @@ export async function modifyAgent(
     if (!user.agents.find((agent) => agent.id === agentId)) {
       return { data: null, error: "You are not the owner of this agent" }
     }
-    const transaction = await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       const [agent] = await tx
         .update(agentsTable)
         .set({
           name: parsedData.name,
           modelProvider: parsedData.modelProvider,
         })
+        .where(eq(agentsTable.id, agentId))
         .returning({ id: agentsTable.id, characterId: agentsTable.characterId })
       await tx
         .update(charactersTable)
@@ -82,6 +83,7 @@ export async function modifyAgent(
     })
     return { data: true, error: null }
   } catch (error) {
+    console.error(error)
     return { data: null, error: "Failed to modify agent" }
   }
 }
