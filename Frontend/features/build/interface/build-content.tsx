@@ -2,6 +2,7 @@
 
 import { FormStep, useAgentBuild } from "@/context/build/agent-build-provider"
 import { Camera, Check, Cog, Link, Volume2 } from "lucide-react"
+import { useEffect } from "react"
 import BuildMenu from "./build-menu"
 import StepEvaluation from "./steps/step-evaluation"
 import StepInspiration from "./steps/step-inspiration"
@@ -63,7 +64,13 @@ export const navigationItems: {
 ]
 
 export default function BuildContent() {
-  const { step, setStep, mode, displayHeader } = useAgentBuild()
+  const { step, setStep, mode, displayHeader, evaluationLoading } =
+    useAgentBuild()
+
+  // Scroll to top when step changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [step]);
 
   let stepComponent
 
@@ -90,7 +97,8 @@ export default function BuildContent() {
       stepComponent = <div>Invalid step</div>
   }
 
-  const renderMenu = step !== 1 && step !== 2 && step !== 6
+  const renderMenu =
+    step !== 1 && step !== 2 && step !== 6 && !evaluationLoading
 
   return (
     <div className="mx-16 flex flex-col gap-8 pb-16">

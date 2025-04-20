@@ -20,8 +20,12 @@ export default function BuildMenu({
   setCurrentStep: (step: number) => void
   mode: "build" | "edit"
 }) {
-  const { completionPercentage, displayFormError, completionProgress } =
-    useAgentBuild()
+  const {
+    completionPercentage,
+    displayFormError,
+    completionProgress,
+    evaluationLoading,
+  } = useAgentBuild()
 
   const isBuildMode = mode === "build"
   const isEditMode = mode === "edit"
@@ -30,7 +34,8 @@ export default function BuildMenu({
       return (
         item.step !== "social" &&
         item.step !== "inspiration" &&
-        item.step !== "evaluation"
+        item.step !== "evaluation" &&
+        !evaluationLoading
       )
     }
 
@@ -38,7 +43,8 @@ export default function BuildMenu({
       return (
         item.step !== "inspiration" &&
         item.step !== "evaluation" &&
-        item.step !== "social"
+        item.step !== "social" &&
+        !evaluationLoading
       )
     }
 
