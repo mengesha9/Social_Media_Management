@@ -3,7 +3,6 @@ import AnalyticsHeader from "@/features/analytics-v2/sections/analytics-header"
 import { Suspense } from "react"
 
 export type PostContent = {
-  type: "post" | "comment"
   username?: string
   content: string
   likes?: number

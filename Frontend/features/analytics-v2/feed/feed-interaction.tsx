@@ -11,8 +11,10 @@ export type Interaction = "like" | "retweet"
 
 export default function FeedInteraction({
   interaction,
+  post,
 }: {
   interaction: Interaction
+  post: PostContent
 }) {
   return (
     <div className="flex gap-4">
@@ -24,11 +26,11 @@ export default function FeedInteraction({
         <FeedInteractionHeader interaction={interaction} />
         <FeedInteractionContent
           type="post"
-          username="TechInnovate"
-          content="As we grow, I've been reflecting on what truly defines our company culture. Is it our commitment to innovation, our dedication to customer success, or perhaps our focus on employee well-being? I believe the strongest companies build their foundation on values that balance all three. What values do you think are non-negotiable for modern businesses?"
-          likes={87}
-          comments={42}
-          retweets={35}
+          username={post.username}
+          content={post.content}
+          likes={post.likes}
+          comments={post.comments}
+          retweets={post.retweets}
         />
         <FeedInteractionFooter />
       </div>
@@ -75,7 +77,7 @@ function FeedInteractionContent({
   likes,
   comments,
   retweets,
-}: PostContent) {
+}: PostContent & { type: "post" | "comment" }) {
   return (
     <div className="flex flex-1 flex-col gap-2 rounded-md border border-gray-200 p-3">
       {type === "post" && username && <p className="text-xs">{username}</p>}

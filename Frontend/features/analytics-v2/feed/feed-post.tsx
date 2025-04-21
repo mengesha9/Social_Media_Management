@@ -8,29 +8,39 @@ import {
 } from "@heroicons/react/24/outline"
 import { useState } from "react"
 
-export default function FeedPost() {
+export default function FeedPost({
+  post,
+  comment,
+}: {
+  post: PostContent
+  comment?: PostContent
+}) {
   return (
     <div className="flex gap-4">
       <div className="flex flex-col items-center gap-4 pt-1">
         <TwitterIcon className="h-7 w-7" />
         <div className="h-full w-px rounded-full bg-gray-200" />
       </div>
-      <div className="flex flex-col gap-2 flex-1">
+      <div className="flex flex-1 flex-col gap-2">
         <FeedPostHeader />
         <FeedPostContent
           type="post"
-          username="SarahJohnson"
-          content="Our team is struggling with managing customer data across multiple platforms. Wish there was a simple solution that could integrate everything and provide real-time insights without requiring a complete overhaul of our systems."
-          likes={87}
-          comments={32}
-          retweets={45}
+          username={post.username}
+          content={post.content}
+          likes={post.likes}
+          comments={post.comments}
+          retweets={post.retweets}
         />
-        <span className="text-sm text-gray-500">with</span>
-        <FeedPostContent
-          type="comment"
-          username="DataSyncPro"
-          content="Our platform is designed exactly for this challenge! It integrates with your existing systems, provides real-time analytics, and requires minimal setup. Many of our clients saw 40% improvement in data accuracy within weeks. Happy to schedule a demo to show you how it works with your specific setup."
-        />
+        {comment && (
+          <>
+            <span className="text-sm text-gray-500">with</span>
+            <FeedPostContent
+              type="comment"
+              username={comment.username}
+              content={comment.content}
+            />
+          </>
+        )}
         <FeedInteractionFooter />
       </div>
     </div>
@@ -39,7 +49,7 @@ export default function FeedPost() {
 
 function FeedInteractionFooter() {
   return (
-    <div className="flex gap-2 mt-2">
+    <div className="mt-2 flex gap-2">
       <Button className="shadow-none" size="sm">
         <p className="text-xs">Approve</p>
       </Button>
@@ -71,15 +81,15 @@ function FeedPostContent({
   likes,
   comments,
   retweets,
-}: PostContent) {
+}: PostContent & { type: "post" | "comment" }) {
   const [commentValue, setCommentValue] = useState(content)
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-gray-200 p-3">
       {type === "post" && username && <p className="text-xs">{username}</p>}
-      {type === "post" && <p className="text-sm w-full">{content}</p>}
+      {type === "post" && <p className="w-full text-sm">{content}</p>}
       {type === "comment" && (
-        <div className="flex flex-col gap-2 w-full">
+        <div className="flex w-full flex-col gap-2">
           <p className="text-xs text-gray-800">
             <span className="font-medium">Note:</span> Feel free to adjust the
             comment to your liking
@@ -87,8 +97,8 @@ function FeedPostContent({
           <textarea
             value={commentValue}
             onChange={(e) => setCommentValue(e.target.value)}
-            className="min-h-fit w-full resize-none text-sm focus:outline-none"
-            rows={3}
+            className="h-fit w-full resize-none text-sm focus:outline-none"
+            rows={4}
           />
         </div>
       )}
