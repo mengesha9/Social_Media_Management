@@ -1,17 +1,45 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import {
+  FeedItem,
+  FeedItemType,
+} from "@/features/analytics-v2/analytics-content"
 import AnalyticsBodyFeed from "@/features/analytics-v2/body/analytics-body-feed"
 import AnalyticsBodySettings from "@/features/analytics-v2/body/analytics-body-settings"
 import { cn } from "@/utils/ui/utils"
 import { ArrowDownUp, Filter } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 type Content = "all" | "posts" | "comments" | "interactions" | "permissions"
 
-export default function AnalyticsActivity() {
+const content: Record<Content, FeedItemType[]> = {
+  all: ["post", "comment", "interaction-like", "interaction-retweet"],
+  posts: ["post"],
+  comments: ["comment"],
+  interactions: ["interaction-like", "interaction-retweet"],
+  permissions: ["post", "comment", "interaction-like", "interaction-retweet"],
+}
+
+export default function AnalyticsActivity({ feed }: { feed: FeedItem[] }) {
+  const [filteredFeed, setFilteredFeed] = useState(feed)
   const [selectedDateRange, setSelectedDateRange] = useState(7)
   const [selectedContent, setSelectedContent] = useState<Content>("all")
+
+  useEffect(() => {
+    const filteredFeed = feed.filter((item) => {
+      const date = new Date(item.createdAt)
+      const now = new Date()
+      const diffTime = Math.abs(now.getTime() - date.getTime())
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      return diffDays <= selectedDateRange
+    })
+    const filteredContent = filteredFeed.filter((item) => {
+      if (selectedContent === "all") return true
+      return content[selectedContent].includes(item.type)
+    })
+    setFilteredFeed(filteredContent)
+  }, [feed, selectedDateRange, selectedContent])
 
   return (
     <div className="flex flex-col gap-4">
@@ -22,6 +50,7 @@ export default function AnalyticsActivity() {
       <AnalyticsActivityBody
         selectedContent={selectedContent}
         setSelectedContent={setSelectedContent}
+        feed={filteredFeed}
       />
     </div>
   )
@@ -92,20 +121,26 @@ function AnalyticsActivityHeader({
 function AnalyticsActivityBody({
   selectedContent,
   setSelectedContent,
+  feed,
 }: {
   selectedContent: Content
   setSelectedContent: (content: Content) => void
+  feed: FeedItem[]
 }) {
   return (
-    <div className="rounded-md border border-gray-200 mb-12">
+    <div className="mb-12 rounded-md border border-gray-200">
       <div className="flex flex-col">
         <AnalyticsActivityBodyHeader
           selectedContent={selectedContent}
           setSelectedContent={setSelectedContent}
         />
         <div className="grid grid-cols-12 gap-6 pb-6">
-          <AnalyticsBodyFeed />
-          <AnalyticsBodySettings />
+          {selectedContent !== "permissions" && (
+            <>
+              <AnalyticsBodyFeed feed={feed} />
+              <AnalyticsBodySettings />
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -121,7 +156,8 @@ function AnalyticsActivityBodyHeader({
 }) {
   return (
     <div className="flex items-center gap-4 border-b border-gray-200 p-3 px-6 pb-0">
-      <div
+      <button
+        type="button"
         className={cn(
           "-mb-[1.5px] cursor-pointer border-b-2 px-1 py-1 pb-3 font-medium",
           selectedContent === "all"
@@ -131,8 +167,9 @@ function AnalyticsActivityBodyHeader({
         onClick={() => setSelectedContent("all")}
       >
         All
-      </div>
-      <div
+      </button>
+      <button
+        type="button"
         className={cn(
           "-mb-[1.5px] cursor-pointer border-b-2 px-1 py-1 pb-3 font-medium",
           selectedContent === "posts"
@@ -142,8 +179,9 @@ function AnalyticsActivityBodyHeader({
         onClick={() => setSelectedContent("posts")}
       >
         Posts
-      </div>
-      <div
+      </button>
+      <button
+        type="button"
         className={cn(
           "-mb-[1.5px] cursor-pointer border-b-2 px-1 py-1 pb-3 font-medium",
           selectedContent === "comments"
@@ -153,8 +191,9 @@ function AnalyticsActivityBodyHeader({
         onClick={() => setSelectedContent("comments")}
       >
         Comments
-      </div>
-      <div
+      </button>
+      <button
+        type="button"
         className={cn(
           "-mb-[1.5px] cursor-pointer border-b-2 px-1 py-1 pb-3 font-medium",
           selectedContent === "interactions"
@@ -164,8 +203,9 @@ function AnalyticsActivityBodyHeader({
         onClick={() => setSelectedContent("interactions")}
       >
         Interactions
-      </div>
-      <div
+      </button>
+      <button
+        type="button"
         className={cn(
           "-mb-[1.5px] cursor-pointer border-b-2 px-1 py-1 pb-3 font-medium",
           selectedContent === "permissions"
@@ -175,7 +215,7 @@ function AnalyticsActivityBodyHeader({
         onClick={() => setSelectedContent("permissions")}
       >
         Permissions
-      </div>
+      </button>
     </div>
   )
 }
