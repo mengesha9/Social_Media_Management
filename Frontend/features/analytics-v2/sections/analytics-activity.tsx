@@ -97,13 +97,13 @@ function AnalyticsActivityBody({
   setSelectedContent: (content: Content) => void
 }) {
   return (
-    <div className="rounded-md border border-gray-200">
+    <div className="rounded-md border border-gray-200 mb-12">
       <div className="flex flex-col">
         <AnalyticsActivityBodyHeader
           selectedContent={selectedContent}
           setSelectedContent={setSelectedContent}
         />
-        <div className="grid grid-cols-12 gap-4">
+        <div className="grid grid-cols-12 gap-6 pb-6">
           <AnalyticsBodyFeed />
           <AnalyticsBodySettings />
         </div>
