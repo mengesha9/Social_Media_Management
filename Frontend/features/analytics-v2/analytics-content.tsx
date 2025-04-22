@@ -1,6 +1,7 @@
 import { platformFeed } from "@/constants/analytics/platform-feed-data"
 import AnalyticsActivity from "@/features/analytics-v2/sections/analytics-activity"
 import AnalyticsHeader from "@/features/analytics-v2/sections/analytics-header"
+import AnalyticsMetrics from "@/features/analytics-v2/sections/analytics-metrics"
 import { Suspense } from "react"
 
 export type FeedItemType = "post" | "comment" | "interaction-like" | "interaction-retweet"
@@ -44,6 +45,7 @@ function Content({ feed }: { feed: FeedItem[] }) {
   return (
     <div className="flex flex-col gap-8">
       <AnalyticsHeader />
+      <AnalyticsMetrics />
       <AnalyticsActivity feed={feed} />
     </div>
   )

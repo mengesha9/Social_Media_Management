@@ -23,7 +23,7 @@ const content: Record<Content, FeedItemType[]> = {
 
 export default function AnalyticsActivity({ feed }: { feed: FeedItem[] }) {
   const [filteredFeed, setFilteredFeed] = useState(feed)
-  const [selectedDateRange, setSelectedDateRange] = useState(7)
+  const [selectedDateRange, setSelectedDateRange] = useState(14)
   const [selectedContent, setSelectedContent] = useState<Content>("all")
 
   useEffect(() => {
