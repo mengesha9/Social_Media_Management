@@ -25,6 +25,7 @@ app.use(express.json())
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
+  console.log(`Request from IP: ${req.ip}`)
   next()
 })
 
@@ -51,6 +52,16 @@ app.use(
   }
 )
 
-app.listen(port, () => {
-  console.log(`Server is running on port ${port}`)
+// Start the server
+const server = app.listen(port, "0.0.0.0", () => {
+  const address = server.address()
+  if (typeof address === "string") {
+    console.log(`Server is running at ${address}`)
+  } else if (address) {
+    console.log(
+      `Server is running at http://${address.address}:${address.port}`
+    )
+  }
+  console.log(`Server is listening on all network interfaces (0.0.0.0)`)
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`)
 })
