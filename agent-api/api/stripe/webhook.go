@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/webhook"
@@ -86,27 +87,54 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	log.Printf("Forwarding webhook to Express API")
 	// Forward the decoded event to the Express API
-	expressAPIURL := "http://host.docker.internal:8081/stripe/webhook"
-	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
-	if err != nil {
-		log.Printf("Error creating request to Express API: %v", err)
-		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
-		return
+	expressAPIURL := "http://express-api:8081/stripe/webhook"
+	// Create a client with a timeout and retry logic
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			MaxIdleConns:        100,
+			MaxIdleConnsPerHost: 100,
+			IdleConnTimeout:     90 * time.Second,
+		},
 	}
 
-	// Set content type header
-	req.Header.Set("Content-Type", "application/json")
+	// Retry logic
+	maxRetries := 3
+	var resp *http.Response
+	var lastErr error
 
-	// Send the request to Express API
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Error forwarding webhook to Express API: %v", err)
+	for i := 0; i < maxRetries; i++ {
+		req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
+		if err != nil {
+			log.Printf("Error creating request to Express API: %v", err)
+			http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
+			return
+		}
+
+		// Set content type header
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, lastErr = client.Do(req)
+		if lastErr == nil {
+			break
+		}
+
+		log.Printf("Attempt %d failed: %v", i+1, lastErr)
+		if i < maxRetries-1 {
+			time.Sleep(time.Second * time.Duration(i+1))
+		}
+	}
+
+	if lastErr != nil {
+		log.Printf("Error forwarding webhook to Express API after %d attempts: %v", maxRetries, lastErr)
 		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
 		return
 	}
 	defer resp.Body.Close()
+
+	log.Printf("Received response from Express API with status: %d", resp.StatusCode)
 
 	// Read the response from Express API
 	respBody, err := io.ReadAll(resp.Body)
