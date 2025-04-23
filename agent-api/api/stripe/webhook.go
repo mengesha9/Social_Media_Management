@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/webhook"
@@ -89,6 +90,8 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Forwarding webhook to Express API")
 	// Forward the decoded event to the Express API
 	expressAPIURL := "http://host.docker.internal:8081/stripe/webhook"
+	log.Printf("Making request to: %s", expressAPIURL)
+
 	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
 	if err != nil {
 		log.Printf("Error creating request to Express API: %v", err)
@@ -98,9 +101,14 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	// Set content type header
 	req.Header.Set("Content-Type", "application/json")
+	log.Printf("Request headers: %v", req.Header)
+
+	// Create a client with a timeout
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+	}
 
 	// Send the request to Express API
-	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
 		log.Printf("Error forwarding webhook to Express API: %v", err)
@@ -108,6 +116,8 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
+
+	log.Printf("Received response from Express API with status: %d", resp.StatusCode)
 
 	// Read the response from Express API
 	respBody, err := io.ReadAll(resp.Body)
