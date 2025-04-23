@@ -201,7 +201,7 @@ func main() {
 				return
 			}
 
-			r, err := http.Get("http://host.docker.internal:8081/health")
+			r, err := http.Get("http://express-api:8081/health")
 			if err != nil {
 				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
