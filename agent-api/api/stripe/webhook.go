@@ -92,26 +92,46 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	expressAPIURL := "http://host.docker.internal:8081/stripe/webhook"
 	log.Printf("Making request to: %s", expressAPIURL)
 
-	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
-	if err != nil {
-		log.Printf("Error creating request to Express API: %v", err)
-		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
-		return
-	}
-
-	// Set content type header
-	req.Header.Set("Content-Type", "application/json")
-	log.Printf("Request headers: %v", req.Header)
-
-	// Create a client with a timeout
+	// Create a client with a timeout and retry logic
 	client := &http.Client{
 		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			MaxIdleConns:        100,
+			MaxIdleConnsPerHost: 100,
+			IdleConnTimeout:     90 * time.Second,
+		},
 	}
 
-	// Send the request to Express API
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Error forwarding webhook to Express API: %v", err)
+	// Retry logic
+	maxRetries := 3
+	var resp *http.Response
+	var lastErr error
+
+	for i := 0; i < maxRetries; i++ {
+		req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))
+		if err != nil {
+			log.Printf("Error creating request to Express API: %v", err)
+			http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
+			return
+		}
+
+		// Set content type header
+		req.Header.Set("Content-Type", "application/json")
+		log.Printf("Request headers: %v", req.Header)
+
+		resp, lastErr = client.Do(req)
+		if lastErr == nil {
+			break
+		}
+
+		log.Printf("Attempt %d failed: %v", i+1, lastErr)
+		if i < maxRetries-1 {
+			time.Sleep(time.Second * time.Duration(i+1))
+		}
+	}
+
+	if lastErr != nil {
+		log.Printf("Error forwarding webhook to Express API after %d attempts: %v", maxRetries, lastErr)
 		http.Error(w, "Error forwarding webhook", http.StatusInternalServerError)
 		return
 	}

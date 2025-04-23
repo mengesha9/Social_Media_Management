@@ -4,6 +4,7 @@ import dotenv from "dotenv"
 import agentsRouter from "./routes/agent-routes"
 import stripeRouter from "./routes/stripe-routes"
 import actionsRouter from "./routes/actions-routes"
+import os from "os"
 
 dotenv.config()
 
@@ -19,13 +20,14 @@ app.use(
   })
 )
 
-// Body parser middleware
-app.use(express.json())
+// Body parser middleware with increased limit
+app.use(express.json({ limit: "50mb" }))
 
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
   console.log(`Request from IP: ${req.ip}`)
+  console.log(`Request headers:`, req.headers)
   next()
 })
 
@@ -36,7 +38,11 @@ app.use("/agents", agentsRouter)
 
 // Health check route
 app.get("/health", (req, res) => {
-  res.json({ status: "ok" })
+  res.json({
+    status: "ok",
+    hostname: os.hostname(),
+    networkInterfaces: os.networkInterfaces(),
+  })
 })
 
 // Error handling middleware
@@ -64,4 +70,5 @@ const server = app.listen(port, "0.0.0.0", () => {
   }
   console.log(`Server is listening on all network interfaces (0.0.0.0)`)
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`)
+  console.log(`Network interfaces:`, os.networkInterfaces())
 })

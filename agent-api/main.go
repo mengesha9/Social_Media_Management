@@ -190,6 +190,35 @@ func main() {
 			time.Sleep(10 * time.Second)
 		}
 	}()
+	go func() {
+		log.Println("Starting health check for express API...")
+		maxRetries := 30
+		retryCount := 0
+
+		for {
+			if retryCount >= maxRetries {
+				log.Printf("Failed to connect to express API after %d attempts. Continuing anyway...", maxRetries)
+				return
+			}
+
+			r, err := http.Get("http://host.docker.internal:8081/health")
+			if err != nil {
+				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+
+			if r.StatusCode == 200 {
+				log.Println("Express API is healthy!")
+				return
+			}
+
+			log.Printf("Express API returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			retryCount++
+			time.Sleep(10 * time.Second)
+		}
+	}()
 
 	log.Printf("Starting HTTP server on :8080")
 	err = http.ListenAndServe(":8080", handlers.CORS(
