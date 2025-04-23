@@ -1,45 +1,31 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import {
-  FeedItem,
-  FeedItemType,
-} from "@/features/analytics-v2/analytics-content"
+import { useAgentAnalytics } from "@/context/analytics-provider"
 import AnalyticsBodyFeed from "@/features/analytics-v2/body/analytics-body-feed"
 import AnalyticsBodySettings from "@/features/analytics-v2/body/analytics-body-settings"
 import { cn } from "@/utils/ui/utils"
 import { ArrowDownUp, Filter } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { FeedAction } from "../analytics-page"
 
 type Content = "all" | "posts" | "comments" | "interactions" | "permissions"
 
-const content: Record<Content, FeedItemType[]> = {
-  all: ["post", "comment", "interaction-like", "interaction-retweet"],
-  posts: ["post"],
-  comments: ["comment"],
-  interactions: ["interaction-like", "interaction-retweet"],
-  permissions: ["post", "comment", "interaction-like", "interaction-retweet"],
-}
+// const content: Record<Content, FeedItemType[]> = {
+//   all: ["post", "reply", "like", "repost"],
+//   posts: ["post"],
+//   comments: ["reply"],
+//   interactions: ["like", "repost"],
+//   permissions: ["post", "reply", "like", "repost"],
+// }
 
-export default function AnalyticsActivity({ feed }: { feed: FeedItem[] }) {
-  const [filteredFeed, setFilteredFeed] = useState(feed)
+export default function AnalyticsActivity() {
+  const { agentData } = useAgentAnalytics()
+  const [filteredActions] = useState<FeedAction[]>(agentData.actions)
   const [selectedDateRange, setSelectedDateRange] = useState(14)
   const [selectedContent, setSelectedContent] = useState<Content>("all")
 
-  useEffect(() => {
-    const filteredFeed = feed.filter((item) => {
-      const date = new Date(item.createdAt)
-      const now = new Date()
-      const diffTime = Math.abs(now.getTime() - date.getTime())
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-      return diffDays <= selectedDateRange
-    })
-    const filteredContent = filteredFeed.filter((item) => {
-      if (selectedContent === "all") return true
-      return content[selectedContent].includes(item.type)
-    })
-    setFilteredFeed(filteredContent)
-  }, [feed, selectedDateRange, selectedContent])
+  console.log("agentData: ", agentData)
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,7 +36,7 @@ export default function AnalyticsActivity({ feed }: { feed: FeedItem[] }) {
       <AnalyticsActivityBody
         selectedContent={selectedContent}
         setSelectedContent={setSelectedContent}
-        feed={filteredFeed}
+        feed={filteredActions}
       />
     </div>
   )
@@ -125,7 +111,7 @@ function AnalyticsActivityBody({
 }: {
   selectedContent: Content
   setSelectedContent: (content: Content) => void
-  feed: FeedItem[]
+  feed: FeedAction[]
 }) {
   return (
     <div className="mb-12 rounded-md border border-gray-200">
@@ -137,7 +123,7 @@ function AnalyticsActivityBody({
         <div className="grid grid-cols-12 gap-6 pb-6">
           {selectedContent !== "permissions" && (
             <>
-              <AnalyticsBodyFeed feed={feed} />
+              <AnalyticsBodyFeed content={feed} />
               <AnalyticsBodySettings />
             </>
           )}
@@ -219,3 +205,18 @@ function AnalyticsActivityBodyHeader({
     </div>
   )
 }
+
+// useEffect(() => {
+//   const filteredFeed = feed.filter((item) => {
+//     const date = new Date(item.createdAt)
+//     const now = new Date()
+//     const diffTime = Math.abs(now.getTime() - date.getTime())
+//     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+//     return diffDays <= selectedDateRange
+//   })
+//   const filteredContent = filteredFeed.filter((item) => {
+//     if (selectedContent === "all") return true
+//     return content[selectedContent].includes(item.type)
+//   })
+//   setFilteredFeed(filteredContent)
+// }, [feed, selectedDateRange, selectedContent])
