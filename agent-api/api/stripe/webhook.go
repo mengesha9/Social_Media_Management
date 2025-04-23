@@ -90,8 +90,6 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Forwarding webhook to Express API")
 	// Forward the decoded event to the Express API
 	expressAPIURL := "http://express-api:8081/stripe/webhook"
-	log.Printf("Making request to: %s", expressAPIURL)
-
 	// Create a client with a timeout and retry logic
 	client := &http.Client{
 		Timeout: 30 * time.Second,
@@ -117,7 +115,6 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 		// Set content type header
 		req.Header.Set("Content-Type", "application/json")
-		log.Printf("Request headers: %v", req.Header)
 
 		resp, lastErr = client.Do(req)
 		if lastErr == nil {

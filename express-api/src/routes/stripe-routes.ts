@@ -9,10 +9,6 @@ const router = express.Router()
 
 // Webhook handler
 router.post("/webhook", async (req, res) => {
-  console.log("Received webhook request")
-  console.log("Request headers:", req.headers)
-  console.log("Request body:", req.body)
-
   const { type, data } = req.body
 
   console.log("Processing stripe webhook", type)

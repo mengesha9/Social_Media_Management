@@ -26,8 +26,6 @@ app.use(express.json({ limit: "50mb" }))
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
-  console.log(`Request from IP: ${req.ip}`)
-  console.log(`Request headers:`, req.headers)
   next()
 })
 
