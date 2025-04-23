@@ -6,24 +6,43 @@ import AnalyticsBodyFeed from "@/features/analytics-v2/body/analytics-body-feed"
 import AnalyticsBodySettings from "@/features/analytics-v2/body/analytics-body-settings"
 import { cn } from "@/utils/ui/utils"
 import { ArrowDownUp, Filter } from "lucide-react"
-import { useState } from "react"
-import { FeedAction } from "../analytics-page"
+import { useEffect, useState } from "react"
+import { ActionType, FeedAction } from "../analytics-page"
 
 type Content = "all" | "posts" | "comments" | "interactions" | "permissions"
 
-// const content: Record<Content, FeedItemType[]> = {
-//   all: ["post", "reply", "like", "repost"],
-//   posts: ["post"],
-//   comments: ["reply"],
-//   interactions: ["like", "repost"],
-//   permissions: ["post", "reply", "like", "repost"],
-// }
+const content: Record<Content, ActionType[]> = {
+  all: ["post", "reply", "like", "repost"],
+  posts: ["post"],
+  comments: ["reply"],
+  interactions: ["like", "repost"],
+  permissions: [],
+}
+
+type DateRange = 7 | 14 | 30
 
 export default function AnalyticsActivity() {
   const { agentData } = useAgentAnalytics()
-  const [filteredActions] = useState<FeedAction[]>(agentData.actions)
-  const [selectedDateRange, setSelectedDateRange] = useState(14)
+  const [filteredActions, setFilteredActions] = useState<FeedAction[]>(
+    agentData.actions
+  )
+  const [selectedDateRange, setSelectedDateRange] = useState<DateRange>(14)
   const [selectedContent, setSelectedContent] = useState<Content>("all")
+
+  useEffect(() => {
+    const now = new Date()
+    const cutoffDate = new Date(now.getTime() - selectedDateRange * 24 * 60 * 60 * 1000)
+    
+    const filteredActions = agentData.actions.filter((action) => {
+      const actionDate = new Date(action.createdAt)
+      const isWithinDateRange = actionDate >= cutoffDate
+      const isMatchingContentType = content[selectedContent].includes(action.type)
+      
+      return isMatchingContentType && isWithinDateRange
+    })
+    
+    setFilteredActions(filteredActions)
+  }, [agentData.actions, selectedContent, selectedDateRange])
 
   console.log("agentData: ", agentData)
 
@@ -46,50 +65,33 @@ function AnalyticsActivityHeader({
   selectedDateRange,
   setSelectedDateRange,
 }: {
-  selectedDateRange: number
-  setSelectedDateRange: (dateRange: number) => void
+  selectedDateRange: DateRange
+  setSelectedDateRange: (dateRange: DateRange) => void
 }) {
+  const dateRanges: DateRange[] = [7, 14, 30];
+  
   return (
     <div className="flex items-center justify-between">
       <h3 className="text-lg font-semibold">Activity</h3>
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-0 rounded-md border border-gray-100 bg-gray-50">
-          <button
-            type="button"
-            className={cn(
-              "text-md -my-[1px] -ml-[1px] h-9 cursor-pointer rounded-md border px-4 py-1 font-medium",
-              selectedDateRange === 7
-                ? "border-gray-200 bg-white text-gray-900"
-                : "border-transparent text-gray-700 hover:text-gray-900"
-            )}
-            onClick={() => setSelectedDateRange(7)}
-          >
-            7 days
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "text-md -my-[1px] h-9 cursor-pointer rounded-md border px-4 py-1 font-medium",
-              selectedDateRange === 14
-                ? "border-gray-200 bg-white text-gray-900"
-                : "border-transparent text-gray-700 hover:text-gray-900"
-            )}
-            onClick={() => setSelectedDateRange(14)}
-          >
-            14 days
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "text-md -my-[1px] -mr-[1px] h-9 cursor-pointer rounded-md border px-4 py-1 font-medium",
-              selectedDateRange === 30
-                ? "border-gray-200 bg-white text-gray-900"
-                : "border-transparent text-gray-700 hover:text-gray-900"
-            )}
-            onClick={() => setSelectedDateRange(30)}
-          >
-            30 days
-          </button>
+          {dateRanges.map((range, index) => (
+            <button
+              key={range}
+              type="button"
+              className={cn(
+                "text-md -my-[1px] h-9 cursor-pointer rounded-md border px-4 py-1 font-medium",
+                index === 0 && "-ml-[1px]",
+                index === dateRanges.length - 1 && "-mr-[1px]",
+                selectedDateRange === range
+                  ? "border-gray-200 bg-white text-gray-900"
+                  : "border-transparent text-gray-700 hover:text-gray-900"
+              )}
+              onClick={() => setSelectedDateRange(range)}
+            >
+              {range} days
+            </button>
+          ))}
         </div>
         <Button variant="outline" className="shadow-none">
           <Filter className="h-4 w-4" />
