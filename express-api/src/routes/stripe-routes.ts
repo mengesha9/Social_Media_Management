@@ -17,6 +17,8 @@ router.post("/webhook", async (req, res) => {
 
   let result = {} as { data: any; error: string | null }
 
+  console.log("Received stripe webhook", type)
+
   // Handle different event types
   switch (type) {
     case "customer.subscription.created":
@@ -41,6 +43,7 @@ router.post("/webhook", async (req, res) => {
     console.error("Error in stripe webhook", result.error)
     res.status(500).json({ error: result.error })
   } else {
+    console.log("Stripe webhook processed successfully")
     res.json({ received: true })
   }
 })
