@@ -51,7 +51,6 @@ app.use(
   }
 )
 
-app.listen(port, "0.0.0.0", () => {
+app.listen(port, () => {
   console.log(`Server is running on port ${port}`)
-  console.log(`Listening on all network interfaces (0.0.0.0)`)
 })

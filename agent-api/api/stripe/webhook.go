@@ -89,7 +89,7 @@ func (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("Forwarding webhook to Express API")
 	// Forward the decoded event to the Express API
-	expressAPIURL := "http://host.docker.internal:8081/stripe/webhook"
+	expressAPIURL := "http://localhost:8081/stripe/webhook"
 	log.Printf("Making request to: %s", expressAPIURL)
 
 	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(payloadBytes))

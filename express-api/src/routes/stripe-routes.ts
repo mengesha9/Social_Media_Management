@@ -9,11 +9,16 @@ const router = express.Router()
 
 // Webhook handler
 router.post("/webhook", async (req, res) => {
+  console.log("Received webhook request")
+  console.log("Request headers:", req.headers)
+  console.log("Request body:", req.body)
+
   const { type, data } = req.body
 
-  console.log("Received stripe webhook", type)
+  console.log("Processing stripe webhook", type)
 
   if (!type || !data) {
+    console.log("Invalid event format received")
     return res.status(400).json({ error: "Invalid event format" })
   }
 
