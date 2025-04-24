@@ -19,10 +19,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Lint Dockerfile
+      - name: Lint Dockerfiles
         run: |
           echo "Linting Dockerfiles..."
-          find . -name 'Dockerfile' -exec docker run --rm -i hadolint/hadolint < {} \;
+          find . -name 'Dockerfile' | while read -r file; do
+            docker run --rm -i hadolint/hadolint < "$file" || true
+          done
 
   build-and-push:
     name: Build and Push PROD Images
@@ -53,6 +55,13 @@ jobs:
       - name: Copy docker-compose for deployment
         run: cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
 
+      - name: Set up SSH key for Linode
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan -H ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+
       - name: Upload docker-compose file to PROD server
         run: |
           scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/docker-compose.yml.new
@@ -62,6 +71,13 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
+      - name: Set up SSH key for Linode
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan -H ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+
       - name: Deploy using deploy.sh
         run: |
           ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy.sh"
