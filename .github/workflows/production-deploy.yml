@@ -6,7 +6,11 @@ on:
       - main
     paths:
       - "agent-api/**"
+      - "eliza/**"
+      - "scrapper/**"
+      - "twitter-scraper-finetune/**"
       - "docker-compose.prod.yml"
+      - "deployment/deploy.sh"
       - ".github/workflows/production-deploy.yml"
 
 jobs:
@@ -14,22 +18,21 @@ jobs:
     name: Validate Production Deployment
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Check out code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Lint Dockerfile
-        run: |
-          echo "Linting Dockerfiles..."
-          find . -name 'Dockerfile' -exec docker run --rm -i hadolint/hadolint < {} \;
+      - name: Lint YAML files
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          strict: true
 
   build-and-push:
-    name: Build and Push PROD Images
+    name: Build and Push Production Image
     needs: validate
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
@@ -46,22 +49,64 @@ jobs:
         run: |
           DATE=$(date +'%Y%m%d')
           SHORT_SHA=$(git rev-parse --short HEAD)
-          VERSION_TAG="prod-${DATE}-${SHORT_SHA}"
+          VERSION_TAG="${DATE}-${SHORT_SHA}"
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
+          echo "Generated version tag: ${VERSION_TAG}"
 
-      - name: Copy docker-compose for deployment
-        run: cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
+      - name: Build and push prod image (Squib manager)
+        uses: docker/build-push-action@v5
+        with:
+          context: ./agent-api
+          file: ./agent-api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            BUILD_TARGET=prod
+          tags: |
+            magacek/prod-squib:${{ env.VERSION_TAG }}
+            magacek/prod-squib:latest
+          cache-from: type=registry,ref=magacek/prod-squib:buildcache
+          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      - name: Upload docker-compose file to PROD server
+      - name: Create version info artifact
         run: |
-          scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/docker-compose.yml.new
+          echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
+          echo "BRANCH=main" >> version.txt
+        shell: bash
+
+      - name: Upload version info
+        uses: actions/upload-artifact@v4
+        with:
+          name: version-info
+          path: version.txt
 
   deploy:
-    name: Deploy to PROD
+    name: Deploy to Production Linode
     needs: build-and-push
     runs-on: ubuntu-latest
+
     steps:
-      - name: Deploy using deploy.sh
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download version info
+        uses: actions/download-artifact@v4
+        with:
+          name: version-info
+
+      - name: Setup SSH access
         run: |
-          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy.sh"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Copy docker-compose file to server
+        run: |
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/deployment/docker-compose.yml.new
+
+      - name: Run deployment script on server
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deployment/deploy.sh"
