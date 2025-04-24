@@ -1,0 +1,67 @@
+name: Production Deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "agent-api/**"
+      - "docker-compose.prod.yml"
+      - ".github/workflows/production-deploy.yml"
+
+jobs:
+  validate:
+    name: Validate Production Deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Lint Dockerfile
+        run: |
+          echo "Linting Dockerfiles..."
+          find . -name 'Dockerfile' -exec docker run --rm -i hadolint/hadolint < {} \;
+
+  build-and-push:
+    name: Build and Push PROD Images
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Generate version tag
+        id: version
+        run: |
+          DATE=$(date +'%Y%m%d')
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          VERSION_TAG="prod-${DATE}-${SHORT_SHA}"
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
+          echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
+
+      - name: Copy docker-compose for deployment
+        run: cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
+
+      - name: Upload docker-compose file to PROD server
+        run: |
+          scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/docker-compose.yml.new
+
+  deploy:
+    name: Deploy to PROD
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy using deploy.sh
+        run: |
+          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy.sh"
