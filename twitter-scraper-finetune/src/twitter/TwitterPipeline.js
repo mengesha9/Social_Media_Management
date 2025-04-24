@@ -49,7 +49,7 @@ class TwitterPipeline {
     this.config = {
       twitter: {
         maxTweets: parseInt(process.env.MAX_TWEETS) || 500,
-        maxRetries: parseInt(process.env.MAX_RETRIES) || 3,
+        maxRetries: 2,
         retryDelay: parseInt(process.env.RETRY_DELAY) || 5000,
         minDelayBetweenRequests: parseInt(process.env.MIN_DELAY) || 1000,
         maxDelayBetweenRequests: parseInt(process.env.MAX_DELAY) || 3000,
@@ -260,12 +260,17 @@ class TwitterPipeline {
     Logger.startSpinner("Initializing Twitter scraper");
     let retryCount = 0;
 
+    Logger.info(
+      `Authentication max retries configured: ${this.config.twitter.maxRetries}`
+    );
+
     // Try loading cookies first (from env or file)
     if (await this.loadCookies()) {
       try {
         if (await this.scraper.isLoggedIn()) {
           Logger.success("✅ Successfully authenticated with cookies");
           Logger.stopSpinner();
+          this.onProgress(25);
           return true;
         }
       } catch (error) {
@@ -303,11 +308,22 @@ class TwitterPipeline {
           await this.saveCookies();
           Logger.success("✅ Successfully authenticated with Twitter");
           Logger.stopSpinner();
+          this.onProgress(25);
           return true;
         } else {
           throw new Error("Login verification failed");
         }
       } catch (error) {
+        if (retryCount + 1 >= this.config.twitter.maxRetries) {
+          Logger.error(
+            `Authentication attempt ${retryCount + 1} failed, reached max retries`
+          );
+          Logger.stopSpinner(false);
+          throw new Error(
+            `Authentication failed after ${retryCount + 1} attempts - max retries reached`
+          );
+        }
+
         retryCount++;
         Logger.warn(
           `⚠️  Authentication attempt ${retryCount} failed: ${error.message}`
@@ -315,7 +331,10 @@ class TwitterPipeline {
 
         if (retryCount >= this.config.twitter.maxRetries) {
           Logger.stopSpinner(false);
-          return false;
+          Logger.error(
+            `Authentication failed after ${retryCount} attempts - aborting job`
+          );
+          throw new Error(`Authentication failed after ${retryCount} attempts`);
         }
 
         // Exponential backoff with jitter
@@ -339,66 +358,6 @@ class TwitterPipeline {
 
     const delay = Math.floor(min + gaussianRand() * (max - min));
     Logger.info(`Waiting ${(delay / 1000).toFixed(1)} seconds...`);
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
-
-  /*
-  async initializeScraper() {
-    Logger.startSpinner("Initializing Twitter scraper");
-    let retryCount = 0;
-
-    while (retryCount < this.config.twitter.maxRetries) {
-      try {
-        const username = process.env.TWITTER_USERNAME;
-        const password = process.env.TWITTER_PASSWORD;
-
-        if (!username || !password) {
-          throw new Error("Twitter credentials not found");
-        }
-
-        // Try login with minimal parameters first
-        await this.scraper.login(username, password);
-
-        if (await this.scraper.isLoggedIn()) {
-          Logger.success("✅ Successfully authenticated with Twitter");
-          Logger.stopSpinner();
-          return true;
-        } else {
-          throw new Error("Authentication failed");
-        }
-      } catch (error) {
-        retryCount++;
-        Logger.warn(
-          `⚠️  Authentication attempt ${retryCount} failed: ${error.message}`
-        );
-
-        if (retryCount >= this.config.twitter.maxRetries) {
-          Logger.stopSpinner(false);
-          // Don't throw - allow fallback
-          return false;
-        }
-
-        await this.randomDelay(
-          this.config.twitter.retryDelay * retryCount,
-          this.config.twitter.retryDelay * retryCount * 2
-        );
-      }
-    }
-    return false;
-  }   */
-
-  async randomDelay(min = null, max = null) {
-    const minDelay = min || this.config.twitter.minDelayBetweenRequests;
-    const maxDelay = max || this.config.twitter.maxDelayBetweenRequests;
-
-    // Use gaussian distribution for more natural delays
-    const gaussianRand = () => {
-      let rand = 0;
-      for (let i = 0; i < 6; i++) rand += Math.random();
-      return rand / 6;
-    };
-
-    const delay = Math.floor(minDelay + gaussianRand() * (maxDelay - minDelay));
     await new Promise((resolve) => setTimeout(resolve, delay));
   }
 
@@ -453,7 +412,6 @@ class TwitterPipeline {
         this.stats.newestTweetDate = tweetDate;
       }
 
-      // Map engagement metrics correctly from Twitter API response
       const likes = tweet.favorite_count || tweet.likes || 0;
       const retweets = tweet.retweet_count || tweet.retweets || 0;
       const replies = tweet.reply_count || tweet.replies || 0;
@@ -466,12 +424,9 @@ class TwitterPipeline {
         createdAt: new Date(timestamp).toISOString(),
         isReply: Boolean(tweet.isReply),
         isRetweet: Boolean(tweet.isRetweet),
-        favorite_count: likes,
-        retweet_count: retweets,
-        reply_count: replies,
-        likes: likes,
-        retweetCount: retweets,
-        replies: replies,
+        likes,
+        retweets,
+        replies,
         photos: tweet.photos || [],
         videos: tweet.videos || [],
         urls: tweet.urls || [],
@@ -603,6 +558,16 @@ class TwitterPipeline {
       let stagnantBatches = 0;
       const MAX_STAGNANT_BATCHES = 2;
 
+      const maxTweetsToCollect = Math.min(
+        this.maxTweets || 1000,
+        parseInt(process.env.MAX_TWEETS) || 1000
+      );
+
+      const tweetsPerProgressIncrement = 100;
+      const progressPerIncrement = 5;
+
+      let currentProgress = 25;
+
       // Build search query with date range if specified
       let searchQuery = `from:${this.username}`;
       if (this.dateRange) {
@@ -621,9 +586,11 @@ class TwitterPipeline {
       try {
         const searchResults = scraper.searchTweets(
           searchQuery,
-          this.maxTweets,
+          maxTweetsToCollect,
           SearchMode.Latest
         );
+
+        Logger.info(`Will collect up to ${maxTweetsToCollect} tweets`);
 
         for await (const tweet of searchResults) {
           if (tweet && !allTweets.has(tweet.id)) {
@@ -631,19 +598,22 @@ class TwitterPipeline {
             if (processedTweet) {
               allTweets.set(tweet.id, processedTweet);
 
-              if (allTweets.size % 100 === 0) {
-                const progress = Math.min(
-                  Math.round((allTweets.size / totalExpectedTweets) * 100),
-                  99
-                );
-                this.onProgress(progress);
+              if (allTweets.size % tweetsPerProgressIncrement === 0) {
+                const newProgressIncrement =
+                  Math.floor(allTweets.size / tweetsPerProgressIncrement) *
+                  progressPerIncrement;
 
-                const completion = Math.round(
-                  (allTweets.size / totalExpectedTweets) * 100
+                currentProgress = Math.min(25 + newProgressIncrement, 95);
+
+                this.onProgress(currentProgress);
+
+                const completion = Math.min(
+                  Math.round((allTweets.size / maxTweetsToCollect) * 100),
+                  99
                 );
 
                 Logger.info(
-                  `📊 Progress: ${allTweets.size.toLocaleString()} unique tweets (${completion}%)`
+                  `📊 Progress: ${allTweets.size.toLocaleString()} unique tweets (${completion}%, progress: ${currentProgress}%)`
                 );
 
                 if (allTweets.size === previousCount) {
@@ -659,9 +629,18 @@ class TwitterPipeline {
                 }
                 previousCount = allTweets.size;
               }
+
+              if (allTweets.size >= maxTweetsToCollect) {
+                Logger.info(
+                  `Reached maximum tweet collection limit of ${maxTweetsToCollect}`
+                );
+                break;
+              }
             }
           }
         }
+
+        this.onProgress(95);
       } catch (error) {
         Logger.error("Error during tweet collection:", error);
         throw error;
@@ -776,6 +755,7 @@ class TwitterPipeline {
       };
     } catch (error) {
       Logger.error(`Failed to collect tweets: ${error.message}`);
+      this.onProgress(95);
       throw error;
     }
   }
@@ -790,7 +770,7 @@ class TwitterPipeline {
         retweets: 0,
         engagement: {
           totalLikes: 0,
-          totalRetweetCount: 0,
+          totalRetweets: 0,
           totalReplies: 0,
           averageLikes: "0.00",
           topTweets: [],
@@ -833,8 +813,8 @@ class TwitterPipeline {
           (sum, t) => sum + (t.likes || 0),
           0
         ),
-        totalRetweetCount: tweetsForEngagement.reduce(
-          (sum, t) => sum + (t.retweetCount || 0),
+        totalRetweets: tweetsForEngagement.reduce(
+          (sum, t) => sum + (t.retweets || 0),
           0
         ),
         totalReplies: tweetsForEngagement.reduce(
@@ -852,7 +832,7 @@ class TwitterPipeline {
             id: t.id,
             text: t.text.slice(0, 100),
             likes: t.likes,
-            retweetCount: t.retweetCount,
+            retweets: t.retweets,
             url: t.permanentUrl,
           })),
       },
