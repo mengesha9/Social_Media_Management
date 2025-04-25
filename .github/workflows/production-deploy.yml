@@ -131,24 +131,23 @@ jobs:
         with:
           name: version-info
 
-      - name: Setup SSH
-        run: |
-          mkdir -p ~/.ssh
-          # Ensure key is properly decoded and formatted
-          echo "${{ secrets.PROD_SSH_KEY }}" | base64 -d > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H 172.234.215.64 >> ~/.ssh/known_hosts
-          chmod 644 ~/.ssh/known_hosts
-          eval $(ssh-agent -s)
-          # Debug key format
-          echo "Checking key format:"
-          ssh-keygen -l -f ~/.ssh/id_ed25519 || echo "Key format check failed"
-          ssh-add ~/.ssh/id_ed25519
+      - name: Copy and deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 172.234.215.64
+          username: ${{ secrets.PROD_SSH_USERNAME }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: |
+            mkdir -p ~/app/deployment
+            cd ~/app/deployment
+            bash deploy.sh
 
-      - name: Copy docker-compose file to server
-        run: |
-          scp -v -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64:~/app/deployment/docker-compose.yml.new
-
-      - name: Run deployment script on server
-        run: |
-          ssh -v -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64 "cd ~/app/deployment && bash deploy.sh"
+      - name: Copy docker-compose file
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: 172.234.215.64
+          username: ${{ secrets.PROD_SSH_USERNAME }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          source: "./agent-api/docker-compose.prod.yaml"
+          target: "~/app/deployment/"
+          strip_components: 2
