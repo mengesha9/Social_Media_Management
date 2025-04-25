@@ -36,8 +36,6 @@ jobs:
               comments:
                 level: warning
               indentation: disable
-              syntax:
-                level: warning
             ignore: |
               pnpm-lock.yaml
               **/pnpm-lock.yaml
