@@ -1,5 +1,5 @@
 # Production Docker Compose configuration
-# Last updated: Production deployment test
+# Last updated: Triggering production deployment workflow
 version: '3.9'
 
 services:
