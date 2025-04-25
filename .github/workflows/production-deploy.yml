@@ -134,11 +134,15 @@ jobs:
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519
+          # Ensure key is properly decoded and formatted
+          echo "${{ secrets.PROD_SSH_KEY }}" | base64 -d > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H 172.234.215.64 >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
           eval $(ssh-agent -s)
+          # Debug key format
+          echo "Checking key format:"
+          ssh-keygen -l -f ~/.ssh/id_ed25519 || echo "Key format check failed"
           ssh-add ~/.ssh/id_ed25519
 
       - name: Copy docker-compose file to server
