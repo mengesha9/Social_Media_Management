@@ -9,8 +9,7 @@ on:
       - "eliza/**"
       - "scrapper/**"
       - "twitter-scraper-finetune/**"
-      - "docker-compose.prod.yml"
-      - "deployment/deploy.sh"
+      - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
 
 jobs:
@@ -109,4 +108,4 @@ jobs:
 
       - name: Run deployment script on server
         run: |
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deployment/deploy.sh"
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "cd ~/app/deployment && bash deploy.sh"
