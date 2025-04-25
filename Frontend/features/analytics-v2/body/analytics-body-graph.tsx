@@ -1,8 +1,13 @@
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { TimeFilter } from '../analytics-page';
 
 interface AnalyticsBodyGraphProps {
-  filter: '7day' | '14day' | '30day'
+  filter: TimeFilter;
+  customData?: Array<{
+    date: string;
+    posts: number;
+  }>;
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -20,8 +25,14 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-export default function AnalyticsBodyGraph({ filter = '7day' }: AnalyticsBodyGraphProps) {
-  const data = useMemo(() => generateChartData(filter), [filter])
+export default function AnalyticsBodyGraph({ filter = '7day', customData }: AnalyticsBodyGraphProps) {
+  // Use customData if provided, otherwise generate mock data
+  const data = useMemo(() => {
+    if (customData && customData.length > 0) {
+      return customData;
+    }
+    return generateChartData(filter);
+  }, [filter, customData]);
   
   // Calculate bar size based on time filter
   // Smaller time ranges get wider bars
@@ -71,7 +82,7 @@ export default function AnalyticsBodyGraph({ filter = '7day' }: AnalyticsBodyGra
   )
 }
 
-function generateChartData(filter: '7day' | '14day' | '30day') {
+function generateChartData(filter: TimeFilter) {
   const data = []
   const today = new Date()
   

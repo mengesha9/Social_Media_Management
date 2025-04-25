@@ -8,6 +8,7 @@ import { cn } from "@/utils/ui/utils"
 import { ArrowDownUp, Filter } from "lucide-react"
 import { useEffect, useState } from "react"
 import { ActionType, FeedAction } from "../analytics-page"
+import AnalyticsBodyPermissions from "../body/analytics-body-permission"
 
 type Content = "all" | "posts" | "comments" | "interactions" | "permissions"
 
@@ -128,6 +129,9 @@ function AnalyticsActivityBody({
               <AnalyticsBodyFeed content={feed} />
               <AnalyticsBodySettings />
             </>
+          )}
+          {selectedContent === "permissions" && (
+            <AnalyticsBodyPermissions />
           )}
         </div>
       </div>

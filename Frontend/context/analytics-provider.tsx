@@ -4,6 +4,8 @@ import { useToast } from "@/hooks/use-toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
+import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
+import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import {
   ActionApprovalStates,
   ActionInfo,
@@ -20,9 +22,9 @@ import {
   useRef,
   useState,
 } from "react"
-import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
 import { z } from "zod"
-import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
+
+export type TimeFilter = "7day" | "14day" | "30day"
 
 export interface AgentActivityFiltersType {
   actionType: ActionType[]
