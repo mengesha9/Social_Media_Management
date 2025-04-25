@@ -149,8 +149,14 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
 
+      - name: Setup known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "172.234.215.64" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
       - name: Deploy to server
         if: success()
         run: |
-          scp -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
-          ssh -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
+          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
