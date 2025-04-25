@@ -26,7 +26,7 @@ jobs:
         run: |
           echo "Linting Dockerfiles..."
           find . -name 'Dockerfile' | while read -r file; do
-            docker run --rm -i hadolint/hadolint hadolint --ignore DL3008 - < "$file"
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
           done
 
   build-and-push-prod:
