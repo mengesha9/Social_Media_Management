@@ -174,11 +174,19 @@ jobs:
           name: version-info
 
       - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Setup known_hosts
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan ${{ secrets.STAGING_HOST }} >> ~/.ssh/known_hosts
+          if [ -z "${{ secrets.SSH_HOST }}" ]; then
+            echo "Error: SSH_HOST secret is not set"
+            exit 1
+          fi
+          # Explicitly run ssh-keyscan with the host
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
       - name: Prepare staging compose file
@@ -212,24 +220,9 @@ jobs:
 
       - name: Deploy to staging server
         run: |
-          VERSION=$(grep VERSION version.txt | cut -d= -f2)
-          echo "Deploying version $VERSION to staging server"
-
-          # Clean up existing deployment
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.STAGING_SSH_USERNAME }}@${{ secrets.STAGING_HOST }} "
-            cd ~/app
-            docker-compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
-            rm -f docker-compose.yml
-          "
-
-          # Deploy new version
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new ${{ secrets.STAGING_SSH_USERNAME }}@${{ secrets.STAGING_HOST }}:~/app/docker-compose.yml
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.STAGING_SSH_USERNAME }}@${{ secrets.STAGING_HOST }} "
-            cd ~/app
-            docker-compose pull
-            docker-compose up -d
-            docker-compose ps
-            docker-compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker-compose logs || echo 'All containers running'
-          "
+          if [ -z "${{ secrets.SSH_USERNAME }}" ]; then
+            echo "Error: SSH_USERNAME secret is not set"
+            exit 1
+          fi
+          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/deployment/docker-compose.yml.new"
+          ssh -v -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "cd ~/app/deployment && pwd && ls -la"
