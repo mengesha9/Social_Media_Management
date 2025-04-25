@@ -131,21 +131,20 @@ jobs:
         with:
           name: version-info
 
-      - name: Install SSH key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-
-      - name: Add known hosts
+      - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H 172.234.215.64 >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
+          eval $(ssh-agent -s)
+          ssh-add ~/.ssh/id_ed25519
 
       - name: Copy docker-compose file to server
         run: |
-          scp -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64:~/app/deployment/docker-compose.yml.new
+          scp -v -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64:~/app/deployment/docker-compose.yml.new
 
       - name: Run deployment script on server
         run: |
-          ssh -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64 "cd ~/app/deployment && bash deploy.sh"
+          ssh -v -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64 "cd ~/app/deployment && bash deploy.sh"
