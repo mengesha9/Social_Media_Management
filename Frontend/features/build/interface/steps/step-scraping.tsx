@@ -4,8 +4,8 @@ import { Separator } from "@/components/ui/separator"
 import { AGENT_SCRAPE_STATUS_URL } from "@/constants/api"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { Clipboard } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
+import { ProgressStep } from "./ui/progress-step"
 
 type ScrapingResult = {
   bio: string[]
@@ -66,19 +66,18 @@ export default function StepScraping({
 
     setFormData((prev) => ({
       ...prev,
+      name: scrapingResults.name || "",
       bio: scrapingResults.bio || [],
-      people: scrapingResults.people || [],
+      adjectives: scrapingResults.adjectives || [],
+      systemPrompt: scrapingResults.system || "",
+      postExamples: scrapingResults.postExamples || [],
+      messageExamples: formatMessageExamples(scrapingResults.messageExamples),
       knowledge: scrapingResults.knowledge || [],
       lore: scrapingResults.lore || [],
-      messageExamples: formatMessageExamples(scrapingResults.messageExamples),
-      postExamples: scrapingResults.postExamples || [],
       topics: scrapingResults.topics || [],
-      adjectives: scrapingResults.adjectives || [],
       generalStyle: scrapingResults.style.all || [],
       chatStyle: scrapingResults.style.chat || [],
       postStyle: scrapingResults.style.post || [],
-      system: scrapingResults.system || "",
-      name: scrapingResults.name || "",
     }))
     setStep(3)
   }
@@ -87,7 +86,9 @@ export default function StepScraping({
     const res = await fetchWithAuthClient(
       AGENT_SCRAPE_STATUS_URL(scrapingJobId)
     )
+
     const parsed = await res.json()
+    console.log("Response: ", parsed)
     if (parsed.data.progress === 100) {
       setScrapingResults(parsed.data.result.data.character)
     }
@@ -114,39 +115,18 @@ export default function StepScraping({
       </div>
       <Separator />
       <div className="flex flex-col gap-2">
-        <div className="rounded-md border border-gray-200 p-3">
-          <div className="flex flex-row items-center justify-between">
-            <div className="flex flex-row items-center gap-3">
-              <div className="rounded-md border border-gray-200 p-2">
-                <Clipboard className="text-muted-foreground h-4 w-4" />
-              </div>
-              <h4 className="text-sm font-medium">Scraping</h4>
-            </div>
-            <div className="w-fit">
-              <p className="text-muted-foreground text-sm">
-                {Math.min(100, scrapingProgress * 2)}%
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-md border border-gray-200 p-3">
-          <div className="flex flex-row items-center justify-between">
-            <div className="flex flex-row items-center gap-3">
-              <div className="rounded-md border border-gray-200 p-2">
-                <Clipboard className="text-muted-foreground h-4 w-4" />
-              </div>
-              <h4 className="text-sm font-medium">Preparing Data</h4>
-            </div>
-            <div className="w-fit">
-              <p className="text-muted-foreground text-sm">
-                {scrapingProgress <= 50
-                  ? 0
-                  : Math.min(100, (scrapingProgress - 50) * 2)}
-                %
-              </p>
-            </div>
-          </div>
-        </div>
+        <ProgressStep
+          title="Scraping"
+          progress={Math.min(100, scrapingProgress * 2)}
+        />
+        <ProgressStep
+          title="Preparing Data"
+          progress={
+            scrapingProgress <= 50
+              ? 0
+              : Math.min(100, (scrapingProgress - 50) * 2)
+          }
+        />
       </div>
       <div className="flex flex-row justify-between">
         <Button

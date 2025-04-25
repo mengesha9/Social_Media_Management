@@ -9,7 +9,7 @@ on:
       - "eliza/**"
       - "scrapper/**"
       - "twitter-scraper-finetune/**"
-      - "docker-compose.prod.yml"
+      - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
 
 jobs:
@@ -17,10 +17,13 @@ jobs:
     name: Validate Production Deployment
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Check out code
         uses: actions/checkout@v4
+
+      - name: Lint YAML files
+        uses: ibiqlik/action-yamllint@v3
         with:
-          fetch-depth: 0
+          strict: true
 
       - name: Lint Dockerfile
         run: |
@@ -29,16 +32,14 @@ jobs:
             docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
           done
 
-  build-and-push-prod:
-    name: Build and Push PROD Docker Images
+  build-and-push:
+    name: Build and Push Production Image
     needs: validate
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -57,36 +58,62 @@ jobs:
           VERSION_TAG="prod-${DATE}-${SHORT_SHA}"
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
+          echo "Generated version tag: ${VERSION_TAG}"
 
-      - name: Setup SSH for Production
+      - name: Build and push prod image (Squib manager)
+        uses: docker/build-push-action@v5
+        with:
+          context: ./agent-api
+          file: ./agent-api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            BUILD_TARGET=prod
+          tags: |
+            magacek/prod-squib:${{ env.VERSION_TAG }}
+            magacek/prod-squib:latest
+          cache-from: type=registry,ref=magacek/prod-squib:buildcache
+          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
+
+      - name: Create version info artifact
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519_prod
-          chmod 600 ~/.ssh/id_ed25519_prod
-          ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
-          chmod 644 ~/.ssh/known_hosts
+          echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
+          echo "BRANCH=main" >> version.txt
+        shell: bash
 
-      - name: Prepare docker-compose file for PROD
-        run: |
-          cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
+      - name: Upload version info
+        uses: actions/upload-artifact@v4
+        with:
+          name: version-info
+          path: version.txt
 
-      - name: Upload docker-compose file to PROD server
-        run: |
-          scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/deployment/docker-compose.yml.new
-
-  deploy-prod:
+  deploy:
     name: Deploy to Production
-    needs: build-and-push-prod
+    needs: build-and-push
     runs-on: ubuntu-latest
+    environment: production
+
     steps:
-      - name: Setup SSH for Production
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download version info
+        uses: actions/download-artifact@v4
+        with:
+          name: version-info
+
+      - name: Setup SSH access
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519_prod
-          chmod 600 ~/.ssh/id_ed25519_prod
+          echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Deploy using deploy script
+      - name: Copy docker-compose file to server
         run: |
-          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deployment/deploy.sh"
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/deployment/docker-compose.yml.new
+
+      - name: Run deployment script on server
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "cd ~/app/deployment && bash deploy.sh"

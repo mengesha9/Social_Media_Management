@@ -24,7 +24,7 @@ export default function StepInspiration() {
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
       websites: "",
-      twitterAccount: "",
+      twitterAccounts: "",
     },
   })
 
@@ -33,7 +33,7 @@ export default function StepInspiration() {
       ...prev,
     }))
     const { data: scrapeData, error } = await createScrapeJob({
-      username: data.twitterAccount,
+      username: data.twitterAccounts,
       websites: [data.websites],
     })
     if (error) {
@@ -74,7 +74,7 @@ export default function StepInspiration() {
               />
               <FormField
                 control={form.control}
-                name="twitterAccount"
+                name="twitterAccounts"
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper label="Twitter Account" direction="column">

@@ -7,14 +7,21 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { StepPrepEvaluation } from "./step-prep-evaluation"
 import FormItemWrapper from "./ui/form-item-wrapper"
 import StepHeader from "./ui/step-header"
 import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepSettings() {
   const [isLoading, setIsLoading] = useState(false)
-  const { setFormData, setStep, formData, handlePrepareEvaluation } =
-    useAgentBuild()
+  const { 
+    setFormData, 
+    setStep, 
+    formData, 
+    handlePrepareEvaluation,
+    evaluationLoading,
+    setEvaluationLoading
+  } = useAgentBuild()
 
   const form = useForm<z.infer<typeof settingsSchema>>({
     resolver: zodResolver(settingsSchema),
@@ -28,6 +35,7 @@ export default function StepSettings() {
 
   const onSubmit = async (data: z.infer<typeof settingsSchema>) => {
     setIsLoading(true)
+    setEvaluationLoading(true)
     setFormData((prev) => ({
       ...prev,
       postRate: data.postRate,
@@ -37,10 +45,23 @@ export default function StepSettings() {
 
     if (!result.error) {
       setIsLoading(false)
-      setStep(6)
     } else {
       setIsLoading(false)
     }
+  }
+
+  const handleCancelLoading = () => {
+    setIsLoading(false)
+    setEvaluationLoading(false)
+  }
+
+  if (evaluationLoading) {
+    return (
+      <StepPrepEvaluation
+        isLoading={isLoading}
+        cancelLoading={handleCancelLoading}
+      />
+    )
   }
 
   return (

@@ -11,12 +11,12 @@ import { AgentLogger } from "../../agents/utils/logger.js";
 
 const logger = new AgentLogger("ScraperWorker");
 
-// Process main scraping jobs
 scraperQueue.process(
   "scrape",
   config.queue.limits.maxConcurrent,
   async (job) => {
     const { username, websites = [], maxTweets } = job.data;
+    const startTime = Date.now();
 
     try {
       logger.start(
@@ -31,42 +31,43 @@ scraperQueue.process(
         }`
       );
 
-      const hasTwitter = !!username;
-      const hasWebsites = websites && websites.length > 0;
-      const hasBoth = hasTwitter && hasWebsites;
+      const timeoutMS = config.queue.settings.timeout || 60000;
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => {
+          reject(new Error(`Job timeout after ${timeoutMS}ms`));
+        }, timeoutMS);
+      });
 
-      const twitterProgressAllocation = hasBoth ? 25 : hasTwitter ? 50 : 0;
-      const websiteProgressAllocation = hasBoth ? 25 : hasWebsites ? 50 : 0;
-      const agentProgressAllocation = 50;
+      const jobPromise = async () => {
+        const hasTwitter = !!username;
+        const hasWebsites = websites && websites.length > 0;
+        const hasBoth = hasTwitter && hasWebsites;
 
-      let currentProgress = 5;
-      job.progress(currentProgress);
+        const websiteProgressAllocation = hasTwitter ? 0 : 45;
+        const agentProgressAllocation = hasTwitter ? 5 : 55;
 
-      const agentCount = 11;
-      const progressPerAgent = agentProgressAllocation / agentCount;
+        let currentProgress = hasTwitter ? 0 : 5;
+        job.progress(currentProgress);
 
-      let twitterData = null;
-      if (username) {
-        const pipeline = new TwitterPipeline(username, {
-          inMemoryMode: true,
-          onProgress: (twitterProgress) => {
-            const scaledProgress = Math.round(
-              Math.min(twitterProgress, 100) * (twitterProgressAllocation / 100)
-            );
-            job.progress(5 + scaledProgress);
-          },
-        });
+        const totalAgentCount = 11;
+        const progressPerAgent = agentProgressAllocation / totalAgentCount;
 
-        twitterData = await (async () => {
+        let twitterData = null;
+        if (username) {
+          const pipeline = new TwitterPipeline(username, {
+            inMemoryMode: true,
+            onProgress: (twitterProgress) => {
+              job.progress(twitterProgress);
+              currentProgress = twitterProgress;
+            },
+          });
+
           const { tweets, analytics } = await pipeline.run();
           logger.success(
             `Twitter data collection completed - ${tweets.length} tweets collected`
           );
 
-          currentProgress = Math.round(5 + twitterProgressAllocation);
-          job.progress(currentProgress);
-
-          return {
+          twitterData = {
             tweets,
             analytics,
             profile: pipeline.profile,
@@ -77,19 +78,17 @@ scraperQueue.process(
               successRate: pipeline.stats.successRate,
             },
           };
-        })();
-      } else {
-        logger.info("No username provided, skipping Twitter data collection");
-      }
+        } else {
+          logger.info("No username provided, skipping Twitter data collection");
+        }
 
-      let websiteContents = null;
-      if (websites && websites.length > 0) {
-        logger.info(
-          `Starting website content collection for ${websites.length} sites`
-        );
-        websiteContents = await (async () => {
+        let websiteContents = null;
+        if (websites && websites.length > 0) {
+          logger.info(
+            `Starting website content collection for ${websites.length} sites`
+          );
+
           const websiteData = [];
-
           const progressPerWebsite =
             websiteProgressAllocation / websites.length;
 
@@ -108,17 +107,16 @@ scraperQueue.process(
                 logger.warn(`No content extracted from ${url}`);
               }
 
-              currentProgress = Math.round(
-                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite
-              );
-              job.progress(currentProgress);
+              if (!hasTwitter) {
+                currentProgress = Math.round(5 + (i + 1) * progressPerWebsite);
+                job.progress(currentProgress);
+              }
             } catch (error) {
               logger.error(`Failed to scrape ${url}`, error);
-              // Still update progress even if scraping failed
-              currentProgress = Math.round(
-                5 + twitterProgressAllocation + (i + 1) * progressPerWebsite
-              );
-              job.progress(currentProgress);
+              if (!hasTwitter) {
+                currentProgress = Math.round(5 + (i + 1) * progressPerWebsite);
+                job.progress(currentProgress);
+              }
             }
           }
 
@@ -126,123 +124,167 @@ scraperQueue.process(
             `Website scraping completed. Scraped ${websiteData.length} of ${websites.length} sites`
           );
 
-          currentProgress = Math.round(
-            5 + twitterProgressAllocation + websiteProgressAllocation
-          );
-          job.progress(currentProgress);
+          if (!hasTwitter) {
+            currentProgress = Math.round(5 + websiteProgressAllocation);
+            job.progress(currentProgress);
+          }
 
-          return websiteData.length > 0 ? websiteData : null;
-        })();
-      } else {
-        logger.info("No websites to scrape");
-        if (!hasTwitter) {
-          currentProgress = 5;
-        }
-      }
-
-      let characterData = null;
-      let transformedCharacterData = null;
-
-      if (twitterData || websiteContents) {
-        logger.info("Starting character generation");
-
-        let completedAgents = 0;
-        const updateAgentProgress = () => {
-          completedAgents++;
-          currentProgress = Math.round(
-            5 +
-              twitterProgressAllocation +
-              websiteProgressAllocation +
-              completedAgents * progressPerAgent
-          );
-          job.progress(Math.min(currentProgress, 95));
-        };
-
-        const characterGenerator = new CharacterGenerator();
-
-        let topTweetsText = "";
-        let recentTweetsText = "";
-        if (twitterData) {
-          const recentTweets = twitterData.tweets.slice(0, 20);
-          recentTweetsText = recentTweets.map((tweet) => tweet.text).join("\n");
-          topTweetsText = twitterData.analytics.engagement.topTweets
-            .map((tweet) => tweet.text)
-            .join("\n");
+          websiteContents = websiteData.length > 0 ? websiteData : null;
+        } else {
+          logger.info("No websites to scrape");
+          if (!hasTwitter) {
+            currentProgress = 5;
+          }
         }
 
-        const virtualsCharacter =
-          await characterGenerator.generateCharacterCard(
-            username || "website_user",
-            twitterData?.profile || { name: "Website User" },
-            topTweetsText,
-            recentTweetsText,
-            websiteContents,
-            {
-              onAgentComplete: (agentName, completed, total, error) => {
-                updateAgentProgress();
-                logger.info(
-                  `Agent ${agentName} completed (${completed}/${total})${
-                    error ? " with error" : ""
-                  }`
-                );
-              },
+        let characterData = null;
+        let transformedCharacterData = null;
+
+        if (twitterData || websiteContents) {
+          logger.info("Starting character generation");
+
+          let completedAgents = 0;
+          const updateAgentProgress = () => {
+            completedAgents++;
+
+            if (hasTwitter) {
+              currentProgress = Math.round(
+                95 + completedAgents * progressPerAgent
+              );
+            } else {
+              currentProgress = Math.round(
+                5 +
+                  websiteProgressAllocation +
+                  completedAgents * progressPerAgent
+              );
             }
+
+            job.progress(Math.min(currentProgress, 99));
+            logger.info(
+              `Agent progress: ${completedAgents}/${totalAgentCount} (${currentProgress}%)`
+            );
+          };
+
+          const characterGenerator = new CharacterGenerator();
+
+          let topTweetsText = "";
+          let recentTweetsText = "";
+          if (twitterData) {
+            const recentTweets = twitterData.tweets.slice(0, 20);
+            recentTweetsText = recentTweets
+              .map((tweet) => tweet.text)
+              .join("\n");
+            topTweetsText = twitterData.analytics.engagement.topTweets
+              .map((tweet) => tweet.text)
+              .join("\n");
+          }
+
+          const virtualsCharacter =
+            await characterGenerator.generateCharacterCard(
+              username || "website_user",
+              twitterData?.profile || { name: "Website User" },
+              topTweetsText,
+              recentTweetsText,
+              websiteContents,
+              {
+                onAgentComplete: (agentName, completed, total, error) => {
+                  updateAgentProgress();
+                  logger.info(
+                    `Agent ${agentName} completed (${completed}/${total})${
+                      error ? " with error" : ""
+                    }`
+                  );
+                },
+              }
+            );
+
+          logger.info("Processing character data");
+          characterData = characterGenerator.processCharacterData(
+            virtualsCharacter,
+            twitterData?.tweets || [],
+            websiteContents
           );
 
-        logger.info("Processing character data");
-        characterData = characterGenerator.processCharacterData(
-          virtualsCharacter,
-          twitterData?.tweets || [],
-          websiteContents
-        );
+          updateAgentProgress();
 
-        updateAgentProgress();
+          logger.info("Transforming character data to match frontend format");
+          transformedCharacterData =
+            transformCharacterDataForFrontend(characterData);
 
-        logger.info("Transforming character data to match frontend format");
-        transformedCharacterData =
-          transformCharacterDataForFrontend(characterData);
+          updateAgentProgress();
+        } else {
+          logger.warn("No data available to generate character");
+        }
 
-        updateAgentProgress();
-      } else {
-        logger.warn("No data available to generate character");
-      }
-
-      job.progress(100);
-
-      // Return comprehensive results
-      logger.success("Scraping job completed successfully");
-      return {
-        status: "success",
-        data: {
-          character: transformedCharacterData,
-          tweets: twitterData?.tweets.slice(0, 1000) || [],
-          analytics: twitterData?.analytics || null,
-          websiteData: websiteContents,
-          stats: {
-            ...(twitterData?.stats || {}),
-            websitesScraped: websiteContents ? websiteContents.length : 0,
-            websitesTotal: websites.length,
+        job.progress(100);
+        logger.success("Scraping job completed successfully - Progress: 100%");
+        return {
+          status: "success",
+          data: {
+            character: transformedCharacterData,
+            tweets: twitterData?.tweets.slice(0, 1000) || [],
+            analytics: twitterData?.analytics || null,
+            websiteData: websiteContents,
+            stats: {
+              ...(twitterData?.stats || {}),
+              websitesScraped: websiteContents ? websiteContents.length : 0,
+              websitesTotal: websites.length,
+              jobExecutionTime: `${((Date.now() - startTime) / 1000).toFixed(2)}s`,
+            },
           },
-        },
+        };
       };
+
+      try {
+        const result = await Promise.race([jobPromise(), timeoutPromise]);
+        return result;
+      } catch (error) {
+        throw error;
+      }
     } catch (error) {
       logger.error("Scraping failed", error);
+      const jobDuration = (Date.now() - startTime) / 1000;
+
+      if (error.message && error.message.includes("Authentication failed")) {
+        logger.error(
+          `Job failed due to authentication failures after ${jobDuration.toFixed(2)}s`
+        );
+        throw new Error(`Authentication failed: ${error.message}`);
+      } else if (error.message.includes("timeout")) {
+        logger.error(`Job timed out after ${jobDuration.toFixed(2)}s`);
+        throw new Error(`Job timed out: ${error.message}`);
+      }
 
       // Check if it's a rate limit error
       if (error.message.includes("rate limit") && username) {
         // Add to rate limit queue
-        await rateLimitQueue.add({
-          username,
-          websites,
-          retryCount: 0,
-          lastError: error.message,
-          timestamp: Date.now(),
-        });
+        try {
+          await rateLimitQueue.add({
+            username,
+            websites,
+            retryCount: 0,
+            lastError: error.message,
+            timestamp: Date.now(),
+          });
 
-        throw new Error("Rate limit exceeded, job moved to rate limit queue");
+          return {
+            status: "rate_limited",
+            error: "Rate limit exceeded, job moved to rate limit queue",
+            stats: {
+              jobExecutionTime: `${jobDuration.toFixed(2)}s`,
+            },
+          };
+        } catch (queueError) {
+          logger.error(
+            `Failed to add job to rate limit queue: ${queueError.message}`
+          );
+          throw new Error(
+            `Rate limit exceeded, but failed to move to rate limit queue: ${queueError.message}`
+          );
+        }
       }
 
-      throw error;
+      throw new Error(`Scraping failed: ${error.message}`);
     }
   }
 );
@@ -253,17 +295,24 @@ rateLimitQueue.process(config.queue.limits.maxConcurrent, async (job) => {
 
   // If we've retried too many times, move to fallback
   if (retryCount >= config.twitter.maxRetries) {
-    await fallbackQueue.add({
-      username,
-      websites,
-      searchQuery: `from:${username}`,
-      timestamp: Date.now(),
-    });
+    try {
+      await fallbackQueue.add({
+        username,
+        websites,
+        searchQuery: `from:${username}`,
+        timestamp: Date.now(),
+      });
 
-    return {
-      status: "moved_to_fallback",
-      message: "Max retries exceeded, moved to fallback queue",
-    };
+      return {
+        status: "moved_to_fallback",
+        message: "Max retries exceeded, moved to fallback queue",
+      };
+    } catch (error) {
+      logger.error(`Failed to add job to fallback queue: ${error.message}`);
+      throw new Error(
+        `Max retries exceeded and fallback failed: ${error.message}`
+      );
+    }
   }
 
   try {
@@ -281,12 +330,19 @@ rateLimitQueue.process(config.queue.limits.maxConcurrent, async (job) => {
     };
   } catch (error) {
     // Increment retry count and try again
-    await rateLimitQueue.add({
-      ...job.data,
-      retryCount: retryCount + 1,
-      lastError: error.message,
-      timestamp: Date.now(),
-    });
+    try {
+      await rateLimitQueue.add({
+        ...job.data,
+        retryCount: retryCount + 1,
+        lastError: error.message,
+        timestamp: Date.now(),
+      });
+    } catch (addError) {
+      logger.error(`Failed to requeue rate limited job: ${addError.message}`);
+      throw new Error(
+        `Failed to handle rate limit: ${error.message}, requeue failed: ${addError.message}`
+      );
+    }
 
     throw error;
   }
@@ -317,7 +373,10 @@ fallbackQueue.process(config.queue.limits.maxConcurrent, async (job) => {
       },
     };
   } catch (error) {
-    throw error;
+    logger.error(
+      `Fallback processing failed for ${username}: ${error.message}`
+    );
+    throw new Error(`Fallback scraping failed: ${error.message}`);
   }
 });
 

@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - prod
-    paths-ignore:
-      - ".github/workflows/build-and-push.yml"
     paths:
       - "agent-api/**"
       - "eliza/**"
@@ -161,6 +159,11 @@ jobs:
           ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      - name: Verify SSH key presence (TEMP DEBUG)
+        run: |
+          ls -la ~/.ssh
+          cat ~/.ssh/id_ed25519_prod | head -n 5
+          
       - name: Prepare docker-compose file for PROD
         run: |
           # Use the dedicated production compose file
