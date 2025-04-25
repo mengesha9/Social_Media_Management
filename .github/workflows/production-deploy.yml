@@ -19,10 +19,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Lint Dockerfile
+      - name: Lint Dockerfiles
         run: |
-          echo "Linting Dockerfiles..."
-          find . -name 'Dockerfile' -exec docker run --rm -i hadolint/hadolint < {} \;
+           echo "Linting Dockerfiles..."
+           find . -name 'Dockerfile' | while read -r file; do
+             docker run --rm -i hadolint/hadolint < "$file"
+           done
 
   build-and-push:
     name: Build and Push PROD Images
