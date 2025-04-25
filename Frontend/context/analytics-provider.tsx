@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { DateRange } from "react-day-picker"
 import { z } from "zod"
 
 export type TimeFilter = "7day" | "14day" | "30day"
@@ -34,11 +35,6 @@ export interface AgentActivityFiltersType {
     to: Date | undefined
   }
 }
-
-type BehaviorLimits = Omit<
-  Omit<FullAgentInfo["agentBehaviorLimits"], "id">,
-  "agentId"
->
 
 interface AgentAnalyticsContextType {
   agentData: FullAgentInfo
@@ -62,6 +58,12 @@ interface AgentAnalyticsContextType {
   newActionHeight: number | null
   setNewActionHeight: (height: number) => void
   user: Omit<UserInfo, "agents">
+  activityFilter: "approved" | "rejected" | "pending" | null
+  handleActivityFilterChange: (
+    filter: "approved" | "rejected" | "pending"
+  ) => void
+  activityDateRange: DateRange | undefined
+  setActivityDateRange: (dateRange: DateRange) => void
 }
 
 const AgentAnalyticsContext = createContext<
@@ -142,6 +144,14 @@ export function AgentAnalyticsProvider({
     }, // Default to showing all
   })
 
+  const [activityFilter, setActivityFilter] = useState<
+    "approved" | "rejected" | "pending" | null
+  >(null)
+  const [activityDateRange, setActivityDateRange] = useState<DateRange | undefined>({
+    from: undefined,
+    to: undefined,
+  })
+
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(initialAgentData.actions.length >= 100)
   const [isMoreLoading, setIsMoreLoading] = useState(false)
@@ -151,6 +161,17 @@ export function AgentAnalyticsProvider({
 
   const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+
+  const handleActivityFilterChange = (
+    filter: "approved" | "rejected" | "pending"
+  ) => {
+    setActivityFilter((prev) => {
+      if (prev === filter) {
+        return null
+      }
+      return filter
+    })
+  }
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
@@ -213,6 +234,7 @@ export function AgentAnalyticsProvider({
         description: "Item approved",
       })
     } catch (error) {
+      console.error(error)
       toast({
         title: "Error",
         description: "Failed to approve item",
@@ -237,6 +259,7 @@ export function AgentAnalyticsProvider({
         description: "Item rejected",
       })
     } catch (error) {
+      console.error(error)
       toast({
         title: "Error",
         description: "Failed to reject item",
@@ -283,6 +306,7 @@ export function AgentAnalyticsProvider({
       }
       setHasMore(json.length >= 100)
     } catch (error) {
+      console.error(error)
       toast({
         title: "Error",
         description: "Failed to fetch new actions",
@@ -333,7 +357,7 @@ export function AgentAnalyticsProvider({
     const channel = supabase
       .channel(`agent-actions-${id}`)
       .on(
-        // @ts-ignore
+        // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
         {
           event: "INSERT",
@@ -344,7 +368,7 @@ export function AgentAnalyticsProvider({
         (payload: RealtimePayload) => handleRealtimeInsert(payload)
       )
       .on(
-        // @ts-ignore
+        // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
         {
           event: "UPDATE",
@@ -384,6 +408,11 @@ export function AgentAnalyticsProvider({
         newActionHeight,
         setNewActionHeight,
         user,
+
+        activityFilter,
+        handleActivityFilterChange,
+        activityDateRange,
+        setActivityDateRange,
       }}
     >
       {children}

@@ -5,7 +5,7 @@ import { useAgentAnalytics } from "@/context/analytics-provider"
 import AnalyticsBodyFeed from "@/features/analytics-v2/body/analytics-body-feed"
 import AnalyticsBodySettings from "@/features/analytics-v2/body/analytics-body-settings"
 import { cn } from "@/utils/ui/utils"
-import { ArrowDownUp, Filter } from "lucide-react"
+import { ArrowDown01, ArrowDown10 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { ActionType, FeedAction } from "../analytics-page"
 import AnalyticsBodyPermissions from "../body/analytics-body-permission"
@@ -20,30 +20,90 @@ const content: Record<Content, ActionType[]> = {
   permissions: [],
 }
 
-type DateRange = 7 | 14 | 30
+type DateRange = 1 | 7 | 14 | 30
 
 export default function AnalyticsActivity() {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, activityFilter, activityDateRange, setActivityDateRange } =
+    useAgentAnalytics()
   const [filteredActions, setFilteredActions] = useState<FeedAction[]>(
     agentData.actions
   )
-  const [selectedDateRange, setSelectedDateRange] = useState<DateRange>(14)
+  const [selectedDateRange, setSelectedDateRange] = useState<
+    DateRange | undefined
+  >(14)
   const [selectedContent, setSelectedContent] = useState<Content>("all")
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
+
+  // Toggle sort order
+  const toggleSortOrder = () => {
+    setSortOrder(prevOrder => prevOrder === 'desc' ? 'asc' : 'desc')
+  }
 
   useEffect(() => {
+    // Reset activity date range when selecting a date button
+    if (selectedDateRange) {
+      setActivityDateRange({ from: undefined, to: undefined })
+    }
+  }, [selectedDateRange, setActivityDateRange])
+
+  useEffect(() => {
+    // If activityDateRange is set, set selectedDateRange to null
+    if (activityDateRange?.from) {
+      setSelectedDateRange(undefined)
+    }
+
     const now = new Date()
-    const cutoffDate = new Date(now.getTime() - selectedDateRange * 24 * 60 * 60 * 1000)
-    
+    let cutoffDate: Date | undefined
+
+    // Calculate cutoff date if selectedDateRange is set
+    if (selectedDateRange) {
+      cutoffDate = new Date(
+        now.getTime() - selectedDateRange * 24 * 60 * 60 * 1000
+      )
+    }
+
     const filteredActions = agentData.actions.filter((action) => {
       const actionDate = new Date(action.createdAt)
-      const isWithinDateRange = actionDate >= cutoffDate
-      const isMatchingContentType = content[selectedContent].includes(action.type)
-      
-      return isMatchingContentType && isWithinDateRange
+      let isWithinDateRange = true
+
+      // Apply custom date range from calendar if set
+      if (activityDateRange?.from) {
+        isWithinDateRange = actionDate >= activityDateRange.from
+        if (activityDateRange.to) {
+          isWithinDateRange =
+            isWithinDateRange && actionDate <= activityDateRange.to
+        }
+      } else if (cutoffDate) {
+        // Otherwise use the selected date range if cutoffDate is defined
+        isWithinDateRange = actionDate >= cutoffDate
+      }
+
+      const isMatchingContentType = content[selectedContent].includes(
+        action.type
+      )
+      const isMatchingStatus = activityFilter
+        ? action.status === activityFilter
+        : true
+
+      return isMatchingContentType && isWithinDateRange && isMatchingStatus
     })
-    
-    setFilteredActions(filteredActions)
-  }, [agentData.actions, selectedContent, selectedDateRange])
+
+    // Sort filtered actions based on createdAt date
+    const sortedActions = [...filteredActions].sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime()
+      const dateB = new Date(b.createdAt).getTime()
+      return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
+    })
+
+    setFilteredActions(sortedActions)
+  }, [
+    agentData.actions,
+    selectedContent,
+    selectedDateRange,
+    activityFilter,
+    activityDateRange,
+    sortOrder,
+  ])
 
   console.log("agentData: ", agentData)
 
@@ -52,6 +112,8 @@ export default function AnalyticsActivity() {
       <AnalyticsActivityHeader
         selectedDateRange={selectedDateRange}
         setSelectedDateRange={setSelectedDateRange}
+        sortOrder={sortOrder}
+        toggleSortOrder={toggleSortOrder}
       />
       <AnalyticsActivityBody
         selectedContent={selectedContent}
@@ -65,12 +127,16 @@ export default function AnalyticsActivity() {
 function AnalyticsActivityHeader({
   selectedDateRange,
   setSelectedDateRange,
+  sortOrder,
+  toggleSortOrder,
 }: {
-  selectedDateRange: DateRange
-  setSelectedDateRange: (dateRange: DateRange) => void
+  selectedDateRange: DateRange | undefined
+  setSelectedDateRange: (dateRange: DateRange | undefined) => void
+  sortOrder: 'asc' | 'desc'
+  toggleSortOrder: () => void
 }) {
-  const dateRanges: DateRange[] = [7, 14, 30];
-  
+  const dateRanges: DateRange[] = [1, 7, 14, 30]
+
   return (
     <div className="flex items-center justify-between">
       <h3 className="text-lg font-semibold">Activity</h3>
@@ -90,16 +156,16 @@ function AnalyticsActivityHeader({
               )}
               onClick={() => setSelectedDateRange(range)}
             >
-              {range} days
+              {range === 1 ? "Today" : `${range} days`}
             </button>
           ))}
         </div>
-        <Button variant="outline" className="shadow-none">
-          <Filter className="h-4 w-4" />
-          Filter
-        </Button>
-        <Button variant="outline" className="shadow-none">
-          <ArrowDownUp className="h-4 w-4" />
+        <Button variant="outline" className="shadow-none" onClick={toggleSortOrder}>
+          {sortOrder === 'asc' ? (
+            <ArrowDown01 className="h-4 w-4" />
+          ) : (
+            <ArrowDown10 className="h-4 w-4" />
+          )}
           Sort
         </Button>
       </div>
@@ -130,9 +196,7 @@ function AnalyticsActivityBody({
               <AnalyticsBodySettings />
             </>
           )}
-          {selectedContent === "permissions" && (
-            <AnalyticsBodyPermissions />
-          )}
+          {selectedContent === "permissions" && <AnalyticsBodyPermissions />}
         </div>
       </div>
     </div>
@@ -211,18 +275,3 @@ function AnalyticsActivityBodyHeader({
     </div>
   )
 }
-
-// useEffect(() => {
-//   const filteredFeed = feed.filter((item) => {
-//     const date = new Date(item.createdAt)
-//     const now = new Date()
-//     const diffTime = Math.abs(now.getTime() - date.getTime())
-//     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-//     return diffDays <= selectedDateRange
-//   })
-//   const filteredContent = filteredFeed.filter((item) => {
-//     if (selectedContent === "all") return true
-//     return content[selectedContent].includes(item.type)
-//   })
-//   setFilteredFeed(filteredContent)
-// }, [feed, selectedDateRange, selectedContent])
