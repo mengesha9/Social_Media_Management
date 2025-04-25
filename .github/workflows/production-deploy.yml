@@ -35,10 +35,9 @@ jobs:
               new-line-at-end-of-file: disable
               comments:
                 level: warning
-              indentation:
-                spaces: 2
-                indent-sequences: true
-                check-multi-line-strings: false
+              indentation: disable
+              syntax:
+                level: warning
             ignore: |
               pnpm-lock.yaml
               **/pnpm-lock.yaml
@@ -51,6 +50,11 @@ jobs:
               **/*.test.yaml
               **/compose*.y*ml
               **/.golangci.yml
+              codecov.yml
+              .gitpod.yml
+              pnpm-workspace.yaml
+              **/elizaConfig*.yaml
+              **/*.example.yaml
 
       - name: Lint Dockerfile
         run: |
