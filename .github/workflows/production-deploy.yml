@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "agent-api/**"
+      - "eliza/**"
+      - "scrapper/**"
+      - "twitter-scraper-finetune/**"
       - "docker-compose.prod.yml"
       - ".github/workflows/production-deploy.yml"
 
@@ -19,17 +22,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Lint Dockerfiles
+      - name: Lint Dockerfile
         run: |
-           echo "Linting Dockerfiles..."
-           find . -name 'Dockerfile' | while read -r file; do
-             docker run --rm -i hadolint/hadolint < "$file" || true
-           done
+          echo "Linting Dockerfiles..."
+          find . -name 'Dockerfile' | while read -r file; do
+            docker run --rm -i hadolint/hadolint < "$file"
+          done
 
-  build-and-push:
-    name: Build and Push PROD Images
+  build-and-push-prod:
+    name: Build and Push PROD Docker Images
     needs: validate
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -52,18 +56,35 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
 
-      - name: Copy docker-compose for deployment
-        run: cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
+      - name: Setup SSH for Production
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Prepare docker-compose file for PROD
+        run: |
+          cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
 
       - name: Upload docker-compose file to PROD server
         run: |
           scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/docker-compose.yml.new
 
-  deploy:
-    name: Deploy to PROD
-    needs: build-and-push
+  deploy-prod:
+    name: Deploy to Production
+    needs: build-and-push-prod
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy using deploy.sh
+      - name: Setup SSH for Production
         run: |
-          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy.sh"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy using deploy-prod.sh
+        run: |
+          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy/deploy-prod.sh"
