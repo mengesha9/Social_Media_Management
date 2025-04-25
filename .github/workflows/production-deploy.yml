@@ -131,16 +131,27 @@ jobs:
         with:
           name: version-info
 
+      - name: Debug SSH key
+        run: |
+          if [ -n "${{ secrets.PROD_SSH_KEY }}" ]; then
+            echo "SSH key is set"
+          else
+            echo "SSH key is empty"
+          fi
+
       - name: Copy and deploy
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: 172.234.215.64
           username: ${{ secrets.PROD_SSH_USERNAME }}
           key: ${{ secrets.PROD_SSH_KEY }}
+          debug: true
           script: |
+            echo "Testing connection"
+            pwd
             mkdir -p ~/app/deployment
             cd ~/app/deployment
-            bash deploy.sh
+            echo "Current directory: $(pwd)"
 
       - name: Copy docker-compose file
         uses: appleboy/scp-action@v0.1.7
@@ -148,6 +159,7 @@ jobs:
           host: 172.234.215.64
           username: ${{ secrets.PROD_SSH_USERNAME }}
           key: ${{ secrets.PROD_SSH_KEY }}
+          debug: true
           source: "./agent-api/docker-compose.prod.yaml"
           target: "~/app/deployment/"
           strip_components: 2
