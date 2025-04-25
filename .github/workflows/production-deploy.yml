@@ -131,35 +131,20 @@ jobs:
         with:
           name: version-info
 
-      - name: Debug SSH key
+      - name: Setup SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_KEY }}
         run: |
-          if [ -n "${{ secrets.PROD_SSH_KEY }}" ]; then
-            echo "SSH key is set"
-          else
-            echo "SSH key is empty"
-          fi
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub || echo "Failed to extract public key"
+          eval $(ssh-agent -s)
+          ssh-add ~/.ssh/deploy_key
 
-      - name: Copy and deploy
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: 172.234.215.64
-          username: ${{ secrets.PROD_SSH_USERNAME }}
-          key: ${{ secrets.PROD_SSH_KEY }}
-          debug: true
-          script: |
-            echo "Testing connection"
-            pwd
-            mkdir -p ~/app/deployment
-            cd ~/app/deployment
-            echo "Current directory: $(pwd)"
-
-      - name: Copy docker-compose file
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: 172.234.215.64
-          username: ${{ secrets.PROD_SSH_USERNAME }}
-          key: ${{ secrets.PROD_SSH_KEY }}
-          debug: true
-          source: "./agent-api/docker-compose.prod.yaml"
-          target: "~/app/deployment/"
-          strip_components: 2
+      - name: Deploy to server
+        env:
+          SSH_USER: ${{ secrets.PROD_SSH_USERNAME }}
+        run: |
+          scp -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml $SSH_USER@172.234.215.64:~/app/deployment/docker-compose.yml.new
+          ssh -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new $SSH_USER@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
