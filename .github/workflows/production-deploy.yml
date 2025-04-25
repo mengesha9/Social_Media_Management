@@ -137,12 +137,15 @@ jobs:
           ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
 
       - name: Add known hosts
-        run: ssh-keyscan -H ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts || (echo "Failed to scan host key" && exit 1)
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 172.234.215.64 >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Copy docker-compose file to server
         run: |
-          scp -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/deployment/docker-compose.yml.new
+          scp -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64:~/app/deployment/docker-compose.yml.new
 
       - name: Run deployment script on server
         run: |
-          ssh -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "cd ~/app/deployment && bash deploy.sh"
+          ssh -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@172.234.215.64 "cd ~/app/deployment && bash deploy.sh"
