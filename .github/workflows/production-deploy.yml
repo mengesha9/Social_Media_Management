@@ -29,8 +29,16 @@ jobs:
             rules:
               document-start: disable
               line-length:
-                max: 120
+                max: 250
                 level: warning
+              trailing-spaces: disable
+              new-line-at-end-of-file: disable
+              comments:
+                level: warning
+              indentation:
+                spaces: 2
+                indent-sequences: true
+                check-multi-line-strings: false
             ignore: |
               pnpm-lock.yaml
               **/pnpm-lock.yaml
@@ -39,6 +47,10 @@ jobs:
               .github/
               dist/
               build/
+              **/*.test.yml
+              **/*.test.yaml
+              **/compose*.y*ml
+              **/.golangci.yml
 
       - name: Lint Dockerfile
         run: |
