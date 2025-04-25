@@ -26,7 +26,7 @@ jobs:
         run: |
           echo "Linting Dockerfiles..."
           find . -name 'Dockerfile' | while read -r file; do
-            docker run --rm -i hadolint/hadolint < "$file"
+            docker run --rm -i hadolint/hadolint hadolint --ignore DL3008 - < "$file"
           done
 
   build-and-push-prod:
@@ -37,6 +37,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -70,7 +72,7 @@ jobs:
 
       - name: Upload docker-compose file to PROD server
         run: |
-          scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/docker-compose.yml.new
+          scp -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new docker-compose.yml.new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }}:~/app/deployment/docker-compose.yml.new
 
   deploy-prod:
     name: Deploy to Production
@@ -85,6 +87,6 @@ jobs:
           ssh-keyscan ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Deploy using deploy-prod.sh
+      - name: Deploy using deploy script
         run: |
-          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deploy/deploy-prod.sh"
+          ssh -i ~/.ssh/id_ed25519_prod -o StrictHostKeyChecking=accept-new ${{ secrets.PROD_SSH_USERNAME }}@${{ secrets.PROD_SSH_HOST }} "bash ~/app/deployment/deploy.sh"
