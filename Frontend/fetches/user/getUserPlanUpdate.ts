@@ -1,5 +1,4 @@
-import { db } from "@/db"
-import { usersTable } from "@/db/schema/user/user-schema"
+import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 
@@ -9,7 +8,6 @@ export async function getUserPlanUpdate() {
   const { data, error } = await supabase.auth.getUser()
 
   if (!data.user || error) {
-    console.error(error)
     return { data: null, error: "Not logged in" }
   }
 
@@ -17,7 +15,6 @@ export async function getUserPlanUpdate() {
     where: eq(usersTable.id, data.user.id),
   })
   if (!user) {
-    console.error("User not found")
     return { data: null, error: "User not found" }
   }
   return { data: user.plan, error: null }

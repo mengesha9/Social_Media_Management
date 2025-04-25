@@ -1,8 +1,7 @@
 "use server"
 
 import { AGENT_API_STATUS_URL, AGENT_API_STOP_URL } from "@/constants/api"
-import { db } from "@/db"
-import { agentsTable } from "@/db/schema"
+import { db, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { and, eq } from "drizzle-orm"
@@ -23,7 +22,6 @@ export const deleteAgent = async (agentId: string) => {
       `${AGENT_API_STATUS_URL}?agentIds=${agentId}`
     )
     if (res.status !== 200) {
-      console.error("Failed to get agent status", res)
       return { data: null, error: "Failed to get agent status" }
     }
 
@@ -34,7 +32,6 @@ export const deleteAgent = async (agentId: string) => {
         method: "POST",
       })
       if (res.status !== 200) {
-        console.error("Failed to stop agent", res)
         return { data: null, error: "Failed to stop agent" }
       }
     }
@@ -45,7 +42,6 @@ export const deleteAgent = async (agentId: string) => {
 
     return { data: null, error: null }
   } catch (error) {
-    console.error("Failed to delete agent", error)
     return { data: null, error: "Failed to delete agent" }
   }
 }

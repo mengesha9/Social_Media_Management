@@ -1,7 +1,7 @@
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
-import { getUserInfo } from "./getUserInfo"
-import Stripe from "stripe"
 import { PRICE_IDS } from "@/constants/stripe"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import Stripe from "stripe"
+import { getUserInfo } from "./getUserInfo"
 
 export const getStripeData = async () => {
   try {
@@ -76,7 +76,6 @@ export const getStripeData = async () => {
 
     return { data: invoice, error: null }
   } catch (error) {
-    console.error("Error getting user invoice info:", error)
     return { data: null, error: "Error getting user invoice info" }
   }
 }

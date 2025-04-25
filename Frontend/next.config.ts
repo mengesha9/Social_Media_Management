@@ -1,7 +1,14 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  // webpack: (config, { isServer }) => {
+  //   // Add workspace package resolution
+  //   config.resolve.alias = {
+  //     ...config.resolve.alias,
+  //     "@squib/db": require.resolve("@squib/db"),
+  //   }
+  //   return config
+  // },
+}
 
-export default nextConfig;
+export default nextConfig

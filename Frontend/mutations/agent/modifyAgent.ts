@@ -1,12 +1,12 @@
 "use server"
 
 import { AgentBuildFormData } from "@/context/build/agent-build-provider"
-import { db } from "@/db"
 import {
-  agentBehaviorLimitsTable,
+  db,
   agentsTable,
   charactersTable,
-} from "@/db/schema"
+  agentBehaviorLimitsTable,
+} from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fullAgentBuildSchema } from "@/schemas/build/build-schemas"
 import { eq } from "drizzle-orm"
@@ -32,13 +32,14 @@ export async function modifyAgent(
     if (!user.agents.find((agent) => agent.id === agentId)) {
       return { data: null, error: "You are not the owner of this agent" }
     }
-    const transaction = await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       const [agent] = await tx
         .update(agentsTable)
         .set({
           name: parsedData.name,
           modelProvider: parsedData.modelProvider,
         })
+        .where(eq(agentsTable.id, agentId))
         .returning({ id: agentsTable.id, characterId: agentsTable.characterId })
       await tx
         .update(charactersTable)

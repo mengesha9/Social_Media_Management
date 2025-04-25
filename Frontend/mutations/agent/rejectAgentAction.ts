@@ -1,6 +1,5 @@
 "use server"
-import { db } from "@/db"
-import { actionsTable } from "@/db/schema/actions/action-schema"
+import { db, actionsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { eq } from "drizzle-orm"
 

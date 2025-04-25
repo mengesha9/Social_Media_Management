@@ -109,7 +109,6 @@ export async function modifyAgent(body: AgentBuildFormData, agentId: string) {
       error: null,
     }
   } catch (error) {
-    console.error(error)
 
     return {
       data: null,

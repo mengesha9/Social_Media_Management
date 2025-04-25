@@ -1,6 +1,5 @@
-import { AgentBuildFormData } from "@/context/build/agent-build-provider"
+import { AgentBuildFormData, EvaluationData } from "@/context/build/agent-build-provider"
 import { FullAgentInfo, MessageExample } from "@/types/agent"
-import { EvaluationData } from "./evaluation/createCharacter"
 
 export const convertAgentToFormData = (agent: FullAgentInfo) => {
   return {
@@ -17,6 +16,7 @@ export const convertAgentToFormData = (agent: FullAgentInfo) => {
     websites: agent.backgroundData.websites,
     adjectives: agent.character.adjectives,
     bio: agent.character.bio,
+    systemPrompt: agent.character.systemPrompt,
     knowledge: agent.character.knowledge,
     lore: agent.character.lore,
     generalStyle: agent.character.generalStyle,

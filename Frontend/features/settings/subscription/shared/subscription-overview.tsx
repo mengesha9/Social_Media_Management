@@ -20,7 +20,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { format } from "date-fns"
-import { useRouter } from "next/navigation"
 
 export default function SubscriptionOverview({
   user,

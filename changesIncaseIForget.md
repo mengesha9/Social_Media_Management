@@ -1,2 +1,0 @@
-- Build form doesn't auto deploy agent and skips payment step
-- Agent start, stop, and update are all now separated

@@ -1,6 +1,9 @@
 "use client"
 
+import MultipleSelect from "@/components/custom/multiple-select"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -9,12 +12,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import MultipleSelect from "@/components/custom/multiple-select"
+import { Input } from "@/components/ui/input"
+import {
+  ONBOARDING_HOUR_LABEL_ARRAY,
+  ONBOARDING_INDUSTRY_OPTIONS,
+  ONBOARDING_SOCIAL_CHANNEL_OPTIONS,
+} from "@/constants/user/onboarding-constants"
+import onboardUser from "@/mutations/user/onboardUser"
+import { onboardingSchema } from "@/schemas/accounts/onboarding-schema"
+import "@/styles/auth-styles.css"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
-import { useRouter } from "next/navigation"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   BrainIcon,
   DollarSignIcon,
@@ -23,17 +30,10 @@ import {
   TriangleAlertIcon,
   UsersIcon,
 } from "lucide-react"
-import { onboardingSchema } from "@/schemas/accounts/onboarding-schema"
-import onboardUser from "@/mutations/user/onboardUser"
-import {
-  ONBOARDING_HOUR_LABEL_ARRAY,
-  ONBOARDING_INDUSTRY_OPTIONS,
-  ONBOARDING_SOCIAL_CHANNEL_OPTIONS,
-} from "@/constants/user/onboarding-constants"
-import { Input } from "@/components/ui/input"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
-import "@/styles/auth-styles.css"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 const getErrorMessage = (error: string) => {
   switch (error) {
@@ -132,7 +132,6 @@ export default function OnboardUser() {
 
     const { error } = await onboardUser(dataToSubmit)
     if (error) {
-      console.error(error)
       setError(error || "failed_onboarding")
       setIsLoading(false)
     } else {

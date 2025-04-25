@@ -1,14 +1,8 @@
 export const cleanupJsonString = (str: string): string => {
-  console.log("=== Starting JSON cleanup ===")
-  console.log("Original string:", str)
-  console.log("Original length:", str.length)
-
   // First try to find JSON between ```json and ``` markers
   const jsonBlockMatch = str.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
   if (jsonBlockMatch) {
-    console.log("Found JSON block between markers")
     str = jsonBlockMatch[1]
-    console.log("Extracted JSON block:", str)
   }
 
   // Trim whitespace
@@ -27,9 +21,7 @@ export const cleanupJsonString = (str: string): string => {
       const startIndex = str.indexOf(firstBracket)
       const endIndex = str.lastIndexOf(lastBracket) + 1
       str = str.slice(startIndex, endIndex)
-      console.log("Extracted JSON-like structure:", str)
     } else {
-      console.error("String is neither an array nor an object")
       throw new Error(
         "Invalid JSON structure - could not find valid JSON brackets"
       )
@@ -37,7 +29,6 @@ export const cleanupJsonString = (str: string): string => {
   }
 
   // Fix common JSON issues
-  console.log("Applying JSON fixes...")
   const cleaned = str
     .replace(/\n/g, " ") // Replace newlines with spaces first
     .replace(/,(\s*[}\]])/g, "$1") // Remove trailing commas
@@ -57,17 +48,10 @@ export const cleanupJsonString = (str: string): string => {
   const closeBrackets = (cleaned.match(/[\]}]/g) || []).length
 
   if (openBrackets !== closeBrackets) {
-    console.error("Unbalanced brackets/braces", {
-      openBrackets,
-      closeBrackets,
-    })
     throw new Error(
       `Unbalanced JSON structure: ${openBrackets} opening brackets vs ${closeBrackets} closing brackets`
     )
   }
 
-  console.log("Final cleaned string:", cleaned)
-  console.log("Final length:", cleaned.length)
-  console.log("=== Cleanup complete ===")
   return cleaned
 }

@@ -42,7 +42,7 @@ async function SettingsPageInner({
 
   return (
     <div className="flex flex-col gap-4">
-      <Tabs defaultValue={tab}>
+      <Tabs value={tab}>
         <TabsList className="grid w-fit grid-cols-3">
           <TabsTrigger value="account" asChild>
             <Link

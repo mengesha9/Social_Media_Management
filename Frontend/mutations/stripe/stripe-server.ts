@@ -1,8 +1,7 @@
 "use server"
 
 import { PRICE_IDS } from "@/constants/stripe"
-import { db } from "@/db"
-import { subscriptionsTable } from "@/db/schema"
+import { db, subscriptionsTable } from "@squib/db"
 import { getUsersRunningAgents } from "@/fetches/agent/getUsersRunningAgents"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
@@ -173,7 +172,6 @@ export const createSubscriptionCheckout = async (
 
     return JSON.stringify({ data: session, error: null })
   } catch (error) {
-    console.error(error)
     return JSON.stringify({ data: null, error: "An unknown error occurred" })
   }
 }
@@ -236,7 +234,6 @@ export const renewSubscription = async (subscriptionId?: string) => {
     )
     return JSON.stringify({ data: renewedSubscription, error: null })
   } catch (error) {
-    console.error("Error renewing subscription:", error)
     return JSON.stringify({ data: null, error: error })
   }
 }

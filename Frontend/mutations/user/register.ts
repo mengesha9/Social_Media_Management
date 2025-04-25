@@ -1,11 +1,10 @@
 "use server"
 
-import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
-import { z } from "zod"
-import Stripe from "stripe"
 import { createClient } from "@/lib/supabase/server"
-import { User } from "@supabase/supabase-js"
+import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import Stripe from "stripe"
+import { z } from "zod"
 
 export default async function registerUser(
   values: z.infer<typeof signUpSchema>
@@ -36,7 +35,6 @@ export default async function registerUser(
       return { data: null, error: "Failed to create Stripe customer" }
     }
   } catch (error) {
-    console.error("Error creating Stripe customer:", error)
     // rollback the stripe customer if they were created
     if (customer) {
       await stripe.customers.del(customer.id)
@@ -73,7 +71,6 @@ export default async function registerUser(
       return { data: null, error: "User not created" }
     }
   } catch (error) {
-    console.error("Error signing up:", error)
     // rollback the stripe customer creation
     await stripe.customers.del(customer.id)
     return { data: null, error: "Failed to sign up" }

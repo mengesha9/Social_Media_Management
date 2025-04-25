@@ -16,7 +16,8 @@ import (
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
-	stripeService "agentapi/services/stripe"
+
+	// stripeService "agentapi/services/stripe"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -55,7 +56,7 @@ func main() {
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
-	stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
+	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
 	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
@@ -66,7 +67,7 @@ func main() {
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
-	stripeWebhookHandler := stripeApi.NewWebhookHandler(stripeService)
+	stripeWebhookHandler := stripeApi.NewWebhookHandler()
 
 	m := mux.NewRouter()
 
@@ -117,6 +118,7 @@ func main() {
 
 	// Stripe webhook route - this should NOT be protected as it's called by Stripe
 	// if some hacker gets past the built in stripe protection, were fucked anyways
+	// not fully removing yet incase we need to rollback, just commenting out for now
 	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
@@ -184,6 +186,35 @@ func main() {
 			}
 
 			log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			retryCount++
+			time.Sleep(10 * time.Second)
+		}
+	}()
+	go func() {
+		log.Println("Starting health check for express API...")
+		maxRetries := 30
+		retryCount := 0
+
+		for {
+			if retryCount >= maxRetries {
+				log.Printf("Failed to connect to express API after %d attempts. Continuing anyway...", maxRetries)
+				return
+			}
+
+			r, err := http.Get("http://express-api:8081/health")
+			if err != nil {
+				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+
+			if r.StatusCode == 200 {
+				log.Println("Express API is healthy!")
+				return
+			}
+
+			log.Printf("Express API returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
 			retryCount++
 			time.Sleep(10 * time.Second)
 		}

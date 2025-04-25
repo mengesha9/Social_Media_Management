@@ -1,7 +1,6 @@
 import { desc, eq } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
-import { agentMetricsTable } from "@/db/schema"
-import { db } from "@/db"
+import { agentMetricsTable, db } from "@squib/db"
 
 export async function getAgentMetrics(agentId: string, length: number = 24) {
   try {
@@ -121,7 +120,6 @@ export async function getAgentMetrics(agentId: string, length: number = 24) {
     }
     return { data: { metrics, changePercentage, currentSum }, error: null }
   } catch (e) {
-    console.error(e)
     return {
       data: null,
       error: "Failed to get agent metrics",

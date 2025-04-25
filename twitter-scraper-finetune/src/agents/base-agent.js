@@ -19,7 +19,7 @@ export class BaseAgent {
 
     // Default configuration for all agents
     this.config = {
-      model: "meta-llama/Meta-Llama-3-8B-Instruct-Turbo",
+      model: "meta-llama/Llama-4-Scout-17B-16E-Instruct",
       max_tokens: 3000,
       temperature: 0.7,
       top_p: 0.9,
