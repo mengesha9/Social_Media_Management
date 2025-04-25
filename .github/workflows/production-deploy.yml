@@ -142,10 +142,6 @@ jobs:
             echo "4. Value: Your private SSH key (including BEGIN and END lines)"
             exit 1
           fi
-          if [ -z "${{ secrets.PROD_SSH_USERNAME }}" ]; then
-            echo "Error: PROD_SSH_USERNAME secret is not set"
-            exit 1
-          fi
           echo "Required secrets are set"
 
       - name: Setup SSH key
@@ -175,8 +171,6 @@ jobs:
 
       - name: Deploy to server
         if: success()
-        env:
-          SSH_USER: ${{ secrets.PROD_SSH_USERNAME }}
         run: |
-          scp -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml $SSH_USER@172.234.215.64:~/app/deployment/docker-compose.yml.new
-          ssh -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new $SSH_USER@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
+          scp -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
+          ssh -v -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
