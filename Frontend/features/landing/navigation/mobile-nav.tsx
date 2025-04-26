@@ -1,34 +1,20 @@
 "use client"
 
 import Logo from "@/components/interface/logo"
-import { Bars3Icon } from "@heroicons/react/24/outline"
 import Link from "next/link"
-import { createElement, useState } from "react"
+import { createElement, useRef, useState } from "react"
 import HeaderButton from "../ui/header-button"
-import { XMarkIcon } from "@heroicons/react/24/outline"
 import { links } from "./landing-navigation"
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
 
 export default function MobileNav({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
-
-  const handleScrollToSection = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    id: string | null
-  ) => {
-    e.preventDefault()
-    if (id) {
-      const element = document.getElementById(id)
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" })
-      }
-      setIsOpen(false)
-    }
-  }
+  const menuRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="fixed top-0 z-50 w-full border-b bg-white shadow-sm">
+    <div className="bg-background fixed top-0 z-50 w-full border-b shadow-sm">
       <nav className="relative mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 py-6">
-        <Link href="/#hero">
+        <Link href="/#hero" onClick={() => setIsOpen(false)}>
           <Logo className="w-25" />
         </Link>
 
@@ -39,13 +25,54 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
           shadowEffect={false}
           onClick={() => setIsOpen(!isOpen)}
         >
-          {isOpen ? (
-            <XMarkIcon className="h-5 w-5" />
-          ) : (
-            <Bars3Icon className="h-5 w-5" />
-          )}
+          <AnimatedHamburger
+            isOpen={isOpen}
+            className="text-foreground-secondary h-6.5 w-6.5 p-0.5"
+          />
         </HeaderButton>
-        <div
+        <div className="absolute top-full left-0 mt-px h-screen w-full">
+          <div
+            onClick={() => setIsOpen(false)}
+            className={`${isOpen ? "opacity-100" : "pointer-events-none opacity-0"} bg-foreground/50 absolute inset-0 transition-opacity duration-300`}
+          />
+          <nav
+            ref={menuRef}
+            style={{
+              height: isOpen ? menuRef.current?.scrollHeight : 0,
+            }}
+            className={` ${isOpen ? "border-b duration-400 ease-out" : "duration-250 ease-in"} bg-background relative z-10 overflow-hidden transition-all`}
+          >
+            <div className="relative flex flex-col gap-4 p-4">
+              {links.map(({ icon, label, href, id }, index) => (
+                <Link
+                  key={index}
+                  href={href}
+                  style={{
+                    transitionDelay: isOpen
+                      ? `${index * 0.05 + 0.075}s`
+                      : ".3s",
+                  }}
+                  onClick={() => setIsOpen(false)}
+                  className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-200" : "translate-y-4 opacity-5"} flex flex-row items-center gap-2 border-b py-4`}
+                >
+                  {icon && createElement(icon, { className: "w-5 h-5" })}
+                  {label}
+                </Link>
+              ))}
+              <div
+                style={{
+                  transitionDelay: isOpen
+                    ? `${links.length * 0.05 + 0.075}s`
+                    : ".3s",
+                }}
+                className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-200" : "translate-y-4 opacity-5"}`}
+              >
+                {children}
+              </div>
+            </div>
+          </nav>
+        </div>
+        {/* <div
           className={`absolute top-full left-0 mt-px h-screen w-full bg-black/50 transition-opacity duration-300 ${
             isOpen ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
@@ -72,7 +99,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
             ))}
             {children}
           </ul>
-        </div>
+        </div> */}
       </nav>
     </div>
   )

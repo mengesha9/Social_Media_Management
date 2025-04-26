@@ -22,7 +22,7 @@ async function MobileNavAuthFetch() {
 
 function MobileNavAuthLoggedIn() {
   return (
-    <li className="py-6">
+    <div className="py-6">
       <HeaderButton
         variant="primary"
         size="md"
@@ -34,13 +34,13 @@ function MobileNavAuthLoggedIn() {
       >
         Dashboard
       </HeaderButton>
-    </li>
+    </div>
   )
 }
 
 function MobileNavAuthLoggedOut() {
   return (
-    <li className="py-6">
+    <div className="py-6">
       <HeaderButton
         variant="outline"
         size="sm"
@@ -63,6 +63,6 @@ function MobileNavAuthLoggedOut() {
       >
         Sign up
       </HeaderButton>
-    </li>
+    </div>
   )
 }
