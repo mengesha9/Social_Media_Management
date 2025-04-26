@@ -1,5 +1,3 @@
-"use client"
-
 import React from "react"
 import PricingCard from "./ui/card-pricing"
 import Header from "./header/header"
@@ -174,10 +172,10 @@ const SectionPricing = () => {
   ]
 
   return (
-    <div className="bg-background-secondary relative overflow-hidden">
-      <div id="pricing" className="absolute -top-20 left-0 z-50 h-10 w-10" />
-
-      {/* Dotted background pattern */}
+    <div
+      id="pricing"
+      className="bg-background-secondary relative scroll-mt-20 overflow-hidden"
+    >
       <div
         className="pointer-events-none absolute top-0 left-0 h-[40%] w-full opacity-20"
         style={{
@@ -190,7 +188,6 @@ const SectionPricing = () => {
         }}
       />
 
-      {/* Simple background gradient */}
       <div className="absolute inset-0 opacity-20">
         <div className="bg-primary absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-[180px]"></div>
       </div>
