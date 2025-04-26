@@ -40,7 +40,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
             style={{
               height: isOpen ? menuRef.current?.scrollHeight : 0,
             }}
-            className={` ${isOpen ? "border-b duration-400 ease-out" : "duration-250 ease-in"} bg-background relative z-10 overflow-hidden transition-all`}
+            className={` ${isOpen ? "border-b duration-500 ease-out" : "duration-250 ease-in"} bg-background relative z-10 overflow-hidden transition-all`}
           >
             <div className="relative flex flex-col gap-4 p-4">
               {links.map(({ icon, label, href, id }, index) => (
@@ -49,11 +49,11 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
                   href={href}
                   style={{
                     transitionDelay: isOpen
-                      ? `${index * 0.05 + 0.075}s`
-                      : ".3s",
+                      ? `${index * 0.05 + 0.12}s`
+                      : ".24s",
                   }}
                   onClick={() => setIsOpen(false)}
-                  className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-200" : "translate-y-4 opacity-5"} flex flex-row items-center gap-2 border-b py-4`}
+                  className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-350" : "translate-y-6 opacity-5"} flex flex-row items-center gap-2 border-b py-4`}
                 >
                   {icon && createElement(icon, { className: "w-5 h-5" })}
                   {label}
@@ -62,10 +62,10 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
               <div
                 style={{
                   transitionDelay: isOpen
-                    ? `${links.length * 0.05 + 0.075}s`
-                    : ".3s",
+                    ? `${links.length * 0.05 + 0.12}s`
+                    : ".24s",
                 }}
-                className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-200" : "translate-y-4 opacity-5"}`}
+                className={` ${isOpen ? "translate-y-0 opacity-100 transition-all duration-350" : "translate-y-6 opacity-5"}`}
               >
                 {children}
               </div>
