@@ -1,11 +1,11 @@
 "use client"
 
-import Logo from "@/components/interface/logo"
 import Link from "next/link"
 import { createElement, useRef, useState } from "react"
 import HeaderButton from "../ui/header-button"
 import { links } from "./landing-navigation"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import SquibIcon from "@/components/interface/squib-icon"
 
 export default function MobileNav({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -13,9 +13,9 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="bg-background fixed top-0 z-50 w-full border-b shadow-sm">
-      <nav className="relative mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 py-6">
+      <nav className="relative mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 py-3">
         <Link href="/#hero" onClick={() => setIsOpen(false)}>
-          <Logo className="w-25" />
+          <SquibIcon className="w-25" />
         </Link>
 
         <HeaderButton
