@@ -1,4 +1,3 @@
-"use client"
 import {
   MagnifyingGlassIcon,
   WindowIcon,
@@ -56,14 +55,23 @@ const content: {
 
 const SectionFeatures = () => {
   return (
-    <div className="z-10 flex w-full flex-col gap-8 px-4 pt-12 pb-8 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:pt-16 sm:pb-16 md:pt-24 md:pb-24 lg:pt-24 lg:pb-24">
-      <Header
-        title="Features That Drive Growth"
-        subtitle="A deeper dive into Agents by Squib"
-        size="xl"
-      />
+    <div
+      id="features"
+      className="z-10 flex w-full scroll-mt-20 flex-col items-center justify-center gap-8 px-4 py-16 pt-24 sm:mx-auto sm:max-w-screen-lg sm:gap-16 sm:py-24 sm:pt-28 md:py-32 md:pt-32 lg:py-24 lg:pt-24"
+    >
+      <div className="w-full px-0 text-center sm:px-6">
+        <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:text-center">
+          Effortless Growth
+        </p>
+        <Header
+          title="Features That Drive Growth"
+          subtitle="A deeper dive into Agents by Squib"
+          size="xl"
+          className="text-left sm:text-center"
+        />
+      </div>
       <FeaturesMobile />
-      <div className="hidden grid-cols-1 gap-10 sm:grid md:grid-cols-2 lg:grid-cols-3">
+      <div className="hidden w-full grid-cols-1 gap-10 sm:grid md:grid-cols-2 lg:grid-cols-3">
         {content.map((item, index) => (
           <motion.div
             initial={{ opacity: 0 }}
