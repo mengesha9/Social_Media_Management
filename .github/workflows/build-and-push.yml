@@ -44,12 +44,9 @@ jobs:
 
       - name: Create staging env file
         run: |
-          echo "# Staging environment configuration" > ./agent-api/.env
-          echo "NODE_ENV=staging" >> ./agent-api/.env
-          echo "SERVICE_KEY=${{ secrets.STAGING_SERVICE_KEY }}" >> ./agent-api/.env
-          echo "REDIS_PORT=6380" >> ./agent-api/.env
-          echo "DB_PORT=5433" >> ./agent-api/.env
-          echo "API_PORT=8082" >> ./agent-api/.env
+          echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
+          echo "# In production, real environment variables should be configured" >> ./agent-api/.env
+          echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
 
       # Build and push Vector image
       - name: Build and push Vector image
