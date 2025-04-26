@@ -118,6 +118,7 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
  	"type" "action_type" NOT NULL,
  	"status" "status" NOT NULL,
  	"data" jsonb NOT NULL,
+	"post_at" timestamp,
 	"rejection_reason" text,
  	"updated_at" timestamp DEFAULT now() NOT NULL,
  	"created_at" timestamp DEFAULT now() NOT NULL
