@@ -1,4 +1,5 @@
-adminuser@localhost:~/app$ cat docker-compose.yml
+version: '3.9'
+
 services:
   vector:
     image: magacek/dev-vector:latest
