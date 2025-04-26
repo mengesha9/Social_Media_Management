@@ -42,7 +42,7 @@ const links = [
   },
 ]
 
-const LandingNavigation = () => {
+const LandingNavigation = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -96,35 +96,8 @@ const LandingNavigation = () => {
             </li>
           ))}
         </ul>
-        <div
-          className={cn(
-            "hidden justify-end gap-2 md:flex",
-            isMain ? "w-fit" : "w-[100px]"
-          )}
-        >
-          <HeaderButton
-            variant="outline"
-            size="sm"
-            hoverEffect={false}
-            shadowEffect={false}
-            className="shadow-sm hover:shadow-md"
-            action="link"
-            href="/accounts/sign-in"
-          >
-            Login
-          </HeaderButton>
-          <HeaderButton
-            variant="primary"
-            size="sm"
-            hoverEffect={false}
-            shadowEffect={false}
-            className="shadow-sm hover:shadow-md"
-            action="link"
-            href="/accounts/sign-up"
-          >
-            Sign up
-          </HeaderButton>
-        </div>
+        <div className="hidden md:inline-block">{children}</div>
+
         {/* Mobile menu */}
         <div className="md:hidden">
           <HeaderButton
@@ -166,30 +139,7 @@ const LandingNavigation = () => {
                 </Link>
               </li>
             ))}
-            <li className="py-6">
-              <HeaderButton
-                variant="outline"
-                size="md"
-                action="link"
-                href="/accounts/sign-in"
-                hoverEffect={false}
-                shadowEffect={false}
-                className="w-full justify-center"
-              >
-                Login
-              </HeaderButton>
-              <HeaderButton
-                variant="primary"
-                size="md"
-                action="link"
-                href="/accounts/sign-up"
-                hoverEffect={false}
-                shadowEffect={false}
-                className="mt-4 w-full justify-center"
-              >
-                Sign up
-              </HeaderButton>
-            </li>
+            {children}
           </ul>
         </div>
       </nav>

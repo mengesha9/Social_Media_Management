@@ -165,14 +165,14 @@ const SectionHeader = () => {
           </Button>
         </motion.div>
       </div>
-      <div className="relative mt-8 w-full overflow-hidden">
-        <div className="relative w-full">
-          <Marquee className="mb-4 [--duration:40s]">
+      <div className="relative mt-8 hidden w-full overflow-hidden md:inline-block">
+        <div className="relative w-full overflow-hidden">
+          <Marquee className="mb-2 w-fit [--duration:40s] md:mb-4">
             {socialItems.slice(0, socialItems.length / 2).map((item, i) => (
               <SocialMediaCard key={`social-top-${i}`} {...item} />
             ))}
           </Marquee>
-          <Marquee reverse className="[--duration:40s]">
+          <Marquee reverse className="w-fit [--duration:40s]">
             {socialItems.slice(socialItems.length / 2).map((item, i) => (
               <SocialMediaCard key={`social-bottom-${i}`} {...item} />
             ))}
