@@ -84,25 +84,28 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install pnpm
+        run: npm install -g pnpm
+
       - name: Cache dependencies
         uses: actions/cache@v3
         with:
           path: |
             Frontend/node_modules
-            ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('Frontend/package.json') }}
+            ~/.pnpm-store
+          key: ${{ runner.os }}-node-${{ hashFiles('Frontend/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-node-
 
       - name: Install dependencies
-        run: npm install
+        run: pnpm install
 
       - name: Run ESLint (with report)
         id: lint
         continue-on-error: true
         run: |
           echo "Running ESLint check..."
-          npm run lint > lint_report.txt 2>&1 || true
+          pnpm run lint > lint_report.txt 2>&1 || true
           echo "LINT_OUTPUT<<EOF" >> $GITHUB_ENV
           cat lint_report.txt >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
@@ -112,7 +115,7 @@ jobs:
         continue-on-error: true
         run: |
           echo "Running TypeScript check..."
-          npm run type-check > type_check_report.txt 2>&1 || true
+          pnpm run type-check > type_check_report.txt 2>&1 || true
           echo "TYPE_CHECK_OUTPUT<<EOF" >> $GITHUB_ENV
           cat type_check_report.txt >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
