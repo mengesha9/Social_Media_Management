@@ -4,6 +4,7 @@ linters:
     - gocritic
     - revive
     - errcheck
+    - ineffassign
   enable:
     - gofmt
     - govet
