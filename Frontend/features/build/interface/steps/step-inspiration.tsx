@@ -29,22 +29,31 @@ export default function StepInspiration() {
   })
 
   const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
-    setFormData((prev) => ({
+    const sites: string[] = data.websites?.trim()
+      ? [data.websites.trim()]
+      : []
+  
+    setFormData(prev => ({
       ...prev,
+      twitterAccounts: data.twitterAccounts,
+      websites: data.websites ?? "", 
     }))
+
     const { data: scrapeData, error } = await createScrapeJob({
       username: data.twitterAccounts,
-      websites: [data.websites],
+      websites: sites,
     })
+  
     if (error) {
       toast({
-        title: "Error",
+        title:       "Error",
         description: "Failed to create scrape job",
       })
       return
     }
     setScrapingJobId(scrapeData)
   }
+  
 
   if (scrapingJobId) {
     return <StepScraping scrapingJobId={scrapingJobId} />
