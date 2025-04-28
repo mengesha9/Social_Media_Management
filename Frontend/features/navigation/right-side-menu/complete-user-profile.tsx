@@ -5,9 +5,6 @@ import { Suspense } from "react"
 
 const stepConfig = {
   hasCreatedProfile: "Create your profile",
-  hasBuiltFirstAgent: "Build your first Agent",
-  hasStartedAgent: "Deploy your Agent",
-  hasMonitoredAgent: "View analytics for an Agent",
   hasVerifiedEmail: "Verify your email",
 }
 
@@ -25,32 +22,21 @@ async function CompleteUserProfileInner() {
   if (error || !data) {
     return <></>
   }
-  if (
-    data.hasBuiltFirstAgent &&
-    data.hasStartedAgent &&
-    data.hasMonitoredAgent &&
-    data.hasVerifiedEmail
-  ) {
-    return <></>
-  }
 
   const steps = {
     hasCreatedProfile: true,
     hasVerifiedEmail: data.hasVerifiedEmail,
-    hasBuiltFirstAgent: data.hasBuiltFirstAgent,
-    hasStartedAgent: data.hasStartedAgent,
-    hasMonitoredAgent: data.hasMonitoredAgent,
   }
 
   const completedSteps = Object.values(steps).filter(Boolean)
-  const progress = (completedSteps.length / 5) * 100
+  const progress = (completedSteps.length / 2) * 100
 
   return (
     <div className="bg-card-background animate-fade-in flex flex-col gap-4 rounded-md border p-4">
       <div className="flex flex-col justify-between xl:flex-row xl:items-center">
         <h3 className="text-sm font-medium">Complete Your Profile</h3>
         <p className="text-muted-foreground text-xs">
-          {completedSteps.length} / {5} Completed
+          {completedSteps.length} / {2} Completed
         </p>
       </div>
       <div className="flex flex-row items-center gap-3">
