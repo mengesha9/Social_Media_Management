@@ -99,7 +99,6 @@ func main() {
 	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
 
-
 	// New action routes
 	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
 	userAuth.HandleFunc("/actions/{id}/approve", actionsHandler.ApprovePendingAction).Methods("POST")
