@@ -87,12 +87,18 @@ func main() {
 	scraperAuth := m.PathPrefix("").Subrouter()
 	scraperAuth.Use(middleware.ScraperAuthMiddleware)
 
+	m.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	}).Methods("GET")
+
 	// Protected routes
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// agent start/stop routes
 	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
+
 
 	// New action routes
 	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
