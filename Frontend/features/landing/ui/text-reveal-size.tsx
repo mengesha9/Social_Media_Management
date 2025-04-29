@@ -1,10 +1,10 @@
-import { motion, MotionValue, useTransform } from "motion/react"
-import { ComponentPropsWithoutRef, FC, ReactNode } from "react"
+import { motion, MotionValue, useTransform, motionValue } from "motion/react"
+import { ComponentPropsWithoutRef, FC } from "react"
 import { cn } from "@/utils/ui/utils"
 
 export interface TextRevealSizeProps extends ComponentPropsWithoutRef<"div"> {
   children: string
-  scrollProgress: MotionValue<number>
+  scrollProgress?: MotionValue<number> | number
 }
 
 export const TextRevealSize: FC<TextRevealSizeProps> = ({
@@ -22,12 +22,23 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
     line.split(" ").filter((word) => word.length > 0)
   )
 
+  // Normalize scrollProgress to MotionValue
+  const progress = (() => {
+    if (typeof scrollProgress === "number") {
+      return motionValue(scrollProgress)
+    }
+    if (!scrollProgress) {
+      return motionValue(1)
+    }
+    return scrollProgress
+  })()
+
   return (
     <div className={cn("relative z-0 w-full", className)}>
       <div className="flex w-full items-center justify-center pt-6 sm:pt-8">
         <div
           className={cn(
-            "text-foreground/20 flex w-full max-w-4xl flex-col items-center text-lg leading-relaxed font-medium sm:text-xl md:text-2xl"
+            "text-foreground/20 flex w-full max-w-4xl flex-col items-center text-lg leading-none font-medium sm:text-xl md:text-2xl"
           )}
         >
           {wordsByLine.map((lineWords, lineIndex) => (
@@ -49,23 +60,15 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
                 const start = (wordPosition / totalWords) * 0.8
                 const end = start + wordFraction * 1.5
 
-                const opacity = useTransform(
-                  scrollProgress,
-                  [start, end],
-                  [0, 1]
-                )
-                const scale = useTransform(
-                  scrollProgress,
-                  [start, end],
-                  [0.9, 1.05]
-                )
+                const opacity = useTransform(progress, [start, end], [0, 1])
+                const scale = useTransform(progress, [start, end], [0.9, 1.05])
 
                 const isHighlighted1 = word === "grind" || word === "grind."
                 const isHighlighted2 =
                   word === "messaging" || word === "messaging."
 
                 return (
-                  <span key={wordIndex} className="relative mr-1 md:mr-2">
+                  <span key={wordIndex} className="relative mr-0 md:mr-0">
                     <span className="absolute opacity-30">{word}</span>
                     <motion.span
                       style={{ opacity, scale }}
