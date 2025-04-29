@@ -30,6 +30,11 @@ export default function AuthPageWrapper({
         description:
           "Enter your email and we'll send you a link to reset your password",
       },
+      "reset-password": {
+        title: "Reset your password",
+        description:
+          "Enter your new password and confirm it to reset your password",
+      },
     }
 
   return (
@@ -52,7 +57,8 @@ export default function AuthPageWrapper({
             </>
           )}
           {(currentRoute === "sign-up" ||
-            currentRoute === "forgot-password") && (
+            currentRoute === "forgot-password" ||
+            currentRoute === "reset-password") && (
             <>
               <p className="text-sm">Already have an account?</p>
               <Link
@@ -103,7 +109,7 @@ export default function AuthPageWrapper({
             {children}
           </Tabs>
         )}
-        {currentRoute === "forgot-password" && children}
+        {(currentRoute === "forgot-password" || currentRoute === "reset-password") && children}
       </div>
       <div className="auth-gradient-grid absolute top-0 left-0 h-screen w-screen" />
     </div>
