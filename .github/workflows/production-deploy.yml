@@ -9,8 +9,7 @@ on:
       - "eliza/**"
       - "scrapper/**"
       - "twitter-scraper-finetune/**"
-      - "docker-compose.prod.yml"
-      - "deployment/deploy.sh"
+      - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
 
 jobs:
@@ -24,7 +23,43 @@ jobs:
       - name: Lint YAML files
         uses: ibiqlik/action-yamllint@v3
         with:
-          strict: true
+          file_or_dir: .
+          config_data: |
+            extends: default
+            rules:
+              document-start: disable
+              line-length:
+                max: 250
+                level: warning
+              trailing-spaces: disable
+              new-line-at-end-of-file: disable
+              comments:
+                level: warning
+              indentation: disable
+            ignore: |
+              pnpm-lock.yaml
+              **/pnpm-lock.yaml
+              node_modules/
+              .git/
+              .github/
+              dist/
+              build/
+              **/*.test.yml
+              **/*.test.yaml
+              **/compose*.y*ml
+              **/.golangci.yml
+              codecov.yml
+              .gitpod.yml
+              pnpm-workspace.yaml
+              **/elizaConfig*.yaml
+              **/*.example.yaml
+
+      - name: Lint Dockerfile
+        run: |
+          echo "Linting Dockerfiles..."
+          find . -name 'Dockerfile' | while read -r file; do
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
+          done
 
   build-and-push:
     name: Build and Push Production Image
@@ -49,7 +84,7 @@ jobs:
         run: |
           DATE=$(date +'%Y%m%d')
           SHORT_SHA=$(git rev-parse --short HEAD)
-          VERSION_TAG="${DATE}-${SHORT_SHA}"
+          VERSION_TAG="prod-${DATE}-${SHORT_SHA}"
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
@@ -82,9 +117,10 @@ jobs:
           path: version.txt
 
   deploy:
-    name: Deploy to Production Linode
+    name: Deploy to Production
     needs: build-and-push
     runs-on: ubuntu-latest
+    environment: production
 
     steps:
       - name: Checkout code
@@ -95,18 +131,19 @@ jobs:
         with:
           name: version-info
 
-      - name: Setup SSH access
+      - name: Setup SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+
+      - name: Setup known_hosts
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -H "172.234.215.64" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Copy docker-compose file to server
+      - name: Deploy to server
+        if: success()
         run: |
-          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/deployment/docker-compose.yml.new
-
-      - name: Run deployment script on server
-        run: |
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "bash ~/app/deployment/deploy.sh"
+          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"

@@ -1,5 +1,3 @@
-"use client"
-
 import React from "react"
 
 import PreviewInteraction from "./ui/preview-interaction"
@@ -21,8 +19,8 @@ const SectionPreview: React.FC<SectionPreviewProps> = ({ className = "" }) => {
       }}
       className={`w-full ${className}`}
     >
-      <Card className="bg-background w-full overflow-hidden p-6 pb-8 shadow-lg">
-        <PreviewInteraction />
+      <Card className="bg-background w-full overflow-hidden p-6 pb-8 shadow-lg relative z-20">
+        <PreviewInteraction className="z-10" />
       </Card>
     </motion.div>
   )

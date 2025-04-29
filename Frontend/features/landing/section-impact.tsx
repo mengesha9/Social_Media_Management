@@ -1,4 +1,3 @@
-"use client"
 import React from "react"
 import HeaderButton from "./ui/header-button"
 import {
@@ -8,9 +7,9 @@ import {
   ChatBubbleLeftIcon,
   ClockIcon,
 } from "@heroicons/react/24/outline"
-import Image from "next/image"
 import Header from "./header/header"
 import { motion } from "motion/react"
+import TiltedCard from "./ui/tilted-card"
 
 const content = [
   {
@@ -66,14 +65,35 @@ const SectionImpact = () => {
             </HeaderButton>
           </motion.div>
         </Header>
-        <div className="bg-secondary/80 hidden h-fit w-full rounded-md p-2 shadow-sm sm:block">
-          <div className="h-fit w-full overflow-hidden rounded-md border">
-            <Image
-              src="/branding/internal/landing/dashboard-preview.png"
-              alt="Impact"
-              width={3553}
-              height={2943}
-              className="object-cover"
+        <div className="bg-secondary/80 hidden h-fit w-full rounded-xl p-3 shadow-lg transition-all duration-300 sm:block">
+          <div className="relative h-[350px] w-full overflow-hidden rounded-lg border md:h-[450px] lg:h-[550px] xl:h-[850px]">
+            <TiltedCard
+              imageSrc="/branding/internal/landing/dashboard-preview.png"
+              altText="Analytics Dashboard"
+              containerHeight="100%"
+              containerWidth="100%"
+              imageHeight="auto"
+              imageWidth="100%"
+              scaleOnHover={1.05}
+              rotateAmplitude={20}
+              showMobileWarning={false}
+              showTooltip={false}
+              captionText="Agent Dashboard"
+              useNextImage={true}
+              priority={true}
+              quality={100}
+              overlayContent={
+                <div className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                  <div className="absolute inset-0 flex items-start justify-center translate-y-2 transform opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    <div className="mt-60">
+                      <span className="inline-flex items-center rounded-md bg-black/70 px-3 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
+                        Agent Dashboard
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              }
+              displayOverlayContent={true}
             />
           </div>
         </div>

@@ -1,3 +1,5 @@
+# Production Docker Compose configuration
+# Last updated: Testing final production deployment
 version: '3.9'
 
 services:
@@ -62,7 +64,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       TOGETHER_API_KEY: ${TOGETHER_API_KEY}
       REDIS_HOST: redis
-      REDIS_PORT: 6379
+      REDIS_PORT: 6380
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       MAX_TWEETS: 100
       MIN_DELAY: 1000
@@ -208,7 +210,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:6380:6379"
     networks:
       - backend
     volumes:
