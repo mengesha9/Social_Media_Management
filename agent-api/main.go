@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"agentapi/api/action"
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
 	stripeApi "agentapi/api/stripe"
@@ -13,6 +14,7 @@ import (
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
+	"agentapi/services/actions"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
@@ -56,6 +58,7 @@ func main() {
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
+	actionsService := actions.NewActionsService(analyticsService)
 	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
@@ -65,6 +68,7 @@ func main() {
 
 	userAgentHandler := agent.NewUserAgentHandler(agentService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
+	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
 	stripeWebhookHandler := stripeApi.NewWebhookHandler()
@@ -83,12 +87,23 @@ func main() {
 	scraperAuth := m.PathPrefix("").Subrouter()
 	scraperAuth.Use(middleware.ScraperAuthMiddleware)
 
+	m.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	}).Methods("GET")
+
 	// Protected routes
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
 	// agent start/stop routes
 	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
+
+	// New action routes
+	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
+	userAuth.HandleFunc("/actions/{id}/approve", actionsHandler.ApprovePendingAction).Methods("POST")
+	userAuth.HandleFunc("/actions/{id}/cancel", actionsHandler.CancelPendingAction).Methods("POST")
+	// hit when an action is created without need for approval
 
 	// Tweet routes
 	elizaAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
@@ -186,6 +201,35 @@ func main() {
 			}
 
 			log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			retryCount++
+			time.Sleep(10 * time.Second)
+		}
+	}()
+	go func() {
+		log.Println("Starting health check for express API...")
+		maxRetries := 30
+		retryCount := 0
+
+		for {
+			if retryCount >= maxRetries {
+				log.Printf("Failed to connect to express API after %d attempts. Continuing anyway...", maxRetries)
+				return
+			}
+
+			r, err := http.Get("http://express-api:8081/health")
+			if err != nil {
+				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+
+			if r.StatusCode == 200 {
+				log.Println("Express API is healthy!")
+				return
+			}
+
+			log.Printf("Express API returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
 			retryCount++
 			time.Sleep(10 * time.Second)
 		}

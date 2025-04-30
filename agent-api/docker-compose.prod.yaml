@@ -1,0 +1,367 @@
+# Production Docker Compose configuration
+# Last updated: Testing final production deployment
+version: '3.9'
+
+services:
+  vector:
+    image: magacek/prod-vector:latest
+    environment:
+      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
+      - VECTOR_LOG=debug
+    networks:
+      - backend
+    depends_on:
+      - manager
+      - eliza
+      - db
+    restart: unless-stopped
+    platform: linux/amd64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+  scrapper:
+    image: magacek/prod-scrapper:latest
+    platform: linux/amd64
+    environment:
+      PORT: 5055
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    ports:
+      - "5055:5055"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "1"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+  twitter-scraper:
+    image: magacek/prod-twitter-scraper:latest
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-production}
+      TWITTER_USERNAME: ${TWITTER_USERNAME}
+      TWITTER_PASSWORD: ${TWITTER_PASSWORD}
+      TWITTER_EMAIL: ${TWITTER_EMAIL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY}
+      REDIS_HOST: redis
+      REDIS_PORT: 6380
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MAX_TWEETS: 100
+      MIN_DELAY: 1000
+      MAX_DELAY: 3000
+      MAX_RETRIES: 5
+      RETRY_DELAY: 5000
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    depends_on:
+      - redis
+
+  manager:
+    image: magacek/prod-squib:latest
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - eliza
+    networks:
+      - backend
+    env_file:
+      - .env
+    environment:
+      - FIREBASE_ADMIN_PROJECT_ID
+      - FIREBASE_ADMIN_CLIENT_EMAIL
+      - FIREBASE_ADMIN_PRIVATE_KEY
+      - CLIENT_CERT_URL
+      - DATABASE_URL=${DATABASE_URL}
+      - SERVICE_KEY=${SERVICE_KEY}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    platform: linux/amd64
+
+  eliza:
+    image: magacek/prod-eliza:latest
+    platform: linux/amd64
+    stdin_open: true
+    tty: true
+    environment:
+      ELIZA_SECRET: ${ELIZA_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      POSTGRES_URL: ${POSTGRES_URL}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY}
+      USE_OPENAI_EMBEDDING: "true"
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      REDPILL_API_KEY: ${REDPILL_API_KEY}
+      ELEVENLABS_MODEL_ID: ${ELEVENLABS_MODEL_ID}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID}
+      ELEVENLABS_VOICE_STABILITY: "0.5"
+      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+      ELEVENLABS_VOICE_STYLE: "0.66"
+      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+      TWITTER_DRY_RUN: "false"
+      X_SERVER_URL: ${X_SERVER_URL}
+      BIRDPEYE_API_KEY: ${BIRDPEYE_API_KEY}
+      SOL_ADDRESS: ${SOL_ADDRESS}
+      SLIPPAGE: "1"
+      RPC_URL: ${RPC_URL}
+      HELIUS_API_KEY: ${HELIUS_API_KEY}
+      SERVER_PORT: "3000"
+      WALLET_SECRET_SALT: ${WALLET_SECRET_SALT}
+      POST_INTERVAL_MIN: "10"
+      POST_INTERVAL_MAX: "20"
+      ENFORCE_POST_INTERVAL: "true"
+      IQSOlRPC: ""
+      ENABLE_ACTION_PROCESSING: "true"
+      IQ_WALLET_ADDRESS: ""
+      AGENT_API_URL: "http://manager:8080"
+      TURBO_TELEMETRY_DISABLED: "1"
+    depends_on:
+      - db
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: pgvector/pgvector:pg17
+    platform: linux/amd64
+    shm_size: 128mb
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      POSTGRES_PORT: "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - FOWNER
+      - DAC_OVERRIDE
+
+  redis-node-1:
+    image: redis:7-alpine
+    env_file:
+      - .env
+    volumes:
+      - ./redis/node-1.conf:/usr/local/etc/redis/redis.conf
+      - redis_data_1:/data
+    networks:
+      - backend
+    ports:
+      - "6380:6379"
+      - "16380:16379"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        # fix ownership so Redis can write /data  
+        chown -R redis:redis /data
+        # start Redis, overriding the auth flags  
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --requirepass "$REDIS_PASSWORD" \
+          --masterauth "$REDIS_PASSWORD"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis-node-2:
+    image: redis:7-alpine
+    env_file:
+      - .env
+    volumes:
+      - ./redis/node-2.conf:/usr/local/etc/redis/redis.conf
+      - redis_data_2:/data
+    networks:
+      - backend
+    ports:
+      - "6381:6379"
+      - "16381:16379"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        chown -R redis:redis /data
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --requirepass "$REDIS_PASSWORD" \
+          --masterauth "$REDIS_PASSWORD"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis-node-3:
+    image: redis:7-alpine
+    env_file:
+      - .env
+    volumes:
+      - ./redis/node-3.conf:/usr/local/etc/redis/redis.conf
+      - redis_data_3:/data
+    networks:
+      - backend
+    ports:
+      - "6382:6379"
+      - "16382:16379"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        chown -R redis:redis /data
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --requirepass "$REDIS_PASSWORD" \
+          --masterauth "$REDIS_PASSWORD"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis-cluster-init:
+    image: redis:7-alpine
+    depends_on:
+      redis-node-1:
+        condition: service_healthy
+      redis-node-2:
+        condition: service_healthy
+      redis-node-3:
+        condition: service_healthy
+    networks:
+      - backend
+    command: >
+      sh -c "redis-cli --cluster create 
+      redis-node-1:6379 
+      redis-node-2:6379 
+      redis-node-3:6379 
+      --cluster-replicas 0 
+      --cluster-yes 
+      -a ${REDIS_PASSWORD}"
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+  express-api:
+    image: magacek/express-api:latest
+    ports:
+      - "8081:8081"
+    networks:
+      - backend
+    environment:
+      - PORT=8081
+      - SUPABASE_URL=${SUPABASE_URL}
+      - DATABASE_URL=${DATABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
+      - STRIPE_SK=${STRIPE_SK}
+      - HOURLY_PRICE_ID=${HOURLY_PRICE_ID}
+      - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - ADDITIONAL_AGENT_PRICE_ID=${ADDITIONAL_AGENT_PRICE_ID}
+    depends_on:
+      - manager
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+volumes:
+  postgres_data:
+    name: postgres17_data_squib
+  redis_data_1:
+    name: redis_data_1
+  redis_data_2:
+    name: redis_data_2
+  redis_data_3:
+    name: redis_data_3
+  go-mod-cache:
+  go-build-cache:
+  vector-data:
+  pnpm-store:
+    name: pnpm-store-cache
+
+networks:
+  backend:
+    name: backend

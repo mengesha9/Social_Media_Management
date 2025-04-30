@@ -16,7 +16,6 @@ FROM --platform=linux/amd64 alpine:3.19 as dev
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 COPY --from=build --chown=appuser:appgroup /go/bin/app /app
-COPY --chown=appuser:appgroup .env /
 
 USER appuser:appgroup
 EXPOSE 8080
@@ -25,7 +24,6 @@ CMD ["/app"]
 FROM --platform=linux/amd64 gcr.io/distroless/static-debian11 as prod
 
 COPY --from=build --chown=65532:65532 /go/bin/app /app
-COPY --chown=65532:65532 .env /
 USER 65532:65532
 EXPOSE 8080
 CMD ["/app"]

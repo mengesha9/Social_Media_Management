@@ -30,6 +30,7 @@ export const actionsTable = pgTable("actions", {
   type: actionTypeEnum("type").notNull(),
   status: actionStatusEnum("status").notNull(),
   data: jsonb("data").$type<ActionMetadata>().notNull(),
+  postAt: timestamp("post_at"),
   rejectionReason: text("rejection_reason"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),

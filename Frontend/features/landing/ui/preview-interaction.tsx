@@ -44,23 +44,13 @@ export const initialContent: InteractionContent[] = [
     suggestedReply:
       "Heard of Squib? Why not automate your brand growth with a network of agents?",
   },
-  {
-    id: 2,
-    type: "like-reaction",
-    agentName: "AI Agent",
-    mediaName: "@shoecompany",
-    timestamp: new Date(Date.now() - 1800000).toISOString(),
-    post: {
-      author: "@brianrosen",
-      message: "Running a business is hard. Do you agree?",
-      likes: 812,
-      replies: 302,
-      retweets: 94,
-    },
-  },
 ]
 
-const PreviewInteraction = () => {
+interface PreviewInteractionProps {
+  className?: string;
+}
+
+const PreviewInteraction = ({ className = "" }: PreviewInteractionProps) => {
   const [interactionContent, setInteractionContent] = useState<
     InteractionContent[]
   >([])
@@ -101,10 +91,10 @@ const PreviewInteraction = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-row items-center gap-2">
-        <span className="text-foreground text-base font-normal">Today</span>
-        <div className="bg-secondary h-px w-full" />
+    <div className={`flex flex-col gap-4 ${className}`}>
+      <div className="flex flex-row gap-2 items-center">
+        <span className="text-base font-normal text-gray-950">Today</span>
+        <div className="h-px bg-gray-100 w-full" />
       </div>
       {interactionContent.map((item, index) => (
         <PostCard

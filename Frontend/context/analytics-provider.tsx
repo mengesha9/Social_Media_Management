@@ -177,10 +177,10 @@ export function AgentAnalyticsProvider({
     const parsedPayload = parsePayload(payload)
     if (agentActions.length >= 100) {
       setNewActionId(parsedPayload.id)
-      setAgentActions((prev) => [parsedPayload, ...prev.slice(0, -1)])
+      setAgentActions((prev: any) => [parsedPayload, ...prev.slice(0, -1)])
     } else {
       setNewActionId(parsedPayload.id)
-      setAgentActions((prev) => [parsedPayload, ...prev])
+      setAgentActions((prev: any) => [parsedPayload, ...prev])
     }
     if (
       !latestActionDateState ||
@@ -194,8 +194,10 @@ export function AgentAnalyticsProvider({
   }, [])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
-    setAgentActions((prev) => {
-      const index = prev.findIndex((action) => action.id === payload.new.id)
+    setAgentActions((prev: any) => {
+      const index = prev.findIndex(
+        (action: any) => action.id === payload.new.id
+      )
       const parsedPayload = parsePayload(payload)
       if (
         !latestActionDateState ||
