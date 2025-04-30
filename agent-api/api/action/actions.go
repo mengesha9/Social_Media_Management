@@ -5,6 +5,7 @@ import (
 	"agentapi/services/actions"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"time"
 
@@ -46,14 +47,16 @@ func (h *ActionsHandler) RegisterAction(w http.ResponseWriter, r *http.Request) 
 
 func (h *ActionsHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Request) {
 	// this has to be a post request with the id of the action to approve
-	id := r.URL.Query().Get("id")
+	id := mux.Vars(r)["id"]
 	if id == "" {
+		log.Printf("missing action ID")
 		http.Error(w, "Missing action ID", http.StatusBadRequest)
 		return
 	}
 	// this also has a body with:  { time: "instant" | "auto" | type Date }
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
+		log.Printf("error reading body: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -63,45 +66,35 @@ func (h *ActionsHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Req
 	}
 	err = json.Unmarshal(body, &approveAction)
 	if err != nil {
+		log.Printf("error unmarshalling approve action: %v", err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	var postTime time.Time
-	switch t := approveAction.Time.(type) {
-	case string:
-		if t == "instant" {
-			postTime = time.Now()
-		} else if t == "auto" {
-			// Get the next available time slot
-			postTime, err = h.actionsService.GetNextAvailableTimeSlot(r.Context(), id)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-		} else {
+	if approveAction.Time == "instant" {
+		postTime = time.Now()
+	} else if approveAction.Time == "auto" {
+		// Get the next available time slot
+		postTime, err = h.actionsService.GetNextAvailableTimeSlot(r.Context(), id)
+		if err != nil {
+			log.Printf("error getting next available time slot: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else {
+		// Try to parse as ISO date string
+		postTime, err = time.Parse(time.RFC3339, approveAction.Time.(string))
+		if err != nil {
+			log.Printf("invalid time value: %v", approveAction.Time)
 			http.Error(w, "Invalid time value", http.StatusBadRequest)
 			return
 		}
-	case map[string]interface{}:
-		// This is a Date object from JSON
-		timeStr, ok := t["time"].(string)
-		if !ok {
-			http.Error(w, "Invalid date format", http.StatusBadRequest)
-			return
-		}
-		postTime, err = time.Parse(time.RFC3339, timeStr)
-		if err != nil {
-			http.Error(w, "Invalid date format", http.StatusBadRequest)
-			return
-		}
-	default:
-		http.Error(w, "Invalid time format", http.StatusBadRequest)
-		return
 	}
 
 	err = h.actionsService.ApproveAction(r.Context(), id, postTime)
 	if err != nil {
+		log.Printf("error approving action: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
