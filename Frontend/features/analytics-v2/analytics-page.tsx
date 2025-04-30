@@ -2,11 +2,11 @@ import { AgentAnalyticsProvider } from "@/context/analytics-provider"
 import { getAgentActionDateBoundaries } from "@/fetches/agent/getAgentActionDateBoundaries"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { actionsTable } from "@squib/db/src/schema/actions/action-schema"
 import { InferSelectModel } from "drizzle-orm"
 import { Suspense } from "react"
 import AnalyticsActivity from "./sections/analytics-activity"
 import AnalyticsHeader from "./sections/analytics-header"
+import { actionsTable } from "@squib/db"
 
 export type ActionType = "post" | "reply" | "like" | "repost"
 

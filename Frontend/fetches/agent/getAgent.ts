@@ -1,6 +1,5 @@
-import { FullAgentInfo } from "@/types/agent"
-import { db } from "@squib/db"
-import { eq } from "drizzle-orm"
+import { actionsTable, agentBehaviorLimitsTable, db } from "@squib/db"
+import { desc, eq } from "drizzle-orm"
 import "server-only"
 import { getUserInfo } from "../user/getUserInfo"
 
@@ -17,7 +16,7 @@ export async function getAgent(agentId: string) {
     }
 
     // Get the agent data
-    const agentData: FullAgentInfo = await db.transaction(async (tx) => {
+    const agentData = await db.transaction(async (tx) => {
       // Find the agent
       const agent = userData.agents.find((a) => a.id === agentId)
       if (!agent) {
@@ -26,14 +25,14 @@ export async function getAgent(agentId: string) {
 
       // Get agent actions
       const actions = await tx.query.actionsTable.findMany({
-        where: eq(tx.query.actionsTable.agentId, agentId),
-        orderBy: [tx.query.actionsTable.createdAt.desc()],
+        where: eq(actionsTable.agentId, agentId),
+        orderBy: [desc(actionsTable.createdAt)],
         limit: 100,
       })
 
       // Get agent behavior limits
       const behaviorLimits = await tx.query.agentBehaviorLimitsTable.findFirst({
-        where: eq(tx.query.agentBehaviorLimitsTable.agentId, agentId),
+        where: eq(agentBehaviorLimitsTable.agentId, agentId),
       })
 
       if (!behaviorLimits) {
@@ -53,4 +52,4 @@ export async function getAgent(agentId: string) {
     console.error("Error fetching agent:", error)
     return { data: null, error: "Failed to fetch agent data" }
   }
-} 
+}
