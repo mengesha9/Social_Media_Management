@@ -17,8 +17,8 @@ export async function sendPasswordResetEmail(email: string) {
       return { data: null, error: "SendGrid API key not found" }
     }
 
-    // The reset password redirect URL - make sure it includes the email to help with the verification step
-    const redirectUrl = `${APP_URL}/accounts/forgot-password?email=${encodeURIComponent(email)}&verification=true`
+    // The reset password redirect URL - simplified to just the forgot-password page
+    const redirectUrl = `${APP_URL}/accounts/forgot-password`
 
     try {
       // Use the regular client for standard auth operations
