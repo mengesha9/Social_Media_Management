@@ -1,22 +1,28 @@
 "use server"
 
+import { EvaluationData } from "@/context/build/agent-build-provider"
 import { EvaluationPost } from "@/types/agent"
 import { callPrompt } from "../prompts/callPrompt"
 import { evaluationPrompt } from "../prompts/evaluationPrompt"
-import { EvaluationData } from "./createCharacter"
 import { validatePost } from "./validatePost"
 
 export const generatePosts = async (
   evaluationData: EvaluationData
-): Promise<EvaluationPost[]> => {
+): Promise<{
+  error: string | null
+  posts: EvaluationPost[]
+}> => {
   try {
     const prompt = evaluationPrompt.posts(evaluationData)
     const posts = await callPrompt<EvaluationPost[]>(prompt)
-    return posts.map(validatePost)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error(`Character not found with ID: ${evaluationData.id}`)
+    return {
+      posts: posts.map(validatePost),
+      error: null,
     }
-    throw error
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Unknown error",
+      posts: [],
+    }
   }
 }

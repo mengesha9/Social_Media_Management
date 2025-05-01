@@ -23,6 +23,7 @@ export default function StepProfile() {
       name: formData.name || "",
       bio: formData.bio || [],
       adjectives: formData.adjectives || [],
+      systemPrompt: formData.systemPrompt || "",
       postExamples: formData.postExamples || [],
       messageExamples:
         formData.messageExamples.length > 0
@@ -41,6 +42,7 @@ export default function StepProfile() {
       ...prev,
       name: data.name,
       bio: data.bio,
+      systemPrompt: data.systemPrompt,
       adjectives: data.adjectives,
       postExamples: data.postExamples,
       messageExamples: data.messageExamples,
@@ -65,7 +67,7 @@ export default function StepProfile() {
                   <FormItem>
                     <FormItemWrapper
                       label="Agent Name"
-                      description="The name of the agent"
+                      description="The name of your agent"
                       required
                     >
                       <FormControl>
@@ -82,7 +84,7 @@ export default function StepProfile() {
                   <FormItem>
                     <FormItemWrapper
                       label="Agent Biography"
-                      description="If your agent were a person, what would they do? Where would they live? Hobbies? Interests?"
+                      description="Help bring your agent to life by describing their background, location, hobbies, and interests as if they were a real person"
                       required
                     >
                       <InputCollection
@@ -100,8 +102,29 @@ export default function StepProfile() {
                 render={({ field }) => (
                   <FormItem>
                     <FormItemWrapper
+                      label="Adjectives"
+                      description="Add personality traits that define your agent's character (e.g., friendly, witty, professional)"
+                      required
+                    >
+                      <FormControl>
+                        <InputCollection
+                          field={field}
+                          placeholder="Enter adjectives"
+                          buttonText="Add Adjective"
+                        />
+                      </FormControl>
+                    </FormItemWrapper>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="systemPrompt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormItemWrapper
                       label="Agent Role & Purpose"
-                      description="What is the role of this agent? What is the purpose of this agent?"
+                      description="Describe what this agent does and how it will help users - this guides the agent's behavior"
                       required
                     >
                       <FormControl>
@@ -118,7 +141,7 @@ export default function StepProfile() {
                   <FormItem>
                     <FormItemWrapper
                       label="Example Posts"
-                      description="What are some posts your agent would write?"
+                      description="Add sample posts that showcase your agent's voice and style - these help train your agent to write similar content"
                       required
                     >
                       <FormControl>
@@ -139,7 +162,7 @@ export default function StepProfile() {
                   <FormItem>
                     <FormItemWrapper
                       label="Message Examples"
-                      description="What are some messages your agent would send based on the user?"
+                      description="Provide examples of how your agent would respond to different user messages - this helps establish your agent's conversational style"
                       required
                     >
                       <FormControl>
