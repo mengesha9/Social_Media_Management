@@ -2,7 +2,8 @@
 
 import { Toaster } from "@/components/ui/toaster"
 import { ForgotPasswordContext, ForgotPasswordProvider } from "@/context/accounts/forgot-password-provider"
-import { useContext } from "react"
+import { Loader2 } from "lucide-react"
+import { Suspense, useContext } from "react"
 import EmailRequest from "./forgot-password-steps/email-request"
 import ResetMode from "./forgot-password-steps/reset-mode"
 import VerificationMode from "./forgot-password-steps/verification-mode"
@@ -51,11 +52,16 @@ function ForgotPasswordContent() {
 // The page component that wraps the content with the provider
 export default function ForgotPasswordPage() {
   return (
-    <>
+    <Suspense fallback={
+        <div className="flex h-screen items-center justify-center">
+          <Loader2 className="w-10 h-10 animate-spin" />
+        </div>
+      }
+    >
       <ForgotPasswordProvider>
         <ForgotPasswordContent />
       </ForgotPasswordProvider>
       <Toaster />
-    </>
+    </Suspense>
   )
 }
