@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"math/rand"
 	"net/http"
 	"os"
@@ -259,9 +260,14 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 		latestTime = time.Now()
 	}
 
-	// Add random time between 30 and 120 minutes
-	randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
-	nextTime := latestTime.Add(time.Duration(randomMinutes) * time.Minute)
+	// // Add random time between 30 and 120 minutes
+	// randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
+	// nextTime := latestTime.Add(time.Duration(randomMinutes) * time.Minute)
+
+	// for testing, between 30 seconds and 120 seconds
+	randomSeconds := 30 + rand.Intn(90) // 30-120 seconds
+	nextTime := latestTime.Add(time.Duration(randomSeconds) * time.Second)
+	log.Printf("next time: %v", nextTime)
 
 	return nextTime, nil
 }

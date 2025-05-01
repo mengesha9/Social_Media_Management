@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 import {
   Tooltip,
   TooltipContent,
@@ -15,15 +16,18 @@ import React, { useRef, useState } from "react"
 
 export default function PostApprove({ action }: { action: ActionInfo }) {
   const [isRejecting, setIsRejecting] = useState(false)
+  const [isApproving, setIsApproving] = useState(false)
   const [isLoading, setIsLoading] = useState<"approve" | "reject" | null>(null)
   const { handleApproveItem, handleRejectItem } = useAgentAnalytics()
   const fieldValueRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
   const isRunning = !!agentStatus.find((status) => status === action.agentId)
 
-  const handleApprove = async () => {
+  const handleApprove = async (postAt: Date | "instant" | "auto") => {
     setIsLoading("approve")
-    await handleApproveItem(action.id)
+
+    await handleApproveItem(action.id, postAt)
+
     setIsLoading(null)
   }
 
@@ -50,35 +54,73 @@ export default function PostApprove({ action }: { action: ActionInfo }) {
           <Button
             disabled={isRejecting || isLoading === "reject"}
             loading={isLoading === "approve"}
-            onClick={handleApprove}
+            onClick={() => setIsApproving(!isApproving)}
           >
-            Approve
+            {isApproving ? "Cancel" : "Approve"}
           </Button>
           <Button
-            disabled={isRejecting || isLoading === "approve"}
+            disabled={isApproving || isLoading === "approve"}
             variant="outline"
-            onClick={() => setIsRejecting(true)}
+            onClick={() => setIsRejecting(!isRejecting)}
           >
-            Reject
+            {isRejecting ? "Cancel" : "Reject"}
           </Button>
         </div>
         {isRejecting && (
-          <div className="flex items-end gap-2">
-            <div className="flex flex-col gap-1">
-              <Label>Reason for rejection (Optional)</Label>
-              <Input ref={fieldValueRef} placeholder="Reason for rejection" />
+          <>
+            <Separator className="my-2" />
+            <div className="flex items-end gap-2">
+              <div className="flex flex-col gap-1">
+                <Label>Reason for rejection (Optional)</Label>
+                <Input ref={fieldValueRef} placeholder="Reason for rejection" />
+              </div>
+              <Button
+                loading={isLoading === "reject"}
+                onClick={handleReject}
+                variant="outline"
+              >
+                Reject
+              </Button>
             </div>
-            <Button loading={isLoading === "reject"} onClick={handleReject}>
-              Reject
-            </Button>
-            <Button
-              disabled={isLoading === "reject"}
-              variant="outline"
-              onClick={() => setIsRejecting(false)}
-            >
-              Cancel
-            </Button>
-          </div>
+          </>
+        )}
+        {isApproving && (
+          <>
+            <Separator className="my-2" />
+            <div className="flex items-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => handleApprove("instant")}
+              >
+                Post now
+              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleApprove("auto")}
+                  >
+                    Post later
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>
+                    Our algorithm will post this at the best time for your
+                    audience
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+
+              <Button
+                variant="outline"
+                onClick={() =>
+                  handleApprove(new Date(Date.now() + 2 * 60 * 1000))
+                }
+              >
+                Post at a specific time
+              </Button>
+            </div>
+          </>
         )}
       </div>
     )

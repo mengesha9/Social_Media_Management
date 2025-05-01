@@ -39,7 +39,7 @@ router.post("/approved/:id", async (req, res) => {
       updatedAt: new Date(),
     }
     if (postAt) {
-      updateData.postAt = postAt
+      updateData.postAt = new Date(postAt)
     }
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
     res.json({ message: "Action approved successfully" })

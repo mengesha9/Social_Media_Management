@@ -42,7 +42,10 @@ interface AgentAnalyticsContextType {
   handleUpdateAgentApprovalSettings: (
     settings: z.infer<typeof agentSettingsSchema>
   ) => Promise<{ data: boolean | null; error: string | null }>
-  handleApproveItem: (actionId: string) => Promise<void>
+  handleApproveItem: (
+    actionId: string,
+    postAt: Date | "instant" | "auto"
+  ) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
   filters: AgentActivityFiltersType
   selectedPeriod: string
@@ -215,12 +218,16 @@ export function AgentAnalyticsProvider({
     })
   }, [])
 
-  const handleApproveItem = async (actionId: string) => {
+  const handleApproveItem = async (
+    actionId: string,
+    postAt: Date | "instant" | "auto"
+  ) => {
     try {
       const res = await fetchWithAuthClient(
         AGENT_ACTION_APPROVE_URL(actionId),
         {
           method: "POST",
+          body: JSON.stringify({ time: postAt }),
         }
       )
       if (!res.ok) {
