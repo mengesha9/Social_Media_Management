@@ -7,11 +7,12 @@ import { format, isToday, isYesterday, startOfDay } from "date-fns"
 import { InfoIcon, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import styles from "@/styles/agent-activity.module.css"
-import { ActionInfo, Tweet } from "@/types/agent"
+import { ActionInfo } from "@/types/agent"
 import PostEvent from "./events/post-event"
 import LikeEvent from "./events/like-event"
 import ReplyEvent from "./events/reply-event"
 import RepostEvent from "./events/repost-event"
+import FeedItem from "./events/feed-item"
 
 const groupAgentActionsByDay = (agentActions: ActionInfo[]) => {
   // Get unique days by converting each action's date to start of day
@@ -48,19 +49,18 @@ const filterAgentActions = (
   filters: AgentActivityFiltersType
 ) => {
   return agentActions.filter((action) => {
-    if (filters.dateRange.from && filters.dateRange.to) {
-      if (filters.dateRange.from.getTime() === filters.dateRange.to.getTime()) {
+    if (filters.startDate && filters.endDate) {
+      if (filters.startDate.getTime() === filters.endDate.getTime()) {
         // return all actions that happened on the day of the from date
         const actionDay = startOfDay(action.updatedAt).getTime()
-        const filterDay = startOfDay(filters.dateRange.from).getTime()
+        const filterDay = startOfDay(filters.startDate).getTime()
         return actionDay === filterDay
       } else {
-        const endOfDay = new Date(filters.dateRange.to)
+        const endOfDay = new Date(filters.endDate)
         endOfDay.setHours(23, 59, 59, 999)
 
         if (
-          new Date(action.updatedAt).getTime() <
-            filters.dateRange.from.getTime() ||
+          new Date(action.updatedAt).getTime() < filters.startDate.getTime() ||
           new Date(action.updatedAt).getTime() > endOfDay.getTime()
         ) {
           return false
@@ -68,11 +68,7 @@ const filterAgentActions = (
       }
     }
 
-    if (!filters.actionType.includes(action.type)) {
-      return false
-    }
-
-    if (!filters.approvedStates.includes(action.status)) {
+    if (!filters.status.includes(action.status)) {
       return false
     }
 
@@ -80,9 +76,12 @@ const filterAgentActions = (
   })
 }
 
-export default function AgentTimeline() {
+export default function AgentTimeline({
+  initialActions,
+}: {
+  initialActions: ActionInfo[]
+}) {
   const {
-    agentActions,
     filters,
     areFiltersLoading,
     handleBottomScroll,
@@ -91,10 +90,10 @@ export default function AgentTimeline() {
   } = useAgentAnalytics()
   let dataToDisplay: ActionInfo[] = []
 
-  if (filters.actionType.length === 0 || filters.approvedStates.length === 0) {
+  if (filters.status.length === 0) {
     dataToDisplay = []
   } else {
-    dataToDisplay = filterAgentActions(agentActions, filters)
+    dataToDisplay = filterAgentActions(initialActions, filters)
   }
 
   const { days, data } = groupAgentActionsByDay(dataToDisplay)
@@ -102,10 +101,10 @@ export default function AgentTimeline() {
     <div className="flex flex-col gap-24">
       {days.length === 0 &&
         !areFiltersLoading &&
-        (agentActions.length === 0 ? (
+        (initialActions.length === 0 ? (
           <div className="mt-8 flex flex-col items-center">
             <InfoIcon className="text-muted-foreground mb-4 h-8 w-8" />
-            <h3 className="flex-shrink-0 text-2xl font-semibold">
+            <h3 className="flex-shrink-0 text-lg font-medium">
               No actions found
             </h3>
             <p className="text-muted-foreground text-sm">
@@ -115,7 +114,7 @@ export default function AgentTimeline() {
         ) : (
           <div className="mt-8 flex flex-col items-center">
             <InfoIcon className="text-muted-foreground mb-4 h-8 w-8" />
-            <h3 className="flex-shrink-0 text-2xl font-semibold">
+            <h3 className="flex-shrink-0 text-lg font-medium">
               No actions found
             </h3>
             <p className="text-muted-foreground text-sm">
@@ -127,14 +126,14 @@ export default function AgentTimeline() {
       {days.map((day) => (
         <div key={day} className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <h3 className="flex-shrink-0 text-2xl font-semibold">
+            <h3 className="flex-shrink-0 text-lg font-medium">
               {formatDayHeader(day)}
             </h3>
             <div className="bg-border h-0.5 w-full rounded-full" />
           </div>
           <div className={`flex flex-col gap-8 ${styles.timelineContainer}`}>
             {data[day].map((action) => (
-              <AgentTimelineEvent key={action.id} action={action} />
+              <FeedItem key={action.id} action={action} />
             ))}
           </div>
         </div>

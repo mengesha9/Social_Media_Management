@@ -1,0 +1,265 @@
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { useAgentAnalytics } from "@/context/analytics-provider"
+import { cn } from "@/utils/ui/utils"
+import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline"
+import { format } from "date-fns"
+import { CalendarIcon, HelpCircleIcon } from "lucide-react"
+import React, { ReactNode, useState } from "react"
+
+export default function FeedItemFooter({ actionId }: { actionId: string }) {
+  const [isPending, setIsPending] = useState<"approve" | "reject" | null>(null)
+  const { handleApproveItem, handleRejectItem } = useAgentAnalytics()
+
+  const handleApprove = async (postAt: Date | "instant" | "auto") => {
+    setIsPending("approve")
+    await handleApproveItem(actionId, postAt)
+    setIsPending(null)
+  }
+
+  const handleReject = async (reason: string) => {
+    setIsPending("reject")
+    await handleRejectItem(actionId, reason || "")
+    setIsPending(null)
+  }
+
+  return (
+    <div className="mt-1 flex gap-2">
+      <AcceptDialog onAccept={handleApprove}>
+        <Button variant="primary" size="sm">
+          Approve
+        </Button>
+      </AcceptDialog>
+      <RejectDialog onReject={handleReject}>
+        <Button variant="outline" size="sm">
+          Reject
+        </Button>
+      </RejectDialog>
+    </div>
+  )
+}
+
+interface AcceptDialogProps {
+  children: ReactNode
+  onAccept: (postAt: Date | "instant" | "auto") => void
+}
+
+const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
+  const [postAt, setPostAt] = useState<
+    "instant" | "auto" | "schedule" | undefined
+  >(undefined)
+  const [scheduleDate, setScheduleDate] = useState<Date | undefined>(undefined)
+  const [scheduleTime, setScheduleTime] = useState<string | undefined>(
+    undefined
+  )
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Approve Action</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          This action will be approved and posted to your account. Please
+          specify when you would like the action to be posted.
+        </DialogDescription>
+        <div className="flex flex-col gap-8 rounded-md border p-4">
+          <RadioGroup
+            onValueChange={(value) =>
+              setPostAt(value as "instant" | "auto" | "schedule")
+            }
+          >
+            <label
+              className={`flex w-fit items-center gap-2 ${postAt === "instant" ? "cursor-default" : "cursor-pointer"}`}
+            >
+              <RadioGroupItem value="instant" />
+              <span className="text-sm font-medium">Post now</span>
+            </label>
+            <label
+              className={`flex w-fit items-center gap-2 ${postAt === "auto" ? "cursor-default" : "cursor-pointer"}`}
+            >
+              <RadioGroupItem value="auto" />
+              <span className="flex items-center gap-1 text-sm font-medium">
+                Post later
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircleIcon className="text-muted-foreground/80 hover:text-foreground size-3.5 transition-colors duration-100" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      Our algorithm will automatically post the action to your
+                      account at the best time.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </span>
+            </label>
+            <label
+              className={`flex w-fit items-center gap-2 ${postAt === "schedule" ? "cursor-default" : "cursor-pointer"}`}
+            >
+              <RadioGroupItem value="schedule" />
+              <span className="text-sm font-medium">Schedule</span>
+            </label>
+          </RadioGroup>
+          {postAt === "schedule" && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-2">
+                <p className="text-sm font-medium">Date</p>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "justify-start text-left font-normal",
+                        !scheduleDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {scheduleDate ? (
+                        format(scheduleDate, "PPP")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={scheduleDate}
+                      onSelect={(date) => setScheduleDate(date)}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </label>
+              <label className="flex flex-col gap-2">
+                <p className="text-sm font-medium">Time</p>
+                <Input
+                  className="h-9 shadow"
+                  type="time"
+                  value={scheduleTime}
+                  onChange={(e) => setScheduleTime(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" type="button" size="sm">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            disabled={
+              !postAt ||
+              (postAt === "schedule" && (!scheduleDate || !scheduleTime))
+            }
+            type="submit"
+            onClick={() => {
+              if (
+                postAt === undefined ||
+                (postAt === "schedule" && (!scheduleDate || !scheduleTime))
+              ) {
+                return
+              }
+              onAccept(postAt === "schedule" ? scheduleDate! : postAt!)
+            }}
+            size="sm"
+          >
+            Approve
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface RejectDialogProps {
+  children: ReactNode
+  onReject: (reason: string) => void
+}
+
+const RejectDialog = ({ onReject, children }: RejectDialogProps) => {
+  const [reason, setReason] = useState("")
+
+  const handleSubmit = () => {
+    onReject(reason)
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Reject Action</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          This action will be rejected. You can optionally provide a reason for
+          rejecting the action. We will use this feedback to tune your agent and
+          optimize future responses.
+        </DialogDescription>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col items-end gap-0.5">
+            <Textarea
+              placeholder="Enter a reason for rejecting the action (optional)"
+              rows={4}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={1000}
+            />
+            <p
+              className={`${
+                reason.length === 1000
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              } text-xs transition-colors duration-100`}
+            >
+              {reason.length} / 1000
+            </p>
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" type="button" size="sm">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            variant="destructive"
+            type="submit"
+            onClick={handleSubmit}
+            size="sm"
+          >
+            Reject
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

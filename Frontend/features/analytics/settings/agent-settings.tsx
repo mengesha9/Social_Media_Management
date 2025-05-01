@@ -72,161 +72,149 @@ export default function AgentSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-8 rounded-md border border-gray-200 p-6">
+    <div className="flex flex-col gap-8 px-3">
       <div className="flex justify-between gap-4">
         <div className="flex w-1/2 flex-col">
-          <h2 className="text-xl font-medium">Agent Settings</h2>
-          <p className="text-muted-foreground text-sm">
-            Here you can set the settings for the agent&apos;s behavior. The
-            agent must be stopped and started again for changes to take effect.
-          </p>
+          <h2 className="text-md font-medium">Agent Settings</h2>
         </div>
-        <div className="flex justify-end">
+      </div>
+
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex w-full flex-col gap-8 pb-6"
+          id="agent-settings-form"
+        >
+          <div className="flex flex-grow flex-col gap-6">
+            <FormField
+              control={form.control}
+              name="requiresLikeApproval"
+              render={({ field }) => (
+                <FormItem className="flex flex-row-reverse items-start gap-5">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <FormLabel>Require approval for likes</FormLabel>
+                    <FormDescription className="text-muted-foreground text-sm">
+                      The agent will ask for permission before liking a post.
+                    </FormDescription>
+                  </div>
+                  <FormControl className="w-fit">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="requiresPostApproval"
+              render={({ field }) => (
+                <FormItem className="flex flex-row-reverse items-start gap-5">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <FormLabel>Require approval for posts</FormLabel>
+                    <FormDescription className="text-muted-foreground text-sm">
+                      The agent will ask for permission before creating a post.
+                    </FormDescription>
+                  </div>
+                  <FormControl className="w-fit">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="requiresRepostApproval"
+              render={({ field }) => (
+                <FormItem className="flex flex-row-reverse items-start gap-5">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <FormLabel>Require approval for reposts</FormLabel>
+                    <FormDescription className="text-muted-foreground text-sm">
+                      The agent will ask for permission before reposting a post.
+                    </FormDescription>
+                  </div>
+                  <FormControl className="w-fit">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="requiresReplyApproval"
+              render={({ field }) => (
+                <FormItem className="flex flex-row-reverse items-start gap-5">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <FormLabel>Require approval for replies</FormLabel>
+                    <FormDescription className="text-muted-foreground text-sm">
+                      The agent will ask for permission before replying to a
+                      post.
+                    </FormDescription>
+                  </div>
+                  <FormControl className="w-fit">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+          <FormField
+            control={form.control}
+            name="postFrequency"
+            render={({ field }) => (
+              <FormItem className="my-4 flex max-w-150 flex-col gap-4">
+                <div className="flex items-end justify-between">
+                  <div className="flex flex-col gap-2">
+                    <FormLabel>Action frequency</FormLabel>
+                    <FormDescription className="text-muted-foreground text-sm">
+                      How many times the agent will take an action per day.
+                    </FormDescription>
+                  </div>
+                  <FrequencyPreview form={form} />
+                </div>
+                <FormControl className="mt-2 flex-1">
+                  <Slider
+                    value={[field.value.min, field.value.max]}
+                    twoThumbs
+                    min={1}
+                    max={100}
+                    minStepsBetweenThumbs={2}
+                    onValueChange={(values) =>
+                      field.onChange({ min: values[0], max: values[1] })
+                    }
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
           <Button
             type="submit"
-            form="agent-settings-form"
+            className="w-fit"
             loading={form.formState.isSubmitting}
             disabled={!form.formState.isDirty || form.formState.isSubmitting}
             size="sm"
           >
             Save changes
           </Button>
-        </div>
-      </div>
-      <Separator />
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex w-full flex-col gap-8"
-          id="agent-settings-form"
-        >
-          <div className="flex gap-4">
-            <div className="flex flex-grow flex-col gap-6">
-              <FormField
-                control={form.control}
-                name="requiresLikeApproval"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row-reverse items-start gap-5">
-                    <div className="flex flex-1 flex-col gap-2">
-                      <FormLabel>Require approval for likes</FormLabel>
-                      <FormDescription className="text-muted-foreground text-sm">
-                        The agent will ask for permission before liking a post.
-                      </FormDescription>
-                    </div>
-                    <FormControl className="w-fit">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="requiresPostApproval"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row-reverse items-start gap-5">
-                    <div className="flex flex-1 flex-col gap-2">
-                      <FormLabel>Require approval for posts</FormLabel>
-                      <FormDescription className="text-muted-foreground text-sm">
-                        The agent will ask for permission before creating a
-                        post.
-                      </FormDescription>
-                    </div>
-                    <FormControl className="w-fit">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="requiresRepostApproval"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row-reverse items-start gap-5">
-                    <div className="flex flex-1 flex-col gap-2">
-                      <FormLabel>Require approval for reposts</FormLabel>
-                      <FormDescription className="text-muted-foreground text-sm">
-                        The agent will ask for permission before reposting a
-                        post.
-                      </FormDescription>
-                    </div>
-                    <FormControl className="w-fit">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="requiresReplyApproval"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row-reverse items-start gap-5">
-                    <div className="flex flex-1 flex-col gap-2">
-                      <FormLabel>Require approval for replies</FormLabel>
-                      <FormDescription className="text-muted-foreground text-sm">
-                        The agent will ask for permission before replying to a
-                        post.
-                      </FormDescription>
-                    </div>
-                    <FormControl className="w-fit">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-            <Separator orientation="vertical" />
-            <div className="flex flex-grow flex-col gap-6">
-              <FormField
-                control={form.control}
-                name="postFrequency"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col gap-4">
-                    <div className="flex items-end justify-between">
-                      <div className="flex flex-col gap-2">
-                        <FormLabel>Action frequency</FormLabel>
-                        <FormDescription className="text-muted-foreground text-sm">
-                          How many times the agent will take an action per day.
-                        </FormDescription>
-                      </div>
-                      <FrequencyPreview form={form} />
-                    </div>
-                    <FormControl className="mt-2 flex-1">
-                      <Slider
-                        value={[field.value.min, field.value.max]}
-                        twoThumbs
-                        min={1}
-                        max={100}
-                        minStepsBetweenThumbs={2}
-                        onValueChange={(values) =>
-                          field.onChange({ min: values[0], max: values[1] })
-                        }
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
         </form>
       </Form>
     </div>
@@ -245,7 +233,7 @@ const FrequencyPreview = ({
   const roundedMax = Math.ceil(max * 0.4)
 
   return (
-    <div className="bg-background-secondary flex w-22 items-center justify-center rounded-lg border px-2.5 py-1.5">
+    <div className="bg-background-secondary flex w-18 items-center justify-center rounded-lg border px-1.5 py-0.5 text-sm">
       {roundedMin} - {roundedMax}
     </div>
   )

@@ -1,5 +1,4 @@
 import { AgentAnalyticsProvider } from "@/context/analytics-provider"
-import { getAgentActionDateBoundaries } from "@/fetches/agent/getAgentActionDateBoundaries"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ArrowLeftIcon } from "lucide-react"
@@ -27,10 +26,9 @@ async function AnalyticsPageInner({
   params: Promise<{ agent_id: string }>
 }) {
   const agentId = (await params).agent_id
-  const [user, agentData, dateBoundaries] = await Promise.all([
+  const [user, agentData] = await Promise.all([
     getUserInfo(),
     getAgentInfo(agentId),
-    getAgentActionDateBoundaries(agentId),
   ])
 
   if (agentData.error || !agentData.data) {
@@ -39,16 +37,11 @@ async function AnalyticsPageInner({
   if (user.error || !user.data) {
     return <div>Error: {user.error}</div>
   }
-  if (dateBoundaries.error || !dateBoundaries.data) {
-    return <div>Error: {dateBoundaries.error}</div>
-  }
 
   return (
     <AgentAnalyticsProvider
       id={agentId}
       initialAgentData={agentData.data}
-      earliestActionDate={dateBoundaries.data.earliest}
-      latestActionDate={dateBoundaries.data.latest}
       user={user.data}
     >
       <div className="flex h-full flex-col gap-6 pt-4 pb-6">

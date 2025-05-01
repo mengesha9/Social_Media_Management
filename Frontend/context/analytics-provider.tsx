@@ -6,12 +6,7 @@ import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
 import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
-import {
-  ActionApprovalStates,
-  ActionInfo,
-  ActionType,
-  FullAgentInfo,
-} from "@/types/agent"
+import { ActionApprovalStates, ActionInfo, FullAgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import {
   createContext,
@@ -28,12 +23,9 @@ import { z } from "zod"
 export type TimeFilter = "7day" | "14day" | "30day"
 
 export interface AgentActivityFiltersType {
-  actionType: ActionType[]
-  approvedStates: ActionApprovalStates[]
-  dateRange: {
-    from: Date | undefined
-    to: Date | undefined
-  }
+  status: ActionApprovalStates[]
+  startDate: Date | undefined
+  endDate: Date | undefined
 }
 
 interface AgentAnalyticsContextType {
@@ -50,8 +42,6 @@ interface AgentAnalyticsContextType {
   filters: AgentActivityFiltersType
   selectedPeriod: string
   setSelectedPeriod: (period: string) => void
-  earliestActionDate: Date | undefined
-  latestActionDate: Date | undefined
   handleFiltersChange: (filters: AgentActivityFiltersType) => Promise<void>
   areFiltersLoading: boolean
   handleBottomScroll: () => Promise<void>
@@ -77,8 +67,6 @@ interface AgentAnalyticsProviderProps {
   children: ReactNode
   id: string
   initialAgentData: FullAgentInfo
-  earliestActionDate: Date | undefined
-  latestActionDate: Date | undefined
   user: UserInfo
 }
 
@@ -125,8 +113,6 @@ export function AgentAnalyticsProvider({
   id,
   initialAgentData,
   user,
-  earliestActionDate,
-  latestActionDate,
 }: AgentAnalyticsProviderProps) {
   const supabase = createClient()
   const { toast } = useToast()
@@ -135,22 +121,18 @@ export function AgentAnalyticsProvider({
     initialAgentData.actions
   )
   const [agentData, setAgentData] = useState<FullAgentInfo>(initialAgentData)
-  const [latestActionDateState, setLatestActionDateState] = useState<
-    Date | undefined
-  >(latestActionDate)
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
-    actionType: ["like", "reply", "post", "repost"], // Default to showing all
-    approvedStates: ["approved", "rejected", "pending"], // Default to showing all
-    dateRange: {
-      from: undefined,
-      to: undefined,
-    }, // Default to showing all
+    status: ["approved", "rejected", "pending"], // Default to showing all
+    startDate: undefined,
+    endDate: undefined,
   })
 
   const [activityFilter, setActivityFilter] = useState<
     "approved" | "rejected" | "pending" | null
   >(null)
-  const [activityDateRange, setActivityDateRange] = useState<DateRange | undefined>({
+  const [activityDateRange, setActivityDateRange] = useState<
+    DateRange | undefined
+  >({
     from: undefined,
     to: undefined,
   })
@@ -185,12 +167,7 @@ export function AgentAnalyticsProvider({
       setNewActionId(parsedPayload.id)
       setAgentActions((prev: any) => [parsedPayload, ...prev])
     }
-    if (
-      !latestActionDateState ||
-      parsedPayload.createdAt > latestActionDateState
-    ) {
-      setLatestActionDateState(parsedPayload.createdAt)
-    }
+
     setTimeout(() => {
       setNewActionId(null)
     }, 1000)
@@ -202,12 +179,7 @@ export function AgentAnalyticsProvider({
         (action: any) => action.id === payload.new.id
       )
       const parsedPayload = parsePayload(payload)
-      if (
-        !latestActionDateState ||
-        parsedPayload.createdAt > latestActionDateState
-      ) {
-        setLatestActionDateState(parsedPayload.createdAt)
-      }
+
       if (index !== -1) {
         const updatedActions = [...prev]
         updatedActions[index] = parsedPayload
@@ -285,9 +257,7 @@ export function AgentAnalyticsProvider({
       if (abortControllerRef.current) {
         abortControllerRef.current.abort()
       }
-
       abortControllerRef.current = new AbortController()
-
       const res = await fetch(
         `/api/analytics?agentId=${id}&filters=${JSON.stringify(newFilters)}&page=${newPage}`,
         {
@@ -298,7 +268,6 @@ export function AgentAnalyticsProvider({
         if (abortControllerRef.current?.signal.aborted) {
           return
         }
-
         toast({
           title: "Error",
           description: "Failed to fetch new actions",
@@ -396,8 +365,6 @@ export function AgentAnalyticsProvider({
   return (
     <AgentAnalyticsContext.Provider
       value={{
-        earliestActionDate: earliestActionDate,
-        latestActionDate: latestActionDateState,
         handleUpdateAgentApprovalSettings,
         agentData,
         agentActions,
