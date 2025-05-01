@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client"
 import { sendPasswordResetEmail } from "@/mutations/user/sendPasswordResetEmail"
 import { signOutUser } from "@/mutations/user/signOutUser"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { ReactNode, createContext, useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
@@ -25,9 +25,6 @@ export const passwordSchema = z.object({
     .regex(/[0-9]/, "Password must contain at least one number")
     .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
   confirmPassword: z.string()
-}).refine(data => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"]
 })
 
 export type EmailFormValues = z.infer<typeof emailSchema>
@@ -115,7 +112,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   const [isResetMode, setIsResetMode] = useState(false)
   const [processingUrl, setProcessingUrl] = useState(false)
 
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -407,8 +403,7 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       // Clear all saved state
       resetAllState()
 
-      // Redirect to login page
-      router.push("/accounts/sign-in")
+      // Return success - let the component handle redirection after showing toast
       return { 
         success: true, 
         message: "Password updated successfully. You can now log in with your new password." 
