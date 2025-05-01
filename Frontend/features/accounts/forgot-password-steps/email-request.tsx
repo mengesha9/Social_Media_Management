@@ -1,7 +1,10 @@
+"use client"
+
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { EmailFormValues, ForgotPasswordContext, emailSchema } from "@/context/accounts/forgot-password-provider";
+import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useContext } from "react";
 import { useForm } from "react-hook-form";
@@ -14,6 +17,8 @@ export default function EmailRequest() {
     setError,
     requestPasswordReset
   } = useContext(ForgotPasswordContext)!;
+  
+  const { toast } = useToast();
 
   // Manage form state locally using React Hook Form
   const form = useForm<EmailFormValues>({
@@ -26,7 +31,23 @@ export default function EmailRequest() {
   const onSubmit = async (data: EmailFormValues) => {
     if (setError) setError(null);
     if (requestPasswordReset) {
-      await requestPasswordReset(data.email);
+      const result = await requestPasswordReset(data.email);
+
+      console.log("result", result);
+      
+      if (result.success) {
+        toast({
+          title: "Verification Code Sent",
+          description: result.message,
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: result.message || "An error occurred",
+          variant: "destructive",
+        });
+      }
     }
   };
 

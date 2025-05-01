@@ -2,19 +2,20 @@ import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
 import { Button } from "@/components/ui/button"
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import {
-    ForgotPasswordContext,
-    PasswordFormValues,
-    passwordSchema,
+  ForgotPasswordContext,
+  PasswordFormValues,
+  passwordSchema,
 } from "@/context/accounts/forgot-password-provider"
+import { useToast } from "@/hooks/use-toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useContext, useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -26,7 +27,52 @@ export default function ResetMode() {
     error,
     setError,
     resetPassword,
+    handleSignOut,
   } = useContext(ForgotPasswordContext)!
+
+  const { toast } = useToast()
+
+  // Add refresh confirmation when in reset mode and sign out on refresh
+  useEffect(() => {
+    // First check if we need to sign out from a previous refresh
+    const checkForPreviousRefresh = async () => {
+      if (localStorage.getItem('password_reset_refreshed') === 'true') {
+        console.log("Detected refresh during password reset, signing out");
+        localStorage.removeItem('password_reset_refreshed');
+        await handleSignOut();
+      }
+    };
+    
+    checkForPreviousRefresh();
+    
+    // Store the current state in localStorage to help with refresh handling
+    if (email) {
+      localStorage.setItem('password_reset_email', email);
+    }
+    
+    // Add beforeunload listener to confirm refresh
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const message = "You are in the middle of resetting your password. If you refresh, you'll need to start over. Are you sure you want to leave?";
+      e.preventDefault();
+      
+      // Set flag to indicate this page is being refreshed
+      localStorage.setItem('password_reset_refreshed', 'true');
+      
+      // This is needed for older browsers
+      e.returnValue = message;
+      
+      // For modern browsers
+      return message;
+    };
+    
+    // Add event listener
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    // Cleanup listener when component unmounts
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [handleSignOut, email]);
 
   // Password validation states - managed locally
   const [passwordLongEnough, setPasswordLongEnough] = useState(false)
@@ -64,7 +110,21 @@ export default function ResetMode() {
   // Form submission - only pass values to provider when form is submitted
   const onSubmit = async (data: PasswordFormValues) => {
     if (setError) setError(null)
-    await resetPassword(data.password, data.confirmPassword)
+    const result = await resetPassword(data.password, data.confirmPassword)
+    
+    if (result.success) {
+      toast({
+        title: "Password Updated",
+        description: result.message,
+        variant: "default",
+      })
+    } else {
+      toast({
+        title: "Error",
+        description: result.message || "An error occurred while updating your password",
+        variant: "destructive",
+      })
+    }
   }
 
   return (

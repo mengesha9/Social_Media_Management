@@ -1,5 +1,6 @@
 "use client"
 
+import { Toaster } from "@/components/ui/toaster"
 import { ForgotPasswordContext, ForgotPasswordProvider } from "@/context/accounts/forgot-password-provider"
 import { useContext } from "react"
 import EmailRequest from "./forgot-password-steps/email-request"
@@ -50,8 +51,11 @@ function ForgotPasswordContent() {
 // The page component that wraps the content with the provider
 export default function ForgotPasswordPage() {
   return (
-    <ForgotPasswordProvider>
-      <ForgotPasswordContent />
-    </ForgotPasswordProvider>
+    <>
+      <ForgotPasswordProvider>
+        <ForgotPasswordContent />
+      </ForgotPasswordProvider>
+      <Toaster />
+    </>
   )
 }

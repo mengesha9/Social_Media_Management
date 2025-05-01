@@ -1,8 +1,8 @@
 "use client"
 
-import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { sendPasswordResetEmail } from "@/mutations/user/sendPasswordResetEmail"
+import { signOutUser } from "@/mutations/user/signOutUser"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ReactNode, createContext, useCallback, useEffect, useState } from "react"
 import { z } from "zod"
@@ -34,6 +34,12 @@ export type EmailFormValues = z.infer<typeof emailSchema>
 export type VerificationFormValues = z.infer<typeof verificationSchema>
 export type PasswordFormValues = z.infer<typeof passwordSchema>
 
+// Result types for provider functions
+export type PasswordResetResult = {
+  success: boolean
+  message?: string
+}
+
 // Define the context type
 type ForgotPasswordContextType = {
   // Critical application state
@@ -47,9 +53,12 @@ type ForgotPasswordContextType = {
   isResetMode: boolean
   
   // Form action functions
-  requestPasswordReset: (email: string) => Promise<boolean>
-  verifyPasswordResetCode: (token: string, email: string) => Promise<boolean | undefined>
-  resetPassword: (password: string, confirmPassword: string) => Promise<boolean>
+  requestPasswordReset: (email: string) => Promise<PasswordResetResult>
+  verifyPasswordResetCode: (token: string, email: string) => Promise<PasswordResetResult>
+  resetPassword: (password: string, confirmPassword: string) => Promise<PasswordResetResult>
+  
+  // Helper functions
+  handleSignOut: () => Promise<void>
   
   // Content
   headerContent: {
@@ -106,7 +115,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   const [isResetMode, setIsResetMode] = useState(false)
   const [processingUrl, setProcessingUrl] = useState(false)
 
-  const { toast } = useToast()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -119,9 +127,32 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     setIsResetMode(false)
     setError(null)
   }, [])
+  
+  // Function to handle sign out and reset
+  const handleSignOut = useCallback(async () => {
+    console.log("Signing out user and resetting state")
+    try {
+      // First, try to sign out using the server action
+      await signOutUser()
+      
+      // Also try to sign out on the client side
+      try {
+        const supabase = createClient()
+        await supabase.auth.signOut()
+      } catch (clientError) {
+        console.error("Client-side sign out failed:", clientError)
+        // Continue anyway as the server-side sign out should have worked
+      }
+      
+      // Reset all state
+      resetAllState()
+    } catch (error) {
+      console.error("Failed to sign out:", error)
+    }
+  }, [resetAllState])
 
   // For direct form submission
-  const requestPasswordReset = async (emailValue: string) => {
+  const requestPasswordReset = async (emailValue: string): Promise<PasswordResetResult> => {
     console.log("Starting password reset for:", emailValue)
     setError(null)
     setIsLoading(true)
@@ -140,13 +171,11 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       setEmailSent(true)
       console.log("Email sent, updating state", { emailSent: true, isResetMode: false })
       
-      toast({
-        title: "Verification Code Sent",
-        description:
-          "If an account exists with that email, a verification code has been sent.",
-        variant: "default",
-      })
-      return true
+      // Return success result
+      return { 
+        success: true, 
+        message: "If an account exists with that email, a verification code has been sent." 
+      }
     } catch (err) {
       console.error("Failed to send verification code:", err)
       // For security, we still show success message
@@ -154,30 +183,28 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       setEmailSent(true)
       console.log("Email error case, updating state", { emailSent: true, isResetMode: false })
       
-      toast({
-        title: "Verification Code Sent",
-        description:
-          "If an account exists with that email, a verification code has been sent.",
-        variant: "default",
-      })
-      return true
+      // Return success result even on error for security
+      return { 
+        success: true, 
+        message: "If an account exists with that email, a verification code has been sent." 
+      }
     } finally {
       setIsLoading(false)
     }
   }
 
-  const verifyPasswordResetCode = useCallback(async (tokenValue: string, emailValue: string) => {
+  const verifyPasswordResetCode = useCallback(async (tokenValue: string, emailValue: string): Promise<PasswordResetResult> => {
     console.log("Verifying code:", tokenValue, "for email:", emailValue)
     setError(null)
 
     if (!tokenValue || tokenValue.length < 6) {
       setError("Please enter a valid verification code")
-      return false
+      return { success: false, message: "Please enter a valid verification code" }
     }
 
     if (!emailValue) {
       setError("Email is required")
-      return false
+      return { success: false, message: "Email is required" }
     }
 
     setIsLoading(true)
@@ -200,31 +227,32 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         setError(
           "Invalid or expired verification code. Please check the code and try again."
         )
-        return false
+        return { 
+          success: false, 
+          message: "Invalid or expired verification code. Please check the code and try again." 
+        }
       } else {
         // Token is valid, show the password reset form
         setIsResetMode(true)
         console.log("Code verified successfully, setting isResetMode to true")
         
-        // Show a warning toast about refreshing
-        toast({
-          title: "Important: Don't Refresh",
-          description: "If you refresh the page, you'll need to restart the password reset process.",
-          variant: "destructive",
-          duration: 10000, // Show for 10 seconds to make sure user sees it
-        })
-        
-        return true
+        return { 
+          success: true, 
+          message: "Code verified successfully. You can now reset your password." 
+        }
       }
     } catch (err) {
       console.error("Error verifying token:", err)
       setError("An error occurred while verifying your code.")
-      return false
+      return { 
+        success: false, 
+        message: "An error occurred while verifying your code." 
+      }
     } finally {
       setIsVerifying(false)
       setIsLoading(false)
     }
-  }, [toast, setError, setIsLoading, setIsVerifying, setIsResetMode]);
+  }, [setError, setIsLoading, setIsVerifying, setIsResetMode]);
 
   // Check for URL parameters that indicate we're coming from a password reset email
   useEffect(() => {
@@ -262,8 +290,8 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       // Automatically try to verify if we have a token
       if (tokenParam) {
         console.log("Found token in URL, attempting automatic verification")
-        verifyPasswordResetCode(tokenParam, emailParam).then(success => {
-          if (success) {
+        verifyPasswordResetCode(tokenParam, emailParam).then(result => {
+          if (result.success) {
             console.log("Automatic verification successful")
           } else {
             console.log("Automatic verification failed")
@@ -271,6 +299,25 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         })
       }
     }
+    
+    // Check if user already has a session and is in reset flow
+    const checkForExistingSession = async () => {
+      try {
+        const supabase = createClient()
+        const { data: sessionData } = await supabase.auth.getSession()
+        
+        if (sessionData.session && (verificationParam === 'true' || typeParam === 'recovery') && emailParam) {
+          console.log("User has active session and is in reset flow, enabling reset mode")
+          setEmail(emailParam)
+          setEmailSent(true)
+          setIsResetMode(true)
+        }
+      } catch (error) {
+        console.error("Error checking session:", error)
+      }
+    }
+
+    checkForExistingSession()
     
     setProcessingUrl(false)
   }, [pathname, searchParams, processingUrl, verifyPasswordResetCode]);
@@ -291,8 +338,16 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         if (event === "PASSWORD_RECOVERY") {
           console.log("PASSWORD_RECOVERY event detected")
           
+          // Get the email from URL parameters if available
+          const emailParam = searchParams?.get('email')
+          
+          if (emailParam) {
+            setEmail(emailParam)
+          }
+          
           // The user has come from a password reset email
           // We should now show the password reset form
+          setEmailSent(true)
           setIsResetMode(true)
         }
       }
@@ -302,15 +357,15 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe()
     }
-  }, [pathname]);
+  }, [pathname, searchParams]);
 
-  const resetPassword = async (passwordValue: string, confirmPasswordValue: string) => {
+  const resetPassword = async (passwordValue: string, confirmPasswordValue: string): Promise<PasswordResetResult> => {
     console.log("Reset password called, checking session")
     setError(null)
 
     if (passwordValue !== confirmPasswordValue) {
       setError("Passwords do not match")
-      return false
+      return { success: false, message: "Passwords do not match" }
     }
 
     setIsLoading(true)
@@ -325,7 +380,10 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       if (!sessionData.session) {
         console.error("No valid session found")
         setError("Your session has expired. Please restart the password reset process.")
-        return false
+        return { 
+          success: false, 
+          message: "Your session has expired. Please restart the password reset process." 
+        }
       }
 
       // Update the password using the authenticated session from OTP verification
@@ -341,12 +399,7 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
       // Password was updated successfully
       console.log("Password updated successfully")
-      toast({
-        title: "Password updated successfully",
-        description: "You can now log in with your new password",
-        variant: "default",
-      })
-
+      
       // NOW we can sign out and clean up after successful password change
       console.log("Signing out after successful password change")
       await supabase.auth.signOut()
@@ -356,15 +409,18 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
       // Redirect to login page
       router.push("/accounts/sign-in")
-      return true
+      return { 
+        success: true, 
+        message: "Password updated successfully. You can now log in with your new password." 
+      }
     } catch (err) {
       console.error("Failed to reset password:", err)
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to reset password. Please try again."
-      )
-      return false
+      const errorMessage = err instanceof Error ? err.message : "Failed to reset password. Please try again."
+      setError(errorMessage)
+      return { 
+        success: false, 
+        message: errorMessage 
+      }
     } finally {
       setIsLoading(false)
     }
@@ -374,12 +430,44 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     console.log("Provider mounted, pathname:", pathname)
     
-    // Always start with a clean state on initial load unless we're processing a URL
-    // This ensures if the user refreshes during reset mode, they'll go back to the first step
-    if (!processingUrl) {
-      resetAllState()
+    const initializeState = async () => {
+      // Check if we already have an authenticated session
+      const supabase = createClient()
+      const { data } = await supabase.auth.getSession()
+      
+      // If we have a session and are on forgot-password page with parameters, we might be in reset mode
+      if (data.session && pathname?.includes('forgot-password')) {
+        const emailParam = searchParams?.get('email')
+        const verificationParam = searchParams?.get('verification')
+        
+        if (emailParam && verificationParam === 'true') {
+          console.log("Found active session and verification params, setting reset mode")
+          setEmail(emailParam)
+          setEmailSent(true)
+          setIsResetMode(true)
+          return // Don't reset state if we've determined we're in reset mode
+        }
+        
+        // Check if we have stored email from a refresh
+        const storedEmail = localStorage.getItem('password_reset_email')
+        if (storedEmail) {
+          console.log("Found stored email from refresh, restoring state")
+          setEmail(storedEmail)
+          setEmailSent(true)
+          setIsResetMode(true)
+          return // Don't reset state if we're restoring from stored data
+        }
+      }
+      
+      // Always start with a clean state on initial load unless we're processing a URL
+      // This ensures if the user refreshes during reset mode, they'll go back to the first step
+      if (!processingUrl) {
+        resetAllState()
+      }
     }
-  }, [pathname, resetAllState, processingUrl])
+    
+    initializeState()
+  }, [pathname, resetAllState, processingUrl, searchParams])
 
   const messageContent = {
     forgotPassword: {
@@ -426,6 +514,9 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     requestPasswordReset,
     verifyPasswordResetCode,
     resetPassword,
+    
+    // Helper functions
+    handleSignOut,
     
     // Content
     headerContent,
