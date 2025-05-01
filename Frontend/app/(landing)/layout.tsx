@@ -1,6 +1,6 @@
 import React from "react"
 import LandingFooter from "@/features/landing/landing-footer"
-import LandingNavigation from "@/features/landing/landing-navigation"
+import LandingNavigation from "@/features/landing/navigation/landing-navigation"
 
 const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {
   return (

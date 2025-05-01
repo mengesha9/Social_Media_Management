@@ -1,17 +1,17 @@
 "use client"
 
-import React from "react"
-import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
+import { BorderBeam } from "@/features/landing/components/border-beam"
+import { Marquee } from "@/features/landing/components/marquee"
+import WordListSwap from "@/features/landing/components/word-list-swap"
 import Header from "@/features/landing/header/header"
-import { motion, LayoutGroup } from "motion/react"
 import { TypingAnimation } from "@/features/landing/header/typing-animation"
 import "@/styles/rotating-text-box.css"
-import { useRouter } from "next/navigation"
-import { BorderBeam } from "@/features/landing/components/border-beam"
-import WordListSwap from "@/features/landing/components/word-list-swap"
-import { Marquee } from "@/features/landing/components/marquee"
+import { ArrowRightIcon } from "@heroicons/react/24/outline"
+import { LayoutGroup, motion } from "motion/react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
+import React from "react"
 
 // Social media items for the marquee
 const socialItems = [
@@ -165,7 +165,7 @@ const SectionHeader: React.FC = () => {
               <SocialMediaCard key={i} {...item} />
             ))}
           </Marquee>
-          <Marquee reverse className="[--duration:40s]">
+          <Marquee reverse className="w-fit [--duration:40s]">
             {socialItems.slice(socialItems.length / 2).map((item, i) => (
               <SocialMediaCard key={i} {...item} />
             ))}

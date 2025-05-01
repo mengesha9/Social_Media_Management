@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"agentapi/api/action"
 	"agentapi/api/agent"
 	"agentapi/api/scrapper"
 	stripeApi "agentapi/api/stripe"
@@ -13,6 +14,7 @@ import (
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
+	"agentapi/services/actions"
 	"agentapi/services/agents"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
@@ -56,6 +58,7 @@ func main() {
 	scraperService := scraper.NewScraperService()
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
+	actionsService := actions.NewActionsService(analyticsService)
 	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
@@ -65,6 +68,7 @@ func main() {
 
 	userAgentHandler := agent.NewUserAgentHandler(agentService, supabaseService)
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
+	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
 	stripeWebhookHandler := stripeApi.NewWebhookHandler()
@@ -89,6 +93,12 @@ func main() {
 	// agent start/stop routes
 	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
 	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
+
+	// New action routes
+	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
+	userAuth.HandleFunc("/actions/{id}/approve", actionsHandler.ApprovePendingAction).Methods("POST")
+	userAuth.HandleFunc("/actions/{id}/cancel", actionsHandler.CancelPendingAction).Methods("POST")
+	// hit when an action is created without need for approval
 
 	// Tweet routes
 	elizaAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")

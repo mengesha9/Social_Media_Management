@@ -1,7 +1,7 @@
-import LandingNavigation from "@/features/landing/landing-navigation"
 import { Sidebar } from "@/features/sidebar/docs-sidebar"
 import LandingFooter from "@/features/landing/landing-footer"
 import CursorFix from "@/features/docs/cursor-fix"
+import LandingNavigation from "@/features/landing/navigation/landing-navigation"
 
 export default async function ResourcesLayout({
   children,

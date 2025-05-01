@@ -1,0 +1,332 @@
+package actions
+
+import (
+	"agentapi/models"
+	"agentapi/services/analytics"
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math/rand"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type ActionsService struct {
+	analyticsService *analytics.AnalyticsService
+}
+
+func NewActionsService(analyticsService *analytics.AnalyticsService) *ActionsService {
+	return &ActionsService{analyticsService: analyticsService}
+}
+
+func (s *ActionsService) RegisterAction(ctx context.Context, action models.Action) error {
+	expressAPIURL := "http://express-api:8081/actions/register"
+
+	jsonData, err := json.Marshal(action)
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", expressAPIURL, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to register action: %d", resp.StatusCode)
+	}
+
+	return nil
+}
+
+func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime time.Time) error {
+	// first we get the action from express api
+	// then send the action to eliza
+	// then update the action in express api
+	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
+	expressAPIURLUpdate := "http://express-api:8081/actions/approved/" + id
+
+	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to get action from express api: %d", resp.StatusCode)
+	}
+
+	var action models.PendingAction
+	err = json.NewDecoder(resp.Body).Decode(&action)
+	if err != nil {
+		return err
+	}
+
+	// If the post time is in the future, we need to schedule it
+	if postTime.After(time.Now()) {
+		// Update the action with the scheduled time
+		action.PostAt = postTime
+		jsonData, err := json.Marshal(action)
+		if err != nil {
+			return fmt.Errorf("error marshaling action: %v", err)
+		}
+
+		req, err = http.NewRequest("POST", expressAPIURLUpdate, bytes.NewBuffer(jsonData))
+		if err != nil {
+			return fmt.Errorf("error creating request: %v", err)
+		}
+
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err = http.DefaultClient.Do(req)
+		if err != nil {
+			return fmt.Errorf("error updating action in express api: %v", err)
+		}
+
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
+		}
+
+		// Schedule the actual posting
+		go func() {
+			time.Sleep(time.Until(postTime))
+			s.executeAction(action)
+		}()
+
+		return nil
+	}
+
+	// For immediate posting, execute the action now
+	return s.executeAction(action)
+}
+
+func (s *ActionsService) executeAction(action models.PendingAction) error {
+	elizaPayload := struct {
+		Type        string `json:"type"`
+		PostContent string `json:"postContent"`
+		PostID      string `json:"postId,omitempty"`
+		AgentID     string `json:"agentId"`
+	}{
+		Type:        string(action.Type),
+		PostContent: action.Data.PostContent,
+		PostID:      action.Data.Tweet.ID,
+		AgentID:     action.AgentID,
+	}
+
+	elizaData, err := json.Marshal(elizaPayload)
+	if err != nil {
+		return fmt.Errorf("error marshaling Eliza payload: %v", err)
+	}
+
+	req, err := http.NewRequest("POST", "http://eliza:3000/approve/action", bytes.NewBuffer(elizaData))
+	if err != nil {
+		return fmt.Errorf("error creating request: %v", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("ELIZA_SECRET"))
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("error sending tweet to Eliza: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to approve action in eliza: %d", resp.StatusCode)
+	}
+
+	// Update the action status in express api
+	expressAPIURLUpdate := "http://express-api:8081/actions/approved/" + action.ID.String()
+	jsonData, err := json.Marshal(action)
+	if err != nil {
+		return fmt.Errorf("error marshaling action: %v", err)
+	}
+
+	req, err = http.NewRequest("POST", expressAPIURLUpdate, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("error creating request: %v", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("error updating action in express api: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
+	}
+
+	err = s.analyticsService.AddMetricToCurrentHour(uuid.MustParse(action.AgentID), action.Client, analytics.OperationType(action.Type))
+	if err != nil {
+		return fmt.Errorf("error adding metric to current hour: %v", err)
+	}
+
+	return nil
+}
+
+func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID string) (time.Time, error) {
+	// First get the action to find the agent ID
+	expressAPIURLGet := "http://express-api:8081/actions/get/" + actionID
+	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return time.Time{}, fmt.Errorf("failed to get action from express api: %d", resp.StatusCode)
+	}
+
+	var action models.PendingAction
+	err = json.NewDecoder(resp.Body).Decode(&action)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	// Get all scheduled posts for this agent
+	expressAPIURLGetScheduled := "http://express-api:8081/actions/scheduled/" + action.AgentID
+	req, err = http.NewRequest("GET", expressAPIURLGetScheduled, nil)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return time.Time{}, fmt.Errorf("failed to get scheduled actions: %d", resp.StatusCode)
+	}
+
+	var scheduledActions []models.PendingAction
+	err = json.NewDecoder(resp.Body).Decode(&scheduledActions)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	// Find the latest scheduled post time
+	var latestTime time.Time
+	for _, scheduledAction := range scheduledActions {
+		if !scheduledAction.PostAt.IsZero() && scheduledAction.PostAt.After(latestTime) {
+			latestTime = scheduledAction.PostAt
+		}
+	}
+
+	// If no scheduled posts, use current time as base
+	if latestTime.IsZero() {
+		latestTime = time.Now()
+	}
+
+	// Add random time between 30 and 120 minutes
+	randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
+	nextTime := latestTime.Add(time.Duration(randomMinutes) * time.Minute)
+
+	return nextTime, nil
+}
+
+func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) error {
+	// First get the action to check if it's scheduled
+	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
+	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to get action from express api: %d", resp.StatusCode)
+	}
+
+	var action models.PendingAction
+	err = json.NewDecoder(resp.Body).Decode(&action)
+	if err != nil {
+		return err
+	}
+
+	// If the action is not scheduled (no postAt time), return an error
+	if action.PostAt.IsZero() {
+		return fmt.Errorf("action is not scheduled")
+	}
+
+	// Update the action in express api to remove the scheduled time
+	expressAPIURLUpdate := "http://express-api:8081/actions/cancel/" + id
+	updateData := map[string]interface{}{
+		"postAt": nil,
+		"status": "pending",
+	}
+
+	jsonData, err := json.Marshal(updateData)
+	if err != nil {
+		return fmt.Errorf("error marshaling update data: %v", err)
+	}
+
+	req, err = http.NewRequest("POST", expressAPIURLUpdate, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("error creating request: %v", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("error updating action in express api: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
+	}
+
+	return nil
+}
