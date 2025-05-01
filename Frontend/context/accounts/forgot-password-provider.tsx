@@ -3,7 +3,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { sendPasswordResetEmail } from "@/mutations/user/sendPasswordResetEmail"
 import { signOutUser } from "@/mutations/user/signOutUser"
-import { usePathname, useSearchParams } from "next/navigation"
 import { ReactNode, createContext, useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
@@ -85,22 +84,6 @@ type ForgotPasswordContextType = {
 // Create the context
 export const ForgotPasswordContext = createContext<ForgotPasswordContextType | null>(null)
 
-// Helper function to get hash parameters from a URL
-const getHashParams = (hash: string) => {
-  if (!hash || hash.length <= 1) return {}
-  
-  // Remove the leading # if it exists
-  const hashString = hash.startsWith('#') ? hash.substring(1) : hash
-  
-  return hashString.split('&').reduce((result: Record<string, string>, item: string) => {
-    const parts = item.split('=')
-    if (parts.length === 2) {
-      result[parts[0]] = decodeURIComponent(parts[1])
-    }
-    return result
-  }, {})
-}
-
 // Provider component
 export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   // Critical application state
@@ -110,10 +93,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   const [emailSent, setEmailSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isResetMode, setIsResetMode] = useState(false)
-  const [processingUrl, setProcessingUrl] = useState(false)
-
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   // Function to completely reset all state
   const resetAllState = useCallback(() => {
@@ -250,110 +229,11 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     }
   }, [setError, setIsLoading, setIsVerifying, setIsResetMode]);
 
-  // Check for URL parameters that indicate we're coming from a password reset email
+  // Initialize the provider with a clean state - Always start fresh on mount
   useEffect(() => {
-    // Only run if we're on the forgot-password page
-    if (!pathname?.includes('forgot-password') || processingUrl) {
-      return
-    }
-
-    setProcessingUrl(true)
-    
-    // Get parameters from the URL search params
-    const emailParam = searchParams?.get('email')
-    const verificationParam = searchParams?.get('verification')
-    
-    // Check for hash params in case Supabase appends auth data there
-    const hashParams = getHashParams(window.location.hash)
-    const typeParam = hashParams?.type
-    const tokenParam = hashParams?.token
-    const accessTokenParam = hashParams?.access_token
-    
-    console.log("URL parameters:", { 
-      emailParam, 
-      verificationParam, 
-      typeParam, 
-      tokenPresent: !!tokenParam,
-      accessTokenPresent: !!accessTokenParam
-    })
-    
-    // This is a user coming from the reset email
-    if ((verificationParam === 'true' || typeParam === 'recovery') && emailParam) {
-      console.log("User coming from reset email, setting emailSent to true")
-      setEmail(emailParam)
-      setEmailSent(true)
-      
-      // Automatically try to verify if we have a token
-      if (tokenParam) {
-        console.log("Found token in URL, attempting automatic verification")
-        verifyPasswordResetCode(tokenParam, emailParam).then(result => {
-          if (result.success) {
-            console.log("Automatic verification successful")
-          } else {
-            console.log("Automatic verification failed")
-          }
-        })
-      }
-    }
-    
-    // Check if user already has a session and is in reset flow
-    const checkForExistingSession = async () => {
-      try {
-        const supabase = createClient()
-        const { data: sessionData } = await supabase.auth.getSession()
-        
-        if (sessionData.session && (verificationParam === 'true' || typeParam === 'recovery') && emailParam) {
-          console.log("User has active session and is in reset flow, enabling reset mode")
-          setEmail(emailParam)
-          setEmailSent(true)
-          setIsResetMode(true)
-        }
-      } catch (error) {
-        console.error("Error checking session:", error)
-      }
-    }
-
-    checkForExistingSession()
-    
-    setProcessingUrl(false)
-  }, [pathname, searchParams, processingUrl, verifyPasswordResetCode]);
-  
-  // Listen for auth state changes - useful for handling the redirect from Supabase
-  useEffect(() => {
-    if (!pathname?.includes('forgot-password')) {
-      return
-    }
-    
-    const supabase = createClient()
-    
-    // Listen for auth state changes, particularly PASSWORD_RECOVERY events
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event) => {
-        console.log("Auth state change:", event)
-        
-        if (event === "PASSWORD_RECOVERY") {
-          console.log("PASSWORD_RECOVERY event detected")
-          
-          // Get the email from URL parameters if available
-          const emailParam = searchParams?.get('email')
-          
-          if (emailParam) {
-            setEmail(emailParam)
-          }
-          
-          // The user has come from a password reset email
-          // We should now show the password reset form
-          setEmailSent(true)
-          setIsResetMode(true)
-        }
-      }
-    )
-    
-    // Cleanup subscription on unmount
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [pathname, searchParams]);
+    // Always start with a clean state on initial load
+    resetAllState()
+  }, [resetAllState])
 
   const resetPassword = async (passwordValue: string, confirmPasswordValue: string): Promise<PasswordResetResult> => {
     console.log("Reset password called, checking session")
@@ -420,49 +300,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       setIsLoading(false)
     }
   }
-
-  // Initialize the provider with a clean state - Always start fresh on mount
-  useEffect(() => {
-    console.log("Provider mounted, pathname:", pathname)
-    
-    const initializeState = async () => {
-      // Check if we already have an authenticated session
-      const supabase = createClient()
-      const { data } = await supabase.auth.getSession()
-      
-      // If we have a session and are on forgot-password page with parameters, we might be in reset mode
-      if (data.session && pathname?.includes('forgot-password')) {
-        const emailParam = searchParams?.get('email')
-        const verificationParam = searchParams?.get('verification')
-        
-        if (emailParam && verificationParam === 'true') {
-          console.log("Found active session and verification params, setting reset mode")
-          setEmail(emailParam)
-          setEmailSent(true)
-          setIsResetMode(true)
-          return // Don't reset state if we've determined we're in reset mode
-        }
-        
-        // Check if we have stored email from a refresh
-        const storedEmail = localStorage.getItem('password_reset_email')
-        if (storedEmail) {
-          console.log("Found stored email from refresh, restoring state")
-          setEmail(storedEmail)
-          setEmailSent(true)
-          setIsResetMode(true)
-          return // Don't reset state if we're restoring from stored data
-        }
-      }
-      
-      // Always start with a clean state on initial load unless we're processing a URL
-      // This ensures if the user refreshes during reset mode, they'll go back to the first step
-      if (!processingUrl) {
-        resetAllState()
-      }
-    }
-    
-    initializeState()
-  }, [pathname, resetAllState, processingUrl, searchParams])
 
   const messageContent = {
     forgotPassword: {
