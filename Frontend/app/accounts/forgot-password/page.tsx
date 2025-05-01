@@ -1,12 +1,13 @@
-import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
-import ForgotPasswordPage from "@/features/accounts/forgot-password-page"
+import AuthPageWrapper from "@/features/accounts/auth-page-wrapper";
+import ForgotPasswordPage from "@/features/accounts/forgot-password-page";
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string }>
+  searchParams: Promise<{ token?: string; email?: string }>
 }) {
-  const token = (await searchParams).token
+  const params = await searchParams
+  const token = params.token
 
   return (
     <AuthPageWrapper
