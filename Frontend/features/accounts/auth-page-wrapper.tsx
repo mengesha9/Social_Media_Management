@@ -1,10 +1,10 @@
 import Logo from "@/components/interface/logo"
 import { buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import "@/styles/auth-styles.css"
 import { cn } from "@/utils/ui/utils"
 import Link from "next/link"
 import React from "react"
-import "@/styles/auth-styles.css"
 
 interface AuthPageWrapperProps {
   currentRoute: "sign-in" | "sign-up" | "forgot-password" | "reset-password"
@@ -15,6 +15,23 @@ export default function AuthPageWrapper({
   currentRoute,
   children,
 }: AuthPageWrapperProps) {
+  const messageContent: Record<string, { title: string; description: string }> =
+    {
+      "sign-in": {
+        title: "Log in to your account",
+        description: "Enter the world of Agents by Squib",
+      },
+      "sign-up": {
+        title: "Create an account",
+        description: "Enter the world of Agents by Squib",
+      },
+      "forgot-password": {
+        title: "Forgot your password",
+        description:
+          "Enter your email and we'll send you a link to reset your password",
+      },
+    }
+
   return (
     <div className="relative mx-auto flex min-h-screen max-w-screen-xl flex-col overflow-hidden px-4 py-6">
       <nav className="flex items-center justify-between">
@@ -34,7 +51,9 @@ export default function AuthPageWrapper({
               </Link>
             </>
           )}
-          {currentRoute === "sign-up" && (
+          {(currentRoute === "sign-up" ||
+            currentRoute === "forgot-password" ||
+            currentRoute === "reset-password") && (
             <>
               <p className="text-sm">Already have an account?</p>
               <Link
@@ -51,12 +70,16 @@ export default function AuthPageWrapper({
         </div>
       </nav>
       <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 sm:max-w-[320px]">
-        <div className="flex flex-col items-center gap-2">
-          <h3 className="text-2xl font-semibold">Log in to your account</h3>
-          <p className="text-base text-gray-500">
-            Enter the world of Agents by Squib
-          </p>
-        </div>
+        {currentRoute !== "forgot-password" && (
+          <div className="flex flex-col items-center gap-2">
+            <h3 className="text-2xl font-semibold">
+              {messageContent[currentRoute].title}
+            </h3>
+            <p className="text-center text-base text-gray-500">
+              {messageContent[currentRoute].description}
+            </p>
+          </div>
+        )}
         {(currentRoute === "sign-in" || currentRoute === "sign-up") && (
           <Tabs
             defaultValue={currentRoute}
@@ -83,6 +106,7 @@ export default function AuthPageWrapper({
             {children}
           </Tabs>
         )}
+        {currentRoute === "forgot-password" && children}
       </div>
       <div className="auth-gradient-grid absolute top-0 left-0 h-screen w-screen" />
     </div>
