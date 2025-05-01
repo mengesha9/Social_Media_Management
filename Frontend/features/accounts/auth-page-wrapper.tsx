@@ -30,11 +30,6 @@ export default function AuthPageWrapper({
         description:
           "Enter your email and we'll send you a link to reset your password",
       },
-      "reset-password": {
-        title: "Reset your password",
-        description:
-          "Enter your new password and confirm it to reset your password",
-      },
     }
 
   return (
@@ -75,14 +70,16 @@ export default function AuthPageWrapper({
         </div>
       </nav>
       <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 sm:max-w-[320px]">
-        <div className="flex flex-col items-center gap-2">
-          <h3 className="text-2xl font-semibold">
-            {messageContent[currentRoute].title}
-          </h3>
-          <p className="text-center text-base text-gray-500">
-            {messageContent[currentRoute].description}
-          </p>
-        </div>
+        {currentRoute !== "forgot-password" && (
+          <div className="flex flex-col items-center gap-2">
+            <h3 className="text-2xl font-semibold">
+              {messageContent[currentRoute].title}
+            </h3>
+            <p className="text-center text-base text-gray-500">
+              {messageContent[currentRoute].description}
+            </p>
+          </div>
+        )}
         {(currentRoute === "sign-in" || currentRoute === "sign-up") && (
           <Tabs
             defaultValue={currentRoute}
@@ -109,7 +106,7 @@ export default function AuthPageWrapper({
             {children}
           </Tabs>
         )}
-        {(currentRoute === "forgot-password" || currentRoute === "reset-password") && children}
+        {currentRoute === "forgot-password" && children}
       </div>
       <div className="auth-gradient-grid absolute top-0 left-0 h-screen w-screen" />
     </div>
