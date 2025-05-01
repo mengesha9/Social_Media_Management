@@ -77,12 +77,9 @@ export async function getAgentActions({
 
 // ported over
 const defaultFilters: AgentActivityFiltersType = {
-  actionType: ["like", "reply", "post", "repost"],
-  approvedStates: ["approved", "rejected", "pending"],
-  dateRange: {
-    from: undefined,
-    to: undefined,
-  },
+  status: ["approved", "rejected", "pending", "scheduled"],
+  startDate: undefined,
+  endDate: undefined,
 }
 
 export async function getAgentActionsWithFilters(
@@ -93,9 +90,11 @@ export async function getAgentActionsWithFilters(
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error) {
+    console.error("Error fetching user", error)
     return null
   }
   if (!data.user) {
+    console.error("User not found")
     return null
   }
 
@@ -103,35 +102,27 @@ export async function getAgentActionsWithFilters(
     const whereConditions = [eq(actionsTable.agentId, agentId)]
 
     // Add type filter
-    if (filters.actionType.length > 0) {
-      whereConditions.push(inArray(actionsTable.type, filters.actionType))
+    if (filters.status.length > 0) {
+      whereConditions.push(inArray(actionsTable.status, filters.status))
     }
 
     // Add status filter
-    if (filters.approvedStates.length > 0) {
-      whereConditions.push(inArray(actionsTable.status, filters.approvedStates))
+    if (filters.startDate && filters.endDate) {
+      whereConditions.push(
+        sql`${actionsTable.createdAt} >= ${filters.startDate.toISOString()} AND ${actionsTable.createdAt} <= ${filters.endDate.toISOString()}`
+      )
     }
 
-    // Add date range filter
-    if (filters.dateRange.from && filters.dateRange.to) {
-      const startDate = new Date(filters.dateRange.from)
-      const endDate = new Date(filters.dateRange.to)
-      if (startDate.getTime() === endDate.getTime()) {
-        // Filter for specific day
-        const startDay = startOfDay(startDate)
-        const endDay = new Date(startDay)
-        endDay.setHours(23, 59, 59, 999)
-        whereConditions.push(
-          sql`${actionsTable.createdAt} >= ${startDay.toISOString()} AND ${actionsTable.createdAt} <= ${endDay.toISOString()}`
-        )
-      } else {
-        // Filter for date range
-        const endDay = new Date(endDate)
-        endDay.setHours(23, 59, 59, 999)
-        whereConditions.push(
-          sql`${actionsTable.createdAt} >= ${startDate.toISOString()} AND ${actionsTable.createdAt} <= ${endDay.toISOString()}`
-        )
-      }
+    // add date range filter
+    if (filters.startDate) {
+      whereConditions.push(
+        sql`${actionsTable.createdAt} >= ${filters.startDate.toISOString()}`
+      )
+    }
+    if (filters.endDate) {
+      whereConditions.push(
+        sql`${actionsTable.createdAt} <= ${filters.endDate.toISOString()}`
+      )
     }
 
     const [agent, actions] = await Promise.all([
@@ -147,10 +138,12 @@ export async function getAgentActionsWithFilters(
     ])
 
     if (!agent || agent.userId !== data.user.id) {
+      console.error("Agent not found or user does not match")
       return null
     }
     return actions
   } catch (error) {
+    console.error("Error fetching agent actions", error)
     return null
   }
 }

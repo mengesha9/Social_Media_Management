@@ -52,7 +52,9 @@ export default function FeedItemHeader({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1 text-xs">
-        <p className="text-gray-500">{formatTimeAgo(action.updatedAt)}</p>
+        <p className="text-gray-500" suppressHydrationWarning>
+          {formatTimeAgo(action.updatedAt)}
+        </p>
       </div>
       <div className="flex items-center gap-1 text-sm">
         <p className="font-medium">{agentName}</p>

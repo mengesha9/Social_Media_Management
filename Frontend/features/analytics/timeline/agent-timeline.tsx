@@ -15,15 +15,28 @@ import RepostEvent from "./events/repost-event"
 import FeedItem from "./events/feed-item"
 
 const groupAgentActionsByDay = (agentActions: ActionInfo[]) => {
+  // Parse dates if they are strings
+  const parsedActions = agentActions.map((action) => ({
+    ...action,
+    createdAt:
+      typeof action.createdAt === "string"
+        ? new Date(action.createdAt)
+        : action.createdAt,
+    updatedAt:
+      typeof action.updatedAt === "string"
+        ? new Date(action.updatedAt)
+        : action.updatedAt,
+  }))
+
   // Get unique days by converting each action's date to start of day
   const uniqueDays = [
     ...new Set(
-      agentActions.map((action) => startOfDay(action.updatedAt).getTime())
+      parsedActions.map((action) => startOfDay(action.updatedAt).getTime())
     ),
   ].sort((a, b) => b - a)
 
   // Group actions by their day
-  const grouped = agentActions.reduce(
+  const grouped = parsedActions.reduce(
     (acc, action) => {
       const date = startOfDay(action.updatedAt).getTime()
       if (!acc[date]) {
@@ -41,6 +54,7 @@ const formatDayHeader = (timestamp: number) => {
   const date = new Date(timestamp)
   if (isToday(date)) return "Today"
   if (isYesterday(date)) return "Yesterday"
+
   return format(date, "MMMM do")
 }
 

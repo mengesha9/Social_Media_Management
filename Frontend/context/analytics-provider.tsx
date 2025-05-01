@@ -122,7 +122,7 @@ export function AgentAnalyticsProvider({
   )
   const [agentData, setAgentData] = useState<FullAgentInfo>(initialAgentData)
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
-    status: ["approved", "rejected", "pending"], // Default to showing all
+    status: ["approved", "rejected", "pending", "scheduled"], // Default to showing all
     startDate: undefined,
     endDate: undefined,
   })
@@ -258,12 +258,15 @@ export function AgentAnalyticsProvider({
         abortControllerRef.current.abort()
       }
       abortControllerRef.current = new AbortController()
-      const res = await fetch(
-        `/api/analytics?agentId=${id}&filters=${JSON.stringify(newFilters)}&page=${newPage}`,
-        {
-          signal: abortControllerRef.current.signal,
-        }
-      )
+      const res = await fetch(`/api/analytics`, {
+        method: "POST",
+        body: JSON.stringify({
+          agentId: id,
+          page: newPage,
+          filters: newFilters,
+        }),
+        signal: abortControllerRef.current.signal,
+      })
       if (!res.ok) {
         if (abortControllerRef.current?.signal.aborted) {
           return
@@ -276,6 +279,8 @@ export function AgentAnalyticsProvider({
         return
       }
       const json = await res.json()
+      console.log("json", json)
+
       setPage(newPage)
       if (newPage > 1) {
         setAgentActions((prev) => [...prev, ...json])
