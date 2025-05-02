@@ -62,31 +62,6 @@ SENDGRID_API_KEY=<sendgrid-api-key>
 
 You'll need to get these values from @matt or @dom.
 
-#### Express API Setup
-
-```bash
-# Navigate to express-api directory
-cd ../express-api
-
-# Copy environment file (if exists)
-cp .env.example .env
-```
-
-Required environment variables for express-api:
-```
-# Database Configuration
-DATABASE_URL=<database-url>
-
-# Stripe Configuration
-STRIPE_SK=<stripe-secret-key>
-HOURLY_PRICE_ID=<stripe-hourly-price-id>
-MONTHLY_PRICE_ID=<stripe-monthly-price-id>
-ADDITIONAL_AGENT_PRICE_ID=<stripe-additional-agent-price-id>
-
-# Server Configuration
-PORT=8081
-```
-
 #### Agent API Setup
 
 ```bash
@@ -107,12 +82,6 @@ NEXT_PUBLIC_SUPABASE_URL=<supabase-project-url>
 
 # Service Authentication
 SERVICE_KEY=<service-key>
-
-# Firebase Configuration (if applicable)
-FIREBASE_ADMIN_PROJECT_ID=<firebase-project-id>
-FIREBASE_ADMIN_CLIENT_EMAIL=<firebase-client-email>
-FIREBASE_ADMIN_PRIVATE_KEY=<firebase-private-key>
-CLIENT_CERT_URL=<firebase-cert-url>
 ```
 
 You'll need to get these values from @matt or @dom.
