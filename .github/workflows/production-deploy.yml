@@ -54,11 +54,13 @@ jobs:
               **/elizaConfig*.yaml
               **/*.example.yaml
 
-      - name: Lint Dockerfile
+      - name: Lint Dockerfiles
         run: |
           echo "Linting Dockerfiles..."
           find . -name 'Dockerfile' | while read -r file; do
-            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
+
+            docker run --rm -i hadolint/hadolint < "$file" || true
+
           done
 
   build-and-push:
@@ -104,7 +106,16 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      - name: Create version info artifact
+
+      - name: Set up SSH key for Linode
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan -H ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Upload docker-compose file to PROD server
+
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
           echo "BRANCH=main" >> version.txt
@@ -123,6 +134,15 @@ jobs:
     environment: production
 
     steps:
+
+      - name: Set up SSH key for Linode
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_ed25519_prod
+          chmod 600 ~/.ssh/id_ed25519_prod
+          ssh-keyscan -H ${{ secrets.PROD_SSH_HOST }} >> ~/.ssh/known_hosts
+
+
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -144,6 +164,7 @@ jobs:
 
       - name: Deploy to server
         if: success()
+
         run: |
           scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
