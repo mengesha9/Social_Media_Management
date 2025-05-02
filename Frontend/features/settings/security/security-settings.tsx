@@ -2,8 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 
 import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
@@ -19,16 +17,14 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
-import { securitySchema, SecuritySchemaType } from "@/schemas/settings/settings-page-schemas"
-
+import {
+  securitySchema,
+  SecuritySchemaType,
+} from "@/schemas/settings/settings-page-schemas"
 
 export default function SecuritySettings() {
-  const supabase = createClient();
-  const router = useRouter();
-  const { toast } = useToast();
-
-
-  const [signInError, setSignInError] = useState<string | null>(null);
+  const { toast } = useToast()
+  const supabase = createClient()
 
   const form = useForm<SecuritySchemaType>({
     resolver: zodResolver(securitySchema),
@@ -37,7 +33,7 @@ export default function SecuritySettings() {
       password: "",
       confirmPassword: "",
     },
-  });
+  })
 
   const newPassword = form.watch("password")
   const checks = {
@@ -45,73 +41,82 @@ export default function SecuritySettings() {
     hasCapital: /[A-Z]/.test(newPassword),
     hasSpecial: /[^A-Za-z0-9]/.test(newPassword),
     hasNumber: /[0-9]/.test(newPassword),
-  };
+  }
 
   const onSubmit = async (values: SecuritySchemaType) => {
-    setSignInError(null);
-  
     try {
-
       const {
         data: { user },
         error: userError,
-      } = await supabase.auth.getUser();
-  
-      if (userError || !user?.email) {
-        setSignInError("Unable to retrieve your account information.");
-        return;
+      } = await supabase.auth.getUser()
+
+      if (values.password !== values.confirmPassword) {
+        form.setError("confirmPassword", {
+          message: "The new password and confirm password must match.",
+        })
+        return
       }
-  
+
+      if (userError || !user?.email) {
+        form.setError("currentPassword", {
+          message: "Unable to retrieve your account information.",
+        })
+        return
+      }
 
       const { error: signInErr } = await supabase.auth.signInWithPassword({
         email: user.email,
         password: values.currentPassword,
-      });
-  
+      })
+
       if (signInErr) {
-        setSignInError("Incorrect current password.");
-        return;
+        form.setError("currentPassword", {
+          message: "Incorrect current password.",
+        })
+        return
       }
-  
 
       const { error: updateError } = await supabase.auth.updateUser({
         password: values.password,
-      });
-  
+      })
+
       if (updateError) {
         toast({
           title: "Error updating password",
           description: updateError.message,
           variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Password updated",
-          description: "Your password has been successfully updated.",
-          variant: "default",
-        });
-        form.reset();
-        router.push("/dashboard/overview");
+        })
+        return
       }
+
+      toast({
+        title: "Password updated",
+        description: "Your password has been successfully updated.",
+        variant: "default",
+      })
+
+      form.reset()
     } catch (unexpected) {
       toast({
         title: "Unexpected error",
         description: (unexpected as Error).message,
         variant: "destructive",
-      });
+      })
     }
-  };
-  
+  }
 
   return (
     <div className="mt-6 flex flex-col gap-4">
       <h2 className="text-xl font-medium">Security</h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground text-sm">
         Enter your current password, then choose a new one.
       </p>
       <Separator />
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-4"
+        >
           {/* Current password */}
           <FormField
             control={form.control}
@@ -120,19 +125,15 @@ export default function SecuritySettings() {
               <FormItem>
                 <FormLabel>Current password</FormLabel>
                 <FormControl>
-                  <PasswordInput {...field} placeholder="Enter current password" />
+                  <PasswordInput
+                    {...field}
+                    placeholder="Enter current password"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          {signInError && (
-            <p className="text-sm text-destructive mt-1">{signInError}</p>
-          )}
-
-          <Separator />
-
-          {/* New password */}
           <FormField
             control={form.control}
             name="password"
@@ -140,35 +141,30 @@ export default function SecuritySettings() {
               <FormItem>
                 <FormLabel>New password</FormLabel>
                 <FormControl>
-                  <PasswordInput 
-                  {...field} 
-                  placeholder="Set a new password"
-                   />
+                  <PasswordInput {...field} placeholder="Set a new password" />
                 </FormControl>
                 <FormMessage />
                 <div className="mt-2 flex flex-col gap-1">
                   <PasswordCheckItem
-                   label="Must be at least 8 characters" 
-                   condition={checks.longEnough} 
-                   />
-                  <PasswordCheckItem 
-                   label="Must contain at least one capital letter" 
-                   condition={checks.hasCapital} 
-                   />
-                  <PasswordCheckItem 
-                   label="Must contain at least one special character" 
-                   condition={checks.hasSpecial} 
-                   />
-                  <PasswordCheckItem 
-                   label="Must contain at least one number"
-                    condition={checks.hasNumber} 
-                    />
+                    label="Must be at least 8 characters"
+                    condition={checks.longEnough}
+                  />
+                  <PasswordCheckItem
+                    label="Must contain at least one capital letter"
+                    condition={checks.hasCapital}
+                  />
+                  <PasswordCheckItem
+                    label="Must contain at least one special character"
+                    condition={checks.hasSpecial}
+                  />
+                  <PasswordCheckItem
+                    label="Must contain at least one number"
+                    condition={checks.hasNumber}
+                  />
                 </div>
               </FormItem>
             )}
           />
-          <Separator />
-          {/* Confirm new password */}
           <FormField
             control={form.control}
             name="confirmPassword"
@@ -176,9 +172,10 @@ export default function SecuritySettings() {
               <FormItem>
                 <FormLabel>Confirm new password</FormLabel>
                 <FormControl>
-                  <PasswordInput 
-                   {...field} 
-                  placeholder="Re-enter new password" />
+                  <PasswordInput
+                    {...field}
+                    placeholder="Re-enter new password"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -188,14 +185,9 @@ export default function SecuritySettings() {
           <div className="flex gap-2">
             <Button
               variant="outline"
-                type="button"
-                disabled={
-                  form.formState.isSubmitting || !form.formState.isDirty
-                }
-              onClick={() => {
-                setSignInError(null);
-                form.reset();
-              }}
+              type="button"
+              disabled={form.formState.isSubmitting || !form.formState.isDirty}
+              onClick={() => form.reset()}
             >
               Cancel
             </Button>
@@ -206,5 +198,5 @@ export default function SecuritySettings() {
         </form>
       </Form>
     </div>
-  );
+  )
 }
