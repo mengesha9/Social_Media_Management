@@ -83,7 +83,7 @@ export default function AuthPageWrapper({
         className={cn(
           "mx-auto mt-24 flex w-full flex-col items-center gap-4",
           currentRoute === "pending-access"
-            ? "sm:max-w-[420px]"
+            ? "sm:max-w-[400px]"
             : "sm:max-w-[320px]"
         )}
       >

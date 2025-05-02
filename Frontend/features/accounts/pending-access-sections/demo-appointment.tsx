@@ -3,7 +3,7 @@ import Link from "next/link"
 
 export default function DemoAppointment() {
   return (
-    <div className="mt-12 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
+    <div className="mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
       <div className="flex w-fit items-center justify-between rounded-md border border-gray-200 p-2">
         <PhoneIcon className="h-6 w-6 text-gray-800" />
       </div>
