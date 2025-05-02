@@ -1,9 +1,8 @@
 "use client"
 
-import React from "react"
+import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline"
 import { PricingCardProps } from "../section-pricing"
 import HeaderButton from "./header-button"
-import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline"
 
 const PricingCard = ({
   type,
@@ -32,7 +31,6 @@ const PricingCard = ({
           checkBg: "bg-primary/10",
           popularBg: "bg-primary",
         }
-      case "basic":
       case "enterprise":
       default:
         return {
@@ -72,9 +70,9 @@ const PricingCard = ({
         )}
 
         {/* Gradient background for basic and enterprise cards */}
-        {(type === "basic" || type === "enterprise") && (
+        {/* {(type === "basic" || type === "enterprise") && (
           <div className="from-primary/10 absolute inset-x-0 bottom-0 z-0 h-[20%] bg-gradient-to-t to-transparent"></div>
-        )}
+        )} */}
 
         {/* Main content */}
         <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-8">
