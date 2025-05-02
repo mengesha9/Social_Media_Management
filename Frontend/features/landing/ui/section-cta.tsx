@@ -1,5 +1,3 @@
-"use client"
-
 import React from "react"
 import HeaderButton from "./header-button"
 import Header from "../header/header"

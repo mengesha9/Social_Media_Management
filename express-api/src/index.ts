@@ -24,10 +24,10 @@ app.use(
 app.use(express.json({ limit: "50mb" }))
 
 // Request logging middleware
-app.use((req, res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
-  next()
-})
+// app.use((req, res, next) => {
+//   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`)
+//   next()
+// })
 
 // Routes
 app.use("/stripe", stripeRouter)
@@ -68,5 +68,5 @@ const server = app.listen(port, "0.0.0.0", () => {
   }
   console.log(`Server is listening on all network interfaces (0.0.0.0)`)
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`)
-  console.log(`Network interfaces:`, os.networkInterfaces())
+  // console.log(`Network interfaces:`, os.networkInterfaces())
 })

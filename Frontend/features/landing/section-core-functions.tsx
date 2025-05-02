@@ -1,205 +1,173 @@
-"use client"
-
+import React, { useEffect, useRef, useState, useCallback } from "react"
 import Image from "next/image"
-import React from "react"
-import { cn } from "@/utils/ui/utils"
 import { motion } from "motion/react"
-import Header from "./header/header"
-import { MagicCard } from "./ui/magic-card"
+import { TextRevealSize } from "./ui/text-reveal-size"
 
-const teamIcons = [
-  {
-    src: "/branding/external/landing/team/x.svg",
-    alt: "Twitter",
-    active: true,
-    status: "active",
-  },
-  {
-    src: "/branding/external/landing/team/linkedin.svg",
-    alt: "LinkedIn",
-    active: false,
-    status: "in-progress",
-  },
-  {
-    src: "/branding/external/landing/team/facebook.svg",
-    alt: "Facebook",
-    active: false,
-    status: "upcoming",
-  },
-  {
-    src: "/branding/external/landing/team/instagram.svg",
-    alt: "Instagram",
-    active: false,
-    status: "upcoming",
-  },
-  {
-    src: "/branding/external/landing/team/discord.svg",
-    alt: "Discord",
-    active: false,
-    status: "upcoming",
-  },
+const platforms = [
+  { src: "/branding/external/landing/team/x.svg",   alt: "Twitter",    title: "Twitter Automation",       description: "Posting on Twitter is a grind. Squib's AI learns your brand and engages for you - authentically." },
+  { src: "/branding/external/landing/team/linkedin.svg", alt: "LinkedIn", title: "LinkedIn Outreach",      description: "Squib connects you to high-value leads with tailored messaging on LinkedIn." },
+  { src: "/branding/external/landing/team/facebook.svg", alt: "Facebook", title: "Facebook Community Engagement", description: "Squib manages replies and grows your presence in Facebook groups and communities." },
+  { src: "/branding/external/landing/team/instagram.svg", alt: "Instagram", title: "Instagram Consistency",   description: "Squib helps you post with creativity and timing for consistent growth." },
+  { src: "/branding/external/landing/team/discord.svg",  alt: "Discord",   title: "Discord Moderation",      description: "Squib moderates welcomes users and engages your server 24/7 - automatically." },
 ]
 
-const content = [
-  {
-    title: "Social Media",
-    description:
-      "Agents that autonomously post, comment, and manage interactions on social platforms, building brand presence and audience engagement",
-  },
-  {
-    title: "Lead Generation",
-    description:
-      "Funnel key customer data from social media to your sales team, accelerating prospecting, optimizing outreach, and driving higher conversion rates",
-  },
-  {
-    title: "Clone Your Brand",
-    description:
-      "Easily clone yourself and your brand's voice, style, and tone while incorporating industry-specific knowledge for automated brand growth",
-  },
-  {
-    title: "Competitor Intelligence",
-    description:
-      "Instantly analyze competitor social media strategies, track trending content, and uncover posting patterns to stay ahead of the curve",
-  },
-]
+const radius = 24
+const baseStroke = 2
+const activeStroke = 3
+const circumference = 2 * Math.PI * radius
+const intervalMs = 3000
 
-const SectionCoreFunctions = () => {
+export const SectionCoreFunctions: React.FC = React.memo(() => {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const timerRef = useRef<number | null>(null)
+
+  const startLoop = useCallback(() => {
+    if (timerRef.current !== null) clearInterval(timerRef.current)
+    timerRef.current = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % platforms.length)
+    }, intervalMs)
+  }, [])
+
+  useEffect(() => {
+    startLoop()
+    return () => {
+      if (timerRef.current !== null) clearInterval(timerRef.current)
+    }
+  }, [startLoop])
+
+  const handleIconClick = (idx: number) => {
+    setActiveIndex(idx)
+    startLoop()
+  }
+
   return (
-    <div className="relative z-10 hidden w-full max-w-screen-md flex-col items-start gap-8 px-4 sm:mx-auto sm:flex sm:items-center sm:gap-12 lg:pb-24">
-      <Header
-        title="Core Functions"
-        subtitle="Meet the new age of brand management"
-        size="xl"
-      />
-      <div className="hidden w-full items-center justify-center md:flex">
-        <div className="flex items-center justify-center space-x-3">
-          {teamIcons.map((icon, index) => (
-            <React.Fragment key={index}>
-              {/* Icon */}
-              <div className="relative flex flex-col items-center">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className={cn(
-                    "relative z-10 flex items-center justify-center rounded-full p-2",
-                    icon.active
-                      ? "bg-gradient-to-r from-purple-700 to-purple-500 shadow-md"
-                      : icon.status === "in-progress"
-                        ? "bg-secondary relative"
-                        : "bg-secondary"
-                  )}
-                >
-                  {icon.status === "in-progress" && (
-                    <div className="absolute top-0 right-0 h-1/2 w-1/2 overflow-hidden rounded-tr-full">
-                      <div className="absolute top-0 right-0 h-[200%] w-[200%] animate-pulse rounded-full border-2 border-dashed border-purple-500"></div>
-                    </div>
-                  )}
-                  <div
-                    className={cn(
-                      "bg-background flex items-center justify-center rounded-full p-2"
-                    )}
-                  >
-                    <Image
-                      src={icon.src}
-                      alt={icon.alt}
-                      width={24}
-                      height={24}
-                      className={cn(
-                        "transition-all duration-300",
-                        !icon.active && "opacity-50"
-                      )}
-                    />
-                  </div>
-                </motion.div>
+    <section className="relative w-full mb-22">
+      <div className="relative z-10 mx-auto w-full max-w-screen-md px-4">
+        <div className="flex flex-col items-center justify-center gap-6 sm:gap-8">
+          {/* Header */}
+          <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 text-center">
+            <h3 className="mt-2 pb-3 text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 sm:text-4xl">
+              Core Functions
+            </h3>
+            <p className="text-muted-foreground mx-auto mt-2 max-w-lg">
+              Connect with customers on their terms, across every platform that matters.
+            </p>
+          </div>
 
-                {/* Label below icon */}
-                <span
-                  className={cn(
-                    "absolute -bottom-6 text-xs whitespace-nowrap",
-                    icon.active
-                      ? "font-medium text-purple-700"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {icon.alt}
-                </span>
-              </div>
+          {/* Icons + Connectors */}
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-4 px-2 sm:gap-x-4">
+            {platforms.map((platform, idx) => {
+              const isActive = idx === activeIndex
+              const isDone = idx < activeIndex
+              const ringColor =
+                idx === platforms.length - 1 ? "#a855f7" : "#7e22ce"
 
-              {/* Connector Line */}
-              {index < teamIcons.length - 1 && (
-                <div className="flex flex-col items-center">
-                  {!icon.active && icon.status === "upcoming" && (
-                    <span className="text-muted-less mb-1 text-[9px] font-medium">
-                      Coming Soon
+              return (
+                <React.Fragment key={idx}>
+                  {/* Icon + Ring */}
+                  <div className="flex flex-col items-center">
+                    <motion.div
+                      onClick={() => handleIconClick(idx)}
+                      whileHover={{ scale: 1.1 }}
+                      animate={isActive || isDone ? { scale: 1.1 } : { scale: 1 }}
+                      transition={{ type: "spring", stiffness: 300 }}
+                      className="cursor-pointer relative flex h-10 w-10 items-center justify-center sm:h-12 sm:w-12"
+                    >
+                      <svg
+                        width="120%"
+                        height="120%"
+                        viewBox="0 0 60 60"
+                        className="absolute inset-0 -top-[10%] -left-[10%]"
+                      >
+                        {/* background circle */}
+                        <circle
+                          cx="30"
+                          cy="30"
+                          r={radius}
+                          stroke="#e5e7eb"
+                          strokeWidth={baseStroke}
+                          fill="none"
+                        />
+                        {/* progress ring */}
+                        <motion.circle
+                          key={`${idx}-${activeIndex}`}
+                          cx="30"
+                          cy="30"
+                          r={radius}
+                          stroke={ringColor}
+                          strokeWidth={isActive ? activeStroke : baseStroke}
+                          fill="none"
+                          strokeDasharray={circumference}
+                          initial={{ strokeDashoffset: circumference }}
+                          animate={{
+                            strokeDashoffset: isDone
+                              ? 0
+                              : isActive
+                              ? 0
+                              : circumference,
+                          }}
+                          transition={{
+                            duration: isActive ? intervalMs / 1000 : 0,
+                            ease: "linear",
+                          }}
+                          transform="rotate(-90 30 30)"
+                        />
+                      </svg>
+
+                      {/* Icon itself - dulled when not Twitter */}
+                      <div
+                        className={`z-10 flex items-center justify-center rounded-full ${
+                          idx !== 0 ? "opacity-50" : "opacity-100"
+                        }`}
+                      >
+                        <Image
+                          src={platform.src}
+                          alt={platform.alt}
+                          width={20}
+                          height={20}
+                          className="h-[18px] w-[18px] sm:h-[20px] sm:w-[20px]"
+                        />
+                      </div>
+                    </motion.div>
+
+                    <span className="text-muted-foreground mt-1 text-[10px] sm:mt-2 sm:text-xs">
+                      {platform.alt}
                     </span>
+                  </div>
+
+                  {/* Connector */}
+                  {idx < platforms.length - 1 && (
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={isDone ? { scaleX: 1 } : { scaleX: 0 }}
+                      transition={{ duration: 0.4, ease: "easeInOut" }}
+                      className="hidden h-1 w-10 -translate-y-2 rounded-full bg-gray-200 sm:block"
+                    />
                   )}
-                  <div
-                    className={cn(
-                      "h-[2px] w-10",
-                      icon.active ? "bg-purple-700" : "bg-muted-less"
-                    )}
-                  />
+                </React.Fragment>
+              )
+            })}
+          </div>
+
+          {/* Descriptions */}
+          <div className="relative w-full max-w-md px-4 text-center sm:max-w-xl h-24 mb-20">
+            {platforms.map((_, idx) =>
+              idx === activeIndex ? (
+                <div
+                  key={idx}
+                  className="absolute inset-x-0 top-0 flex justify-center"
+                >
+                  <TextRevealSize scrollProgress={1}>
+                    {platforms[idx].description}
+                  </TextRevealSize>
                 </div>
-              )}
-            </React.Fragment>
-          ))}
+              ) : null
+            )}
+          </div>
         </div>
       </div>
-
-      <div className="relative mt-8 grid w-full grid-cols-1 gap-6 sm:gap-16 sm:px-6 md:grid-cols-2">
-        {content.map((item, index) => (
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            key={index}
-          >
-            <MagicCard
-              className="bg-background flex cursor-default flex-col gap-1 border p-4 pr-8 sm:p-6"
-              gradientColor="rgba(109, 27, 176, 0.02)"
-              gradientFrom="rgba(109, 27, 176, 1)"
-              gradientTo="rgba(255, 165, 0, 0.2)"
-              gradientSize={300}
-            >
-              <h6 className="text-md text-foreground font-medium">
-                {item.title}
-              </h6>
-              <p className="text-muted-foreground text-sm">
-                {item.description}
-              </p>
-            </MagicCard>
-          </motion.div>
-        ))}
-        <motion.div
-          initial={{ opacity: 1, scale: 1.2, translateY: -50, translateX: 65 }}
-          whileInView={{
-            opacity: 1,
-            scale: 1,
-            translateY: -50,
-            translateX: 65,
-          }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="absolute top-1/2 right-1/2 z-10 hidden md:block"
-        >
-          <div className="bg-background flex flex-row items-center justify-center rounded-full border p-8 shadow-md">
-            <Image
-              src="/branding/internal/squib.svg"
-              alt="Logo"
-              width={64}
-              height={64}
-              priority
-              className="rounded-md"
-            />
-          </div>
-          <div className="border-border/25 bg-background/10 absolute top-1/2 right-1/2 flex h-40 w-40 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border p-4" />
-        </motion.div>
-      </div>
-    </div>
+    </section>
   )
-}
+})
 
 export default SectionCoreFunctions

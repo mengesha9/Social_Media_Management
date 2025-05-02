@@ -33,6 +33,16 @@ const getErrorMessage = (error: string) => {
           </AlertDescription>
         </Alert>
       )
+    case "signup_disabled":
+      return (
+        <Alert variant="destructive" className="mb-2">
+          <TriangleAlertIcon className="size-4" />
+          <AlertTitle>Our current cohort is closed</AlertTitle>
+          <AlertDescription>
+            Please book a demo to get started.
+          </AlertDescription>
+        </Alert>
+      )
     case "session_error":
       return (
         <Alert variant="destructive" className="mb-2">
@@ -79,7 +89,11 @@ export default function SignUpPage() {
 
       if (!data || error) {
         setIsLoading(false)
-        setError(error || "Unknown error")
+        if (error && error.includes("signup_disabled")) {
+          setError("signup_disabled")
+        } else {
+          setError(error || "Unknown error")
+        }
         return
       }
 

@@ -1,4 +1,4 @@
-name: Build and Push Docker Images (Staging)
+name: Build and Push Docker Images
 
 on:
   push:
@@ -181,26 +181,60 @@ jobs:
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Copy Redis config files
+
+      - name: Prepare staging compose file
+
         run: |
-          echo "Copying Redis configuration files to server"
-          ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "mkdir -p ~/app/redis"
-          scp -o StrictHostKeyChecking=accept-new ./agent-api/redis/node-*.conf "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/redis/"
+          # Copy the compose.dev.yaml to a temporary file
+          cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
+
+          # Update image tags to use staging versions
+          sed -i 's/magacek\/dev-/magacek\/staging-/g' ./docker-compose.yml.new
+
+          # Update ports for staging environment
+          sed -i 's/6379:6379/6380:6379/g' ./docker-compose.yml.new
+          sed -i 's/8081:8081/8082:8081/g' ./docker-compose.yml.new
+          sed -i 's/5432:5432/5433:5432/g' ./docker-compose.yml.new
+
+          # Comment out build contexts
+          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
+
+          # Add version tag to the file
+          VERSION=$(grep VERSION version.txt | cut -d= -f2)
+          echo "# Staging deployment version: $VERSION" >> ./docker-compose.yml.new
+          echo "# Deployment date: $(date)" >> ./docker-compose.yml.new
+
+          # Debug output
+          echo "Contents of current directory:"
+          ls -la
+          echo "Contents of docker-compose.yml.new:"
+          cat ./docker-compose.yml.new
 
       - name: Deploy to staging server
         run: |
-          if [ -z "${{ secrets.SSH_USERNAME }}" ]; then
-            echo "Error: SSH_USERNAME secret is not set"
-            exit 1
-          fi
+          VERSION=$(grep VERSION version.txt | cut -d= -f2)
+          echo "Deploying version $VERSION to staging server"
 
-          # Create app directory if it doesn't exist
-          ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "mkdir -p ~/app/deploy"
-          
-          # Copy the compose file
-          scp -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml.new"
-          
-          # Run the deployment script
-          ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "bash ~/app/deploy/deploy.sh"
-          
+          # Clean up existing deployment
+          ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
+            cd ~/app
+            docker-compose down --remove-orphans --volumes || true
+            docker container prune -f
+            docker network prune -f
+            rm -f docker-compose.yml
+          "
+
+          # Deploy new version
+          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml"
+          ssh -v -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
+            cd ~/app
+            docker-compose pull
+            docker-compose up -d
+            docker-compose ps
+            docker-compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker-compose logs || echo 'All containers running'
+          "
+
           echo "Deployment completed successfully!"
