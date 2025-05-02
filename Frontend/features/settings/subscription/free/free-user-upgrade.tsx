@@ -8,9 +8,11 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import { UserInfo } from "@/types/user"
-import React, { useState } from "react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
+  const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState<"HOURLY" | "MONTHLY" | null>(null)
   const handleUpgradeSubscription = async (newPlan: "HOURLY" | "MONTHLY") => {
@@ -24,6 +26,16 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     }
     setLoading(null)
   }
+
+  const handleUpgradeToEnterprise = () => {
+    router.push("/contact")
+
+    toast({
+      title: "Upgrade to Enterprise Plan",
+      description: "Please contact us to upgrade to the Enterprise Plan",
+    })
+  }
+
   if (!user.emailVerified) {
     return (
       <div className="flex gap-2">
@@ -59,20 +71,13 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => handleUpgradeSubscription("HOURLY")}
-        loading={loading === "HOURLY"}
-        disabled={loading === "MONTHLY"}
+        onClick={() => handleUpgradeSubscription("MONTHLY")}
+        loading={loading === "MONTHLY"}
       >
         Upgrade to Growth Plan
       </Button>
 
-      <Button
-        variant="primary"
-        size="sm"
-        onClick={() => handleUpgradeSubscription("MONTHLY")}
-        loading={loading === "MONTHLY"}
-        disabled={loading === "HOURLY"}
-      >
+      <Button variant="primary" size="sm" onClick={handleUpgradeToEnterprise}>
         Upgrade to Enterprise Plan
       </Button>
     </div>
