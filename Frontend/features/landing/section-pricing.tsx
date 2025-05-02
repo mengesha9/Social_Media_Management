@@ -4,7 +4,7 @@ import Header from "./header/header"
 import { useRouter } from "next/navigation"
 
 export type PricingCardProps = {
-  type: "basic" | "growth" | "enterprise"
+  type: "growth" | "enterprise"
   isPopular?: boolean
   header: {
     title: string
@@ -34,49 +34,6 @@ const SectionPricing = () => {
   const router = useRouter()
 
   const pricing: PricingCardProps[] = [
-    {
-      type: "basic",
-      isPopular: false,
-      header: {
-        title: "Basic",
-        description: "To test the power of agents",
-      },
-      cost: {
-        available: true,
-        amount: "50",
-        subAmountText: "$17/hour when your agent is running",
-        billed: "monthly",
-      },
-      button: {
-        text: "Get Started",
-        onClick: () => {
-          router.push("/accounts/sign-up")
-        },
-      },
-      featuresHeader: "Features in Basic:",
-      features: [
-        {
-          content: "Deploy one agent",
-          available: true,
-        },
-        {
-          content: "Capped at 40 hours per week",
-          available: true,
-        },
-        {
-          content: "Free integration onboarding",
-          available: true,
-        },
-        {
-          content: "Any platform of your choice",
-          available: true,
-        },
-        {
-          content: "Freaky fast support",
-          available: true,
-        },
-      ],
-    },
     {
       type: "growth",
       isPopular: true,
@@ -193,21 +150,19 @@ const SectionPricing = () => {
       </div>
 
       <div className="relative z-10 w-full py-10 md:py-20">
-        <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-16 px-4">
+        <div className="mx-auto flex w-full max-w-screen-lg flex-col gap-16 px-4">
           <Header
             title="Plans and pricing"
             subtitle="Choose the plan that's right for you"
             size="xl"
             mode="default"
           />
-          <div className="relative mx-auto w-full max-w-screen-xl">
+          <div className="relative mx-auto w-full max-w-screen-lg">
             <div className="flex w-full flex-col gap-12 lg:flex-row lg:gap-6">
               {pricing.map((item, index) => (
                 <div
                   key={index}
-                  className={`flex-1 ${
-                    item.isPopular ? "lg:z-10 lg:scale-105" : ""
-                  }`}
+                  className={`flex-1 ${item.isPopular ? "lg:z-10" : ""}`}
                 >
                   <PricingCard {...item} onClick={item.button.onClick} />
                 </div>

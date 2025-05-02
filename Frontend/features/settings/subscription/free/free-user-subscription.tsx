@@ -19,37 +19,11 @@ export default function FreeUserSubscription({
       </div>
       <div className="flex flex-col gap-5 p-4 py-5">
         <p className="text-muted-foreground text-sm">
-          The Growth Plan is our most popular plan, designed for teams that need
-          more agents.
+          Choose the plan that’s right for you:
         </p>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 rounded-md border p-4">
-            <h4 className="text-sm font-medium">Basic (Hourly)</h4>
-            <ul className="flex flex-col gap-2">
-              <li className="flex items-center gap-2 text-sm">
-                <CheckIcon className="text-muted-foreground h-3 w-3" />
-                Deploy one agent
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <CheckIcon className="text-muted-foreground h-3 w-3" />
-                Capped at 40 hours per week
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <CheckIcon className="text-muted-foreground h-3 w-3" />
-                Save up to 3 templates
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <CheckIcon className="text-muted-foreground h-3 w-3" />
-                Any platform of your choice
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <CheckIcon className="text-muted-foreground h-3 w-3" />
-                Freaky fast support
-              </li>
-            </ul>
-          </div>
-
+        <div className="flex flex-col gap-6">
+          {/* Growth Plan */}
           <div className="flex flex-col gap-3 rounded-md border p-4">
             <h4 className="text-sm font-medium text-gray-900">
               Growth (Monthly)
@@ -74,6 +48,39 @@ export default function FreeUserSubscription({
               <li className="flex items-center gap-2 text-sm">
                 <CheckIcon className="text-muted-foreground h-3 w-3" />
                 Slack Connect priority support
+              </li>
+            </ul>
+          </div>
+
+          {/* Enterprise Plan */}
+          <div className="flex flex-col gap-3 rounded-md border p-4">
+            <h4 className="text-sm font-medium text-gray-900">
+              Enterprise (Custom)
+            </h4>
+            <ul className="flex flex-col gap-2">
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                Includes all Growth plan features
+              </li>
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                Agent swarms
+              </li>
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                Competitor intelligence
+              </li>
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                Trend analysis
+              </li>
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                SSO login
+              </li>
+              <li className="flex items-center gap-2 text-sm">
+                <CheckIcon className="text-muted-foreground h-3 w-3" />
+                Dedicated account manager
               </li>
             </ul>
           </div>

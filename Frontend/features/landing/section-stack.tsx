@@ -9,13 +9,13 @@ const SectionPreview = lazy(() =>
     .catch(() => ({ default: () => <div>Error loading preview</div> }))
 )
 
-const SectionContent = lazy(() => 
+const SectionContent = lazy(() =>
   import("./components/enriched-lead")
     .then(mod => ({ default: mod.SectionContent }))
     .catch(() => ({ default: () => <div>Error loading content</div> }))
 )
 
-const SectionChat = lazy(() => 
+const SectionChat = lazy(() =>
   import("./components/chat")
     .then(mod => ({ default: mod.default }))
     .catch(() => ({ default: () => <div>Error loading chat</div> }))
@@ -30,7 +30,7 @@ const SkeletonLoader = memo(({ className = "" }: { className?: string }) => (
 const useVisibilityLoading = (threshold = 0.1) => {
   const [isVisible, setIsVisible] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  
+
   useEffect(() => {
     // Once visible, keep it visible without observing again
     if (isVisible) return
@@ -51,7 +51,7 @@ const useVisibilityLoading = (threshold = 0.1) => {
     
     return () => observer.disconnect()
   }, [isVisible, threshold])
-  
+
   return { isVisible, ref }
 }
 
@@ -62,26 +62,28 @@ interface VisibilityWrapperProps {
 }
 
 const VisibilityWrapper = memo(({ children, className = "" }: VisibilityWrapperProps) => {
-  const { isVisible, ref } = useVisibilityLoading(0.1)
+    const { isVisible, ref } = useVisibilityLoading(0.1)
   
-  return (
-    <div ref={ref} className={className}>
-      {isVisible ? children : <SkeletonLoader className="h-[400px]" />}
-    </div>
-  )
+    return (
+      <div ref={ref} className={className}>
+        {isVisible ? children : <SkeletonLoader className="h-[400px]" />}
+      </div>
+    )
 })
 
 const ClientSectionContent = memo(() => {
   return (
-    <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-2 mx-auto" style={{ maxWidth: "1400px" }}>
-      <div className="flex flex-col items-center justify-center">
+    <div
+      className="grid w-full grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-2 mx-auto"
+      style={{ maxWidth: "1400px" }}
+    >
+      {/* LEFT COLUMN */}
+      <div className="flex flex-col items-center justify-start h-full">
         <div className="text-left sm:text-center px-4 sm:px-6">
-          <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
-            <div>
-              <p className="text-left sm:text-center">Unstoppable insight. Unfair advantage.</p>
-            </div>
-          </div>
-          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
+          <p className="text-[#9153C5] font-medium pb-2 sm:pb-0">
+            Unstoppable insight. Unfair advantage.
+          </p>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
             <div className="block sm:hidden">
               <p>Know Your Leads</p>
               <p>Like Never Before</p>
@@ -95,43 +97,50 @@ const ClientSectionContent = memo(() => {
             Unlock deep, human-level lead profiles - demographics, intent, style, and signals your competitors can't even touch.
           </p>
         </div>
-        <VisibilityWrapper>
-          <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
-            <SectionContent />
-          </Suspense>
-        </VisibilityWrapper>
+
+        {/* Profile panel */}
+        <div className="w-full flex-grow overflow-hidden">
+          <VisibilityWrapper className="h-full">
+            <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
+              <SectionContent className="h-auto"/>
+            </Suspense>
+          </VisibilityWrapper>
+        </div>
       </div>
-      <div className="flex flex-col items-center justify-center">
+
+      {/* RIGHT COLUMN */}
+      <div className="flex flex-col items-center justify-start h-full">
         <div className="text-left sm:text-center px-4 sm:px-6">
-          <div className="text-[#9153C5] font-medium pb-2 sm:pb-0">
-            <div>
-              <p className="text-left sm:text-center">Learn the Persona</p>
-            </div>
-          </div>
-          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
+          <p className="text-[#9153C5] font-medium pb-2 sm:pb-0">
+            Learn the Persona
+          </p>
+          <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-2 pb-3 sm:pb-2">
             <p>Practice the Pitch,</p>
             <p>Perfect the Close</p>
           </h3>
           <p className="text-muted-foreground mt-2 max-w-lg">
-            Rehearse your pitch against enriched lead profiles to convert faster and sell smarter.
+            Rehearse your pitch against enriched lead profiles to convert
+            faster and sell smarter.
           </p>
         </div>
-        <VisibilityWrapper>
-          <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
-            <SectionChat />
-          </Suspense>
-        </VisibilityWrapper>
+
+        {/* Chat panel */}
+        <div className="w-full flex-grow overflow-hidden">
+          <VisibilityWrapper className="h-full">
+            <Suspense fallback={<SkeletonLoader className="h-[400px]" />}>
+              <SectionChat />
+            </Suspense>
+          </VisibilityWrapper>
+        </div>
       </div>
     </div>
   )
 })
 
-const SectionStack = () => {
-  return (
-    <LazySection threshold={0.2}>
-      <ClientSectionContent />
-    </LazySection>
-  )
-}
+const SectionStack: React.FC = () => (
+  <LazySection threshold={0.2}>
+    <ClientSectionContent />
+  </LazySection>
+)
 
 export default SectionStack
