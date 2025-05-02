@@ -31,7 +31,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
           <TooltipTrigger asChild>
             <div>
               <Button variant="outline" size="sm" disabled>
-                Upgrade to Basic Plan
+                Upgrade to Growth Plan
               </Button>
             </div>
           </TooltipTrigger>
@@ -43,7 +43,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
           <TooltipTrigger asChild>
             <div>
               <Button variant="primary" size="sm" disabled>
-                Upgrade to Growth Plan
+                Upgrade to Enterprise Plan
               </Button>
             </div>
           </TooltipTrigger>
@@ -63,7 +63,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         loading={loading === "HOURLY"}
         disabled={loading === "MONTHLY"}
       >
-        Upgrade to Basic Plan
+        Upgrade to Growth Plan
       </Button>
 
       <Button
@@ -73,7 +73,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         loading={loading === "MONTHLY"}
         disabled={loading === "HOURLY"}
       >
-        Upgrade to Growth Plan
+        Upgrade to Enterprise Plan
       </Button>
     </div>
   )
