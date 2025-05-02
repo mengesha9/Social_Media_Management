@@ -89,7 +89,11 @@ export default function SignUpPage() {
 
       if (!data || error) {
         setIsLoading(false)
-        setError(error || "Unknown error")
+        if (error && error.includes("signup_disabled")) {
+          setError("signup_disabled")
+        } else {
+          setError(error || "Unknown error")
+        }
         return
       }
 
