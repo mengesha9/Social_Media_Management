@@ -117,6 +117,7 @@ services:
       - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
       - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - SUPABASE_JWT_SECRET=DcbYhP5gG6crjg94XG7jCWwd+ZQPJbyfRT5QVF+ZNqHnVXyvRprWvBOxo+r8R8KTMbgS8zd32bDup2Fl03hwDg==
     deploy:
       resources:
         limits:
@@ -392,5 +393,4 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
-    name: backend
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+    name: backend                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               

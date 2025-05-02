@@ -96,9 +96,12 @@ export default function SignUpPage() {
         return
       }
 
-      router.push("/accounts/onboarding")
+      // After successful registration, redirect directly to the pending-access page
+      // The middleware will handle redirects based on pending/onboarding status
+      router.push("/accounts/pending-access")
     } catch (error) {
       setIsLoading(false)
+      console.error("Error during sign up:", error)
       setError("Something went wrong")
     }
   }
