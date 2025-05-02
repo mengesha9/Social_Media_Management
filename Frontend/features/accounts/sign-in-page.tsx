@@ -91,6 +91,25 @@ const SignInPage = () => {
         return
       }
 
+      // Check if user is pending
+      const { data: userData, error: userDataError } = await supabase
+        .from("users")
+        .select("is_pending")
+        .eq("id", data.user.id)
+        .single()
+
+      if (userDataError) {
+        setIsLoading(false)
+        setError("session_error")
+        return
+      }
+
+      // If user is pending, redirect to pending access page
+      if (userData?.is_pending === true) {
+        router.push("/accounts/pending-access")
+        return
+      }
+
       // Check if user needs to complete onboarding
       const needsOnboarding =
         data.user.user_metadata?.onboard_complete === false
@@ -103,6 +122,7 @@ const SignInPage = () => {
       }
     } catch (err) {
       setIsLoading(false)
+      console.error("Error during sign in:", err)
       setError("session_error")
     }
   }
