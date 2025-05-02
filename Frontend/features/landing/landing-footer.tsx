@@ -83,6 +83,7 @@ const LandingFooter = () => {
                 alt="Logo"
                 width={100}
                 height={24}
+                style={{ height: "auto" }}
                 priority
               />
             </Link>

@@ -33,6 +33,16 @@ const getErrorMessage = (error: string) => {
           </AlertDescription>
         </Alert>
       )
+    case "signup_disabled":
+      return (
+        <Alert variant="destructive" className="mb-2">
+          <TriangleAlertIcon className="size-4" />
+          <AlertTitle>Our current cohort is closed</AlertTitle>
+          <AlertDescription>
+            Please book a demo to get started.
+          </AlertDescription>
+        </Alert>
+      )
     case "session_error":
       return (
         <Alert variant="destructive" className="mb-2">

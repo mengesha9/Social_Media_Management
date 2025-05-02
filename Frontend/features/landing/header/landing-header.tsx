@@ -42,7 +42,7 @@ const socialItems = [
   },
   {
     name: "Slack",
-    logo: "/branding/external/illustrations/slack.svg",
+    logo: "/branding/external/illustrations/Slack.svg",
     text: "Slack",
   },
 ]
@@ -74,12 +74,8 @@ const SectionHeader: React.FC = () => {
     buttonText: "Deploy Your Agent Now",
   }
 
-
   return (
-    <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 
-                    px-4 sm:px-6 lg:px-8
-                    min-h-[calc(100vh-4rem)] sm:min-h-[80vh] sm:items-center sm:justify-start sm:pt-[20vh]
-                    md:pt-[25vh] lg:justify-center lg:pt-0">
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 sm:min-h-[80vh] sm:items-center sm:justify-start sm:px-6 sm:pt-[20vh] md:pt-[25vh] lg:justify-center lg:px-8 lg:pt-0">
       {/* shimmer button */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -107,14 +103,10 @@ const SectionHeader: React.FC = () => {
         title={
           <LayoutGroup>
             <div className="flex w-full flex-col">
-              <div className="font-regular mb-2 flex w-full justify-start overflow-hidden text-left
-                              text-[clamp(1.25rem,6vw,3rem)] sm:text-[clamp(1.5rem,8vw,4rem)]
-                              leading-tight tracking-tight whitespace-nowrap text-neutral-900
-                              sm:justify-center sm:text-center dark:text-neutral-100">
+              <div className="font-regular mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.25rem,6vw,3rem)] leading-tight tracking-tight whitespace-nowrap text-neutral-900 sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)] dark:text-neutral-100">
                 {textContent.heading1}
               </div>
-              <div className="font-regular flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left
-                              text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
+              <div className="font-regular flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
                 <WordListSwap
                   texts={textContent.rotatingTexts}
                   mainClassName="px-2 sm:px-2 md:px-3 bg-[#9153c5] text-white overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
@@ -148,8 +140,15 @@ const SectionHeader: React.FC = () => {
           animate={{ opacity: [0, 1], scale: [1, 1.1, 1] }}
           transition={{ duration: 0.5 }}
         >
-          <Button variant="primary" size="default" onClick={() => router.push("/accounts/sign-up")}>
-            <TypingAnimation makeTypos={false} className="text-md font-normal text-white">
+          <Button
+            variant="primary"
+            size="default"
+            onClick={() => router.push("/accounts/sign-up")}
+          >
+            <TypingAnimation
+              makeTypos={false}
+              className="text-md font-normal text-white"
+            >
               {textContent.buttonText}
             </TypingAnimation>
             <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
@@ -158,8 +157,8 @@ const SectionHeader: React.FC = () => {
       </div>
 
       {/* social strip: hidden on xs, appears from sm up and centered */}
-      <div className="mt-8 w-full hidden sm:flex justify-center">
-        <div className="relative overflow-hidden w-full max-w-[600px]">
+      <div className="mt-8 hidden w-full justify-center sm:flex">
+        <div className="relative w-full max-w-[600px] overflow-hidden">
           <Marquee className="mb-4 [--duration:40s]">
             {socialItems.slice(0, socialItems.length / 2).map((item, i) => (
               <SocialMediaCard key={i} {...item} />
