@@ -50,11 +50,13 @@ export async function middleware(request: NextRequest) {
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/accounts/pending-access",
   ]
 
   const cantAccessWhileLoggedIn = [
     "/accounts/sign-in",
     "/accounts/sign-up",
+    "/accounts/forgot-password",
   ]
 
   const isPublicRoute = publicRoutes.some((route) => {
