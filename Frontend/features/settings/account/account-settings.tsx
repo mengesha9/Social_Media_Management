@@ -103,7 +103,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
       setTimeout(() => {
         router.push("/")
       }, 2000)
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to delete account",
@@ -158,47 +158,6 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
               )}
             />
             <Separator />
-            {/* <FormField
-              control={form.control}
-              name="country"
-              render={({ field }) => (
-                <FormItem className="grid grid-cols-5">
-                  <FormLabel>Country</FormLabel>
-                  <div className="col-span-4 flex flex-col">
-                    <FormControl>
-                      <Input {...field} placeholder="United States" />
-                    </FormControl>
-                    <FormMessage />
-                  </div>
-                </FormItem>
-              )}
-            />
-            <Separator />
-            <FormField
-              control={form.control}
-              name="shareData"
-              render={({ field }) => (
-                <FormItem className="grid grid-cols-5 items-center">
-                  <div className="flex flex-col">
-                    <FormLabel>Share data for training purposes</FormLabel>
-                    <FormDescription>
-                      Let Agents by Squib use your data to improve your agents'
-                      responses and experiences
-                    </FormDescription>
-                  </div>
-                  <div className="col-span-4 flex flex-col">
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </div>
-                </FormItem>
-              )}
-            />
-            <Separator /> */}
             <div className="flex gap-2">
               <Button
                 variant="outline"
