@@ -84,7 +84,6 @@ export default function SignUpPage() {
       setIsLoading(true)
       setError(null)
 
-      // Call the server action to register the user
       const { data, error } = await register(values)
 
       if (!data || error) {
