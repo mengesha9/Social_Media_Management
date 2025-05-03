@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/tooltip"
 import { useToast } from "@/hooks/use-toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
+import { sendEnterpriseNotification } from "@/mutations/user/enterpriseNotification"
 import { UserInfo } from "@/types/user"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -27,8 +28,14 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     setLoading(null)
   }
 
-  const handleUpgradeToEnterprise = () => {
+  const handleUpgradeToEnterprise = async () => {
     router.push("/contact")
+
+    try {
+      await sendEnterpriseNotification()
+    } catch (error) {
+      console.error(error)
+    }
 
     toast({
       title: "Upgrade to Enterprise Plan",
