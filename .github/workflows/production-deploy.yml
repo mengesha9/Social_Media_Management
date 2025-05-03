@@ -54,7 +54,7 @@ jobs:
               **/elizaConfig*.yaml
               **/*.example.yaml
 
-      - name: Lint Dockerfile
+      - name: Lint Dockerfiles
         run: |
           echo "Linting Dockerfiles..."
           find . -name 'Dockerfile' | while read -r file; do
@@ -104,18 +104,6 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      - name: Create version info artifact
-        run: |
-          echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
-          echo "BRANCH=main" >> version.txt
-        shell: bash
-
-      - name: Upload version info
-        uses: actions/upload-artifact@v4
-        with:
-          name: version-info
-          path: version.txt
-
   deploy:
     name: Deploy to Production
     needs: build-and-push
@@ -126,24 +114,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download version info
-        uses: actions/download-artifact@v4
-        with:
-          name: version-info
-
-      - name: Setup SSH key
+      - name: Setup SSH key using ssh-agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
 
-      - name: Setup known_hosts
+      - name: Setup known_hosts using secret
         run: |
+          set -e
           mkdir -p ~/.ssh
-          ssh-keyscan -H "172.234.215.64" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
       - name: Deploy to server
         if: success()
         run: |
-          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@172.234.215.64:~/app/deployment/docker-compose.yml.new
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "cd ~/app/deployment && pwd && ls -la"
+          # Use the hardcoded host for SCP and SSH
+          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml.new
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app/deployment && pwd && ls -la"
