@@ -9,11 +9,9 @@ import { useToast } from "@/hooks/use-toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import { sendEnterpriseNotification } from "@/mutations/user/enterpriseNotification"
 import { UserInfo } from "@/types/user"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
-  const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState<"HOURLY" | "MONTHLY" | null>(null)
   const handleUpgradeSubscription = async (newPlan: "HOURLY" | "MONTHLY") => {
@@ -29,7 +27,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
   }
 
   const handleUpgradeToEnterprise = async () => {
-    router.push("/contact")
+    window.open("https://cal.com/team/squib/demo", "_blank")
 
     try {
       await sendEnterpriseNotification()

@@ -22,7 +22,6 @@ export async function sendEnterpriseNotification() {
       return { data: null, error: "User not found" }
     }
 
-    // TODO: Add the proper email to the to field
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",
       headers: {
@@ -32,7 +31,7 @@ export async function sendEnterpriseNotification() {
       body: JSON.stringify({
         personalizations: [
           {
-            to: [{ email: "dj@heysquib.com", name: "Donald Nash" }],
+            to: [{ email: "enterprise@heysquib.com", name: "Hey Squib" }],
             subject: "New Enterprise Plan Interest",
           },
         ],
