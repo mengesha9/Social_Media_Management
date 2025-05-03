@@ -161,7 +161,7 @@ export default function AgentTimeline({
         </div>
       )}
       {hasMore ? (
-        <div className="mt-8 flex flex-col items-center">
+        <div className="my-8 flex flex-col items-center">
           <p className="text-muted-foreground mb-2 text-sm">
             Viewing {dataToDisplay.length} actions
           </p>

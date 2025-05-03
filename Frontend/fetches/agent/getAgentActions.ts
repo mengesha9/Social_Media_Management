@@ -108,21 +108,29 @@ export async function getAgentActionsWithFilters(
 
     // Add status filter
     if (filters.startDate && filters.endDate) {
+      const startDate = new Date(filters.startDate)
+      startDate.setHours(0, 0, 0, 0)
+      const endOfDay = new Date(filters.endDate)
+      endOfDay.setHours(23, 59, 59, 999)
       whereConditions.push(
-        sql`${actionsTable.createdAt} >= ${filters.startDate.toISOString()} AND ${actionsTable.createdAt} <= ${filters.endDate.toISOString()}`
+        sql`${actionsTable.createdAt} >= ${startDate.toISOString()} AND ${actionsTable.createdAt} <= ${endOfDay.toISOString()}`
       )
-    }
-
-    // add date range filter
-    if (filters.startDate) {
-      whereConditions.push(
-        sql`${actionsTable.createdAt} >= ${filters.startDate.toISOString()}`
-      )
-    }
-    if (filters.endDate) {
-      whereConditions.push(
-        sql`${actionsTable.createdAt} <= ${filters.endDate.toISOString()}`
-      )
+    } else {
+      // add date range filter
+      if (filters.startDate) {
+        const startDate = new Date(filters.startDate)
+        startDate.setHours(0, 0, 0, 0)
+        whereConditions.push(
+          sql`${actionsTable.createdAt} >= ${startDate.toISOString()}`
+        )
+      }
+      if (filters.endDate) {
+        const endOfDay = new Date(filters.endDate)
+        endOfDay.setHours(23, 59, 59, 999)
+        whereConditions.push(
+          sql`${actionsTable.createdAt} <= ${endOfDay.toISOString()}`
+        )
+      }
     }
 
     const [agent, actions] = await Promise.all([
