@@ -19,7 +19,7 @@ export const getAgentInfo = async (agentId: string) => {
       backgroundData: true,
       agentBehaviorLimits: true,
       actions: {
-        limit: 100,
+        limit: 50,
         orderBy: desc(actionsTable.createdAt),
       },
     },

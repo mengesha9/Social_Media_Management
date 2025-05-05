@@ -39,7 +39,7 @@ export default async function registerUser(
     if (customer) {
       await stripe.customers.del(customer.id)
     }
-    console.error("Stripe customer creation error:", error);
+    console.error("Stripe customer creation error:", error)
     return { data: null, error: "Failed to create Stripe customer" }
   }
 
@@ -71,7 +71,7 @@ export default async function registerUser(
     if (!res.data.user) {
       return { data: null, error: "User not created" }
     }
-    
+
     // Ensure the is_pending field is explicitly set to true for new users
     // This is a redundant safety check since the column has a DEFAULT true constraint,
     // but we'll make it explicit for clarity
@@ -79,10 +79,10 @@ export default async function registerUser(
       const { error: updateError } = await supabase
         .from("users")
         .update({ is_pending: true })
-        .eq("id", res.data.user.id);
-      
+        .eq("id", res.data.user.id)
+
       if (updateError) {
-        console.error("Error setting isPending status:", updateError);
+        console.error("Error setting isPending status:", updateError)
         // Continue anyway since the default value is already true
       }
     }
@@ -91,7 +91,7 @@ export default async function registerUser(
   } catch (error) {
     // rollback the stripe customer creation
     await stripe.customers.del(customer.id)
-    console.error("Sign up error:", error);
+    console.error("Sign up error:", error)
     return { data: null, error: "Failed to sign up" }
   }
 }

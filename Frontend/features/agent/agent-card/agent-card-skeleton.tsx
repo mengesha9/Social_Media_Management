@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PlayIcon } from "@heroicons/react/24/outline"
 import { ChartBarIcon, Loader2 } from "lucide-react"
-import React from "react"
 
 export default function AgentCardSkeleton() {
   return (

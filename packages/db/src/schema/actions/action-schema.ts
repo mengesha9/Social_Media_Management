@@ -12,6 +12,7 @@ import { ActionMetadata } from "../../types/agent"
 export const actionStatusEnum = pgEnum("status", [
   "rejected",
   "pending",
+  "scheduled",
   "approved",
 ])
 export const actionTypeEnum = pgEnum("action_type", [

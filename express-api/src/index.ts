@@ -4,6 +4,7 @@ import dotenv from "dotenv"
 import agentsRouter from "./routes/agent-routes"
 import stripeRouter from "./routes/stripe-routes"
 import actionsRouter from "./routes/actions-routes"
+import usersRouter from "./users/users-routes"
 import os from "os"
 
 dotenv.config()
@@ -33,6 +34,7 @@ app.use(express.json({ limit: "50mb" }))
 app.use("/stripe", stripeRouter)
 app.use("/actions", actionsRouter)
 app.use("/agents", agentsRouter)
+app.use("/users", usersRouter)
 
 // Health check route
 app.get("/health", (req, res) => {

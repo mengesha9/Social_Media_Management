@@ -10,6 +10,7 @@ const Slider = React.forwardRef<
     twoThumbs?: boolean
     previewValues?: boolean
     displayBoundaries?: boolean
+    hoverPreview?: boolean
   }
 >(
   (
@@ -22,6 +23,7 @@ const Slider = React.forwardRef<
       defaultValue,
       min,
       max,
+      hoverPreview = false,
       ...props
     },
     ref
@@ -56,20 +58,30 @@ const Slider = React.forwardRef<
           </SliderPrimitive.Track>
 
           <SliderPrimitive.Thumb
-            className={`bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
+            className={`group bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
           >
             {previewValues && (
-              <div className="absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm">
+              <div
+                className={cn(
+                  "absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:opacity-100",
+                  hoverPreview ? "block" : "hidden group-hover:block"
+                )}
+              >
                 {Array.isArray(values) ? values[0] : values}
               </div>
             )}
           </SliderPrimitive.Thumb>
           {twoThumbs && (
             <SliderPrimitive.Thumb
-              className={`bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
+              className={`group bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
             >
               {previewValues && (
-                <div className="absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm">
+                <div
+                  className={cn(
+                    "absolute -top-8 left-1/2 hidden w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:block group-hover:opacity-100",
+                    hoverPreview ? "block" : "hidden group-hover:block"
+                  )}
+                >
                   {Array.isArray(values) ? values[1] : values}
                 </div>
               )}

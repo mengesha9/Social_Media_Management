@@ -1,10 +1,15 @@
 import { z } from "zod"
 import { passwordSchema } from "../accounts/sign-up-schema"
 
+const timezoneOptions = Intl.supportedValuesOf("timeZone")
+
 export const personalUserInfoSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().min(1, { message: "Email is required" }).email({
     message: "Invalid email address",
+  }),
+  timezone: z.enum(timezoneOptions as [string, ...string[]], {
+    message: "Invalid timezone",
   }),
   // country: z.string(),
   // shareData: z.boolean(),
