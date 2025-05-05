@@ -5,6 +5,7 @@ import agentsRouter from "./routes/agent-routes"
 import stripeRouter from "./routes/stripe-routes"
 import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
+import analyticsRouter from "./analytics/analytics-routes"
 import os from "os"
 import swaggerUi from "swagger-ui-express"
 import { swaggerSpec } from "./swagger"
@@ -46,6 +47,7 @@ app.use(
 app.use("/stripe", stripeRouter)
 app.use("/actions", actionsRouter)
 app.use("/agents", agentsRouter)
+app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
 
 // Health check route

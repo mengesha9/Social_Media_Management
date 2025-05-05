@@ -18,13 +18,10 @@ type AgentService interface {
 }
 
 type agentService struct {
-	runtimeTracker *RuntimeTracker
 }
 
 func NewAgentService(db *sql.DB, stripeKey string, hourlyMeterID string) AgentService {
-	return &agentService{
-		runtimeTracker: NewRuntimeTracker(db, stripeKey, hourlyMeterID),
-	}
+	return &agentService{}
 }
 
 func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
@@ -139,19 +136,10 @@ func (s *agentService) StartAgent(id uuid.UUID, data *types.Agent, userId string
 		return err
 	}
 
-	// Start runtime tracking
-	log.Printf("Starting runtime tracking for agent %s", id.String())
-	if err := s.runtimeTracker.StartTracking(id); err != nil {
-		log.Printf("Warning: Failed to start runtime tracking: %v", err)
-	}
-
 	return nil
 }
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
-	log.Printf("Stopping runtime tracking for agent %s", id.String())
-	if err := s.runtimeTracker.StopTracking(id); err != nil {
-		log.Printf("Warning: Failed to stop runtime tracking: %v", err)
-	}
+
 	return stopAgentInRunner(id)
 }

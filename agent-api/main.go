@@ -8,6 +8,7 @@ import (
 
 	"agentapi/api/action"
 	"agentapi/api/agent"
+	"agentapi/api/client"
 	"agentapi/api/scrapper"
 	stripeApi "agentapi/api/stripe"
 	"agentapi/api/tweets"
@@ -58,10 +59,14 @@ func main() {
 	analyticsService := analytics.NewAnalyticsService(db)
 	tweetsService := tweetsService.NewAgentService(db, analyticsService)
 	actionsService := actions.NewActionsService(analyticsService)
+	client, err := client.NewClient()
+	if err != nil {
+		log.Fatalf("Failed to initialize client: %v", err)
+	}
 	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
-	schedulerService := agents.NewSchedulerService(db, agentService, supabaseService)
+	schedulerService := agents.NewSchedulerService(agentService, scraperService, client)
 	schedulerService.Start()
 	defer schedulerService.Stop()
 

@@ -20,6 +20,13 @@ const options: swaggerJsdoc.Options = {
     ],
     components: {
       schemas: {
+        AgentUsernames: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            username: { type: "string" },
+          },
+        },
         User: {
           type: "object",
           properties: {

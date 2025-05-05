@@ -68,3 +68,16 @@ func (c *Client) GetAgent(ctx context.Context, agentID string) (*api.Agent, erro
 
 	return resp.JSON200, nil
 }
+
+func (c *Client) GetAllAgentUsernames(ctx context.Context) (*[]api.AgentUsernames, error) {
+	resp, err := c.apiClient.GetAgentsGetUsernamesWithResponse(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get all agents: %w", err)
+	}
+
+	if resp.JSON200 == nil {
+		return nil, fmt.Errorf("unexpected response: %s", resp.Status())
+	}
+
+	return resp.JSON200, nil
+}

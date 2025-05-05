@@ -70,4 +70,54 @@ router.get("/get/:id", async (req, res) => {
   }
 })
 
+/**
+ * @swagger
+ * /agents/get/usernames:
+ *   get:
+ *     summary: Get all agents with their usernames
+ *     description: Retrieves all agents stored in the database and includes their usernames
+ *     tags: [Agents]
+ *     responses:
+ *       200:
+ *         description: Agents found successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/AgentUsernames'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Internal server error
+ */
+router.get("/get/usernames", async (req, res) => {
+  // this gets all of the agents stored in the db, and includes their usernames
+  try {
+    const agents = await db.query.agentsTable.findMany({
+      with: {
+        auth: true,
+      },
+    })
+    let response: { id: string; username: string }[] = []
+    agents.forEach((agent) => {
+      if (agent.auth?.twitter?.username) {
+        response.push({
+          id: agent.id,
+          username: agent.auth.twitter.username,
+        })
+      }
+    })
+    res.json(response)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: "Internal server error" })
+  }
+})
 export default router

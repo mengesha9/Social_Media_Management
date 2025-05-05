@@ -103,6 +103,12 @@ type AgentRuntimeSession struct {
 	UserId        openapi_types.UUID `json:"userId"`
 }
 
+// AgentUsernames defines model for AgentUsernames.
+type AgentUsernames struct {
+	Id       *openapi_types.UUID `json:"id,omitempty"`
+	Username *string             `json:"username,omitempty"`
+}
+
 // Character defines model for Character.
 type Character struct {
 	Adjectives      []string           `json:"adjectives"`
@@ -257,11 +263,26 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+	// GetAgentsGetUsernames request
+	GetAgentsGetUsernames(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAgentsGetId request
 	GetAgentsGetId(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetUsersGetId request
 	GetUsersGetId(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+func (c *Client) GetAgentsGetUsernames(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAgentsGetUsernamesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 func (c *Client) GetAgentsGetId(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -286,6 +307,33 @@ func (c *Client) GetUsersGetId(ctx context.Context, id openapi_types.UUID, reqEd
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewGetAgentsGetUsernamesRequest generates requests for GetAgentsGetUsernames
+func NewGetAgentsGetUsernamesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/agents/get/usernames")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewGetAgentsGetIdRequest generates requests for GetAgentsGetId
@@ -399,11 +447,39 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+	// GetAgentsGetUsernamesWithResponse request
+	GetAgentsGetUsernamesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAgentsGetUsernamesResponse, error)
+
 	// GetAgentsGetIdWithResponse request
 	GetAgentsGetIdWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAgentsGetIdResponse, error)
 
 	// GetUsersGetIdWithResponse request
 	GetUsersGetIdWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUsersGetIdResponse, error)
+}
+
+type GetAgentsGetUsernamesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]AgentUsernames
+	JSON500      *struct {
+		Error *string `json:"error,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAgentsGetUsernamesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAgentsGetUsernamesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
 }
 
 type GetAgentsGetIdResponse struct {
@@ -465,6 +541,15 @@ func (r GetUsersGetIdResponse) StatusCode() int {
 	return 0
 }
 
+// GetAgentsGetUsernamesWithResponse request returning *GetAgentsGetUsernamesResponse
+func (c *ClientWithResponses) GetAgentsGetUsernamesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAgentsGetUsernamesResponse, error) {
+	rsp, err := c.GetAgentsGetUsernames(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAgentsGetUsernamesResponse(rsp)
+}
+
 // GetAgentsGetIdWithResponse request returning *GetAgentsGetIdResponse
 func (c *ClientWithResponses) GetAgentsGetIdWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAgentsGetIdResponse, error) {
 	rsp, err := c.GetAgentsGetId(ctx, id, reqEditors...)
@@ -481,6 +566,41 @@ func (c *ClientWithResponses) GetUsersGetIdWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseGetUsersGetIdResponse(rsp)
+}
+
+// ParseGetAgentsGetUsernamesResponse parses an HTTP response from a GetAgentsGetUsernamesWithResponse call
+func ParseGetAgentsGetUsernamesResponse(rsp *http.Response) (*GetAgentsGetUsernamesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAgentsGetUsernamesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []AgentUsernames
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Error *string `json:"error,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseGetAgentsGetIdResponse parses an HTTP response from a GetAgentsGetIdWithResponse call
@@ -582,6 +702,9 @@ func ParseGetUsersGetIdResponse(rsp *http.Response) (*GetUsersGetIdResponse, err
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// Get all agents with their usernames
+	// (GET /agents/get/usernames)
+	GetAgentsGetUsernames(ctx echo.Context) error
 	// Get an agent by ID
 	// (GET /agents/get/{id})
 	GetAgentsGetId(ctx echo.Context, id openapi_types.UUID) error
@@ -593,6 +716,15 @@ type ServerInterface interface {
 // ServerInterfaceWrapper converts echo contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler ServerInterface
+}
+
+// GetAgentsGetUsernames converts echo context to params.
+func (w *ServerInterfaceWrapper) GetAgentsGetUsernames(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetAgentsGetUsernames(ctx)
+	return err
 }
 
 // GetAgentsGetId converts echo context to params.
@@ -655,6 +787,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 		Handler: si,
 	}
 
+	router.GET(baseURL+"/agents/get/usernames", wrapper.GetAgentsGetUsernames)
 	router.GET(baseURL+"/agents/get/:id", wrapper.GetAgentsGetId)
 	router.GET(baseURL+"/users/get/:id", wrapper.GetUsersGetId)
 
