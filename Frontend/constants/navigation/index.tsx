@@ -1,12 +1,12 @@
 import {
-    BookIcon,
-    BotIcon,
-    CreditCardIcon,
-    LayoutGridIcon,
-    LockIcon,
-    LucideIcon,
-    SettingsIcon,
-    UserIcon,
+  BookIcon,
+  BotIcon,
+  CreditCardIcon,
+  LayoutGridIcon,
+  LockIcon,
+  LucideIcon,
+  SettingsIcon,
+  UserIcon,
 } from "lucide-react"
 
 export type NavLink = {

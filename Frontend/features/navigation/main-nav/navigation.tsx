@@ -7,25 +7,27 @@ import { NavigationProfileContent } from "./navigation-profile-content"
 
 export default function Navigation() {
   return (
-    <div className="bg-background sticky top-2 flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border p-2 pt-3 lg:pt-4">
-      <div className="flex flex-col gap-3 lg:gap-4">
-        <div className="hidden lg:flex">
-          <Logo
-            size="default"
-            className="px-[4px]"
-            href="/dashboard/overview"
-          />
-        </div>
-        <div className="flex lg:hidden">
-          <Logo size="sm" className="px-[4px]" href="/dashboard/overview" />
-        </div>
+    <div className="3xl:w-90 w-52 shrink-0 p-2 lg:w-60 xl:w-72">
+      <nav className="bg-background sticky top-2 flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border p-2 pt-4">
         <div className="flex flex-col gap-3 lg:gap-4">
-          <NavigationLinks section="main" />
-          <Separator />
-          <NavigationLinks section="additional" />
+          <div className="hidden lg:flex">
+            <Logo
+              size="default"
+              className="px-[4px]"
+              href="/dashboard/overview"
+            />
+          </div>
+          <div className="flex lg:hidden">
+            <Logo size="sm" className="px-[4px]" href="/dashboard/overview" />
+          </div>
+          <div className="flex flex-col gap-3 lg:gap-4">
+            <NavigationLinks section="main" />
+            <Separator />
+            <NavigationLinks section="additional" />
+          </div>
         </div>
-      </div>
-      <NavigationProfile />
+        <NavigationProfile />
+      </nav>
     </div>
   )
 }

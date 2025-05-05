@@ -35,7 +35,7 @@ type NavigationLinkProps = {
   onClick?: () => void
   className?: string
   iconSize?: "default" | "sm"
-  variant?: "default" | "dangerous" 
+  variant?: "default" | "dangerous"
   reverse?: boolean
   isActive?: boolean
 }
@@ -59,20 +59,24 @@ export function NavigationLink({
   const path = pathname.split("?")[0]
 
   // Determine if this item should be active
-  const isDropdownParentActive = link.dropdown && link.dropdown.some(item => 
-    item.href?.split("?")[0] === path
-  )
-  
+  const isDropdownParentActive =
+    link.dropdown &&
+    link.dropdown.some((item) => item.href?.split("?")[0] === path)
+
   // Prioritize the explicitly provided isActive prop
-  const isItemActive = isActive !== undefined
-    ? isActive 
-    : (link.href ? path === link.href?.split("?")[0] : isDropdownParentActive)
+  const isItemActive =
+    isActive !== undefined
+      ? isActive
+      : link.href
+        ? path === link.href?.split("?")[0]
+        : isDropdownParentActive
 
   // Different styles based on variant
   const navigationLinkClasses = {
     default: cn(
       "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md text-foreground border border-transparent bg-background p-2 transition-colors duration-200 ease-in-out hover:border-border-hover hover:bg-accent",
-      isItemActive && "border-border-hover bg-accent font-medium text-foreground",
+      isItemActive &&
+        "border-border-hover bg-accent font-medium text-foreground",
       className
     ),
     dangerous: cn(
@@ -113,11 +117,12 @@ export function NavigationLink({
           <span className="text-md font-normal group-hover:font-medium">
             {link.label}
           </span>
-          {link.dropdown && (
-            isDropdownOpen 
-              ? <ChevronUp className="ml-auto h-4 w-4" />
-              : <ChevronDown className="ml-auto h-4 w-4" />
-          )}
+          {link.dropdown &&
+            (isDropdownOpen ? (
+              <ChevronUp className="ml-auto h-4 w-4" />
+            ) : (
+              <ChevronDown className="ml-auto h-4 w-4" />
+            ))}
         </button>
 
         {/* Dropdown content */}
@@ -126,18 +131,17 @@ export function NavigationLink({
             {link.dropdown.map((dropdown, index) => {
               // For dropdown items, check if it matches current path and tab parameter
               const dropdownPath = dropdown.href?.split("?")[0] || ""
-              
+
               // Extract tab parameter from dropdown href
               const hrefTabMatch = dropdown.href?.match(/[?&]tab=([^&]*)/)
               const dropdownTab = hrefTabMatch ? hrefTabMatch[1] : null
-              
+
               // Get current tab parameter from URL
               const currentTab = searchParams.get("tab")
-              
+
               // Item is active if path matches and tab parameter matches
-              const isDropdownActive = 
-                path === dropdownPath && 
-                dropdownTab === currentTab
+              const isDropdownActive =
+                path === dropdownPath && dropdownTab === currentTab
 
               return dropdown.href ? (
                 <NavigationLink
@@ -148,14 +152,14 @@ export function NavigationLink({
                   className="text-sm"
                   isActive={isDropdownActive}
                 />
-              ) : null;
+              ) : null
             })}
           </div>
         )}
       </div>
     )
-  } 
-  
+  }
+
   // Regular link
   if (link.href) {
     return (

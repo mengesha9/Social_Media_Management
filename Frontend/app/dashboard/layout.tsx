@@ -8,7 +8,7 @@ export default function layout({ children }: { children: React.ReactNode }) {
     <>
       <AgentStatusInitServer>
         <DarkModeSetter />
-        <Toaster />
+        {/* <Toaster /> */}
         {children}
       </AgentStatusInitServer>
     </>

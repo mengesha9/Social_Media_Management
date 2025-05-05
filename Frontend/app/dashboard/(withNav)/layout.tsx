@@ -1,11 +1,17 @@
 import Navigation from "@/features/navigation/main-nav/navigation"
+import MobileDashboardNav from "@/features/navigation/mobile-dashboard-nav/mobile-dashboard-nav"
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex">
-      <nav className="3xl:w-90 w-52 shrink-0 p-2 lg:w-60 xl:w-72">
+    <div className="flex max-md:flex-col">
+      <div className="max-md:hidden">
         <Navigation />
-      </nav>
+      </div>
+      <div className="md:hidden">
+        <MobileDashboardNav>
+          <div>Stuff will be here</div>
+        </MobileDashboardNav>
+      </div>
       <main className="flex-grow p-2 pr-4">{children}</main>
     </div>
   )
