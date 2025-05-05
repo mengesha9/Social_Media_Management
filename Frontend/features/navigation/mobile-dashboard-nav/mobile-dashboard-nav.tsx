@@ -1,7 +1,6 @@
 "use client"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SquibIcon from "@/components/interface/squib-icon"
-import { Button } from "@/components/ui/button"
 import {
   Drawer,
   DrawerContent,
@@ -11,7 +10,7 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import Link from "next/link"
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
@@ -31,15 +30,48 @@ export default function MobileDashboardNav({
 }: {
   children: React.ReactNode
 }) {
+  const [isExpanded, setIsExpanded] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    let lastScrollY = window.scrollY
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY
+
+      if (currentScrollY > lastScrollY) {
+        // Scrolling down
+        setIsExpanded(false)
+      } else {
+        setIsExpanded(true)
+      }
+
+      lastScrollY = currentScrollY
+    }
+
+    window.addEventListener("scroll", handleScroll)
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll)
+    }
+  }, [])
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
-      <nav className="bg-background fixed top-0 left-0 flex w-full items-center justify-between gap-4 border-b px-4 py-3 shadow-lg">
+      <nav
+        className={`${isExpanded ? "py-3 shadow-lg" : "py-0 shadow-sm"} bg-background fixed top-0 left-0 flex w-full items-center justify-between gap-4 border-b px-4 transition-all duration-300`}
+        onClick={() => setIsExpanded(true)}
+      >
         <Link href="/dashboard/overview">
-          <SquibIcon className="w-25" isOpen={isOpen} />
+          <SquibIcon
+            className="w-22"
+            isOpen={isExpanded}
+            fasterAnimation={true}
+          />
         </Link>
-        <DrawerTrigger className="rounded-md border px-5 py-2 shadow-sm">
+        <DrawerTrigger
+          className={`${isExpanded ? "border-border shadow-sm" : "border-transparent shadow-none"} rounded-md border p-2 transition-all duration-300`}
+        >
           <AnimatedHamburger
             isOpen={isOpen}
             className="text-foreground-secondary !h-5 !w-5"

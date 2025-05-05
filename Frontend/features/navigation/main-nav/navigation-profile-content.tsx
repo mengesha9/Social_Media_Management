@@ -65,13 +65,13 @@ function ProfileButton({ user, onClick }: ProfileButtonProps) {
       <div className="flex flex-row items-center gap-1 xl:gap-2">
         <ProfileAvatar fullName={user.fullName} />
         <div className="ml-1 flex flex-col items-start lg:ml-0">
-          <div className="text-accent-foreground text-sm font-medium">
+          <div className="text-accent-foreground line-clamp-1 text-sm font-medium">
             {user.fullName}
           </div>
           <div className="text-muted-foreground text-xs">{user.email}</div>
         </div>
       </div>
-      <div className="flex h-full items-start justify-center pt-1">
+      <div className="flex h-full flex-shrink-0 items-start justify-center pt-1">
         <ChevronsUpDown className="text-muted-foreground group-hover:text-foreground h-4 w-4" />
       </div>
     </button>

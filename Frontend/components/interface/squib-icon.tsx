@@ -3,9 +3,11 @@ import React from "react"
 export default function SquibIcon({
   className,
   isOpen = true,
+  fasterAnimation = false,
 }: {
   className: string
   isOpen?: boolean
+  fasterAnimation?: boolean
 }) {
   return (
     <svg
@@ -15,7 +17,7 @@ export default function SquibIcon({
       className={className}
     >
       <g
-        className={`transition-all ${isOpen ? "translate-y-0 opacity-100 delay-200 duration-400" : "translate-y-1/3 opacity-0 duration-200"}`}
+        className={`transition-all ${isOpen ? `translate-y-0 opacity-100 delay-200 ${fasterAnimation ? "duration-300" : "duration-400"} ` : `translate-y-1/3 opacity-0 ${fasterAnimation ? "duration-150" : "duration-200"}`}`}
       >
         <path
           d="M4.3896 9.98193H3L6.12236 1.5H7.63482L10.7572 9.98193H9.36758L6.9146 3.04066H6.84681L4.3896 9.98193ZM4.62261 6.66039H9.13033V7.7372H4.62261V6.66039Z"
@@ -71,7 +73,7 @@ export default function SquibIcon({
         />
       </g>
       <g
-        className={`transition-all duration-500 ${isOpen ? "translate-x-0" : "-translate-x-[calc(100%_-_37px)]"}`}
+        className={`transition-all ${fasterAnimation ? "duration-350" : "duration-500"} ${isOpen ? "translate-x-0" : "-translate-x-[calc(100%_-_37px)]"}`}
       >
         <rect
           x="64"

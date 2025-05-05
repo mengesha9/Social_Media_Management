@@ -7,8 +7,8 @@ import { NavigationProfileContent } from "./navigation-profile-content"
 
 export default function Navigation() {
   return (
-    <div className="3xl:w-90 w-52 shrink-0 p-2 lg:w-60 xl:w-72">
-      <nav className="bg-background sticky top-2 flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border p-2 pt-4">
+    <div className="3xl:w-90 sticky top-0 w-52 shrink-0 p-2 lg:w-60 xl:w-72">
+      <nav className="bg-background flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border p-2 pt-4">
         <div className="flex flex-col gap-3 lg:gap-4">
           <div className="hidden lg:flex">
             <Logo
