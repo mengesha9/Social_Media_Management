@@ -53,14 +53,14 @@ const SectionContact = () => {
       try {
         document.execCommand("copy")
         setCopied({ ...copied, [key]: true })
-      } catch (err) {
+      } catch {
       }
       document.body.removeChild(textArea)
     } else {
       try {
         await navigator.clipboard.writeText(value)
         setCopied({ ...copied, [key]: true })
-      } catch (err) {
+      } catch {
       }
     }
   }

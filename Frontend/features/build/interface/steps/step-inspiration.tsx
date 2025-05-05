@@ -1,3 +1,4 @@
+"use client"
 import { Button } from "@/components/ui/button"
 import { Form, FormField, FormItem } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
@@ -6,7 +7,7 @@ import { useToast } from "@/hooks/use-toast"
 import { inspirationSchema } from "@/schemas/build/build-schemas"
 import { createScrapeJob } from "@/utils/build/createScrapeJob"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import StepScraping from "./step-scraping"
@@ -29,13 +30,19 @@ export default function StepInspiration() {
   })
 
   const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
+    const sites: string[] = data.websites?.trim() ? [data.websites.trim()] : []
+
     setFormData((prev) => ({
       ...prev,
+      twitterAccounts: data.twitterAccounts,
+      websites: data.websites ?? "",
     }))
-    const { data: scrapeData, error } = await createScrapeJob({
+
+    const { data: jobId, error } = await createScrapeJob({
       username: data.twitterAccounts,
-      websites: [data.websites],
+      websites: sites,
     })
+
     if (error) {
       toast({
         title: "Error",
@@ -43,8 +50,15 @@ export default function StepInspiration() {
       })
       return
     }
-    setScrapingJobId(scrapeData)
+
+    console.log("Scrape job id", jobId)
+
+    setScrapingJobId(jobId)
   }
+
+  useEffect(() => {
+    console.log("Scraping job id", scrapingJobId)
+  }, [scrapingJobId])
 
   if (scrapingJobId) {
     return <StepScraping scrapingJobId={scrapingJobId} />
@@ -59,13 +73,13 @@ export default function StepInspiration() {
             <StepWrapperInner>
               <FormField
                 control={form.control}
-                name="websites"
+                name="twitterAccounts"
                 render={({ field }) => (
                   <FormItem>
-                    <FormItemWrapper label="Website" direction="column">
+                    <FormItemWrapper label="Twitter Account" direction="column">
                       <Input
                         {...field}
-                        placeholder="Enter website"
+                        placeholder="Enter Twitter account"
                         className="w-full"
                       />
                     </FormItemWrapper>
@@ -74,13 +88,13 @@ export default function StepInspiration() {
               />
               <FormField
                 control={form.control}
-                name="twitterAccounts"
+                name="websites"
                 render={({ field }) => (
                   <FormItem>
-                    <FormItemWrapper label="Twitter Account" direction="column">
+                    <FormItemWrapper label="Website" direction="column">
                       <Input
                         {...field}
-                        placeholder="Enter Twitter account"
+                        placeholder="Enter website"
                         className="w-full"
                       />
                     </FormItemWrapper>
