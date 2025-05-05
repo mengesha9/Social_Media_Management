@@ -11,7 +11,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Popover,
   PopoverContent,
@@ -24,16 +23,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { cn } from "@/utils/ui/utils"
-import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline"
 import { format } from "date-fns"
 import { CalendarIcon, HelpCircleIcon } from "lucide-react"
 import React, { ReactNode, useState } from "react"
 
 export default function FeedItemFooter({ actionId }: { actionId: string }) {
   const [isPending, setIsPending] = useState<"approve" | "reject" | null>(null)
-  const { handleApproveItem, handleRejectItem } = useAgentAnalytics()
+  const { handleApproveItem, handleRejectItem, agentData } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
 
   const handleApprove = async (postAt: Date | "instant" | "auto") => {
     setIsPending("approve")
@@ -47,15 +47,52 @@ export default function FeedItemFooter({ actionId }: { actionId: string }) {
     setIsPending(null)
   }
 
+  if (!agentStatus.find((status) => status === agentData.id)) {
+    return (
+      <div className="mt-1 flex gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <Button variant="primary" size="sm" disabled>
+                Approve
+              </Button>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>
+              This agent is not running. Please start the agent to approve
+              actions.
+            </p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <Button variant="outline" size="sm" disabled>
+                Reject
+              </Button>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>
+              This agent is not running. Please start the agent to reject
+              actions.
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    )
+  }
+
   return (
     <div className="mt-1 flex gap-2">
       <AcceptDialog onAccept={handleApprove}>
-        <Button variant="primary" size="sm">
+        <Button variant="primary" size="sm" loading={isPending !== null}>
           Approve
         </Button>
       </AcceptDialog>
       <RejectDialog onReject={handleReject}>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" loading={isPending !== null}>
           Reject
         </Button>
       </RejectDialog>
@@ -175,25 +212,27 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
               Cancel
             </Button>
           </DialogClose>
-          <Button
-            disabled={
-              !postAt ||
-              (postAt === "schedule" && (!scheduleDate || !scheduleTime))
-            }
-            type="submit"
-            onClick={() => {
-              if (
-                postAt === undefined ||
+          <DialogClose asChild>
+            <Button
+              disabled={
+                !postAt ||
                 (postAt === "schedule" && (!scheduleDate || !scheduleTime))
-              ) {
-                return
               }
-              onAccept(postAt === "schedule" ? scheduleDate! : postAt!)
-            }}
-            size="sm"
-          >
-            Approve
-          </Button>
+              type="submit"
+              onClick={() => {
+                if (
+                  postAt === undefined ||
+                  (postAt === "schedule" && (!scheduleDate || !scheduleTime))
+                ) {
+                  return
+                }
+                onAccept(postAt === "schedule" ? scheduleDate! : postAt!)
+              }}
+              size="sm"
+            >
+              Approve
+            </Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -250,14 +289,16 @@ const RejectDialog = ({ onReject, children }: RejectDialogProps) => {
               Cancel
             </Button>
           </DialogClose>
-          <Button
-            variant="destructive"
-            type="submit"
-            onClick={handleSubmit}
-            size="sm"
-          >
-            Reject
-          </Button>
+          <DialogClose asChild>
+            <Button
+              variant="destructive"
+              type="submit"
+              onClick={handleSubmit}
+              size="sm"
+            >
+              Reject
+            </Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
