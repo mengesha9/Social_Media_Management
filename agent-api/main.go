@@ -55,7 +55,6 @@ func main() {
 		log.Fatalf("Failed to initialize client: %v", err)
 	}
 	actionsService := actions.NewActionsService(client)
-	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
 	schedulerService := agents.NewSchedulerService(agentService, scraperService, client)
