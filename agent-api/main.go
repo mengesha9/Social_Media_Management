@@ -11,17 +11,12 @@ import (
 	"agentapi/api/client"
 	"agentapi/api/scrapper"
 	stripeApi "agentapi/api/stripe"
-	"agentapi/api/tweets"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
 	"agentapi/services/actions"
 	"agentapi/services/agents"
-	"agentapi/services/analytics"
 	"agentapi/services/scraper"
-
-	"agentapi/services/supabase"
-	tweetsService "agentapi/services/tweets"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
@@ -51,18 +46,15 @@ func main() {
 
 	// Initialize services
 	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
-	supabaseService, err := supabase.NewAgentService(db)
 	if err != nil {
 		log.Fatalf("Failed to initialize supabase service: %v", err)
 	}
 	scraperService := scraper.NewScraperService()
-	analyticsService := analytics.NewAnalyticsService(db)
-	tweetsService := tweetsService.NewAgentService(db, analyticsService)
-	actionsService := actions.NewActionsService(analyticsService)
 	client, err := client.NewClient()
 	if err != nil {
 		log.Fatalf("Failed to initialize client: %v", err)
 	}
+	actionsService := actions.NewActionsService(client)
 	// stripeService := stripeService.NewStripeService(db, agentService, supabaseService)
 
 	// Initialize and start the scheduler service
@@ -70,11 +62,10 @@ func main() {
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
-	userAgentHandler := agent.NewUserAgentHandler(agentService, supabaseService)
-	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
+	userAgentHandler := agent.NewUserAgentHandler(agentService, client)
 	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
-	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService, client)
+	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
 	stripeWebhookHandler := stripeApi.NewWebhookHandler()
 
 	m := mux.NewRouter()
@@ -109,11 +100,6 @@ func main() {
 	userAuth.HandleFunc("/actions/{id}/cancel", actionsHandler.CancelPendingAction).Methods("POST")
 	// hit when an action is created without need for approval
 
-	// Tweet routes
-	elizaAuth.HandleFunc("/tweets/pending", tweetsHandler.CreatePendingTweet).Methods("POST")
-	userAuth.HandleFunc("/tweets/pending/{id}/approve", tweetsHandler.ApprovePendingTweet).Methods("POST")
-	elizaAuth.HandleFunc("/tweets/action", tweetsHandler.AddAction).Methods("POST")
-
 	// Add scrapper endpoint
 	userAuth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
 
@@ -125,12 +111,6 @@ func main() {
 	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
 	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
 	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
-
-	// Twitter analytics routes
-	// userAuth.HandleFunc("/twitter-scraper/analytics", twitterScraperHandler.SubmitAnalyticsJob).Methods("POST")
-	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.GetAnalyticsStatus).Methods("GET")
-	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}/results", twitterScraperHandler.GetAnalyticsResults).Methods("GET")
-	// userAuth.HandleFunc("/twitter-scraper/analytics/{jobId}", twitterScraperHandler.CancelAnalyticsJob).Methods("DELETE")
 
 	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
 	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")

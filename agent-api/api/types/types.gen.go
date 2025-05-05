@@ -210,6 +210,12 @@ type User struct {
 // UserPlan defines model for User.Plan.
 type UserPlan string
 
+// PostAnalyticsUpdateMetricAgentIdJSONBody defines parameters for PostAnalyticsUpdateMetricAgentId.
+type PostAnalyticsUpdateMetricAgentIdJSONBody interface{}
+
+// PostAnalyticsUpdateMetricAgentIdJSONRequestBody defines body for PostAnalyticsUpdateMetricAgentId for application/json ContentType.
+type PostAnalyticsUpdateMetricAgentIdJSONRequestBody PostAnalyticsUpdateMetricAgentIdJSONBody
+
 // PostAnalyticsUpdateTableAgentIdJSONRequestBody defines body for PostAnalyticsUpdateTableAgentId for application/json ContentType.
 type PostAnalyticsUpdateTableAgentIdJSONRequestBody = AnalyticsUpdateTableRequestBody
 
@@ -292,6 +298,11 @@ type ClientInterface interface {
 	// GetAgentsGetId request
 	GetAgentsGetId(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PostAnalyticsUpdateMetricAgentIdWithBody request with any body
+	PostAnalyticsUpdateMetricAgentIdWithBody(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostAnalyticsUpdateMetricAgentId(ctx context.Context, agentId openapi_types.UUID, body PostAnalyticsUpdateMetricAgentIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PostAnalyticsUpdateTableAgentIdWithBody request with any body
 	PostAnalyticsUpdateTableAgentIdWithBody(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -315,6 +326,30 @@ func (c *Client) GetAgentsGetUsernames(ctx context.Context, reqEditors ...Reques
 
 func (c *Client) GetAgentsGetId(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAgentsGetIdRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostAnalyticsUpdateMetricAgentIdWithBody(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAnalyticsUpdateMetricAgentIdRequestWithBody(c.Server, agentId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostAnalyticsUpdateMetricAgentId(ctx context.Context, agentId openapi_types.UUID, body PostAnalyticsUpdateMetricAgentIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAnalyticsUpdateMetricAgentIdRequest(c.Server, agentId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -418,6 +453,53 @@ func NewGetAgentsGetIdRequest(server string, id openapi_types.UUID) (*http.Reque
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPostAnalyticsUpdateMetricAgentIdRequest calls the generic PostAnalyticsUpdateMetricAgentId builder with application/json body
+func NewPostAnalyticsUpdateMetricAgentIdRequest(server string, agentId openapi_types.UUID, body PostAnalyticsUpdateMetricAgentIdJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostAnalyticsUpdateMetricAgentIdRequestWithBody(server, agentId, "application/json", bodyReader)
+}
+
+// NewPostAnalyticsUpdateMetricAgentIdRequestWithBody generates requests for PostAnalyticsUpdateMetricAgentId with any type of body
+func NewPostAnalyticsUpdateMetricAgentIdRequestWithBody(server string, agentId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "agentId", runtime.ParamLocationPath, agentId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/analytics/update-metric/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -552,6 +634,11 @@ type ClientWithResponsesInterface interface {
 	// GetAgentsGetIdWithResponse request
 	GetAgentsGetIdWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAgentsGetIdResponse, error)
 
+	// PostAnalyticsUpdateMetricAgentIdWithBodyWithResponse request with any body
+	PostAnalyticsUpdateMetricAgentIdWithBodyWithResponse(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAnalyticsUpdateMetricAgentIdResponse, error)
+
+	PostAnalyticsUpdateMetricAgentIdWithResponse(ctx context.Context, agentId openapi_types.UUID, body PostAnalyticsUpdateMetricAgentIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAnalyticsUpdateMetricAgentIdResponse, error)
+
 	// PostAnalyticsUpdateTableAgentIdWithBodyWithResponse request with any body
 	PostAnalyticsUpdateTableAgentIdWithBodyWithResponse(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAnalyticsUpdateTableAgentIdResponse, error)
 
@@ -608,6 +695,36 @@ func (r GetAgentsGetIdResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetAgentsGetIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostAnalyticsUpdateMetricAgentIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+	}
+	JSON400 *struct {
+		Error *string `json:"error,omitempty"`
+	}
+	JSON500 *struct {
+		Error *string `json:"error,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r PostAnalyticsUpdateMetricAgentIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostAnalyticsUpdateMetricAgentIdResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -691,6 +808,23 @@ func (c *ClientWithResponses) GetAgentsGetIdWithResponse(ctx context.Context, id
 		return nil, err
 	}
 	return ParseGetAgentsGetIdResponse(rsp)
+}
+
+// PostAnalyticsUpdateMetricAgentIdWithBodyWithResponse request with arbitrary body returning *PostAnalyticsUpdateMetricAgentIdResponse
+func (c *ClientWithResponses) PostAnalyticsUpdateMetricAgentIdWithBodyWithResponse(ctx context.Context, agentId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAnalyticsUpdateMetricAgentIdResponse, error) {
+	rsp, err := c.PostAnalyticsUpdateMetricAgentIdWithBody(ctx, agentId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAnalyticsUpdateMetricAgentIdResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostAnalyticsUpdateMetricAgentIdWithResponse(ctx context.Context, agentId openapi_types.UUID, body PostAnalyticsUpdateMetricAgentIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAnalyticsUpdateMetricAgentIdResponse, error) {
+	rsp, err := c.PostAnalyticsUpdateMetricAgentId(ctx, agentId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAnalyticsUpdateMetricAgentIdResponse(rsp)
 }
 
 // PostAnalyticsUpdateTableAgentIdWithBodyWithResponse request with arbitrary body returning *PostAnalyticsUpdateTableAgentIdResponse
@@ -783,6 +917,52 @@ func ParseGetAgentsGetIdResponse(rsp *http.Response) (*GetAgentsGetIdResponse, e
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest struct {
+			Error *string `json:"error,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostAnalyticsUpdateMetricAgentIdResponse parses an HTTP response from a PostAnalyticsUpdateMetricAgentIdWithResponse call
+func ParsePostAnalyticsUpdateMetricAgentIdResponse(rsp *http.Response) (*PostAnalyticsUpdateMetricAgentIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostAnalyticsUpdateMetricAgentIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Error *string `json:"error,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest struct {
@@ -906,6 +1086,9 @@ type ServerInterface interface {
 	// (GET /agents/get/{id})
 	GetAgentsGetId(ctx echo.Context, id openapi_types.UUID) error
 	// Update agent metrics and top tweets
+	// (POST /analytics/update-metric/{agentId})
+	PostAnalyticsUpdateMetricAgentId(ctx echo.Context, agentId openapi_types.UUID) error
+	// Update agent metrics and top tweets
 	// (POST /analytics/update-table/{agentId})
 	PostAnalyticsUpdateTableAgentId(ctx echo.Context, agentId openapi_types.UUID) error
 	// Get a user by ID
@@ -940,6 +1123,22 @@ func (w *ServerInterfaceWrapper) GetAgentsGetId(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.GetAgentsGetId(ctx, id)
+	return err
+}
+
+// PostAnalyticsUpdateMetricAgentId converts echo context to params.
+func (w *ServerInterfaceWrapper) PostAnalyticsUpdateMetricAgentId(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "agentId" -------------
+	var agentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "agentId", ctx.Param("agentId"), &agentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter agentId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostAnalyticsUpdateMetricAgentId(ctx, agentId)
 	return err
 }
 
@@ -1005,6 +1204,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 
 	router.GET(baseURL+"/agents/get/usernames", wrapper.GetAgentsGetUsernames)
 	router.GET(baseURL+"/agents/get/:id", wrapper.GetAgentsGetId)
+	router.POST(baseURL+"/analytics/update-metric/:agentId", wrapper.PostAnalyticsUpdateMetricAgentId)
 	router.POST(baseURL+"/analytics/update-table/:agentId", wrapper.PostAnalyticsUpdateTableAgentId)
 	router.GET(baseURL+"/users/get/:id", wrapper.GetUsersGetId)
 

@@ -140,6 +140,5 @@ func (s *agentService) StartAgent(id uuid.UUID, data *types.Agent, userId string
 }
 
 func (s *agentService) StopAgent(id uuid.UUID) error {
-
 	return stopAgentInRunner(id)
 }

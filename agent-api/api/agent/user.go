@@ -4,7 +4,6 @@ import (
 	"agentapi/api/client"
 	"agentapi/middleware"
 	"agentapi/services/agents"
-	"agentapi/services/supabase"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -18,21 +17,15 @@ import (
 )
 
 type UserAgentHandler struct {
-	agentService    agents.AgentService
-	supabaseService *supabase.AgentService
-	apiClient       *client.Client
+	agentService agents.AgentService
+	apiClient    *client.Client
 }
 
-func NewUserAgentHandler(agentService agents.AgentService, supabaseService *supabase.AgentService) *UserAgentHandler {
-	apiClient, err := client.NewClient()
-	if err != nil {
-		log.Printf("Warning: Failed to create API client: %v", err)
-	}
+func NewUserAgentHandler(agentService agents.AgentService, apiClient *client.Client) *UserAgentHandler {
 
 	return &UserAgentHandler{
-		agentService:    agentService,
-		supabaseService: supabaseService,
-		apiClient:       apiClient,
+		agentService: agentService,
+		apiClient:    apiClient,
 	}
 }
 
@@ -76,6 +69,41 @@ func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Req
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(agentStatuses)
 	}
+}
+
+// getUsersRunningAgents returns a list of running agent IDs for a given user
+func (h *UserAgentHandler) getUsersRunningAgents(userID string) ([]string, error) {
+	// First get all agents for this user from Express API
+	user, err := h.apiClient.GetUser(context.Background(), userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user: %v", err)
+	}
+
+	// If no agents found, return empty list
+	if user.Agents == nil || len(*user.Agents) == 0 {
+		return []string{}, nil
+	}
+
+	agentIDs := make([]string, len(*user.Agents))
+	for i, agent := range *user.Agents {
+		agentIDs[i] = agent.Id.String()
+	}
+
+	// Get status of all agents
+	agentStatuses, err := h.agentService.GetAgentStatus(agentIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get agent statuses: %v", err)
+	}
+
+	// Filter to only running agents
+	runningAgents := []string{}
+	for agentID, isRunning := range agentStatuses {
+		if isRunning {
+			runningAgents = append(runningAgents, agentID)
+		}
+	}
+
+	return runningAgents, nil
 }
 
 // StopUserAgent handles the request to stop a user agent
@@ -136,41 +164,6 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 		"status":  "success",
 		"message": "Agent stopped successfully",
 	})
-}
-
-// getUsersRunningAgents returns a list of running agent IDs for a given user
-func (h *UserAgentHandler) getUsersRunningAgents(userID string) ([]string, error) {
-	// First get all agents for this user from Express API
-	user, err := h.apiClient.GetUser(context.Background(), userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %v", err)
-	}
-
-	// If no agents found, return empty list
-	if user.Agents == nil || len(*user.Agents) == 0 {
-		return []string{}, nil
-	}
-
-	agentIDs := make([]string, len(*user.Agents))
-	for i, agent := range *user.Agents {
-		agentIDs[i] = agent.Id.String()
-	}
-
-	// Get status of all agents
-	agentStatuses, err := h.agentService.GetAgentStatus(agentIDs)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get agent statuses: %v", err)
-	}
-
-	// Filter to only running agents
-	runningAgents := []string{}
-	for agentID, isRunning := range agentStatuses {
-		if isRunning {
-			runningAgents = append(runningAgents, agentID)
-		}
-	}
-
-	return runningAgents, nil
 }
 
 func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request) {

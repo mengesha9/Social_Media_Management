@@ -8,23 +8,20 @@ import (
 
 	"agentapi/api/client"
 	"agentapi/api/types"
-	"agentapi/services/analytics"
 	"agentapi/services/scraper"
 
 	"github.com/gorilla/mux"
 )
 
 type Handler struct {
-	scraperService   *scraper.ScraperService
-	analyticsService *analytics.AnalyticsService
-	client           *client.Client
+	scraperService *scraper.ScraperService
+	client         *client.Client
 }
 
-func NewHandler(scraperService *scraper.ScraperService, analyticsService *analytics.AnalyticsService, client *client.Client) *Handler {
+func NewHandler(scraperService *scraper.ScraperService, client *client.Client) *Handler {
 	return &Handler{
-		scraperService:   scraperService,
-		analyticsService: analyticsService,
-		client:           client,
+		scraperService: scraperService,
+		client:         client,
 	}
 }
 

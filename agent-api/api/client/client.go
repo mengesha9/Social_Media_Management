@@ -99,3 +99,27 @@ func (c *Client) UpdateAgentAnalytics(ctx context.Context, agentID string, data 
 
 	return nil
 }
+
+func (c *Client) UpdateSingleAgentMetric(ctx context.Context, agentID string, operationType string) error {
+	uid, err := uuid.Parse(agentID)
+	if err != nil {
+		return fmt.Errorf("invalid agent ID: %w", err)
+	}
+
+	data := struct {
+		OperationType string `json:"operationType"`
+	}{
+		OperationType: operationType,
+	}
+
+	resp, err := c.apiClient.PostAnalyticsUpdateMetricAgentIdWithResponse(ctx, uid, data)
+	if err != nil {
+		return fmt.Errorf("failed to update analytics table: %w", err)
+	}
+
+	if resp.JSON200 == nil {
+		return fmt.Errorf("unexpected response: %s", resp.Status())
+	}
+
+	return nil
+}
