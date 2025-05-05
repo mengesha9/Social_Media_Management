@@ -13,7 +13,7 @@ export default function MobileNavAuth() {
 async function MobileNavAuthFetch() {
   const supabase = await createClient()
   const { data: user } = await supabase.auth.getUser()
-  if (!user) {
+  if (!user.user) {
     return <MobileNavAuthLoggedOut />
   } else {
     return <MobileNavAuthLoggedIn />
@@ -22,7 +22,7 @@ async function MobileNavAuthFetch() {
 
 function MobileNavAuthLoggedIn() {
   return (
-    <div className="py-6">
+    <div className="py-3">
       <HeaderButton
         variant="primary"
         size="md"
@@ -30,7 +30,7 @@ function MobileNavAuthLoggedIn() {
         href="/dashboard/overview"
         hoverEffect={false}
         shadowEffect={false}
-        className="mt-4 w-full justify-center"
+        className="w-full justify-center py-2"
       >
         Dashboard
       </HeaderButton>
@@ -40,13 +40,13 @@ function MobileNavAuthLoggedIn() {
 
 function MobileNavAuthLoggedOut() {
   return (
-    <div className="py-6">
+    <div className="flex flex-col gap-3 py-3">
       <HeaderButton
         variant="outline"
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        className="shadow-sm hover:shadow-md"
+        className="py-2 shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-in"
       >
@@ -57,7 +57,7 @@ function MobileNavAuthLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        className="shadow-sm hover:shadow-md"
+        className="py-2 shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"
       >

@@ -14,7 +14,7 @@ export default function DesktopNavFetch() {
 async function DesktopNav() {
   const supabase = await createClient()
   const { data: user } = await supabase.auth.getUser()
-  if (!user) {
+  if (!user.user) {
     return <DesktopNavLoggedOut />
   } else {
     return <DesktopNavLoggedIn />
