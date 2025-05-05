@@ -219,36 +219,36 @@ export function AgentAnalyticsProvider({
     switch (parsedPayload.type) {
       case "post":
         if (oldActions.Posts.length >= 50) {
-          oldActions.Posts.push(parsedPayload)
-          oldActions.Posts.shift()
+          oldActions.Posts.unshift(parsedPayload)
+          oldActions.Posts.pop()
         } else {
-          oldActions.Posts.push(parsedPayload)
+          oldActions.Posts.unshift(parsedPayload)
         }
         break
       case "reply":
         if (oldActions.Replies.length >= 50) {
-          oldActions.Replies.push(parsedPayload)
-          oldActions.Replies.shift()
+          oldActions.Replies.unshift(parsedPayload)
+          oldActions.Replies.pop()
         } else {
-          oldActions.Replies.push(parsedPayload)
+          oldActions.Replies.unshift(parsedPayload)
         }
         break
       case "like":
       case "repost":
         if (oldActions.Interactions.length >= 50) {
-          oldActions.Interactions.push(parsedPayload)
-          oldActions.Interactions.shift()
+          oldActions.Interactions.unshift(parsedPayload)
+          oldActions.Interactions.pop()
         } else {
-          oldActions.Interactions.push(parsedPayload)
+          oldActions.Interactions.unshift(parsedPayload)
         }
         break
     }
 
     if (oldActions.All.length >= 50) {
-      oldActions.All.push(parsedPayload)
-      oldActions.All.shift()
+      oldActions.All.unshift(parsedPayload)
+      oldActions.All.pop()
     } else {
-      oldActions.All.push(parsedPayload)
+      oldActions.All.unshift(parsedPayload)
     }
 
     setAgentActions(oldActions)

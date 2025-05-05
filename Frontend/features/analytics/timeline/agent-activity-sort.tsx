@@ -29,7 +29,6 @@ export default function AgentActivitySort() {
     })
   }
 
-  console.log(sort)
   const isAscending = sort[sort.currentSortingRule] === "asc"
 
   return (

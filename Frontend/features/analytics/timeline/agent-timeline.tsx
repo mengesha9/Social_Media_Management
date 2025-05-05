@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import styles from "@/styles/agent-activity.module.css"
 import { ActionInfo } from "@/types/agent"
 import FeedItem from "./events/feed-item"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 
 const groupAgentActionsByDay = (agentActions: ActionInfo[], sort: SortType) => {
   // Parse dates if they are strings
@@ -121,14 +122,10 @@ export default function AgentTimeline({
       }
 
       if (aValue === null) {
-        // if null, move to end of array
-        console.log("aValue is null")
         return -1
       }
 
       if (bValue === null) {
-        // if null, move to end of array
-        console.log("bValue is null")
         return -1
       }
 
@@ -164,13 +161,13 @@ export default function AgentTimeline({
         ))}
       {days.map((day) => (
         <div key={day} className="flex flex-col gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-2">
             <h3 className="flex-shrink-0 text-lg font-medium">
               {formatDayHeader(day)}
             </h3>
             <div className="bg-border h-0.5 w-full rounded-full" />
           </div>
-          <div className={`flex flex-col gap-8 ${styles.timelineContainer}`}>
+          <div className={`flex flex-col gap-2 ${styles.timelineContainer}`}>
             {data[day].map((action) => (
               <FeedItem key={action.id} action={action} />
             ))}
@@ -178,25 +175,30 @@ export default function AgentTimeline({
         </div>
       ))}
       {areFiltersLoading && (
-        <div className="mt-8 flex flex-col items-center opacity-60">
-          <Loader2 className="text-muted-foreground mb-4 h-8 w-8 animate-spin" />
-          <h3 className="text-muted-foreground flex-shrink-0 font-medium">
+        <div className="mt-8 flex flex-col items-center">
+          <AnimatedLogoOutline strokeWidth="26px" className="h-24 w-24" />
+          <h3 className="text-muted-foreground/60 flex-shrink-0 font-medium">
             Loading...
           </h3>
         </div>
       )}
+
       {hasMore[activeTab as keyof AgentActionsHasMore] ? (
         <div className="my-8 flex flex-col items-center">
-          <p className="text-muted-foreground mb-2 text-sm">
+          {isMoreLoading ? (
+            <AnimatedLogoOutline strokeWidth="26px" className="h-16 w-16" />
+          ) : (
+            <Button
+              loading={isMoreLoading}
+              onClick={handleBottomScroll}
+              variant={"outline"}
+            >
+              Load more actions
+            </Button>
+          )}
+          <p className="text-muted-foreground mt-2 text-sm">
             Viewing {dataToDisplay.length} actions
           </p>
-          <Button
-            loading={isMoreLoading}
-            onClick={handleBottomScroll}
-            variant={"outline"}
-          >
-            Load more actions
-          </Button>
         </div>
       ) : (
         <div className="my-8 flex flex-col items-center">

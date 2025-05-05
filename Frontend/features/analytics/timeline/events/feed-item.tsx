@@ -1,7 +1,7 @@
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { ActionInfo } from "@/types/agent"
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import FeedItemHeader from "./feed-item-header"
 import FeedItemContent from "./feed-item-content"
 import { Loader2Icon, XCircle } from "lucide-react"
@@ -9,12 +9,40 @@ import FeedItemFooter from "./feed-item-footer"
 import { format } from "date-fns"
 import { ClockIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
+import styles from "@/styles/agent-activity.module.css"
 
 export default function FeedItem({ action }: { action: ActionInfo }) {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, newActionId, setNewActionHeight, newActionHeight } =
+    useAgentAnalytics()
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) {
+      console.log("No container ref")
+      return
+    }
+
+    if (newActionId === action.id) {
+      console.log(
+        "Setting new action height",
+        containerRef.current.scrollHeight
+      )
+      setNewActionHeight(containerRef.current.scrollHeight)
+    }
+  }, [newActionId, setNewActionHeight])
+
+  const isNewAction = newActionId !== null ? newActionId === action.id : null
 
   return (
-    <div className="flex gap-4">
+    <div
+      className={`${isNewAction === true ? `${styles.timelineItem} border-primary/50 bg-primary/10` : "border-transparent bg-transparent"} rounded-lg border p-2 transition-colors delay-500 duration-500 ${isNewAction === false && styles.timelineItemToMove} flex gap-4`}
+      style={
+        {
+          "--new-action-height": `${newActionHeight || 0}px`,
+        } as React.CSSProperties
+      }
+      ref={containerRef}
+    >
       <div className="flex w-fit flex-col items-center gap-4 pt-1">
         <div className="flex h-6 w-6 items-center justify-center">
           <TwitterIcon className="h-6 w-6" />

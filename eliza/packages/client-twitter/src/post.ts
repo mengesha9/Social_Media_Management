@@ -622,7 +622,7 @@ export class TwitterPostClient {
             try {
                 if (this.runtime.behaviorSettings.requiresPostApproval) {
                     const pendingTweetResponse = await fetch(
-                        `${this.agentApiUrl}/tweets/pending`,
+                        `${this.agentApiUrl}/actions/register`,
                         {
                             method: "POST",
                             headers: {
@@ -631,10 +631,10 @@ export class TwitterPostClient {
                                     "Bearer " + process.env.ELIZA_SECRET,
                             },
                             body: JSON.stringify({
+                                agentId: this.runtime.agentId,
                                 type: "post",
                                 status: "pending",
                                 client: "twitter",
-                                agentId: this.runtime.agentId,
                                 data: {
                                     postContent: cleanedContent,
                                 },
@@ -654,7 +654,7 @@ export class TwitterPostClient {
                     elizaLogger.log(`Created pending tweet: ${cleanedContent}`);
                 } else {
                     const postedTweetResponse = await fetch(
-                        `${this.agentApiUrl}/tweets/action`,
+                        `${this.agentApiUrl}/actions/register`,
                         {
                             method: "POST",
                             headers: {
@@ -663,10 +663,10 @@ export class TwitterPostClient {
                                     "Bearer " + process.env.ELIZA_SECRET,
                             },
                             body: JSON.stringify({
+                                agentId: this.runtime.agentId,
                                 type: "post",
                                 status: "approved",
                                 client: "twitter",
-                                agentId: this.runtime.agentId,
                                 data: {
                                     postContent: cleanedContent,
                                 },
@@ -975,7 +975,7 @@ export class TwitterPostClient {
                                     .requiresLikeApproval
                             ) {
                                 const pendingLikeTweetResponse = await fetch(
-                                    `${this.agentApiUrl}/tweets/pending`,
+                                    `${this.agentApiUrl}/actions/register`,
                                     {
                                         method: "POST",
                                         headers: {
@@ -1011,7 +1011,7 @@ export class TwitterPostClient {
                                 );
                             } else {
                                 const likeTweetStorageResponse = await fetch(
-                                    `${this.agentApiUrl}/tweets/action`,
+                                    `${this.agentApiUrl}/actions/register`,
 
                                     {
                                         method: "POST",
@@ -1023,8 +1023,8 @@ export class TwitterPostClient {
                                         },
                                         body: JSON.stringify({
                                             agentId: this.runtime.agentId,
-                                            client: "twitter",
                                             type: "like",
+                                            client: "twitter",
                                             status: "approved",
                                             data: {
                                                 tweet: tweet,
@@ -1068,7 +1068,7 @@ export class TwitterPostClient {
                                     .requiresRepostApproval
                             ) {
                                 const pendingRetweetTweetResponse = await fetch(
-                                    `${this.agentApiUrl}/tweets/pending`,
+                                    `${this.agentApiUrl}/actions/register`,
                                     {
                                         method: "POST",
                                         headers: {
@@ -1104,7 +1104,7 @@ export class TwitterPostClient {
                                 );
                             } else {
                                 const retweetTweetStorageResponse = await fetch(
-                                    `${this.agentApiUrl}/tweets/action`,
+                                    `${this.agentApiUrl}/actions/register`,
                                     {
                                         method: "POST",
                                         headers: {
@@ -1459,7 +1459,7 @@ export class TwitterPostClient {
             if (this.runtime.behaviorSettings.requiresReplyApproval) {
                 // Create pending tweet for reply
                 const pendingReplyResponse = await fetch(
-                    `${this.agentApiUrl}/tweets/pending`,
+                    `${this.agentApiUrl}/actions/register`,
                     {
                         method: "POST",
                         headers: {
@@ -1496,7 +1496,7 @@ export class TwitterPostClient {
             } else {
                 // Create pending tweet for reply
                 const postedReplyResponse = await fetch(
-                    `${this.agentApiUrl}/tweets/action`,
+                    `${this.agentApiUrl}/actions/register`,
                     {
                         method: "POST",
                         headers: {

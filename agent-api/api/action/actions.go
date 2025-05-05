@@ -37,6 +37,23 @@ func (h *ActionsHandler) RegisterAction(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if action.Type == models.ActionTypePost && action.Data.PostContent == "" {
+		http.Error(w, "Missing post content on a post type action", http.StatusBadRequest)
+		return
+	}
+	if action.Type == models.ActionTypeReply && (action.Data.ReplyContent == "" || action.Data.Tweet.ID == "" || action.Data.Tweet.Author == "" || action.Data.PostContent == "") {
+		http.Error(w, "Missing reply content, tweet ID, or tweet author on a reply type action", http.StatusBadRequest)
+		return
+	}
+	if action.Type == models.ActionTypeRepost && action.Data.Tweet.ID == "" {
+		http.Error(w, "Missing tweet ID on a repost type action", http.StatusBadRequest)
+		return
+	}
+	if action.Type == models.ActionTypeLike && action.Data.Tweet.ID == "" {
+		http.Error(w, "Missing tweet ID on a like type action", http.StatusBadRequest)
+		return
+	}
+
 	err = h.actionsService.RegisterAction(r.Context(), action)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

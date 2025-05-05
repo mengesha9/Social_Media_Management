@@ -66,6 +66,10 @@ export default function AgentSettings() {
           title: "Agent settings updated",
           description: "Restart the agent to apply changes.",
         })
+      } else {
+        toast({
+          title: "Agent settings updated",
+        })
       }
       form.reset(values)
     }
@@ -205,16 +209,22 @@ export default function AgentSettings() {
               </FormItem>
             )}
           />
-
-          <Button
-            type="submit"
-            className="w-fit"
-            loading={form.formState.isSubmitting}
-            disabled={!form.formState.isDirty || form.formState.isSubmitting}
-            size="sm"
-          >
-            Save changes
-          </Button>
+          <div className="flex flex-col gap-1">
+            <Button
+              type="submit"
+              className="w-fit"
+              loading={form.formState.isSubmitting}
+              disabled={!form.formState.isDirty || form.formState.isSubmitting}
+              size="sm"
+            >
+              Save changes
+            </Button>
+            {agentStatus.find((agent) => agent === agentData.id) && (
+              <p className="text-muted-foreground text-sm">
+                Changes will take effect after the agent is restarted.
+              </p>
+            )}
+          </div>
         </form>
       </Form>
     </div>

@@ -46,7 +46,7 @@ const (
 type ActionData struct {
 	PostContent  string `json:"postContent,omitempty"`
 	ReplyContent string `json:"replyContent,omitempty"`
-	Tweet        Tweet  `json:"tweet"`
+	Tweet        Tweet  `json:"tweet,omitempty"`
 }
 type Tweet struct {
 	ID     string `json:"id"`

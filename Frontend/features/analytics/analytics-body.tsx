@@ -57,7 +57,7 @@ export default function AnalyticsBody() {
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        <div className="relative flex gap-12 rounded-xl px-4">
+        <div className="relative flex gap-12 rounded-xl px-2">
           <div className="flex-grow">
             <Tabs.Content value="All" className={styles.tabContent}>
               <AgentTimeline initialActions={agentActions.All} />
