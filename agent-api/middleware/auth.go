@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -23,6 +24,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		// Get the Authorization header
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
+			log.Printf("No token provided")
 			http.Error(w, "Unauthorized - No token provided", http.StatusUnauthorized)
 			return
 		}
@@ -30,6 +32,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		// Check if it's a Bearer token
 		parts := strings.Split(authHeader, " ")
 		if len(parts) != 2 || parts[0] != "Bearer" {
+			log.Printf("Invalid token format: %v", parts)
 			http.Error(w, "Unauthorized - Invalid token format", http.StatusUnauthorized)
 			return
 		}
@@ -37,6 +40,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		tokenString := parts[1]
 		token, err := verifyToken(tokenString)
 		if err != nil {
+			log.Printf("Error verifying token: %v", err)
 			http.Error(w, "Unauthorized - Invalid token", http.StatusUnauthorized)
 			return
 		}
@@ -44,6 +48,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		// Extract claims
 		claims, ok := token.Claims.(jwt.MapClaims)
 		if !ok || !token.Valid {
+			log.Printf("Invalid token claims: %v", claims)
 			http.Error(w, "Unauthorized - Invalid token claims", http.StatusUnauthorized)
 			return
 		}
