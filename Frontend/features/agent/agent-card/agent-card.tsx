@@ -83,7 +83,7 @@ export default function AgentCard({
       <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-4">
         <div className="flex flex-row items-start justify-between">
           <div className="flex flex-col gap-2">
-            <div className="bg-white flex w-fit items-center justify-center rounded-md border p-2">
+            <div className="flex w-fit items-center justify-center rounded-md border bg-white p-2">
               {agent.clients[0] === "twitter" && (
                 <TwitterIcon className="animate-fade-in h-7 w-7" />
               )}

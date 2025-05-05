@@ -1,8 +1,8 @@
 package actions
 
 import (
+	"agentapi/api/client"
 	"agentapi/models"
-	"agentapi/services/analytics"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -13,20 +13,18 @@ import (
 	"os"
 	"sync"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type ActionsService struct {
-	analyticsService *analytics.AnalyticsService
 	scheduledActions map[string]chan struct{} // Map to track scheduled actions and their cancellation channels
 	mu               sync.RWMutex             // Mutex to protect the map
+	client           *client.Client
 }
 
-func NewActionsService(analyticsService *analytics.AnalyticsService) *ActionsService {
+func NewActionsService(client *client.Client) *ActionsService {
 	return &ActionsService{
-		analyticsService: analyticsService,
 		scheduledActions: make(map[string]chan struct{}),
+		client:           client,
 	}
 }
 
@@ -139,7 +137,7 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 				s.mu.RUnlock()
 
 				if exists {
-					s.executeAction(action)
+					s.executeAction(ctx, action)
 				}
 			case <-cancelChan:
 				log.Printf("Action %s was cancelled", action.ID.String())
@@ -154,10 +152,10 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 	}
 
 	// For immediate posting, execute the action now
-	return s.executeAction(action)
+	return s.executeAction(ctx, action)
 }
 
-func (s *ActionsService) executeAction(action models.PendingAction) error {
+func (s *ActionsService) executeAction(ctx context.Context, action models.PendingAction) error {
 	elizaPayload := struct {
 		Type        string `json:"type"`
 		PostContent string `json:"postContent"`
@@ -219,9 +217,10 @@ func (s *ActionsService) executeAction(action models.PendingAction) error {
 		return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
 	}
 
-	err = s.analyticsService.AddMetricToCurrentHour(uuid.MustParse(action.AgentID), action.Client, analytics.OperationType(action.Type))
+	// add metric to current hour
+	err = s.client.UpdateSingleAgentMetric(ctx, action.AgentID, string(action.Type))
 	if err != nil {
-		return fmt.Errorf("error adding metric to current hour: %v", err)
+		return fmt.Errorf("error updating single agent metric: %v", err)
 	}
 
 	return nil
