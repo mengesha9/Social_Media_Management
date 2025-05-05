@@ -5,9 +5,6 @@ import { Suspense } from "react"
 
 const stepConfig = {
   hasCreatedProfile: "Create your profile",
-  hasBuiltFirstAgent: "Build your first Agent",
-  hasStartedAgent: "Deploy your Agent",
-  hasMonitoredAgent: "View analytics for an Agent",
   hasVerifiedEmail: "Verify your email",
 }
 

@@ -74,7 +74,7 @@ export async function sendVerificationEmail(email: string) {
     }
 
     return { data: true, error: null }
-  } catch (error) {
+  } catch {
     return { data: null, error: "Failed to send verification email" }
   }
 }
