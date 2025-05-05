@@ -33,6 +33,16 @@ const getErrorMessage = (error: string) => {
           </AlertDescription>
         </Alert>
       )
+    case "signup_disabled":
+      return (
+        <Alert variant="destructive" className="mb-2">
+          <TriangleAlertIcon className="size-4" />
+          <AlertTitle>Our current cohort is closed</AlertTitle>
+          <AlertDescription>
+            Please book a demo to get started.
+          </AlertDescription>
+        </Alert>
+      )
     case "session_error":
       return (
         <Alert variant="destructive" className="mb-2">
@@ -74,18 +84,24 @@ export default function SignUpPage() {
       setIsLoading(true)
       setError(null)
 
-      // Call the server action to register the user
       const { data, error } = await register(values)
 
       if (!data || error) {
         setIsLoading(false)
-        setError(error || "Unknown error")
+        if (error && error.includes("signup_disabled")) {
+          setError("signup_disabled")
+        } else {
+          setError(error || "Unknown error")
+        }
         return
       }
 
-      router.push("/accounts/onboarding")
+      // After successful registration, redirect directly to the pending-access page
+      // The middleware will handle redirects based on pending/onboarding status
+      router.push("/accounts/pending-access")
     } catch (error) {
       setIsLoading(false)
+      console.error("Error during sign up:", error)
       setError("Something went wrong")
     }
   }

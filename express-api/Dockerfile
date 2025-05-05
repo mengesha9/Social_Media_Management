@@ -28,8 +28,11 @@ COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
 COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
 COPY --chown=node:node packages/db/package.json ./packages/db/
 
-# Copy express-api source code
-COPY express-api ./express-api
+# Copy express-api source code except node_modules
+COPY --chown=node:node express-api/src ./express-api/src
+COPY --chown=node:node express-api/tsconfig.json ./express-api/
+COPY --chown=node:node express-api/package.json ./express-api/
+# Add any other necessary files but exclude node_modules
 
 # Install TypeScript globally to ensure it's available
 RUN npm install -g typescript
@@ -58,8 +61,11 @@ COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
 COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
 COPY --chown=node:node packages/db/package.json ./packages/db/
 
-# Copy express-api source code
-COPY express-api ./express-api
+# Copy express-api source code except node_modules
+COPY --chown=node:node express-api/src ./express-api/src
+COPY --chown=node:node express-api/tsconfig.json ./express-api/
+COPY --chown=node:node express-api/package.json ./express-api/
+# Add any other necessary files but exclude node_modules
 
 # Build the db package first
 WORKDIR /app/packages/db

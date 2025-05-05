@@ -1,4 +1,4 @@
-name: Build and Push Docker Images (Staging)
+name: Build and Push Docker Images
 
 on:
   push:
@@ -181,7 +181,9 @@ jobs:
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+
       - name: Prepare staging compose file
+
         run: |
           # Copy the compose.dev.yaml to a temporary file
           cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new

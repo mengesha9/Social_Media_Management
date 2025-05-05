@@ -7,7 +7,6 @@ import { UserInfo } from "@/types/user"
 import { cn } from "@/utils/ui/utils"
 import { TrendingDownIcon, TrendingUpIcon } from "lucide-react"
 import Link from "next/link"
-import React from "react"
 
 interface OverviewDataViewInnerProps {
   user: UserInfo
@@ -74,11 +73,12 @@ export const OverviewDataViewClient = ({
                   <TrendingDownIcon className="text-destructive mb-[1px] h-3 w-3 stroke-[2.5]" />
                 )}
                 <p className="text-muted-foreground text-xs font-medium">
-                  {trendPercent}%
+                  {trendPercent.toFixed(1)}%
                 </p>
               </div>
             </div>
           </div>
+          {/* TODO: Add uptime and reliability */}
           <div className="bg-background flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
             <div className="flex flex-row items-end justify-between">

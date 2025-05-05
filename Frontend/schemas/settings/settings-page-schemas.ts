@@ -20,4 +20,14 @@ export const newPasswordSchema = z
     message: "Passwords do not match",
   })
 
+export const securitySchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, { message: "Current password is required" }),
+  password: passwordSchema,
+  confirmPassword: passwordSchema,
+})
+
 export type personalUserInfoSchemaType = z.infer<typeof personalUserInfoSchema>
+
+export type SecuritySchemaType = z.infer<typeof securitySchema>

@@ -1,9 +1,4 @@
 "use client"
-import React, { useState } from "react"
-import { UserInfo } from "@/types/user"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { StripeData } from "@/types/stripe"
-import { PRICE_IDS } from "@/constants/stripe"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -19,7 +14,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { PRICE_IDS } from "@/constants/stripe"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { StripeData } from "@/types/stripe"
+import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
+import { useState } from "react"
 
 export default function SubscriptionOverview({
   user,
@@ -53,19 +53,21 @@ export default function SubscriptionOverview({
 
   return (
     <div className="flex flex-col gap-6 rounded-md border p-4">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <p className="text-md font-medium">Current Plan</p>
           <div className="bg-foreground rounded-md p-2 py-1">
             <p className="text-background animate-fade-in text-xs font-medium">
-              {user.plan === "hourly" && "Basic"}
-              {user.plan === "monthly" && "Growth"}
+              {/* {user.plan === "hourly" && "Basic"}
+              {user.plan === "monthly" && "Growth"} */}
+              Growth
             </p>
           </div>
         </div>
         <h2 className="animate-fade-in text-3xl font-medium">
-          {user.plan === "hourly" && "Basic (Hourly)"}
-          {user.plan === "monthly" && "Growth (Monthly)"}
+          {/* {user.plan === "hourly" && "Basic (Hourly)"}
+          {user.plan === "monthly" && "Growth (Monthly)"} */}
+          Growth (Monthly)
         </h2>
       </div>
       <div className="grid grid-cols-2 gap-4">
@@ -143,9 +145,31 @@ export default function SubscriptionOverview({
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             </AlertDialogHeader>
             <AlertDialogDescription>
-              {user.plan === "hourly"
+              {/* {user.plan === "hourly"
                 ? "This action cannot be undone. This will cancel your subscription immediately."
-                : `Your subscription will not renew. You will still have access to the Growth plan until ${format(new Date(stripeData.items.find((item) => item.description === "Growth Plan")?.period_end || new Date()), "MM/dd/yyyy")}. After that date, you will lose access to the Growth plan and any additional agents you may have subscribed to. This action can be undone before ${format(new Date(stripeData.items.find((item) => item.description === "Growth Plan")?.period_end || new Date()), "MM/dd/yyyy")}.`}
+                : `Your subscription will not renew. You will still have access to the Growth plan until ${format(new Date(stripeData.items.find((item) => item.description === "Growth Plan")?.period_end || new Date()), "MM/dd/yyyy")}. After that date, you will lose access to the Growth plan and any additional agents you may have subscribed to. This action can be undone before ${format(new Date(stripeData.items.find((item) => item.description === "Growth Plan")?.period_end || new Date()), "MM/dd/yyyy")}.`} */}
+              Your subscription will not renew. You will still have access to
+              the Growth plan until{" "}
+              {format(
+                new Date(
+                  stripeData.items.find(
+                    (item) => item.description === "Growth Plan"
+                  )?.period_end || new Date()
+                ),
+                "MM/dd/yyyy"
+              )}
+              . After that date, you will lose access to the Growth plan and any
+              additional agents you may have subscribed to. This action can be
+              undone before{" "}
+              {format(
+                new Date(
+                  stripeData.items.find(
+                    (item) => item.description === "Growth Plan"
+                  )?.period_end || new Date()
+                ),
+                "MM/dd/yyyy"
+              )}
+              .
             </AlertDialogDescription>
             <AlertDialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>

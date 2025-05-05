@@ -8,6 +8,19 @@ brew install supabase/tap/supabase
 
 # For other platforms, follow instructions at:
 # https://supabase.com/docs/guides/cli/getting-started
+
+# Install pnpm (macOS)
+brew install pnpm
+
+# Install pnpm (Windows/Linux/Other platforms)
+# Using npm:
+npm install -g pnpm
+
+# Using curl for POSIX systems:
+# curl -fsSL https://get.pnpm.io/install.sh | sh -
+
+# For other installation methods, visit:
+# https://pnpm.io/installation
 ```
 
 ### 1. Environment Setup
@@ -16,21 +29,38 @@ brew install supabase/tap/supabase
 
 ```bash
 # Navigate to Frontend directory
-cd Frontend
+cd frontend
 
-# Copy environment file
+# Copy environment file (if exists)
 cp .env.example .env
-
-# You'll need to get these values from @matt or @dom:
-# - NEXT_PUBLIC_API_URL
-# - COOKIE_SECRET
-# - TOGETHER_API_KEY
-# - DATABASE_URL
-# - NEXT_PUBLIC_SUPABASE_ANON_KEY
-# - NEXT_PUBLIC_SUPABASE_URL
 ```
 
-<img width="217" alt="Screenshot 2025-02-14 at 10 56 19 PM" src="https://github.com/user-attachments/assets/6225c09c-f743-4b99-b577-4832498a6f6b" />
+Required environment variables for frontend:
+```
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=<supabase-project-url>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
+
+# API Configuration
+NEXT_PUBLIC_GO_API_URL=<go-api-url>
+
+# Auth/Security
+COOKIE_SECRET=<cookie-secret>
+
+# AI Services
+TOGETHER_API_KEY=<together-api-key>
+
+# Stripe Configuration
+NEXT_PUBLIC_STRIPE_PK=<stripe-public-key>
+NEXT_PUBLIC_HOURLY_PRICE_ID=<stripe-hourly-price-id>
+NEXT_PUBLIC_MONTHLY_PRICE_ID=<stripe-monthly-price-id>
+NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID=<stripe-additional-agent-price-id>
+
+# Email Services
+SENDGRID_API_KEY=<sendgrid-api-key>
+```
+
+You'll need to get these values from @matt or @dom.
 
 #### Agent API Setup
 
@@ -38,20 +68,23 @@ cp .env.example .env
 # Navigate to agent-api directory
 cd ../agent-api
 
-# Copy environment file
+# Copy environment file (if exists)
 cp .env.example .env
-
-# Get these values from @matt or @dom:
-# - FIREBASE_ADMIN_PROJECT_ID
-# - FIREBASE_ADMIN_CLIENT_EMAIL
-# - FIREBASE_ADMIN_PRIVATE_KEY
-# - CLIENT_CERT_URL
-# - DATABASE_URL
-# - SERVICE_KEY
-# - NEXT_PUBLIC_SUPABASE_URL
 ```
 
-<img width="217" alt="Screenshot 2025-02-14 at 10 56 19 PM" src="https://github.com/user-attachments/assets/6225c09c-f743-4b99-b577-4832498a6f6b" />
+Required environment variables for agent-api:
+```
+# Database Configuration
+DATABASE_URL=<database-url>
+
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=<supabase-project-url>
+
+# Service Authentication
+SERVICE_KEY=<service-key>
+```
+
+You'll need to get these values from @matt or @dom.
 
 ### 2. Supabase Setup
 
@@ -119,14 +152,27 @@ BUILD_TARGET=dev DOCKER_BUILDKIT=1 docker compose build --parallel && docker com
 ### 4. Frontend Development
 
 ```bash
-# In a new terminal, navigate to Frontend directory
+# Install dependencies at the root level
+pnpm i
+
+# Navigate to Frontend directory
 cd Frontend
 
-# Install dependencies
-npm install
+# Install dependencies in Frontend
+pnpm i
+
+# Navigate to packages/db directory
+cd ../packages/db
+
+# Install dependencies and build
+pnpm i
+pnpm build
+
+# Navigate back to frontend directory
+cd ../../Frontend
 
 # Start development server
-npm run dev
+pnpm dev
 ```
 
 Visit http://localhost:3001/accounts/sign-in to access the frontend client.
@@ -135,17 +181,44 @@ Visit http://localhost:3001/accounts/sign-in to access the frontend client.
 
 ```
 squib/
-├── agent-api/     # Go-based API service
-├── eliza/        # AI agent runtime
-└── Frontend/     # Next.js frontend application
+├── agent-api/        # Go-based API service
+├── eliza/            # AI agent runtime
+├── express-api/      # Express-based API service
+├── frontend/         # Next.js frontend application
+├── packages/
+│   └── db/           # Database schema and utilities
+├── scrapper/         # Data scraping utilities
+└── twitter-scraper-finetune/ # Twitter data scraping for model fine-tuning
 ```
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js, TypeScript, TailwindCSS
-- **Backend**: Go, FastAPI
-- **AI Runtime**: Eliza
-- **Database**: Supabase
+- **Frontend**: 
+  - Next.js 15.3.0
+  - React 18
+  - TypeScript
+  - TailwindCSS 4
+  - Radix UI (UI components)
+  - Framer Motion (animations)
+  - Stripe (payments)
+
+- **Backend**: 
+  - Go (agent-api) 
+  - Express.js (express-api)
+  - Node.js
+
+- **Database**:
+  - Supabase
+  - PostgreSQL
+  - Drizzle ORM
+
+- **AI Runtime**: 
+  - Eliza (Node.js based AI agent system)
+
+- **DevOps**:
+  - Docker
+  - Docker Compose
+  - Vercel (deployments)
 
 ## 🔗 Quick Links
 
@@ -168,9 +241,14 @@ The project uses Better Stack for monitoring and log aggregation:
 
 ```
 squib/
-├── agent-api/         # Go-based API service
+├── agent-api/        # Go-based API service
 ├── eliza/            # AI agent runtime
-└── Frontend/         # Next.js frontend application
+├── express-api/      # Express-based API service
+├── frontend/         # Next.js frontend application
+├── packages/
+│   └── db/           # Database schema and utilities
+├── scrapper/         # Data scraping utilities
+└── twitter-scraper-finetune/ # Twitter data scraping for model fine-tuning
 ```
 
 ## Troubleshooting

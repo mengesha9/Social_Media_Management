@@ -19,7 +19,6 @@ import (
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
 
-	// stripeService "agentapi/services/stripe"
 	"agentapi/services/supabase"
 	tweetsService "agentapi/services/tweets"
 
@@ -86,6 +85,11 @@ func main() {
 	// scraper routes, this is just going to be checking a simple env var, bc these requests are all internal
 	scraperAuth := m.PathPrefix("").Subrouter()
 	scraperAuth.Use(middleware.ScraperAuthMiddleware)
+
+	m.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	}).Methods("GET")
 
 	// Protected routes
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
