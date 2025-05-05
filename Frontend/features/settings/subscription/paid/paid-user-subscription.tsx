@@ -1,11 +1,10 @@
-import React, { Suspense } from "react"
-import { UserInfo } from "@/types/user"
-import { getStripeData } from "@/fetches/user/getStripeData"
-import PaidUserClient from "./paid-user-client"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getStripeData } from "@/fetches/user/getStripeData"
+import { UserInfo } from "@/types/user"
+import { Suspense } from "react"
+import PaidUserClient from "./paid-user-client"
 
 export default function PaidUserSubscription({ user }: { user: UserInfo }) {
   return (
