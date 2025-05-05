@@ -112,27 +112,13 @@ type AgentUsernames struct {
 
 // AnalyticsResultTweet defines model for AnalyticsResultTweet.
 type AnalyticsResultTweet struct {
-	CreatedAt     string    `json:"createdAt"`
-	FavoriteCount *int      `json:"favorite_count,omitempty"`
-	Hashtags      *[]string `json:"hashtags,omitempty"`
-	Id            string    `json:"id"`
-	IsReply       *bool     `json:"isReply,omitempty"`
-	IsRetweet     *bool     `json:"isRetweet,omitempty"`
-	Likes         int       `json:"likes"`
-	PermanentUrl  string    `json:"permanentUrl"`
-	Photos        *[]string `json:"photos,omitempty"`
-	Replies       *int      `json:"replies,omitempty"`
-	ReplyCount    int       `json:"reply_count"`
-	RetweetCount  int       `json:"retweet_count"`
-	Text          string    `json:"text"`
-	Timestamp     *int      `json:"timestamp,omitempty"`
-	Urls          *[]string `json:"urls,omitempty"`
-	Username      *string   `json:"username,omitempty"`
-	Videos        *[]struct {
-		Id      *string `json:"id,omitempty"`
-		Preview *string `json:"preview,omitempty"`
-		Url     *string `json:"url,omitempty"`
-	} `json:"videos,omitempty"`
+	CreatedAt    string `json:"createdAt"`
+	Id           string `json:"id"`
+	Likes        int    `json:"likes"`
+	PermanentUrl string `json:"permanentUrl"`
+	ReplyCount   int    `json:"reply_count"`
+	RetweetCount int    `json:"retweet_count"`
+	Text         string `json:"text"`
 }
 
 // AnalyticsUpdateTableRequestBody defines model for AnalyticsUpdateTableRequestBody.

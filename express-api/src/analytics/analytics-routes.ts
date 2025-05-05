@@ -12,27 +12,13 @@ interface PostBody {
 }
 
 interface AnalyticsResultTweet {
-  id: string
-  text: string
   createdAt: string
-  favorite_count: number
-  hashtags: string[]
-  isReply: boolean
-  isRetweet: boolean
+  id: string
   likes: number
-  permanentUrl: string
-  photos: string[]
-  replies: number
   reply_count: number
   retweet_count: number
-  timestamp: number
-  urls: string[]
-  username: string
-  videos: {
-    id: string
-    preview: string
-    url: string
-  }[]
+  text: string
+  permanentUrl: string
 }
 
 /**
@@ -93,14 +79,19 @@ router.post("/update-table/:agentId", async (req, res) => {
     repliesReceivedCount,
     repostsReceivedCount,
     tweets,
-  } = req.body
+  } = req.body as PostBody
 
   if (
-    !likesReceivedCount ||
-    !repliesReceivedCount ||
-    !repostsReceivedCount ||
-    !tweets
+    likesReceivedCount === undefined ||
+    repliesReceivedCount === undefined ||
+    repostsReceivedCount === undefined ||
+    tweets === undefined ||
+    agentId === undefined
   ) {
+    console.error(
+      `[${Object.keys(req.body).join(", ")}${agentId ? `, ${agentId}` : ""}] was present, needs likesReceivedCount, repliesReceivedCount, repostsReceivedCount, tweets, and agentId`
+    )
+
     return res.status(400).json({
       error: "Missing data body",
     })
@@ -179,7 +170,6 @@ const updateTopTweets = async (
       .delete(agentTopTweetsTable)
       .where(eq(agentTopTweetsTable.agentId, agentId))
 
-    console.log(tweets[0])
     // Insert the top tweets
     if (tweets.length > 0) {
       const values = tweets.map((tweet) => ({
