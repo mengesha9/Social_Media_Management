@@ -1,87 +1,59 @@
-@keyframes timeline-item-enter {
+.timelineItem {
+  animation: popIn 0.5s ease-in-out;
+}
+
+@keyframes popIn {
   0% {
     opacity: 0;
-    transform: scale(0.7);
+    transform: translateY(10px);
+    scale: 0.9;
   }
-  10% {
-    background-color: transparent;
-    border-color: transparent;
-  }
-  19% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  35% {
-    background-color: oklch(0.977 0.014 308.299);
-    border-color: oklch(0.827 0.119 306.383);
-  }
-  80% {
-    background-color: oklch(0.977 0.014 308.299);
-    border-color: oklch(0.827 0.119 306.383);
+  50% {
+    opacity: 0;
+    transform: translateY(10px);
+    scale: 0.9;
   }
   100% {
-    background-color: transparent;
-    border-color: transparent;
+    opacity: 1;
+    transform: translateY(0px);
+    scale: 1;
   }
 }
 
-.timelineContainer:has(.shiftTimelineItemDown) > .newTimelineItem {
-  margin-bottom: calc(var(--new-action-height) * -1);
+.timelineItemToMove {
+  animation: moveDown 0.5s ease-in-out;
 }
 
-.newTimelineItem {
-  animation: timeline-item-enter 3.5s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-@keyframes shift-timeline-item-down {
+@keyframes moveDown {
   0% {
+    transform: translateY(calc((var(--new-action-height) + 1rem - 6px) * -1));
+  }
+  100% {
     transform: translateY(0);
   }
-  60% {
-    transform: translateY(var(--new-action-height));
+}
+
+.tabContent[data-state="active"] {
+  animation: tabsFaceIn 0.15s 0.15s ease-in-out backwards;
+}
+
+@keyframes tabsFaceIn {
+  0% {
+    opacity: 0;
   }
   100% {
-    transform: translateY(var(--new-action-height));
+    opacity: 1;
   }
 }
-
-.shiftTimelineItemDown {
-  animation: shift-timeline-item-down 1s cubic-bezier(0.25, 1, 0.5, 1);
+.tabContent[data-state="inactive"] {
+  animation: tabsFaceOut 0.15s ease-in-out forwards;
 }
 
-.tabTrigger {
-  color: hsl(var(--muted-foreground));
-  &[data-state="active"] {
-    color: hsl(var(--foreground));
+@keyframes tabsFaceOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
-
-/* @keyframes tab-content-enter {
-    from {
-      opacity: 0;
-      transform: translateY(40px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  
-  @keyframes tab-content-exit {
-    from {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    to {
-      opacity: 0;
-      transform: translateY(40px);
-    }
-  }
-  
-  .tabContent[data-state="active"] {
-    animation: tab-content-enter 0.3s ease-in-out;
-  }
-  
-  .tabContent[data-state="inactive"] {
-    animation: tab-content-exit 0.3s ease-in-out;
-  } */

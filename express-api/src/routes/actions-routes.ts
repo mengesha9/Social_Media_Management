@@ -1,6 +1,6 @@
 import { actionsTable } from "@squib/db"
 import { db } from "@squib/db"
-import { and, eq, gt, isNotNull } from "drizzle-orm"
+import { and, desc, eq, gt, InferSelectModel, isNotNull } from "drizzle-orm"
 import { Router } from "express"
 
 const router = Router()
@@ -33,14 +33,14 @@ router.post("/approved/:id", async (req, res) => {
     return res.status(400).json({ error: "Missing required fields" })
   }
   try {
-    const { postAt } = req.body
-    const updateData: any = {
-      status: "approved",
+    const { postAt, status } = req.body
+
+    let updateData: Partial<InferSelectModel<typeof actionsTable>> = {
+      status: status,
       updatedAt: new Date(),
+      postAt: postAt ? new Date(postAt) : new Date(),
     }
-    if (postAt) {
-      updateData.postAt = postAt
-    }
+
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
     res.json({ message: "Action approved successfully" })
   } catch (error) {
@@ -78,14 +78,14 @@ router.get("/scheduled/:agentId", async (req, res) => {
       where: and(
         eq(actionsTable.agentId, agentId),
         isNotNull(actionsTable.postAt),
+        eq(actionsTable.status, "scheduled"),
         gt(actionsTable.postAt, new Date())
       ),
+      orderBy: [desc(actionsTable.postAt)],
+      limit: 1,
     })
-    // Filter for actions that have a postAt time in the future
-    const scheduledActions = actions.filter(
-      (action) => action.postAt && action.postAt > new Date()
-    )
-    res.json(scheduledActions)
+
+    res.json(actions)
   } catch (error) {
     console.error("Error getting scheduled actions:", error)
     res.status(500).json({ error: "Failed to get scheduled actions" })
@@ -98,7 +98,6 @@ router.post("/cancel/:id", async (req, res) => {
     return res.status(400).json({ error: "Missing required fields" })
   }
   try {
-    const { postAt, status } = req.body
     const updateData: any = {
       postAt: null,
       status: "pending",

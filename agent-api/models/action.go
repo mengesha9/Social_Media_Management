@@ -37,15 +37,16 @@ const (
 )
 
 const (
-	ActionStatusPending  ActionStatus = "pending"
-	ActionStatusApproved ActionStatus = "approved"
-	ActionStatusRejected ActionStatus = "rejected"
+	ActionStatusPending   ActionStatus = "pending"
+	ActionStatusApproved  ActionStatus = "approved"
+	ActionStatusScheduled ActionStatus = "scheduled"
+	ActionStatusRejected  ActionStatus = "rejected"
 )
 
 type ActionData struct {
 	PostContent  string `json:"postContent,omitempty"`
 	ReplyContent string `json:"replyContent,omitempty"`
-	Tweet        Tweet  `json:"tweet"`
+	Tweet        Tweet  `json:"tweet,omitempty"`
 }
 type Tweet struct {
 	ID     string `json:"id"`

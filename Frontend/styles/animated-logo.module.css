@@ -1,0 +1,41 @@
+.lineDraw {
+  animation: loading-draw 3s ease infinite;
+}
+.dot {
+  animation: loading-dot 3s ease infinite;
+}
+
+@keyframes loading-draw {
+  0% {
+    stroke-dashoffset: 1135.85px;
+  }
+  40% {
+    stroke-dashoffset: 0;
+  }
+  60% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1135.85px;
+  }
+}
+
+@keyframes loading-dot {
+  0% {
+    r: 0;
+  }
+  35% {
+    r: 0;
+  }
+  45% {
+    r: calc(var(--dot-radius) * 1.5);
+  }
+  60% {
+    opacity: 1;
+    r: var(--dot-radius);
+  }
+  100% {
+    opacity: 0;
+    r: var(--dot-radius);
+  }
+}

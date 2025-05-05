@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { AGENT_SCRAPE_STATUS_URL } from "@/constants/api"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
+import { useToast } from "@/hooks/use-toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { useCallback, useEffect, useState } from "react"
 import { ProgressStep } from "./ui/progress-step"
@@ -31,6 +32,8 @@ export default function StepScraping({
   const [scrapingResults, setScrapingResults] = useState<ScrapingResult | null>(
     null
   )
+  const [hasError, setHasError] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     setDisplayHeader(false)
@@ -83,27 +86,59 @@ export default function StepScraping({
   }
 
   const getScrapingProgress = useCallback(async () => {
-    const res = await fetchWithAuthClient(
-      AGENT_SCRAPE_STATUS_URL(scrapingJobId)
-    )
+    try {
+      const res = await fetchWithAuthClient(
+        AGENT_SCRAPE_STATUS_URL(scrapingJobId)
+      )
 
-    const parsed = await res.json()
-    console.log("Response: ", parsed)
-    if (parsed.data.progress === 100) {
-      setScrapingResults(parsed.data.result.data.character)
+      console.log("Response: ", res)
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`)
+      }
+      
+      const parsed = await res.json()
+      console.log("Parsed data: ", parsed)
+      
+      if (parsed.data?.progress === 100 && parsed.data?.result?.data?.character) {
+        setScrapingResults(parsed.data.result.data.character)
+      }
+      
+      if (parsed.data?.progress !== undefined) {
+        setScrapingProgress(parsed.data.progress)
+      }
+
+      // Check if the response has an error status
+      if (parsed.status === "error") {
+        throw new Error(parsed.message || "An error occurred during scraping")
+      }
+    } catch (error) {
+      console.error("Error fetching scraping status:", error)
+      
+      // Set error state to stop the interval
+      setHasError(true)
+      
+      // Set progress to 100 to disable the Next button
+      setScrapingProgress(100)
+      
+      // Show toast with error message
+      toast({
+        title: "Scraping Error",
+        description: error instanceof Error ? error.message : "Failed to fetch scraping status",
+        variant: "destructive",
+      })
     }
-    setScrapingProgress(parsed.data.progress)
-  }, [scrapingJobId])
+  }, [scrapingJobId, toast])
 
   useEffect(() => {
     let interval: NodeJS.Timeout
-    if (scrapingProgress < 100) {
+    if (scrapingProgress < 100 && !hasError) {
       interval = setInterval(() => {
         getScrapingProgress()
       }, 1000)
     }
     return () => clearInterval(interval)
-  }, [scrapingProgress, getScrapingProgress])
+  }, [scrapingProgress, getScrapingProgress, hasError])
 
   return (
     <div className="col-span-4 col-start-5 mt-32 flex flex-col gap-4">
@@ -117,12 +152,12 @@ export default function StepScraping({
       <div className="flex flex-col gap-2">
         <ProgressStep
           title="Scraping"
-          progress={Math.min(100, scrapingProgress * 2)}
+          progress={hasError ? 0 : Math.min(100, scrapingProgress * 2)}
         />
         <ProgressStep
           title="Preparing Data"
           progress={
-            scrapingProgress <= 50
+            hasError || scrapingProgress <= 50
               ? 0
               : Math.min(100, (scrapingProgress - 50) * 2)
           }
@@ -139,11 +174,11 @@ export default function StepScraping({
         </Button>
         <Button
           onClick={handleEndScraping}
-          disabled={scrapingProgress < 100}
+          disabled={!hasError && scrapingProgress < 100}
           className="w-fit"
           size="sm"
         >
-          Next
+          {hasError ? "Back" : "Next"}
         </Button>
       </div>
     </div>

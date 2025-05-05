@@ -7,8 +7,9 @@ import {
 } from "@/components/ui/tooltip"
 import { useToast } from "@/hooks/use-toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
+import { sendEnterpriseNotification } from "@/mutations/user/enterpriseNotification"
 import { UserInfo } from "@/types/user"
-import React, { useState } from "react"
+import { useState } from "react"
 
 export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
   const { toast } = useToast()
@@ -24,6 +25,22 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     }
     setLoading(null)
   }
+
+  const handleUpgradeToEnterprise = async () => {
+    window.open("https://cal.com/team/squib/demo", "_blank")
+
+    try {
+      await sendEnterpriseNotification()
+    } catch (error) {
+      console.error(error)
+    }
+
+    toast({
+      title: "Upgrade to Enterprise Plan",
+      description: "Please contact us to upgrade to the Enterprise Plan",
+    })
+  }
+
   if (!user.emailVerified) {
     return (
       <div className="flex gap-2">
@@ -31,7 +48,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
           <TooltipTrigger asChild>
             <div>
               <Button variant="outline" size="sm" disabled>
-                Upgrade to Basic Plan
+                Upgrade to Growth Plan
               </Button>
             </div>
           </TooltipTrigger>
@@ -43,7 +60,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
           <TooltipTrigger asChild>
             <div>
               <Button variant="primary" size="sm" disabled>
-                Upgrade to Growth Plan
+                Upgrade to Enterprise Plan
               </Button>
             </div>
           </TooltipTrigger>
@@ -59,21 +76,14 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => handleUpgradeSubscription("HOURLY")}
-        loading={loading === "HOURLY"}
-        disabled={loading === "MONTHLY"}
-      >
-        Upgrade to Basic Plan
-      </Button>
-
-      <Button
-        variant="primary"
-        size="sm"
         onClick={() => handleUpgradeSubscription("MONTHLY")}
         loading={loading === "MONTHLY"}
-        disabled={loading === "HOURLY"}
       >
         Upgrade to Growth Plan
+      </Button>
+
+      <Button variant="primary" size="sm" onClick={handleUpgradeToEnterprise}>
+        Upgrade to Enterprise Plan
       </Button>
     </div>
   )
