@@ -9,7 +9,6 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form"
-import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"

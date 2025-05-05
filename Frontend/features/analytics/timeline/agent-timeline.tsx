@@ -6,7 +6,7 @@ import {
 } from "@/context/analytics-provider"
 import React from "react"
 import { format, isToday, isYesterday, startOfDay } from "date-fns"
-import { InfoIcon, Loader2 } from "lucide-react"
+import { InfoIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import styles from "@/styles/agent-activity.module.css"
 import { ActionInfo } from "@/types/agent"

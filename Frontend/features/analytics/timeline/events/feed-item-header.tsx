@@ -9,7 +9,7 @@ export default function FeedItemHeader({
   agentName: string
   action: ActionInfo
 }) {
-  const [update, setUpdate] = useState(0)
+  const [_, setUpdate] = useState(0)
   const actionMessage = {
     post: {
       pending: "wants to post",
