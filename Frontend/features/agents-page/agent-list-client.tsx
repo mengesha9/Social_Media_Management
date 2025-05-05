@@ -66,7 +66,7 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
 
         {/* more will be here, but for now just a plain text search and sort */}
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {filteredAgents.length === 0 ? (
           <div className="3xl:col-span-3 col-span-2 mt-12 flex flex-col items-center justify-center gap-2">
             <InfoIcon className="text-muted-foreground h-12 w-12" />

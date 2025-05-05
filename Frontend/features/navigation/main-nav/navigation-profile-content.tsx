@@ -59,20 +59,20 @@ type ProfileButtonProps = {
 function ProfileButton({ user, onClick }: ProfileButtonProps) {
   return (
     <button
-      className="group mb-4 flex cursor-pointer flex-row items-center justify-between gap-2 rounded-md border bg-background p-2 text-foreground transition-all duration-300 ease-in-out hover:shadow-xs"
+      className="group bg-background text-foreground mb-4 flex cursor-pointer flex-row items-center justify-between gap-1 rounded-md border p-1.5 transition-all duration-300 ease-in-out hover:shadow-xs xl:gap-2 xl:p-2"
       onClick={onClick}
     >
-      <div className="flex flex-row items-center gap-2">
+      <div className="flex flex-row items-center gap-1 xl:gap-2">
         <ProfileAvatar fullName={user.fullName} />
-        <div className="flex flex-col items-start">
-          <div className="text-sm font-medium text-accent-foreground">
+        <div className="ml-1 flex flex-col items-start lg:ml-0">
+          <div className="text-accent-foreground text-sm font-medium">
             {user.fullName}
           </div>
-          <div className="text-xs text-muted-foreground">{user.email}</div>
+          <div className="text-muted-foreground text-xs">{user.email}</div>
         </div>
       </div>
       <div className="flex h-full items-start justify-center pt-1">
-        <ChevronsUpDown className="h-4 w-4 text-gray-500 group-hover:text-gray-800" />
+        <ChevronsUpDown className="text-muted-foreground group-hover:text-foreground h-4 w-4" />
       </div>
     </button>
   )
@@ -87,7 +87,7 @@ type ProfileAvatarProps = {
  */
 function ProfileAvatar({ fullName }: ProfileAvatarProps) {
   return (
-    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-background-secondary border border-border-secondary">
+    <div className="bg-background-secondary border-border-secondary hidden h-10 w-10 items-center justify-center rounded-full border lg:flex">
       <ProfileInitials fullName={fullName} />
     </div>
   )
@@ -102,7 +102,11 @@ function ProfileInitials({ fullName }: ProfileAvatarProps) {
     .map((name) => name[0])
     .join("")
 
-  return <div className="text-sm font-medium text-foreground-secondary">{initials}</div>
+  return (
+    <div className="text-foreground-secondary text-xs font-medium lg:text-sm">
+      {initials}
+    </div>
+  )
 }
 
 /**
@@ -120,7 +124,7 @@ function ProfileDropdown() {
   }
 
   return (
-    <div className="flex flex-col gap-1 rounded-md border bg-background p-1">
+    <div className="bg-background flex flex-col gap-1 rounded-md border p-1">
       {/* <ThemeModeToggle setIsDropdownOpen={setIsDropdownOpen} />
       <Separator /> */}
       <NavigationLink

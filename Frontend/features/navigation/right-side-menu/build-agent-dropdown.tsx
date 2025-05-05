@@ -44,12 +44,12 @@ async function BuildAgentDropdownInner() {
           <ChevronDownIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-75">
+      <DropdownMenuContent className="w-46 lg:w-56 xl:w-75">
         {BUILD_NEW_AGENT_DROPDOWN_LINKS.map((link) => (
           <DropdownMenuItem key={link.label} asChild>
             <Link
               href={link.isDisabled ? "" : link.href}
-              className={`${link.isDisabled ? "pointer-events-none cursor-default opacity-50 select-none" : "cursor-pointer"} flex items-center justify-between gap-2`}
+              className={`${link.isDisabled ? "pointer-events-none cursor-default opacity-50 select-none" : "cursor-pointer"} flex flex-col items-start gap-2 md:max-lg:!gap-0.25 lg:flex-row lg:items-center lg:justify-between`}
             >
               <div className="flex items-center gap-2">
                 {link.icon}

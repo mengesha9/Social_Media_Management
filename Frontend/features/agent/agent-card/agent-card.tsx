@@ -74,34 +74,34 @@ export default function AgentCard({
 
   return (
     <div className="bg-dark-elevated flex flex-col overflow-hidden rounded-md border">
-      <div className="flex items-center px-4 py-3">
+      <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
         <span className="animate-fade-in text-sm font-medium">
           {`${agent.clients[0].charAt(0).toUpperCase()}${agent.clients[0].slice(1)} `}
           Agent
         </span>
       </div>
-      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-4">
+      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-3.5 xl:p-4">
         <div className="flex flex-row items-start justify-between">
-          <div className="flex flex-col gap-2">
-            <div className="bg-white flex w-fit items-center justify-center rounded-md border p-2">
+          <div className="flex flex-col gap-1.5 xl:gap-2">
+            <div className="flex w-fit items-center justify-center rounded-md border bg-white p-1.5 xl:p-2">
               {agent.clients[0] === "twitter" && (
-                <TwitterIcon className="animate-fade-in h-7 w-7" />
+                <TwitterIcon className="animate-fade-in h-5.5 w-5.5 xl:h-7 xl:w-7" />
               )}
             </div>
-            <div className="flex flex-col items-start gap-2">
-              <h3 className="animate-fade-in text-2xl font-medium">
+            <div className="flex flex-col items-start gap-1.5 xl:gap-2">
+              <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">
                 {agent.name}
               </h3>
               {statusLoading ? (
-                <span className="text-muted-foreground bg-secondary flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
+                <span className="text-muted-foreground bg-secondary flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
                   Loading <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 </span>
               ) : isRunning ? (
-                <span className="text-success bg-success-background border-success-border flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
+                <span className="text-success bg-success-background border-success-border flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
                   Running <PlayIcon className="h-3.5 w-3.5" />
                 </span>
               ) : (
-                <span className="text-destructive bg-destructive-background border-destructive-border flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
+                <span className="text-destructive bg-destructive-background border-destructive-border flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
                   Stopped <StopIcon className="h-3.5 w-3.5" />
                 </span>
               )}

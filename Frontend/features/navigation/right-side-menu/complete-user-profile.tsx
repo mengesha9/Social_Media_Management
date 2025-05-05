@@ -51,11 +51,11 @@ async function CompleteUserProfileInner() {
         {Object.entries(steps).map(([key, value], index) => (
           <li className="flex flex-row items-center gap-2" key={index}>
             {value ? (
-              <CheckCircleIcon className="text-primary h-5 w-5" />
+              <CheckCircleIcon className="text-primary h-4 w-4 lg:h-5 lg:w-5" />
             ) : (
-              <div className="h-[19px] w-[19px] rounded-full border-[1.5px] px-[1px]" />
+              <div className="h-3.75 w-3.75 rounded-full border-[1.5px] px-[1px] lg:h-4.75 lg:w-4.75" />
             )}
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-[13px] lg:text-sm">
               {stepConfig[key as keyof typeof stepConfig]}
             </p>
           </li>
