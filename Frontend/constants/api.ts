@@ -12,6 +12,9 @@ export const PAYMENT_SUCCESS_STATUS_URL = (plan: "free" | "basic" | "growth") =>
 export const AGENT_ACTION_APPROVE_URL = (actionId: string) =>
   `${GO_API_URL}/actions/${actionId}/approve`
 
+export const AGENT_ACTION_CANCEL_URL = (actionId: string) =>
+  `${GO_API_URL}/actions/${actionId}/cancel`
+
 export const AGENT_SCRAPE_STATUS_URL = (jobId: string) =>
   `${GO_API_URL}/twitter-scraper/jobs/${jobId}`
 

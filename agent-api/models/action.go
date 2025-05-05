@@ -37,9 +37,10 @@ const (
 )
 
 const (
-	ActionStatusPending  ActionStatus = "pending"
-	ActionStatusApproved ActionStatus = "approved"
-	ActionStatusRejected ActionStatus = "rejected"
+	ActionStatusPending   ActionStatus = "pending"
+	ActionStatusApproved  ActionStatus = "approved"
+	ActionStatusScheduled ActionStatus = "scheduled"
+	ActionStatusRejected  ActionStatus = "rejected"
 )
 
 type ActionData struct {

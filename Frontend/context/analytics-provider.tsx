@@ -1,5 +1,8 @@
 "use client"
-import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
+import {
+  AGENT_ACTION_APPROVE_URL,
+  AGENT_ACTION_CANCEL_URL,
+} from "@/constants/api"
 import { useToast } from "@/hooks/use-toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
@@ -47,6 +50,7 @@ interface AgentAnalyticsContextType {
     actionId: string,
     postAt: Date | "instant" | "auto"
   ) => Promise<void>
+  handleCancelPendingAction: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
   filters: AgentActivityFiltersType
   selectedPeriod: string
@@ -288,9 +292,19 @@ export function AgentAnalyticsProvider({
         title: "Success",
         description: "Item approved",
       })
+      let postAtTime = new Date()
+      if (postAt === "instant") {
+        postAtTime = new Date()
+      } else if (postAt === "auto") {
+        postAtTime = new Date(0)
+      } else {
+        postAtTime = postAt
+      }
       setAgentActions((prev) => {
         const index = prev.All.findIndex((action) => action.id === actionId)
         prev.All[index].status = "scheduled"
+        prev.All[index].postAt = postAtTime
+
         return prev
       })
     } catch (error) {
@@ -331,6 +345,32 @@ export function AgentAnalyticsProvider({
         description: "Failed to reject item",
         variant: "destructive",
       })
+    }
+  }
+
+  const handleCancelPendingAction = async (actionId: string) => {
+    try {
+      const res = await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(actionId), {
+        method: "POST",
+      })
+      if (!res.ok) {
+        toast({
+          title: "Error",
+          description: "Failed to cancel pending action",
+        })
+      }
+      toast({
+        title: "Success",
+        description: "Pending action cancelled",
+      })
+      setAgentActions((prev) => {
+        const index = prev.All.findIndex((action) => action.id === actionId)
+        prev.All[index].status = "pending"
+        prev.All[index].postAt = null
+        return prev
+      })
+    } catch (error) {
+      console.error(error)
     }
   }
 
@@ -479,6 +519,8 @@ export function AgentAnalyticsProvider({
         newActionHeight,
         setNewActionHeight,
         user,
+
+        handleCancelPendingAction,
 
         activityFilter,
         handleActivityFilterChange,

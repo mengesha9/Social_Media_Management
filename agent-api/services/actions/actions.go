@@ -90,9 +90,9 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 	// If the post time is in the future, we need to schedule it
 	if postTime.After(time.Now()) {
 		// Update the action with the scheduled time
-		action.Status = "scheduled"
+		action.Status = models.ActionStatusScheduled
 
-		log.Printf("scheduling for the future")
+		log.Printf("scheduling post for %v", postTime)
 
 		jsonData, err := json.Marshal(action)
 		if err != nil {
@@ -125,7 +125,8 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 
 		return nil
 	} else {
-		action.Status = "approved"
+		log.Printf("Posting immediately")
+		action.Status = models.ActionStatusApproved
 	}
 
 	// For immediate posting, execute the action now
@@ -207,14 +208,14 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + actionID
 	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error creating request: %v", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error getting action from express api: %v", err)
 	}
 
 	defer resp.Body.Close()
@@ -226,56 +227,44 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 	var action models.PendingAction
 	err = json.NewDecoder(resp.Body).Decode(&action)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error decoding action from express api: %v", err)
 	}
 
 	// Get all scheduled posts for this agent
 	expressAPIURLGetScheduled := "http://express-api:8081/actions/scheduled/" + action.AgentID
 	req, err = http.NewRequest("GET", expressAPIURLGetScheduled, nil)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error getting scheduled actions from express api: %v", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err = http.DefaultClient.Do(req)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error getting scheduled actions from express api: %v", err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return time.Time{}, fmt.Errorf("failed to get scheduled actions: %d", resp.StatusCode)
+		return time.Time{}, fmt.Errorf("failed to get scheduled actions from express api: %d", resp.StatusCode)
 	}
 
 	var scheduledActions []models.PendingAction
 	err = json.NewDecoder(resp.Body).Decode(&scheduledActions)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, fmt.Errorf("error decoding scheduled actions from express api: %v", err)
 	}
 
-	// Find the latest scheduled post time
-	var latestTime time.Time
-	for _, scheduledAction := range scheduledActions {
-		if !scheduledAction.PostAt.IsZero() && scheduledAction.PostAt.After(latestTime) {
-			latestTime = scheduledAction.PostAt
-		}
+	furthestScheduledAction := time.Now()
+
+	if len(scheduledActions) > 0 {
+		furthestScheduledAction = scheduledActions[0].PostAt
 	}
 
-	// If no scheduled posts, use current time as base
-	if latestTime.IsZero() {
-		latestTime = time.Now()
-	}
-
-	// // Add random time between 30 and 120 minutes
-	// randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
-	// nextTime := latestTime.Add(time.Duration(randomMinutes) * time.Minute)
-
-	// for testing, between 30 seconds and 120 seconds
-	randomSeconds := 30 + rand.Intn(90) // 30-120 seconds
-	nextTime := latestTime.Add(time.Duration(randomSeconds) * time.Second)
-	log.Printf("next time: %v", nextTime)
+	// Add random time between 30 and 120 minutes
+	randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
+	nextTime := furthestScheduledAction.Add(time.Duration(randomMinutes) * time.Minute)
 
 	return nextTime, nil
 }

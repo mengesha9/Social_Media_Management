@@ -1,12 +1,14 @@
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { ActionInfo } from "@/types/agent"
-import React from "react"
+import React, { useState } from "react"
 import FeedItemHeader from "./feed-item-header"
 import FeedItemContent from "./feed-item-content"
-import { XCircle } from "lucide-react"
+import { Loader2Icon, XCircle } from "lucide-react"
 import FeedItemFooter from "./feed-item-footer"
 import { format } from "date-fns"
+import { ClockIcon } from "@heroicons/react/24/outline"
+import { Button } from "@/components/ui/button"
 
 export default function FeedItem({ action }: { action: ActionInfo }) {
   const { agentData } = useAgentAnalytics()
@@ -70,10 +72,10 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
 
 function FeedItemRejected({ rejectionReason }: { rejectionReason: string }) {
   return (
-    <div className="mt-2 rounded-md border border-amber-100 bg-amber-50 p-3">
+    <div className="border-warning-border/30 bg-warning-background/50 rounded-md border p-3">
       <div className="flex items-center gap-2">
-        <XCircle className="h-4 w-4 text-amber-500" />
-        <p className="text-xs text-amber-600">
+        <XCircle className="text-warning/80 h-4 w-4" />
+        <p className="text-warning/80 text-xs">
           <span className="font-medium">Rejection Reason:</span>{" "}
           {rejectionReason}
         </p>
@@ -83,14 +85,41 @@ function FeedItemRejected({ rejectionReason }: { rejectionReason: string }) {
 }
 
 function FeedItemScheduled({ action }: { action: ActionInfo }) {
+  const { handleCancelPendingAction } = useAgentAnalytics()
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleCancel = async () => {
+    setIsLoading(true)
+    await handleCancelPendingAction(action.id)
+    setIsLoading(false)
+  }
+
   return (
-    <div className="mt-2 rounded-md border border-amber-100 bg-amber-50 p-3">
+    <div className="border-primary/30 bg-primary/10 rounded-md border p-3">
       <div className="flex items-center gap-2">
-        <XCircle className="h-4 w-4 text-amber-500" />
-        <p className="text-xs text-amber-600">
-          <span className="font-medium">Scheduled for:</span>{" "}
-          {action.postAt ? format(action.postAt, "MM/dd/yyyy hh:mm a") : "N/A"}
-        </p>
+        <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
+
+        {action.postAt && action.postAt.getTime() > 0 ? (
+          <p className="text-primary flex-grow text-xs">
+            <span className="font-medium">Scheduled for:</span>{" "}
+            {format(action.postAt, "MM/dd/yyyy hh:mm a")}
+          </p>
+        ) : (
+          <p className="text-primary flex flex-grow items-center gap-2 text-xs">
+            <span className="font-medium">Scheduled for:</span>{" "}
+            <Loader2Icon className="h-4 w-4 animate-spin" />
+          </p>
+        )}
+        <Button
+          variant="destructive-outline"
+          className="w-fit flex-shrink-0"
+          size="sm"
+          onClick={handleCancel}
+          loading={isLoading}
+        >
+          <XCircle className="h-4 w-4" />
+          Cancel
+        </Button>
       </div>
     </div>
   )
