@@ -5,7 +5,7 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TYPE "public"."action_type" AS ENUM('post', 'reply', 'like', 'repost');--> statement-breakpoint
  CREATE TYPE "public"."payment_status" AS ENUM('paid', 'failed');--> statement-breakpoint
  CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
- CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
+ CREATE TYPE "public"."user_plans" AS ENUM('free', 'monthly');--> statement-breakpoint
  CREATE TYPE "public"."agent_clients" AS ENUM('twitter');--> statement-breakpoint
 CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> statement-breakpoint
  CREATE TABLE "characters" (

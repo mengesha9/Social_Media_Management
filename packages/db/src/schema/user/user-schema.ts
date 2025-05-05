@@ -14,7 +14,7 @@ export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
 
-export const userPlans = pgEnum("user_plans", ["free", "hourly", "monthly"])
+export const userPlans = pgEnum("user_plans", ["free", "monthly"])
 
 export const usersTable = pgTable("users", {
   id: uuid("id")

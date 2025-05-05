@@ -4,7 +4,7 @@ import (
 	"agentapi/models"
 )
 
-type CreateCharacterRequest = models.CharacterWrapper
+type CreateCharacterRequest = models.ElizaCharacter
 
 type ReplyToMetadata struct {
 	PostID       string `json:"postId"`
