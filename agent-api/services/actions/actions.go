@@ -11,6 +11,7 @@ import (
 	"math/rand"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,10 +19,15 @@ import (
 
 type ActionsService struct {
 	analyticsService *analytics.AnalyticsService
+	scheduledActions map[string]chan struct{} // Map to track scheduled actions and their cancellation channels
+	mu               sync.RWMutex             // Mutex to protect the map
 }
 
 func NewActionsService(analyticsService *analytics.AnalyticsService) *ActionsService {
-	return &ActionsService{analyticsService: analyticsService}
+	return &ActionsService{
+		analyticsService: analyticsService,
+		scheduledActions: make(map[string]chan struct{}),
+	}
 }
 
 func (s *ActionsService) RegisterAction(ctx context.Context, action models.Action) error {
@@ -117,10 +123,28 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 			return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
 		}
 
+		// Create a cancellation channel for this action
+		s.mu.Lock()
+		s.scheduledActions[action.ID.String()] = make(chan struct{})
+		cancelChan := s.scheduledActions[action.ID.String()]
+		s.mu.Unlock()
+
 		// Schedule the actual posting
 		go func() {
-			time.Sleep(time.Until(postTime))
-			s.executeAction(action)
+			select {
+			case <-time.After(time.Until(postTime)):
+				// Check if the action was cancelled
+				s.mu.RLock()
+				_, exists := s.scheduledActions[action.ID.String()]
+				s.mu.RUnlock()
+
+				if exists {
+					s.executeAction(action)
+				}
+			case <-cancelChan:
+				log.Printf("Action %s was cancelled", action.ID.String())
+				return
+			}
 		}()
 
 		return nil
@@ -203,7 +227,7 @@ func (s *ActionsService) executeAction(action models.PendingAction) error {
 	return nil
 }
 
-func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID string) (time.Time, error) {
+func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID string, userID string) (time.Time, error) {
 	// First get the action to find the agent ID
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + actionID
 	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
@@ -256,6 +280,32 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 		return time.Time{}, fmt.Errorf("error decoding scheduled actions from express api: %v", err)
 	}
 
+	// get users timezone
+	expressAPIURLGetUser := "http://express-api:8081/users/get/" + userID
+	req, err = http.NewRequest("GET", expressAPIURLGetUser, nil)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("error getting user from express api: %v", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("error getting user from express api: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return time.Time{}, fmt.Errorf("failed to get user from express api: %d", resp.StatusCode)
+	}
+
+	var user models.SupabaseUser
+	err = json.NewDecoder(resp.Body).Decode(&user)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("error decoding user from express api: %v", err)
+	}
+
 	furthestScheduledAction := time.Now()
 
 	if len(scheduledActions) > 0 {
@@ -265,6 +315,20 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 	// Add random time between 30 and 120 minutes
 	randomMinutes := 30 + rand.Intn(90) // 30-120 minutes
 	nextTime := furthestScheduledAction.Add(time.Duration(randomMinutes) * time.Minute)
+
+	// use the users timezone to get the current time local to the user
+	location, err := time.LoadLocation(user.Timezone)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("error loading location: %v", err)
+	}
+	nextTime = nextTime.In(location)
+
+	// if the next time is between midnight and 5am, users local time, keep adding between 45 minutes and 75 minutes until it's not
+	if nextTime.Hour() >= 0 && nextTime.Hour() <= 5 {
+		for nextTime.Hour() >= 0 && nextTime.Hour() <= 5 {
+			nextTime = nextTime.Add(time.Duration(45+rand.Intn(30)) * time.Minute)
+		}
+	}
 
 	return nextTime, nil
 }
@@ -293,13 +357,21 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 	var action models.PendingAction
 	err = json.NewDecoder(resp.Body).Decode(&action)
 	if err != nil {
-		return err
+		return fmt.Errorf("error decoding action from express api: %v", err)
 	}
 
 	// If the action is not scheduled (no postAt time), return an error
-	if action.PostAt.IsZero() {
+	if action.PostAt.IsZero() || action.Status != models.ActionStatusScheduled {
 		return fmt.Errorf("action is not scheduled")
 	}
+
+	// Signal cancellation through the channel
+	s.mu.Lock()
+	if cancelChan, exists := s.scheduledActions[action.ID.String()]; exists {
+		close(cancelChan)
+		delete(s.scheduledActions, action.ID.String())
+	}
+	s.mu.Unlock()
 
 	// Update the action in express api to remove the scheduled time
 	expressAPIURLUpdate := "http://express-api:8081/actions/cancel/" + id

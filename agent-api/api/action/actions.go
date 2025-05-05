@@ -1,6 +1,7 @@
 package action
 
 import (
+	"agentapi/middleware"
 	"agentapi/models"
 	"agentapi/services/actions"
 	"encoding/json"
@@ -53,6 +54,16 @@ func (h *ActionsHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Req
 		http.Error(w, "Missing action ID", http.StatusBadRequest)
 		return
 	}
+
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		log.Printf("missing user")
+		http.Error(w, "Missing user", http.StatusBadRequest)
+		return
+	}
+
+	userID := user.ID
+
 	// this also has a body with:  { time: "instant" | "auto" | type Date }
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -76,7 +87,7 @@ func (h *ActionsHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Req
 		postTime = time.Now()
 	} else if approveAction.Time == "auto" {
 		// Get the next available time slot
-		postTime, err = h.actionsService.GetNextAvailableTimeSlot(r.Context(), id)
+		postTime, err = h.actionsService.GetNextAvailableTimeSlot(r.Context(), id, userID)
 		if err != nil {
 			log.Printf("error getting next available time slot: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -113,6 +124,7 @@ func (h *ActionsHandler) CancelPendingAction(w http.ResponseWriter, r *http.Requ
 
 	err := h.actionsService.CancelPendingAction(r.Context(), id)
 	if err != nil {
+		log.Printf("error canceling pending action: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

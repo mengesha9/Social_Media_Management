@@ -55,13 +55,13 @@ export default function FeedItemHeader({
             className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover:opacity-0 group-hover:delay-0"
             suppressHydrationWarning
           >
-            {formatDistanceToNow(action.updatedAt, { addSuffix: true }).replace(
+            {formatDistanceToNow(action.createdAt, { addSuffix: true }).replace(
               "about ",
               ""
             )}
           </p>
           <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100">
-            {format(action.updatedAt, "h:mm a").toLowerCase()}
+            {format(action.createdAt, "h:mm a").toLowerCase()}
           </span>
         </div>
       </div>

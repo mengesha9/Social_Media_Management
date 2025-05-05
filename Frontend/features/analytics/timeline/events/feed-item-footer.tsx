@@ -27,7 +27,7 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { cn } from "@/utils/ui/utils"
 import { format } from "date-fns"
-import { CalendarIcon, HelpCircleIcon } from "lucide-react"
+import { AlertCircleIcon, CalendarIcon, HelpCircleIcon } from "lucide-react"
 import React, { ReactNode, useState } from "react"
 
 export default function FeedItemFooter({ actionId }: { actionId: string }) {
@@ -113,6 +113,37 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
   const [scheduleTime, setScheduleTime] = useState<string>(
     format(new Date(Date.now() + 2 * 60 * 60 * 1000), "HH:mm")
   )
+  const [error, setError] = useState<string | null>(null)
+
+  const handleAccept = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!postAt) {
+      setError("Please select an option")
+      e.preventDefault()
+      return
+    }
+    if (postAt === "schedule") {
+      if (!scheduleDate || !scheduleTime) {
+        setError("Please select a date and time")
+        e.preventDefault()
+        return
+      }
+      const scheduledTime = new Date(
+        `${format(scheduleDate, "yyyy-MM-dd")}T${scheduleTime}`
+      )
+      const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000)
+      if (scheduledTime < fiveMinutesFromNow) {
+        setError("Please select a time at least 5 minutes in the future")
+        e.preventDefault()
+        return
+      }
+      onAccept(scheduledTime)
+      setError(null)
+    } else {
+      onAccept(postAt!)
+    }
+
+    // onAccept(postAt === "schedule" ? scheduleDate! : postAt!)
+  }
 
   return (
     <Dialog>
@@ -164,45 +195,53 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
             </label>
           </RadioGroup>
           {postAt === "schedule" && (
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Date</p>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "justify-start text-left font-normal",
-                        !scheduleDate && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {scheduleDate ? (
-                        format(scheduleDate, "PPP")
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={scheduleDate}
-                      onSelect={(date) => setScheduleDate(date || new Date())}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </label>
-              <label className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Time</p>
-                <Input
-                  className="h-9 shadow"
-                  type="time"
-                  value={scheduleTime}
-                  onChange={(e) => setScheduleTime(e.target.value)}
-                />
-              </label>
+            <div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">Date</p>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant={"outline"}
+                        className={cn(
+                          "justify-start text-left font-normal",
+                          !scheduleDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {scheduleDate ? (
+                          format(scheduleDate, "PPP")
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={scheduleDate}
+                        onSelect={(date) => setScheduleDate(date || new Date())}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </label>
+                <label className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">Time</p>
+                  <Input
+                    className="h-9 shadow"
+                    type="time"
+                    value={scheduleTime}
+                    onChange={(e) => setScheduleTime(e.target.value)}
+                  />
+                </label>
+              </div>
+              {error && (
+                <p className="border-destructive-border text-destructive bg-destructive-background mt-2 flex items-center gap-2 rounded-md border p-2 text-sm">
+                  <AlertCircleIcon className="size-4" />
+                  {error}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -219,15 +258,7 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
                 (postAt === "schedule" && (!scheduleDate || !scheduleTime))
               }
               type="submit"
-              onClick={() => {
-                if (
-                  postAt === undefined ||
-                  (postAt === "schedule" && (!scheduleDate || !scheduleTime))
-                ) {
-                  return
-                }
-                onAccept(postAt === "schedule" ? scheduleDate! : postAt!)
-              }}
+              onClick={handleAccept}
               size="sm"
             >
               Approve

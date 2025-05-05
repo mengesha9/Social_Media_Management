@@ -85,8 +85,6 @@ router.get("/scheduled/:agentId", async (req, res) => {
       limit: 1,
     })
 
-    console.log(actions)
-
     res.json(actions)
   } catch (error) {
     console.error("Error getting scheduled actions:", error)
