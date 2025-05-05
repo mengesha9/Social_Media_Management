@@ -17,10 +17,10 @@ export default function EventTimestamp({ createdAt }: { createdAt: Date }) {
 
   if (isToday(createdAt)) {
     return (
-      <div className="relative w-fit group">
+      <div className="group relative w-fit">
         <span
           suppressHydrationWarning
-          className="text-sm text-muted-foreground group-hover:opacity-0 transition-opacity duration-200"
+          className="text-muted-foreground text-sm transition-opacity duration-200 group-hover:opacity-0"
         >
           {formatDistanceToNow(createdAt, { addSuffix: true }).replace(
             "about ",
@@ -29,7 +29,7 @@ export default function EventTimestamp({ createdAt }: { createdAt: Date }) {
         </span>
         <span
           suppressHydrationWarning
-          className="absolute text-sm text-muted-foreground bottom-0 left-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+          className="text-muted-foreground absolute bottom-0 left-0 text-sm opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         >
           {format(createdAt, "h:mm a").toLowerCase()}
         </span>
@@ -38,7 +38,7 @@ export default function EventTimestamp({ createdAt }: { createdAt: Date }) {
   }
 
   return (
-    <span className="text-sm text-muted-foreground" suppressHydrationWarning>
+    <span className="text-muted-foreground text-sm" suppressHydrationWarning>
       {format(createdAt, "h:mm a").toLowerCase()}
     </span>
   )

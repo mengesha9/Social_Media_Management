@@ -288,6 +288,11 @@ export function AgentAnalyticsProvider({
         title: "Success",
         description: "Item approved",
       })
+      setAgentActions((prev) => {
+        const index = prev.All.findIndex((action) => action.id === actionId)
+        prev.All[index].status = "scheduled"
+        return prev
+      })
     } catch (error) {
       console.error(error)
       toast({
@@ -312,6 +317,12 @@ export function AgentAnalyticsProvider({
       toast({
         title: "Success",
         description: "Item rejected",
+      })
+      setAgentActions((prev) => {
+        const index = prev.All.findIndex((action) => action.id === actionId)
+        prev.All[index].status = "rejected"
+        prev.All[index].rejectionReason = reason
+        return prev
       })
     } catch (error) {
       console.error(error)

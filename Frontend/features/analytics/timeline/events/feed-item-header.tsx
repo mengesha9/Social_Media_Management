@@ -1,5 +1,6 @@
 import { ActionInfo } from "@/types/agent"
-import React from "react"
+import { format, formatDistanceToNow } from "date-fns"
+import React, { useEffect, useState } from "react"
 
 export default function FeedItemHeader({
   agentName,
@@ -8,60 +9,66 @@ export default function FeedItemHeader({
   agentName: string
   action: ActionInfo
 }) {
+  const [update, setUpdate] = useState(0)
   const actionMessage = {
     post: {
-      pending: "post",
+      pending: "wants to post",
+      rejected: "post was rejected",
       approved: "posted",
+      scheduled: "is scheduled to post",
     },
     reply: {
-      pending: "reply to",
-      approved: "replied to",
+      pending: "wants to reply",
+      rejected: "reply was rejected",
+      approved: "replied",
+      scheduled: "is scheduled to reply",
     },
     like: {
-      pending: "like",
+      pending: "wants to like",
+      rejected: "like was rejected",
       approved: "liked",
+      scheduled: "is scheduled to like",
     },
     repost: {
-      pending: "repost",
+      pending: "wants to repost",
+      rejected: "repost was rejected",
       approved: "reposted",
+      scheduled: "is scheduled to repost",
     },
   }[action.type]
 
-  const formatTimeAgo = (date: Date) => {
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffSecs = Math.floor(diffMs / 1000)
-    const diffMins = Math.floor(diffSecs / 60)
-    const diffHours = Math.floor(diffMins / 60)
-    const diffDays = Math.floor(diffHours / 24)
-    const diffWeeks = Math.floor(diffDays / 7)
-
-    if (diffWeeks > 0) {
-      return `${diffWeeks} ${diffWeeks === 1 ? "week" : "weeks"} ago`
-    } else if (diffDays > 0) {
-      return `${diffDays} ${diffDays === 1 ? "day" : "days"} ago`
-    } else if (diffHours > 0) {
-      return `${diffHours}hrs ago`
-    } else if (diffMins > 0) {
-      return `${diffMins}m ago`
-    } else {
-      return "just now"
+  useEffect(() => {
+    let interval: NodeJS.Timeout
+    if (new Date(action.updatedAt).getTime() > Date.now() - 3600000) {
+      interval = setInterval(() => {
+        setUpdate((prev) => prev + 1)
+      }, 30000)
     }
-  }
+    return () => clearInterval(interval)
+  }, [])
 
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1 text-xs">
-        <p className="text-gray-500" suppressHydrationWarning>
-          {formatTimeAgo(action.updatedAt)}
-        </p>
+        <div className="group relative">
+          <p
+            className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover:opacity-0 group-hover:delay-0"
+            suppressHydrationWarning
+          >
+            {formatDistanceToNow(action.updatedAt, { addSuffix: true }).replace(
+              "about ",
+              ""
+            )}
+          </p>
+          <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100">
+            {format(action.updatedAt, "h:mm a").toLowerCase()}
+          </span>
+        </div>
       </div>
       <div className="flex items-center gap-1 text-sm">
-        <p className="font-medium">{agentName}</p>
-        <span className="text-gray-500">
-          {action.status === "approved"
-            ? `has ${actionMessage.approved}`
-            : `wants to ${actionMessage.pending}`}
+        <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+        <span className="text-muted-foreground">
+          {actionMessage[action.status]}
         </span>
       </div>
     </div>

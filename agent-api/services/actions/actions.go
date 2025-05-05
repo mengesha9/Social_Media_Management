@@ -83,11 +83,17 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 	if err != nil {
 		return err
 	}
+	// update the posttime with what is passed in
+
+	action.PostAt = postTime
 
 	// If the post time is in the future, we need to schedule it
 	if postTime.After(time.Now()) {
 		// Update the action with the scheduled time
-		action.PostAt = postTime
+		action.Status = "scheduled"
+
+		log.Printf("scheduling for the future")
+
 		jsonData, err := json.Marshal(action)
 		if err != nil {
 			return fmt.Errorf("error marshaling action: %v", err)
@@ -118,6 +124,8 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 		}()
 
 		return nil
+	} else {
+		action.Status = "approved"
 	}
 
 	// For immediate posting, execute the action now

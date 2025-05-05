@@ -33,14 +33,13 @@ router.post("/approved/:id", async (req, res) => {
     return res.status(400).json({ error: "Missing required fields" })
   }
   try {
-    const { postAt } = req.body
+    const { postAt, status } = req.body
+
     const updateData: any = {
-      status: "approved",
-      updatedAt: new Date(),
+      status: status,
+      updatedAt: postAt ? new Date(postAt) : new Date(),
     }
-    if (postAt) {
-      updateData.postAt = new Date(postAt)
-    }
+
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
     res.json({ message: "Action approved successfully" })
   } catch (error) {
@@ -78,6 +77,7 @@ router.get("/scheduled/:agentId", async (req, res) => {
       where: and(
         eq(actionsTable.agentId, agentId),
         isNotNull(actionsTable.postAt),
+        eq(actionsTable.status, "scheduled"),
         gt(actionsTable.postAt, new Date())
       ),
     })
