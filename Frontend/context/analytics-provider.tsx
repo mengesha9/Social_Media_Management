@@ -28,9 +28,18 @@ export interface AgentActivityFiltersType {
   endDate: Date | undefined
 }
 
+export type AgentActionsHasMore = {
+  All: boolean
+  Posts: boolean
+  Replies: boolean
+  Interactions: boolean
+}
+
 interface AgentAnalyticsContextType {
+  activeTab: Tabs
+  setActiveTab: (tab: Tabs) => void
   agentData: FullAgentInfo
-  agentActions: ActionInfo[]
+  agentActions: AgentActionsType
   handleUpdateAgentApprovalSettings: (
     settings: z.infer<typeof agentSettingsSchema>
   ) => Promise<{ data: boolean | null; error: string | null }>
@@ -45,7 +54,7 @@ interface AgentAnalyticsContextType {
   handleFiltersChange: (filters: AgentActivityFiltersType) => Promise<void>
   areFiltersLoading: boolean
   handleBottomScroll: () => Promise<void>
-  hasMore: boolean
+  hasMore: AgentActionsHasMore
   isMoreLoading: boolean
   newActionId: string | null
   newActionHeight: number | null
@@ -67,6 +76,7 @@ interface AgentAnalyticsProviderProps {
   children: ReactNode
   id: string
   initialAgentData: FullAgentInfo
+  initialActions: AgentActionsType
   user: UserInfo
 }
 
@@ -75,6 +85,14 @@ type DirectActionInfo = ActionInfo & {
   updated_at: string
   agent_id: string
   rejection_reason: string | null
+  post_at: string | null
+}
+
+export type AgentActionsType = {
+  All: ActionInfo[]
+  Posts: ActionInfo[]
+  Replies: ActionInfo[]
+  Interactions: ActionInfo[]
 }
 
 interface RealtimePayload {
@@ -105,27 +123,39 @@ const parsePayload = (payload: RealtimePayload) => {
     agentId: payload.new.agent_id,
     status: payload.new.status,
     rejectionReason: payload.new.rejection_reason || null,
+    postAt: payload.new.post_at ? new Date(payload.new.post_at + "Z") : null,
   }
 }
+
+export const tabs = [
+  "All",
+  "Posts",
+  "Replies",
+  "Interactions",
+  "Permissions",
+] as const
+export type Tabs = (typeof tabs)[number]
 
 export function AgentAnalyticsProvider({
   children,
   id,
   initialAgentData,
+  initialActions,
   user,
 }: AgentAnalyticsProviderProps) {
   const supabase = createClient()
   const { toast } = useToast()
   const [areFiltersLoading, setAreFiltersLoading] = useState(false)
-  const [agentActions, setAgentActions] = useState<ActionInfo[]>(
-    initialAgentData.actions
-  )
+  const [agentActions, setAgentActions] =
+    useState<AgentActionsType>(initialActions)
   const [agentData, setAgentData] = useState<FullAgentInfo>(initialAgentData)
   const [filters, setFilters] = useState<AgentActivityFiltersType>({
     status: ["approved", "rejected", "pending", "scheduled"], // Default to showing all
     startDate: undefined,
     endDate: undefined,
   })
+
+  const [activeTab, setActiveTab] = useState<Tabs>("All")
 
   const [activityFilter, setActivityFilter] = useState<
     "approved" | "rejected" | "pending" | null
@@ -138,7 +168,12 @@ export function AgentAnalyticsProvider({
   })
 
   const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(initialAgentData.actions.length >= 100)
+  const [hasMore, setHasMore] = useState<AgentActionsHasMore>({
+    All: initialActions.All.length >= 50,
+    Posts: initialActions.Posts.length >= 50,
+    Replies: initialActions.Replies.length >= 50,
+    Interactions: initialActions.Interactions.length >= 50,
+  })
   const [isMoreLoading, setIsMoreLoading] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState("1mo")
   const [newActionId, setNewActionId] = useState<string | null>(null)
@@ -160,13 +195,45 @@ export function AgentAnalyticsProvider({
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parsePayload(payload)
-    if (agentActions.length >= 100) {
-      setNewActionId(parsedPayload.id)
-      setAgentActions((prev: any) => [parsedPayload, ...prev.slice(0, -1)])
-    } else {
-      setNewActionId(parsedPayload.id)
-      setAgentActions((prev: any) => [parsedPayload, ...prev])
+    const oldActions = { ...agentActions }
+
+    switch (parsedPayload.type) {
+      case "post":
+        if (oldActions.Posts.length >= 50) {
+          oldActions.Posts.push(parsedPayload)
+          oldActions.Posts.shift()
+        } else {
+          oldActions.Posts.push(parsedPayload)
+        }
+        break
+      case "reply":
+        if (oldActions.Replies.length >= 50) {
+          oldActions.Replies.push(parsedPayload)
+          oldActions.Replies.shift()
+        } else {
+          oldActions.Replies.push(parsedPayload)
+        }
+        break
+      case "like":
+      case "repost":
+        if (oldActions.Interactions.length >= 50) {
+          oldActions.Interactions.push(parsedPayload)
+          oldActions.Interactions.shift()
+        } else {
+          oldActions.Interactions.push(parsedPayload)
+        }
+        break
     }
+
+    if (oldActions.All.length >= 50) {
+      oldActions.All.push(parsedPayload)
+      oldActions.All.shift()
+    } else {
+      oldActions.All.push(parsedPayload)
+    }
+
+    setAgentActions(oldActions)
+    setNewActionId(parsedPayload.id)
 
     setTimeout(() => {
       setNewActionId(null)
@@ -174,19 +241,26 @@ export function AgentAnalyticsProvider({
   }, [])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
-    setAgentActions((prev: any) => {
-      const index = prev.findIndex(
-        (action: any) => action.id === payload.new.id
-      )
+    setAgentActions((prev) => {
+      const index = prev.All.findIndex((action) => action.id === payload.new.id)
       const parsedPayload = parsePayload(payload)
 
-      if (index !== -1) {
-        const updatedActions = [...prev]
-        updatedActions[index] = parsedPayload
-        return updatedActions
-      } else {
-        return [parsedPayload, ...prev]
+      switch (parsedPayload.type) {
+        case "post":
+          prev.Posts[index] = parsedPayload
+          break
+        case "reply":
+          prev.Replies[index] = parsedPayload
+          break
+        case "like":
+        case "repost":
+          prev.Interactions[index] = parsedPayload
+          break
       }
+
+      prev.All[index] = parsedPayload
+
+      return prev
     })
   }, [])
 
@@ -262,6 +336,7 @@ export function AgentAnalyticsProvider({
         method: "POST",
         body: JSON.stringify({
           agentId: id,
+          type: activeTab,
           page: newPage,
           filters: newFilters,
         }),
@@ -279,15 +354,17 @@ export function AgentAnalyticsProvider({
         return
       }
       const json = await res.json()
-      console.log("json", json)
 
       setPage(newPage)
       if (newPage > 1) {
-        setAgentActions((prev) => [...prev, ...json])
+        setAgentActions(json)
       } else {
         setAgentActions(json)
       }
-      setHasMore(json.length >= 100)
+      setHasMore((prev) => ({
+        ...prev,
+        [activeTab]: json[activeTab as keyof AgentActionsType].length >= 50,
+      }))
     } catch (error) {
       console.error(error)
       toast({
@@ -370,6 +447,8 @@ export function AgentAnalyticsProvider({
   return (
     <AgentAnalyticsContext.Provider
       value={{
+        activeTab,
+        setActiveTab,
         handleUpdateAgentApprovalSettings,
         agentData,
         agentActions,

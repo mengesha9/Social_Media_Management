@@ -9,7 +9,7 @@ export async function POST(request: Request) {
         status: 500,
       })
     }
-    const { agentId, page, filters } = await request.json()
+    const { agentId, page, filters, type } = await request.json()
 
     if (!agentId) {
       return new Response("Agent ID is required", { status: 400 })
@@ -21,11 +21,22 @@ export async function POST(request: Request) {
 
     const actions = await getAgentActionsWithFilters(
       agentId,
+      type,
       filters,
       parseInt(page)
     )
 
-    return new Response(JSON.stringify(actions || []), { status: 200 })
+    return new Response(
+      JSON.stringify(
+        actions || {
+          All: [],
+          Posts: [],
+          Replies: [],
+          Interactions: [],
+        }
+      ),
+      { status: 200 }
+    )
   } catch (_error) {
     console.error(_error)
     return new Response("Error fetching actions", { status: 500 })

@@ -1,22 +1,22 @@
 "use client"
 import styles from "@/styles/agent-activity.module.css"
 import * as Tabs from "@radix-ui/react-tabs"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import AgentSettings from "./settings/agent-settings"
 import AgentActivityFilters from "./timeline/agent-activity-filters"
 import AgentTimeline from "./timeline/agent-timeline"
-import { useAgentAnalytics } from "@/context/analytics-provider"
-
-const tabs = ["All", "Posts", "Replies", "Interactions", "Permissions"]
-type Tabs = (typeof tabs)[number]
+import {
+  useAgentAnalytics,
+  tabs,
+  type Tabs as AgentTabs,
+} from "@/context/analytics-provider"
 
 export default function AnalyticsBody() {
-  const [activeTab, setActiveTab] = useState<Tabs>("All")
   const tabRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const { agentActions } = useAgentAnalytics()
+  const { agentActions, activeTab, setActiveTab } = useAgentAnalytics()
 
-  const handleTabChange = (value: Tabs) => {
+  const handleTabChange = (value: AgentTabs) => {
     if (!containerRef.current || !tabRef.current) return
     setActiveTab(value)
     const selectedTab = containerRef.current.querySelector(
@@ -31,27 +31,11 @@ export default function AnalyticsBody() {
     handleTabChange("All")
   }, [])
 
-  const allAgentPosts = useMemo(
-    () => agentActions.filter((action) => action.type === "post"),
-    [agentActions]
-  )
-  const allAgentReplies = useMemo(
-    () => agentActions.filter((action) => action.type === "reply"),
-    [agentActions]
-  )
-  const allAgentInteractions = useMemo(
-    () =>
-      agentActions.filter(
-        (action) => action.type === "like" || action.type === "repost"
-      ),
-    [agentActions]
-  )
-
   return (
     <Tabs.Root
       className="flex flex-col gap-4"
       value={activeTab}
-      onValueChange={(value) => handleTabChange(value as Tabs)}
+      onValueChange={(value) => handleTabChange(value as AgentTabs)}
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-lg font-semibold">Activity</h2>
@@ -76,16 +60,16 @@ export default function AnalyticsBody() {
         <div className="relative flex gap-12 rounded-xl px-4">
           <div className="flex-grow">
             <Tabs.Content value="All" className={styles.tabContent}>
-              <AgentTimeline initialActions={agentActions} />
+              <AgentTimeline initialActions={agentActions.All} />
             </Tabs.Content>
             <Tabs.Content value="Posts" className={styles.tabContent}>
-              <AgentTimeline initialActions={allAgentPosts} />
+              <AgentTimeline initialActions={agentActions.Posts} />
             </Tabs.Content>
             <Tabs.Content value="Replies" className={styles.tabContent}>
-              <AgentTimeline initialActions={allAgentReplies} />
+              <AgentTimeline initialActions={agentActions.Replies} />
             </Tabs.Content>
             <Tabs.Content value="Interactions" className={styles.tabContent}>
-              <AgentTimeline initialActions={allAgentInteractions} />
+              <AgentTimeline initialActions={agentActions.Interactions} />
             </Tabs.Content>
             <Tabs.Content value="Permissions" className={styles.tabContent}>
               <AgentSettings />

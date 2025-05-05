@@ -72,9 +72,9 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
   const [postAt, setPostAt] = useState<
     "instant" | "auto" | "schedule" | undefined
   >(undefined)
-  const [scheduleDate, setScheduleDate] = useState<Date | undefined>(undefined)
-  const [scheduleTime, setScheduleTime] = useState<string | undefined>(
-    undefined
+  const [scheduleDate, setScheduleDate] = useState<Date>(new Date())
+  const [scheduleTime, setScheduleTime] = useState<string>(
+    format(new Date(Date.now() + 2 * 60 * 60 * 1000), "HH:mm")
   )
 
   return (
@@ -151,7 +151,7 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
                     <Calendar
                       mode="single"
                       selected={scheduleDate}
-                      onSelect={(date) => setScheduleDate(date)}
+                      onSelect={(date) => setScheduleDate(date || new Date())}
                       initialFocus
                     />
                   </PopoverContent>

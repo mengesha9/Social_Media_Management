@@ -7,6 +7,7 @@ import { Suspense } from "react"
 import AnalyticsBody from "./analytics-body"
 import AnalyticsHeader from "./analytics-header"
 import MetricsCharts from "./metrics/metrics-chart"
+import getAgentInitialActions from "@/fetches/agent/getAgentInitialActions"
 
 export default function AnalyticsPage({
   params,
@@ -26,9 +27,10 @@ async function AnalyticsPageInner({
   params: Promise<{ agent_id: string }>
 }) {
   const agentId = (await params).agent_id
-  const [user, agentData] = await Promise.all([
+  const [user, agentData, agentActions] = await Promise.all([
     getUserInfo(),
     getAgentInfo(agentId),
+    getAgentInitialActions(agentId),
   ])
 
   if (agentData.error || !agentData.data) {
@@ -37,11 +39,15 @@ async function AnalyticsPageInner({
   if (user.error || !user.data) {
     return <div>Error: {user.error}</div>
   }
+  if (agentActions.error || !agentActions.data) {
+    return <div>Error: {agentActions.error}</div>
+  }
 
   return (
     <AgentAnalyticsProvider
       id={agentId}
       initialAgentData={agentData.data}
+      initialActions={agentActions.data}
       user={user.data}
     >
       <div className="flex h-full flex-col gap-6 pt-4 pb-6">

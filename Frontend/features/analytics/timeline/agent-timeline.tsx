@@ -1,4 +1,5 @@
 import {
+  AgentActionsHasMore,
   AgentActivityFiltersType,
   useAgentAnalytics,
 } from "@/context/analytics-provider"
@@ -8,10 +9,6 @@ import { InfoIcon, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import styles from "@/styles/agent-activity.module.css"
 import { ActionInfo } from "@/types/agent"
-import PostEvent from "./events/post-event"
-import LikeEvent from "./events/like-event"
-import ReplyEvent from "./events/reply-event"
-import RepostEvent from "./events/repost-event"
 import FeedItem from "./events/feed-item"
 
 const groupAgentActionsByDay = (agentActions: ActionInfo[]) => {
@@ -101,6 +98,7 @@ export default function AgentTimeline({
     handleBottomScroll,
     hasMore,
     isMoreLoading,
+    activeTab,
   } = useAgentAnalytics()
   let dataToDisplay: ActionInfo[] = []
 
@@ -160,7 +158,7 @@ export default function AgentTimeline({
           </h3>
         </div>
       )}
-      {hasMore ? (
+      {hasMore[activeTab as keyof AgentActionsHasMore] ? (
         <div className="my-8 flex flex-col items-center">
           <p className="text-muted-foreground mb-2 text-sm">
             Viewing {dataToDisplay.length} actions
@@ -174,7 +172,7 @@ export default function AgentTimeline({
           </Button>
         </div>
       ) : (
-        <div className="mt-8 flex flex-col items-center">
+        <div className="my-8 flex flex-col items-center">
           <p className="text-muted-foreground text-sm">
             Viewing all {dataToDisplay.length} actions
           </p>
@@ -182,17 +180,4 @@ export default function AgentTimeline({
       )}
     </div>
   )
-}
-
-const AgentTimelineEvent = ({ action }: { action: ActionInfo }) => {
-  switch (action.type) {
-    case "post":
-      return <PostEvent action={action} />
-    case "like":
-      return <LikeEvent action={action} />
-    case "reply":
-      return <ReplyEvent action={action} />
-    case "repost":
-      return <RepostEvent action={action} />
-  }
 }
