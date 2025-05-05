@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "@/styles/tailwind.css"
 import "@/styles/globals.css"
+import TestButton from "./TestButton"
 
 export const metadata: Metadata = {
   title: "Agents By Squib",
@@ -23,7 +24,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className={`${inter.className} antialiased`}>{children}</body>
+      <body className={`${inter.className} antialiased`}>
+        {children}
+        <TestButton />
+      </body>
     </html>
   )
 }

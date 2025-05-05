@@ -81,3 +81,21 @@ func (c *Client) GetAllAgentUsernames(ctx context.Context) (*[]api.AgentUsername
 
 	return resp.JSON200, nil
 }
+
+func (c *Client) UpdateAgentAnalytics(ctx context.Context, agentID string, data api.PostAnalyticsUpdateTableAgentIdJSONRequestBody) error {
+	uid, err := uuid.Parse(agentID)
+	if err != nil {
+		return fmt.Errorf("invalid agent ID: %w", err)
+	}
+
+	resp, err := c.apiClient.PostAnalyticsUpdateTableAgentIdWithResponse(ctx, uid, data)
+	if err != nil {
+		return fmt.Errorf("failed to update analytics table: %w", err)
+	}
+
+	if resp.JSON200 == nil {
+		return fmt.Errorf("unexpected response: %s", resp.Status())
+	}
+
+	return nil
+}

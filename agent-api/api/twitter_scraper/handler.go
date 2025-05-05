@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"sort"
 
+	"agentapi/api/client"
+	"agentapi/api/types"
 	"agentapi/services/analytics"
 	"agentapi/services/scraper"
 
@@ -14,12 +17,14 @@ import (
 type Handler struct {
 	scraperService   *scraper.ScraperService
 	analyticsService *analytics.AnalyticsService
+	client           *client.Client
 }
 
-func NewHandler(scraperService *scraper.ScraperService, analyticsService *analytics.AnalyticsService) *Handler {
+func NewHandler(scraperService *scraper.ScraperService, analyticsService *analytics.AnalyticsService, client *client.Client) *Handler {
 	return &Handler{
 		scraperService:   scraperService,
 		analyticsService: analyticsService,
+		client:           client,
 	}
 }
 
@@ -198,19 +203,98 @@ func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := h.analyticsService.UpdateEngagementMetrics(r.Context(), agentID, data)
+	likesReceivedCount := 0
+	repliesReceivedCount := 0
+	repostsReceivedCount := 0
+
+	for _, tweet := range data.Data {
+		likesReceivedCount += tweet.Likes
+		repliesReceivedCount += tweet.ReplyCount
+		repostsReceivedCount += tweet.RetweetCount
+	}
+
+	type tweetWithScore struct {
+		tweet scraper.AnalyticsResultTweet
+		score int
+	}
+
+	// Create sets of top tweets by different metrics
+	topTweets := make(map[string]scraper.AnalyticsResultTweet)
+
+	// Helper function to process tweets by metric
+	processTweets := func(tweets []scraper.AnalyticsResultTweet, scoreFunc func(t scraper.AnalyticsResultTweet) int) []tweetWithScore {
+		scored := make([]tweetWithScore, len(tweets))
+		for i, t := range tweets {
+			scored[i] = tweetWithScore{tweet: t, score: scoreFunc(t)}
+		}
+		// Sort by score in descending order
+		sort.Slice(scored, func(i, j int) bool {
+			return scored[i].score > scored[j].score
+		})
+		return scored
+	}
+
+	// Get top tweets by likes
+	likedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.Likes
+	})
+
+	// Get top tweets by replies
+	repliedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.ReplyCount
+	})
+
+	// Get top tweets by reposts
+	repostedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.RetweetCount
+	})
+
+	// Add top 5 from each category, avoiding duplicates
+	addTopTweets := func(tweets []tweetWithScore) {
+		count := 0
+		for _, t := range tweets {
+			if count >= 5 {
+				break
+			}
+			if _, exists := topTweets[t.tweet.ID]; !exists {
+				topTweets[t.tweet.ID] = t.tweet
+				count++
+			}
+		}
+	}
+
+	addTopTweets(likedTweets)
+	addTopTweets(repliedTweets)
+	addTopTweets(repostedTweets)
+
+	// Convert map to array
+	tweetsArray := make([]types.AnalyticsResultTweet, 0, len(topTweets))
+	for _, tweet := range topTweets {
+		tweetsArray = append(tweetsArray, types.AnalyticsResultTweet{
+			Id:           tweet.ID,
+			Text:         tweet.Text,
+			CreatedAt:    tweet.CreatedAt,
+			Likes:        tweet.Likes,
+			ReplyCount:   tweet.ReplyCount,
+			RetweetCount: tweet.RetweetCount,
+			PermanentUrl: tweet.PermanentURL,
+		})
+	}
+
+	apiData := types.PostAnalyticsUpdateTableAgentIdJSONRequestBody{
+		Tweets:               tweetsArray,
+		LikesReceivedCount:   likesReceivedCount,
+		RepliesReceivedCount: repliesReceivedCount,
+		RepostsReceivedCount: repostsReceivedCount,
+	}
+
+	err := h.client.UpdateAgentAnalytics(r.Context(), agentID, apiData)
 	if err != nil {
 		log.Printf("Error updating analytics table: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	err = h.analyticsService.UpdateTopTweets(r.Context(), agentID, data)
-	if err != nil {
-		log.Printf("Error updating top tweets: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics and top tweets updated successfully"})
 }

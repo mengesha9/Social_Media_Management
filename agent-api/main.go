@@ -74,7 +74,7 @@ func main() {
 	tweetsHandler := tweets.NewTweetsHandler(tweetsService)
 	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
-	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService)
+	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, analyticsService, client)
 	stripeWebhookHandler := stripeApi.NewWebhookHandler()
 
 	m := mux.NewRouter()
