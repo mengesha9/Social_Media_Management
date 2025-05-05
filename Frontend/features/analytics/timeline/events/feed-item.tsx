@@ -94,15 +94,21 @@ function FeedItemScheduled({ action }: { action: ActionInfo }) {
     setIsLoading(false)
   }
 
+  let postAtDate = action.postAt
+
+  if (typeof postAtDate === "string") {
+    postAtDate = new Date(postAtDate)
+  }
+
   return (
     <div className="border-primary/30 bg-primary/10 rounded-md border p-3">
       <div className="flex items-center gap-2">
         <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
 
-        {action.postAt && action.postAt.getTime() > 0 ? (
+        {postAtDate && postAtDate.getTime() > 0 ? (
           <p className="text-primary flex-grow text-xs">
             <span className="font-medium">Scheduled for:</span>{" "}
-            {format(action.postAt, "MM/dd/yyyy hh:mm a")}
+            {format(postAtDate, "MM/dd/yyyy hh:mm a")}
           </p>
         ) : (
           <p className="text-primary flex flex-grow items-center gap-2 text-xs">

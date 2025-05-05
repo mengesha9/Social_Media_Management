@@ -1,6 +1,7 @@
 import {
   AgentActionsHasMore,
   AgentActivityFiltersType,
+  SortType,
   useAgentAnalytics,
 } from "@/context/analytics-provider"
 import React from "react"
@@ -11,7 +12,7 @@ import styles from "@/styles/agent-activity.module.css"
 import { ActionInfo } from "@/types/agent"
 import FeedItem from "./events/feed-item"
 
-const groupAgentActionsByDay = (agentActions: ActionInfo[]) => {
+const groupAgentActionsByDay = (agentActions: ActionInfo[], sort: SortType) => {
   // Parse dates if they are strings
   const parsedActions = agentActions.map((action) => ({
     ...action,
@@ -30,7 +31,7 @@ const groupAgentActionsByDay = (agentActions: ActionInfo[]) => {
     ...new Set(
       parsedActions.map((action) => startOfDay(action.updatedAt).getTime())
     ),
-  ].sort((a, b) => b - a)
+  ].sort((a, b) => (sort[sort.currentSortingRule] === "asc" ? a - b : b - a))
 
   // Group actions by their day
   const grouped = parsedActions.reduce(
@@ -99,6 +100,7 @@ export default function AgentTimeline({
     hasMore,
     isMoreLoading,
     activeTab,
+    sort,
   } = useAgentAnalytics()
   let dataToDisplay: ActionInfo[] = []
 
@@ -108,7 +110,32 @@ export default function AgentTimeline({
     dataToDisplay = filterAgentActions(initialActions, filters)
   }
 
-  const { days, data } = groupAgentActionsByDay(dataToDisplay)
+  if (sort[sort.currentSortingRule] === "asc") {
+    // only sort like this, bc data is already sorted desc by default
+    dataToDisplay.sort((a, b) => {
+      const aValue = a[sort.currentSortingRule]
+      const bValue = b[sort.currentSortingRule]
+
+      if (aValue === bValue) {
+        return 0
+      }
+
+      if (aValue === null) {
+        // if null, move to end of array
+        console.log("aValue is null")
+        return -1
+      }
+
+      if (bValue === null) {
+        // if null, move to end of array
+        console.log("bValue is null")
+        return -1
+      }
+
+      return aValue.getTime() - bValue.getTime()
+    })
+  }
+  const { days, data } = groupAgentActionsByDay(dataToDisplay, sort)
   return (
     <div className="flex flex-col gap-24">
       {days.length === 0 &&

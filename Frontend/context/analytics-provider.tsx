@@ -70,6 +70,8 @@ interface AgentAnalyticsContextType {
   ) => void
   activityDateRange: DateRange | undefined
   setActivityDateRange: (dateRange: DateRange) => void
+  sort: SortType
+  handleSortChange: (sort: SortType) => void
 }
 
 const AgentAnalyticsContext = createContext<
@@ -140,6 +142,13 @@ export const tabs = [
 ] as const
 export type Tabs = (typeof tabs)[number]
 
+export type SortType = {
+  currentSortingRule: "updatedAt" | "createdAt" | "postAt"
+  updatedAt: "asc" | "desc"
+  createdAt: "asc" | "desc"
+  postAt: "asc" | "desc"
+}
+
 export function AgentAnalyticsProvider({
   children,
   id,
@@ -150,6 +159,12 @@ export function AgentAnalyticsProvider({
   const supabase = createClient()
   const { toast } = useToast()
   const [areFiltersLoading, setAreFiltersLoading] = useState(false)
+  const [sort, setSort] = useState<SortType>({
+    currentSortingRule: "createdAt",
+    updatedAt: "desc",
+    createdAt: "desc",
+    postAt: "desc",
+  })
   const [agentActions, setAgentActions] =
     useState<AgentActionsType>(initialActions)
   const [agentData, setAgentData] = useState<FullAgentInfo>(initialAgentData)
@@ -267,6 +282,12 @@ export function AgentAnalyticsProvider({
       return prev
     })
   }, [])
+
+  const handleSortChange = (newSort: SortType) => {
+    setSort(newSort)
+
+    // maybe some potential optmization, but for now ima skip premature optimization
+  }
 
   const handleApproveItem = async (
     actionId: string,
@@ -408,7 +429,13 @@ export function AgentAnalyticsProvider({
 
       setPage(newPage)
       if (newPage > 1) {
-        setAgentActions(json)
+        setAgentActions((prev) => ({
+          ...prev,
+          [activeTab]: [
+            ...prev[activeTab as keyof AgentActionsType],
+            ...json[activeTab as keyof AgentActionsType],
+          ],
+        }))
       } else {
         setAgentActions(json)
       }
@@ -503,6 +530,9 @@ export function AgentAnalyticsProvider({
         handleUpdateAgentApprovalSettings,
         agentData,
         agentActions,
+
+        sort,
+        handleSortChange,
 
         handleApproveItem,
         handleRejectItem,
