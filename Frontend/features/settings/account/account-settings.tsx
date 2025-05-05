@@ -19,6 +19,13 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectItem,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import {
   Tooltip,
@@ -37,6 +44,8 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
+const timezoneOptions = Intl.supportedValuesOf("timeZone")
+
 export default function AccountSettings({ user }: { user: UserInfo }) {
   const { toast } = useToast()
   const router = useRouter()
@@ -46,6 +55,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
     defaultValues: {
       name: user.fullName,
       email: user.email,
+      timezone: user.timezone,
       // country: "",
       // shareData: true,
     },
@@ -152,6 +162,37 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
                     <FormControl>
                       <Input {...field} placeholder="john.doe@example.com" />
                     </FormControl>
+                    <FormMessage />
+                  </div>
+                </FormItem>
+              )}
+            />
+            <Separator />
+            <FormField
+              control={form.control}
+              name="timezone"
+              render={({ field }) => (
+                <FormItem className="grid grid-cols-5">
+                  <FormLabel>Timezone</FormLabel>
+                  <div className="col-span-4 flex flex-col">
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select a timezone" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {timezoneOptions.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
                     <FormMessage />
                   </div>
                 </FormItem>

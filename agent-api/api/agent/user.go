@@ -1,17 +1,15 @@
 package agent
 
 import (
+	"agentapi/api/client"
 	"agentapi/middleware"
-	"agentapi/models"
 	"agentapi/services/agents"
-	"agentapi/services/supabase"
 	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"strings"
-	"time"
 	_ "time/tzdata"
 
 	"github.com/google/uuid"
@@ -19,14 +17,15 @@ import (
 )
 
 type UserAgentHandler struct {
-	agentService    agents.AgentService
-	supabaseService *supabase.AgentService
+	agentService agents.AgentService
+	apiClient    *client.Client
 }
 
-func NewUserAgentHandler(agentService agents.AgentService, supabaseService *supabase.AgentService) *UserAgentHandler {
+func NewUserAgentHandler(agentService agents.AgentService, apiClient *client.Client) *UserAgentHandler {
+
 	return &UserAgentHandler{
-		agentService:    agentService,
-		supabaseService: supabaseService,
+		agentService: agentService,
+		apiClient:    apiClient,
 	}
 }
 
@@ -70,6 +69,41 @@ func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Req
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(agentStatuses)
 	}
+}
+
+// getUsersRunningAgents returns a list of running agent IDs for a given user
+func (h *UserAgentHandler) getUsersRunningAgents(userID string) ([]string, error) {
+	// First get all agents for this user from Express API
+	user, err := h.apiClient.GetUser(context.Background(), userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user: %v", err)
+	}
+
+	// If no agents found, return empty list
+	if user.Agents == nil || len(*user.Agents) == 0 {
+		return []string{}, nil
+	}
+
+	agentIDs := make([]string, len(*user.Agents))
+	for i, agent := range *user.Agents {
+		agentIDs[i] = agent.Id.String()
+	}
+
+	// Get status of all agents
+	agentStatuses, err := h.agentService.GetAgentStatus(agentIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get agent statuses: %v", err)
+	}
+
+	// Filter to only running agents
+	runningAgents := []string{}
+	for agentID, isRunning := range agentStatuses {
+		if isRunning {
+			runningAgents = append(runningAgents, agentID)
+		}
+	}
+
+	return runningAgents, nil
 }
 
 // StopUserAgent handles the request to stop a user agent
@@ -132,36 +166,6 @@ func (h *UserAgentHandler) StopUserAgent(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// getUsersRunningAgents returns a list of running agent IDs for a given user
-func (h *UserAgentHandler) getUsersRunningAgents(userID string) ([]string, error) {
-	// First get all agents for this user from Supabase
-	agentIDs, err := h.supabaseService.GetUserAgentsIDs(context.Background(), userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get user agents: %v", err)
-	}
-
-	// If no agents found, return empty list
-	if len(agentIDs) == 0 {
-		return []string{}, nil
-	}
-
-	// Get status of all agents
-	agentStatuses, err := h.agentService.GetAgentStatus(agentIDs)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get agent statuses: %v", err)
-	}
-
-	// Filter to only running agents
-	runningAgents := []string{}
-	for agentID, isRunning := range agentStatuses {
-		if isRunning {
-			runningAgents = append(runningAgents, agentID)
-		}
-	}
-
-	return runningAgents, nil
-}
-
 func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	agentID := vars["id"]
@@ -183,44 +187,40 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	userInfo, err := h.supabaseService.GetUserInfo(r.Context(), user.ID)
+	// Get user info from Express API
+	expressUser, err := h.apiClient.GetUser(r.Context(), user.ID)
+
 	if err != nil {
-		log.Printf("Failed to get user info: %v", err)
+		log.Printf("Failed to get user info from Express API: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get user info: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	// check if user is free
-	if userInfo.Plan == "free" {
-		log.Printf("Free user attempting to start agent")
-		http.Error(w, "Free users cannot start agents", http.StatusForbidden)
+	// make sure user is monthly
+	if expressUser.Plan != "monthly" {
+		log.Printf("User is not a monthly user")
+		http.Error(w, "User is not a monthly user", http.StatusForbidden)
 		return
 	}
 
-	// get the user's agents
-	usersAgents, err := h.supabaseService.GetAgents(r.Context(), []string{}, &user.ID)
-	if err != nil {
-		log.Printf("Failed to get user agents: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to get user agents: %v", err), http.StatusInternalServerError)
-		return
-	}
-	// make sure the agent is one of their's
+	// now make sure the user owns the agent
+
 	found := false
-	for _, agent := range usersAgents {
-		if agent.ID == agentID {
+	for _, agent := range *expressUser.Agents {
+		if agent.Id.String() == agentID {
 			found = true
 			break
 		}
 	}
 	if !found {
-		log.Printf("Agent %s not found", agentID)
-		http.Error(w, "Agent not found", http.StatusNotFound)
+		log.Printf("User does not own agent %s", agentID)
+		http.Error(w, "User does not own agent", http.StatusForbidden)
 		return
 	}
 
-	agentIDs := make([]string, len(usersAgents))
-	for i, agent := range usersAgents {
-		agentIDs[i] = agent.ID
+	agentIDs := make([]string, len(*expressUser.Agents))
+	for i, agent := range *expressUser.Agents {
+		agentIDs[i] = agent.Id.String()
 	}
 
 	runningAgents, err := h.agentService.GetAgentStatus(agentIDs)
@@ -239,42 +239,10 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 	}
 
 	// check if they have reached their limit
-	if runningCount >= userInfo.AgentLimit {
+	if runningCount >= expressUser.AgentLimit {
 		log.Printf("Agent concurrency limit reached")
 		http.Error(w, "Agent concurrency limit reached", http.StatusForbidden)
 		return
-	}
-
-	// disabled for now, but hourly users can only start agents between 9 AM and 5 PM
-	if userInfo.Plan == "hourly" {
-		// use the current time, and the users timezone to get the time for the user
-		loc, err := time.LoadLocation(userInfo.Timezone)
-		if err != nil {
-			log.Printf("Failed to load timezone: %v", err)
-			http.Error(w, fmt.Sprintf("Failed to load timezone: %v", err), http.StatusInternalServerError)
-			return
-		}
-		userTime := time.Now().In(loc)
-		hour := userTime.Hour()
-		// Check if current time is between 9 AM and 5 PM
-		if hour < 9 || hour >= 17 {
-			log.Printf("Hourly user attempting to start agent outside allowed hours (9 AM - 5 PM). Users time is %v.", hour)
-			http.Error(w, "Hourly users can only start agents between 9 AM and 5 PM", http.StatusForbidden)
-			return
-		}
-
-		// check if they have hit their limit for agent usage limit of 40 hours per week
-		weeklyUsage, err := h.supabaseService.GetWeeklyAgentUsage(r.Context(), user.ID)
-		if err != nil {
-			log.Printf("Failed to get weekly agent usage: %v", err)
-			http.Error(w, fmt.Sprintf("Failed to get weekly agent usage: %v", err), http.StatusInternalServerError)
-			return
-		}
-		if weeklyUsage >= 40*60 {
-			log.Printf("Agent usage limit reached")
-			http.Error(w, "Agent usage limit reached", http.StatusForbidden)
-			return
-		}
 	}
 
 	// check if agent is already running
@@ -286,37 +254,17 @@ func (h *UserAgentHandler) StartUserAgent(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	// get the agent data
-	agents, err := h.supabaseService.GetAgents(r.Context(), []string{agentID}, nil)
+	// agent is good to go, so lets get its data and then start it
+	// get agents data from express api
+	expressAgent, err := h.apiClient.GetAgent(r.Context(), agentID)
 	if err != nil {
 		log.Printf("Failed to get agent: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to get agent: %v", err), http.StatusInternalServerError)
 		return
 	}
-	agentData := agents[0]
-
-	directAgentData := models.DirectAgentData{
-		Adjectives:      agentData.Adjectives,
-		Bio:             agentData.Bio,
-		Clients:         agentData.Clients,
-		Knowledge:       agentData.Knowledge,
-		TwitterAccounts: agentData.TwitterAccounts,
-		Lore:            agentData.Lore,
-		MessageExamples: [][]models.MessageExample{agentData.MessageExamples},
-		ModelProvider:   agentData.ModelProvider,
-		Name:            agentData.Name,
-		Plugins:         agentData.Plugins,
-		PostExamples:    agentData.PostExamples,
-		Settings:        agentData.Settings,
-		Style:           agentData.Style,
-		System:          agentData.System,
-		Topics:          agentData.Topics,
-		Websites:        agentData.Websites,
-		BehaviorLimits:  agentData.BehaviorLimits,
-	}
 
 	// start the agent
-	err = h.agentService.StartAgent(uid, directAgentData, user.ID)
+	err = h.agentService.StartAgent(uid, expressAgent, user.ID)
 	if err != nil {
 		log.Printf("Failed to start agent: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to start agent: %v", err), http.StatusInternalServerError)

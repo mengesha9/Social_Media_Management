@@ -1,11 +1,12 @@
 import { actionsTable, agentsTable, db } from "@squib/db"
-import { getUserInfo } from "../user/getUserInfo"
-import { desc, eq, inArray, lte, sql } from "drizzle-orm"
-import { gte } from "drizzle-orm"
+import { asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
 import { and } from "drizzle-orm"
-import { AgentActivityFiltersType } from "@/context/analytics-provider"
+import {
+  AgentActivityFiltersType,
+  SortType,
+} from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
-import { startOfDay } from "date-fns"
+import { getUserInfo } from "../user/getUserInfo"
 
 interface GetAgentActionsProps {
   userId?: string
@@ -77,80 +78,129 @@ export async function getAgentActions({
 
 // ported over
 const defaultFilters: AgentActivityFiltersType = {
-  actionType: ["like", "reply", "post", "repost"],
-  approvedStates: ["approved", "rejected", "pending"],
-  dateRange: {
-    from: undefined,
-    to: undefined,
-  },
+  status: ["approved", "rejected", "pending", "scheduled"],
+  startDate: undefined,
+  endDate: undefined,
+}
+
+const defaultSort: SortType = {
+  currentSortingRule: "createdAt",
+  createdAt: "desc",
+  updatedAt: "desc",
+  postAt: "desc",
 }
 
 export async function getAgentActionsWithFilters(
   agentId: string,
+  type: "All" | "Posts" | "Replies" | "Interactions",
   filters: AgentActivityFiltersType = defaultFilters,
-  page: number = 1
+  page: number = 1,
+  sort: SortType = defaultSort
 ) {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error) {
+    console.error("Error fetching user", error)
     return null
   }
   if (!data.user) {
+    console.error("User not found")
     return null
   }
 
   try {
     const whereConditions = [eq(actionsTable.agentId, agentId)]
 
-    // Add type filter
-    if (filters.actionType.length > 0) {
-      whereConditions.push(inArray(actionsTable.type, filters.actionType))
-    }
-
     // Add status filter
-    if (filters.approvedStates.length > 0) {
-      whereConditions.push(inArray(actionsTable.status, filters.approvedStates))
+    if (filters.status.length > 0) {
+      whereConditions.push(inArray(actionsTable.status, filters.status))
     }
 
     // Add date range filter
-    if (filters.dateRange.from && filters.dateRange.to) {
-      const startDate = new Date(filters.dateRange.from)
-      const endDate = new Date(filters.dateRange.to)
-      if (startDate.getTime() === endDate.getTime()) {
-        // Filter for specific day
-        const startDay = startOfDay(startDate)
-        const endDay = new Date(startDay)
-        endDay.setHours(23, 59, 59, 999)
-        whereConditions.push(
-          sql`${actionsTable.createdAt} >= ${startDay.toISOString()} AND ${actionsTable.createdAt} <= ${endDay.toISOString()}`
-        )
-      } else {
-        // Filter for date range
-        const endDay = new Date(endDate)
-        endDay.setHours(23, 59, 59, 999)
-        whereConditions.push(
-          sql`${actionsTable.createdAt} >= ${startDate.toISOString()} AND ${actionsTable.createdAt} <= ${endDay.toISOString()}`
-        )
+    if (filters.startDate && filters.endDate) {
+      const startDate = new Date(filters.startDate)
+      startDate.setUTCHours(0, 0, 0, 0)
+      const endOfDay = new Date(filters.endDate)
+      endOfDay.setUTCHours(23, 59, 59, 999)
+      const dateRangeCondition = and(
+        gte(actionsTable.createdAt, startDate),
+        lte(actionsTable.createdAt, endOfDay)
+      )
+      if (dateRangeCondition) {
+        whereConditions.push(dateRangeCondition)
+      }
+    } else {
+      // add date range filter
+      if (filters.startDate) {
+        const startDate = new Date(filters.startDate)
+        startDate.setHours(0, 0, 0, 0)
+        whereConditions.push(gte(actionsTable.createdAt, startDate))
+      }
+      if (filters.endDate) {
+        const endOfDay = new Date(filters.endDate)
+
+        whereConditions.push(lte(actionsTable.createdAt, endOfDay))
       }
     }
+    let sortRule
+    if (sort[sort.currentSortingRule] === "asc") {
+      sortRule = asc(actionsTable[sort.currentSortingRule])
+    } else {
+      sortRule = desc(actionsTable[sort.currentSortingRule])
+    }
 
-    const [agent, actions] = await Promise.all([
+    // fetch for all types
+    const [
+      agent,
+      actionsAll,
+      actionsPosts,
+      actionsReplies,
+      actionsInteractions,
+    ] = await Promise.all([
       db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions),
-        limit: 100,
-        offset: (page - 1) * 100,
-        orderBy: desc(actionsTable.createdAt),
+        limit: 50,
+        offset: (page - 1) * 50,
+        orderBy: sortRule,
+      }),
+      db.query.actionsTable.findMany({
+        where: and(...whereConditions, eq(actionsTable.type, "post")),
+        limit: 50,
+        offset: (page - 1) * 50,
+        orderBy: sortRule,
+      }),
+      db.query.actionsTable.findMany({
+        where: and(...whereConditions, eq(actionsTable.type, "reply")),
+        limit: 50,
+        offset: (page - 1) * 50,
+        orderBy: sortRule,
+      }),
+      db.query.actionsTable.findMany({
+        where: and(
+          ...whereConditions,
+          or(eq(actionsTable.type, "like"), eq(actionsTable.type, "repost"))
+        ),
+        limit: 50,
+        offset: (page - 1) * 50,
+        orderBy: sortRule,
       }),
     ])
 
     if (!agent || agent.userId !== data.user.id) {
+      console.error("Agent not found or user does not match")
       return null
     }
-    return actions
+    return {
+      All: actionsAll,
+      Posts: actionsPosts,
+      Replies: actionsReplies,
+      Interactions: actionsInteractions,
+    }
   } catch (error) {
+    console.error("Error fetching agent actions", error)
     return null
   }
 }

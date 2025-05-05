@@ -1,4 +1,4 @@
-## Frontend v2
+## Frontend v2 
 
 So with this new rewrite, we are going to try to stick to some practices to make sure we maintain organized, uniform, secure, and fast code.
 
