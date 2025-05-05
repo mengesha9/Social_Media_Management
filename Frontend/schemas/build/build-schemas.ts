@@ -68,7 +68,7 @@ export const socialSchema = z.object({
 
 export const inspirationSchema = z.object({
   twitterAccounts: z.string().min(1),
-  websites: z.string().min(1),
+  websites: z.string().optional(),
 })
 
 export const profileSchema = z.object({
