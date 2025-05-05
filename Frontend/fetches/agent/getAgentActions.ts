@@ -1,7 +1,10 @@
 import { actionsTable, agentsTable, db } from "@squib/db"
-import { desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
+import { asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
 import { and } from "drizzle-orm"
-import { AgentActivityFiltersType } from "@/context/analytics-provider"
+import {
+  AgentActivityFiltersType,
+  SortType,
+} from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
 import { getUserInfo } from "../user/getUserInfo"
 
@@ -80,11 +83,19 @@ const defaultFilters: AgentActivityFiltersType = {
   endDate: undefined,
 }
 
+const defaultSort: SortType = {
+  currentSortingRule: "createdAt",
+  createdAt: "desc",
+  updatedAt: "desc",
+  postAt: "desc",
+}
+
 export async function getAgentActionsWithFilters(
   agentId: string,
   type: "All" | "Posts" | "Replies" | "Interactions",
   filters: AgentActivityFiltersType = defaultFilters,
-  page: number = 1
+  page: number = 1,
+  sort: SortType = defaultSort
 ) {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
@@ -131,6 +142,12 @@ export async function getAgentActionsWithFilters(
         whereConditions.push(lte(actionsTable.createdAt, endOfDay))
       }
     }
+    let sortRule
+    if (sort[sort.currentSortingRule] === "asc") {
+      sortRule = asc(actionsTable[sort.currentSortingRule])
+    } else {
+      sortRule = desc(actionsTable[sort.currentSortingRule])
+    }
 
     // fetch for all types
     const [
@@ -147,19 +164,19 @@ export async function getAgentActionsWithFilters(
         where: and(...whereConditions),
         limit: 50,
         offset: (page - 1) * 50,
-        orderBy: desc(actionsTable.createdAt),
+        orderBy: sortRule,
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions, eq(actionsTable.type, "post")),
         limit: 50,
         offset: (page - 1) * 50,
-        orderBy: desc(actionsTable.createdAt),
+        orderBy: sortRule,
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions, eq(actionsTable.type, "reply")),
         limit: 50,
         offset: (page - 1) * 50,
-        orderBy: desc(actionsTable.createdAt),
+        orderBy: sortRule,
       }),
       db.query.actionsTable.findMany({
         where: and(
@@ -168,7 +185,7 @@ export async function getAgentActionsWithFilters(
         ),
         limit: 50,
         offset: (page - 1) * 50,
-        orderBy: desc(actionsTable.createdAt),
+        orderBy: sortRule,
       }),
     ])
 

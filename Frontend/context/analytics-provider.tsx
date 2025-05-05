@@ -411,6 +411,7 @@ export function AgentAnalyticsProvider({
           type: activeTab,
           page: newPage,
           filters: newFilters,
+          sort: sort,
         }),
         signal: abortControllerRef.current.signal,
       })

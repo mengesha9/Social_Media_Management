@@ -9,7 +9,7 @@ export async function POST(request: Request) {
         status: 500,
       })
     }
-    const { agentId, page, filters, type } = await request.json()
+    const { agentId, page, filters, type, sort } = await request.json()
 
     if (!agentId) {
       return new Response("Agent ID is required", { status: 400 })
@@ -23,7 +23,8 @@ export async function POST(request: Request) {
       agentId,
       type,
       filters,
-      parseInt(page)
+      parseInt(page),
+      sort
     )
 
     return new Response(
