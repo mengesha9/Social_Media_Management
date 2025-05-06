@@ -395,8 +395,4 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
-<<<<<<< HEAD
-    name: backend
-=======
-    name: backend    
->>>>>>> dfa6653 (working docker compose prod)
+    name: backend 
