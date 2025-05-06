@@ -19,15 +19,21 @@ function createRedisClient(type) {
       `Creating Redis Cluster client for ${type || "default"} connection`
     );
 
+    const baseRedisOptions = {
+      password: config.redis.password,
+      maxRetriesPerRequest:
+        type === "subscriber" || type === "bclient"
+          ? null
+          : config.redis.maxRetriesPerRequest,
+      enableReadyCheck: type !== "subscriber" && type !== "bclient",
+      retryStrategy: config.redis.retryStrategy,
+    };
+
     return new Redis.Cluster(config.redis.clusterNodes, {
-      redisOptions: {
-        password: config.redis.password,
-        ...clientOptions,
-      },
+      redisOptions: baseRedisOptions,
       clusterRetryStrategy: (times) => {
         return Math.min(times * 200, 3000);
       },
-      ...config.redis.clusterOptions,
     });
   }
 
