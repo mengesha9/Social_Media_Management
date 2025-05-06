@@ -2,7 +2,7 @@ import Queue from "bull";
 import Redis from "ioredis";
 import { config } from "../config/index.js";
 
-const BULL_CLUSTER_SHARED_PREFIX = "{ts_queues}"; // Shared hash tag
+const SHARED_HASH_TAG_PREFIX = "{ts_queues}"; // Shared hash tag for all queues
 
 function createRedisClient(type) {
   const clientOptions = {
@@ -42,9 +42,9 @@ function createRedisClient(type) {
   });
 }
 
-function createQueue(name, customSettings = {}) {
-  const queue = new Queue(name, {
-    prefix: BULL_CLUSTER_SHARED_PREFIX, // Use the shared prefix for all queues
+function createQueue(queueNameSuffix, customSettings = {}) {
+  const queue = new Queue(queueNameSuffix, {
+    prefix: SHARED_HASH_TAG_PREFIX,
     createClient: function (type) {
       switch (type) {
         case "client":
