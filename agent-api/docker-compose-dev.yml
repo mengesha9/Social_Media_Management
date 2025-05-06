@@ -60,7 +60,7 @@ services:
     #   # context: ../twitter-scraper-finetune
     #   # dockerfile: Dockerfile
     #   # target: ${BUILD_TARGET:-dev}
-    #volumes:
+    # volumes:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
     environment:
@@ -340,9 +340,9 @@ services:
 
   express-api:
     image: magacek/express-api:latest
-  # build:
-  # context: ../
-  # dockerfile: express-api/Dockerfile
+    # build:
+    #   context: ../
+    #   dockerfile: express-api/Dockerfile
     ports:
       - "8082:8081"
     networks:
@@ -394,5 +394,5 @@ volumes:
 networks:
   backend:
     name: backend
-      # Staging deployment version: staging-20250505-2c019e8
-# Deployment date: Mon May  5 19:41:46 UTC 2025
+    # Staging deployment version: staging-20250505-2c019e8
+    # Deployment date: Mon May  5 19:41:46 UTC 2025
