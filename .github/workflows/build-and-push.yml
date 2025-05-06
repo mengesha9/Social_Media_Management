@@ -202,10 +202,8 @@ jobs:
           sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
 
-          # Add version tag to the file
-          VERSION=$(grep VERSION version.txt | cut -d= -f2)
-          echo "# Staging deployment version: $VERSION" >> ./docker-compose.yml.new
-          echo "# Deployment date: $(date)" >> ./docker-compose.yml.new
+
+
 
           # Debug output
           echo "Contents of current directory:"
