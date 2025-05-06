@@ -4,64 +4,94 @@ import { config } from "../config/index.js";
 
 const SHARED_HASH_TAG_PREFIX = "{ts_queues}"; // Shared hash tag for all queues
 
+// Shared Redis Cluster client instances
+let mainClusterClient = null;
+let subscriberClusterClient = null;
+let mainStandardClient = null;
+let subscriberStandardClient = null;
+
 function createRedisClient(type) {
   const clientOptions = {
     maxRetriesPerRequest:
       type === "subscriber" || type === "bclient"
         ? null
         : config.redis.maxRetriesPerRequest,
-    enableReadyCheck: type !== "subscriber" && type !== "bclient",
+    // Explicitly false for cluster node connections, main cluster instance handles readiness
+    enableReadyCheck: config.redis.enableCluster ? false : (type !== "subscriber" && type !== "bclient"),
     retryStrategy: config.redis.retryStrategy,
   };
 
-  if (config.redis.enableCluster) {
-    console.log(
-      `Creating Redis Cluster client for ${type || "default"} connection`
-    );
-
-    const baseRedisOptions = {
-      password: config.redis.password,
-      maxRetriesPerRequest:
-        type === "subscriber" || type === "bclient"
-          ? null
-          : config.redis.maxRetriesPerRequest,
-      enableReadyCheck: type !== "subscriber" && type !== "bclient",
-      retryStrategy: config.redis.retryStrategy,
-    };
-
-    return new Redis.Cluster(config.redis.clusterNodes, {
-      redisOptions: baseRedisOptions,
-      clusterRetryStrategy: (times) => {
-        return Math.min(times * 200, 3000);
-      },
-    });
-  }
-
-  console.log(
-    `Creating standard Redis client for ${type || "default"} connection`
-  );
-  return new Redis({
-    host: config.redis.host,
-    port: config.redis.port,
+  const baseRedisOptions = {
     password: config.redis.password,
     ...clientOptions,
-  });
+  };
+
+  if (config.redis.enableCluster) {
+    const clusterNodeConfig = config.redis.clusterNodes;
+    const clusterSpecificOptions = {
+      redisOptions: baseRedisOptions,
+      clusterRetryStrategy: (times) => { // Standard cluster retry
+        return Math.min(times * 200, 3000);
+      },
+      slotAlgorithm: 'default', // Explicitly set the slot algorithm
+      // Note: previous spread of ...config.redis.clusterOptions was removed in a prior step
+    };
+
+    if (type === "subscriber") {
+      if (!subscriberClusterClient) {
+        console.log(
+          "Creating SHARED Redis Cluster client for SUBSCRIBER connection"
+        );
+        subscriberClusterClient = new Redis.Cluster(
+          clusterNodeConfig,
+          clusterSpecificOptions
+        );
+      }
+      return subscriberClusterClient;
+    } else { // 'client', 'bclient', 'default'
+      if (!mainClusterClient) {
+        console.log(
+          "Creating SHARED Redis Cluster client for MAIN (client/bclient/default) connection"
+        );
+        mainClusterClient = new Redis.Cluster(
+          clusterNodeConfig,
+          clusterSpecificOptions
+        );
+      }
+      return mainClusterClient;
+    }
+  } else {
+    // Standard (non-cluster) client sharing
+    const standardClientNodeConfig = {
+      host: config.redis.host,
+      port: config.redis.port,
+      ...baseRedisOptions, // Includes password and typeSpecificOptions
+    };
+    if (type === "subscriber") {
+      if (!subscriberStandardClient) {
+        console.log(
+          "Creating SHARED standard Redis client for SUBSCRIBER connection"
+        );
+        subscriberStandardClient = new Redis(standardClientNodeConfig);
+      }
+      return subscriberStandardClient;
+    } else { // 'client', 'bclient', 'default'
+      if (!mainStandardClient) {
+        console.log(
+          "Creating SHARED standard Redis client for MAIN (client/bclient/default) connection"
+        );
+        mainStandardClient = new Redis(standardClientNodeConfig);
+      }
+      return mainStandardClient;
+    }
+  }
 }
 
 function createQueue(queueNameSuffix, customSettings = {}) {
   const queue = new Queue(queueNameSuffix, {
     prefix: SHARED_HASH_TAG_PREFIX,
-    createClient: function (type) {
-      switch (type) {
-        case "client":
-          return createRedisClient("client");
-        case "subscriber":
-          return createRedisClient("subscriber");
-        case "bclient":
-          return createRedisClient("bclient");
-        default:
-          return createRedisClient("default");
-      }
+    createClient: function (type) { // Bull will pass 'client', 'subscriber', or 'bclient'
+      return createRedisClient(type);
     },
     settings: {
       ...config.queue.settings,
