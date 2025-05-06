@@ -47,7 +47,7 @@ function createRedisClient(type) {
 }
 
 function createQueue(queueNameSuffix, customSettings = {}) {
-  const queuePrefix = `{bull:${queueNameSuffix}}`;
+  const queuePrefix = `{bull}`;
   
   const queue = new Queue(queueNameSuffix, {
     prefix: queuePrefix,
