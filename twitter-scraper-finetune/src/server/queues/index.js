@@ -63,11 +63,11 @@ function createQueue(name, customSettings = {}) {
   return queue;
 }
 
-export const scraperQueue = createQueue("scraper");
-export const rateLimitQueue = createQueue("rateLimit", { timeout: 10000 }); // Shorter timeout for rate limit jobs
-export const analyticsQueue = createQueue("analytics");
-export const fallbackQueue = createQueue("fallback");
-export const rawAnalyticsQueue = createQueue("raw-analytics");
+export const scraperQueue = createQueue("{scraper}");
+export const rateLimitQueue = createQueue("{rateLimit}", { timeout: 10000 }); // Shorter timeout for rate limit jobs
+export const analyticsQueue = createQueue("{analytics}");
+export const fallbackQueue = createQueue("{fallback}");
+export const rawAnalyticsQueue = createQueue("{raw-analytics}");
 
 const queueHealthMetrics = {
   status: "healthy",

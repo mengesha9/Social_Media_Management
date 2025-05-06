@@ -60,7 +60,7 @@ services:
     #   # context: ../twitter-scraper-finetune
     #   # dockerfile: Dockerfile
     #   # target: ${BUILD_TARGET:-dev}
-    # volumes:
+    #volumes:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
     environment:
@@ -117,7 +117,6 @@ services:
       - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
       - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
-      - ENCRYPTION_KEY=8f19509ce2fa9507038b463f36de8962
     deploy:
       resources:
         limits:
@@ -340,9 +339,9 @@ services:
 
   express-api:
     image: magacek/express-api:latest
-    # build:
-    #   context: ../
-    #   dockerfile: express-api/Dockerfile
+  # build:
+  # context: ../
+  # dockerfile: express-api/Dockerfile
     ports:
       - "8082:8081"
     networks:
@@ -394,5 +393,3 @@ volumes:
 networks:
   backend:
     name: backend
-    # Staging deployment version: staging-20250505-2c019e8
-    # Deployment date: Mon May  5 19:41:46 UTC 2025
