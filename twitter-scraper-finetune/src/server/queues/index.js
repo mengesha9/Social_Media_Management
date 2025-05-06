@@ -2,6 +2,8 @@ import Queue from "bull";
 import Redis from "ioredis";
 import { config } from "../config/index.js";
 
+const BULL_CLUSTER_SHARED_PREFIX = "{ts_queues}"; // Shared hash tag
+
 function createRedisClient(type) {
   const clientOptions = {
     maxRetriesPerRequest:
@@ -42,6 +44,7 @@ function createRedisClient(type) {
 
 function createQueue(name, customSettings = {}) {
   const queue = new Queue(name, {
+    prefix: BULL_CLUSTER_SHARED_PREFIX, // Use the shared prefix for all queues
     createClient: function (type) {
       switch (type) {
         case "client":
@@ -63,11 +66,11 @@ function createQueue(name, customSettings = {}) {
   return queue;
 }
 
-export const scraperQueue = createQueue("{scraper}");
-export const rateLimitQueue = createQueue("{rateLimit}", { timeout: 10000 }); // Shorter timeout for rate limit jobs
-export const analyticsQueue = createQueue("{analytics}");
-export const fallbackQueue = createQueue("{fallback}");
-export const rawAnalyticsQueue = createQueue("{raw-analytics}");
+export const scraperQueue = createQueue("scraper");
+export const rateLimitQueue = createQueue("rateLimit", { timeout: 10000 });
+export const analyticsQueue = createQueue("analytics");
+export const fallbackQueue = createQueue("fallback");
+export const rawAnalyticsQueue = createQueue("raw-analytics");
 
 const queueHealthMetrics = {
   status: "healthy",
