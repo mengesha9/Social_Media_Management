@@ -73,7 +73,7 @@ router.get("/get/:id", async (req, res) => {
       },
     })
     if (!user) {
-      console.error("User not found")
+      console.log("User not found. Object: ", user)
       return res.status(404).json({ error: "User not found" })
     }
     res.json(user)
