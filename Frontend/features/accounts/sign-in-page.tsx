@@ -82,31 +82,14 @@ const SignInPage = () => {
       if (error) {
         setIsLoading(false)
         setError(error.code as string)
+        console.error("Error during sign in:", error)
         return
       }
 
       if (!data?.user) {
         setIsLoading(false)
         setError("session_error")
-        return
-      }
-
-      // Check if user is pending
-      const { data: userData, error: userDataError } = await supabase
-        .from("users")
-        .select("is_pending")
-        .eq("id", data.user.id)
-        .single()
-
-      if (userDataError) {
-        setIsLoading(false)
-        setError("session_error")
-        return
-      }
-
-      // If user is pending, redirect to pending access page
-      if (userData?.is_pending === true) {
-        router.push("/accounts/pending-access")
+        console.error("No user data received during sign in")
         return
       }
 
