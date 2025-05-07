@@ -47,7 +47,8 @@ function createRedisClient(type) {
 }
 
 function createQueue(queueNameSuffix, customSettings = {}) {
-  const queuePrefix = `{bull}`;
+  // Using a single character inside the hash tag ensures all keys will hash to the same slot
+  const queuePrefix = `{x}bull`;
   
   const queue = new Queue(queueNameSuffix, {
     prefix: queuePrefix,
@@ -212,48 +213,54 @@ setTimeout(() => {
   });
 }, 30000);
 
+// Completely redesigned health monitoring to avoid pipeline operations
+// Uses direct Redis commands instead of Bull methods that use pipelines
 const monitorQueueHealth = async () => {
   try {
     const queuePromises = queues.map(async (queue) => {
       try {
-        // Get each count in a separate try/catch to prevent cross-slot errors
-        let waiting = 0;
-        let active = 0;
-        let completed = 0;
-        let failed = 0;
+        // Individual metrics for each queue
+        let metrics = {
+          name: queue.name,
+          waiting: 0,
+          active: 0,
+          completed: 0,
+          failed: 0,
+          healthy: true
+        };
         
+        // Get Redis client directly for single, non-pipelined commands
+        const client = await queue.client;
+        const prefix = queue.toKey('');
+        
+        // Individual command for each metric
         try {
-          waiting = await queue.getWaitingCount();
+          // List lengths
+          metrics.waiting = parseInt(await client.llen(queue.toKey('wait')) || 0);
         } catch (err) {
           console.warn(`Error getting waiting count for ${queue.name}: ${err.message}`);
         }
         
         try {
-          active = await queue.getActiveCount();
+          metrics.active = parseInt(await client.llen(queue.toKey('active')) || 0);
         } catch (err) {
           console.warn(`Error getting active count for ${queue.name}: ${err.message}`);
         }
         
         try {
-          completed = await queue.getCompletedCount();
-        } catch (err) {
-          console.warn(`Error getting completed count for ${queue.name}: ${err.message}`);
-        }
-        
-        try {
-          failed = await queue.getFailedCount();
+          // Get count of zset members
+          metrics.failed = parseInt(await client.zcard(queue.toKey('failed')) || 0);
         } catch (err) {
           console.warn(`Error getting failed count for ${queue.name}: ${err.message}`);
         }
+        
+        try {
+          metrics.completed = parseInt(await client.zcard(queue.toKey('completed')) || 0);
+        } catch (err) {
+          console.warn(`Error getting completed count for ${queue.name}: ${err.message}`);
+        }
 
-        return {
-          name: queue.name,
-          waiting,
-          active,
-          completed,
-          failed,
-          healthy: true,
-        };
+        return metrics;
       } catch (error) {
         console.error(`Error getting stats for queue ${queue.name}:`, error);
         return {
