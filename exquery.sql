@@ -1,3 +1,3 @@
 UPDATE auth.users
-SET raw_user_meta_data = raw_user_meta_data || '{"phone_verified": true}'::jsonb
-WHERE id = '161ead42-f5d7-4ae7-9716-1f2cb9eb4cf4'; -- <-- Replace with the actual user ID (UUID)
+SET raw_user_meta_data = raw_user_meta_data || '{"isPending": true}'::jsonb
+WHERE id = '7e1162fa-0247-4838-96a3-98cf05f36065'; -- <-- Replace with the actual user ID (UUID)
