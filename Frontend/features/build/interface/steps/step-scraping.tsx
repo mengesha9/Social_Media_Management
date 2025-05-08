@@ -87,25 +87,49 @@ export default function StepScraping({
 
   const getScrapingProgress = useCallback(async () => {
     try {
+      console.log("Fetching scraping status for job ID:", scrapingJobId)
+
       const res = await fetchWithAuthClient(
         AGENT_SCRAPE_STATUS_URL(scrapingJobId)
       )
 
-      console.log("Response: ", res)
-      
+      console.log("Response status:", res.status)
+
       if (!res.ok) {
         throw new Error(`HTTP error! Status: ${res.status}`)
       }
-      
+
       const parsed = await res.json()
-      console.log("Parsed data: ", parsed)
-      
-      if (parsed.data?.progress === 100 && parsed.data?.result?.data?.character) {
-        setScrapingResults(parsed.data.result.data.character)
-      }
-      
+      console.log(
+        "Complete response structure:",
+        JSON.stringify(parsed, null, 2)
+      )
+
+      // Get progress from the new response format
       if (parsed.data?.progress !== undefined) {
+        console.log(
+          "Setting progress from parsed.data.progress:",
+          parsed.data.progress
+        )
         setScrapingProgress(parsed.data.progress)
+      }
+
+      // Check job completion and set results if available
+      if (parsed.status === "success" && parsed.data?.state === "completed") {
+        console.log("Job completed successfully")
+
+        if (parsed.data?.result?.data?.character) {
+          console.log("Character data found, setting results")
+          setScrapingResults(parsed.data.result.data.character)
+          setScrapingProgress(100) // Ensure progress is 100% when job is complete
+        } else {
+          console.log(
+            "Job completed but no character data found. Available data:",
+            parsed.data?.result?.data
+              ? Object.keys(parsed.data.result.data)
+              : "None"
+          )
+        }
       }
 
       // Check if the response has an error status
@@ -114,17 +138,20 @@ export default function StepScraping({
       }
     } catch (error) {
       console.error("Error fetching scraping status:", error)
-      
+
       // Set error state to stop the interval
       setHasError(true)
-      
+
       // Set progress to 100 to disable the Next button
       setScrapingProgress(100)
-      
+
       // Show toast with error message
       toast({
         title: "Scraping Error",
-        description: error instanceof Error ? error.message : "Failed to fetch scraping status",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch scraping status",
         variant: "destructive",
       })
     }
