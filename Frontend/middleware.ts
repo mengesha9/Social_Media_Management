@@ -2,19 +2,16 @@ import { createServerClient } from "@supabase/ssr"
 import { type NextRequest, NextResponse } from "next/server"
 
 export async function middleware(request: NextRequest) {
-  // Basic headers setup
   const requestHeaders = new Headers(request.headers)
   const url = new URL(request.url)
   requestHeaders.set("X-App-Url", `${url.protocol}//${url.host}`)
 
-  // Create initial response
   let response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   })
 
-  // Initialize Supabase client
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -38,11 +35,9 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // This will refresh session if expired - required for Server Components
-  // https://supabase.com/docs/guides/auth/server-side/nextjs
   const user = await supabase.auth.getUser()
 
-  // Simple public routes that don't require authentication
+  // public routes that don't require authentication
   const publicRoutes = [
     "/",
     "/contact",
@@ -55,26 +50,18 @@ export async function middleware(request: NextRequest) {
     "/accounts/forgot-password",
   ]
 
-  // Auth routes that users can't access when logged in
+  // routes that can't be accessed while logged in
   const cantAccessWhileLoggedIn = [
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
   ]
 
-  // Special paths
-  const isOnPendingAccess =
-    request.nextUrl.pathname === "/accounts/pending-access"
-  const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
-  const isOnSignOut = request.nextUrl.pathname === "/accounts/sign-out"
-
-  // Check if the path is a public route
   const isPublicRoute = publicRoutes.some((route) => {
     const regex = new RegExp(`^${route.replace("*", ".*")}$`)
     return regex.test(request.nextUrl.pathname)
   })
 
-  // Check if the path is in cantAccessWhileLoggedIn
   const isCantAccessWhileLoggedIn = cantAccessWhileLoggedIn.some((route) => {
     const regex = new RegExp(`^${route.replace("*", ".*")}$`)
     return regex.test(request.nextUrl.pathname)
@@ -85,21 +72,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
   }
 
-  // Handle authenticated users
-  if (user.data.user && !isOnSignOut) {
-    try {
-      // Check if user is pending
-      const { data: userData } = await supabase
-        .from("users")
-        .select("is_pending")
-        .eq("id", user.data.user.id)
-        .single()
+  // Special paths
+  const isOnPendingAccess =
+    request.nextUrl.pathname === "/accounts/pending-access"
+  const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
 
-      // Check if user is pending
-      const isPendingUser = userData?.is_pending === true
-      // Check if user needs to complete onboarding
+  // Handle authenticated users
+  if (user.data.user) {
+    try {
       const needsOnboarding =
-        user.data.user.user_metadata?.onboard_complete === false
+        user.data.user?.user_metadata?.onboard_complete === false
+      const isPendingUser = user.data.user?.user_metadata?.isPending === true
 
       if (isPendingUser) {
         // If the user is pending and is not on a public route, redirect to pending-access page
@@ -138,7 +121,6 @@ export async function middleware(request: NextRequest) {
       }
     } catch (error) {
       console.error("Error in middleware:", error)
-      // Continue with the request even if there's an error
     }
   }
 

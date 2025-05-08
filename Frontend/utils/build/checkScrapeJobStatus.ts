@@ -25,13 +25,19 @@ export async function checkScrapeJobStatus(jobId: string) {
     return {
       success: true,
       data: data,
+      isCompleted:
+        data.status === "success" && data.data?.state === "completed",
+      progress: data.data?.progress || 0,
+      character: data.data?.result?.data?.character || null,
     }
   } catch (error) {
-
     return {
       success: false,
       error:
         error instanceof Error ? error.message : "Failed to check scrape job",
+      isCompleted: false,
+      progress: 0,
+      character: null,
     }
   }
 }

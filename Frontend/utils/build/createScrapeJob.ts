@@ -33,16 +33,22 @@ export async function createScrapeJob(data: {
       return { data: null, error: "Failed to create scrape job" }
     }
 
-    const data = await response.json()
+    const responseData = await response.json()
 
-    console.log("Create Scrape Job Response: ", data)
+    console.log("Create Scrape Job Response: ", responseData)
+
+    const jobId = responseData.data?.jobId
+
+    if (!jobId) {
+      return { data: null, error: "No job ID returned from API" }
+    }
 
     return {
-      data: data.data.jobId,
+      data: jobId,
       error: null,
     }
   } catch (error) {
-
+    console.error("Error creating scrape job:", error)
     return {
       data: null,
       error:
