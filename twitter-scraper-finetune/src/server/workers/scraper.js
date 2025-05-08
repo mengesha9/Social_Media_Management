@@ -11,6 +11,16 @@ import { AgentLogger } from "../../agents/utils/logger.js";
 
 const logger = new AgentLogger("ScraperWorker");
 
+const updateJobProgress = (job, progress) => {
+  try {
+    const cappedProgress = Math.min(progress, 99);
+    job.progress(cappedProgress);
+    logger.info(`Progress update: ${cappedProgress}%`);
+  } catch (error) {
+    logger.error(`Error updating job progress: ${error.message}`);
+  }
+};
+
 scraperQueue.process(
   "scrape",
   config.queue.limits.maxConcurrent,
@@ -47,7 +57,7 @@ scraperQueue.process(
         const agentProgressAllocation = hasTwitter ? 5 : 55;
 
         let currentProgress = hasTwitter ? 0 : 5;
-        job.progress(currentProgress);
+        updateJobProgress(job, currentProgress);
 
         const totalAgentCount = 11;
         const progressPerAgent = agentProgressAllocation / totalAgentCount;
@@ -57,7 +67,7 @@ scraperQueue.process(
           const pipeline = new TwitterPipeline(username, {
             inMemoryMode: true,
             onProgress: (twitterProgress) => {
-              job.progress(twitterProgress);
+              updateJobProgress(job, twitterProgress);
               currentProgress = twitterProgress;
             },
           });
@@ -109,13 +119,13 @@ scraperQueue.process(
 
               if (!hasTwitter) {
                 currentProgress = Math.round(5 + (i + 1) * progressPerWebsite);
-                job.progress(currentProgress);
+                updateJobProgress(job, currentProgress);
               }
             } catch (error) {
               logger.error(`Failed to scrape ${url}`, error);
               if (!hasTwitter) {
                 currentProgress = Math.round(5 + (i + 1) * progressPerWebsite);
-                job.progress(currentProgress);
+                updateJobProgress(job, currentProgress);
               }
             }
           }
@@ -126,7 +136,7 @@ scraperQueue.process(
 
           if (!hasTwitter) {
             currentProgress = Math.round(5 + websiteProgressAllocation);
-            job.progress(currentProgress);
+            updateJobProgress(job, currentProgress);
           }
 
           websiteContents = websiteData.length > 0 ? websiteData : null;
@@ -159,7 +169,7 @@ scraperQueue.process(
               );
             }
 
-            job.progress(Math.min(currentProgress, 99));
+            updateJobProgress(job, Math.min(currentProgress, 99));
             logger.info(
               `Agent progress: ${completedAgents}/${totalAgentCount} (${currentProgress}%)`
             );
@@ -218,6 +228,7 @@ scraperQueue.process(
 
         job.progress(100);
         logger.success("Scraping job completed successfully - Progress: 100%");
+
         return {
           status: "success",
           data: {
@@ -249,42 +260,37 @@ scraperQueue.process(
         logger.error(
           `Job failed due to authentication failures after ${jobDuration.toFixed(2)}s`
         );
-        throw new Error(`Authentication failed: ${error.message}`);
-      } else if (error.message.includes("timeout")) {
+        return {
+          status: "error",
+          message:
+            "Twitter authentication failed. Please check your credentials and try again.",
+          error: {
+            code: "AUTH_FAILED",
+            details: error.message,
+          },
+        };
+      }
+
+      if (error.message && error.message.includes("Job timeout")) {
         logger.error(`Job timed out after ${jobDuration.toFixed(2)}s`);
-        throw new Error(`Job timed out: ${error.message}`);
+        return {
+          status: "error",
+          message: "Scraping job timed out. Please try again.",
+          error: {
+            code: "TIMEOUT",
+            details: error.message,
+          },
+        };
       }
 
-      // Check if it's a rate limit error
-      if (error.message.includes("rate limit") && username) {
-        // Add to rate limit queue
-        try {
-          await rateLimitQueue.add({
-            username,
-            websites,
-            retryCount: 0,
-            lastError: error.message,
-            timestamp: Date.now(),
-          });
-
-          return {
-            status: "rate_limited",
-            error: "Rate limit exceeded, job moved to rate limit queue",
-            stats: {
-              jobExecutionTime: `${jobDuration.toFixed(2)}s`,
-            },
-          };
-        } catch (queueError) {
-          logger.error(
-            `Failed to add job to rate limit queue: ${queueError.message}`
-          );
-          throw new Error(
-            `Rate limit exceeded, but failed to move to rate limit queue: ${queueError.message}`
-          );
-        }
-      }
-
-      throw new Error(`Scraping failed: ${error.message}`);
+      return {
+        status: "error",
+        message: `Scraping failed: ${error.message}`,
+        error: {
+          code: "PROCESSING_ERROR",
+          details: error.message,
+        },
+      };
     }
   }
 );
