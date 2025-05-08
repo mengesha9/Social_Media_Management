@@ -65,7 +65,7 @@ if [ "$FULL_CLEAN" = true ]; then
   
   echo "Removing all project images..."
   if [ "$DEV_MODE" = true ]; then
-    docker image rm magacek/dev-eliza:latest magacek/dev-squib:latest magacek/dev-vector:latest magacek/dev-scrapper:latest magacek/dev-twitter-scraper:latest 2>/dev/null || true
+    docker image rm magacek/staging-eliza:latest magacek/staging-squib:latest magacek/staging-vector:latest magacek/staging-scrapper:latest magacek/staging-twitter-scraper:latest 2>/dev/null || true
   else
     docker image rm magacek/eliza:latest magacek/squib:latest magacek/vector:latest magacek/scrapper:latest magacek/twitter-scraper:latest 2>/dev/null || true
   fi
@@ -90,13 +90,13 @@ if [ "$CLEAN_BUILD" = true ]; then
   
   if [ "$ELIZA_ONLY" = true ]; then
     if [ "$DEV_MODE" = true ]; then
-      docker image rm magacek/dev-eliza:latest 2>/dev/null || true
+      docker image rm magacek/staging-eliza:latest 2>/dev/null || true
     else
       docker image rm magacek/eliza:latest 2>/dev/null || true
     fi
   else
     if [ "$DEV_MODE" = true ]; then
-      docker image rm magacek/dev-eliza:latest magacek/dev-squib:latest magacek/dev-vector:latest magacek/dev-scrapper:latest magacek/dev-twitter-scraper:latest 2>/dev/null || true
+      docker image rm magacek/staging-eliza:latest magacek/staging-squib:latest magacek/staging-vector:latest magacek/staging-scrapper:latest magacek/staging-twitter-scraper:latest 2>/dev/null || true
     else
       docker image rm magacek/eliza:latest magacek/squib:latest magacek/vector:latest magacek/scrapper:latest magacek/twitter-scraper:latest 2>/dev/null || true
     fi
