@@ -219,7 +219,7 @@ jobs:
           # Clean up existing deployment
           ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
             cd ~/app
-            docker-compose down --remove-orphans --volumes || true
+            docker compose down --remove-orphans --volumes || true
             docker container prune -f
             docker network prune -f
             rm -f docker-compose.yml
