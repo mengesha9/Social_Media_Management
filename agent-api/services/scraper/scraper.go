@@ -60,7 +60,7 @@ type AnalyticsResultTweet struct {
 type JobResponse struct {
 	Status  string     `json:"status"`
 	JobID   string     `json:"jobId,omitempty"`
-	Message string     `json:"message"`
+	Message string     `json:"message,omitempty"`
 	Data    *JobStatus `json:"data,omitempty"`
 }
 

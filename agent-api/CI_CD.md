@@ -6,10 +6,10 @@ This document describes the CI/CD pipeline for automatically building and pushin
 
 When changes are pushed to the `main` branch, GitHub Actions automatically builds and pushes the following development images to Docker Hub:
 
-- `magacek/dev-vector:latest`
-- `magacek/dev-scrapper:latest`
-- `magacek/dev-squib:latest`
-- `magacek/dev-eliza:latest`
+- `magacek/staging-vector:latest`
+- `magacek/staging-scrapper:latest`
+- `magacek/staging-squib:latest`
+- `magacek/staging-eliza:latest`
 
 Each image is tagged with both `latest` and a version tag in the format `YYYYMMDD-COMMIT_HASH` (e.g., `20230601-a1b2c3d`).
 
@@ -52,19 +52,19 @@ To use a specific version of the images in your compose file, update the image t
 ```yaml
 services:
   vector:
-    image: magacek/dev-vector:20230601-a1b2c3d
+    image: magacek/staging-vector:20230601-a1b2c3d
     # ...
 
   scrapper:
-    image: magacek/dev-scrapper:20230601-a1b2c3d
+    image: magacek/staging-scrapper:20230601-a1b2c3d
     # ...
 
   manager:
-    image: magacek/dev-squib:20230601-a1b2c3d
+    image: magacek/staging-squib:20230601-a1b2c3d
     # ...
 
   eliza:
-    image: magacek/dev-eliza:20230601-a1b2c3d
+    image: magacek/staging-eliza:20230601-a1b2c3d
     # ...
 ```
 
