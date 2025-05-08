@@ -35,8 +35,6 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // This will refresh session if expired - required for Server Components
-  // https://supabase.com/docs/guides/auth/server-side/nextjs
   const user = await supabase.auth.getUser()
 
   // public routes that don't require authentication
@@ -52,6 +50,7 @@ export async function middleware(request: NextRequest) {
     "/accounts/forgot-password",
   ]
 
+  // routes that can't be accessed while logged in
   const cantAccessWhileLoggedIn = [
     "/accounts/sign-in",
     "/accounts/sign-up",
@@ -68,38 +67,64 @@ export async function middleware(request: NextRequest) {
     return regex.test(request.nextUrl.pathname)
   })
 
-  // Note: This is the old way of checking if a route is public
-  // const isPublicRoute = publicRoutes.includes(request.nextUrl.pathname)
-
-  if (!isPublicRoute && user.error) {
+  // Basic authentication check: redirect to login if trying to access protected route
+  if (!isPublicRoute && !user.data.user) {
     return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
   }
 
-  if (isCantAccessWhileLoggedIn && user.data.user) {
-    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
-  }
+  // Special paths
+  const isOnPendingAccess =
+    request.nextUrl.pathname === "/accounts/pending-access"
+  const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
 
-  // check if user needs to complete onboarding
-  if (
-    user.data.user &&
-    user.data.user.user_metadata.onboard_complete === false &&
-    request.nextUrl.pathname !== "/accounts/onboarding"
-  ) {
-    return NextResponse.redirect(
-      new URL("/accounts/onboarding?message=true", request.url)
-    )
-  }
-  // redirect away from onboarding if already completed
-  if (
-    user.data.user &&
-    user.data.user.user_metadata.onboard_complete === true &&
-    request.nextUrl.pathname === "/accounts/onboarding"
-  ) {
-    return NextResponse.redirect(new URL("/dashboard/agents", request.url))
+  // Handle authenticated users
+  if (user.data.user) {
+    try {
+      const needsOnboarding =
+        user.data.user?.user_metadata?.onboard_complete === false
+      const isPendingUser = user.data.user?.user_metadata?.isPending === true
+
+      if (isPendingUser) {
+        // If the user is pending and is not on a public route, redirect to pending-access page
+        if (!isPublicRoute && !isOnPendingAccess) {
+          return NextResponse.redirect(
+            new URL("/accounts/pending-access", request.url)
+          )
+        }
+
+        // If the user is pending and is on a page that they can't access while logged in or on onboarding page, redirect to pending-access page
+        if (isCantAccessWhileLoggedIn || isOnOnboarding) {
+          return NextResponse.redirect(
+            new URL("/accounts/pending-access", request.url)
+          )
+        }
+      } else if (!isPendingUser) {
+        if (needsOnboarding) {
+          // If the user is not pending and is not finished onboarding, redirect to onboarding page
+          if (!isOnOnboarding) {
+            return NextResponse.redirect(
+              new URL("/accounts/onboarding", request.url)
+            )
+          }
+        } else if (!needsOnboarding) {
+          // If the user is not pending and is on a page that they can't access while logged in, on onboarding page, or on pending-access page, redirect to dashboard
+          if (
+            isOnOnboarding ||
+            isOnPendingAccess ||
+            isCantAccessWhileLoggedIn
+          ) {
+            return NextResponse.redirect(
+              new URL("/dashboard/agents", request.url)
+            )
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error in middleware:", error)
+    }
   }
 
   return response
-  // return NextResponse.next()
 }
 
 export const config = {
