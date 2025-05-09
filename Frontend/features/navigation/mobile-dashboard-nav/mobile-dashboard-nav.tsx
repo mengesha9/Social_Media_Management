@@ -100,7 +100,7 @@ export default function MobileDashboardNav({
           <div className="flex flex-col gap-2">
             <Button
               onClick={() =>
-                toast({
+                toastUI({
                   title: "Test old toast",
                   description: "This is a test of the old toast",
                 })
