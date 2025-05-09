@@ -40,33 +40,17 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <label className="flex flex-col">
-          <StandardInput
-            placeholder="Search agents"
-            className="w-64"
-            leftIconElement={MagnifyingGlassIcon}
-            value={searchTerm}
-            onChange={filterAgents}
-          />
-        </label>
-        <div className="flex flex-col">
-          {/* <span className="text-muted-foreground text-xs">Sort by</span>
-          <Select onValueChange={setSortBy} value={sortBy}>
-            <SelectTrigger className="w-fit">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="createdAt_asc">Created at (asc)</SelectItem>
-              <SelectItem value="createdAt_desc">Created at (desc)</SelectItem>
-              <SelectItem value="updatedAt_asc">Updated at (asc)</SelectItem>
-              <SelectItem value="updatedAt_desc">Updated at (desc)</SelectItem>
-            </SelectContent>
-          </Select> */}
-        </div>
+        <StandardInput
+          placeholder="Search agents"
+          className="w-full md:w-64"
+          leftIconElement={MagnifyingGlassIcon}
+          value={searchTerm}
+          onChange={filterAgents}
+        />
 
         {/* more will be here, but for now just a plain text search and sort */}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {filteredAgents.length === 0 ? (
           <div className="3xl:col-span-3 col-span-2 mt-12 flex flex-col items-center justify-center gap-2">
             <InfoIcon className="text-muted-foreground h-12 w-12" />

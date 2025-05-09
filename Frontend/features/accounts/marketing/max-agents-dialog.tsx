@@ -39,7 +39,7 @@ export default function MaxAgentsDialog({
               <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Link
-              href="/dashboard/settings?tab=subscription"
+              href="/dashboard/settings/subscription"
               className={buttonVariants()}
             >
               Upgrade

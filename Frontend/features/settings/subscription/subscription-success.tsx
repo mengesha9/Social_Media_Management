@@ -30,7 +30,7 @@ export default function SubscriptionSuccess({
       if (res.status === 201) {
         setIsUpdated(true)
         setTimeout(() => {
-          router.push("/dashboard/settings?tab=subscription")
+          router.push("/dashboard/settings/subscription")
         }, 2000)
       }
     }

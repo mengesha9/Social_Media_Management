@@ -7,13 +7,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { UserInfo } from "@/types/user"
-import { ChevronsUpDown, InfoIcon, XIcon } from "lucide-react"
+import { ChevronsUpDown, InfoIcon } from "lucide-react"
 import DashboardNavUserSignOut from "./dashboard-nav-user-sign-out"
 import Link from "next/link"
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline"
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { toast } from "@/utils/toast"
 
 interface DashboardNavUserClientProps {
   user: UserInfo
@@ -27,62 +25,13 @@ export default function DashboardNavUserClient({
     .map((name: string) => name[0])
     .join("")
 
-  const handleTestToast = (
-    variant: "default" | "error" | "warning" | "success"
-  ) => {
-    if (variant === "default") {
-      toast({
-        title: "Test toast",
-        description: "This is a test toast",
-        button: {
-          label: (
-            <>
-              <XIcon />
-              Test
-            </>
-          ),
-          onClick: async (id: string | number) => {
-            console.log(id)
-            await new Promise((resolve) => setTimeout(resolve, 1000))
-            toast.dismiss(id)
-          },
-        },
-      })
-    } else if (variant === "error") {
-      toast({
-        title: "Test toast",
-        description: "This is a test toast",
-        variant: "error",
-      })
-    } else if (variant === "warning") {
-      toast({
-        title: "Test toast",
-        description: "This is a test toast",
-        variant: "warning",
-      })
-    } else if (variant === "success") {
-      toast({
-        title: "Test toast",
-        description: "This is a test toast",
-        variant: "success",
-      })
-    }
-  }
-
   return (
     <div className="relative w-full">
-      <div className="grid grid-cols-2 grid-rows-3 gap-2">
-        <Button onClick={() => handleTestToast("default")}>Async toast</Button>
-        <Button onClick={() => handleTestToast("error")}>Error</Button>
-        <Button onClick={() => handleTestToast("warning")}>Warning</Button>
-        <Button onClick={() => handleTestToast("success")}>Success</Button>
-      </div>
-
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <div className="hover:bg-popover data-[state=open]:bg-popover mb-4 flex cursor-pointer flex-row items-center justify-between rounded-md border p-2">
-            <div className="flex flex-row items-center gap-2">
-              <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full">
+          <div className="hover:bg-popover data-[state=open]:bg-popover flex cursor-pointer flex-row items-center justify-between overflow-hidden rounded-md border p-1.5 xl:p-2">
+            <div className="flex flex-row items-center gap-1.5 xl:gap-2">
+              <div className="bg-muted flex h-9 w-9 items-center justify-center rounded-full max-lg:hidden xl:h-10 xl:w-10">
                 <span className="text-muted-foreground text-sm font-medium">
                   {initials}
                 </span>
@@ -94,7 +43,7 @@ export default function DashboardNavUserClient({
                 </span>
               </div>
             </div>
-            <ChevronsUpDown className="text-muted-foreground mr-2 h-4 w-4" />
+            <ChevronsUpDown className="text-muted-foreground h-4 w-4 flex-shrink-0 xl:mr-2" />
           </div>
         </DropdownMenuTrigger>
 
@@ -125,14 +74,6 @@ const DarkModeToggle = () => {
   const [isDarkMode, setIsDarkMode] = useState(
     localStorage.getItem("theme") === "dark"
   )
-
-  // useEffect(() => {
-  //   // if for some reason the browser hasnt mounted yet,
-  //   const theme = localStorage.getItem("theme")
-  //   if (theme === "dark") {
-  //     setIsDarkMode(true)
-  //   }
-  // }, [])
 
   const handleChangeLightMode = () => {
     document.documentElement.classList.toggle("dark")

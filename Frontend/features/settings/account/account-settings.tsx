@@ -127,7 +127,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   return (
     <div className="mt-6 flex flex-col gap-4">
       <div className="flex flex-col">
-        <h2 className="text-xl font-medium">Account settings</h2>
+        <h2 className="text-2xl font-medium">Account settings</h2>
         <p className="text-muted-foreground text-sm">
           Update your account details below
         </p>

@@ -21,6 +21,7 @@ interface ToastProps {
     label: string | React.ReactNode
     onClick: (id: string | number) => void | Promise<void>
   }
+  duration?: number
 }
 
 export const toast = Object.assign(
@@ -36,7 +37,7 @@ export const toast = Object.assign(
 const className = {
   static: {
     container:
-      "flex max-w-100 min-w-75 items-center rounded-md p-4 shadow-lg ring-1",
+      "flex max-w-100 min-w-75 items-center rounded-lg p-4 shadow-lg ring-1",
     title: "font-medium leading-none",
     description: "text-sm leading-none",
     icon: "[&_svg]:w-5 [&_svg]:h-5 flex-shrink-0",

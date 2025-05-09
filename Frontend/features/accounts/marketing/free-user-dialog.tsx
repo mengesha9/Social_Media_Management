@@ -83,7 +83,7 @@ export default function FreeUserDialog({
             </Button>
           </DialogClose>
           <Link
-            href="/dashboard/settings?tab=subscription"
+            href="/dashboard/settings/subscription"
             className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             Upgrade Now

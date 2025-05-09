@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import {
   renewSubscription,
-  suspendSubscription
+  suspendSubscription,
 } from "@/mutations/stripe/stripe-server"
 import { StripeData } from "@/types/stripe"
 import { UserInfo } from "@/types/user"
@@ -218,8 +218,8 @@ export default function PaidUserClient({
   }
 
   return (
-    <div className="grid grid-cols-3 gap-6">
-      <div className="col-span-2 flex h-fit flex-col gap-6">
+    <div className="grid grid-cols-3 gap-2 md:gap-6">
+      <div className="col-span-3 flex h-fit flex-col gap-2 md:col-span-2 md:gap-6">
         <SubscriptionOverview
           user={userData}
           stripeData={stripeData}
@@ -242,7 +242,7 @@ export default function PaidUserClient({
           />
         )}
       </div>
-      <div className="col-span-1 h-fit">
+      <div className="col-span-3 h-fit md:col-span-1">
         <SubscriptionBilling user={userData} stripeData={stripeData} />
       </div>
     </div>

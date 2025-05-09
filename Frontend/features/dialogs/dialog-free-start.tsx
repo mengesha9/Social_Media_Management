@@ -72,7 +72,7 @@ export default function DialogFreeStart({
             Maybe Later
           </Button>
           <Link
-            href="/dashboard/settings?tab=subscription"
+            href="/dashboard/settings/subscription"
             className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             Upgrade Now

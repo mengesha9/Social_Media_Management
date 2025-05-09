@@ -5,6 +5,7 @@
 
 @theme inline {
   --breakpoint-3xl: 2200px;
+
   --breakpoint-2xs: 400px;
 
   --color-background: var(--background);

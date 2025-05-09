@@ -4,10 +4,10 @@ import { useAgentAnalytics } from "@/context/analytics-provider"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
 import { Loader2, PencilLineIcon } from "lucide-react"
 import React from "react"
-import FreeUserDialog from "../accounts/marketing/free-user-dialog"
+import FreeUserDialog from "../../accounts/marketing/free-user-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
-import MaxAgentsDialog from "../accounts/marketing/max-agents-dialog"
-import HourlyUserDialog from "../accounts/marketing/hourly-user-dialog"
+import MaxAgentsDialog from "../../accounts/marketing/max-agents-dialog"
+import HourlyUserDialog from "../../accounts/marketing/hourly-user-dialog"
 import Link from "next/link"
 
 export default function AnalyticsHeader() {
@@ -23,8 +23,8 @@ export default function AnalyticsHeader() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="mb-8 flex items-start justify-between lg:items-center">
+        <div className="flex gap-2 max-lg:flex-col max-lg:items-start lg:items-center">
           <h1 className="text-2xl font-semibold">{agentData.name}</h1>
           {statusLoading ? (
             <span className="text-muted-foreground bg-secondary flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
@@ -40,7 +40,7 @@ export default function AnalyticsHeader() {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-1 items-center gap-2 sm:flex">
           {user.plan === "free" && (
             <FreeUserDialog
               title="Free users cannot start agents"
@@ -136,7 +136,9 @@ export default function AnalyticsHeader() {
           )}
           <Link
             href={`/dashboard/agents/build?agentId=${agentData.id}`}
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({
+              variant: "outline",
+            })}
           >
             Modify agent <PencilLineIcon className="h-4 w-4" />
           </Link>

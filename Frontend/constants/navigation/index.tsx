@@ -40,17 +40,17 @@ export const ADDITIONAL_NAV_LINKS: NavLink[] = [
     dropdown: [
       {
         label: "Account",
-        href: "/dashboard/settings?tab=account",
+        href: "/dashboard/settings/account",
         icon: UserIcon,
       },
       {
         label: "Subscription",
-        href: "/dashboard/settings?tab=subscription",
+        href: "/dashboard/settings/subscription",
         icon: CreditCardIcon,
       },
       {
         label: "Security",
-        href: "/dashboard/settings?tab=security",
+        href: "/dashboard/settings/security",
         icon: LockIcon,
       },
     ],

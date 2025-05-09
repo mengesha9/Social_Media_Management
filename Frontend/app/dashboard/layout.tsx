@@ -8,20 +8,25 @@ export default function layout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <AgentStatusInitServer>
-        {children}
+        <div className="max-md:pb-8">{children}</div>
         <DarkModeSetter />
         <ToasterUI />
-        <ToasterSonner
-          toastOptions={{
-            duration: 100000,
-            closeButton: true,
-
-            style: {
-              padding: "16px",
-            } as React.CSSProperties,
-          }}
-          richColors
-        />
+        <div className="hidden md:block">
+          <ToasterSonner
+            position="bottom-right"
+            toastOptions={{
+              duration: 5000, // Open for 5 seconds by default
+            }}
+          />
+        </div>
+        <div className="md:hidden">
+          <ToasterSonner
+            position="top-right"
+            toastOptions={{
+              duration: 5000, // Open for 5 seconds by default
+            }}
+          />
+        </div>
       </AgentStatusInitServer>
     </>
   )

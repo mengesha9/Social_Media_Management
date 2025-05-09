@@ -42,7 +42,7 @@ const StandardInput = ({
   )
 
   const leftIcon = LeftIconElement && !isFocused && (
-    <LeftIconElement className="text-muted-less h-4 w-4 stroke-[1.75]" />
+    <LeftIconElement className="text-muted-less h-4 w-4 flex-shrink-0 stroke-[1.75]" />
   )
 
   return (

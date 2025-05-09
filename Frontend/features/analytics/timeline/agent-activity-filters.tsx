@@ -16,17 +16,17 @@ import AgentActivitySort from "./agent-activity-sort"
 
 export default function AgentActivityFilters() {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border p-4">
+    <div className="flex flex-col gap-2 rounded-lg border p-3.5 xl:gap-4 xl:p-4">
       <h2 className="text-md font-semibold">Filter by status</h2>
       <div className="rounded-md border">
         <StatusFilters />
       </div>
       <h2 className="text-md font-semibold">Filter by date</h2>
-      <div className="rounded-md border p-4">
+      <div className="rounded-md border p-3 xl:p-4">
         <DateFilters />
       </div>
       <h2 className="text-md font-semibold">Sort</h2>
-      <div className="rounded-md border p-4">
+      <div className="rounded-md border p-3 xl:p-4">
         <AgentActivitySort />
       </div>
       <ResetFilters />
@@ -44,7 +44,7 @@ const statusFilterOptions = [
 const StatusFilters = () => {
   const { filters, handleFiltersChange } = useAgentAnalytics()
   return (
-    <div className="flex flex-col gap-2 py-3">
+    <div className="flex flex-col gap-1 py-2 xl:gap-2 xl:py-3">
       {statusFilterOptions.map((status) => (
         <label
           key={status}
@@ -76,7 +76,7 @@ const StatusFilters = () => {
 const DateFilters = () => {
   const { filters, handleFiltersChange } = useAgentAnalytics()
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
       <div className="flex flex-col">
         <p className="text-sm font-medium">From</p>
         <Popover>

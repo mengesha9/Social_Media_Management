@@ -96,7 +96,7 @@ export const upgradeFromHourlyToMonthly = async () => {
   })
   const session = await stripe.checkout.sessions.create({
     success_url: `${APP_URL}/dashboard/settings/subscription-success?plan=growth`,
-    cancel_url: `${APP_URL}/dashboard/settings?tab=subscription&success=false`,
+    cancel_url: `${APP_URL}/dashboard/settings/subscription?success=false`,
     mode: "subscription",
 
     customer: user.stripeCustomerId,
@@ -158,7 +158,7 @@ export const createSubscriptionCheckout = async (
 
     const session = await stripe.checkout.sessions.create({
       success_url: `${APP_URL}/dashboard/settings/subscription-success?plan=${plan === "HOURLY" ? "basic" : "growth"}`,
-      cancel_url: `${APP_URL}/dashboard/settings?tab=subscription&success=false`,
+      cancel_url: `${APP_URL}/dashboard/settings/subscription?success=false`,
       mode: "subscription",
 
       customer: user.stripeCustomerId,

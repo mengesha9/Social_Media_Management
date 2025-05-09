@@ -107,10 +107,12 @@ export default function SecuritySettings() {
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <h2 className="text-xl font-medium">Security</h2>
-      <p className="text-muted-foreground text-sm">
-        Enter your current password, then choose a new one.
-      </p>
+      <div className="flex flex-col">
+        <h2 className="text-2xl font-medium">Security settings</h2>
+        <p className="text-muted-foreground text-sm">
+          Enter your current password, then choose a new one.
+        </p>
+      </div>
       <Separator />
       <Form {...form}>
         <form

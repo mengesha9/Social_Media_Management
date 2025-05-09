@@ -43,11 +43,16 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
 
   if (!user.emailVerified) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 max-md:flex-col">
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                className="max-md:w-full"
+                variant="outline"
+                size="sm"
+                disabled
+              >
                 Upgrade to Growth Plan
               </Button>
             </div>
@@ -59,7 +64,12 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
-              <Button variant="primary" size="sm" disabled>
+              <Button
+                className="max-md:w-full"
+                variant="primary"
+                size="sm"
+                disabled
+              >
                 Upgrade to Enterprise Plan
               </Button>
             </div>
@@ -72,9 +82,10 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     )
   }
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex gap-2 max-md:flex-col">
       <Button
         variant="outline"
+        className="max-md:w-full"
         size="sm"
         onClick={() => handleUpgradeSubscription("MONTHLY")}
         loading={loading === "MONTHLY"}
@@ -82,7 +93,12 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         Upgrade to Growth Plan
       </Button>
 
-      <Button variant="primary" size="sm" onClick={handleUpgradeToEnterprise}>
+      <Button
+        className="max-md:w-full"
+        variant="primary"
+        size="sm"
+        onClick={handleUpgradeToEnterprise}
+      >
         Upgrade to Enterprise Plan
       </Button>
     </div>

@@ -27,6 +27,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import StatusBadge from "./status-badge"
 
 export default function AgentCard({
   agent,
@@ -92,19 +93,11 @@ export default function AgentCard({
               <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">
                 {agent.name}
               </h3>
-              {statusLoading ? (
-                <span className="text-muted-foreground bg-secondary flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
-                  Loading <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                </span>
-              ) : isRunning ? (
-                <span className="text-success bg-success-background border-success-border flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
-                  Running <PlayIcon className="h-3.5 w-3.5" />
-                </span>
-              ) : (
-                <span className="text-destructive bg-destructive-background border-destructive-border flex items-center gap-1 rounded-md border px-1.25 py-0.5 text-xs xl:px-1.75 xl:py-0.75">
-                  Stopped <StopIcon className="h-3.5 w-3.5" />
-                </span>
-              )}
+              <StatusBadge
+                status={
+                  statusLoading ? "loading" : isRunning ? "running" : "stopped"
+                }
+              />
             </div>
           </div>
           <DropdownMenu>

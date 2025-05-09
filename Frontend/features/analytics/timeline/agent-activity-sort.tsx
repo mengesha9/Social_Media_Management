@@ -32,9 +32,9 @@ export default function AgentActivitySort() {
   const isAscending = sort[sort.currentSortingRule] === "asc"
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="grid grid-cols-1 gap-2 xl:flex xl:items-center">
       <Select onValueChange={changeSortingRule} value={sort.currentSortingRule}>
-        <SelectTrigger className="border-border flex-grow border shadow-sm">
+        <SelectTrigger className="border-border border shadow-sm max-xl:w-full xl:flex-grow">
           <SelectValue placeholder="Sort by" />
         </SelectTrigger>
         <SelectContent>
@@ -44,22 +44,24 @@ export default function AgentActivitySort() {
         </SelectContent>
       </Select>
       <Button
-        className="relative w-28 shrink-0 overflow-hidden"
+        className="relative shrink-0 overflow-hidden max-xl:w-full xl:w-28"
         variant="outline"
         onClick={handleSortDirectionChange}
       >
         <ArrowDownWideNarrowIcon
-          className={`${isAscending ? "rotate-x-180" : ""} -translate-x-7 transition-transform duration-200`}
+          className={`${isAscending ? "rotate-x-180" : ""} transition-transform duration-200`}
         />
-        <span
-          className={`absolute right-6 w-11 text-sm font-medium opacity-0 transition-all duration-200 ${isAscending ? "translate-y-0 opacity-100" : "-translate-y-6 opacity-0"}`}
-        >
-          Oldest
-        </span>
-        <span
-          className={`absolute right-6 w-11 text-sm font-medium transition-all duration-200 ${isAscending ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100"} pointer-events-none select-none`}
-        >
-          Newest
+        <span className="flex flex-col gap-2">
+          <span
+            className={`${isAscending ? "translate-y-[calc(50%+0.25rem)] opacity-100" : "-translate-y-6 opacity-0"} text-sm font-medium transition-all duration-200`}
+          >
+            Oldest
+          </span>
+          <span
+            className={`${!isAscending ? "-translate-y-[calc(50%+0.25rem)] opacity-100" : "translate-y-6 opacity-0"} text-sm font-medium transition-all duration-200`}
+          >
+            Newest
+          </span>
         </span>
       </Button>
     </div>
