@@ -69,7 +69,11 @@ const StatusFilters = ({ view }: { view: "mobile" | "desktop" }) => {
     return false
   })
   return (
-    <AccordionItem value="status" className="group">
+    <AccordionItem
+      value="status"
+      className={`${view === "mobile" && "animate-pop-up-in"} group`}
+      style={{ animationDelay: "0.22s" }}
+    >
       <AccordionTrigger asChild>
         <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
           <div className="flex items-center gap-2">
@@ -134,7 +138,11 @@ const DateFilters = ({ view }: { view: "mobile" | "desktop" }) => {
     (date) => date !== undefined
   )
   return (
-    <AccordionItem value="date" className="group">
+    <AccordionItem
+      value="date"
+      className={`${view === "mobile" && "animate-pop-up-in"} group`}
+      style={{ animationDelay: "0.26s" }}
+    >
       <AccordionTrigger asChild>
         <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
           <div className="flex items-center gap-2">
@@ -346,7 +354,11 @@ function AgentActivitySort({ view }: { view: "mobile" | "desktop" }) {
   const isAscending = sort[sort.currentSortingRule] === "asc"
 
   return (
-    <AccordionItem value="sort" className="group">
+    <AccordionItem
+      value="sort"
+      className={`${view === "mobile" && "animate-pop-up-in"} group`}
+      style={{ animationDelay: "0.3s" }}
+    >
       <AccordionTrigger asChild>
         <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
           <div className="flex items-center gap-2">

@@ -36,7 +36,11 @@ export default function AnalyticsMobileFilters() {
             </DrawerTitle>
             <ResetFilters />
           </div>
-          <Separator className="my-2" />
+
+          <Separator
+            className="animate-pop-up-in my-2"
+            style={{ animationDelay: "0.22s" }}
+          />
           <AgentActivityFilters view="mobile" />
         </DrawerHeader>
       </DrawerContent>
@@ -56,6 +60,10 @@ const ResetFilters = () => {
   return (
     <Button
       variant="outline"
+      className="animate-pop-up-in"
+      style={{
+        animationDelay: "0.18s",
+      }}
       onClick={() => {
         handleFiltersChange({
           status: statusFilterOptions,
