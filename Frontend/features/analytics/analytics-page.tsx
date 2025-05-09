@@ -5,9 +5,12 @@ import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
 import { Suspense } from "react"
 import AnalyticsBody from "./analytics-body"
-import AnalyticsHeader from "./header/analytics-header"
+import AnalyticsHeader, {
+  AnalyticsHeaderSkeleton,
+} from "./header/analytics-header"
 import MetricsCharts from "./metrics/metrics-chart"
 import getAgentInitialActions from "@/fetches/agent/getAgentInitialActions"
+import AnalyticsBodySkeleton from "./analytics-body-skeleton"
 
 export default function AnalyticsPage({
   params,
@@ -79,9 +82,9 @@ export function AnalyticsPageSkeleton() {
           <ArrowLeftIcon className="h-4 w-4 translate-x-0.5 transition-transform duration-100 group-hover:-translate-x-0.5" />
           Back
         </Link>
-        {/* <AnalyticsHeader /> */}
+        <AnalyticsHeaderSkeleton />
         {/* <MetricsCharts agentId={agentId} /> */}
-        {/* <AnalyticsBody /> */}
+        <AnalyticsBodySkeleton />
       </div>
     </div>
   )
