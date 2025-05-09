@@ -63,7 +63,6 @@ export default function MobileDashboardNav({
         const rect = el.getBoundingClientRect()
         const diff = rect.top - ANALYTICS_HEADER_HEIGHT_PX
         if (diff <= 0) {
-          console.log(diff)
           setBottomStickyBoundary(diff)
         } else {
           setBottomStickyBoundary(null)

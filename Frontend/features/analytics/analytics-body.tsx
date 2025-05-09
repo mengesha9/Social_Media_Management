@@ -85,7 +85,7 @@ export default function AnalyticsBody() {
           {activeTab !== "Permissions" && (
             // <div className="sticky top-8 flex h-fit w-[max(550px,40%)] flex-shrink-0 flex-col gap-4">
             <div className="sticky top-8 flex h-fit flex-shrink-0 flex-col gap-4 max-md:hidden md:w-[220px] xl:w-[375px] 2xl:w-[550px]">
-              <AgentActivityFilters />
+              <AgentActivityFilters view="desktop" />
             </div>
           )}
         </div>

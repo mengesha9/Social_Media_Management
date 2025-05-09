@@ -1,10 +1,9 @@
 "use client"
-import { Button } from "@/components/ui/button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import StartStopDialog from "@/features/agent/start-stop-dialog"
-import { FunnelIcon } from "@heroicons/react/24/outline"
 import React, { useEffect, useRef, useState } from "react"
+import AnalyticsMobileFilters from "./analytics-mobile-filters"
 
 export default function AnalyticsMobileHeader() {
   const { agentData, user } = useAgentAnalytics()
@@ -38,7 +37,7 @@ export default function AnalyticsMobileHeader() {
           "padding .15s ease-in-out, margin .15s ease-in-out, width .15s ease-in-out, border-radius .15s ease-in-out, box-shadow .15s ease-in-out",
       }}
       id="analytics-mobile-header"
-      className={`${isStuck ? "-mx-2 w-[calc(100%+1rem)] rounded-t-none px-4 shadow-lg" : "mx-0 w-full rounded-t-lg px-2 shadow-none"} bg-background sticky top-0 left-0 z-10 overflow-hidden border-b py-2`}
+      className={`${isStuck ? "-mx-2 w-[calc(100%+1rem)] rounded-t-none px-4 shadow-lg" : "mx-0 w-full rounded-t-lg px-2 shadow-none"} bg-background sticky top-0 left-0 z-10 overflow-hidden border-b py-2 md:hidden`}
     >
       <nav className="flex justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -69,10 +68,7 @@ export default function AnalyticsMobileHeader() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <FunnelIcon className="h-4 w-4" />
-            Filter
-          </Button>
+          <AnalyticsMobileFilters />
         </div>
       </nav>
     </div>
