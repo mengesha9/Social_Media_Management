@@ -55,11 +55,11 @@ export function AgentStatusProvider({
         { signal: abortControllerRef.current.signal }
       )
       if (!res.ok) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
+        // toast({
+        //   title: "Error fetching agent status",
+        //   description: "Please try again later",
+        //   variant: "destructive",
+        // })
         return
       }
       const data = (await res.json()) as AgentStatusReturn
@@ -69,11 +69,11 @@ export function AgentStatusProvider({
         // Ignore abort errors
         return
       }
-      toast({
-        title: "Error fetching agent status",
-        description: "Please try again later",
-        variant: "destructive",
-      })
+      // toast({
+      //   title: "Error fetching agent status",
+      //   description: "Please try again later",
+      //   variant: "destructive",
+      // })
     } finally {
       setIsLoading([])
     }
