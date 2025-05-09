@@ -43,7 +43,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
 
   if (!user.emailVerified) {
     return (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
@@ -72,7 +72,7 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     )
   }
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Button
         variant="outline"
         size="sm"

@@ -225,7 +225,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
         </form>
       </Form>
       <h2 className="mt-4 text-lg font-medium">More options</h2>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <a
           target="_blank"
           href="/terms"

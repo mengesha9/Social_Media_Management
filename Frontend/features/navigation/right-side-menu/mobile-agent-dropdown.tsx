@@ -19,19 +19,19 @@ export default function MobileAgentDropdown() {
           <ChevronDownIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
+      <DropdownMenuContent className="w-60">
         {BUILD_NEW_AGENT_DROPDOWN_LINKS.map((link) => (
           <DropdownMenuItem key={link.label} asChild>
             <Link
               href={link.isDisabled ? "" : link.href}
-              className={`${link.isDisabled ? "pointer-events-none cursor-default opacity-50 select-none" : "cursor-pointer"} flex flex-col items-start !gap-0.25 lg:flex-row lg:items-center lg:justify-between`}
+              className={`${link.isDisabled ? "pointer-events-none cursor-default opacity-50 select-none" : "cursor-pointer"} flex items-center justify-between !gap-0.25 lg:flex-row lg:items-center lg:justify-between`}
             >
               <div className="flex items-center gap-1">
                 {link.icon}
                 {link.label}
               </div>
               {link.isDisabled && (
-                <Badge variant="outline" className="w-full text-xs">
+                <Badge variant="outline" className="text-xs">
                   Coming Soon
                 </Badge>
               )}

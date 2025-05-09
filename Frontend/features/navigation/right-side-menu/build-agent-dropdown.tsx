@@ -44,7 +44,7 @@ async function BuildAgentDropdownInner() {
           <ChevronDownIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-46 lg:w-56 xl:w-75">
+      <DropdownMenuContent className="dropdown-content-width-full">
         {BUILD_NEW_AGENT_DROPDOWN_LINKS.map((link) => (
           <DropdownMenuItem key={link.label} asChild>
             <Link

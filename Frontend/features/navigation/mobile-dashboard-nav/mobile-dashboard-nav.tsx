@@ -30,7 +30,7 @@ export default function MobileDashboardNav({
 }: {
   children: React.ReactNode
 }) {
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(true)
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
@@ -78,9 +78,14 @@ export default function MobileDashboardNav({
           />
         </DrawerTrigger>
       </nav>
-      <DrawerContent>
-        <DrawerHeader className="mb-[50vh] flex flex-col items-stretch gap-4">
-          <div className="flex items-center justify-between rounded-md border p-2">
+      <DrawerContent className="h-full max-h-[75vh] pb-6">
+        <DrawerHeader className="flex flex-col items-stretch gap-4">
+          <div
+            style={{
+              animationDelay: "0.14s",
+            }}
+            className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
+          >
             <DrawerTitle>
               <Link href="/dashboard/overview">
                 <SquibIcon className="w-22" isOpen={isOpen} />
@@ -117,7 +122,10 @@ const MobileDrawerLinks = ({
       <Link
         href="/dashboard/overview"
         onClick={() => setIsOpen(false)}
-        className={`animate-slow-fade ${splitPath === "overview" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        className={`animate-pop-up-in ${splitPath === "overview" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        style={{
+          animationDelay: "0.18s",
+        }}
       >
         <LayoutGridIcon className="h-5 w-5 flex-shrink-0" />
         Overview
@@ -125,7 +133,10 @@ const MobileDrawerLinks = ({
       <Link
         href="/dashboard/agents"
         onClick={() => setIsOpen(false)}
-        className={`${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        className={`animate-pop-up-in ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        style={{
+          animationDelay: "0.22s",
+        }}
       >
         <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
@@ -133,7 +144,10 @@ const MobileDrawerLinks = ({
       <Separator />
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-        className={`${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        style={{
+          animationDelay: "0.26s",
+        }}
       >
         <SettingsIcon className="h-5 w-5 flex-shrink-0" />
         Settings
@@ -151,7 +165,7 @@ const MobileDrawerLinks = ({
         <Link
           href="/dashboard/settings?tab=account"
           onClick={() => setIsOpen(false)}
-          className={` ${isSettingsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "account" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+          className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "account" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
         >
           <UserIcon className="h-5 w-5 flex-shrink-0" />
           Account
@@ -177,7 +191,10 @@ const MobileDrawerLinks = ({
       <Link
         href="/dashboard/docs"
         onClick={() => setIsOpen(false)}
-        className={`${splitPath === "docs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        className={`animate-pop-up-in ${splitPath === "docs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        style={{
+          animationDelay: "0.3s",
+        }}
       >
         <BookOpenIcon className="h-5 w-5 flex-shrink-0" />
         Docs

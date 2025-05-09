@@ -13,9 +13,9 @@ const buttonVariants = cva(
         primary:
           "bg-gradient-to-tr from-purple-800 to-purple-600 text-white shadow border border-purple-900 hover:from-purple-600 hover:to-purple-600",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+          "bg-destructive-background text-destructive-foreground shadow-sm border border-destructive-border",
         "destructive-outline":
-          "border border-destructive text-destructive bg-white hover:shadow-sm font-medium",
+          "border border-destructive text-destructive bg-background hover:bg-destructive-background/50 shadow-sm font-medium",
         outline:
           "border bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
         "outline-primary":
