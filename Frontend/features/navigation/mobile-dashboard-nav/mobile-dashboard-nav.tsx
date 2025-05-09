@@ -24,12 +24,15 @@ import {
   SettingsIcon,
   UserIcon,
 } from "lucide-react"
-
+import { Button } from "@/components/ui/button"
+import { toast } from "@/utils/toast"
+import { useToast } from "@/hooks/use-toast"
 export default function MobileDashboardNav({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const { toast: toastUI } = useToast()
   const [isExpanded, setIsExpanded] = useState(true)
   const [isOpen, setIsOpen] = useState(false)
 
@@ -94,6 +97,37 @@ export default function MobileDashboardNav({
             <MobileAgentDropdown />
           </div>
           <MobileDrawerLinks setIsOpen={setIsOpen} />
+          <div className="flex flex-col gap-2">
+            <Button
+              onClick={() =>
+                toast({
+                  title: "Test old toast",
+                  description: "This is a test of the old toast",
+                })
+              }
+            >
+              Test old toast
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() =>
+                toast({
+                  title: "Test new toast",
+                  description: "This is a test of the new toast",
+                  button: {
+                    label: "Test button",
+                    onClick: async (id: string | number) => {
+                      console.log("Test button clicked")
+                      await new Promise((resolve) => setTimeout(resolve, 1000))
+                      toast.dismiss(id)
+                    },
+                  },
+                })
+              }
+            >
+              Test new toast
+            </Button>
+          </div>
         </DrawerHeader>
         <DrawerFooter>{children}</DrawerFooter>
       </DrawerContent>
