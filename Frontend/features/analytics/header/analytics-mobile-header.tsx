@@ -15,7 +15,7 @@ export default function AnalyticsMobileHeader() {
   useEffect(() => {
     const handleScroll = () => {
       if (navRef.current) {
-        if (navRef.current.getBoundingClientRect().top <= 0) {
+        if (navRef.current.getBoundingClientRect().top <= 1) {
           setIsStuck(true)
         } else {
           setIsStuck(false)
