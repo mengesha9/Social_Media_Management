@@ -15,7 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { createClient } from "@/lib/supabase/client"
 import {
   securitySchema,
@@ -23,7 +23,6 @@ import {
 } from "@/schemas/settings/settings-page-schemas"
 
 export default function SecuritySettings() {
-  const { toast } = useToast()
   const supabase = createClient()
 
   const form = useForm<SecuritySchemaType>({

@@ -13,7 +13,7 @@ import { toast as sonnerToast } from "sonner"
 interface ToastProps {
   id: string | number
   title: string
-  variant?: "default" | "error" | "success" | "warning"
+  variant?: "default" | "destructive" | "success" | "warning"
   description?: string
   hideIcon?: boolean
   icon?: React.ReactNode
@@ -46,32 +46,32 @@ const className = {
   },
   container: {
     default: "bg-background ring-border",
-    error: "bg-destructive-background ring-destructive-border",
+    destructive: "bg-destructive-background ring-destructive-border",
     success: "bg-success-background ring-success-border",
     warning: "bg-warning-background ring-warning-border",
   },
   title: {
     default: "text-foreground",
-    error: "text-destructive-foreground",
+    destructive: "text-destructive-foreground",
     success: "text-success-foreground",
     warning: "text-warning-foreground",
     info: "text-foreground",
   },
   description: {
     default: "text-muted-foreground",
-    error: "text-destructive-foreground/70",
+    destructive: "text-destructive-foreground/70",
     success: "text-success-foreground/70",
     warning: "text-warning-foreground/70",
   },
   icon: {
     default: "text-foreground",
-    error: "text-destructive-foreground",
+    destructive: "text-destructive-foreground",
     success: "text-success-foreground",
     warning: "text-warning-foreground",
   },
   button: {
     default: "",
-    error: "border-destructive-border text-destructive-foreground",
+    destructive: "border-destructive-border text-destructive-foreground",
     success: "border-success-border text-success-foreground",
     warning: "border-warning-border text-warning-foreground",
   },
@@ -118,7 +118,7 @@ function Toast(props: ToastProps) {
               ) : (
                 <>
                   {variant === "default" && <InfoIcon />}
-                  {variant === "error" && <AlertTriangleIcon />}
+                  {variant === "destructive" && <AlertTriangleIcon />}
                   {variant === "success" && <CheckCircleIcon />}
                   {variant === "warning" && <AlertCircleIcon />}
                 </>

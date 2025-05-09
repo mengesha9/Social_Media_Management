@@ -15,7 +15,7 @@ import {
   PasswordFormValues,
   passwordSchema,
 } from "@/context/accounts/forgot-password-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
 import { useContext, useEffect, useState } from "react"
@@ -25,7 +25,6 @@ export default function ResetMode() {
   const { email, isLoading, error, setError, resetPassword, handleSignOut } =
     useContext(ForgotPasswordContext)!
 
-  const { toast } = useToast()
   const router = useRouter()
 
   // Add refresh confirmation when in reset mode and sign out on refresh
@@ -74,7 +73,8 @@ export default function ResetMode() {
   // Password validation states - managed locally
   const [passwordLongEnough, setPasswordLongEnough] = useState(false)
   const [passwordCapitalLetter, setPasswordCapitalLetter] = useState(false)
-  const [passwordSpecialCharacter, setPasswordSpecialCharacter] = useState(false)
+  const [passwordSpecialCharacter, setPasswordSpecialCharacter] =
+    useState(false)
   const [passwordNumber, setPasswordNumber] = useState(false)
 
   // Form state managed by React Hook Form
@@ -106,19 +106,20 @@ export default function ResetMode() {
   // Form submission - only pass values to provider when form is submitted
   const onSubmit = async (data: PasswordFormValues) => {
     if (setError) setError(null)
-    
+
     // Manually check if passwords match
     if (data.password !== data.confirmPassword) {
       // Set form error for confirmPassword field instead of using toast
-      form.setError("confirmPassword", { 
-        type: "manual", 
-        message: "Passwords do not match. Please make sure both passwords are identical." 
-      });
+      form.setError("confirmPassword", {
+        type: "manual",
+        message:
+          "Passwords do not match. Please make sure both passwords are identical.",
+      })
       return
     }
-    
+
     const result = await resetPassword(data.password, data.confirmPassword)
-    
+
     if (result.success) {
       toast({
         title: "Password Successfully Updated",
@@ -126,7 +127,7 @@ export default function ResetMode() {
           "Your password has been reset. Please log in with your new password.",
         variant: "default",
       })
-      
+
       // Short delay before redirect to ensure toast is visible
       setTimeout(() => {
         // Redirect to sign-in page after toast is shown
@@ -224,7 +225,9 @@ export default function ResetMode() {
           className="mt-4 w-full"
           variant="primary"
           loading={isLoading}
-          disabled={isLoading || !watchPassword || !form.watch("confirmPassword")}
+          disabled={
+            isLoading || !watchPassword || !form.watch("confirmPassword")
+          }
         >
           Reset Password
         </Button>

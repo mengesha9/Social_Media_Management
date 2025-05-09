@@ -25,28 +25,52 @@ import {
   UserIcon,
 } from "lucide-react"
 
+// !! make sure to update this if you change the height of the main nav
+const ANALYTICS_HEADER_HEIGHT_PX = 55
+
 export default function MobileDashboardNav({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
   const [isExpanded, setIsExpanded] = useState(true)
+  const [bottomStickyBoundary, setBottomStickyBoundary] = useState<
+    number | null
+  >(null)
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
-    let lastScrollY = window.scrollY
+    // let lastScrollY = window.scrollY
+
+    // const handleScroll = () => {
+    //   const currentScrollY = window.scrollY
+
+    //   if (currentScrollY > lastScrollY) {
+    //     // Scrolling down
+    //     setIsExpanded(false)
+    //   } else {
+    //     setIsExpanded(true)
+    //   }
+
+    //   lastScrollY = currentScrollY
+    // }
 
     const handleScroll = () => {
-      const currentScrollY = window.scrollY
-
-      if (currentScrollY > lastScrollY) {
-        // Scrolling down
-        setIsExpanded(false)
+      if (pathname.includes("analytics")) {
+        const el = document.getElementById("analytics-mobile-header")
+        if (!el) return
+        const rect = el.getBoundingClientRect()
+        const diff = rect.top - ANALYTICS_HEADER_HEIGHT_PX
+        if (diff <= 0) {
+          console.log(diff)
+          setBottomStickyBoundary(diff)
+        } else {
+          setBottomStickyBoundary(null)
+        }
       } else {
-        setIsExpanded(true)
+        setBottomStickyBoundary(null)
       }
-
-      lastScrollY = currentScrollY
     }
 
     window.addEventListener("scroll", handleScroll)
@@ -54,11 +78,14 @@ export default function MobileDashboardNav({
     return () => {
       window.removeEventListener("scroll", handleScroll)
     }
-  }, [])
+  }, [pathname])
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <nav
+        style={{
+          transform: `translateY(${bottomStickyBoundary || 0}px)`,
+        }}
         className={`bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg`}
         onClick={() => setIsExpanded(true)}
       >

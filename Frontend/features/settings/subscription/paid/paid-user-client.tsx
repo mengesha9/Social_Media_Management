@@ -1,6 +1,6 @@
 "use client"
 import { PRICE_IDS } from "@/constants/stripe"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import {
   renewSubscription,
@@ -23,7 +23,7 @@ export default function PaidUserClient({
 }) {
   const [userData, setUserData] = useState<UserInfo>(initialUserData)
   const [stripeData, setStripeData] = useState<StripeData>(initialStripeData)
-  const { toast } = useToast()
+
   // const router = useRouter()
 
   const handleRenewMonthly = async () => {

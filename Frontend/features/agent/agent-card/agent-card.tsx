@@ -10,10 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import FreeUserDialog from "@/features/accounts/marketing/free-user-dialog"
-import HourlyUserDialog from "@/features/accounts/marketing/hourly-user-dialog"
-import MaxAgentsDialog from "@/features/accounts/marketing/max-agents-dialog"
-import { toast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { deleteAgent } from "@/mutations/agent/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
@@ -28,6 +25,7 @@ import {
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
+import StartStopDialog from "../start-stop-dialog"
 
 export default function AgentCard({
   agent,
@@ -170,100 +168,7 @@ export default function AgentCard({
           >
             Analytics <ChartBarIcon className="h-4 w-4" />
           </Link>
-          {user.plan === "free" && (
-            <FreeUserDialog
-              title="Free users cannot start agents"
-              message="To start your agent, you have to upgrade from the free plan."
-            >
-              <Button loading={statusLoading}>
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            </FreeUserDialog>
-          )}
-          {user.plan === "hourly" && !isWithinTimeWindow && (
-            <HourlyUserDialog
-              title="Outside Operating Hours"
-              message="Your hourly plan only allows agent usage between 9am-5pm. Upgrade to a monthly plan for 24/7 access and additional features."
-            >
-              <Button loading={statusLoading}>
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            </HourlyUserDialog>
-          )}
-
-          {user.plan === "hourly" && !isUnderAgentLimit && (
-            <MaxAgentsDialog plan={user.plan}>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <MaxAgentsDialog plan={user.plan}>
-                  <Button loading={statusLoading}>
-                    Start agent <PlayIcon className="h-4 w-4" />
-                  </Button>
-                </MaxAgentsDialog>
-              )}
-            </MaxAgentsDialog>
-          )}
-          {user.plan === "hourly" &&
-            isUnderAgentLimit &&
-            isWithinTimeWindow &&
-            (isRunning ? (
-              <Button
-                loading={statusLoading}
-                onClick={() => handleStopAgent(agent.id)}
-              >
-                Stop agent <StopIcon className="h-4 w-4" />
-              </Button>
-            ) : (
-              <Button
-                loading={statusLoading}
-                onClick={() => handleStartAgent(agent.id)}
-              >
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            ))}
-          {user.plan === "monthly" && !isUnderAgentLimit && (
-            <>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <MaxAgentsDialog plan={user.plan}>
-                  <Button loading={statusLoading}>
-                    Start agent <PlayIcon className="h-4 w-4" />
-                  </Button>
-                </MaxAgentsDialog>
-              )}
-            </>
-          )}
-          {user.plan === "monthly" && isUnderAgentLimit && (
-            <>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStartAgent(agent.id)}
-                >
-                  Start agent <PlayIcon className="h-4 w-4" />
-                </Button>
-              )}
-            </>
-          )}
+          <StartStopDialog user={user} agent={agent} size="default" />
         </div>
       </div>
     </div>

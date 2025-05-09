@@ -33,7 +33,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { updateUser } from "@/mutations/user/updateUser"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
@@ -47,7 +47,6 @@ import { z } from "zod"
 const timezoneOptions = Intl.supportedValuesOf("timeZone")
 
 export default function AccountSettings({ user }: { user: UserInfo }) {
-  const { toast } = useToast()
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
   const form = useForm<z.infer<typeof personalUserInfoSchema>>({

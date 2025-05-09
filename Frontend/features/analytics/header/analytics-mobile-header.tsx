@@ -1,42 +1,25 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { Tabs, tabs, useAgentAnalytics } from "@/context/analytics-provider"
-import {
-  ArrowUpTrayIcon,
-  ChatBubbleLeftRightIcon,
-  Cog6ToothIcon,
-  FunnelIcon,
-  HeartIcon,
-  ListBulletIcon,
-} from "@heroicons/react/24/outline"
+import { useAgentAnalytics } from "@/context/analytics-provider"
+import StartStopDialog from "@/features/agent/start-stop-dialog"
+import { FunnelIcon } from "@heroicons/react/24/outline"
 import React, { useEffect, useRef, useState } from "react"
 
-// !! make sure to update this if you change the height of the main nav
-const MAIN_NAV_HEIGHT_PX = 55
-
 export default function AnalyticsMobileHeader() {
-  const { agentData, user, activeTab, setActiveTab } = useAgentAnalytics()
-  const { agentStatus, handleStartAgent, handleStopAgent, isLoading } =
-    useAgentStatus()
-  const [isShrunk, setIsShrunk] = useState(false)
+  const { agentData, user } = useAgentAnalytics()
+  const { agentStatus, isLoading } = useAgentStatus()
+  const [isStuck, setIsStuck] = useState(false)
   const navRef = useRef<HTMLDivElement>(null)
 
   // an effect that triggers on scroll
   useEffect(() => {
     const handleScroll = () => {
       if (navRef.current) {
-        if (navRef.current.getBoundingClientRect().top <= MAIN_NAV_HEIGHT_PX) {
-          setIsShrunk(true)
+        if (navRef.current.getBoundingClientRect().top <= 0) {
+          setIsStuck(true)
         } else {
-          setIsShrunk(false)
+          setIsStuck(false)
         }
       }
     }
@@ -47,56 +30,51 @@ export default function AnalyticsMobileHeader() {
   const statusLoading = isLoading === "all" || isLoading.includes(agentData.id)
   const isRunning = !!agentStatus.find((status) => status === agentData.id)
 
-  const tabListIcons = {
-    All: <ListBulletIcon className="h-5 w-5" />,
-    Posts: <ArrowUpTrayIcon className="h-5 w-5" />,
-    Replies: <ChatBubbleLeftRightIcon className="h-5 w-5" />,
-    Interactions: <HeartIcon className="h-5 w-5" />,
-    Permissions: <Cog6ToothIcon className="h-5 w-5" />,
-  }
-
   return (
-    <div className="relative -mx-2">
-      <div
-        ref={navRef}
-        className="pointer-events-none h-17.25 border-b opacity-0"
-      />
-      <div
-        style={{
-          transition: "padding .15s ease-in-out",
-        }}
-        className={`${isShrunk ? "fixed top-13.75 py-2" : "absolute top-0 py-4"} bg-background left-0 z-10 w-full border-b px-4`}
-      >
-        <nav className="flex justify-between gap-2">
-          <div></div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Select
-                value={activeTab}
-                onValueChange={(value) => setActiveTab(value as Tabs)}
-              >
-                <SelectTrigger
-                  className={`${isShrunk ? "!h-7 !py-1" : "!h-9 !py-2"} bg-background border shadow-sm`}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {tabs.map((tab) => (
-                    <SelectItem key={tab} value={tab}>
-                      {tabListIcons[tab as keyof typeof tabListIcons]}
-                      {tab}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button className={`${isShrunk ? "h-7" : "h-9"}`} variant="outline">
-              <FunnelIcon className="h-4 w-4" />
-              Filter
-            </Button>
+    <div
+      ref={navRef}
+      style={{
+        transition:
+          "padding .15s ease-in-out, margin .15s ease-in-out, width .15s ease-in-out, border-radius .15s ease-in-out, box-shadow .15s ease-in-out",
+      }}
+      id="analytics-mobile-header"
+      className={`${isStuck ? "-mx-2 w-[calc(100%+1rem)] rounded-t-none px-4 shadow-lg" : "mx-0 w-full rounded-t-lg px-2 shadow-none"} bg-background sticky top-0 left-0 z-10 overflow-hidden border-b py-2`}
+    >
+      <nav className="flex justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div
+            className={`${isStuck ? "translate-y-0 opacity-100 delay-25" : "pointer-events-none translate-y-4 opacity-0"} transition-all duration-150`}
+          >
+            <StartStopDialog user={user} agent={agentData} size="icon" />
           </div>
-        </nav>
-      </div>
+          <h2
+            className={`${isStuck ? "translate-y-0 opacity-100 delay-50" : "pointer-events-none translate-y-4 opacity-0"} font-medium transition-all duration-150`}
+          >
+            {agentData.name}
+          </h2>
+          <div
+            className={`${isStuck ? "translate-y-0 opacity-100 delay-75" : "pointer-events-none translate-y-4 opacity-0"} transition-all duration-150`}
+          >
+            {statusLoading ? (
+              <div className="bg-muted-less flex h-2.5 w-2.5 items-center justify-center rounded-full">
+                <div className="bg-muted-less h-2.5 w-2.5 animate-ping rounded-full" />
+              </div>
+            ) : isRunning ? (
+              <div className="bg-success-border flex h-2.5 w-2.5 items-center justify-center rounded-full">
+                <div className="bg-success-border h-2.5 w-2.5 animate-ping rounded-full" />
+              </div>
+            ) : (
+              <div className="bg-destructive-background border-destructive-border flex h-2.5 w-2.5 items-center justify-center rounded-full border" />
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline">
+            <FunnelIcon className="h-4 w-4" />
+            Filter
+          </Button>
+        </div>
+      </nav>
     </div>
   )
 }

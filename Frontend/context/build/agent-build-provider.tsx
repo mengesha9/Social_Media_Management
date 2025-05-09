@@ -1,5 +1,5 @@
 "use client"
-import { useToast } from "@/hooks/use-toast"
+
 import { createAgent } from "@/mutations/agent/createAgent"
 import { modifyAgent } from "@/mutations/agent/modifyAgent"
 import {
@@ -19,6 +19,7 @@ import { createEvaluationData } from "@/utils/build/createEvaluationData"
 import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
 import { updatePosts } from "@/utils/build/evaluation/updatePosts"
+import { toast } from "@/utils/toast"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -118,8 +119,6 @@ export function AgentBuildProvider({
   children,
   initialAgent,
 }: AgentBuildProviderProps) {
-  const { toast } = useToast()
-
   const [formData, setFormData] = useState<AgentBuildFormData>(
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
@@ -278,7 +277,7 @@ export function AgentBuildProvider({
     if (result.error || !result.data.updatedCharacter) {
       toast({
         title: "Evaluation Error",
-        description: result.error,
+        description: result.error || "Failed to update posts",
       })
       return { data: [], error: result.error }
     }

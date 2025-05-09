@@ -1,7 +1,7 @@
 "use client"
 
 import { PAYMENT_SUCCESS_STATUS_URL } from "@/constants/api"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { CheckIcon } from "lucide-react"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -13,7 +13,6 @@ export default function SubscriptionSuccess({
   plan: "free" | "basic" | "growth"
 }) {
   const router = useRouter()
-  const { toast } = useToast()
 
   const [isUpdated, setIsUpdated] = useState(false)
 
