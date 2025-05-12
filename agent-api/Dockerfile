@@ -6,6 +6,7 @@ WORKDIR /go/src/app
 
 COPY go.* ./
 RUN go mod download
+RUN go mod tidy
 
 COPY . .
 
