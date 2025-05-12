@@ -78,6 +78,9 @@ run:
     - third_party/
   skip-files:
     - ".*_test\\.go$"
+  path: "./..."
+  build-tags:
+    - integration
 
 issues:
   exclude-rules:
