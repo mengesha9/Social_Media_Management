@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 golang:1.22-alpine as build
+FROM --platform=linux/amd64 golang:1.24-alpine as build
 
 RUN apk add --no-cache git
 
