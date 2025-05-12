@@ -1,0 +1,259 @@
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogHeader,
+  AlertDialogContent,
+  AlertDialogTrigger,
+  AlertDialogCancel,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { PRICE_IDS } from "@/constants/stripe"
+import { UserInfo } from "@/types/user"
+import { format } from "date-fns"
+import {
+  AlertTriangle,
+  CalendarIcon,
+  ClockIcon,
+  UserIcon,
+  UserPlusIcon,
+} from "lucide-react"
+import React, { useState } from "react"
+
+export default function SubscriptionAgents({
+  user,
+  onNewAgent,
+  onCancelAgent,
+  onRenewAgent,
+}: {
+  user: UserInfo
+  onNewAgent: () => void
+  onCancelAgent: (id: string) => void
+  onRenewAgent: (id: string) => void
+}) {
+  const [loadingState, setLoadingState] = useState("")
+  const [isOpen, setIsOpen] = useState("")
+  const hasCancelledMonthly = user.subscriptions.find(
+    (sub) =>
+      sub.priceId === PRICE_IDS.MONTHLY && sub.subscriptionStatus === "canceled"
+  )
+
+  return (
+    <div className="animate-fade-in flex flex-col gap-6 rounded-md border p-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-medium">Agent Management</h2>
+        <p className="text-muted-foreground text-sm">
+          Here you can manage how many agents will auto-renew at the end of
+          their billing period.
+        </p>
+      </div>
+      <div className="bg-card-background flex flex-row items-center justify-between gap-4 rounded-md border p-4">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-row items-center gap-2">
+            <UserPlusIcon className="text-muted-foreground h-5 w-5" />
+            <p className="font-medium">Extra Agents</p>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {user.agentLimit - 1} extra agent
+            {user.agentLimit - 1 > 1 ? "s" : ""} will auto-renew next billing
+            cycle
+          </p>
+        </div>
+        {hasCancelledMonthly ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button disabled variant="primary" className="w-fit">
+                  Add agent
+                </Button>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>
+                You must reactivate your monthly subscription first to add an
+                extra agent.
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <>
+            {user.agentLimit >= 5 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled variant="primary" className="w-fit">
+                      Add agent
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You can add up to 4 additional agents.</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={async () => {
+                  setLoadingState("newAgent")
+                  await onNewAgent()
+                  setLoadingState("")
+                }}
+                loading={loadingState === "newAgent"}
+                disabled={loadingState !== ""}
+                className="w-fit"
+              >
+                Add agent
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        {user.subscriptions
+          .filter(
+            (subscription) =>
+              subscription.priceId === PRICE_IDS.ADDITIONAL_AGENT
+          )
+          .map((subscription) => (
+            <div
+              key={subscription.subscriptionId}
+              className={`flex items-center gap-2 rounded-md border p-4 ${subscription.subscriptionStatus === "canceled" ? "bg-secondary" : "bg-card-background"}`}
+            >
+              <div className="flex w-64 flex-row items-center gap-4">
+                <div
+                  className={`${subscription.subscriptionStatus === "canceled" ? "border-destructive-border text-destructive" : "text-muted-foreground"} bg-background flex rounded-md border p-2`}
+                >
+                  <UserIcon className="h-6 w-6" />
+                </div>
+                <div className="flex w-64 flex-col">
+                  <p
+                    className={`${subscription.subscriptionStatus === "canceled" ? "text-destructive" : "text-muted-foreground"} flex flex-row items-center gap-1 text-sm leading-none`}
+                  >
+                    <ClockIcon className="h-4 w-4" />
+                    {subscription.subscriptionStatus === "canceled"
+                      ? "Will end on"
+                      : "Will auto-renew on"}
+                  </p>
+                  <p className="font-medium">
+                    {format(new Date(subscription.periodEnd), "MMMM do, yyyy")}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <p className="text-muted-foreground flex flex-row items-center gap-1 text-sm leading-none">
+                  <CalendarIcon className="h-4 w-4" />
+                  Agent added on
+                </p>
+                <p className="font-medium">
+                  {format(new Date(subscription.createdAt), "MMMM do, yyyy")}
+                </p>
+              </div>
+              <div className="ml-auto">
+                <AlertDialog open={isOpen === subscription.subscriptionId}>
+                  {subscription.subscriptionStatus === "canceled" ? (
+                    <>
+                      {hasCancelledMonthly ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div>
+                              <Button
+                                disabled
+                                variant="outline"
+                                className="w-fit"
+                              >
+                                Reactivate agent
+                              </Button>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>
+                              You must reactivate your monthly subscription
+                              first to reactivate this agent.
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          className="w-fit"
+                          loading={loadingState === subscription.subscriptionId}
+                          disabled={loadingState !== ""}
+                          onClick={async () => {
+                            setLoadingState(subscription.subscriptionId)
+                            await onRenewAgent(subscription.subscriptionId)
+                            setLoadingState("")
+                          }}
+                        >
+                          Reactivate agent
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="destructive-outline"
+                        className="w-fit"
+                        loading={loadingState === subscription.subscriptionId}
+                        disabled={loadingState !== ""}
+                        onClick={() => setIsOpen(subscription.subscriptionId)}
+                      >
+                        Cancel agent
+                      </Button>
+                    </AlertDialogTrigger>
+                  )}
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="flex flex-row items-center gap-2">
+                        <AlertTriangle className="h-6 w-6" /> Are you sure?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        You will still be able to use this extra agent until{" "}
+                        {format(
+                          new Date(subscription.periodEnd),
+                          "MMMM do, yyyy"
+                        )}
+                        . Your subscription will not renew on that date, and you
+                        will lose access to the additional agent. This can be
+                        undone at any time before{" "}
+                        {format(
+                          new Date(subscription.periodEnd),
+                          "MMMM do, yyyy"
+                        )}
+                        .
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel asChild>
+                        <Button variant="outline" onClick={() => setIsOpen("")}>
+                          Go back
+                        </Button>
+                      </AlertDialogCancel>
+
+                      <Button
+                        variant="destructive"
+                        loading={loadingState === subscription.subscriptionId}
+                        onClick={async () => {
+                          setLoadingState(subscription.subscriptionId)
+                          await onCancelAgent(subscription.subscriptionId)
+                          setLoadingState("")
+                          setIsOpen("")
+                        }}
+                      >
+                        Cancel agent
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
+          ))}
+      </div>
+    </div>
+  )
+}

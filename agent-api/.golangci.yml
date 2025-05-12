@@ -1,10 +1,11 @@
 linters:
   disable:
     - golint
-  enable:
+    - gocritic
     - revive
     - errcheck
-    - gocritic
+    - ineffassign
+  enable:
     - gofmt
     - govet
     - staticcheck

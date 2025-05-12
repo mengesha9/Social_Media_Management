@@ -52,6 +52,7 @@ import {
     type Evaluator,
     type Memory,
     type DirectoryItem,
+    BehaviorSettings,
 } from "./types.ts";
 import { stringToUuid } from "./uuid.ts";
 import { glob } from "glob";
@@ -85,6 +86,11 @@ export class AgentRuntime implements IAgentRuntime {
      * The ID of the user who created the agent
      */
     userId: string;
+
+    /**
+     * The Agents behavior settings
+     */
+    behaviorSettings: BehaviorSettings;
 
     /**
      * The base URL of the server where the agent's requests are processed.
@@ -254,6 +260,7 @@ export class AgentRuntime implements IAgentRuntime {
         plugins?: Plugin[];
         providers?: Provider[];
         modelProvider: ModelProviderName;
+        behaviorSettings: BehaviorSettings;
 
         services?: Service[]; // Map of service name to service instance
         managers?: IMemoryManager[]; // Map of table name to memory manager
@@ -295,6 +302,7 @@ export class AgentRuntime implements IAgentRuntime {
         }
         this.databaseAdapter = opts.databaseAdapter;
         this.userId = opts.userId;
+        this.behaviorSettings = opts.behaviorSettings;
         // use the character id if it exists, otherwise use the agentId if it is passed in, otherwise use the character name
         this.agentId =
             opts.character?.id ??

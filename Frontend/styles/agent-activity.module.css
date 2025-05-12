@@ -1,0 +1,59 @@
+.timelineItem {
+  animation: popIn 0.5s ease-in-out;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    scale: 0.9;
+  }
+  50% {
+    opacity: 0;
+    transform: translateY(10px);
+    scale: 0.9;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+    scale: 1;
+  }
+}
+
+.timelineItemToMove {
+  animation: moveDown 0.5s ease-in-out;
+}
+
+@keyframes moveDown {
+  0% {
+    transform: translateY(calc((var(--new-action-height) + 1rem - 6px) * -1));
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.tabContent[data-state="active"] {
+  animation: tabsFaceIn 0.15s 0.15s ease-in-out backwards;
+}
+
+@keyframes tabsFaceIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.tabContent[data-state="inactive"] {
+  animation: tabsFaceOut 0.15s ease-in-out forwards;
+}
+
+@keyframes tabsFaceOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

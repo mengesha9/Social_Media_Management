@@ -1,0 +1,8 @@
+{
+  "name": "squib",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "frontend"
+  ]
+}
