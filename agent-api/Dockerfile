@@ -6,9 +6,9 @@ WORKDIR /go/src/app
 
 COPY go.* ./
 RUN go mod download
-RUN go mod tidy
 
 COPY . .
+RUN go mod tidy
 
 RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/app
 
