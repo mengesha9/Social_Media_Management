@@ -1,21 +1,26 @@
 package agents
 
 import (
+	"agentapi/api/types"
 	"agentapi/models"
+	"database/sql"
+	"encoding/json"
+	"fmt"
 	"log"
 
 	"github.com/google/uuid"
 )
 
 type AgentService interface {
-	StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error
+	StartAgent(id uuid.UUID, data *types.Agent, userId string) error
 	StopAgent(id uuid.UUID) error
 	GetAgentStatus(id []string) (map[string]bool, error)
 }
 
-type agentService struct{}
+type agentService struct {
+}
 
-func NewAgentService() AgentService {
+func NewAgentService(db *sql.DB, stripeKey string, hourlyMeterID string) AgentService {
 	return &agentService{}
 }
 
@@ -23,107 +28,115 @@ func (s *agentService) GetAgentStatus(id []string) (map[string]bool, error) {
 	return getAgentStatusFromRunner(id)
 }
 
-func (s *agentService) StartAgent(id uuid.UUID, data models.DirectAgentData, userId string) error {
+func (s *agentService) StartAgent(id uuid.UUID, data *types.Agent, userId string) error {
 	log.Printf("Starting agent with ID %s", id.String())
+
+	if data == nil {
+		return fmt.Errorf("agent data is nil")
+	}
+
+	if data.Auth == nil {
+		return fmt.Errorf("agent auth data is nil")
+	}
+
+	if data.AgentBehaviorLimits == nil {
+		return fmt.Errorf("agent behavior limits are nil")
+	}
+
+	if data.Character == nil {
+		return fmt.Errorf("agent character data is nil")
+	}
 
 	idStr := id.String()
 
-	twitterEmail := data.Settings.TWITTER_EMAIL
-	twitterPassword := data.Settings.TWITTER_PASSWORD
-	twitterUsername := data.Settings.TWITTER_USERNAME
-
-	postIntervalMin := data.Settings.POST_INTERVAL_MIN
-	postIntervalMax := data.Settings.POST_INTERVAL_MAX
-
-	settings := &models.Settings{
-		Model:             &data.Settings.Model,
-		POST_INTERVAL_MAX: &postIntervalMax,
-		POST_INTERVAL_MIN: &postIntervalMin,
-		TWITTER_EMAIL:     &twitterEmail,
-		TWITTER_PASSWORD:  &twitterPassword,
-		TWITTER_USERNAME:  &twitterUsername,
+	SettingsStruct := &models.Settings{
+		Model:            &data.ModelProvider,
+		TWITTER_EMAIL:    data.Auth.Twitter.Email,
+		TWITTER_PASSWORD: data.Auth.Twitter.Password,
+		TWITTER_USERNAME: data.Auth.Twitter.Username,
 	}
-	log.Printf("Mapped settings (excluding sensitive data): Model=%s, POST_INTERVAL_MIN=%s, POST_INTERVAL_MAX=%s, TWITTER_USERNAME=%s",
-		*settings.Model, *settings.POST_INTERVAL_MIN, *settings.POST_INTERVAL_MAX, *settings.TWITTER_USERNAME)
 
-	config := models.Character{
+	PostFrequency := &models.ActionFrequency{
+		Max: data.AgentBehaviorLimits.PostFrequency.Max,
+		Min: data.AgentBehaviorLimits.PostFrequency.Min,
+	}
+
+	ReplyFrequency := &models.ActionFrequency{
+		Max: data.AgentBehaviorLimits.ReplyFrequency.Max,
+		Min: data.AgentBehaviorLimits.ReplyFrequency.Min,
+	}
+
+	RepostFrequency := &models.ActionFrequency{
+		Max: data.AgentBehaviorLimits.RepostFrequency.Max,
+		Min: data.AgentBehaviorLimits.RepostFrequency.Min,
+	}
+
+	LikeFrequency := &models.ActionFrequency{
+		Max: data.AgentBehaviorLimits.LikeFrequency.Max,
+		Min: data.AgentBehaviorLimits.LikeFrequency.Min,
+	}
+
+	BehaviorLimitsStruct := &models.BehaviorLimits{
+		PostFrequency:          *PostFrequency,
+		ReplyFrequency:         *ReplyFrequency,
+		RepostFrequency:        *RepostFrequency,
+		LikeFrequency:          *LikeFrequency,
+		RequiresPostApproval:   data.AgentBehaviorLimits.RequiresPostApproval,
+		RequiresReplyApproval:  data.AgentBehaviorLimits.RequiresReplyApproval,
+		RequiresRepostApproval: data.AgentBehaviorLimits.RequiresRepostApproval,
+		RequiresLikeApproval:   data.AgentBehaviorLimits.RequiresLikeApproval,
+	}
+
+	log.Printf("Mapped settings (excluding sensitive data): Model=%s, TWITTER_USERNAME=%s",
+		*SettingsStruct.Model, *SettingsStruct.TWITTER_USERNAME)
+
+	messageExamples := make([]models.MessageExample, len(data.Character.MessageExamples))
+	for i, ex := range data.Character.MessageExamples {
+		if ex.User == nil || ex.Content == nil || ex.Content.Text == nil {
+			return fmt.Errorf("invalid message example at index %d: missing required fields", i)
+		}
+		messageExamples[i] = models.MessageExample{
+			Role:    *ex.User,
+			Content: models.Content{Text: *ex.Content.Text},
+		}
+	}
+
+	config := models.ElizaCharacter{
 		ID:              &idStr,
 		UserID:          &userId,
 		Name:            data.Name,
-		System:          &data.System,
+		System:          &data.Character.SystemPrompt,
 		ModelProvider:   "together",
-		Bio:             data.Bio,
-		Lore:            data.Lore,
-		MessageExamples: data.MessageExamples,
-		PostExamples:    data.PostExamples,
-		Topics:          data.Topics,
-		Adjectives:      data.Adjectives,
-		Knowledge:       data.Knowledge,
+		Bio:             data.Character.Bio,
+		Lore:            data.Character.Lore,
+		MessageExamples: [][]models.MessageExample{messageExamples},
+		PostExamples:    data.Character.PostExamples,
+		Topics:          data.Character.Topics,
+		Adjectives:      data.Character.Adjectives,
+		Knowledge:       data.Character.Knowledge,
 		Plugins:         []models.StringPluginPair{},
 		Clients:         data.Clients,
-		Settings:        settings,
+		Settings:        SettingsStruct,
 		Style: models.Style{
-			All:  data.Style.All,
-			Chat: data.Style.Chat,
-			Post: data.Style.Post,
+			All:  data.Character.GeneralStyle,
+			Chat: data.Character.ChatStyle,
+			Post: data.Character.PostStyle,
 		},
+		BehaviorLimits: BehaviorLimitsStruct,
 	}
 
-	log.Printf("Created character config: %+v", config)
-
-	if config.Bio == nil {
-		log.Printf("Initializing Bio array")
-		config.Bio = make([]string, 0)
-	}
-	if config.Lore == nil {
-		log.Printf("Initializing Lore array")
-		config.Lore = make([]string, 0)
-	}
-	if config.MessageExamples == nil {
-		log.Printf("Initializing MessageExamples array")
-		config.MessageExamples = make([][]models.MessageExample, 0)
-	}
-	if config.PostExamples == nil {
-		log.Printf("Initializing PostExamples array")
-		config.PostExamples = make([]string, 0)
-	}
-	if config.Topics == nil {
-		log.Printf("Initializing Topics array")
-		config.Topics = make([]string, 0)
-	}
-	if config.Adjectives == nil {
-		log.Printf("Initializing Adjectives array")
-		config.Adjectives = make([]string, 0)
-	}
-	if config.Knowledge == nil {
-		log.Printf("Initializing Knowledge array")
-		config.Knowledge = make([]string, 0)
-	}
-	if config.Clients == nil {
-		log.Printf("Initializing Clients array")
-		config.Clients = make([]string, 0)
-	}
-	if config.Style.All == nil {
-		log.Printf("Initializing Style.All array")
-		config.Style.All = make([]string, 0)
-	}
-	if config.Style.Chat == nil {
-		log.Printf("Initializing Style.Chat array")
-		config.Style.Chat = make([]string, 0)
-	}
-	if config.Style.Post == nil {
-		log.Printf("Initializing Style.Post array")
-		config.Style.Post = make([]string, 0)
-	}
-
-	by, err := config.ToAgentRunnerFormat()
+	stringifiedConfig, err := json.Marshal(config)
 	if err != nil {
-		log.Printf("Error converting config to agent runner format: %v", err)
+		log.Printf("Error stringifying config: %v", err)
 		return err
 	}
 
-	log.Printf("Sending config to agent runner: %s", *by)
-	return startAgentInRunner(id, *by)
+	if err := startAgentInRunner(id, string(stringifiedConfig)); err != nil {
+		log.Printf("Error starting agent in runner: %v", err)
+		return err
+	}
+
+	return nil
 }
 
 func (s *agentService) StopAgent(id uuid.UUID) error {

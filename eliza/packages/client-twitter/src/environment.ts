@@ -67,6 +67,18 @@ export const twitterEnvSchema = z.object({
     */
     POST_INTERVAL_MIN: z.number().int(),
     POST_INTERVAL_MAX: z.number().int(),
+    // // adding these here:
+    // REPLY_FREQUENCY_MIN: z.number().int(),
+    // REPLY_FREQUENCY_MAX: z.number().int(),
+    // REPOST_FREQUENCY_MIN: z.number().int(),
+    // REPOST_FREQUENCY_MAX: z.number().int(),
+    // LIKE_FREQUENCY_MIN: z.number().int(),
+    // LIKE_FREQUENCY_MAX: z.number().int(),
+    // REQUIRES_POST_APPROVAL: z.boolean(),
+    // REQUIRES_REPLY_APPROVAL: z.boolean(),
+    // REQUIRES_REPOST_APPROVAL: z.boolean(),
+    // REQUIRES_LIKE_APPROVAL: z.boolean(),
+    // // end of new fields
     ENABLE_ACTION_PROCESSING: z.boolean(),
     ACTION_INTERVAL: z.number().int(),
     POST_IMMEDIATELY: z.boolean(),
@@ -186,6 +198,80 @@ export async function validateTwitterConfig(
                     process.env.POST_INTERVAL_MAX,
                 180 // 3 hours
             ),
+
+            // ! START OF CHANGES
+
+            // // int in minutes
+            // REPLY_FREQUENCY_MIN: safeParseInt(
+            //     runtime.getSetting("REPLY_FREQUENCY_MIN") ||
+            //         process.env.REPLY_FREQUENCY_MIN,
+            //     1
+            // ),
+
+            // // int in minutes
+            // REPLY_FREQUENCY_MAX: safeParseInt(
+            //     runtime.getSetting("REPLY_FREQUENCY_MAX") ||
+            //         process.env.REPLY_FREQUENCY_MAX,
+            //     1
+            // ),
+
+            // // int in minutes
+            // REPOST_FREQUENCY_MIN: safeParseInt(
+            //     runtime.getSetting("REPOST_FREQUENCY_MIN") ||
+            //         process.env.REPOST_FREQUENCY_MIN,
+            //     1
+            // ),
+
+            // // int in minutes
+            // REPOST_FREQUENCY_MAX: safeParseInt(
+            //     runtime.getSetting("REPOST_FREQUENCY_MAX") ||
+            //         process.env.REPOST_FREQUENCY_MAX,
+            //     1
+            // ),
+
+            // // int in minutes
+            // LIKE_FREQUENCY_MIN: safeParseInt(
+            //     runtime.getSetting("LIKE_FREQUENCY_MIN") ||
+            //         process.env.LIKE_FREQUENCY_MIN,
+            //     1
+            // ),
+
+            // // int in minutes
+            // LIKE_FREQUENCY_MAX: safeParseInt(
+            //     runtime.getSetting("LIKE_FREQUENCY_MAX") ||
+            //         process.env.LIKE_FREQUENCY_MAX,
+            //     1
+            // ),
+
+            // // bool
+            // REQUIRES_POST_APPROVAL:
+            //     parseBooleanFromText(
+            //         runtime.getSetting("REQUIRES_POST_APPROVAL") ||
+            //             process.env.REQUIRES_POST_APPROVAL
+            //     ) ?? false,
+
+            // // bool
+            // REQUIRES_REPLY_APPROVAL:
+            //     parseBooleanFromText(
+            //         runtime.getSetting("REQUIRES_REPLY_APPROVAL") ||
+            //             process.env.REQUIRES_REPLY_APPROVAL
+            //     ) ?? false,
+
+            // // bool
+            // REQUIRES_REPOST_APPROVAL:
+            //     parseBooleanFromText(
+            //         runtime.getSetting("REQUIRES_REPOST_APPROVAL") ||
+            //             process.env.REQUIRES_REPOST_APPROVAL
+            //     ) ?? false,
+
+            // // bool
+            // REQUIRES_LIKE_APPROVAL:
+            //     parseBooleanFromText(
+            //         runtime.getSetting("REQUIRES_LIKE_APPROVAL") ||
+            //             process.env.REQUIRES_LIKE_APPROVAL
+            //     ) ?? false,
+
+            // // ! END OF CHANGES
 
             // bool
             ENABLE_ACTION_PROCESSING:

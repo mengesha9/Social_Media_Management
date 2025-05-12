@@ -19,7 +19,6 @@ type ScrapingJob struct {
 type AnalyticsJob struct {
 	Username  string `json:"username"`            // Required: Twitter username to analyze
 	TimeRange string `json:"timeRange,omitempty"` // Optional: Time range for analysis (24h, 7d, 14d, 30d, 12m), defaults to 7d
-	RawData   bool   `json:"rawData,omitempty"`   // Optional: Whether to return raw data, defaults to false
 }
 
 type RawAnalyticsJob struct {
@@ -68,7 +67,7 @@ type JobResponse struct {
 type JobStatus struct {
 	JobID        string      `json:"jobId"`
 	State        string      `json:"state"`
-	Progress     int         `json:"progress"`
+	Progress     float64     `json:"progress"`
 	Result       interface{} `json:"result"`
 	FailedReason string      `json:"failedReason"`
 }

@@ -6,7 +6,7 @@ export class BioAgent extends BaseAgent {
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
-    return `Analyze this Twitter user's profile and tweets to create 15-20 powerful biography sentences covering both professional and personal aspects:
+    return `Analyze this Twitter user's profile and tweets to create 20-25 powerful biography sentences covering both professional and personal aspects - must be an even blend:
 
 Handler: ${username}
 Name: ${profile?.name || username}
@@ -57,6 +57,11 @@ Create biography sentences that cover:
 - Published works
 - Social influence
 
+6. Interesting Facts
+- Fun facts about the user
+- Random facts about the user
+- Unusual facts about the user
+
 Each sentence must:
 - Be concise and impactful (15-25 words)
 - Focus on one clear aspect
@@ -64,6 +69,8 @@ Each sentence must:
 - Use active voice
 - Be grounded in evidence
 - Balance professional and personal aspects
+
+No spelling mistakes.
 
 Example format:
 "John leads AI research at TechCorp, focusing on breakthrough applications in natural language processing."
@@ -80,7 +87,7 @@ Example format:
           items: { type: "string" },
           description: "Array of 15-20 powerful biography sentences",
           minItems: 15,
-          maxItems: 20,
+          maxItems: 30,
         },
       },
       required: ["bio"],
@@ -93,6 +100,7 @@ Example format:
       recentTweets,
       schema
     );
-    return result.bio;
+
+    return { bio: result.bio || [] };
   }
 }

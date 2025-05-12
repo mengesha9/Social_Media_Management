@@ -4,22 +4,24 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"sort"
 
-	"agentapi/services/analytics"
+	"agentapi/api/client"
+	"agentapi/api/types"
 	"agentapi/services/scraper"
 
 	"github.com/gorilla/mux"
 )
 
 type Handler struct {
-	scraperService   *scraper.ScraperService
-	analyticsService *analytics.AnalyticsService
+	scraperService *scraper.ScraperService
+	client         *client.Client
 }
 
-func NewHandler(scraperService *scraper.ScraperService, analyticsService *analytics.AnalyticsService) *Handler {
+func NewHandler(scraperService *scraper.ScraperService, client *client.Client) *Handler {
 	return &Handler{
-		scraperService:   scraperService,
-		analyticsService: analyticsService,
+		scraperService: scraperService,
+		client:         client,
 	}
 }
 
@@ -86,6 +88,31 @@ func (h *Handler) CancelJob(w http.ResponseWriter, r *http.Request) {
 
 // Analytics Handlers
 
+func (h *Handler) SubmitRawAnalyticsJob(w http.ResponseWriter, r *http.Request) {
+	queryParams := r.URL.Query()
+	agentID := queryParams.Get("agentId")
+	username := queryParams.Get("username")
+
+	if agentID == "" || username == "" {
+		http.Error(w, "Agent ID and username are required", http.StatusBadRequest)
+		return
+	}
+
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentID,
+		Username:  username,
+		TimeRange: "30d",
+	}
+
+	response, err := h.scraperService.SubmitRawAnalyticsJob(job)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+}
 func (h *Handler) SubmitAnalyticsJob(w http.ResponseWriter, r *http.Request) {
 	var job scraper.AnalyticsJob
 	if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
@@ -145,27 +172,27 @@ func (h *Handler) CancelAnalyticsJob(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
-func (h *Handler) SubmitAgentAnalyticsJob(w http.ResponseWriter, r *http.Request) {
-	var job scraper.RawAnalyticsJob
-	if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
+func (h *Handler) SubmitAgentAnalyticsJob(agentId string, username string) (*scraper.JobResponse, error) {
+	job := scraper.RawAnalyticsJob{
+		AgentID:   agentId,
+		Username:  username,
+		TimeRange: "30d",
 	}
 
 	response, err := h.scraperService.SubmitRawAnalyticsJob(job)
 	if err != nil {
 		log.Printf("Error submitting raw analytics job: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	return response, nil
 }
 
 func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	agentID := vars["agentId"]
+
+	log.Printf("Updating analytics table for agent %s", agentID)
 
 	var data scraper.RawAnalyticsResult
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -173,7 +200,92 @@ func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := h.analyticsService.UpdateEngagementMetrics(r.Context(), agentID, data)
+	likesReceivedCount := 0
+	repliesReceivedCount := 0
+	repostsReceivedCount := 0
+
+	for _, tweet := range data.Data {
+		likesReceivedCount += tweet.Likes
+		repliesReceivedCount += tweet.ReplyCount
+		repostsReceivedCount += tweet.RetweetCount
+	}
+
+	type tweetWithScore struct {
+		tweet scraper.AnalyticsResultTweet
+		score int
+	}
+
+	// Create sets of top tweets by different metrics
+	topTweets := make(map[string]scraper.AnalyticsResultTweet)
+
+	// Helper function to process tweets by metric
+	processTweets := func(tweets []scraper.AnalyticsResultTweet, scoreFunc func(t scraper.AnalyticsResultTweet) int) []tweetWithScore {
+		scored := make([]tweetWithScore, len(tweets))
+		for i, t := range tweets {
+			scored[i] = tweetWithScore{tweet: t, score: scoreFunc(t)}
+		}
+		// Sort by score in descending order
+		sort.Slice(scored, func(i, j int) bool {
+			return scored[i].score > scored[j].score
+		})
+		return scored
+	}
+
+	// Get top tweets by likes
+	likedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.Likes
+	})
+
+	// Get top tweets by replies
+	repliedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.ReplyCount
+	})
+
+	// Get top tweets by reposts
+	repostedTweets := processTweets(data.Data, func(t scraper.AnalyticsResultTweet) int {
+		return t.RetweetCount
+	})
+
+	// Add top 5 from each category, avoiding duplicates
+	addTopTweets := func(tweets []tweetWithScore) {
+		count := 0
+		for _, t := range tweets {
+			if count >= 5 {
+				break
+			}
+			if _, exists := topTweets[t.tweet.ID]; !exists {
+				topTweets[t.tweet.ID] = t.tweet
+				count++
+			}
+		}
+	}
+
+	addTopTweets(likedTweets)
+	addTopTweets(repliedTweets)
+	addTopTweets(repostedTweets)
+
+	// Convert map to array
+	tweetsArray := make([]types.AnalyticsResultTweet, 0, len(topTweets))
+	for _, tweet := range topTweets {
+		tweetsArray = append(tweetsArray, types.AnalyticsResultTweet{
+			Id:           tweet.ID,
+			Text:         tweet.Text,
+			CreatedAt:    tweet.CreatedAt,
+			Likes:        tweet.Likes,
+			ReplyCount:   tweet.ReplyCount,
+			RetweetCount: tweet.RetweetCount,
+			PermanentUrl: tweet.PermanentURL,
+		})
+	}
+
+	apiData := types.PostAnalyticsUpdateTableAgentIdJSONRequestBody{
+		Tweets:               tweetsArray,
+		LikesReceivedCount:   likesReceivedCount,
+		RepliesReceivedCount: repliesReceivedCount,
+		RepostsReceivedCount: repostsReceivedCount,
+	}
+
+	err := h.client.UpdateAgentAnalytics(r.Context(), agentID, apiData)
 	if err != nil {
 		log.Printf("Error updating analytics table: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -181,5 +293,5 @@ func (h *Handler) UpdateAnalyticsTable(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics updated successfully"})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Engagement metrics and top tweets updated successfully"})
 }

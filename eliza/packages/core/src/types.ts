@@ -357,6 +357,29 @@ export interface State {
     [key: string]: unknown;
 }
 
+export interface BehaviorSettings {
+    postFrequency: {
+        min: number;
+        max: number;
+    };
+    replyFrequency: {
+        min: number;
+        max: number;
+    };
+    repostFrequency: {
+        min: number;
+        max: number;
+    };
+    likeFrequency: {
+        min: number;
+        max: number;
+    };
+    requiresPostApproval: boolean;
+    requiresReplyApproval: boolean;
+    requiresRepostApproval: boolean;
+    requiresLikeApproval: boolean;
+}
+
 /**
  * Represents a stored memory/message
  */
@@ -703,6 +726,9 @@ export type Character = {
     /** Optional unique identifier */
     id?: UUID;
     userId: string;
+
+    /** behavor settings */
+    behaviorLimits: BehaviorSettings;
 
     /** Character name */
     name: string;
@@ -1249,6 +1275,7 @@ export interface IAgentRuntime {
     actions: Action[];
     evaluators: Evaluator[];
     plugins: Plugin[];
+    behaviorSettings: BehaviorSettings;
 
     fetch?: typeof fetch | null;
 

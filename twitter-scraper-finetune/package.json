@@ -11,7 +11,9 @@
     "finetune": "node ./scripts/finetune.js",
     "finetune:test": "node ./scripts/finetune.js --test",
     "server": "node src/server/index.js",
-    "server:dev": "nodemon src/server/index.js"
+    "server:dev": "nodemon src/server/index.js",
+    "get-cookies": "node scripts/get-twitter-cookies.js",
+    "debug-cookies": "node scripts/debug-cookies.js"
   },
   "keywords": [],
   "author": "dreaminglucid",
@@ -36,6 +38,7 @@
     "openai": "^4.73.1",
     "ora": "^8.1.0",
     "progress": "^2.0.3",
+    "puppeteer": "^24.7.0",
     "puppeteer-cluster": "^0.24.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-adblocker": "^2.13.6",
@@ -43,7 +46,8 @@
     "redis": "^4.6.13",
     "together-ai": "^0.13.0",
     "ua-parser-js": "^2.0.0-rc.1",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "ioredis": "^5.3.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.9"
