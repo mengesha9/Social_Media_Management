@@ -101,7 +101,7 @@ Options:
 
 ### Development Build (`--dev` flag or using compose.dev.yaml)
 
-- Uses dev-specific Docker images with "dev-" prefix: `magacek/dev-squib`, etc.
+- Uses staging-specific Docker images with "staging-" prefix: `magacek/staging-squib`, etc.
 - Includes hot reloading for both Go and Node.js services
 - Mounts local volumes for live code updates
 - Includes development tools and debugging support

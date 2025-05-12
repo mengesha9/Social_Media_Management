@@ -17,15 +17,21 @@ function createRedisClient(type) {
       `Creating Redis Cluster client for ${type || "default"} connection`
     );
 
+    const baseRedisOptions = {
+      password: config.redis.password,
+      maxRetriesPerRequest:
+        type === "subscriber" || type === "bclient"
+          ? null
+          : config.redis.maxRetriesPerRequest,
+      enableReadyCheck: type !== "subscriber" && type !== "bclient",
+      retryStrategy: config.redis.retryStrategy,
+    };
+
     return new Redis.Cluster(config.redis.clusterNodes, {
-      redisOptions: {
-        password: config.redis.password,
-        ...clientOptions,
-      },
+      redisOptions: baseRedisOptions,
       clusterRetryStrategy: (times) => {
         return Math.min(times * 200, 3000);
       },
-      ...config.redis.clusterOptions,
     });
   }
 
@@ -40,8 +46,12 @@ function createRedisClient(type) {
   });
 }
 
-function createQueue(name, customSettings = {}) {
-  const queue = new Queue(name, {
+function createQueue(queueNameSuffix, customSettings = {}) {
+  // Using a single character inside the hash tag ensures all keys will hash to the same slot
+  const queuePrefix = `{x}bull`;
+  
+  const queue = new Queue(queueNameSuffix, {
+    prefix: queuePrefix,
     createClient: function (type) {
       switch (type) {
         case "client":
@@ -64,7 +74,7 @@ function createQueue(name, customSettings = {}) {
 }
 
 export const scraperQueue = createQueue("scraper");
-export const rateLimitQueue = createQueue("rateLimit", { timeout: 10000 }); // Shorter timeout for rate limit jobs
+export const rateLimitQueue = createQueue("rateLimit", { timeout: 10000 });
 export const analyticsQueue = createQueue("analytics");
 export const fallbackQueue = createQueue("fallback");
 export const rawAnalyticsQueue = createQueue("raw-analytics");
@@ -90,8 +100,22 @@ const cleanupOldJobs = async (queue) => {
     const startTime = Date.now();
     console.log(`Starting cleanup for queue ${queue.name}`);
 
-    const completedJobs = await queue.getCompleted(0, 1000);
-    const failedJobs = await queue.getFailed(0, 1000);
+    let completedJobs = [];
+    let failedJobs = [];
+
+    try {
+      completedJobs = await queue.getCompleted(0, 1000);
+    } catch (error) {
+      console.error(`Error getting completed jobs for queue ${queue.name}:`, error);
+      // Continue with an empty list
+    }
+
+    try {
+      failedJobs = await queue.getFailed(0, 1000);
+    } catch (error) {
+      console.error(`Error getting failed jobs for queue ${queue.name}:`, error);
+      // Continue with an empty list
+    }
 
     let cleanedCompleted = 0;
     let cleanedFailed = 0;
@@ -108,8 +132,21 @@ const cleanupOldJobs = async (queue) => {
       );
 
       if (jobsToRemove.length > 0) {
-        await Promise.all(jobsToRemove.map((job) => job.remove()));
-        cleanedCompleted += jobsToRemove.length;
+        try {
+          await Promise.all(jobsToRemove.map(async (job) => {
+            try {
+              await job.remove();
+              return true;
+            } catch (removeError) {
+              console.error(`Failed to remove completed job ${job.id}:`, removeError);
+              return false;
+            }
+          })).then(results => {
+            cleanedCompleted += results.filter(Boolean).length;
+          });
+        } catch (batchError) {
+          console.error(`Error removing batch of completed jobs:`, batchError);
+        }
       }
 
       if (i + batchSize < completedJobs.length) {
@@ -127,8 +164,21 @@ const cleanupOldJobs = async (queue) => {
       );
 
       if (jobsToRemove.length > 0) {
-        await Promise.all(jobsToRemove.map((job) => job.remove()));
-        cleanedFailed += jobsToRemove.length;
+        try {
+          await Promise.all(jobsToRemove.map(async (job) => {
+            try {
+              await job.remove();
+              return true;
+            } catch (removeError) {
+              console.error(`Failed to remove failed job ${job.id}:`, removeError);
+              return false;
+            }
+          })).then(results => {
+            cleanedFailed += results.filter(Boolean).length;
+          });
+        } catch (batchError) {
+          console.error(`Error removing batch of failed jobs:`, batchError);
+        }
       }
 
       if (i + batchSize < failedJobs.length) {
@@ -163,25 +213,54 @@ setTimeout(() => {
   });
 }, 30000);
 
+// Completely redesigned health monitoring to avoid pipeline operations
+// Uses direct Redis commands instead of Bull methods that use pipelines
 const monitorQueueHealth = async () => {
   try {
     const queuePromises = queues.map(async (queue) => {
       try {
-        const [waiting, active, completed, failed] = await Promise.all([
-          queue.getWaitingCount(),
-          queue.getActiveCount(),
-          queue.getCompletedCount(),
-          queue.getFailedCount(),
-        ]);
-
-        return {
+        // Individual metrics for each queue
+        let metrics = {
           name: queue.name,
-          waiting,
-          active,
-          completed,
-          failed,
-          healthy: true,
+          waiting: 0,
+          active: 0,
+          completed: 0,
+          failed: 0,
+          healthy: true
         };
+        
+        // Get Redis client directly for single, non-pipelined commands
+        const client = await queue.client;
+        const prefix = queue.toKey('');
+        
+        // Individual command for each metric
+        try {
+          // List lengths
+          metrics.waiting = parseInt(await client.llen(queue.toKey('wait')) || 0);
+        } catch (err) {
+          console.warn(`Error getting waiting count for ${queue.name}: ${err.message}`);
+        }
+        
+        try {
+          metrics.active = parseInt(await client.llen(queue.toKey('active')) || 0);
+        } catch (err) {
+          console.warn(`Error getting active count for ${queue.name}: ${err.message}`);
+        }
+        
+        try {
+          // Get count of zset members
+          metrics.failed = parseInt(await client.zcard(queue.toKey('failed')) || 0);
+        } catch (err) {
+          console.warn(`Error getting failed count for ${queue.name}: ${err.message}`);
+        }
+        
+        try {
+          metrics.completed = parseInt(await client.zcard(queue.toKey('completed')) || 0);
+        } catch (err) {
+          console.warn(`Error getting completed count for ${queue.name}: ${err.message}`);
+        }
+
+        return metrics;
       } catch (error) {
         console.error(`Error getting stats for queue ${queue.name}:`, error);
         return {
@@ -243,7 +322,14 @@ const checkForStuckJobs = async () => {
 
   for (const queue of queues) {
     try {
-      const activeJobs = await queue.getActive();
+      let activeJobs = [];
+      
+      try {
+        activeJobs = await queue.getActive();
+      } catch (error) {
+        console.error(`Error getting active jobs for queue ${queue.name}:`, error);
+        continue; // Skip to next queue if we can't get active jobs
+      }
 
       if (activeJobs.length === 0) continue;
 
@@ -252,46 +338,50 @@ const checkForStuckJobs = async () => {
         queue.settings?.timeout || config.queue.settings.timeout || 60000;
 
       for (const job of activeJobs) {
-        const jobStartTime = job.processedOn;
-        const jobRunTime = jobStartTime ? currentTime - jobStartTime : 0;
+        try {
+          const jobStartTime = job.processedOn;
+          const jobRunTime = jobStartTime ? currentTime - jobStartTime : 0;
 
-        if (jobRunTime > queueHealthMetrics.slowJobThreshold) {
-          console.warn(
-            `Job ${job.id} in ${queue.name} has been running for ${jobRunTime}ms, which exceeds the slow job threshold`
-          );
-        }
-
-        if (jobStartTime && jobRunTime > timeoutMS) {
-          console.warn(
-            `Job ${job.id} in ${queue.name} has been active for ${jobRunTime}ms, exceeded timeout of ${timeoutMS}ms`
-          );
-
-          try {
-            const jobData = job.data;
-            const jobInfo = {
-              id: job.id,
-              queue: queue.name,
-              type: job.name,
-              username: jobData.username,
-              startedAt: new Date(jobStartTime).toISOString(),
-              runtime: `${(jobRunTime / 1000).toFixed(1)}s`,
-            };
-
-            console.error(`Timing out stuck job: ${JSON.stringify(jobInfo)}`);
-
-            await job.moveToFailed(
-              {
-                message: `Job timed out after ${(jobRunTime / 1000).toFixed(1)}s (limit: ${(timeoutMS / 1000).toFixed(1)}s)`,
-              },
-              true
+          if (jobRunTime > queueHealthMetrics.slowJobThreshold) {
+            console.warn(
+              `Job ${job.id} in ${queue.name} has been running for ${jobRunTime}ms, which exceeds the slow job threshold`
             );
-
-            console.log(
-              `Successfully marked job ${job.id} as failed due to timeout`
-            );
-          } catch (failError) {
-            console.error(`Failed to handle stuck job ${job.id}:`, failError);
           }
+
+          if (jobStartTime && jobRunTime > timeoutMS) {
+            console.warn(
+              `Job ${job.id} in ${queue.name} has been active for ${jobRunTime}ms, exceeded timeout of ${timeoutMS}ms`
+            );
+
+            try {
+              const jobData = job.data;
+              const jobInfo = {
+                id: job.id,
+                queue: queue.name,
+                type: job.name,
+                username: jobData.username,
+                startedAt: new Date(jobStartTime).toISOString(),
+                runtime: `${(jobRunTime / 1000).toFixed(1)}s`,
+              };
+
+              console.error(`Timing out stuck job: ${JSON.stringify(jobInfo)}`);
+
+              await job.moveToFailed(
+                {
+                  message: `Job timed out after ${(jobRunTime / 1000).toFixed(1)}s (limit: ${(timeoutMS / 1000).toFixed(1)}s)`,
+                },
+                true
+              );
+
+              console.log(
+                `Successfully marked job ${job.id} as failed due to timeout`
+              );
+            } catch (failError) {
+              console.error(`Failed to handle stuck job ${job.id}:`, failError);
+            }
+          }
+        } catch (jobError) {
+          console.error(`Error processing job ${job?.id || 'unknown'} in queue ${queue.name}:`, jobError);
         }
       }
     } catch (error) {
