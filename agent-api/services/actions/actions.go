@@ -217,8 +217,21 @@ func (s *ActionsService) executeAction(ctx context.Context, action models.Pendin
 		return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
 	}
 
-	// add metric to current hour
-	err = s.client.UpdateSingleAgentMetric(ctx, action.AgentID, string(action.Type))
+	// add metric to current hour using the numeric code
+	var actionCode int
+	switch action.Type {
+	case models.ActionTypePost:
+		actionCode = 1
+	case models.ActionTypeRepost:
+		actionCode = 2
+	case models.ActionTypeReply:
+		actionCode = 3
+	case models.ActionTypeLike:
+		actionCode = 4
+	default:
+		actionCode = 0
+	}
+	err = s.client.UpdateSingleAgentMetric(ctx, action.AgentID, actionCode)
 	if err != nil {
 		return fmt.Errorf("error updating single agent metric: %v", err)
 	}
