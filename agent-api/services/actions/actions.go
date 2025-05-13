@@ -334,11 +334,11 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 
 func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) error {
 	log.Printf("ActionsService.CancelPendingAction: Starting cancellation process for action ID %s", id)
-	
+
 	// First get the action to check if it's scheduled
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
 	log.Printf("ActionsService.CancelPendingAction: Fetching action details from %s", expressAPIURLGet)
-	
+
 	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
 	if err != nil {
 		log.Printf("ActionsService.CancelPendingAction: Error creating request to fetch action: %v", err)
@@ -367,12 +367,12 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 		return fmt.Errorf("error decoding action from express api: %v", err)
 	}
 
-	log.Printf("ActionsService.CancelPendingAction: Retrieved action with ID %s, status: %s, agent ID: %s", 
+	log.Printf("ActionsService.CancelPendingAction: Retrieved action with ID %s, status: %s, agent ID: %s",
 		action.ID.String(), action.Status, action.AgentID)
 
 	// If the action is not scheduled (no postAt time), return an error
 	if action.PostAt.IsZero() || action.Status != models.ActionStatusScheduled {
-		log.Printf("ActionsService.CancelPendingAction: Cannot cancel action %s as it is not scheduled (status: %s, postAt: %v)", 
+		log.Printf("ActionsService.CancelPendingAction: Cannot cancel action %s as it is not scheduled (status: %s, postAt: %v)",
 			id, action.Status, action.PostAt)
 		return fmt.Errorf("action is not scheduled")
 	}
@@ -391,7 +391,7 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 	// Update the action in express api to remove the scheduled time
 	expressAPIURLUpdate := "http://express-api:8081/actions/cancel/" + id
 	log.Printf("ActionsService.CancelPendingAction: Updating action status at %s", expressAPIURLUpdate)
-	
+
 	updateData := map[string]interface{}{
 		"postAt": nil,
 		"status": "pending",
