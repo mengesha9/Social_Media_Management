@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"math/rand"
 	"net/http"
 	"os"
@@ -96,7 +95,6 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 		// Update the action with the scheduled time
 		action.Status = models.ActionStatusScheduled
 
-		log.Printf("scheduling post for %v", postTime)
 
 		jsonData, err := json.Marshal(action)
 		if err != nil {
@@ -140,14 +138,12 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 					s.executeAction(ctx, action)
 				}
 			case <-cancelChan:
-				log.Printf("Action %s was cancelled", action.ID.String())
 				return
 			}
 		}()
 
 		return nil
 	} else {
-		log.Printf("Posting immediately")
 		action.Status = models.ActionStatusApproved
 	}
 
@@ -333,15 +329,13 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 }
 
 func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) error {
-	log.Printf("ActionsService.CancelPendingAction: Starting cancellation process for action ID %s", id)
+
 
 	// First get the action to check if it's scheduled
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
-	log.Printf("ActionsService.CancelPendingAction: Fetching action details from %s", expressAPIURLGet)
 
 	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error creating request to fetch action: %v", err)
 		return err
 	}
 
@@ -349,48 +343,37 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error communicating with express API: %v", err)
 		return err
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("ActionsService.CancelPendingAction: Failed to get action from express API with status code: %d", resp.StatusCode)
 		return fmt.Errorf("failed to get action from express api: %d", resp.StatusCode)
 	}
 
 	var action models.PendingAction
 	err = json.NewDecoder(resp.Body).Decode(&action)
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error decoding action response: %v", err)
 		return fmt.Errorf("error decoding action from express api: %v", err)
 	}
 
-	log.Printf("ActionsService.CancelPendingAction: Retrieved action with ID %s, status: %s, agent ID: %s",
-		action.ID.String(), action.Status, action.AgentID)
 
 	// If the action is not scheduled (no postAt time), return an error
 	if action.PostAt.IsZero() || action.Status != models.ActionStatusScheduled {
-		log.Printf("ActionsService.CancelPendingAction: Cannot cancel action %s as it is not scheduled (status: %s, postAt: %v)",
-			id, action.Status, action.PostAt)
 		return fmt.Errorf("action is not scheduled")
 	}
 
 	// Signal cancellation through the channel
 	s.mu.Lock()
 	if cancelChan, exists := s.scheduledActions[action.ID.String()]; exists {
-		log.Printf("ActionsService.CancelPendingAction: Closing cancellation channel for action %s", action.ID.String())
 		close(cancelChan)
 		delete(s.scheduledActions, action.ID.String())
-	} else {
-		log.Printf("ActionsService.CancelPendingAction: No cancellation channel found for action %s", action.ID.String())
 	}
 	s.mu.Unlock()
 
 	// Update the action in express api to remove the scheduled time
 	expressAPIURLUpdate := "http://express-api:8081/actions/cancel/" + id
-	log.Printf("ActionsService.CancelPendingAction: Updating action status at %s", expressAPIURLUpdate)
 
 	updateData := map[string]interface{}{
 		"postAt": nil,
@@ -399,13 +382,11 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 
 	jsonData, err := json.Marshal(updateData)
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error marshaling update data: %v", err)
 		return fmt.Errorf("error marshaling update data: %v", err)
 	}
 
 	req, err = http.NewRequest("POST", expressAPIURLUpdate, bytes.NewBuffer(jsonData))
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error creating update request: %v", err)
 		return fmt.Errorf("error creating request: %v", err)
 	}
 
@@ -413,17 +394,14 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 
 	resp, err = http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("ActionsService.CancelPendingAction: Error sending update to express API: %v", err)
 		return fmt.Errorf("error updating action in express api: %v", err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("ActionsService.CancelPendingAction: Failed to update action in express API with status code: %d", resp.StatusCode)
 		return fmt.Errorf("failed to update action in express api: %d", resp.StatusCode)
 	}
 
-	log.Printf("ActionsService.CancelPendingAction: Successfully canceled and updated action %s", id)
 	return nil
 }
