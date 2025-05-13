@@ -30,10 +30,10 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
             className="text-foreground-secondary h-6.5 w-6.5 p-0.5"
           />
         </HeaderButton>
-        <div className="absolute top-full left-0 mt-px h-screen w-full">
+        <div className="absolute top-full left-0 mt-px w-full">
           <div
             onClick={() => setIsOpen(false)}
-            className={`${isOpen ? "opacity-100" : "pointer-events-none opacity-0"} bg-foreground/50 absolute inset-0 transition-opacity duration-300`}
+            className={`${isOpen ? "opacity-100" : "pointer-events-none opacity-0"} bg-foreground/50 absolute inset-0 h-screen w-full transition-opacity duration-300`}
           />
           <nav
             ref={menuRef}

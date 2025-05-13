@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 golang:1.22-alpine as build
+FROM --platform=linux/amd64 golang:1.24-alpine as build
 
 RUN apk add --no-cache git
 
@@ -8,6 +8,7 @@ COPY go.* ./
 RUN go mod download
 
 COPY . .
+RUN go mod tidy
 
 RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/app
 

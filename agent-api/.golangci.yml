@@ -73,11 +73,15 @@ linters-settings:
 run:
   deadline: 5m
   tests: true
-  skip-dirs:
-    - vendor/
-    - third_party/
-  skip-files:
-    - ".*_test\\.go$"
+  issues-exit-code: 1
+  skip-dirs: []
+  skip-files: []
+  path: "./..."
+  build-tags:
+    - integration
+  allow-parallel-runners: true
+  go: "1.24"
+  modules-download-mode: readonly
 
 issues:
   exclude-rules:
