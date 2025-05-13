@@ -95,7 +95,6 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 		// Update the action with the scheduled time
 		action.Status = models.ActionStatusScheduled
 
-
 		jsonData, err := json.Marshal(action)
 		if err != nil {
 			return fmt.Errorf("error marshaling action: %v", err)
@@ -330,7 +329,6 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 
 func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) error {
 
-
 	// First get the action to check if it's scheduled
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
 
@@ -357,7 +355,6 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 	if err != nil {
 		return fmt.Errorf("error decoding action from express api: %v", err)
 	}
-
 
 	// If the action is not scheduled (no postAt time), return an error
 	if action.PostAt.IsZero() || action.Status != models.ActionStatusScheduled {
