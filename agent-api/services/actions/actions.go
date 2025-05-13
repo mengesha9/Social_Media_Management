@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"math/rand"
 	"net/http"
 	"os"
@@ -96,8 +95,6 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 		// Update the action with the scheduled time
 		action.Status = models.ActionStatusScheduled
 
-		log.Printf("scheduling post for %v", postTime)
-
 		jsonData, err := json.Marshal(action)
 		if err != nil {
 			return fmt.Errorf("error marshaling action: %v", err)
@@ -140,14 +137,12 @@ func (s *ActionsService) ApproveAction(ctx context.Context, id string, postTime 
 					s.executeAction(ctx, action)
 				}
 			case <-cancelChan:
-				log.Printf("Action %s was cancelled", action.ID.String())
 				return
 			}
 		}()
 
 		return nil
 	} else {
-		log.Printf("Posting immediately")
 		action.Status = models.ActionStatusApproved
 	}
 
@@ -333,8 +328,10 @@ func (s *ActionsService) GetNextAvailableTimeSlot(ctx context.Context, actionID 
 }
 
 func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) error {
+
 	// First get the action to check if it's scheduled
 	expressAPIURLGet := "http://express-api:8081/actions/get/" + id
+
 	req, err := http.NewRequest("GET", expressAPIURLGet, nil)
 	if err != nil {
 		return err
@@ -374,6 +371,7 @@ func (s *ActionsService) CancelPendingAction(ctx context.Context, id string) err
 
 	// Update the action in express api to remove the scheduled time
 	expressAPIURLUpdate := "http://express-api:8081/actions/cancel/" + id
+
 	updateData := map[string]interface{}{
 		"postAt": nil,
 		"status": "pending",

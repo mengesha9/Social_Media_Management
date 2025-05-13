@@ -59,6 +59,8 @@ const router = Router()
  */
 router.get("/get/:id", async (req, res) => {
   const { id } = req.params
+  console.log("Getting user by ID: ", id)
+
   if (!id) {
     return res.status(400).json({ error: "Missing required fields" })
   }
@@ -73,6 +75,7 @@ router.get("/get/:id", async (req, res) => {
       },
     })
     if (!user) {
+      console.log("User not found. Object: ", user)
       return res.status(404).json({ error: "User not found" })
     }
     res.json(user)

@@ -298,6 +298,7 @@ export function AgentAnalyticsProvider({
         AGENT_ACTION_APPROVE_URL(actionId),
         {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ time: postAt }),
         }
       )

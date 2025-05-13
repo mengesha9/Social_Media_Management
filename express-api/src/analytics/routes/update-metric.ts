@@ -1,11 +1,11 @@
-import { actionsTable, agentMetricsTable, db } from "@squib/db"
-import { and, eq, InferSelectModel, sql } from "drizzle-orm"
-import { Router } from "express"
+import { actionsTable, agentMetricsTable, db } from "@squib/db";
+import { and, eq, InferSelectModel, sql } from "drizzle-orm";
+import { Router } from "express";
 
-const router = Router()
+const router = Router();
 
 interface PostBody {
-  operationType: InferSelectModel<typeof actionsTable>["type"]
+  operationType: InferSelectModel<typeof actionsTable>["type"];
 }
 
 /**
@@ -72,21 +72,21 @@ type ColumnMap = {
   [key in InferSelectModel<typeof actionsTable>["type"]]: keyof Omit<
     InferSelectModel<typeof agentMetricsTable>,
     "agentId" | "client" | "time"
-  >
-}
+  >;
+};
 
 const columnMap: ColumnMap = {
   post: "postsSentCount",
   reply: "repliesSentCount",
   repost: "repostsSentCount",
   like: "likesSentCount",
-}
+};
 
 router.post("/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-  const { operationType } = req.body as PostBody
+  const agentId = req.params.agentId;
+  const { operationType } = req.body as PostBody;
   if (!agentId || !operationType) {
-    return res.status(400).json({ error: "Missing agentId or operationType" })
+    return res.status(400).json({ error: "Missing agentId or operationType" });
   }
   if (
     operationType !== "post" &&
@@ -94,19 +94,24 @@ router.post("/:agentId", async (req, res) => {
     operationType !== "repost" &&
     operationType !== "like"
   ) {
-    return res.status(400).json({ error: "Invalid operationType" })
+    return res.status(400).json({ error: "Invalid operationType" });
   }
-  const currentHour = new Date()
-  currentHour.setMinutes(0, 0, 0)
+  const currentHour = new Date();
+  currentHour.setMinutes(0, 0, 0);
 
   try {
+    const columnName = columnMap[operationType];
+    console.log(
+      `Updating column: ${columnName} for operation type: ${operationType}`
+    );
+
     await db
       .insert(agentMetricsTable)
       .values({
         time: currentHour,
         agentId: agentId,
         client: "twitter",
-        [columnMap[operationType]]: 1,
+        [columnName]: 1,
       })
       .onConflictDoUpdate({
         target: [
@@ -115,19 +120,30 @@ router.post("/:agentId", async (req, res) => {
           agentMetricsTable.client,
         ],
         set: {
-          [columnMap[operationType]]: sql`${columnMap[operationType]} + 1`,
+          ...(columnName === "postsSentCount" && {
+            postsSentCount: sql`${agentMetricsTable.postsSentCount} + 1`,
+          }),
+          ...(columnName === "repliesSentCount" && {
+            repliesSentCount: sql`${agentMetricsTable.repliesSentCount} + 1`,
+          }),
+          ...(columnName === "repostsSentCount" && {
+            repostsSentCount: sql`${agentMetricsTable.repostsSentCount} + 1`,
+          }),
+          ...(columnName === "likesSentCount" && {
+            likesSentCount: sql`${agentMetricsTable.likesSentCount} + 1`,
+          }),
         },
         setWhere: and(
           eq(agentMetricsTable.time, currentHour),
           eq(agentMetricsTable.agentId, agentId),
           eq(agentMetricsTable.client, "twitter")
         ),
-      })
-    res.json({ message: "Successfully updated table" })
+      });
+    res.json({ message: "Successfully updated table" });
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: "Failed to update table" })
+    console.error("Error updating agent metrics:", error);
+    res.status(500).json({ error: "Failed to update table" });
   }
-})
+});
 
-export default router
+export default router;

@@ -28,10 +28,12 @@ router.post("/scrape", async (req, res) => {
 
     return res.status(200).json({
       status: "success",
-      message: "Scraping job added to queue",
       data: {
-        jobId: job.id,
-        jobUuid,
+        jobId: jobUuid,
+        state: "queued",
+        progress: 0,
+        result: null,
+        failedReason: "",
       },
     });
   } catch (error) {
@@ -71,25 +73,47 @@ router.get("/job/:id", async (req, res) => {
     const result = job.returnvalue;
     const failReason = job.failedReason;
 
-    let response = {
-      status: "pending",
-      state,
-      progress,
-      jobId: job.data?.jobUuid || id,
-      createdAt: job.timestamp,
-    };
+    console.log(`Job ${id} state: ${state}, progress: ${progress}%`);
 
     if (state === "completed") {
-      response.status = "success";
-      response.data = result;
-      response.completedAt = job.finishedOn;
+      return res.status(200).json({
+        status: "success",
+        jobId: job.data?.jobUuid || id,
+        data: {
+          jobId: job.data?.jobUuid || id,
+          state: state,
+          progress: 100,
+          result: result,
+          failedReason: "",
+        },
+      });
     } else if (state === "failed") {
-      response.status = "error";
-      response.message = failReason;
-      response.failedAt = job.finishedOn;
+      return res.status(200).json({
+        status: "error",
+        jobId: job.data?.jobUuid || id,
+        message: failReason,
+        data: {
+          jobId: job.data?.jobUuid || id,
+          state: state,
+          progress: progress,
+          result: null,
+          failedReason: failReason,
+        },
+      });
+    } else {
+      // Job is still in progress
+      return res.status(200).json({
+        status: "pending",
+        jobId: job.data?.jobUuid || id,
+        data: {
+          jobId: job.data?.jobUuid || id,
+          state: state,
+          progress: progress,
+          result: null,
+          failedReason: "",
+        },
+      });
     }
-
-    return res.status(200).json(response);
   } catch (error) {
     console.error("Error getting job status:", error);
     return res.status(500).json({

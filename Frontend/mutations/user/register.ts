@@ -55,6 +55,7 @@ export default async function registerUser(
         data: {
           full_name: result.data.fullName,
           email: result.data.email,
+          isPending: true,
           stripe_customer_id: customer.id,
           timezone: timezone,
           onboard_complete: false,
@@ -70,21 +71,6 @@ export default async function registerUser(
 
     if (!res.data.user) {
       return { data: null, error: "User not created" }
-    }
-
-    // Ensure the is_pending field is explicitly set to true for new users
-    // This is a redundant safety check since the column has a DEFAULT true constraint,
-    // but we'll make it explicit for clarity
-    if (res.data.user) {
-      const { error: updateError } = await supabase
-        .from("users")
-        .update({ is_pending: true })
-        .eq("id", res.data.user.id)
-
-      if (updateError) {
-        console.error("Error setting isPending status:", updateError)
-        // Continue anyway since the default value is already true
-      }
     }
 
     return { data: true, error: null }

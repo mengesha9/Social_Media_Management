@@ -1,5 +1,4 @@
 name: Production Deployment
-
 on:
   push:
     branches:
@@ -11,7 +10,6 @@ on:
       - "twitter-scraper-finetune/**"
       - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
-
 jobs:
   validate:
     name: Validate Production Deployment
@@ -19,7 +17,6 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@v4
-
       - name: Lint YAML files
         uses: ibiqlik/action-yamllint@v3
         with:
@@ -53,32 +50,26 @@ jobs:
               pnpm-workspace.yaml
               **/elizaConfig*.yaml
               **/*.example.yaml
-
       - name: Lint Dockerfiles
         run: |
           echo "Linting Dockerfiles..."
           find . -name 'Dockerfile' | while read -r file; do
             docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
           done
-
   build-and-push:
     name: Build and Push Production Image
     needs: validate
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Generate version tag
         id: version
         run: |
@@ -88,7 +79,6 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
-
       - name: Build and push prod image (Squib manager)
         uses: docker/build-push-action@v5
         with:
@@ -103,32 +93,27 @@ jobs:
             magacek/prod-squib:latest
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
-
   deploy:
     name: Deploy to Production
     needs: build-and-push
     runs-on: ubuntu-latest
     environment: production
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
       - name: Setup SSH key using ssh-agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
-
       - name: Setup known_hosts using secret
         run: |
           set -e
           mkdir -p ~/.ssh
           ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
-
       - name: Deploy to server
         if: success()
         run: |
           # Use the hardcoded host for SCP and SSH
-          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml.new
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app/deployment && pwd && ls -la"
+          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app && ./deploy.sh"
