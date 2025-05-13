@@ -131,20 +131,32 @@ func (h *ActionsHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Req
 }
 
 func (h *ActionsHandler) CancelPendingAction(w http.ResponseWriter, r *http.Request) {
+	// Get the user information from the auth middleware
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		log.Printf("CancelPendingAction: Missing authenticated user")
+		http.Error(w, "Missing user authentication", http.StatusUnauthorized)
+		return
+	}
+
 	// Get the action ID from the URL
 	vars := mux.Vars(r)
 	id, ok := vars["id"]
 	if !ok {
+		log.Printf("CancelPendingAction: Missing action ID in request from user %s", user.ID)
 		http.Error(w, "Missing action ID", http.StatusBadRequest)
 		return
 	}
 
+	log.Printf("CancelPendingAction: User %s requesting to cancel action %s", user.ID, id)
+
 	err := h.actionsService.CancelPendingAction(r.Context(), id)
 	if err != nil {
-		log.Printf("error canceling pending action: %v", err)
+		log.Printf("CancelPendingAction: Error canceling pending action %s for user %s: %v", id, user.ID, err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
+	log.Printf("CancelPendingAction: Successfully canceled action %s for user %s", id, user.ID)
 	w.WriteHeader(http.StatusOK)
 }
