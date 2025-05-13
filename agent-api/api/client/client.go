@@ -100,16 +100,16 @@ func (c *Client) UpdateAgentAnalytics(ctx context.Context, agentID string, data 
 	return nil
 }
 
-func (c *Client) UpdateSingleAgentMetric(ctx context.Context, agentID string, operationType string) error {
+func (c *Client) UpdateSingleAgentMetric(ctx context.Context, agentID string, operationCode int) error {
 	uid, err := uuid.Parse(agentID)
 	if err != nil {
 		return fmt.Errorf("invalid agent ID: %w", err)
 	}
 
 	data := struct {
-		OperationType string `json:"operationType"`
+		OperationCode int `json:"operationCode"`
 	}{
-		OperationType: operationType,
+		OperationCode: operationCode,
 	}
 
 	resp, err := c.apiClient.PostAnalyticsUpdateMetricAgentIdWithResponse(ctx, uid, data)
