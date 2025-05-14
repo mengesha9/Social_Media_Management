@@ -18,10 +18,11 @@
 
   --color-background: var(--background);
   --color-background-secondary: var(--background-secondary);
+  --color-background-elevated: var(--background-elevated);
   --color-foreground: var(--foreground);
   --color-foreground-secondary: var(--foreground-secondary);
   --color-dark-elevated: var(--background-dark-elevated);
-  --color-card-background: var(--card-background);
+
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -62,8 +63,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
 
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
 
   --animate-fade-in: fadeIn 0.3s ease-out;
   --animate-pop-up-in: popUpIn 0.35s ease-out backwards;
@@ -113,14 +114,11 @@
   --background-secondary: oklch(
     0.99 0.0066 286.28
   ); /* #FAFAFF for landing page */
-  --background-dark-elevated: oklch(
-    1 0 0
-  ); /* on light mode, same as background */
+  --background-elevated: oklch(1 0 0); /* on light mode, same as background */
   --foreground: oklch(0.13 0.028 261.692); /* gray 950 */
   --foreground-secondary: oklch(0.278 0.033 256.848); /* gray 800 */
-  --card: oklch(1 0 0); /* white */
+  --card: oklch(0.99 0 0); /* white */
   --card-foreground: oklch(0.13 0.028 261.692); /* gray 950 */
-  --card-background: oklch(0.99 0 0); /* off-white */
   --popover: oklch(1 0 0); /* white */
   --popover-foreground: oklch(0.13 0.028 261.692); /* gray 950 */
 
@@ -167,16 +165,13 @@
   /* Dark Mode ( Courtesy of Claude 3.7 Sonnet ) */
   --background: oklch(0.17 0 0); /* very dark, almost black */
   --background-secondary: oklch(
-    0.18 0 0
+    0.185 0 0
   ); /* slightly purple-tinted dark background */
-  --background-dark-elevated: oklch(
-    0.19 0 0
-  ); /* slightly elevated dark surface */
+  --background-elevated: oklch(0.2 0 0); /* slightly elevated dark surface */
   --foreground: oklch(0.95 0.01 261.692); /* very light gray */
   --foreground-secondary: oklch(0.85 0.02 256.848); /* light gray */
-  --card: oklch(0.22 0 0); /* dark card surface */
+  --card: oklch(0.23 0 0); /* dark card surface */
   --card-foreground: oklch(0.95 0.01 261.692); /* very light gray */
-  --card-background: oklch(0.25 0 0); /* slightly lighter dark surface */
   --popover: oklch(0.22 0 0); /* dark popover background */
   --popover-foreground: oklch(0.95 0.01 261.692); /* very light gray */
   --primary-foreground: oklch(0.95, 0, 0); /* near white */
@@ -190,7 +185,7 @@
   --muted-less: oklch(0.5 0.02 261.325); /* medium gray, less muted */
   --muted-foreground: oklch(0.75 0.02 256.802); /* light gray text */
 
-  --accent: oklch(0.235 0.003 264.542); /* dark accent background */
+  --accent: oklch(0.255 0.003 264.542); /* dark accent background */
   --accent-foreground: oklch(0.95 0.01 264.665); /* very light text */
   --accent-background: oklch(0.23 0.002 247.839); /* darker accent background */
 

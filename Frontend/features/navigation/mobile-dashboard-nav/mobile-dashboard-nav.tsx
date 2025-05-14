@@ -19,11 +19,15 @@ import {
   BotIcon,
   ChevronDown,
   CreditCardIcon,
+  HelpCircleIcon,
   LayoutGridIcon,
   LockIcon,
+  MoonIcon,
   SettingsIcon,
+  SunIcon,
   UserIcon,
 } from "lucide-react"
+import DarkModeToggle from "../dark-mode-toggle"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -34,28 +38,12 @@ export default function MobileDashboardNav({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const [isExpanded, setIsExpanded] = useState(true)
   const [bottomStickyBoundary, setBottomStickyBoundary] = useState<
     number | null
   >(null)
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
-    // let lastScrollY = window.scrollY
-
-    // const handleScroll = () => {
-    //   const currentScrollY = window.scrollY
-
-    //   if (currentScrollY > lastScrollY) {
-    //     // Scrolling down
-    //     setIsExpanded(false)
-    //   } else {
-    //     setIsExpanded(true)
-    //   }
-
-    //   lastScrollY = currentScrollY
-    // }
-
     const handleScroll = () => {
       if (pathname.includes("analytics")) {
         const el = document.getElementById("analytics-mobile-header")
@@ -86,7 +74,6 @@ export default function MobileDashboardNav({
           transform: `translateY(${bottomStickyBoundary || 0}px)`,
         }}
         className={`bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg`}
-        onClick={() => setIsExpanded(true)}
       >
         <SquibIcon className="w-22" isOpen={false} />
 
@@ -116,7 +103,18 @@ export default function MobileDashboardNav({
           </div>
           <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
-        <DrawerFooter>{children}</DrawerFooter>
+        <DrawerFooter className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <DarkModeToggle />
+            <Link
+              className="rounded-md border p-2"
+              href="/dashboard/settings/account"
+            >
+              <HelpCircleIcon className="h-4 w-4" />
+            </Link>
+          </div>
+          {children}
+        </DrawerFooter>
       </DrawerContent>
     </Drawer>
   )

@@ -11,7 +11,7 @@ interface OverviewAgentListProps {
 
 export default function OverviewAgentList({ user }: OverviewAgentListProps) {
   return (
-    <div className="bg-card-background flex flex-col rounded-lg border">
+    <div className="bg-card flex flex-col rounded-lg border">
       <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
         <h2 className="text-lg font-medium">Your Agents</h2>
         {user.agents.length === 0 ? (
@@ -54,7 +54,7 @@ export default function OverviewAgentList({ user }: OverviewAgentListProps) {
 
 export function OverviewAgentListSkeleton() {
   return (
-    <div className="bg-card-background flex flex-col rounded-lg border">
+    <div className="bg-card flex flex-col rounded-lg border">
       <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
         <h2 className="text-lg font-medium">Your Agents</h2>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">

@@ -53,7 +53,7 @@ export default function SubscriptionAgents({
           their billing period.
         </p>
       </div>
-      <div className="bg-card-background flex gap-2 rounded-md border p-2 max-md:flex-col md:items-center md:justify-between md:gap-4 md:p-4">
+      <div className="bg-card flex gap-2 rounded-md border p-2 max-md:flex-col md:items-center md:justify-between md:gap-4 md:p-4">
         <div className="flex flex-col gap-2 max-md:px-2 max-md:pt-2">
           <div className="flex flex-row items-center gap-2">
             <UserPlusIcon className="text-muted-foreground h-5 w-5" />
@@ -127,7 +127,7 @@ export default function SubscriptionAgents({
           .map((subscription) => (
             <div
               key={subscription.subscriptionId}
-              className={`flex items-center gap-1.5 rounded-md border p-2 md:gap-2 md:p-4 ${subscription.subscriptionStatus === "canceled" ? "bg-secondary" : "bg-card-background"}`}
+              className={`flex items-center gap-1.5 rounded-md border p-2 md:gap-2 md:p-4 ${subscription.subscriptionStatus === "canceled" ? "bg-secondary" : "bg-card"}`}
             >
               <div className="flex gap-2 max-md:w-full max-md:flex-col md:w-64 md:items-center md:gap-4">
                 <div className="flex flex-row items-center justify-between gap-2">

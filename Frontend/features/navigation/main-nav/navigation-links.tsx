@@ -74,9 +74,9 @@ export function NavigationLink({
   // Different styles based on variant
   const navigationLinkClasses = {
     default: cn(
-      "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md text-foreground border border-transparent bg-background p-2 transition-colors duration-200 ease-in-out hover:border-border-hover hover:bg-accent",
+      "group text-md flex cursor-pointer flex-row items-center bg-card justify-between rounded-md text-foreground border border-transparent p-2 transition-colors duration-200 ease-in-out hover:border-border-hover hover:bg-accent",
       isItemActive &&
-        "border-border-hover bg-accent font-medium text-foreground",
+        "border-border-hover bg-background-elevated font-medium text-foreground",
       className
     ),
     dangerous: cn(

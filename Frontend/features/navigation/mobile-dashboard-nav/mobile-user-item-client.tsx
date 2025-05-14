@@ -53,61 +53,10 @@ export default function MobileUserItemClient({ user }: { user: UserInfo }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="dropdown-content-width-full">
         <DropdownMenuItem asChild>
-          <Link
-            href="/faq"
-            className="hover:bg-accent flex w-full items-center justify-start gap-2 rounded px-3 py-2 text-sm"
-          >
-            <InfoIcon className="h-4 w-4" />
-            FAQ
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <DarkModeToggle />
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
           <DashboardNavUserSignOut />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-const DarkModeToggle = () => {
-  const [isDarkMode, setIsDarkMode] = useState(false)
-
-  useEffect(() => {
-    const theme = localStorage.getItem("theme")
-    if (theme === "dark") {
-      setIsDarkMode(true)
-    }
-  }, [])
-
-  const handleDarkModeToggle = () => {
-    document.documentElement.classList.toggle("dark")
-    localStorage.setItem(
-      "theme",
-      document.documentElement.classList.contains("dark") ? "dark" : "light"
-    )
-    setIsDarkMode(document.documentElement.classList.contains("dark"))
-  }
-
-  return (
-    <div
-      onClick={handleDarkModeToggle}
-      className={`flex w-full items-center justify-start gap-2 rounded px-3 py-2 text-sm`}
-    >
-      {isDarkMode ? (
-        <>
-          <SunIcon className="h-4 w-4" />
-          Light Mode
-        </>
-      ) : (
-        <>
-          <MoonIcon className="h-4 w-4" />
-          Dark Mode
-        </>
-      )}
-    </div>
   )
 }
 

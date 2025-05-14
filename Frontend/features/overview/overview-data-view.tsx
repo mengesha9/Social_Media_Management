@@ -33,10 +33,10 @@ async function OverviewDataViewInner({ user }: OverviewDataViewProps) {
 
 export function OverviewDataViewSkeleton() {
   return (
-    <div className="bg-card-background flex flex-col rounded-lg border">
+    <div className="bg-card flex flex-col rounded-lg border">
       <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
         <h2 className="text-lg font-medium">Overview</h2>
-        <div className="bg-background flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
+        <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
             <Skeleton className="h-9 w-12" />
@@ -50,14 +50,14 @@ export function OverviewDataViewSkeleton() {
           </div>
         </div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
-          <div className="bg-background flex-1 rounded-lg border p-4">
+          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
             <div className="flex flex-row items-end justify-between">
               <Skeleton className="h-9 w-24" />
               <Skeleton className="h-6.5 w-15.5" />
             </div>
           </div>
-          <div className="bg-background flex-1 rounded-lg border p-4">
+          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
             <div className="flex flex-row items-end justify-between">
               <Skeleton className="h-9 w-24" />

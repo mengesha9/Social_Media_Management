@@ -33,7 +33,7 @@ async function CompleteUserProfileInner() {
   const progress = (completedSteps.length / totalSteps) * 100
 
   return (
-    <div className="bg-card-background animate-fade-in flex flex-col gap-4 rounded-md border p-4">
+    <div className="bg-card animate-fade-in flex flex-col gap-4 rounded-md border p-4">
       <div className="flex flex-col justify-between xl:flex-row xl:items-center">
         <h3 className="text-sm font-medium">Complete Your Profile</h3>
         <p className="text-muted-foreground text-xs">
