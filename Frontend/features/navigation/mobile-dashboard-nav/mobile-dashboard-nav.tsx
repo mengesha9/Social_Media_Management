@@ -85,7 +85,7 @@ export default function MobileDashboardNav({
         </DrawerTrigger>
       </nav>
       <DrawerContent className="h-full max-h-[75vh]">
-        <DrawerHeader className="flex flex-col items-stretch gap-4">
+        <DrawerHeader className="flex flex-col items-stretch gap-4 pb-0">
           <div
             style={{
               animationDelay: "0.14s",
@@ -101,7 +101,7 @@ export default function MobileDashboardNav({
           </div>
           <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
-        <DrawerFooter className="flex flex-col gap-2">
+        <DrawerFooter className="flex flex-col gap-2 pt-0">
           <div className="flex gap-2">
             <DarkModeToggle />
             <Link
