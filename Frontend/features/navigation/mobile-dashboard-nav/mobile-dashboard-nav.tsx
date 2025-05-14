@@ -12,7 +12,7 @@ import {
 import Link from "next/link"
 import React, { useEffect, useRef, useState } from "react"
 import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import {
   BookOpenIcon,
@@ -109,10 +109,7 @@ export default function MobileDashboardNav({
             className="animate-pop-up-in flex gap-2"
           >
             <DarkModeToggle />
-            <Link
-              className="rounded-md border p-2"
-              href="/dashboard/settings/account"
-            >
+            <Link className="rounded-md border p-2" href="/docs/get-started">
               <HelpCircleIcon className="h-4 w-4" />
             </Link>
           </div>

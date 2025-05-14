@@ -37,7 +37,7 @@ export default async function DashboardNav() {
             <DarkModeToggle />
             <Link
               className="hover:bg-accent cursor-pointer rounded-md border p-2 transition-colors duration-75"
-              href="/dashboard/settings/account"
+              href="/docs/get-started"
             >
               <HelpCircleIcon className="h-4 w-4" />
             </Link>
