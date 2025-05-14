@@ -209,7 +209,7 @@ const MobileDrawerLinks = ({
         <Separator className="mt-2" />
       </div>
       <Link
-        href="/dashboard/docs"
+        href="/docs/get-started"
         onClick={() => setIsOpen(false)}
         className={`animate-pop-up-in ${splitPath === "docs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{

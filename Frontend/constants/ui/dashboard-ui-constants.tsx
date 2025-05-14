@@ -31,7 +31,7 @@ export const DASHBOARD_NAV_LINKS = [
   },
   {
     label: "Docs",
-    href: "/docs",
+    href: "/docs/get-started",
     icon: <BookIcon className="h-5 w-5 stroke-[1.8]" />,
     external: true,
     separatorAfter: false,
