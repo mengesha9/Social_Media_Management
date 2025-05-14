@@ -34,7 +34,6 @@ func NewUserAgentHandler(agentService agents.AgentService, apiClient *client.Cli
 // if userId= is provided, it will return a list of all running agents for that user
 // if agentIds= is provided, it will return a list of the statuses of the agents with the ids in the list
 func (h *UserAgentHandler) GetUserAgentStatus(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Getting status of agents")
 
 	agentIDs := r.URL.Query().Get("agentIds")
 	userId := r.URL.Query().Get("userId")

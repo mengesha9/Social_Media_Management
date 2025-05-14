@@ -47,7 +47,7 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
         <div className="flex h-6 w-6 items-center justify-center">
           <TwitterIcon className="h-6 w-6" />
         </div>
-        <div className="min-h-2 w-px flex-1 rounded-full bg-gray-200" />
+        <div className="bg-muted-foreground/30 min-h-2 w-px flex-1 rounded-full" />
       </div>
       <div className="flex flex-1 flex-col gap-2">
         <FeedItemHeader action={action} agentName={agentData.name} />
@@ -68,7 +68,7 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
                 content: action.data.tweet.text ?? "",
               }}
             />
-            <p className="text-sm text-gray-500">with</p>
+            <p className="text-muted-foreground/80 text-sm">with</p>
             <FeedItemContent
               disabled={action.status === "rejected"}
               post={{

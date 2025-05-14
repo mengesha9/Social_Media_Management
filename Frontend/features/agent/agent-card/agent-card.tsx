@@ -72,7 +72,7 @@ export default function AgentCard({
   }
 
   return (
-    <div className="bg-dark-elevated flex flex-col overflow-hidden rounded-md border">
+    <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
       <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
         <span className="animate-fade-in text-sm font-medium">
           {`${agent.clients[0].charAt(0).toUpperCase()}${agent.clients[0].slice(1)} `}

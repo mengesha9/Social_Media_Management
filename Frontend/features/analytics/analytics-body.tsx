@@ -41,7 +41,7 @@ export default function AnalyticsBody() {
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold md:text-xl">Activity</h2>
       </div>
-      <div className="flex w-full flex-col gap-6 rounded-lg border">
+      <div className="bg-card flex w-full flex-col gap-6 rounded-lg border">
         <Tabs.List
           className="relative border-b px-4 py-2 max-md:hidden"
           ref={containerRef}

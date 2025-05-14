@@ -222,6 +222,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: characterResponse.error,
       })
+      console.error("Evaluation Error: ", characterResponse.error)
       return { data: [], error: characterResponse.error }
     }
 
@@ -234,6 +235,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: evaluationPosts.error,
       })
+      console.error("Evaluation Error: ", evaluationPosts.error)
       setStep(5)
       return { data: [], error: evaluationPosts.error }
     }
@@ -243,6 +245,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: "Failed to generate posts",
       })
+      console.error("Evaluation Error: ", evaluationPosts.error)
       setStep(5)
       return { data: [], error: "Failed to generate posts" }
     }
@@ -269,6 +272,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: "Evaluation data not found",
       })
+      console.error("Evaluation Error: ", "Evaluation data not found")
       return { data: [], error: "Evaluation data not found" }
     }
 
@@ -279,6 +283,10 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: result.error || "Failed to update posts",
       })
+      console.error(
+        "Evaluation Error: ",
+        result.error || "Failed to update posts"
+      )
       return { data: [], error: result.error }
     }
 

@@ -40,7 +40,7 @@ export default function AgentActivityFilters({
 }) {
   return (
     <div
-      className={`${view === "mobile" ? "" : "rounded-lg border p-3.5 xl:p-4"} flex flex-col gap-2 xl:gap-4`}
+      className={`${view === "mobile" ? "" : "bg-background-elevated rounded-lg border p-3.5 xl:p-4"} flex flex-col gap-2 xl:gap-4`}
     >
       {view === "desktop" && <h2 className="text-xl font-semibold">Filters</h2>}
       <Accordion type="multiple">
@@ -98,7 +98,7 @@ const StatusFilters = ({ view }: { view: "mobile" | "desktop" }) => {
         </div>
       </AccordionTrigger>
       <AccordionContent>
-        <div className="rounded-md border p-3">
+        <div className="bg-card rounded-md border p-3">
           <div className="flex flex-col gap-1">
             {statusFilterOptions.map((status) => (
               <label
@@ -168,7 +168,7 @@ const DateFilters = ({ view }: { view: "mobile" | "desktop" }) => {
         </div>
       </AccordionTrigger>
       <AccordionContent>
-        <div className="grid grid-cols-1 gap-2 rounded-md border p-3 xl:grid-cols-2">
+        <div className="bg-card grid grid-cols-1 gap-2 rounded-md border p-3 xl:grid-cols-2">
           <div className="flex flex-col">
             <p className="text-sm font-medium">From</p>
             <Popover>
@@ -368,7 +368,7 @@ function AgentActivitySort({ view }: { view: "mobile" | "desktop" }) {
         </div>
       </AccordionTrigger>
       <AccordionContent>
-        <div className="grid grid-cols-1 gap-2 rounded-md border p-3 xl:flex xl:items-center">
+        <div className="bg-card grid grid-cols-1 gap-2 rounded-md border p-3 xl:flex xl:items-center">
           <Select
             onValueChange={changeSortingRule}
             value={sort.currentSortingRule}
