@@ -8,17 +8,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { createClient } from "@/lib/supabase/client"
 import { UserInfo } from "@/types/user"
-import {
-  ChevronsUpDown,
-  InfoIcon,
-  Loader2,
-  LogOutIcon,
-  MoonIcon,
-  SunIcon,
-} from "lucide-react"
-import Link from "next/link"
+import { ChevronsUpDown, Loader2, LogOutIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 export default function MobileUserItemClient({ user }: { user: UserInfo }) {
   const initials = user.fullName

@@ -22,9 +22,7 @@ import {
   HelpCircleIcon,
   LayoutGridIcon,
   LockIcon,
-  MoonIcon,
   SettingsIcon,
-  SunIcon,
   UserIcon,
 } from "lucide-react"
 import DarkModeToggle from "../dark-mode-toggle"
@@ -104,7 +102,12 @@ export default function MobileDashboardNav({
           <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
         <DrawerFooter className="flex flex-col gap-2">
-          <div className="flex gap-2">
+          <div
+            style={{
+              animationDelay: "0.24s",
+            }}
+            className="animate-pop-up-in flex gap-2"
+          >
             <DarkModeToggle />
             <Link
               className="rounded-md border p-2"
@@ -126,11 +129,10 @@ const MobileDrawerLinks = ({
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const pathname = usePathname()
-  const params = useSearchParams()
   const splitPath = pathname.split("/")[2]
   let tab: string
   if (splitPath === "settings") {
-    tab = params.get("tab") || "account"
+    tab = pathname.split("/")[3] || "account"
   }
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
