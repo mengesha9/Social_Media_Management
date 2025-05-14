@@ -102,14 +102,15 @@ export default function MobileDashboardNav({
           <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
         <DrawerFooter className="flex flex-col gap-2">
-          <div
-            style={{
-              animationDelay: "0.24s",
-            }}
-            className="animate-pop-up-in flex gap-2"
-          >
+          <div className="flex gap-2">
             <DarkModeToggle />
-            <Link className="rounded-md border p-2" href="/docs/get-started">
+            <Link
+              style={{
+                animationDelay: "0.34s",
+              }}
+              className="animate-pop-up-in rounded-md border p-2"
+              href="/docs/get-started"
+            >
               <HelpCircleIcon className="h-4 w-4" />
             </Link>
           </div>
@@ -175,8 +176,9 @@ const MobileDrawerLinks = ({
       </div>
       <div
         ref={settingsRef}
-        className="overflow-y-hidden transition-all duration-300"
+        className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
         style={{
+          animationDelay: "0.28s",
           height: isSettingsOpen ? settingsRef.current?.scrollHeight : "0px",
         }}
       >

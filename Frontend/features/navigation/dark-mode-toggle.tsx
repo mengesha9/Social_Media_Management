@@ -22,7 +22,10 @@ export default function DarkModeToggle() {
   return (
     <button
       onClick={handleDarkModeToggle}
-      className={`hover:bg-accent relative cursor-pointer overflow-hidden rounded-md border p-2 transition-colors duration-75`}
+      style={{
+        animationDelay: "0.32s",
+      }}
+      className={`max-md:animate-pop-up-in hover:bg-accent relative cursor-pointer overflow-hidden rounded-md border p-2 transition-colors duration-75`}
     >
       <div className="pointer-events-none h-4 w-4 opacity-0 select-none" />
       <SunIcon

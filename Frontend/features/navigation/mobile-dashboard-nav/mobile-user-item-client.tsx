@@ -23,7 +23,7 @@ export default function MobileUserItemClient({ user }: { user: UserInfo }) {
       <DropdownMenuTrigger asChild>
         <div
           style={{
-            animationDelay: "0.26s",
+            animationDelay: "0.36s",
           }}
           className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
         >
