@@ -19,7 +19,7 @@ export default function MobileAgentDropdown() {
           <ChevronDownIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-60">
+      <DropdownMenuContent className="w-60" collisionPadding={16}>
         {BUILD_NEW_AGENT_DROPDOWN_LINKS.map((link) => (
           <DropdownMenuItem key={link.label} asChild>
             <Link
