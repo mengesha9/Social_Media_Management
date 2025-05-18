@@ -1,7 +1,9 @@
 "use client"
 
-import { Toaster } from "@/components/ui/toaster"
-import { ForgotPasswordContext, ForgotPasswordProvider } from "@/context/accounts/forgot-password-provider"
+import {
+  ForgotPasswordContext,
+  ForgotPasswordProvider,
+} from "@/context/accounts/forgot-password-provider"
 import { Loader2 } from "lucide-react"
 import { Suspense, useContext } from "react"
 import EmailRequest from "./forgot-password-steps/email-request"
@@ -10,13 +12,8 @@ import VerificationMode from "./forgot-password-steps/verification-mode"
 
 // The main content component that uses the context
 function ForgotPasswordContent() {
-  const { 
-    isVerifying, 
-    emailSent, 
-    isResetMode, 
-    headerContent,
-    error 
-  } = useContext(ForgotPasswordContext)!;
+  const { isVerifying, emailSent, isResetMode, headerContent, error } =
+    useContext(ForgotPasswordContext)!
 
   let content = null
 
@@ -52,16 +49,16 @@ function ForgotPasswordContent() {
 // The page component that wraps the content with the provider
 export default function ForgotPasswordPage() {
   return (
-    <Suspense fallback={
+    <Suspense
+      fallback={
         <div className="flex h-screen items-center justify-center">
-          <Loader2 className="w-10 h-10 animate-spin" />
+          <Loader2 className="h-10 w-10 animate-spin" />
         </div>
       }
     >
       <ForgotPasswordProvider>
         <ForgotPasswordContent />
       </ForgotPasswordProvider>
-      <Toaster />
     </Suspense>
   )
 }

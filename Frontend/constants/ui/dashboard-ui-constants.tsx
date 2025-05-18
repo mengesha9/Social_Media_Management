@@ -24,14 +24,14 @@ export const DASHBOARD_NAV_LINKS = [
   },
   {
     label: "Settings",
-    href: "/dashboard/settings?tab=account",
+    href: "/dashboard/settings/account",
     icon: <SettingsIcon className="h-5 w-5 stroke-[1.8]" />,
     external: false,
     separatorAfter: false,
   },
   {
     label: "Docs",
-    href: "/docs",
+    href: "/docs/get-started",
     icon: <BookIcon className="h-5 w-5 stroke-[1.8]" />,
     external: true,
     separatorAfter: false,

@@ -4,7 +4,7 @@ import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { socialSchema } from "@/schemas/build/build-schemas"
 import { createScrapeJob } from "@/utils/build/createScrapeJob"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -18,7 +18,6 @@ import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepSocial() {
   const { setFormData, setStep, formData } = useAgentBuild()
-  const { toast } = useToast()
 
   const [scrapingJobId, setScrapingJobId] = useState<string | null>(null)
 

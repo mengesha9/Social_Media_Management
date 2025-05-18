@@ -20,7 +20,7 @@ import {
   VerificationFormValues,
   verificationSchema,
 } from "@/context/accounts/forgot-password-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
@@ -35,30 +35,29 @@ export default function VerificationMode() {
     setEmailSent,
   } = useContext(ForgotPasswordContext)!
 
-  const { toast } = useToast()
-
   // Add refresh confirmation when in verification mode
   useEffect(() => {
     // Add beforeunload listener to confirm refresh
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      const message = "You are in the middle of verifying your code. If you refresh, you'll need to start over. Are you sure you want to leave?";
-      e.preventDefault();
-      
+      const message =
+        "You are in the middle of verifying your code. If you refresh, you'll need to start over. Are you sure you want to leave?"
+      e.preventDefault()
+
       // This is needed for older browsers
-      e.returnValue = message;
-      
+      e.returnValue = message
+
       // For modern browsers
-      return message;
-    };
-    
+      return message
+    }
+
     // Add event listener
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    
+    window.addEventListener("beforeunload", handleBeforeUnload)
+
     // Cleanup listener when component unmounts
     return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+    }
+  }, [])
 
   // Manage form state locally using React Hook Form
   const form = useForm<VerificationFormValues>({
@@ -73,19 +72,20 @@ export default function VerificationMode() {
     if (setError) setError(null)
     if (verifyPasswordResetCode) {
       const result = await verifyPasswordResetCode(data.token, data.email)
-      
+
       if (result.success) {
         toast({
           title: "Verification Successful",
           description: result.message,
           variant: "default",
         })
-        
+
         // The refresh warning is now handled by the beforeunload event listener
       } else {
         toast({
           title: "Verification Failed",
-          description: result.message || "An error occurred during verification",
+          description:
+            result.message || "An error occurred during verification",
           variant: "destructive",
         })
       }
@@ -131,7 +131,7 @@ export default function VerificationMode() {
 
         <Button
           type="submit"
-          className="w-full mt-4"
+          className="mt-4 w-full"
           variant="primary"
           loading={isLoading}
           disabled={isLoading || !form.formState.isValid}

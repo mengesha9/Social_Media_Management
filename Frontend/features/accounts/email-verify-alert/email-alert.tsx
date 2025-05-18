@@ -2,7 +2,7 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { sendVerificationEmail } from "@/mutations/user/sendVerificationEmail"
 import { UserInfo } from "@/types/user"
 import { TriangleAlertIcon } from "lucide-react"
@@ -15,7 +15,6 @@ interface EmailAlertProps {
 export default function EmailAlert({ user }: EmailAlertProps) {
   const [isSending, setIsSending] = useState(false)
   const [message, setMessage] = useState<"success" | "failed" | null>(null)
-  const { toast } = useToast()
 
   const handleSendEmail = async () => {
     setIsSending(true)

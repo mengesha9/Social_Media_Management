@@ -68,7 +68,7 @@ export default function HourlyUserDialog({
             </Button>
           </DialogClose>
           <Link
-            href="/dashboard/settings?tab=subscription"
+            href="/dashboard/settings/subscription"
             className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             Upgrade Now

@@ -13,7 +13,7 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, UseFormReturn } from "react-hook-form"
@@ -22,7 +22,7 @@ import { z } from "zod"
 export default function AgentSettings() {
   const { agentStatus } = useAgentStatus()
   const { agentData, handleUpdateAgentApprovalSettings } = useAgentAnalytics()
-  const { toast } = useToast()
+
   const form = useForm<z.infer<typeof agentSettingsSchema>>({
     resolver: zodResolver(agentSettingsSchema),
     defaultValues: {

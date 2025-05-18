@@ -5,14 +5,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import { sendEnterpriseNotification } from "@/mutations/user/enterpriseNotification"
 import { UserInfo } from "@/types/user"
 import { useState } from "react"
 
 export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
-  const { toast } = useToast()
   const [loading, setLoading] = useState<"HOURLY" | "MONTHLY" | null>(null)
   const handleUpgradeSubscription = async (newPlan: "HOURLY" | "MONTHLY") => {
     setLoading(newPlan)
@@ -43,11 +42,16 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
 
   if (!user.emailVerified) {
     return (
-      <div className="flex gap-2">
+      <div className="flex gap-2 max-md:flex-col">
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                className="max-md:w-full"
+                variant="outline"
+                size="sm"
+                disabled
+              >
                 Upgrade to Growth Plan
               </Button>
             </div>
@@ -59,7 +63,12 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
-              <Button variant="primary" size="sm" disabled>
+              <Button
+                className="max-md:w-full"
+                variant="primary"
+                size="sm"
+                disabled
+              >
                 Upgrade to Enterprise Plan
               </Button>
             </div>
@@ -72,9 +81,10 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
     )
   }
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 max-md:flex-col">
       <Button
         variant="outline"
+        className="max-md:w-full"
         size="sm"
         onClick={() => handleUpgradeSubscription("MONTHLY")}
         loading={loading === "MONTHLY"}
@@ -82,7 +92,12 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
         Upgrade to Growth Plan
       </Button>
 
-      <Button variant="primary" size="sm" onClick={handleUpgradeToEnterprise}>
+      <Button
+        className="max-md:w-full"
+        variant="primary"
+        size="sm"
+        onClick={handleUpgradeToEnterprise}
+      >
         Upgrade to Enterprise Plan
       </Button>
     </div>

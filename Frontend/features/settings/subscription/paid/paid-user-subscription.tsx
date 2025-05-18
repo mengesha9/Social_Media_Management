@@ -29,19 +29,17 @@ async function PaidUserSubscriptionInner({ user }: PaidUserSubscriptionProps) {
 
 function PaidUserSubscriptionSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-6">
-      <div className="col-span-2 flex h-fit flex-col gap-6">
-        <div className="flex flex-col gap-6 rounded-md border p-4">
-          <div className="flex flex-col gap-2">
+    <div className="grid grid-cols-3 gap-2 md:gap-6">
+      <div className="col-span-3 flex h-fit flex-col gap-2 md:col-span-2 md:gap-6">
+        <div className="flex flex-col gap-4 rounded-md border p-2 md:gap-6 md:p-4">
+          <div className="flex flex-col gap-3 max-md:px-2 max-md:pt-2">
             <div className="flex items-center gap-2">
               <p className="text-md font-medium">Current Plan</p>
               <Skeleton className="h-6 w-15" />
             </div>
-            <h2 className="text-3xl font-medium">
-              <Skeleton className="h-9 w-50" />
-            </h2>
+            <Skeleton className="h-8 w-50 md:h-9" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2 md:gap-4">
             <div className="flex flex-col gap-2 rounded-md border p-4">
               <p className="text-muted-foreground text-sm">Total Cost</p>
               <h5 className="flex flex-row items-start text-2xl font-medium">
@@ -69,7 +67,7 @@ function PaidUserSubscriptionSkeleton() {
           </Button>
         </div>
       </div>
-      <div className="col-span-1 h-fit">
+      <div className="col-span-3 h-fit md:col-span-1">
         <div className="flex flex-col gap-6 rounded-md border p-4">
           <div className="flex flex-col gap-1">
             <h2 className="text-lg font-medium">Billing</h2>

@@ -1,5 +1,5 @@
 "use client"
-import { useToast } from "@/hooks/use-toast"
+
 import { createAgent } from "@/mutations/agent/createAgent"
 import { modifyAgent } from "@/mutations/agent/modifyAgent"
 import {
@@ -19,6 +19,7 @@ import { createEvaluationData } from "@/utils/build/createEvaluationData"
 import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
 import { updatePosts } from "@/utils/build/evaluation/updatePosts"
+import { toast } from "@/utils/toast"
 import React, { createContext, useContext, useState } from "react"
 import { z } from "zod"
 
@@ -118,8 +119,6 @@ export function AgentBuildProvider({
   children,
   initialAgent,
 }: AgentBuildProviderProps) {
-  const { toast } = useToast()
-
   const [formData, setFormData] = useState<AgentBuildFormData>(
     initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
   )
@@ -223,6 +222,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: characterResponse.error,
       })
+      console.error("Evaluation Error: ", characterResponse.error)
       return { data: [], error: characterResponse.error }
     }
 
@@ -235,6 +235,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: evaluationPosts.error,
       })
+      console.error("Evaluation Error: ", evaluationPosts.error)
       setStep(5)
       return { data: [], error: evaluationPosts.error }
     }
@@ -244,6 +245,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: "Failed to generate posts",
       })
+      console.error("Evaluation Error: ", evaluationPosts.error)
       setStep(5)
       return { data: [], error: "Failed to generate posts" }
     }
@@ -270,6 +272,7 @@ export function AgentBuildProvider({
         title: "Evaluation Error",
         description: "Evaluation data not found",
       })
+      console.error("Evaluation Error: ", "Evaluation data not found")
       return { data: [], error: "Evaluation data not found" }
     }
 
@@ -278,8 +281,12 @@ export function AgentBuildProvider({
     if (result.error || !result.data.updatedCharacter) {
       toast({
         title: "Evaluation Error",
-        description: result.error,
+        description: result.error || "Failed to update posts",
       })
+      console.error(
+        "Evaluation Error: ",
+        result.error || "Failed to update posts"
+      )
       return { data: [], error: result.error }
     }
 

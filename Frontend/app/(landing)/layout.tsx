@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster"
 import LandingFooter from "@/features/landing/landing-footer"
 import LandingNavigation from "@/features/landing/navigation/landing-navigation"
 import React from "react"
@@ -19,7 +18,6 @@ const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {
       <LandingNavigation />
       <main className="pt-16">{children}</main>
       <LandingFooter />
-      <Toaster />
     </div>
   )
 }

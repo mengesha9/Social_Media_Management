@@ -10,7 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { toast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import {
   CharacterEvaluation,
   CharacterEvaluationEdit,

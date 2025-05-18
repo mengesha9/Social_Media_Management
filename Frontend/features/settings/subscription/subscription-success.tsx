@@ -1,7 +1,7 @@
 "use client"
 
 import { PAYMENT_SUCCESS_STATUS_URL } from "@/constants/api"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { CheckIcon } from "lucide-react"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -13,7 +13,6 @@ export default function SubscriptionSuccess({
   plan: "free" | "basic" | "growth"
 }) {
   const router = useRouter()
-  const { toast } = useToast()
 
   const [isUpdated, setIsUpdated] = useState(false)
 
@@ -30,7 +29,7 @@ export default function SubscriptionSuccess({
       if (res.status === 201) {
         setIsUpdated(true)
         setTimeout(() => {
-          router.push("/dashboard/settings?tab=subscription")
+          router.push("/dashboard/settings/subscription")
         }, 2000)
       }
     }
@@ -41,7 +40,7 @@ export default function SubscriptionSuccess({
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-12">
-      <div className="bg-card-background flex max-w-111.5 flex-col items-center justify-center gap-4 rounded-lg border p-6 py-10">
+      <div className="bg-card flex max-w-111.5 flex-col items-center justify-center gap-4 rounded-lg border p-6 py-10">
         <h1 className="mb-4 text-2xl font-semibold">Updating subscription</h1>
         <div
           className={`flex items-center justify-center rounded-full border p-2 transition-colors duration-300 ${isUpdated ? "bg-success-background border-success-border text-success" : "bg-muted border-border text-muted-foreground"}`}
