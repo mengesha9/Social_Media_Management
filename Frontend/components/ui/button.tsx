@@ -6,18 +6,18 @@ import { cn } from "@/utils/ui/utils"
 import { Loader2 } from "lucide-react"
 
 const buttonVariants = cva(
-  "inline-flex items-center cursor-pointer justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center cursor-pointer justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary:
-          "bg-gradient-to-tr from-purple-800 to-purple-600 text-white shadow border border-purple-900 hover:from-purple-600 hover:to-purple-600",
+          "bg-primary-button-bg text-primary-foreground shadow border border-primary-border hover:bg-primary-hover",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+          "bg-destructive-background text-destructive-foreground shadow-sm border border-destructive-border",
         "destructive-outline":
-          "border border-destructive text-destructive bg-white hover:shadow-sm font-medium",
+          "border border-destructive text-destructive bg-background hover:bg-destructive-background/50 shadow-sm font-medium",
         outline:
-          "border bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+          "border bg-background dark:bg-background-secondary dark:hover:bg-accent shadow-sm hover:bg-accent hover:text-accent-foreground",
         "outline-primary":
           "border border-purple-600 bg-transparent text-[9153C5] hover:bg-purple-600/10 hover:shadow-sm font-medium",
         secondary:

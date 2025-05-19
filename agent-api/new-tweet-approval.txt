@@ -1,0 +1,27 @@
+Basically:
+
+1. Eliza wants to make a post/reply, sends to agent-api.
+2. Agent-api gets it and sends it to express-api, where it gets put in db.
+3. If user accepts:
+    a. Post it now
+    b. Post it at a specified time/date
+    c. Post in the 'future'
+
+Posting in the 'future' will add it to a queue, in this queue it will only post between 9-5pm
+for hourly users since agent must be running. Otherwise, for monthly users, it will add it to a queue
+30 mins to 2 hours from either now or the previous post. It will only do this between 6am - 11pm, 
+otherwise roll over into the next day.
+
+So the new components of this are:
+POST CREATION W/ APPROVAL REQUIRED
+main.go route that gets requests from eliza.
+express route that gets reqs from agent-api and adds items to db
+
+POST APPROVAL
+main.go route that gets reqs from the client
+    a. If for future, updates db with express, and creates a callback or something
+    b. If for now, skip
+eliza route that will accept agent-api reqs and will create posts/replies/likes/reposts
+
+NO APPROVAL REQUIRED
+eliza just directly posts/replies/likes/reposts and then reports the action to agent-api

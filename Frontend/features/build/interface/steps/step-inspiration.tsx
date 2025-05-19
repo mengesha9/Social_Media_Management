@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Form, FormField, FormItem } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { inspirationSchema } from "@/schemas/build/build-schemas"
 import { createScrapeJob } from "@/utils/build/createScrapeJob"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -17,7 +17,6 @@ import StepWrapper, { StepWrapperInner } from "./ui/step-wrapper"
 
 export default function StepInspiration() {
   const { setFormData, setStep } = useAgentBuild()
-  const { toast } = useToast()
 
   const [scrapingJobId, setScrapingJobId] = useState<string | null>(null)
 

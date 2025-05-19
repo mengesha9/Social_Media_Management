@@ -10,6 +10,7 @@ import {
   tabs,
   type Tabs as AgentTabs,
 } from "@/context/analytics-provider"
+import AnalyticsMobileHeader from "./header/analytics-mobile-header"
 
 export default function AnalyticsBody() {
   const tabRef = useRef<HTMLDivElement>(null)
@@ -38,10 +39,13 @@ export default function AnalyticsBody() {
       onValueChange={(value) => handleTabChange(value as AgentTabs)}
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">Activity</h2>
+        <h2 className="text-2xl font-semibold md:text-xl">Activity</h2>
       </div>
-      <div className="flex w-full flex-col gap-6 rounded-lg border">
-        <Tabs.List className="relative border-b px-4 py-2" ref={containerRef}>
+      <div className="bg-card flex w-full flex-col gap-6 rounded-lg border">
+        <Tabs.List
+          className="relative border-b px-4 py-2 max-md:hidden"
+          ref={containerRef}
+        >
           <div
             ref={tabRef}
             className="bg-primary absolute -bottom-0.25 z-0 h-0.75 rounded transition-all duration-[250ms]"
@@ -57,7 +61,10 @@ export default function AnalyticsBody() {
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        <div className="relative flex gap-12 rounded-xl px-2">
+
+        <AnalyticsMobileHeader />
+
+        <div className="relative flex gap-4 rounded-xl px-2 xl:gap-8 2xl:gap-12">
           <div className="flex-grow">
             <Tabs.Content value="All" className={styles.tabContent}>
               <AgentTimeline initialActions={agentActions.All} />
@@ -77,8 +84,8 @@ export default function AnalyticsBody() {
           </div>
           {activeTab !== "Permissions" && (
             // <div className="sticky top-8 flex h-fit w-[max(550px,40%)] flex-shrink-0 flex-col gap-4">
-            <div className="sticky top-8 flex h-fit w-[550px] flex-shrink-0 flex-col gap-4">
-              <AgentActivityFilters />
+            <div className="sticky top-8 flex h-fit flex-shrink-0 flex-col gap-4 max-md:hidden md:w-[220px] xl:w-[375px] 2xl:w-[550px]">
+              <AgentActivityFilters view="desktop" />
             </div>
           )}
         </div>

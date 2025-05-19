@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { AGENT_SCRAPE_STATUS_URL } from "@/constants/api"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { useCallback, useEffect, useState } from "react"
 import { ProgressStep } from "./ui/progress-step"
@@ -33,7 +33,6 @@ export default function StepScraping({
     null
   )
   const [hasError, setHasError] = useState(false)
-  const { toast } = useToast()
 
   useEffect(() => {
     setDisplayHeader(false)

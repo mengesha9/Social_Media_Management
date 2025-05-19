@@ -10,10 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import FreeUserDialog from "@/features/accounts/marketing/free-user-dialog"
-import HourlyUserDialog from "@/features/accounts/marketing/hourly-user-dialog"
-import MaxAgentsDialog from "@/features/accounts/marketing/max-agents-dialog"
-import { toast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { deleteAgent } from "@/mutations/agent/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
@@ -27,6 +24,8 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import StatusBadge from "./status-badge"
+import StartStopDialog from "../start-stop-dialog"
 
 export default function AgentCard({
   agent,
@@ -73,38 +72,30 @@ export default function AgentCard({
   }
 
   return (
-    <div className="bg-dark-elevated flex flex-col overflow-hidden rounded-md border">
-      <div className="flex items-center px-4 py-3">
+    <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
+      <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
         <span className="animate-fade-in text-sm font-medium">
           {`${agent.clients[0].charAt(0).toUpperCase()}${agent.clients[0].slice(1)} `}
           Agent
         </span>
       </div>
-      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-4">
+      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-3.5 xl:p-4">
         <div className="flex flex-row items-start justify-between">
-          <div className="flex flex-col gap-2">
-            <div className="flex w-fit items-center justify-center rounded-md border bg-white p-2">
+          <div className="flex flex-col gap-1.5 xl:gap-2">
+            <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
               {agent.clients[0] === "twitter" && (
-                <TwitterIcon className="animate-fade-in h-7 w-7" />
+                <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
               )}
             </div>
-            <div className="flex flex-col items-start gap-2">
-              <h3 className="animate-fade-in text-2xl font-medium">
+            <div className="flex flex-col items-start gap-1.5 xl:gap-2">
+              <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">
                 {agent.name}
               </h3>
-              {statusLoading ? (
-                <span className="text-muted-foreground bg-secondary flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
-                  Loading <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                </span>
-              ) : isRunning ? (
-                <span className="text-success bg-success-background border-success-border flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
-                  Running <PlayIcon className="h-3.5 w-3.5" />
-                </span>
-              ) : (
-                <span className="text-destructive bg-destructive-background border-destructive-border flex items-center gap-1 rounded-md border px-1.75 py-0.75 text-xs">
-                  Stopped <StopIcon className="h-3.5 w-3.5" />
-                </span>
-              )}
+              <StatusBadge
+                status={
+                  statusLoading ? "loading" : isRunning ? "running" : "stopped"
+                }
+              />
             </div>
           </div>
           <DropdownMenu>
@@ -177,100 +168,7 @@ export default function AgentCard({
           >
             Analytics <ChartBarIcon className="h-4 w-4" />
           </Link>
-          {user.plan === "free" && (
-            <FreeUserDialog
-              title="Free users cannot start agents"
-              message="To start your agent, you have to upgrade from the free plan."
-            >
-              <Button loading={statusLoading}>
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            </FreeUserDialog>
-          )}
-          {user.plan === "hourly" && !isWithinTimeWindow && (
-            <HourlyUserDialog
-              title="Outside Operating Hours"
-              message="Your hourly plan only allows agent usage between 9am-5pm. Upgrade to a monthly plan for 24/7 access and additional features."
-            >
-              <Button loading={statusLoading}>
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            </HourlyUserDialog>
-          )}
-
-          {user.plan === "hourly" && !isUnderAgentLimit && (
-            <MaxAgentsDialog plan={user.plan}>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <MaxAgentsDialog plan={user.plan}>
-                  <Button loading={statusLoading}>
-                    Start agent <PlayIcon className="h-4 w-4" />
-                  </Button>
-                </MaxAgentsDialog>
-              )}
-            </MaxAgentsDialog>
-          )}
-          {user.plan === "hourly" &&
-            isUnderAgentLimit &&
-            isWithinTimeWindow &&
-            (isRunning ? (
-              <Button
-                loading={statusLoading}
-                onClick={() => handleStopAgent(agent.id)}
-              >
-                Stop agent <StopIcon className="h-4 w-4" />
-              </Button>
-            ) : (
-              <Button
-                loading={statusLoading}
-                onClick={() => handleStartAgent(agent.id)}
-              >
-                Start agent <PlayIcon className="h-4 w-4" />
-              </Button>
-            ))}
-          {user.plan === "monthly" && !isUnderAgentLimit && (
-            <>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <MaxAgentsDialog plan={user.plan}>
-                  <Button loading={statusLoading}>
-                    Start agent <PlayIcon className="h-4 w-4" />
-                  </Button>
-                </MaxAgentsDialog>
-              )}
-            </>
-          )}
-          {user.plan === "monthly" && isUnderAgentLimit && (
-            <>
-              {isRunning ? (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStopAgent(agent.id)}
-                >
-                  Stop agent <StopIcon className="h-4 w-4" />
-                </Button>
-              ) : (
-                <Button
-                  loading={statusLoading}
-                  onClick={() => handleStartAgent(agent.id)}
-                >
-                  Start agent <PlayIcon className="h-4 w-4" />
-                </Button>
-              )}
-            </>
-          )}
+          <StartStopDialog user={user} agent={agent} size="default" />
         </div>
       </div>
     </div>

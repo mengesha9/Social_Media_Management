@@ -52,8 +52,8 @@ export default function SubscriptionOverview({
     ) / 100
 
   return (
-    <div className="flex flex-col gap-6 rounded-md border p-4">
-      <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4 rounded-md border p-2 md:gap-6 md:p-4">
+      <div className="flex flex-col gap-3 max-md:px-2 max-md:pt-2">
         <div className="flex items-center gap-2">
           <p className="text-md font-medium">Current Plan</p>
           <div className="bg-foreground rounded-md p-2 py-1">
@@ -64,13 +64,13 @@ export default function SubscriptionOverview({
             </p>
           </div>
         </div>
-        <h2 className="animate-fade-in text-3xl font-medium">
+        <h2 className="animate-fade-in text-2xl font-medium md:text-3xl">
           {/* {user.plan === "hourly" && "Basic (Hourly)"}
           {user.plan === "monthly" && "Growth (Monthly)"} */}
           Growth (Monthly)
         </h2>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-2 md:gap-4">
         <div className="flex flex-col gap-2 rounded-md border p-4">
           <p className="text-sm text-gray-500">Total Cost</p>
           <h5 className="flex flex-row items-start text-2xl font-medium">
@@ -115,7 +115,7 @@ export default function SubscriptionOverview({
             )}
           </p>
           <Button
-            className="w-fit"
+            className="w-full md:w-fit"
             size="sm"
             loading={loading}
             onClick={async () => {
@@ -133,7 +133,7 @@ export default function SubscriptionOverview({
             <Button
               onClick={() => setOpen(true)}
               variant="destructive-outline"
-              className="w-fit"
+              className="w-full md:w-fit"
               loading={loading}
               size="sm"
             >

@@ -17,14 +17,14 @@ export default function FreeUserSubscription({
         </div>
         <h2 className="text-2xl font-medium">Free plan</h2>
       </div>
-      <div className="flex flex-col gap-5 p-4 py-5">
+      <div className="flex flex-col gap-5 p-2 py-3 md:p-4 md:py-5">
         <p className="text-muted-foreground text-sm">
           Choose the plan that’s right for you:
         </p>
 
         <div className="flex flex-col gap-6">
           {/* Growth Plan */}
-          <div className="flex flex-col gap-3 rounded-md border p-4">
+          <div className="flex flex-col gap-3 rounded-md border p-3 md:p-4">
             <h4 className="text-sm font-medium text-gray-900">
               Growth (Monthly)
             </h4>

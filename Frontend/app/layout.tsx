@@ -3,6 +3,7 @@ import { Inter } from "next/font/google"
 import Script from "next/script"
 import "@/styles/tailwind.css"
 import "@/styles/globals.css"
+import { Toaster } from "@/components/ui/sonner"
 
 export const metadata: Metadata = {
   title: "Agents By Squib",
@@ -45,6 +46,22 @@ export default function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+        <div className="hidden md:block">
+          <Toaster
+            position="bottom-right"
+            toastOptions={{
+              duration: 5000, // Open for 5 seconds by default
+            }}
+          />
+        </div>
+        <div className="md:hidden">
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 5000, // Open for 5 seconds by default
+            }}
+          />
+        </div>
         {children}
       </body>
     </html>

@@ -10,6 +10,7 @@ on:
       - "scrapper/**"
       - "twitter-scraper-finetune/**"
       - ".github/workflows/build-and-push.yml"
+      - "express-api/**"
 
 jobs:
   build-and-push:

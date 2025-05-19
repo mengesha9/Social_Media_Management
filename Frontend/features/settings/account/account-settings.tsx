@@ -33,7 +33,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { updateUser } from "@/mutations/user/updateUser"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
@@ -47,7 +47,6 @@ import { z } from "zod"
 const timezoneOptions = Intl.supportedValuesOf("timeZone")
 
 export default function AccountSettings({ user }: { user: UserInfo }) {
-  const { toast } = useToast()
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
   const form = useForm<z.infer<typeof personalUserInfoSchema>>({
@@ -127,7 +126,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   return (
     <div className="mt-6 flex flex-col gap-4">
       <div className="flex flex-col">
-        <h2 className="text-xl font-medium">Account settings</h2>
+        <h2 className="text-2xl font-medium">Account settings</h2>
         <p className="text-muted-foreground text-sm">
           Update your account details below
         </p>
@@ -225,7 +224,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
         </form>
       </Form>
       <h2 className="mt-4 text-lg font-medium">More options</h2>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <a
           target="_blank"
           href="/terms"

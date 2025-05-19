@@ -1,24 +1,29 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { EmailFormValues, ForgotPasswordContext, emailSchema } from "@/context/accounts/forgot-password-provider";
-import { useToast } from "@/hooks/use-toast";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useContext } from "react";
-import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import {
+  EmailFormValues,
+  ForgotPasswordContext,
+  emailSchema,
+} from "@/context/accounts/forgot-password-provider"
+
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useContext } from "react"
+import { useForm } from "react-hook-form"
+import { toast } from "@/utils/toast"
 
 export default function EmailRequest() {
-  const {
-    email,
-    isLoading,
-    error,
-    setError,
-    requestPasswordReset
-  } = useContext(ForgotPasswordContext)!;
-  
-  const { toast } = useToast();
+  const { email, isLoading, error, setError, requestPasswordReset } =
+    useContext(ForgotPasswordContext)!
 
   // Manage form state locally using React Hook Form
   const form = useForm<EmailFormValues>({
@@ -26,30 +31,30 @@ export default function EmailRequest() {
     defaultValues: {
       email: email || "",
     },
-  });
+  })
 
   const onSubmit = async (data: EmailFormValues) => {
-    if (setError) setError(null);
+    if (setError) setError(null)
     if (requestPasswordReset) {
-      const result = await requestPasswordReset(data.email);
+      const result = await requestPasswordReset(data.email)
 
-      console.log("result", result);
-      
+      console.log("result", result)
+
       if (result.success) {
         toast({
           title: "Verification Code Sent",
           description: result.message,
           variant: "default",
-        });
+        })
       } else {
         toast({
           title: "Error",
           description: result.message || "An error occurred",
           variant: "destructive",
-        });
+        })
       }
     }
-  };
+  }
 
   return (
     <Form {...form}>
@@ -72,12 +77,14 @@ export default function EmailRequest() {
             </FormItem>
           )}
         />
-        
-        {error && <div className="text-destructive text-sm font-medium">{error}</div>}
-        
+
+        {error && (
+          <div className="text-destructive text-sm font-medium">{error}</div>
+        )}
+
         <Button
           type="submit"
-          className="w-full mt-4"
+          className="mt-4 w-full"
           variant="primary"
           loading={isLoading}
           disabled={isLoading || !form.formState.isValid}
@@ -86,5 +93,5 @@ export default function EmailRequest() {
         </Button>
       </form>
     </Form>
-  );
+  )
 }

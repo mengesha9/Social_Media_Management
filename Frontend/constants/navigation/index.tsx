@@ -1,12 +1,12 @@
 import {
-    BookIcon,
-    BotIcon,
-    CreditCardIcon,
-    LayoutGridIcon,
-    LockIcon,
-    LucideIcon,
-    SettingsIcon,
-    UserIcon,
+  BookIcon,
+  BotIcon,
+  CreditCardIcon,
+  LayoutGridIcon,
+  LockIcon,
+  LucideIcon,
+  SettingsIcon,
+  UserIcon,
 } from "lucide-react"
 
 export type NavLink = {
@@ -40,24 +40,24 @@ export const ADDITIONAL_NAV_LINKS: NavLink[] = [
     dropdown: [
       {
         label: "Account",
-        href: "/dashboard/settings?tab=account",
+        href: "/dashboard/settings/account",
         icon: UserIcon,
       },
       {
         label: "Subscription",
-        href: "/dashboard/settings?tab=subscription",
+        href: "/dashboard/settings/subscription",
         icon: CreditCardIcon,
       },
       {
         label: "Security",
-        href: "/dashboard/settings?tab=security",
+        href: "/dashboard/settings/security",
         icon: LockIcon,
       },
     ],
   },
   {
     label: "Docs",
-    href: "/docs",
+    href: "/docs/get-started",
     icon: BookIcon,
     blank: true,
   },

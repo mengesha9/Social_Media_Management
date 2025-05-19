@@ -15,7 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { createClient } from "@/lib/supabase/client"
 import {
   securitySchema,
@@ -23,7 +23,6 @@ import {
 } from "@/schemas/settings/settings-page-schemas"
 
 export default function SecuritySettings() {
-  const { toast } = useToast()
   const supabase = createClient()
 
   const form = useForm<SecuritySchemaType>({
@@ -107,10 +106,12 @@ export default function SecuritySettings() {
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <h2 className="text-xl font-medium">Security</h2>
-      <p className="text-muted-foreground text-sm">
-        Enter your current password, then choose a new one.
-      </p>
+      <div className="flex flex-col">
+        <h2 className="text-2xl font-medium">Security settings</h2>
+        <p className="text-muted-foreground text-sm">
+          Enter your current password, then choose a new one.
+        </p>
+      </div>
       <Separator />
       <Form {...form}>
         <form

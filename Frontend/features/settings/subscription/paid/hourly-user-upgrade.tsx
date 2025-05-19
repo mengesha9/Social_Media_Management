@@ -2,7 +2,7 @@
 import { CheckIcon, StarIcon } from "lucide-react"
 import { UserInfo } from "@/types/user"
 import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 interface FreeUserSubscriptionProps {
@@ -12,7 +12,6 @@ interface FreeUserSubscriptionProps {
 export default function FreeUserSubscription({
   user,
 }: FreeUserSubscriptionProps) {
-  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const handleUpgradeSubscription = async () => {
     setLoading(true)

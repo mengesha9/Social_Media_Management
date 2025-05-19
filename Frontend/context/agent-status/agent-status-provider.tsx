@@ -4,7 +4,7 @@ import {
   AGENT_API_STATUS_URL,
   AGENT_API_STOP_URL,
 } from "@/constants/api"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import React, {
   createContext,
@@ -43,7 +43,6 @@ export function AgentStatusProvider({
   const [agentStatus, setAgentStatus] = useState<AgentStatusReturn>([])
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
-  const { toast } = useToast()
 
   const fetchAgentStatus = async () => {
     // Create new AbortController for this request

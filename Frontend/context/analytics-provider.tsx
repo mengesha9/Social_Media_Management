@@ -3,7 +3,6 @@ import {
   AGENT_ACTION_APPROVE_URL,
   AGENT_ACTION_CANCEL_URL,
 } from "@/constants/api"
-import { useToast } from "@/hooks/use-toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
@@ -11,6 +10,7 @@ import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehavior
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import { ActionApprovalStates, ActionInfo, FullAgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
 import {
   createContext,
   ReactNode,
@@ -157,7 +157,6 @@ export function AgentAnalyticsProvider({
   user,
 }: AgentAnalyticsProviderProps) {
   const supabase = createClient()
-  const { toast } = useToast()
   const [areFiltersLoading, setAreFiltersLoading] = useState(false)
   const [sort, setSort] = useState<SortType>({
     currentSortingRule: "createdAt",
