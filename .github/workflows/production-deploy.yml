@@ -215,6 +215,14 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Download deployment files
+        uses: actions/download-artifact@v4
+        with:
+          name: deployment-files
+
       - name: Setup SSH key
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -226,74 +234,65 @@ jobs:
           ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Download deployment files
-        uses: actions/download-artifact@v4
-        with:
-          name: deployment-files
-
-      - name: Prepare docker-compose file
+      - name: Prepare production compose file
         run: |
-          # Make sure we can access the compose file
-          ls -la ./agent-api/
+          # Copy the production compose file to a temporary file
+          cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
           
-          # Prepare a modified version of the compose file for production
-          cp ./agent-api/docker-compose.prod.yaml ./docker-compose.prod.yml
-          
-          # Update any necessary values in the compose file
-          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.prod.yml
-          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.prod.yml
-          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.prod.yml
-          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.prod.yml
+          # Comment out build contexts
+          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
           
           # Debug output
-          echo "Contents of docker-compose.prod.yml:"
-          head -n 20 ./docker-compose.prod.yml
+          echo "Contents of current directory:"
+          ls -la
+          echo "Contents of docker-compose.yml.new (first 20 lines):"
+          head -n 20 ./docker-compose.yml.new
           
       - name: Deploy to production server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
           
-          # Create production directory on the server if it doesn't exist
-          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment"
-          
-          # Copy the production docker-compose file to the server
-          scp -o StrictHostKeyChecking=accept-new ./docker-compose.prod.yml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
-          
-          # Copy version file to the server
-          scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-          
-          # Update environment variables and run deploy script
+          # Clean up existing deployment
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
+            docker compose down --remove-orphans --volumes || true
+            docker container prune -f
+            docker network prune -f
+            rm -f docker-compose.yml
+          "
+          
+          # Deploy new version
+          # Copy version file and docker-compose to the server
+          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
+          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          
+          # Run deployment commands
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+            cd ~/app/deployment
             
-            # Update .env file with version tag if it exists
-            if [ -f .env ]; then
-              grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
-            else
-              # Create basic .env if needed
-              echo 'Creating new .env file'
-              echo 'VERSION_TAG=${VERSION}' > .env
-              echo 'NODE_ENV=production' >> .env
-            fi
+            # Create .env file with version tag
+            echo 'VERSION_TAG=${VERSION}' > .env
+            echo 'NODE_ENV=production' >> .env
+            echo 'REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}' >> .env
             
             # Log version being deployed
             echo 'Deploying version: ${VERSION}'
             
-            # Run deploy script from app/deployment directory
-            if [ -f ~/app/deployment/deploy.sh ]; then
-              chmod +x ~/app/deployment/deploy.sh
-              ~/app/deployment/deploy.sh
+            # Run deploy script if it exists, otherwise use docker compose
+            if [ -f ./deploy.sh ]; then
+              chmod +x ./deploy.sh
+              ./deploy.sh
             else
-              echo 'No deploy.sh found, running basic docker commands'
-              docker compose down --remove-orphans || true
+              # Pull and start containers
               docker compose pull
               VERSION_TAG=${VERSION} docker compose up -d
               docker compose ps
+              docker ps
             fi
-            
-            # Show running containers
-            docker ps
           "
           
           echo "Deployment completed successfully!"
