@@ -116,4 +116,4 @@ jobs:
         run: |
           # Use the hardcoded host for SCP and SSH
           scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app && ./deploy.sh"
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app/deployment && ./deploy.sh"
