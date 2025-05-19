@@ -98,7 +98,7 @@ jobs:
           echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD || 'default-redis-password' }}" >> ./agent-api/.env
           echo "DATABASE_URL=${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres' }}" >> ./agent-api/.env
 
-      # Step 1: Build and push Vector image
+      # Build and push Vector image
       - name: Build and push Vector image
         uses: docker/build-push-action@v5
         with:
@@ -112,7 +112,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-vector:buildcache
           cache-to: type=registry,ref=magacek/prod-vector:buildcache,mode=max
 
-      # Step 2: Build and push Eliza image
+      # Build and push Eliza image
       - name: Build and push Eliza image
         uses: docker/build-push-action@v5
         with:
@@ -129,7 +129,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-eliza:buildcache
           cache-to: type=registry,ref=magacek/prod-eliza:buildcache,mode=max
 
-      # Step 3: Build and push Squib/Agent image
+      # Build and push Squib/Agent image
       - name: Build and push Squib image
         uses: docker/build-push-action@v5
         with:
@@ -145,7 +145,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      # Step 4: Build and push Twitter Scraper image
+      # Build and push Twitter Scraper image
       - name: Build and push Twitter Scraper image
         uses: docker/build-push-action@v5
         with:
@@ -161,7 +161,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-twitter-scraper:buildcache
           cache-to: type=registry,ref=magacek/prod-twitter-scraper:buildcache,mode=max
 
-      # Step 5: Build and push Express API image
+      # Build and push Express API image
       - name: Build and push Express API image
         uses: docker/build-push-action@v5
         with:
@@ -170,12 +170,12 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: |
-            magacek/express-api:latest
-            magacek/express-api:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/express-api:buildcache
-          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
+            magacek/prod-express-api:latest
+            magacek/prod-express-api:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-express-api:buildcache
+          cache-to: type=registry,ref=magacek/prod-express-api:buildcache,mode=max
 
-      # Step 6: Build and push Scrapper image
+      # Build and push Scrapper image
       - name: Build and push Scrapper image
         uses: docker/build-push-action@v5
         with:
@@ -191,100 +191,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
           cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
 
-      # Step 7: Prepare docker-compose file
-      - name: Prepare production compose file
-        run: |
-          cat > ./docker-compose.prod.yml << 'EOF'
-          version: '3.8'
-
-          services:
-            vector:
-              image: magacek/prod-vector:${VERSION_TAG}
-              networks:
-                - backend
-              depends_on:
-                - manager
-                - eliza
-                - db
-              restart: unless-stopped
-              platform: linux/amd64
-
-            scrapper:
-              image: magacek/prod-scrapper:${VERSION_TAG}
-              platform: linux/amd64
-              ports:
-                - "5055:5055"
-              networks:
-                - backend
-
-            twitter-scraper:
-              image: magacek/prod-twitter-scraper:${VERSION_TAG}
-              ports:
-                - "3000:3000"
-              networks:
-                - backend
-              depends_on:
-                - db
-              env_file:
-                - .env
-
-            manager:
-              image: magacek/prod-squib:${VERSION_TAG}
-              ports:
-                - "8080:8080"
-              depends_on:
-                - eliza
-                - db
-              networks:
-                - backend
-              env_file:
-                - .env
-
-            eliza:
-              image: magacek/prod-eliza:${VERSION_TAG}
-              platform: linux/amd64
-              depends_on:
-                - db
-              networks:
-                - backend
-              env_file:
-                - .env
-
-            db:
-              image: pgvector/pgvector:pg17
-              platform: linux/amd64
-              networks:
-                - backend
-              volumes:
-                - postgres_data:/var/lib/postgresql/data
-              env_file:
-                - .env
-              environment:
-                - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-                - POSTGRES_USER=${POSTGRES_USER:-postgres}
-                - POSTGRES_DB=${POSTGRES_DB:-postgres}
-
-            express-api:
-              image: magacek/express-api:${VERSION_TAG}
-              ports:
-                - "8081:8081"
-              networks:
-                - backend
-              depends_on:
-                - manager
-              env_file:
-                - .env
-
-          volumes:
-            postgres_data:
-
-          networks:
-            backend:
-          EOF
-          
-          echo "Created docker-compose.prod.yml with version tag: ${VERSION_TAG}"
-
-      # Step 8: Create version file
+      # Create version file for deployment
       - name: Create version file
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
@@ -293,15 +200,13 @@ jobs:
           echo "BRANCH=main" >> version.txt
           echo "ENVIRONMENT=production" >> version.txt
 
-      # Step 9: Upload artifacts
-      - name: Upload deployment artifacts
+      # Upload artifacts
+      - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:
           name: deployment-files
           path: |
-            docker-compose.prod.yml
             version.txt
-            agent-api/.env
           retention-days: 30
 
   deploy:
@@ -331,28 +236,40 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
           
-          # Create production directory on the server
+          # Create production directory on the server if it doesn't exist
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment"
           
-          # Copy files to the server
-          scp -o StrictHostKeyChecking=accept-new ./docker-compose.prod.yml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          # Copy version file to the server
           scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-          scp -o StrictHostKeyChecking=accept-new ./.env adminuser@api.heysquib.com:~/app/deployment/
           
-          # Run deployment commands
+          # Update environment variables and run deploy script
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
-            echo 'Stopping existing services...'
-            docker compose down --remove-orphans || true
             
-            echo 'Pulling new images...'
-            docker compose pull
+            # Update .env file with version tag if it exists
+            if [ -f .env ]; then
+              grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
+            else
+              # Create basic .env if needed
+              echo 'Creating new .env file'
+              echo 'VERSION_TAG=${VERSION}' > .env
+              echo 'NODE_ENV=production' >> .env
+            fi
             
-            echo 'Starting new services...'
-            VERSION_TAG=${VERSION} docker compose up -d
+            # Log version being deployed
+            echo 'Deploying version: ${VERSION}'
             
-            echo 'Checking service status...'
-            docker compose ps
+            # Run deploy script from app/deployment directory
+            if [ -f ~/app/deployment/deploy.sh ]; then
+              chmod +x ~/app/deployment/deploy.sh
+              ~/app/deployment/deploy.sh
+            else
+              echo 'No deploy.sh found, running basic docker commands'
+              docker compose down --remove-orphans || true
+              docker compose pull
+              VERSION_TAG=${VERSION} docker compose up -d
+              docker compose ps
+            fi
           "
           
           echo "Deployment completed successfully!"
