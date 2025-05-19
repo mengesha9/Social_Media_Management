@@ -448,7 +448,11 @@ jobs:
           echo "Deploying version $VERSION to production server"
 
           # Create directory structure
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment/redis"
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+            mkdir -p ~/app/deployment/redis
+            chmod 755 ~/app/deployment
+            chmod 755 ~/app/deployment/redis
+          "
 
           # Clean up existing deployment
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
