@@ -96,6 +96,7 @@ jobs:
           echo "SERVICE_KEY=${{ secrets.SERVICE_KEY || 'dummy-key' }}" >> ./agent-api/.env
           echo "NODE_ENV=production" >> ./agent-api/.env
           echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD || 'default-redis-password' }}" >> ./agent-api/.env
+          echo "DATABASE_URL=${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres' }}" >> ./agent-api/.env
 
       # Step 1: Build and push Vector image
       - name: Build and push Vector image
@@ -111,7 +112,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-vector:buildcache
           cache-to: type=registry,ref=magacek/prod-vector:buildcache,mode=max
 
-      # Step 2: Build and push Eliza image (first in the outline)
+      # Step 2: Build and push Eliza image
       - name: Build and push Eliza image
         uses: docker/build-push-action@v5
         with:
@@ -128,7 +129,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-eliza:buildcache
           cache-to: type=registry,ref=magacek/prod-eliza:buildcache,mode=max
 
-      # Step 3: Build and push Squib/Agent image (second in the outline)
+      # Step 3: Build and push Squib/Agent image
       - name: Build and push Squib image
         uses: docker/build-push-action@v5
         with:
@@ -144,7 +145,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      # Step 4: Build and push Twitter Scraper image (third in the outline)
+      # Step 4: Build and push Twitter Scraper image
       - name: Build and push Twitter Scraper image
         uses: docker/build-push-action@v5
         with:
@@ -160,7 +161,7 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-twitter-scraper:buildcache
           cache-to: type=registry,ref=magacek/prod-twitter-scraper:buildcache,mode=max
 
-      # Step 5: Build and push Express API image (fourth in the outline)
+      # Step 5: Build and push Express API image
       - name: Build and push Express API image
         uses: docker/build-push-action@v5
         with:
@@ -190,97 +191,15 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
           cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
 
-      # Step 7: Prepare Redis configuration
-      - name: Prepare Redis Configuration Files
-        run: |
-          mkdir -p ./redis
-          cat > ./redis/node-1.conf << EOL
-          cluster-enabled yes
-          cluster-config-file nodes.conf
-          cluster-node-timeout 5000
-          port 6379
-          cluster-announce-port 6379
-          cluster-announce-bus-port 16379
-          appendonly yes
-          EOL
-          
-          cat > ./redis/node-2.conf << EOL
-          cluster-enabled yes
-          cluster-config-file nodes.conf
-          cluster-node-timeout 5000
-          port 6379
-          cluster-announce-port 6379
-          cluster-announce-bus-port 16379
-          appendonly yes
-          EOL
-          
-          cat > ./redis/node-3.conf << EOL
-          cluster-enabled yes
-          cluster-config-file nodes.conf
-          cluster-node-timeout 5000
-          port 6379
-          cluster-announce-port 6379
-          cluster-announce-bus-port 16379
-          appendonly yes
-          EOL
-          
-          cat > ./redis/init-redis-cluster.sh << EOL
-          #!/bin/bash
-          set -e
-          
-          # Wait for Redis nodes to be ready
-          echo "Waiting for Redis nodes to be ready..."
-          until redis-cli -h redis-node-1 -a \${REDIS_PASSWORD} ping &>/dev/null; do
-            echo "Waiting for redis-node-1..."
-            sleep 1
-          done
-          until redis-cli -h redis-node-2 -a \${REDIS_PASSWORD} ping &>/dev/null; do
-            echo "Waiting for redis-node-2..."
-            sleep 1
-          done
-          until redis-cli -h redis-node-3 -a \${REDIS_PASSWORD} ping &>/dev/null; do
-            echo "Waiting for redis-node-3..."
-            sleep 1
-          done
-          
-          echo "All Redis nodes are ready. Creating cluster..."
-          redis-cli --cluster create \\
-            redis-node-1:6379 \\
-            redis-node-2:6379 \\
-            redis-node-3:6379 \\
-            --cluster-replicas 0 \\
-            --cluster-yes \\
-            -a \${REDIS_PASSWORD}
-          
-          echo "Redis cluster initialization complete!"
-          EOL
-          
-          chmod 644 ./redis/*.conf
-          chmod +x ./redis/init-redis-cluster.sh
-
-      # Step 8: Prepare docker-compose file
+      # Step 7: Prepare docker-compose file
       - name: Prepare production compose file
         run: |
-          echo "Available docker-compose files:"
-          find . -name "*docker-compose*.y*ml" -o -name "*compose*.y*ml" | sort
-          
-          if [ -f ./agent-api/docker-compose.prod.yaml ]; then
-            echo "Using existing docker-compose.prod.yaml"
-            cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
-          elif [ -f ./agent-api/compose.prod.yaml ]; then
-            echo "Using existing compose.prod.yaml"
-            cp ./agent-api/compose.prod.yaml ./docker-compose.yml.new
-          elif [ -f ./agent-api/compose.dev.yaml ]; then
-            echo "Using compose.dev.yaml as base"
-            cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
-          else
-            echo "No compose file found, creating a basic one"
-            cat > ./docker-compose.yml.new << EOL
+          cat > ./docker-compose.prod.yml << 'EOF'
           version: '3.8'
-          
+
           services:
             vector:
-              image: magacek/prod-vector:latest
+              image: magacek/prod-vector:${VERSION_TAG}
               networks:
                 - backend
               depends_on:
@@ -289,45 +208,48 @@ jobs:
                 - db
               restart: unless-stopped
               platform: linux/amd64
-          
+
             scrapper:
-              image: magacek/prod-scrapper:latest
+              image: magacek/prod-scrapper:${VERSION_TAG}
               platform: linux/amd64
               ports:
                 - "5055:5055"
               networks:
                 - backend
-          
+
             twitter-scraper:
-              image: magacek/prod-twitter-scraper:latest
+              image: magacek/prod-twitter-scraper:${VERSION_TAG}
               ports:
                 - "3000:3000"
               networks:
                 - backend
               depends_on:
-                - redis-node-1
-                - redis-node-2
-                - redis-node-3
-          
+                - db
+              env_file:
+                - .env
+
             manager:
-              image: magacek/prod-squib:latest
+              image: magacek/prod-squib:${VERSION_TAG}
               ports:
                 - "8080:8080"
               depends_on:
                 - eliza
+                - db
               networks:
                 - backend
               env_file:
                 - .env
-          
+
             eliza:
-              image: magacek/prod-eliza:latest
+              image: magacek/prod-eliza:${VERSION_TAG}
               platform: linux/amd64
               depends_on:
                 - db
               networks:
                 - backend
-          
+              env_file:
+                - .env
+
             db:
               image: pgvector/pgvector:pg17
               platform: linux/amd64
@@ -335,69 +257,34 @@ jobs:
                 - backend
               volumes:
                 - postgres_data:/var/lib/postgresql/data
-          
-            redis-node-1:
-              image: redis:7-alpine
               env_file:
                 - .env
-              volumes:
-                - ./redis/node-1.conf:/usr/local/etc/redis/redis.conf
-                - redis_data_1:/data
-              networks:
-                - backend
-          
-            redis-node-2:
-              image: redis:7-alpine
-              env_file:
-                - .env
-              volumes:
-                - ./redis/node-2.conf:/usr/local/etc/redis/redis.conf
-                - redis_data_2:/data
-              networks:
-                - backend
-          
-            redis-node-3:
-              image: redis:7-alpine
-              env_file:
-                - .env
-              volumes:
-                - ./redis/node-3.conf:/usr/local/etc/redis/redis.conf
-                - redis_data_3:/data
-              networks:
-                - backend
-          
+              environment:
+                - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+                - POSTGRES_USER=${POSTGRES_USER:-postgres}
+                - POSTGRES_DB=${POSTGRES_DB:-postgres}
+
             express-api:
-              image: magacek/express-api:latest
+              image: magacek/express-api:${VERSION_TAG}
               ports:
                 - "8081:8081"
               networks:
                 - backend
               depends_on:
                 - manager
-          
+              env_file:
+                - .env
+
           volumes:
             postgres_data:
-            redis_data_1:
-            redis_data_2:
-            redis_data_3:
-          
+
           networks:
             backend:
-          EOL
-          fi
+          EOF
           
-          sed -i 's/magacek\/staging-/magacek\/prod-/g' ./docker-compose.yml.new
-          sed -i 's/magacek\/prod-express-api/magacek\/express-api/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
-          
-          echo "Contents of docker-compose.yml.new:"
-          cat ./docker-compose.yml.new
-          ls -la ./docker-compose.yml.new
+          echo "Created docker-compose.prod.yml with version tag: ${VERSION_TAG}"
 
-      # Step 9: Create version file
+      # Step 8: Create version file
       - name: Create version file
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
@@ -406,15 +293,15 @@ jobs:
           echo "BRANCH=main" >> version.txt
           echo "ENVIRONMENT=production" >> version.txt
 
-      # Step 10: Upload artifacts
-      - name: Upload version file as artifact
+      # Step 9: Upload artifacts
+      - name: Upload deployment artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: version-info
+          name: deployment-files
           path: |
+            docker-compose.prod.yml
             version.txt
-            redis/
-            docker-compose.yml.new
+            agent-api/.env
           retention-days: 30
 
   deploy:
@@ -423,14 +310,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Download version info and Redis config
-        uses: actions/download-artifact@v4
-        with:
-          name: version-info
-
       - name: Setup SSH key
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -442,41 +321,38 @@ jobs:
           ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      - name: Download deployment files
+        uses: actions/download-artifact@v4
+        with:
+          name: deployment-files
+
       - name: Deploy to production server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
-
           
-          # Create directories on the server if needed
-          echo "Setting up directories on server..."
+          # Create production directory on the server
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment"
           
-          # Copy only the docker-compose file and version file
-          echo "Copying deployment files to server..."
-          scp -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          # Copy files to the server
+          scp -o StrictHostKeyChecking=accept-new ./docker-compose.prod.yml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
           scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
+          scp -o StrictHostKeyChecking=accept-new ./.env adminuser@api.heysquib.com:~/app/deployment/
           
-          # Set permissions and update environment variables
+          # Run deployment commands
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
+            echo 'Stopping existing services...'
+            docker compose down --remove-orphans || true
             
-            # Update environment variables
-            if [ ! -f .env ]; then
-              echo 'Creating new .env file'
-              touch .env
-            fi
+            echo 'Pulling new images...'
+            docker compose pull
             
-            echo 'Updating environment variables'
-            grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
-          "
-          
-          # Run the existing deploy.sh script
-          echo "Executing deploy.sh script on server..."
-          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
-            cd ~/app/deployment
-            chmod +x ./deploy.sh
-            ./deploy.sh
+            echo 'Starting new services...'
+            VERSION_TAG=${VERSION} docker compose up -d
+            
+            echo 'Checking service status...'
+            docker compose ps
           "
           
           echo "Deployment completed successfully!"
