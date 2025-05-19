@@ -414,6 +414,7 @@ jobs:
           path: |
             version.txt
             redis/
+            docker-compose.yml.new
           retention-days: 30
 
   deploy:
