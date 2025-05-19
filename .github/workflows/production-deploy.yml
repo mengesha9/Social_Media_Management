@@ -231,6 +231,24 @@ jobs:
         with:
           name: deployment-files
 
+      - name: Prepare docker-compose file
+        run: |
+          # Make sure we can access the compose file
+          ls -la ./agent-api/
+          
+          # Prepare a modified version of the compose file for production
+          cp ./agent-api/docker-compose.prod.yaml ./docker-compose.prod.yml
+          
+          # Update any necessary values in the compose file
+          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.prod.yml
+          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.prod.yml
+          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.prod.yml
+          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.prod.yml
+          
+          # Debug output
+          echo "Contents of docker-compose.prod.yml:"
+          head -n 20 ./docker-compose.prod.yml
+          
       - name: Deploy to production server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
@@ -240,7 +258,7 @@ jobs:
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment"
           
           # Copy the production docker-compose file to the server
-          scp -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          scp -o StrictHostKeyChecking=accept-new ./docker-compose.prod.yml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
           
           # Copy version file to the server
           scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
