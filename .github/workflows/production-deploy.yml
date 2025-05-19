@@ -8,9 +8,9 @@ on:
       - "eliza/**"
       - "scrapper/**"
       - "twitter-scraper-finetune/**"
+      - "express-api/**"
       - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
-      - "express-api/**"
 jobs:
   validate:
     name: Validate Production Deployment
@@ -57,8 +57,9 @@ jobs:
           find . -name 'Dockerfile' | while read -r file; do
             docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
           done
-  build-and-push:
-    name: Build and Push Production Image
+
+  build-components:
+    name: Build and Push Components
     needs: validate
     runs-on: ubuntu-latest
     steps:
@@ -80,7 +81,100 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
-      - name: Build and push prod image (Squib manager)
+
+      # Step 1: Build eliza
+      - name: Build eliza
+        uses: docker/build-push-action@v5
+        with:
+          context: ./eliza
+          file: ./eliza/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: magacek/prod-eliza:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-eliza:buildcache
+          cache-to: type=registry,ref=magacek/prod-eliza:buildcache,mode=max
+
+      # Step 2: Build agent-api
+      - name: Build agent-api
+        uses: docker/build-push-action@v5
+        with:
+          context: ./agent-api
+          file: ./agent-api/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          build-args: |
+            BUILD_TARGET=prod
+          tags: magacek/prod-squib:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-squib:buildcache
+          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
+
+      # Step 3: Build twitter-scraper-finetune
+      - name: Build twitter scraper
+        uses: docker/build-push-action@v5
+        with:
+          context: ./twitter-scraper-finetune
+          file: ./twitter-scraper-finetune/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: magacek/prod-twitter-scraper:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-twitter-scraper:buildcache
+          cache-to: type=registry,ref=magacek/prod-twitter-scraper:buildcache,mode=max
+
+            # Build scrapper (mentioned in deploy.sh)
+      - name: Build scrapper
+        uses: docker/build-push-action@v5
+        with:
+          context: ./scrapper
+          file: ./scrapper/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: magacek/prod-scrapper:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
+          cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
+          
+      # Build vector (mentioned in deploy.sh)
+      - name: Build vector
+        uses: docker/build-push-action@v5
+        with:
+          context: ./vector
+          file: ./vector/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: magacek/prod-vector:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-vector:buildcache
+          cache-to: type=registry,ref=magacek/prod-vector:buildcache,mode=max
+
+      # Step 4: Build express-api
+      - name: Build express-api
+        uses: docker/build-push-action@v5
+        with:
+          context: ./express-api
+          file: ./express-api/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: magacek/express-api:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/express-api:buildcache
+          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
+
+      # Step 6: Push all images to DockerHub
+      - name: Push eliza to DockerHub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./eliza
+          file: ./eliza/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            magacek/prod-eliza:${{ env.VERSION_TAG }}
+            magacek/prod-eliza:latest
+
+      - name: Push agent-api to DockerHub
         uses: docker/build-push-action@v5
         with:
           context: ./agent-api
@@ -92,14 +186,70 @@ jobs:
           tags: |
             magacek/prod-squib:${{ env.VERSION_TAG }}
             magacek/prod-squib:latest
-          cache-from: type=registry,ref=magacek/prod-squib:buildcache
-          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
+
+      - name: Push twitter scraper to DockerHub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./twitter-scraper-finetune
+          file: ./twitter-scraper-finetune/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            magacek/prod-twitter-scraper:${{ env.VERSION_TAG }}
+            magacek/prod-twitter-scraper:latest
+
+# Step 5: Tag redis (using official image)
+      - name: Pull and tag Redis
+        run: |
+          docker pull redis:7-alpine
+          docker tag redis:7-alpine magacek/prod-redis:${{ env.VERSION_TAG }}
+
+# Push additional components found in deploy.sh
+      - name: Push scrapper to DockerHub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./scrapper
+          file: ./scrapper/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            magacek/prod-scrapper:${{ env.VERSION_TAG }}
+            magacek/prod-scrapper:latest
+
+      - name: Push vector to DockerHub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./vector
+          file: ./vector/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            magacek/prod-vector:${{ env.VERSION_TAG }}
+            magacek/prod-vector:latest
+            
+      - name: Push express-api to DockerHub
+        uses: docker/build-push-action@v5
+        with:
+          context: ./express-api
+          file: ./express-api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            magacek/express-api:${{ env.VERSION_TAG }}
+      # Push Redis image
+      - name: Push redis to DockerHub (push tagged official image)
+        run: |
+          docker push magacek/prod-redis:${{ env.VERSION_TAG }}
+          docker tag magacek/prod-redis:${{ env.VERSION_TAG }} magacek/prod-redis:latest
+          docker push magacek/prod-redis:latest
+
   deploy:
     name: Deploy to Production
-    needs: build-and-push
+    needs: build-components
     runs-on: ubuntu-latest
     environment: production
     steps:
+      # Step 7: SSH into Linode
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup SSH key using ssh-agent
@@ -112,10 +262,20 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
+          
+      # Step 8: Run deploy.sh
       - name: Deploy to server
         if: success()
         run: |
           # Use the hardcoded host for SCP and SSH
-          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app/deployment && ./deploy.sh"
-
+          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml.new
+          # Create a .env file with environment variables
+          echo "Creating remote .env file with CI/CD variables..."
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "cd ~/app/deployment && \
+          if [ ! -f .env ]; then \
+            echo 'Creating new .env file'; \
+            touch .env; \
+          fi && \
+          echo 'Updating environment variables' && \
+          grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${{ env.VERSION_TAG }}/' .env || echo 'VERSION_TAG=${{ env.VERSION_TAG }}' >> .env && \
+          ./deploy.sh"
