@@ -170,10 +170,10 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: |
-            magacek/prod-express-api:latest
-            magacek/prod-express-api:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-express-api:buildcache
-          cache-to: type=registry,ref=magacek/prod-express-api:buildcache,mode=max
+            magacek/express-api:latest
+            magacek/express-api:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/express-api:buildcache
+          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
 
       # Build and push Scrapper image
       - name: Build and push Scrapper image
