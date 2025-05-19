@@ -447,33 +447,30 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
 
-
-          # Create directory structure - create with permissions in one command
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
-            mkdir -p -m 755 ~/app/deployment/redis || true
-          "
-
-          # Clean up existing deployment
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
-            cd ~/app/deployment
-            docker compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
-          "
-
-          # Copy configuration files
-          echo "Copying configuration files..."
-          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
-          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-1.conf adminuser@api.heysquib.com:~/app/deployment/redis/
-          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-2.conf adminuser@api.heysquib.com:~/app/deployment/redis/
-          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-3.conf adminuser@api.heysquib.com:~/app/deployment/redis/
-          scp -v -o StrictHostKeyChecking=accept-new ./redis/init-redis-cluster.sh adminuser@api.heysquib.com:~/app/deployment/redis/
-          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-
-          # Start deployment
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+          
+          # Create directories on the server
+          echo "Setting up directories on server..."
+          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment/redis"
+          
+          # Copy all needed files to the server
+          echo "Copying deployment files to server..."
+          scp -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          scp -o StrictHostKeyChecking=accept-new ./redis/node-1.conf adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -o StrictHostKeyChecking=accept-new ./redis/node-2.conf adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -o StrictHostKeyChecking=accept-new ./redis/node-3.conf adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -o StrictHostKeyChecking=accept-new ./redis/init-redis-cluster.sh adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
+          
+          # Set permissions and update environment variables
+          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
             
+            # Set correct permissions
+            chmod 755 ~/app/deployment
+            chmod 755 ~/app/deployment/redis
+            chmod +x ~/app/deployment/redis/init-redis-cluster.sh
+            
+            # Update environment variables
             if [ ! -f .env ]; then
               echo 'Creating new .env file'
               touch .env
@@ -481,21 +478,14 @@ jobs:
             
             echo 'Updating environment variables'
             grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
-            
-            if [ -f ./redis/init-redis-cluster.sh ]; then
-              chmod +x ./redis/init-redis-cluster.sh || echo 'Warning: Could not make script executable'
-            fi
-            
-            echo 'Pulling latest Docker images...'
-            docker compose pull
-            
-            echo 'Starting services...'
-            docker compose up -d
-            
-            echo 'Checking service status...'
-            docker compose ps
-            
-            docker compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker compose logs || echo 'All containers running'
+          "
+          
+          # Run the existing deploy.sh script
+          echo "Executing deploy.sh script on server..."
+          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+            cd ~/app/deployment
+            chmod +x ./deploy.sh
+            ./deploy.sh
           "
           
           echo "Deployment completed successfully!"
