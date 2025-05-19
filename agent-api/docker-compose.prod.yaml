@@ -1,6 +1,6 @@
 services:
   vector:
-    image: magacek/staging-vector:latest
+    image: magacek/prod-vector:latest
     # build:
     # context: .
     # dockerfile: config/vector.Dockerfile
@@ -22,7 +22,7 @@ services:
     cap_add:
       - NET_BIND_SERVICE
   scrapper:
-    image: magacek/staging-scrapper:latest
+    image: magacek/prod-scrapper:latest
     platform: linux/amd64
     # build:
     # context: ../scrapper
@@ -55,7 +55,7 @@ services:
     cap_add:
       - NET_BIND_SERVICE
   twitter-scraper:
-    image: magacek/staging-twitter-scraper:latest
+    image: magacek/prod-twitter-scraper:latest
     # # build:
     #   # context: ../twitter-scraper-finetune
     #   # dockerfile: Dockerfile
@@ -95,7 +95,7 @@ services:
       - redis-node-2
       - redis-node-3
   manager:
-    image: magacek/staging-squib:latest
+    image: magacek/prod-squib:latest
     # build:
     # context: .
     # dockerfile: Dockerfile
@@ -134,7 +134,7 @@ services:
         max-file: "3"
     platform: linux/amd64
   eliza:
-    image: magacek/staging-eliza:latest
+    image: magacek/prod-eliza:latest
     # build:
     # context: ../eliza
     # dockerfile: Dockerfile

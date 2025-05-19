@@ -239,6 +239,9 @@ jobs:
           # Create production directory on the server if it doesn't exist
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment"
           
+          # Copy the production docker-compose file to the server
+          scp -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          
           # Copy version file to the server
           scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
           
@@ -270,6 +273,9 @@ jobs:
               VERSION_TAG=${VERSION} docker compose up -d
               docker compose ps
             fi
+            
+            # Show running containers
+            docker ps
           "
           
           echo "Deployment completed successfully!"
