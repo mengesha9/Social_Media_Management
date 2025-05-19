@@ -447,11 +447,9 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
 
-          # Create directory structure
+          # Create directory structure - create with permissions in one command
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
-            mkdir -p ~/app/deployment/redis
-            chmod 755 ~/app/deployment
-            chmod 755 ~/app/deployment/redis
+            mkdir -p -m 755 ~/app/deployment/redis || true
           "
 
           # Clean up existing deployment
