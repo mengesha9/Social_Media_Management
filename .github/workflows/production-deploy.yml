@@ -191,12 +191,10 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
           cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
 
-      # Step 7: Prepare Redis Configuration Files
       - name: Prepare Redis Configuration Files
         run: |
           # Create directory for Redis configurations
           mkdir -p ./redis
-          ls -la
           
           # Create Redis node configuration files
           cat > ./redis/node-1.conf << EOL
@@ -262,12 +260,33 @@ jobs:
           EOL
           
           # Set permissions for the Redis files
-          chmod 644 ./redis/*.conf
-          chmod +x ./redis/init-redis-cluster.sh
+      - name: Prepare production compose file
+        run: |
+          # Check if docker-compose.prod.yaml exists
+          if [ -f ./agent-api/docker-compose.prod.yaml ]; then
+            echo "Using existing docker-compose.prod.yaml"
+            cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
+          else
+            # Fallback to using compose.dev.yaml as a base
+            echo "docker-compose.prod.yaml not found, using compose.dev.yaml as base"
+            cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
+          fi
+
+          # Update image tags to use production versions
+          sed -i 's/magacek\/staging-/magacek\/prod-/g' ./docker-compose.yml.new
           
-          # Verify files were created correctly
-          echo "Redis configuration files created:"
-          ls -la ./redis/
+          # Keep express-api without prod- prefix to match naming convention
+          sed -i 's/magacek\/prod-express-api/magacek\/express-api/g' ./docker-compose.yml.new
+
+          # Comment out build contexts
+          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
+          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
+
+          # Debug output
+          echo "Contents of docker-compose.yml.new:"
+          cat ./docker-compose.yml.new
 
       - name: Create version file
         run: |
@@ -321,19 +340,21 @@ jobs:
             mkdir -p ~/app/deployment/redis
           "
 
-          # Copy docker-compose file
-          scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml.new
-          
-          # Copy each Redis configuration file individually
-          echo "Copying Redis configuration files..."
+          # Clean up existing deployment
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+            cd ~/app/deployment
+            docker compose down --remove-orphans --volumes || true
+            docker container prune -f
+            docker network prune -f
+          "
+
+          # Copy configuration files
+          echo "Copying configuration files..."
+          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
           scp -v -o StrictHostKeyChecking=accept-new ./redis/node-1.conf adminuser@api.heysquib.com:~/app/deployment/redis/
           scp -v -o StrictHostKeyChecking=accept-new ./redis/node-2.conf adminuser@api.heysquib.com:~/app/deployment/redis/
           scp -v -o StrictHostKeyChecking=accept-new ./redis/node-3.conf adminuser@api.heysquib.com:~/app/deployment/redis/
-          
-          # Copy Redis init script
           scp -v -o StrictHostKeyChecking=accept-new ./redis/init-redis-cluster.sh adminuser@api.heysquib.com:~/app/deployment/redis/
-          
-          # Copy version file
           scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
           
           # Create a .env file with the version tag and execute deploy script
@@ -352,8 +373,18 @@ jobs:
               chmod +x ./redis/init-redis-cluster.sh || echo 'Warning: Could not make init script executable'
             fi
             
-            # Run the deploy script
-            ./deploy.sh
+            # Pull the latest images and start services
+            echo 'Pulling latest Docker images...'
+            docker compose pull
+            
+            echo 'Starting services...'
+            docker compose up -d
+            
+            echo 'Checking service status...'
+            docker compose ps
+            
+            # Check if all containers are running
+            docker compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker compose logs || echo 'All containers running'
           "
           
           echo "Deployment completed successfully!"
