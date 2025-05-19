@@ -10,6 +10,7 @@ on:
       - "twitter-scraper-finetune/**"
       - "agent-api/docker-compose.prod.yaml"
       - ".github/workflows/production-deploy.yml"
+      - "express-api/**"
 jobs:
   validate:
     name: Validate Production Deployment
