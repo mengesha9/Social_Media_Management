@@ -316,20 +316,19 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
 
-          # First, create the directory structure on the remote server
+          # First, create the directory structure on the remote server without changing permissions
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             mkdir -p ~/app/deployment/redis
-            chmod 755 ~/app/deployment/redis
           "
 
           # Copy docker-compose file
           scp -v -o StrictHostKeyChecking=accept-new ./agent-api/docker-compose.prod.yaml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml.new
           
-          # Copy Redis configuration files
-          for file in ./redis/*.conf; do
-            echo "Copying $file to server..."
-            scp -v -o StrictHostKeyChecking=accept-new "$file" adminuser@api.heysquib.com:~/app/deployment/redis/
-          done
+          # Copy each Redis configuration file individually
+          echo "Copying Redis configuration files..."
+          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-1.conf adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-2.conf adminuser@api.heysquib.com:~/app/deployment/redis/
+          scp -v -o StrictHostKeyChecking=accept-new ./redis/node-3.conf adminuser@api.heysquib.com:~/app/deployment/redis/
           
           # Copy Redis init script
           scp -v -o StrictHostKeyChecking=accept-new ./redis/init-redis-cluster.sh adminuser@api.heysquib.com:~/app/deployment/redis/
@@ -348,9 +347,10 @@ jobs:
             echo 'Updating environment variables'
             grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
             
-            # Set permissions for the Redis files
-            chmod +x ./redis/init-redis-cluster.sh
-            chmod 644 ./redis/*.conf
+            # Make init script executable without changing permissions on the directory
+            if [ -f ./redis/init-redis-cluster.sh ]; then
+              chmod +x ./redis/init-redis-cluster.sh || echo 'Warning: Could not make init script executable'
+            fi
             
             # Run the deploy script
             ./deploy.sh
