@@ -446,6 +446,7 @@ jobs:
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
+
           
           # Create directories on the server
           echo "Setting up directories on server..."
