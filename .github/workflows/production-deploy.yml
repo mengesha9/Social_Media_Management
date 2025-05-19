@@ -301,7 +301,6 @@ jobs:
           path: |
             docker-compose.prod.yml
             version.txt
-            agent-api/.env
           retention-days: 30
 
   deploy:
@@ -337,7 +336,25 @@ jobs:
           # Copy files to the server
           scp -o StrictHostKeyChecking=accept-new ./docker-compose.prod.yml adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
           scp -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-          scp -o StrictHostKeyChecking=accept-new ./.env adminuser@api.heysquib.com:~/app/deployment/
+          
+          # Create .env file directly on the server
+          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+            cd ~/app/deployment
+            if [ ! -f .env ]; then
+              echo 'Creating new .env file'
+              echo 'VERSION_TAG=${VERSION}' > .env
+              echo 'NODE_ENV=production' >> .env
+              echo 'SERVICE_KEY=${{ secrets.SERVICE_KEY || 'dummy-key' }}' >> .env
+              echo 'REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD || 'redis-password' }}' >> .env
+              echo 'DATABASE_URL=${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres' }}' >> .env
+            else
+              # Update version tag in existing .env
+              grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
+            fi
+            
+            echo 'Current environment variables (masked):'
+            grep -v 'PASSWORD\\|KEY\\|SECRET\\|TOKEN' .env || true
+          "
           
           # Run deployment commands
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
