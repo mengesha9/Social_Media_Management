@@ -64,7 +64,6 @@ jobs:
     needs: validate
     runs-on: ubuntu-latest
     environment: production
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -191,12 +190,10 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
           cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
 
+      # Step 7: Prepare Redis configuration
       - name: Prepare Redis Configuration Files
         run: |
-          # Create directory for Redis configurations
           mkdir -p ./redis
-          
-          # Create Redis node configuration files
           cat > ./redis/node-1.conf << EOL
           cluster-enabled yes
           cluster-config-file nodes.conf
@@ -227,7 +224,6 @@ jobs:
           appendonly yes
           EOL
           
-          # Create a script to be used on the server to initialize the Redis cluster
           cat > ./redis/init-redis-cluster.sh << EOL
           #!/bin/bash
           set -e
@@ -259,35 +255,149 @@ jobs:
           echo "Redis cluster initialization complete!"
           EOL
           
-          # Set permissions for the Redis files
+          chmod 644 ./redis/*.conf
+          chmod +x ./redis/init-redis-cluster.sh
+
+      # Step 8: Prepare docker-compose file
       - name: Prepare production compose file
         run: |
-          # Check if docker-compose.prod.yaml exists
+          echo "Available docker-compose files:"
+          find . -name "*docker-compose*.y*ml" -o -name "*compose*.y*ml" | sort
+          
           if [ -f ./agent-api/docker-compose.prod.yaml ]; then
             echo "Using existing docker-compose.prod.yaml"
             cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
-          else
-            # Fallback to using compose.dev.yaml as a base
-            echo "docker-compose.prod.yaml not found, using compose.dev.yaml as base"
+          elif [ -f ./agent-api/compose.prod.yaml ]; then
+            echo "Using existing compose.prod.yaml"
+            cp ./agent-api/compose.prod.yaml ./docker-compose.yml.new
+          elif [ -f ./agent-api/compose.dev.yaml ]; then
+            echo "Using compose.dev.yaml as base"
             cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
-          fi
-
-          # Update image tags to use production versions
-          sed -i 's/magacek\/staging-/magacek\/prod-/g' ./docker-compose.yml.new
+          else
+            echo "No compose file found, creating a basic one"
+            cat > ./docker-compose.yml.new << EOL
+          version: '3.8'
           
-          # Keep express-api without prod- prefix to match naming convention
+          services:
+            vector:
+              image: magacek/prod-vector:latest
+              networks:
+                - backend
+              depends_on:
+                - manager
+                - eliza
+                - db
+              restart: unless-stopped
+              platform: linux/amd64
+          
+            scrapper:
+              image: magacek/prod-scrapper:latest
+              platform: linux/amd64
+              ports:
+                - "5055:5055"
+              networks:
+                - backend
+          
+            twitter-scraper:
+              image: magacek/prod-twitter-scraper:latest
+              ports:
+                - "3000:3000"
+              networks:
+                - backend
+              depends_on:
+                - redis-node-1
+                - redis-node-2
+                - redis-node-3
+          
+            manager:
+              image: magacek/prod-squib:latest
+              ports:
+                - "8080:8080"
+              depends_on:
+                - eliza
+              networks:
+                - backend
+              env_file:
+                - .env
+          
+            eliza:
+              image: magacek/prod-eliza:latest
+              platform: linux/amd64
+              depends_on:
+                - db
+              networks:
+                - backend
+          
+            db:
+              image: pgvector/pgvector:pg17
+              platform: linux/amd64
+              networks:
+                - backend
+              volumes:
+                - postgres_data:/var/lib/postgresql/data
+          
+            redis-node-1:
+              image: redis:7-alpine
+              env_file:
+                - .env
+              volumes:
+                - ./redis/node-1.conf:/usr/local/etc/redis/redis.conf
+                - redis_data_1:/data
+              networks:
+                - backend
+          
+            redis-node-2:
+              image: redis:7-alpine
+              env_file:
+                - .env
+              volumes:
+                - ./redis/node-2.conf:/usr/local/etc/redis/redis.conf
+                - redis_data_2:/data
+              networks:
+                - backend
+          
+            redis-node-3:
+              image: redis:7-alpine
+              env_file:
+                - .env
+              volumes:
+                - ./redis/node-3.conf:/usr/local/etc/redis/redis.conf
+                - redis_data_3:/data
+              networks:
+                - backend
+          
+            express-api:
+              image: magacek/express-api:latest
+              ports:
+                - "8081:8081"
+              networks:
+                - backend
+              depends_on:
+                - manager
+          
+          volumes:
+            postgres_data:
+            redis_data_1:
+            redis_data_2:
+            redis_data_3:
+          
+          networks:
+            backend:
+          EOL
+          fi
+          
+          sed -i 's/magacek\/staging-/magacek\/prod-/g' ./docker-compose.yml.new
           sed -i 's/magacek\/prod-express-api/magacek\/express-api/g' ./docker-compose.yml.new
-
-          # Comment out build contexts
           sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
-
-          # Debug output
+          
           echo "Contents of docker-compose.yml.new:"
           cat ./docker-compose.yml.new
+          ls -la ./docker-compose.yml.new
 
+      # Step 9: Create version file
       - name: Create version file
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
@@ -296,6 +406,7 @@ jobs:
           echo "BRANCH=main" >> version.txt
           echo "ENVIRONMENT=production" >> version.txt
 
+      # Step 10: Upload artifacts
       - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:
@@ -303,6 +414,7 @@ jobs:
           path: |
             version.txt
             redis/
+            docker-compose.yml.new
           retention-days: 30
 
   deploy:
@@ -335,10 +447,8 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
 
-          # First, create the directory structure on the remote server without changing permissions
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
-            mkdir -p ~/app/deployment/redis
-          "
+          # Create directory structure
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "mkdir -p ~/app/deployment/redis"
 
           # Clean up existing deployment
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
@@ -356,10 +466,11 @@ jobs:
           scp -v -o StrictHostKeyChecking=accept-new ./redis/node-3.conf adminuser@api.heysquib.com:~/app/deployment/redis/
           scp -v -o StrictHostKeyChecking=accept-new ./redis/init-redis-cluster.sh adminuser@api.heysquib.com:~/app/deployment/redis/
           scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-          
-          # Create a .env file with the version tag and execute deploy script
+
+          # Start deployment
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
+            
             if [ ! -f .env ]; then
               echo 'Creating new .env file'
               touch .env
@@ -368,12 +479,10 @@ jobs:
             echo 'Updating environment variables'
             grep -q 'VERSION_TAG' .env && sed -i 's/VERSION_TAG=.*/VERSION_TAG=${VERSION}/' .env || echo 'VERSION_TAG=${VERSION}' >> .env
             
-            # Make init script executable without changing permissions on the directory
             if [ -f ./redis/init-redis-cluster.sh ]; then
-              chmod +x ./redis/init-redis-cluster.sh || echo 'Warning: Could not make init script executable'
+              chmod +x ./redis/init-redis-cluster.sh || echo 'Warning: Could not make script executable'
             fi
             
-            # Pull the latest images and start services
             echo 'Pulling latest Docker images...'
             docker compose pull
             
@@ -383,7 +492,6 @@ jobs:
             echo 'Checking service status...'
             docker compose ps
             
-            # Check if all containers are running
             docker compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker compose logs || echo 'All containers running'
           "
           
