@@ -1,10 +1,13 @@
+import { WrenchScrewdriverIcon } from "@heroicons/react/24/outline"
 import {
   BookIcon,
   BotIcon,
   CreditCardIcon,
+  Layers,
   LayoutGridIcon,
   LockIcon,
   LucideIcon,
+  Rocket,
   SettingsIcon,
   UserIcon,
 } from "lucide-react"
@@ -29,6 +32,24 @@ export const MAIN_NAV_LINKS: NavLink[] = [
     href: "/dashboard/agents",
     icon: BotIcon,
     blank: false,
+  },
+  {
+    label: "Admin",
+    href: "/dashboard/admin",
+    icon: WrenchScrewdriverIcon,
+    blank: false,
+    dropdown: [
+      {
+        label: "Generate",
+        href: "/dashboard/admin/generate",
+        icon: Rocket,
+      },
+      {
+        label: "Collections",
+        href: "/dashboard/admin/collections/users",
+        icon: Layers,
+      },
+    ],
   },
 ]
 
