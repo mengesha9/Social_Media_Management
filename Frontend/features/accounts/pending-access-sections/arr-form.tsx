@@ -9,65 +9,53 @@ import {
   FormLabel, 
   FormMessage 
 } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { createClient } from "@/lib/supabase/client"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { saveBusinessMetrics, type BusinessMetricsInput } from "@/fetches/user/saveBusinessMetrics"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { toast } from "sonner"
+import { businessSchema } from "@/schemas/accounts/business-schema"
+import { 
+  Arr, 
+  Acv, 
+  Ltv,
+  ReferralSource,
+  ONBOARDING_ARR_OPTIONS,
+  ONBOARDING_ACV_OPTIONS,
+  ONBOARDING_LTV_OPTIONS,
+  ONBOARDING_REFERRAL_OPTIONS
+} from "@/constants/user/onboarding-constants"
 
-// Define the form schema with validation
-const formSchema = z.object({
-  arr: z.string().refine(
-    (val) => {
-      // Remove commas and currency symbols
-      const cleanVal = val.replace(/[$,]/g, "")
-      // Check if it's a valid number
-      return !isNaN(Number(cleanVal))
-    },
-    {
-      message: "Please enter a valid annual revenue amount",
-    }
-  ),
-})
-
-type FormValues = z.infer<typeof formSchema>
+type FormValues = z.infer<typeof businessSchema>
 
 export default function ArrForm() {
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const router = useRouter()
   
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(businessSchema),
     defaultValues: {
-      arr: "",
+      arr: undefined,
+      acv: undefined,
+      ltv: undefined,
+      referralSource: undefined,
     },
   })
 
   const onSubmit = async (values: FormValues) => {
-    setIsSubmitting(true)
     try {
-      // Clean the ARR value (remove commas and currency symbols)
-      const cleanArr = values.arr.replace(/[$,]/g, "")
-      const arrValue = Number(cleanArr)
+      // Call the server action to save business metrics
+      const { data, error } = await saveBusinessMetrics(values as BusinessMetricsInput)
       
-      // Determine if ARR is high enough for the demo (≥ $250k)
-      const isHighRevenue = arrValue >= 250000
-      const pendingAccessValue = isHighRevenue ? 2 : 1
-      
-      // Update the user's metadata
-      const supabase = createClient()
-      const { error } = await supabase.auth.updateUser({
-        data: { 
-          pending_access: pendingAccessValue,
-          arr_value: arrValue // Store the actual value for reference
-        }
-      })
-      
-      if (error) {
-        console.error("Error updating user:", error)
+      if (error || !data) {
+        toast.error(error || "Failed to save business metrics")
         return
       }
       
@@ -76,16 +64,15 @@ export default function ArrForm() {
       window.location.href = `/accounts/pending-access?t=${Date.now()}`
     } catch (error) {
       console.error("Error submitting form:", error)
-    } finally {
-      setIsSubmitting(false)
-    }
+      toast.error("An unexpected error occurred")
+    } 
   }
 
   return (
     <div className="mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-lg font-medium">Welcome to Squib</h1>
-        <p className="text-sm text-gray-500">Please enter your annual recurring revenue (ARR) to proceed:</p>
+        <p className="text-sm text-gray-500">Please provide the following business metrics to proceed:</p>
       </div>
       
       <Form {...form}>
@@ -96,13 +83,111 @@ export default function ArrForm() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Annual Recurring Revenue (ARR)</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="$250,000"
-                    {...field}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
+                <Select 
+                  onValueChange={field.onChange} 
+                  defaultValue={field.value}
+                  disabled={form.formState.isSubmitting}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select annual revenue" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {ONBOARDING_ARR_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="acv"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Average Contract Value (ACV)</FormLabel>
+                <Select 
+                  onValueChange={field.onChange} 
+                  defaultValue={field.value}
+                  disabled={form.formState.isSubmitting}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select average contract value" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {ONBOARDING_ACV_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="ltv"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Customer Lifetime Value (LTV)</FormLabel>
+                <Select 
+                  onValueChange={field.onChange} 
+                  defaultValue={field.value}
+                  disabled={form.formState.isSubmitting}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select lifetime value" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {ONBOARDING_LTV_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="referralSource"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>How did you hear about us?</FormLabel>
+                <Select 
+                  onValueChange={field.onChange} 
+                  defaultValue={field.value}
+                  disabled={form.formState.isSubmitting}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select referral source" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {ONBOARDING_REFERRAL_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
@@ -110,17 +195,10 @@ export default function ArrForm() {
           
           <Button 
             type="submit" 
-            disabled={isSubmitting}
+            disabled={form.formState.isSubmitting || !form.formState.isDirty}
             className="w-full"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Submitting...
-              </>
-            ) : (
-              "Continue"
-            )}
+            {form.formState.isSubmitting ? "Saving..." : "Continue"}
           </Button>
         </form>
       </Form>
