@@ -3,7 +3,7 @@ import DesktopNav from "./desktop-nav"
 import MobileNav from "./mobile-nav"
 import {
   NewspaperIcon,
-  PaperClipIcon,
+  EnvelopeIcon,
   ShoppingCartIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline"
@@ -29,9 +29,9 @@ export const links = [
     id: "pricing",
   },
   {
-    icon: ShoppingCartIcon,
+    icon: EnvelopeIcon,
     label: "Contact",
-    href: "#contact",
+    href: "/contact",
     id: "contact",
   },
 ]
