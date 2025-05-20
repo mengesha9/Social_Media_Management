@@ -47,6 +47,15 @@ export default async function registerUser(
 
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
+  /* 
+   * This file goes about registering a user in supabase.
+   *  
+   * Implementation Plan:
+   * 1. Append a new metadata field to the user's profile (pendingStep)
+   * 2. Creating the pages for book demo, keeping in touch, payment option
+   *  a. We need to make sure that the payment option is a component that can be reused in the future
+   */
+
   try {
     const res = await supabase.auth.signUp({
       email: result.data.email,

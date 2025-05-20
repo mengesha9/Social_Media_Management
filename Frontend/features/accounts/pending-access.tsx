@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
 
+// TODO: Conditionally render the demo card based on the user's pendingStep
+
 export default function PendingAccess() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const router = useRouter()
