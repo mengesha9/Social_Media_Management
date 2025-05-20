@@ -43,8 +43,6 @@ export async function middleware(request: NextRequest) {
     "/contact",
     "/terms",
     "/privacy",
-    "/docs",
-    "/docs/*",
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",

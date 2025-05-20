@@ -15,11 +15,9 @@ import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
 import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import {
-  BookOpenIcon,
   BotIcon,
   ChevronDown,
   CreditCardIcon,
-  HelpCircleIcon,
   LayoutGridIcon,
   LockIcon,
   SettingsIcon,
@@ -104,15 +102,6 @@ export default function MobileDashboardNav({
         <DrawerFooter className="flex flex-col gap-2 pt-0">
           <div className="flex gap-2">
             <DarkModeToggle />
-            <Link
-              style={{
-                animationDelay: "0.34s",
-              }}
-              className="animate-pop-up-in rounded-md border p-2"
-              href="/docs/get-started"
-            >
-              <HelpCircleIcon className="h-4 w-4" />
-            </Link>
           </div>
           {children}
         </DrawerFooter>
@@ -208,17 +197,6 @@ const MobileDrawerLinks = ({
         </Link>
         <Separator className="mt-2" />
       </div>
-      <Link
-        href="/docs/get-started"
-        onClick={() => setIsOpen(false)}
-        className={`animate-pop-up-in ${splitPath === "docs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
-        style={{
-          animationDelay: "0.3s",
-        }}
-      >
-        <BookOpenIcon className="h-5 w-5 flex-shrink-0" />
-        Docs
-      </Link>
     </div>
   )
 }

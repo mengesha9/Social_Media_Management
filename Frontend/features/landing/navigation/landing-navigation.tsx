@@ -29,10 +29,10 @@ export const links = [
     id: "pricing",
   },
   {
-    icon: PaperClipIcon,
-    label: "Docs",
-    href: "/docs/get-started",
-    id: null,
+    icon: ShoppingCartIcon,
+    label: "Contact",
+    href: "#contact",
+    id: "contact",
   },
 ]
 

@@ -25,16 +25,6 @@ export default async function ElementBuildLinks() {
       >
         Privacy Policy
       </Link>
-      <Link
-        href="/docs"
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "ml-2 text-sm font-normal text-gray-700"
-        )}
-      >
-        <Book className="h-4 w-4" />
-        Documentation
-      </Link>
     </div>
   )
 }
