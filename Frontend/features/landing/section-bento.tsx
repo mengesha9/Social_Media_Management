@@ -26,6 +26,7 @@ import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Card, CardTitle, CardDescription } from "@/components/ui/card"
 
 // Lazily load heavy components
 const AnimatedBeam = lazy(() =>
@@ -159,108 +160,47 @@ const Content0 = React.memo(() => {
   )
 })
 
-// Optimize the animations component to only render beams when in view and disconnect observer when no longer needed
 const Content1 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
-  const div1Ref = useRef<HTMLDivElement>(null)
-  const div2Ref = useRef<HTMLDivElement>(null)
-  const div3Ref = useRef<HTMLDivElement>(null)
-  const div6Ref = useRef<HTMLDivElement>(null)
-  const div7Ref = useRef<HTMLDivElement>(null)
+  const cards = [
+    {
+      title: "Voice / Tone",
+      description:
+        "Turn your audience into pipeline-ready leads with zero manual research.",
+    },
+    {
+      title: "How They Engage",
+      description:
+        "Let your digital twin analyze and qualify prospects automatically.",
+    },
+    {
+      title: "Become You",
+      description:
+        "Route high-intent leads directly to your sales team in real time.",
+    },
+    {
+      title: "Something else",
+      description:
+        "Your digital twin works 24/7, engaging and nurturing your audience authentically.",
+    },
+  ]
 
   return (
-    <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden p-4"
-      ref={containerRef}
-    >
-      <div className="flex size-full max-w-lg flex-col items-center justify-between gap-5">
-        <div className="flex justify-center">
-          <Circle ref={div7Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-        </div>
-        <div className="flex justify-center">
-          <Circle ref={div6Ref} className="size-16">
-            <img
-              src="/branding/internal/landing/squib_cpu2.png"
-              alt="squib_cpu"
-              className="h-full w-full scale-200"
-            />
-          </Circle>
-        </div>
-        <div className="flex flex-row justify-center gap-2">
-          {/* Reduced number of circles from 5 to 3 */}
-          <Circle ref={div1Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-          <Circle ref={div2Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-          <Circle ref={div3Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-        </div>
+    <div className="flex h-full max-h-[80vh] w-full flex-col items-center justify-between overflow-y-auto p-2 sm:max-h-none sm:overflow-visible sm:p-4">
+      <div className="grid w-full grid-cols-1 gap-4 sm:h-full sm:grid-cols-2 sm:grid-rows-2 lg:grid-cols-2 lg:grid-rows-2 xl:grid-cols-2 xl:grid-rows-2">
+        {cards.map((card, idx) => (
+          <Card
+            key={idx}
+            className="flex h-full w-full transform flex-col items-start justify-normal rounded-lg bg-white/20 p-3 shadow-sm transition-transform hover:scale-102 hover:shadow-md"
+          >
+            <CardTitle className="mb-1 text-sm font-semibold text-neutral-800 sm:text-base lg:text-lg dark:text-neutral-200">
+              {card.title}
+            </CardTitle>
+            <CardDescription className="text-xs text-neutral-600 sm:text-xs md:text-sm dark:text-neutral-400">
+              {card.description}
+            </CardDescription>
+          </Card>
+        ))}
       </div>
-      {isVisible && (
-        <Suspense fallback={null}>
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div1Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={20}
-            duration={2}
-            delay={0}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div2Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={0}
-            duration={2}
-            delay={0.6}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div3Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={-20}
-            duration={2}
-            delay={1.2}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div6Ref}
-            toRef={div7Ref}
-            reverse={true}
-            curvature={0}
-            duration={2}
-            delay={0}
-            repeatDelay={1}
-          />
-        </Suspense>
-      )}
     </div>
   )
 })
@@ -680,12 +620,12 @@ export const SectionBento = React.memo(function SectionBento() {
       },
       {
         Icon: UserCircleIcon,
-        name: "Lead Generation Agents",
+        name: "Your own digital twin",
         description:
           "Convert your social media audience into pipeline-ready leads with zero manual research.",
         href: "/",
         background: null,
-        className: "sm:col-span-1 md:col-span-1 row-span-2",
+        className: "min-h-[280px] sm:col-span-1 md:col-span-1 row-span-2",
         customContent: <Content1 />,
       },
       {

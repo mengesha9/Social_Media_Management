@@ -3,11 +3,10 @@
 import SectionHeader from "@/features/landing/header/landing-header"
 import SectionImpact from "./section-impact"
 import SectionFeatures from "./section-features"
-import SectionPricing from "./section-pricing"
 import SectionCta from "./ui/section-cta"
-import SectionStack from "./section-stack"
 import { SectionBento } from "./section-bento"
 import SectionCoreFunctions from "./section-core-functions"
+import SectionForm from "./section-form"
 
 const LandingMain = () => {
   return (
@@ -16,12 +15,10 @@ const LandingMain = () => {
         <SectionHeader />
         <SectionBento />
         <SectionCoreFunctions />
-        <SectionStack />
-        <SectionImpact /> 
+        <SectionImpact />
         <SectionFeatures />
       </div>
-      
-      <SectionPricing />
+      <SectionForm />
       <SectionCta />
     </main>
   )
