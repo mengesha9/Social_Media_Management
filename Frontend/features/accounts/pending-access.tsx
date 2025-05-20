@@ -4,14 +4,45 @@ import { Button } from "@/components/ui/button"
 import { signOutUser } from "@/mutations/user/signOutUser"
 import { Loader2, LogOut } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
+import KeepInTouch from "./pending-access-sections/keep-in-touch"
 
 // TODO: Conditionally render the demo card based on the user's pendingStep
 
 export default function PendingAccess() {
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [pendingAccessValue, setPendingAccessValue] = useState<number | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
+
+  // Fetch the user's pending_access value
+  useEffect(() => {
+    const fetchPendingAccessValue = async () => {
+      try {
+        const supabase = createClient()
+        const { data: { user }, error } = await supabase.auth.getUser()
+        
+        if (error) {
+          console.error("Error fetching user:", error)
+          return
+        }
+        
+        if (user) {
+          // For testing, we're setting this to 1
+          const pendingAccess = 2
+          setPendingAccessValue(pendingAccess)
+        }
+      } catch (error) {
+        console.error("Error in useEffect:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    
+    fetchPendingAccessValue()
+  }, [])
 
   // Handle sign out
   const handleSignOut = async () => {
@@ -28,6 +59,25 @@ export default function PendingAccess() {
     }
   }
 
+  // Render the appropriate component based on the pending_access value
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      )
+    }
+
+    // For testing, we're only showing KeepInTouch (1) or DemoAppointment (2)
+    if (pendingAccessValue === 2) {
+      return <DemoAppointment />
+    } else {
+      // Default to KeepInTouch for testing
+      return <KeepInTouch />
+    }
+  }
+
   return (
     <Suspense
       fallback={
@@ -37,7 +87,7 @@ export default function PendingAccess() {
       }
     >
       <div className="flex flex-col gap-6 w-full">
-        <DemoAppointment />
+        {renderContent()}
         <div className="flex justify-center w-full px-4 py-4">
           <Button 
             variant="outline"

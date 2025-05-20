@@ -68,6 +68,7 @@ export default async function registerUser(
           stripe_customer_id: customer.id,
           timezone: timezone,
           onboard_complete: false,
+          pending_access: 2
         },
       },
     })
