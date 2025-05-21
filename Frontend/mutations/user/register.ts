@@ -84,6 +84,7 @@ export default async function registerUser(
       return { data: null, error: "User not created" }
     }
 
+    if (process.env.NODE_ENV === "production") {
     // Add debugging and ensure the function is called
     console.log("User created successfully, sending Slack notification...")
     try {
@@ -92,7 +93,7 @@ export default async function registerUser(
     } catch (slackError) {
       console.error("Error in Slack notification (but continuing):", slackError)
       // Don't return an error here, we still want the registration to succeed
-    }
+    }}
 
     return { data: true, error: null }
   } catch (error) {
