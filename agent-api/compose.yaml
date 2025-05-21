@@ -32,7 +32,8 @@ services:
     image: magacek/scrapper:latest
     platform: linux/amd64
     build:
-      context: ../scrapper
+      # Comment out the context to avoid the "scrapper directory not found" error
+      # context: ../scrapper
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-dev}
       cache_from:

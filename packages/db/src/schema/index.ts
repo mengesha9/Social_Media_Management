@@ -6,6 +6,7 @@ import * as stripeSchema from "./stripe/subscriptions-schema"
 import * as blogSchema from "./blog/blog-schema"
 import * as characterSchema from "./character/character-schema"
 import * as templateSchema from "./template/template-schema"
+import * as userCookiesSchema from "./user/user-cookies-schema"
 
 export {
   agentSchema,
@@ -16,6 +17,7 @@ export {
   blogSchema,
   characterSchema,
   templateSchema,
+  userCookiesSchema,
 }
 
 // Export commonly used tables directly
@@ -26,3 +28,4 @@ export const usersOnboardingTable = userSchema.usersOnboardingTable
 export const agentMetricsTable = metricsSchema.agentMetricsTable
 export const subscriptionsTable = stripeSchema.subscriptionsTable
 export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
+export const userCookiesTable = userCookiesSchema.userCookiesTable
