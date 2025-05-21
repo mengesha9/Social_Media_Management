@@ -1,33 +1,33 @@
-version: "3.8"
+# version: "3.8"
 
-x-build-args: &build-args
-  DOCKER_BUILDKIT: 1
-  COMPOSE_DOCKER_CLI_BUILD: 1
-  BUILDKIT_PROGRESS: plain
-  BUILDKIT_INLINE_CACHE: 1
+# x-build-args: &build-args
+#   DOCKER_BUILDKIT: 1
+#   COMPOSE_DOCKER_CLI_BUILD: 1
+#   BUILDKIT_PROGRESS: plain
+#   BUILDKIT_INLINE_CACHE: 1
 
-services:
-  vector:
-    build:
-      args:
-        <<: *build-args
+# services:
+#   # vector:
+#   #   build:
+#   #     args:
+#   #       <<: *build-args
 
-  scrapper:
-    build:
-      args:
-        <<: *build-args
+#   # scrapper:
+#   #   build:
+#   #     args:
+#   #       <<: *build-args
 
-  twitter-scraper:
-    build:
-      args:
-        <<: *build-args
+#   # twitter-scraper:
+#   #   build:
+#   #     args:
+#   #       <<: *build-args
 
-  manager:
-    build:
-      args:
-        <<: *build-args
+#   manager:
+#     build:
+#       args:
+#         <<: *build-args
 
-  eliza:
-    build:
-      args:
-        <<: *build-args
+#   # eliza:
+#   #   build:
+#   #     args:
+#   #       <<: *build-args

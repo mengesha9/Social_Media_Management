@@ -7,6 +7,9 @@ export COMPOSE_IGNORE_PULL=1
 
 CLEAN_BUILD=false
 ELIZA_ONLY=false
+ELIZA_V2_ONLY=false
+MANAGER_ONLY=false
+EXPRESS_API_ONLY=false
 SHOW_HELP=false
 NO_CACHE=false
 FULL_CLEAN=false
@@ -19,6 +22,15 @@ for arg in "$@"; do
       ;;
     --eliza-only|-e)
       ELIZA_ONLY=true
+      ;;
+    --eliza-v2-only|-v)
+      ELIZA_V2_ONLY=true
+      ;;
+    --manager-only|-m)
+      MANAGER_ONLY=true
+      ;;
+    --express-api-only|-a)
+      EXPRESS_API_ONLY=true
       ;;
     --no-cache|-n)
       NO_CACHE=true
@@ -40,6 +52,9 @@ if [ "$SHOW_HELP" = true ]; then
   echo "Options:"
   echo "  --clean, -c        Perform a clean build by removing existing images and cache"
   echo "  --eliza-only, -e   Build only the Eliza service for troubleshooting"
+  echo "  --eliza-v2-only, -v   Build only the Eliza v2 service for troubleshooting"
+  echo "  --manager-only, -m   Build only the manager service for troubleshooting"
+  echo "  --express-api-only, -a   Build only the express-api service for troubleshooting"
   echo "  --no-cache, -n     Build without using Docker cache"
   echo "  --full-clean, -f   Nuclear option: Stop everything, remove volumes, prune system, and rebuild"
   echo "  --dev, -d          Build using the development configuration (compose.dev.yaml)"
@@ -118,6 +133,27 @@ if [ "$ELIZA_ONLY" = true ]; then
   exit 0
 fi
 
+if [ "$MANAGER_ONLY" = true ]; then
+  echo "Building only manager service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS manager
+  echo "Manager build completed. Check for any errors above."
+  exit 0
+fi
+
+if [ "$EXPRESS_API_ONLY" = true ]; then
+  echo "Building only express-api service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS express-api
+  echo "Express-api build completed. Check for any errors above."
+  exit 0
+fi
+
+if [ "$ELIZA_V2_ONLY" = true ]; then
+  echo "Building eliza-v2 service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza-v2
+  echo "Eliza-v2 build completed. Check for any errors above."
+  exit 0
+fi
+
 echo "Building base services in parallel..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
 
@@ -135,6 +171,9 @@ docker compose -f $COMPOSE_FILE build $BUILD_OPTS twitter-scraper
 
 echo "Building eliza service..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza
+
+echo "Building eliza-v2 service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza-v2
 
 echo "Build completed successfully!"
 if [ "$DEV_MODE" = true ]; then
