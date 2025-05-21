@@ -54,7 +54,8 @@ export const onboardingProcessTable = pgTable('onboarding_process', {
   agentId: uuid('agent_id').references(() => agentsTable.id, {
     onDelete: 'cascade',
   }),
-  step: text('step').notNull(),
+  isRegistered: boolean('is_registered').notNull().default(false),
+  step: integer('step').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

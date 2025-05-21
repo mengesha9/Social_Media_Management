@@ -27,7 +27,8 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"agent_id" uuid,
-	"step" text NOT NULL,
+	"step" integer NOT NULL,
+	"is_registered" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );

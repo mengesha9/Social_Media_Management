@@ -7,7 +7,8 @@ import Stripe from "stripe"
 import { z } from "zod"
 
 export default async function registerUser(
-  values: z.infer<typeof signUpSchema>
+  values: z.infer<typeof signUpSchema>,
+  isRegistered: boolean = true
 ) {
   const stripeSecretKey = getPrivateEnv("STRIPE_SK")
 
@@ -47,9 +48,9 @@ export default async function registerUser(
 
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  /* 
+  /*
    * This file goes about registering a user in supabase.
-   *  
+   *
    * Implementation Plan:
    * 1. Append a new metadata field to the user's profile (pendingStep)
    * 2. Creating the pages for book demo, keeping in touch, payment option
@@ -68,7 +69,8 @@ export default async function registerUser(
           stripe_customer_id: customer.id,
           timezone: timezone,
           onboard_complete: false,
-          pending_access: 0
+          pending_access: 0,
+          isRegistered: isRegistered,
         },
       },
     })

@@ -1,0 +1,140 @@
+import { OnboardingProcessItem } from "@/context/admin/collection-provider"
+import { cn } from "@/utils/ui/utils"
+import CreateProcess from "../actions/create-process"
+import ProcessTableActions from "../actions/process-table-actions"
+
+export function ProcessTable({
+  processItems,
+}: {
+  processItems: OnboardingProcessItem[]
+}) {
+  const cellClasses =
+    "p-2 px-3 border-r border-b border-gray-200 flex items-center overflow-hidden"
+  const innerCellClasses = "flex-1 overflow-hidden truncate"
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
+        <CreateProcess />
+      </div>
+      <div className="flex flex-col overflow-hidden rounded-md border border-gray-200">
+        <div className="grid grid-cols-12 border-b border-gray-200 bg-gray-50">
+          <div className={cn(cellClasses, "col-span-2 border-b-0")}>ID</div>
+          <div className={cn(cellClasses, "col-span-1 border-b-0")}>
+            User ID
+          </div>
+          <div className={cn(cellClasses, "col-span-1 border-b-0")}>
+            Agent ID
+          </div>
+          <div className={cn(cellClasses, "col-span-1 border-b-0")}>
+            Registered
+          </div>
+          <div className={cn(cellClasses, "col-span-2 border-b-0")}>Step</div>
+          <div className={cn(cellClasses, "col-span-2 border-b-0")}>
+            Created At
+          </div>
+          <div className={cn(cellClasses, "col-span-2 border-b-0")}>
+            Updated At
+          </div>
+          <div className={cn(cellClasses, "col-span-1 justify-end border-b-0")}>
+            Actions
+          </div>
+        </div>
+        {processItems?.map((process, index) => {
+          const isLast = index === processItems.length - 1
+
+          return (
+            <div key={index} className="grid grid-cols-12">
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-2",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>{process.id}</div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-1",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>{process.userId}</div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-1",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>{process.agentId}</div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-1",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>
+                  {process.isRegistered ? "Yes" : "No"}
+                </div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-2",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>{process.step}</div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-2",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>
+                  {process.createdAt.toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-2",
+                  isLast && "border-b-0"
+                )}
+              >
+                <div className={innerCellClasses}>
+                  {process.updatedAt.toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </div>
+              </div>
+              <div
+                className={cn(
+                  cellClasses,
+                  "col-span-1 justify-end",
+                  isLast && "border-b-0"
+                )}
+              >
+                <ProcessTableActions id={process.id} item={process} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
