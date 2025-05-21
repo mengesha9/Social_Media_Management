@@ -92,7 +92,7 @@ export default function PendingAccess() {
         return <ArrForm />
       case 1:
         return (
-          <div className="flex flex-col gap-4">
+          <div className="mx-auto w-1/5 flex flex-col gap-4">
             <KeepInTouch />
             <CheckoutButton
               onCheckoutComplete={handleCheckoutComplete}
@@ -104,10 +104,12 @@ export default function PendingAccess() {
         return <DemoAppointment />
       case 3:
         return (
-          <CheckoutButton
-            onCheckoutComplete={handleCheckoutComplete}
-            isLoading={isCheckingOut}
-          />
+          <div className="mx-auto w-1/5 flex flex-col gap-4 mt-4">
+            <CheckoutButton
+              onCheckoutComplete={handleCheckoutComplete}
+              isLoading={isCheckingOut}
+            />
+          </div>
         )
       default:
         return <ArrForm />
