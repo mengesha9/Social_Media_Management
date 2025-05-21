@@ -5,6 +5,10 @@ import { withRetry } from "./withRetry"
 export const callPrompt = async <T>(prompt: string) => {
   const togetherApiKey = getPrivateEnv("TOGETHER_API_KEY")
 
+  if (!togetherApiKey) {
+    throw new Error("TOGETHER_API_KEY is not set")
+  }
+
   return withRetry(async () => {
     const response = await fetch(
       "https://api.together.xyz/v1/chat/completions",
