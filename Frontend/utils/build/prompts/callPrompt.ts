@@ -3,8 +3,9 @@ import { parseJsonSafely } from "./parseJsonSafely"
 import { withRetry } from "./withRetry"
 
 export const callPrompt = async <T>(prompt: string) => {
-  const togetherKey = getPrivateEnv("TOGETHER_API_KEY")
-  if (!togetherKey) {
+  const togetherApiKey = getPrivateEnv("TOGETHER_API_KEY")
+
+  if (!togetherApiKey) {
     throw new Error("TOGETHER_API_KEY is not set")
   }
 
@@ -15,7 +16,7 @@ export const callPrompt = async <T>(prompt: string) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${togetherKey}`,
+          Authorization: `Bearer ${togetherApiKey}`,
         },
         body: JSON.stringify({
           model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
