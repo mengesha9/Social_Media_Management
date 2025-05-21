@@ -435,7 +435,7 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       })
     }
-  }, [scrapingJobId])
+  }, [scrapingJobId, updateScrapingResults])
 
   useEffect(() => {
     let interval: NodeJS.Timeout
