@@ -43,8 +43,7 @@ router.use(async (req, res, next) => {
             console.log("Twitter client initialized for user:", userId)
         } catch (error) {
             console.error("Error initializing Twitter client:", error)
-            // Continue even if Twitter client initialization fails
-            // The default client will be used
+
         }
     }
     
@@ -77,6 +76,7 @@ router.get("/health", async (req, res) => {
                     res.json({
                         status: "ok", 
                         message: "Twitter cookie found",
+                        cookie: twitterCookie,
                         userId: userId,
                         cookiePresent: true,
                         clientInitialized: req.twitterClient ? true : false
