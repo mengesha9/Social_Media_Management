@@ -3,23 +3,50 @@
 import { Button } from "@/components/ui/button"
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useGenerate } from "@/context/admin/generate-provider"
 import { scrapeSchema } from "@/schemas/admin/actions"
+import { createScrapeJob } from "@/utils/build/createScrapeJob"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 export function ScrapeActionForm() {
+  const { setScrapingJobId } = useGenerate()
+
   const form = useForm<z.infer<typeof scrapeSchema>>({
     resolver: zodResolver(scrapeSchema),
     defaultValues: {
       username: "",
-      password: "",
-      email: "",
+      websites: "",
     },
   })
 
-  const onSubmit = (data: z.infer<typeof scrapeSchema>) => {
-    console.log(data)
+  const onSubmit = async (data: z.infer<typeof scrapeSchema>) => {
+    if (!data.username) {
+      toast({
+        title: "Username is required",
+        description: "Please enter a username",
+      })
+      return
+    }
+
+    const sites: string[] = data.websites?.trim() ? [data.websites.trim()] : []
+
+    const { data: scrapeData, error } = await createScrapeJob({
+      username: data.username,
+      websites: sites,
+    })
+
+    if (error) {
+      toast({
+        title: "Scraping Job Failed",
+        description: "Failed to create scrape job",
+      })
+      return
+    }
+
+    setScrapingJobId(scrapeData)
   }
 
   return (
@@ -54,29 +81,13 @@ export function ScrapeActionForm() {
           />
           <FormField
             control={form.control}
-            name="password"
+            name="websites"
             render={({ field }) => {
               return (
                 <FormItem className="flex flex-col gap-3">
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Websites</FormLabel>
                   <Input
-                    placeholder="Enter password"
-                    className="focus-visible:ring-0"
-                    {...field}
-                  />
-                </FormItem>
-              )
-            }}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => {
-              return (
-                <FormItem className="flex flex-col gap-3">
-                  <FormLabel>Email</FormLabel>
-                  <Input
-                    placeholder="Enter email"
+                    placeholder="Enter websites"
                     className="focus-visible:ring-0"
                     {...field}
                   />

@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { AGENT_SCRAPE_STATUS_URL } from "@/constants/api"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { toast } from "@/utils/toast"
 import { useCallback, useEffect, useState } from "react"
 import { ProgressStep } from "./ui/progress-step"
 
@@ -154,7 +154,7 @@ export default function StepScraping({
         variant: "destructive",
       })
     }
-  }, [scrapingJobId, toast])
+  }, [scrapingJobId])
 
   useEffect(() => {
     let interval: NodeJS.Timeout
