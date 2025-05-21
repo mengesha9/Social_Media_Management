@@ -1,3 +1,0 @@
-browser-use
-fastapi
-uvicorn

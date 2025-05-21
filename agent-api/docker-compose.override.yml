@@ -1,5 +1,3 @@
-version: "3.8"
-
 x-build-args: &build-args
   DOCKER_BUILDKIT: 1
   COMPOSE_DOCKER_CLI_BUILD: 1
@@ -8,16 +6,6 @@ x-build-args: &build-args
 
 services:
   vector:
-    build:
-      args:
-        <<: *build-args
-
-  scrapper:
-    build:
-      args:
-        <<: *build-args
-
-  twitter-scraper:
     build:
       args:
         <<: *build-args
@@ -31,3 +19,8 @@ services:
     build:
       args:
         <<: *build-args
+        
+  # Comment out services that need unavailable directories
+  # Remove or comment out any services that require missing directories
+  twitter-scraper:
+    profiles: ["all"]  # This will prevent this service from starting by default

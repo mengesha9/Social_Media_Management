@@ -144,7 +144,8 @@ docker compose down -v
 ```bash
 # Build and start services
 BUILD_TARGET=dev DOCKER_BUILDKIT=1 docker compose build --parallel && docker compose up
-<img width="1016" alt="Screenshot 2025-02-14 at 10 59 08 PM" src="https://github.com/user-attachments/assets/8662fdf7-5598-4f90-94f8-c92173fa328a" />
+<img width="1016" alt="Screenshot 2025-02-14 at 10 59 08 PM" src="https://github.com/
+user-attachments/assets/8662fdf7-5598-4f90-94f8-c92173fa328a" />
 ```
 
 > **Note**: Wait for Eliza to complete building. If agent-api times out, restart it in Docker Desktop.

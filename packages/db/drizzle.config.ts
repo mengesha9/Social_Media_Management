@@ -1,5 +1,4 @@
 import { defineConfig } from "drizzle-kit"
-
 import { config } from "dotenv"
 
 config()
@@ -14,6 +13,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/stripe/subscriptions-schema.ts",
   "./src/schema/blog/blog-schema.ts",
   "./src/schema/user/business-metrics-schema.ts",
+  "./src/schema/user/user-cookies-schema.ts",
 ]
 
 export default defineConfig({
