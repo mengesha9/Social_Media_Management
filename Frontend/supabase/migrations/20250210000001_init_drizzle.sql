@@ -23,16 +23,6 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
  	"message_examples" jsonb[] DEFAULT '{}'::jsonb[] NOT NULL,
  	"system_prompt" text NOT NULL
  );
- CREATE TABLE "business_metrics" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" uuid NOT NULL,
-	"referral_source" TEXT,
-	"annual_recurring_revenue" TEXT,
-	"average_contract_value" TEXT,
-	"lifetime_value" TEXT,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
-);
  --> statement-breakpoint
  -- CREATE TABLE "auth"."users" (
  -- 	"id" uuid PRIMARY KEY NOT NULL
@@ -62,6 +52,17 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
    stripe_customer_id text NOT NULL
  );
  
+  CREATE TABLE "business_metrics" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"referral_source" TEXT,
+	"annual_recurring_revenue" TEXT,
+	"average_contract_value" TEXT,
+	"lifetime_value" TEXT,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+
  --> statement-breakpoint
  CREATE TABLE "agent_auth" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
