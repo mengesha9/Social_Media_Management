@@ -11,23 +11,31 @@ export async function GET() {
         full_name: "Test User",
         email: "test@example.com",
         timezone: "America/Los_Angeles",
-        stripe_customer_id: "cus_test123456789"
-      }
+        stripe_customer_id: "cus_test123456789",
+      },
+      app_metadata: {
+        provider: "email",
+      },
+      aud: "authenticated",
+      created_at: new Date().toISOString(),
     }
-    
+
     // Send test notification
-    await sendRegisterMessage(testUser as any)
-    
-    return NextResponse.json({ 
-      success: true, 
+    await sendRegisterMessage(testUser)
+
+    return NextResponse.json({
+      success: true,
       message: "Test notification sent",
-      testUser
+      testUser,
     })
   } catch (error) {
     console.error("Error sending test notification:", error)
-    return NextResponse.json({ 
-      success: false, 
-      error: error instanceof Error ? error.message : "Unknown error" 
-    }, { status: 500 })
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 }
+    )
   }
-} 
+}
