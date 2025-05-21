@@ -46,7 +46,7 @@ export const MAIN_NAV_LINKS: NavLink[] = [
       },
       {
         label: "Collections",
-        href: "/dashboard/admin/collections/users",
+        href: "/dashboard/admin/collections",
         icon: Layers,
       },
     ],

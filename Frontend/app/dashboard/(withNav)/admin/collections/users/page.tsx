@@ -3,7 +3,7 @@ import { GenerateProvider } from "@/context/admin/generate-provider"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
 
-export default async function AdminCollectionsUsersPage() {
+export default async function UsersCollectionsPage() {
   const { data, error } = await getUserInfo()
 
   if (error || !data) {
@@ -17,8 +17,8 @@ export default async function AdminCollectionsUsersPage() {
   return (
     <GenerateProvider>
       <div className="relative flex min-h-screen flex-col">
-        <PageHeader>Admin Dashboard</PageHeader>
-        <p>Collections</p>
+        <PageHeader>Users Collections</PageHeader>
+        <p>Users Collections</p>
       </div>
     </GenerateProvider>
   )

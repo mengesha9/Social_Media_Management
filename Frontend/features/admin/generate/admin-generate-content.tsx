@@ -6,7 +6,6 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
 import { ScrapeDisplay } from "./displays/scrape-display"
-import { ApplyActionForm } from "./forms/apply-action"
 import { PromptActionForm } from "./forms/prompt-action"
 import { ScrapeActionForm } from "./forms/scrape-action"
 
@@ -17,7 +16,6 @@ export default function AdminGenerateContext() {
         <div className="mr-3 flex flex-col gap-3">
           <ScrapeActionForm />
           <PromptActionForm />
-          <ApplyActionForm />
         </div>
       </ResizablePanel>
       <ResizableHandle />

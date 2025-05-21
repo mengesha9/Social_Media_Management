@@ -312,7 +312,6 @@ interface GenerateContextType {
   scrapingJobId: string | null
   handleSetScrapingJobId: (scrapingJobId: string | null) => void
   scrapingResults: ScrapingResult[] | []
-  updateScrapingResults: (newScrapingResults: ScrapingResult) => void
   isGenerating: boolean
   activePage: number
   handlePageChange: (page: number) => void
@@ -356,13 +355,6 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  const updateScrapingResults = useCallback(
-    (newScrapingResults: ScrapingResult) => {
-      setScrapingResults((prevResults) => [...prevResults, newScrapingResults])
-    },
-    []
-  )
-
   const getScrapingProgress = useCallback(async () => {
     if (!scrapingJobId) return
 
@@ -400,7 +392,10 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
 
         if (parsed.data?.result?.data?.character) {
           console.log("Character data found, setting results")
-          updateScrapingResults(parsed.data.result.data.character)
+          setScrapingResults((prevResults) => [
+            ...prevResults,
+            parsed.data.result.data.character,
+          ])
           setScrapingProgress(100) // Ensure progress is 100% when job is complete
         } else {
           console.log(
@@ -435,7 +430,7 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       })
     }
-  }, [scrapingJobId, updateScrapingResults])
+  }, [scrapingJobId])
 
   useEffect(() => {
     let interval: NodeJS.Timeout
@@ -473,7 +468,6 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
         scrapingJobId,
         handleSetScrapingJobId,
         scrapingResults,
-        updateScrapingResults,
         isGenerating,
         activePage,
         handlePageChange,
