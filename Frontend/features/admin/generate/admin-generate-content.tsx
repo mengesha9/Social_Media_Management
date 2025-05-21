@@ -11,7 +11,7 @@ import { PromptActionForm } from "./actions-forms/prompt-action"
 import { ScrapeActionForm } from "./actions-forms/scrape-action"
 
 export default function AdminGenerateContext() {
-  const { scrapingResults } = useGenerate()
+  const { scrapingResults, isGenerating } = useGenerate()
 
   return (
     <ResizablePanelGroup direction="horizontal">
@@ -26,7 +26,9 @@ export default function AdminGenerateContext() {
       <ResizablePanel defaultSize={50}>
         <div className="ml-3 flex flex-col gap-3">
           <div className="sticky top-0 flex h-[calc(100vh-8rem)] flex-col gap-3 rounded-md border border-gray-200 bg-white p-3 shadow-sm">
-            {scrapingResults ? (
+            {isGenerating ? (
+              <p className="text-sm text-gray-500">Generating...</p>
+            ) : scrapingResults ? (
               <pre className="overflow-auto text-sm whitespace-pre-wrap text-gray-800">
                 {JSON.stringify(scrapingResults, null, 2)}
               </pre>

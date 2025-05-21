@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 export function ScrapeActionForm() {
-  const { setScrapingJobId } = useGenerate()
+  const { handleSetScrapingJobId } = useGenerate()
 
   const form = useForm<z.infer<typeof scrapeSchema>>({
     resolver: zodResolver(scrapeSchema),
@@ -46,7 +46,7 @@ export function ScrapeActionForm() {
       return
     }
 
-    setScrapingJobId(scrapeData)
+    handleSetScrapingJobId(scrapeData)
   }
 
   return (

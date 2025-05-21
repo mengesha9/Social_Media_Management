@@ -30,9 +30,10 @@ interface GenerateContextType {
   isScraping: boolean
   setIsScraping: (isScraping: boolean) => void
   scrapingJobId: string | null
-  setScrapingJobId: (scrapingJobId: string | null) => void
+  handleSetScrapingJobId: (scrapingJobId: string | null) => void
   scrapingResults: ScrapingResult | null
   setScrapingResults: (scrapingResults: ScrapingResult | null) => void
+  isGenerating: boolean
 }
 
 const GenerateContext = createContext<GenerateContextType>(
@@ -47,6 +48,17 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
   )
   const [scrapingProgress, setScrapingProgress] = useState(0)
   const [hasError, setHasError] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  // Custom setter for scrapingJobId that also resets progress
+  const handleSetScrapingJobId = useCallback((jobId: string | null) => {
+    setScrapingJobId(jobId)
+    // Reset progress when setting a new job ID
+    if (jobId) {
+      setScrapingProgress(0)
+      setHasError(false)
+    }
+  }, [])
 
   const getScrapingProgress = useCallback(async () => {
     if (!scrapingJobId) return
@@ -132,15 +144,34 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
     return () => clearInterval(interval)
   }, [scrapingProgress, getScrapingProgress, hasError])
 
+  useEffect(() => {
+    // Set isGenerating based on if we have a jobId
+    setIsGenerating(!!scrapingJobId)
+    
+    // Reset progress when setting a new job ID
+    if (scrapingJobId) {
+      setScrapingProgress(0)
+      setHasError(false)
+    }
+  }, [scrapingJobId])
+
+  useEffect(() => {
+    // When progress is 100%, clear the scrapingJobId
+    if (scrapingProgress === 100) {
+      setScrapingJobId(null)
+    }
+  }, [scrapingProgress, setScrapingJobId])
+
   return (
     <GenerateContext.Provider
       value={{
         isScraping,
         setIsScraping,
         scrapingJobId,
-        setScrapingJobId,
+        handleSetScrapingJobId,
         scrapingResults,
         setScrapingResults,
+        isGenerating,
       }}
     >
       {children}
