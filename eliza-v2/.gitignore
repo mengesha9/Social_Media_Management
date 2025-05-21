@@ -19,6 +19,16 @@ db/
 *.onnx
 *.wav
 *.mp3
+*.jpg
+*.png
+*.gif
+*.webp
+*.jpeg
+*.heic
+*.heif
+*.hevc
+*.heif
+
 
 logs/
 
