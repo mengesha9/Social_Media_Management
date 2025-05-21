@@ -127,6 +127,21 @@ create policy "Users can insert their own onboarding data" on public.user_onboar
 create policy "Users can update their own onboarding data" on public.user_onboarding
     for update to authenticated using (true);
 
+-- Business table RLS
+alter table public.business enable row level security;
+
+create policy "Users can only read their own business data" on public.business for
+select
+    using (user_id = auth.uid ());
+
+create policy "Users can insert their own business data" on public.business for
+insert to authenticated with check (true);
+
+create policy "Users can update their own business data" on public.business for
+update to authenticated using (true);
+
+
+
 -- Characters table RLS
 alter table public.characters enable row level security;
 
