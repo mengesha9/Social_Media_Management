@@ -23,7 +23,6 @@ export class TwitterPostClient {
   twitterUsername: string;
   private isDryRun: boolean;
   private state: any;
-
   /**
    * Constructor for initializing a new Twitter client with the provided client, runtime, and state
    * @param {ClientBase} client - The client used for interacting with Twitter API
@@ -39,6 +38,8 @@ export class TwitterPostClient {
     this.isDryRun =
       this.state?.TWITTER_DRY_RUN ||
       (this.runtime.getSetting('TWITTER_DRY_RUN') as unknown as boolean);
+
+    // ! access passed in settings from character this.runtime.character.settings
 
     // Log configuration on initialization
     logger.log('Twitter Client Configuration:');
