@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
 import Stripe from "stripe"
 import { z } from "zod"
 
@@ -81,6 +82,16 @@ export default async function registerUser(
 
     if (!res.data.user) {
       return { data: null, error: "User not created" }
+    }
+
+    // Add debugging and ensure the function is called
+    console.log("User created successfully, sending Slack notification...")
+    try {
+      await sendRegisterMessage(res.data.user)
+      console.log("Slack notification function completed")
+    } catch (slackError) {
+      console.error("Error in Slack notification (but continuing):", slackError)
+      // Don't return an error here, we still want the registration to succeed
     }
 
     return { data: true, error: null }
