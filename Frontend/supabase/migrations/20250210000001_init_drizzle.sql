@@ -31,7 +31,7 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
 	"average_contract_value" TEXT,
 	"lifetime_value" TEXT,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
 );
  --> statement-breakpoint
  -- CREATE TABLE "auth"."users" (
