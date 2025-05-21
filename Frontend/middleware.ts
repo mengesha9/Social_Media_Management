@@ -82,7 +82,7 @@ export async function middleware(request: NextRequest) {
     try {
       const needsOnboarding =
         user.data.user?.user_metadata?.onboard_complete === false
-      const isPendingUser = user.data.user?.user_metadata?.isPending === true
+      const isPendingUser = user.data.user?.user_metadata?.pending_access !== 4
 
       if (isPendingUser) {
         // If the user is pending and is not on a public route, redirect to pending-access page
