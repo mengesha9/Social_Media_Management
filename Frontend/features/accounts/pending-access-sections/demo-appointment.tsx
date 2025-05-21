@@ -1,28 +1,27 @@
-import { ArrowUpRightIcon, PhoneIcon } from "@heroicons/react/24/outline"
-import Link from "next/link"
+import Cal, { getCalApi } from "@calcom/embed-react"
+import { useEffect } from "react"
 
 export default function DemoAppointment() {
+  useEffect(() => {
+    ;(async function () {
+      const cal = await getCalApi({ namespace: "demo" })
+      cal("ui", { hideEventTypeDetails: false, layout: "month_view" })
+    })()
+  }, [])
   return (
-    <div className="mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
-      <div className="flex w-fit items-center justify-between rounded-md border border-gray-200 p-2">
-        <PhoneIcon className="h-6 w-6 text-gray-800" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-lg font-medium">Book a Call</h1>
-        <p className="text-sm text-gray-500">Let&apos;s talk shop</p>
-      </div>
-      <div className="group flex items-center gap-2">
-        <div className="flex rounded-md border border-gray-200 p-1 group-hover:bg-gray-50">
-          <ArrowUpRightIcon className="h-2 w-2 text-gray-800" />
-        </div>
-        <Link
-          href="https://cal.com/team/squib/demo"
-          className="text-sm text-gray-500 group-hover:text-gray-800"
-          target="_blank"
-        >
-          Book Now
-        </Link>
-      </div>
+    <div className="mx-auto mt-4 flex w-1/2 flex-col gap-4 rounded-md border border-gray-200 p-4">
+      {/* TODO: DOM-Make dark/lightmode work*/}
+      <Cal
+        namespace="demo"
+        calLink="team/squib/demo"
+        style={{
+          width: "100%",
+          height: "100%",
+          overflow: "scroll",
+          backgroundColor: "white",
+        }}
+        config={{ layout: "month_view" }}
+      />
     </div>
   )
 }

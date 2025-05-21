@@ -6,10 +6,15 @@ import {
   agentRuntimeSessionsTable,
   ongoingAgentRuntimeSessionsTable,
 } from "../metrics/metrics-schema"
+import { businessMetricsTable } from "./business-metrics-schema"
 
-export const usersTableRelations = relations(usersTable, ({ many }) => ({
+export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   agents: many(agentsTable),
   subscriptions: many(subscriptionsTable),
   agentRuntimeSessions: many(agentRuntimeSessionsTable),
   ongoingAgentRuntimeSessions: many(ongoingAgentRuntimeSessionsTable),
+  businessMetrics: one(businessMetricsTable, {
+    fields: [usersTable.id],
+    references: [businessMetricsTable.userId],
+  }),
 }))
