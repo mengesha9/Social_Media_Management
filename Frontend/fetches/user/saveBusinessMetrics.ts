@@ -47,11 +47,12 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
     // Check if the business metrics record already exists
     let existingRecord
     try {
-      existingRecord = await db.query.businessMetricsTable.findFirst({
-        where: eq(businessMetricsTable.userId, user.id),
-      })
+      existingRecord = await db
+        .select()
+        .from(businessMetricsTable)
+        .where(eq(businessMetricsTable.userId, user.id))
     } catch (error) {
-      console.error("Error fetching business metrics:", error)
+      console.error(`Error fetching business metrics. id: ${user.id}`, error)
       return { data: null, error: "Failed to fetch business metrics" }
     }
 
