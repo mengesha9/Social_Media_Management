@@ -4,23 +4,12 @@ import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { signOutUser } from "@/mutations/user/signOutUser"
 import { Loader2, LogOut } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Suspense, useEffect, useState } from "react"
 import ArrForm from "./pending-access-sections/arr-form"
 import CheckoutButton from "./pending-access-sections/checkout-button"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
 import KeepInTouch from "./pending-access-sections/keep-in-touch"
-
-// SearchParamsProvider component that uses useSearchParams
-function SearchParamsProvider({ children }: { children: React.ReactNode }) {
-  const searchParams = useSearchParams()
-
-  return (
-    <div data-search-params={searchParams.toString()} className="w-full">
-      {children}
-    </div>
-  )
-}
 
 // TODO: Conditionally render the demo card based on the user's pendingStep
 
@@ -133,34 +122,32 @@ export default function PendingAccess() {
         </div>
       }
     >
-      <SearchParamsProvider>
-        <div className="w-screen">
-          <div className="flex w-full flex-col gap-6">
-            {renderContent()}
-            <div className="flex w-full justify-center px-4 py-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                className="flex items-center gap-2"
-              >
-                {isSigningOut ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing out...
-                  </>
-                ) : (
-                  <>
-                    <LogOut className="h-4 w-4" />
-                    Sign out
-                  </>
-                )}
-              </Button>
-            </div>
+      <div className="w-screen">
+        <div className="flex flex-col gap-6">
+          {renderContent()}
+          <div className="flex w-full justify-center px-4 py-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="flex items-center gap-2"
+            >
+              {isSigningOut ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Signing out...
+                </>
+              ) : (
+                <>
+                  <LogOut className="h-4 w-4" />
+                  Sign out
+                </>
+              )}
+            </Button>
           </div>
         </div>
-      </SearchParamsProvider>
+      </div>
     </Suspense>
   )
 }
