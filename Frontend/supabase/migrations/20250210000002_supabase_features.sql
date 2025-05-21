@@ -1,6 +1,10 @@
 alter
    publication supabase_realtime add table actions;
  
+ -- remove the extension first
+ DROP EXTENSION IF EXISTS timescaledb;
+ 
+ -- then create the extension
  CREATE EXTENSION IF NOT EXISTS timescaledb;
  
  select create_hypertable('agent_metrics', 'time');

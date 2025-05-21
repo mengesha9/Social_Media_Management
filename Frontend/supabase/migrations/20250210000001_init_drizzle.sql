@@ -44,10 +44,6 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
 	CONSTRAINT "business_metrics_user_id_unique" UNIQUE("user_id")
 );
  --> statement-breakpoint
- -- CREATE TABLE "auth"."users" (
- -- 	"id" uuid PRIMARY KEY NOT NULL
- -- );
- --> statement-breakpoint
  CREATE TABLE "user_onboarding" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"user_id" uuid NOT NULL,
@@ -72,6 +68,17 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
    stripe_customer_id text NOT NULL
  );
  
+  CREATE TABLE "business_metrics" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"referral_source" TEXT,
+	"annual_recurring_revenue" TEXT,
+	"average_contract_value" TEXT,
+	"lifetime_value" TEXT,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+
  --> statement-breakpoint
  CREATE TABLE "agent_auth" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -305,7 +312,7 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
 --> statement-breakpoint
 ALTER TABLE "onboarding_process" ADD CONSTRAINT "onboarding_process_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "onboarding_process" ADD CONSTRAINT "onboarding_process_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "business_metrics" ADD CONSTRAINT "business_metrics_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "business_metrics" ADD CONSTRAINT "business_metrics_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "agent_top_tweets" ADD CONSTRAINT "agent_top_tweets_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data" ("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_onboarding" ADD CONSTRAINT "user_onboarding_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
  ALTER TABLE "users" ADD CONSTRAINT "users_id_users_id_fk" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

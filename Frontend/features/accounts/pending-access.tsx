@@ -94,10 +94,6 @@ export default function PendingAccess() {
         return (
           <div className="mx-auto w-1/5 flex flex-col gap-4">
             <KeepInTouch />
-            <CheckoutButton
-              onCheckoutComplete={handleCheckoutComplete}
-              isLoading={isCheckingOut}
-            />
           </div>
         )
       case 2:

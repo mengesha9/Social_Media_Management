@@ -23,7 +23,10 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
 
     // Get current user
     const supabase = await createClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser()
 
     if (userError || !user) {
       return { data: null, error: "User not authenticated" }
@@ -31,10 +34,10 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
 
     // First update the user metadata in Supabase Auth
     const { error: updateError } = await supabase.auth.updateUser({
-      data: { 
+      data: {
         pending_access: pendingAccessValue,
-        business_metrics_completed: true
-      }
+        business_metrics_completed: true,
+      },
     })
 
     if (updateError) {
@@ -42,59 +45,47 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
     }
 
     // Check if the business metrics record already exists
-    const existingRecord = await db.query.businessMetricsTable.findFirst({
-      where: eq(businessMetricsTable.userId, user.id)
-    })
-
-    type UpdateDataType = {
-      annualRecurringRevenue: string;
-      averageContractValue: string;
-      lifetimeValue: string;
-      referralSource?: string;
-      updatedAt: Date;
-    }
-
-    type InsertDataType = {
-      userId: string;
-      annualRecurringRevenue: string;
-      averageContractValue: string;
-      lifetimeValue: string;
-      referralSource?: string;
-    }
-
-    const updateData: UpdateDataType = {
-      annualRecurringRevenue: data.arr,
-      averageContractValue: data.acv,
-      lifetimeValue: data.ltv,
-      updatedAt: new Date(),
-    }
-    
-    // Add referral source if provided
-    if (data.referralSource) {
-      updateData.referralSource = data.referralSource
+    let existingRecord
+    try {
+      existingRecord = await db
+        .select()
+        .from(businessMetricsTable)
+        .where(eq(businessMetricsTable.userId, user.id))
+    } catch (error) {
+      console.error(`Error fetching business metrics. id: ${user.id}`, error)
+      return { data: null, error: "Failed to fetch business metrics" }
     }
 
     if (existingRecord) {
       // Update existing record
-      await db.update(businessMetricsTable)
-        .set(updateData)
-        .where(eq(businessMetricsTable.userId, user.id))
+      try {
+        await db
+          .update(businessMetricsTable)
+          .set({
+            annualRecurringRevenue: data.arr,
+            averageContractValue: data.acv,
+            lifetimeValue: data.ltv,
+            updatedAt: new Date(),
+            referralSource: data.referralSource,
+          })
+          .where(eq(businessMetricsTable.userId, user.id))
+      } catch (error) {
+        console.error("Error updating business metrics:", error)
+        return { data: null, error: "Failed to update business metrics" }
+      }
     } else {
-      // Create new record
-      const insertData: InsertDataType = {
-        userId: user.id,
-        annualRecurringRevenue: data.arr,
-        averageContractValue: data.acv,
-        lifetimeValue: data.ltv,
+      try {
+        await db.insert(businessMetricsTable).values({
+          userId: user.id,
+          annualRecurringRevenue: data.arr,
+          averageContractValue: data.acv,
+          lifetimeValue: data.ltv,
+          referralSource: data.referralSource,
+        })
+      } catch (error) {
+        console.error("Error inserting business metrics:", error)
+        return { data: null, error: "Failed to insert business metrics" }
       }
-      
-      // Add referral source if provided
-      if (data.referralSource) {
-        insertData.referralSource = data.referralSource
-      }
-      
-      await db.insert(businessMetricsTable)
-        .values(insertData)
     }
 
     return { data: { success: true }, error: null }
@@ -102,4 +93,4 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
     console.error("Error saving business metrics:", error)
     return { data: null, error: "Failed to save business metrics" }
   }
-} 
+}
