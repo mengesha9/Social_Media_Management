@@ -13,6 +13,7 @@ interface AuthPageWrapperProps {
     | "forgot-password"
     | "reset-password"
     | "pending-access"
+    | "update-password"
   children: React.ReactNode
 }
 
@@ -39,6 +40,11 @@ export default function AuthPageWrapper({
         title: "Pending Access",
         description:
           "Welcome to Agents by Squib! Your account has been created and is awaiting approval.",
+      },
+      "update-password": {
+        title: "Update Password",
+        description:
+          "Enter your new password and confirm it to update your password",
       },
     }
 
@@ -125,6 +131,7 @@ export default function AuthPageWrapper({
         )}
         {currentRoute === "forgot-password" && children}
         {currentRoute === "pending-access" && children}
+        {currentRoute === "update-password" && children}
       </div>
       <div className="auth-gradient-grid absolute top-0 left-0 h-screen w-screen" />
     </div>

@@ -72,6 +72,7 @@ export const CollectionProvider = ({ children }: { children: ReactNode }) => {
     "agent-collection": null,
     "processing-collection": null,
   })
+  
   const [processingStep, setProcessingStep] = useState<
     Record<ProcessingStepSlug, boolean>
   >({

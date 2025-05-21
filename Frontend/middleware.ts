@@ -76,6 +76,8 @@ export async function middleware(request: NextRequest) {
   const isOnPendingAccess =
     request.nextUrl.pathname === "/accounts/pending-access"
   const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
+  const isOnUpdatePassword =
+    request.nextUrl.pathname === "/accounts/update-password"
 
   // Handle authenticated users
   if (user.data.user) {
@@ -83,8 +85,15 @@ export async function middleware(request: NextRequest) {
       const needsOnboarding =
         user.data.user?.user_metadata?.onboard_complete === false
       const isPendingUser = user.data.user?.user_metadata?.isPending === true
+      const isRegistered = user.data.user?.user_metadata?.isRegistered === true
 
-      if (isPendingUser) {
+      if (!isRegistered) {
+        if (!isOnUpdatePassword && !isPublicRoute) {
+          return NextResponse.redirect(
+            new URL("/accounts/update-password", request.url)
+          )
+        }
+      } else if (isPendingUser) {
         // If the user is pending and is not on a public route, redirect to pending-access page
         if (!isPublicRoute && !isOnPendingAccess) {
           return NextResponse.redirect(

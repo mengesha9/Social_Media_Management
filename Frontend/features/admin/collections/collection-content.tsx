@@ -1,82 +1,15 @@
 "use client"
 
 import {
-    AgentCollectionItem,
-    CharacterCollectionItem,
-    OnboardingProcessItem,
-    useCollection,
+    useCollection
 } from "@/context/admin/collection-provider"
+import { fetchAllAgents } from "@/mutations/admin/collections/fetchAgents"
+import { fetchAllCharacters } from "@/mutations/admin/collections/fetchCharacters"
+import { fetchAllProcesses } from "@/mutations/admin/collections/fetchProcess"
 import { fetchAllUsers } from "@/mutations/admin/collections/fetchUsers"
 import { useEffect, useState } from "react"
 import CollectionSheet from "./ui/collection-sheet"
 import { CollectionTable } from "./ui/collection-table"
-
-const processCollection: OnboardingProcessItem[] = [
-  {
-    id: "1",
-    userId: "1",
-    agentId: "1",
-    step: 1,
-    isRegistered: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "2",
-    userId: "2",
-    agentId: "2",
-    step: 1,
-    isRegistered: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "3",
-    userId: "3",
-    agentId: "3",
-    step: 1,
-    isRegistered: true,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-]
-
-const characterCollection: CharacterCollectionItem[] = [
-  {
-    id: "1",
-    adjectives: ["adjectives"],
-    bio: ["bio"],
-    knowledge: ["knowledge"],
-    lore: ["lore"],
-    generalStyle: ["generalStyle"],
-    chatStyle: ["chatStyle"],
-    postStyle: ["postStyle"],
-    topics: ["topics"],
-    postExamples: ["postExamples"],
-    plugins: ["plugins"],
-    messageExamples: [
-      {
-        user: "user",
-        content: { text: "content" },
-      },
-    ],
-    systemPrompt: "systemPrompt",
-  },
-]
-
-const agentCollection: AgentCollectionItem[] = [
-  {
-    id: "1",
-    name: "agent",
-    createdAt: new Date(),
-    userId: "1",
-    clients: ["twitter"],
-    modelProvider: "openai",
-    voiceModel: "eleven_labs",
-    characterId: "1",
-    updatedAt: new Date(),
-  },
-]
 
 export default function CollectionContent() {
   const { activeCollection, collections, setCollections } = useCollection()
@@ -98,25 +31,43 @@ export default function CollectionContent() {
       })
     } else if (activeCollection === "processing-collection") {
       setIsLoading(true)
-      setCollections({
-        ...collections,
-        "processing-collection": processCollection,
+      fetchAllProcesses().then(({ data, error }) => {
+        if (error) {
+          console.error(error)
+        }
+        console.log("Process: ", data)
+        setCollections({
+          ...collections,
+          "processing-collection": data,
+        })
+        setIsLoading(false)
       })
-      setIsLoading(false)
     } else if (activeCollection === "character-collection") {
       setIsLoading(true)
-      setCollections({
-        ...collections,
-        "character-collection": characterCollection,
+      fetchAllCharacters().then(({ data, error }) => {
+        if (error) {
+          console.error(error)
+        }
+        console.log("Characters: ", data)
+        setCollections({
+          ...collections,
+          "character-collection": data,
+        })
+        setIsLoading(false)
       })
-      setIsLoading(false)
     } else if (activeCollection === "agent-collection") {
       setIsLoading(true)
-      setCollections({
-        ...collections,
-        "agent-collection": agentCollection,
+      fetchAllAgents().then(({ data, error }) => {
+        if (error) {
+          console.error(error)
+        }
+        console.log("Agents: ", data)
+        setCollections({
+          ...collections,
+          "agent-collection": data,
+        })
+        setIsLoading(false)
       })
-      setIsLoading(false)
     }
   }, [activeCollection])
 

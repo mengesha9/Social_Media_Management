@@ -6,6 +6,7 @@ import {
   OnboardingProcessItem,
   UserCollectionItem,
 } from "@/context/admin/collection-provider"
+import CreateProcess from "../actions/create-process"
 import { AgentTable } from "../tables/agent-table"
 import { CharacterTable } from "../tables/character-table"
 import { ProcessTable } from "../tables/process-table"
@@ -22,36 +23,88 @@ export function CollectionTable({
     return <div>No collection</div>
   }
 
-  if (
-    collections[activeCollection].length === 0 ||
-    !collections[activeCollection]
-  ) {
-    return <div>No items in collection</div>
-  }
+  let content = null
 
   if (activeCollection === "user-collection") {
     const userItems = collections["user-collection"] as
       | UserCollectionItem[]
       | null
 
-    return <UserTable userItems={userItems || []} />
+    content = <UserTable userItems={userItems || []} />
   } else if (activeCollection === "processing-collection") {
     const onboardingProcessItems = collections["processing-collection"] as
       | OnboardingProcessItem[]
       | null
 
-    return <ProcessTable processItems={onboardingProcessItems || []} />
+    content = <ProcessTable processItems={onboardingProcessItems || []} />
   } else if (activeCollection === "character-collection") {
     const characterItems = collections["character-collection"] as
       | CharacterCollectionItem[]
       | null
 
-    return <CharacterTable characterItems={characterItems || []} />
+    content = <CharacterTable characterItems={characterItems || []} />
   } else if (activeCollection === "agent-collection") {
     const agentItems = collections["agent-collection"] as
       | AgentCollectionItem[]
       | null
 
-    return <AgentTable agentItems={agentItems || []} />
+    content = <AgentTable agentItems={agentItems || []} />
   }
+
+  let header = null
+
+  if (activeCollection === "user-collection") {
+    header = (
+      <div className="flex items-end justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-medium">User Collection</h2>
+          <p className="text-sm text-gray-500">
+            This collection contains all the users who have registered for the
+            platform.
+          </p>
+        </div>
+      </div>
+    )
+  } else if (activeCollection === "processing-collection") {
+    header = (
+      <div className="flex items-end justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-medium">Processing Collection</h2>
+          <p className="text-sm text-gray-500">
+            This collection contains all the processing steps for the users.
+          </p>
+        </div>
+        <CreateProcess />
+      </div>
+    )
+  } else if (activeCollection === "character-collection") {
+    header = (
+      <div className="flex items-end justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-medium">Character Collection</h2>
+          <p className="text-sm text-gray-500">
+            This collection contains all the characters for the platform.
+          </p>
+        </div>
+      </div>
+    )
+  } else if (activeCollection === "agent-collection") {
+    header = (
+      <div className="flex items-end justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-medium">Agent Collection</h2>
+          <p className="text-sm text-gray-500">
+            This collection contains all the agents for the platform.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {header}
+      {content}
+    </div>
+  )
 }
