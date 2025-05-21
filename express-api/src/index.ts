@@ -21,12 +21,19 @@ app.use(
   cors({
     origin: "*", // Allow all origins for development
     methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID"],
+    exposedHeaders: ["X-USER-ID"]
   })
 )
 
 // Body parser middleware with increased limit
 app.use(express.json({ limit: "50mb" }))
+
+// Header debugging middleware
+app.use((req, res, next) => {
+  console.log('Headers received:', req.headers);
+  next();
+});
 
 // Swagger UI setup
 app.get("/api-docs/swagger.json", (req, res) => {
