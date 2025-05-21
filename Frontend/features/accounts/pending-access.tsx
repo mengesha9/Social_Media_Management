@@ -1,15 +1,26 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { createClient } from "@/lib/supabase/client"
 import { signOutUser } from "@/mutations/user/signOutUser"
 import { Loader2, LogOut } from "lucide-react"
-import { useRouter, usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
-import DemoAppointment from "./pending-access-sections/demo-appointment"
-import KeepInTouch from "./pending-access-sections/keep-in-touch"
 import ArrForm from "./pending-access-sections/arr-form"
 import CheckoutButton from "./pending-access-sections/checkout-button"
+import DemoAppointment from "./pending-access-sections/demo-appointment"
+import KeepInTouch from "./pending-access-sections/keep-in-touch"
+
+// SearchParamsProvider component that uses useSearchParams
+function SearchParamsProvider({ children }: { children: React.ReactNode }) {
+  const searchParams = useSearchParams()
+
+  return (
+    <div data-search-params={searchParams.toString()} className="w-full">
+      {children}
+    </div>
+  )
+}
 
 // TODO: Conditionally render the demo card based on the user's pendingStep
 
@@ -21,8 +32,7 @@ export default function PendingAccess() {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const [isCheckingOut, setIsCheckingOut] = useState(false)
+  const [isCheckingOut] = useState(false)
 
   // Fetch the user's pending_access value
   useEffect(() => {
@@ -54,8 +64,8 @@ export default function PendingAccess() {
     }
 
     fetchPendingAccessValue()
-    // Re-run when URL changes (which happens with window.location.href navigation)
-  }, [pathname, searchParams])
+    // Run when URL changes
+  }, [pathname])
 
   // Handle sign out
   const handleSignOut = async () => {
@@ -123,32 +133,34 @@ export default function PendingAccess() {
         </div>
       }
     >
-      <div className="w-screen">
-        <div className="flex flex-col gap-6">
-          {renderContent()}
-          <div className="flex w-full justify-center px-4 py-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleSignOut}
-              disabled={isSigningOut}
-              className="flex items-center gap-2"
-            >
-              {isSigningOut ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing out...
-                </>
-              ) : (
-                <>
-                  <LogOut className="h-4 w-4" />
-                  Sign out
-                </>
-              )}
-            </Button>
+      <SearchParamsProvider>
+        <div className="w-screen">
+          <div className="flex w-full flex-col gap-6">
+            {renderContent()}
+            <div className="flex w-full justify-center px-4 py-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className="flex items-center gap-2"
+              >
+                {isSigningOut ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Signing out...
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="h-4 w-4" />
+                    Sign out
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      </SearchParamsProvider>
     </Suspense>
   )
 }

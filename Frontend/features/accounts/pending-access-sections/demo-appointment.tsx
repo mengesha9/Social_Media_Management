@@ -3,13 +3,13 @@ import { useEffect } from "react"
 
 export default function DemoAppointment() {
   useEffect(() => {
-    (async function () {
+    ;(async function () {
       const cal = await getCalApi({ namespace: "demo" })
       cal("ui", { hideEventTypeDetails: false, layout: "month_view" })
     })()
   }, [])
   return (
-    <div className="mt-4 flex w-4/5 mx-auto flex-col gap-4 rounded-md border border-gray-200 p-4">
+    <div className="mx-auto mt-4 flex w-4/5 flex-col gap-4 rounded-md border border-gray-200 p-4">
       {/* TODO: DOM-Make dark/lightmode work*/}
       <Cal
         namespace="demo"
