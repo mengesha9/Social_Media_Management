@@ -117,7 +117,10 @@ export default function StepScraping({
       if (parsed.status === "success" && parsed.data?.state === "completed") {
         console.log("Job completed successfully")
 
-        if (parsed.data?.result?.data?.character) {
+        if (parsed.data?.result?.error) {
+          console.log("Error: ", parsed.data.result.error.details)
+          setHasError(true)
+        } else if (parsed.data?.result?.data?.character) {
           console.log("Character data found, setting results")
           setScrapingResults(parsed.data.result.data.character)
           setScrapingProgress(100) // Ensure progress is 100% when job is complete
