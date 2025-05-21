@@ -3,12 +3,18 @@
 import { Button } from "@/components/ui/button"
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
+import { ScrapingResult, useGenerate } from "@/context/admin/generate-provider"
 import { promptSchema } from "@/schemas/admin/actions"
+import { generatePrompt } from "@/utils/admin/prompts/generatePrompt"
+import { callPrompt } from "@/utils/build/prompts/callPrompt"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 export function PromptActionForm() {
+  const { scrapingResults } = useGenerate()
+
   const form = useForm<z.infer<typeof promptSchema>>({
     resolver: zodResolver(promptSchema),
     defaultValues: {
@@ -16,8 +22,23 @@ export function PromptActionForm() {
     },
   })
 
-  const onSubmit = (data: z.infer<typeof promptSchema>) => {
-    console.log(data)
+  const onSubmit = async (data: z.infer<typeof promptSchema>) => {
+    if (!scrapingResults) return
+
+    try {
+      // Generate the manual prompt using the user's input and scraping results
+      const prompt = generatePrompt.customize(scrapingResults, data.prompt)
+      const response = await callPrompt<ScrapingResult>(prompt)
+
+      console.log("Current scraping results:", scrapingResults)
+      console.log("Updated scraping results:", response)
+    } catch (error) {
+      console.error("Error:", error)
+      toast({
+        title: "Error",
+        description: "An error occurred while generating the prompt",
+      })
+    }
   }
 
   return (

@@ -12,7 +12,7 @@ import {
   useState,
 } from "react"
 
-type ScrapingResult = {
+export type ScrapingResult = {
   bio: string[]
   people: string[]
   knowledge: string[]
@@ -31,8 +31,8 @@ interface GenerateContextType {
   setIsScraping: (isScraping: boolean) => void
   scrapingJobId: string | null
   handleSetScrapingJobId: (scrapingJobId: string | null) => void
-  scrapingResults: ScrapingResult | null
-  setScrapingResults: (scrapingResults: ScrapingResult | null) => void
+  scrapingResults: ScrapingResult[] | []
+  updateScrapingResults: (newScrapingResults: ScrapingResult) => void
   isGenerating: boolean
 }
 
@@ -43,8 +43,8 @@ const GenerateContext = createContext<GenerateContextType>(
 export const GenerateProvider = ({ children }: { children: ReactNode }) => {
   const [isScraping, setIsScraping] = useState(false)
   const [scrapingJobId, setScrapingJobId] = useState<string | null>(null)
-  const [scrapingResults, setScrapingResults] = useState<ScrapingResult | null>(
-    null
+  const [scrapingResults, setScrapingResults] = useState<ScrapingResult[] | []>(
+    []
   )
   const [scrapingProgress, setScrapingProgress] = useState(0)
   const [hasError, setHasError] = useState(false)
@@ -59,6 +59,21 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
       setHasError(false)
     }
   }, [])
+
+  const updateScrapingResults = useCallback(
+    (newScrapingResults: ScrapingResult) => {
+      console.log("currentScrapingResults", scrapingResults)
+      console.log("newScrapingResults", newScrapingResults)
+
+      const newScrapingResultsArray = [
+        ...scrapingResults,
+        newScrapingResults,
+      ]
+
+      setScrapingResults(newScrapingResultsArray)
+    },
+    []
+  )
 
   const getScrapingProgress = useCallback(async () => {
     if (!scrapingJobId) return
@@ -97,7 +112,7 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
 
         if (parsed.data?.result?.data?.character) {
           console.log("Character data found, setting results")
-          setScrapingResults(parsed.data.result.data.character)
+          updateScrapingResults(parsed.data.result.data.character)
           setScrapingProgress(100) // Ensure progress is 100% when job is complete
         } else {
           console.log(
@@ -147,7 +162,7 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // Set isGenerating based on if we have a jobId
     setIsGenerating(!!scrapingJobId)
-    
+
     // Reset progress when setting a new job ID
     if (scrapingJobId) {
       setScrapingProgress(0)
@@ -170,7 +185,7 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
         scrapingJobId,
         handleSetScrapingJobId,
         scrapingResults,
-        setScrapingResults,
+        updateScrapingResults,
         isGenerating,
       }}
     >

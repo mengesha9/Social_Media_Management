@@ -1,3 +1,5 @@
+"use server"
+
 import { parseJsonSafely } from "./parseJsonSafely"
 import { withRetry } from "./withRetry"
 
