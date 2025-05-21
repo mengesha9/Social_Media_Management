@@ -16,16 +16,22 @@ import { useState } from "react"
  */
 export default function NavigationLinks({
   section,
+  isAuthorized,
 }: {
   section: "main" | "additional"
+  isAuthorized: boolean
 }) {
   const links = section === "main" ? MAIN_NAV_LINKS : ADDITIONAL_NAV_LINKS
 
   return (
     <div className="flex flex-col gap-2">
-      {links.map((link, index) => (
-        <NavigationLink key={index} link={link} />
-      ))}
+      {links.map((link, index) => {
+        if (!isAuthorized && link.authorized) {
+          return null
+        }
+
+        return <NavigationLink key={index} link={link} />
+      })}
     </div>
   )
 }

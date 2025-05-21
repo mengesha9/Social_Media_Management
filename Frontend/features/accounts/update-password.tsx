@@ -4,12 +4,12 @@ import { PasswordInput } from "@/components/custom/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form"
 import { updateRegistration } from "@/fetches/user/updateRegistration"
 import updatePassword from "@/mutations/user/updatePassword"
@@ -45,7 +45,7 @@ const getErrorMessage = (error: string) => {
   }
 }
 
-export default function SignUpPage() {
+export default function UpdatePasswordPage() {
   const form = useForm<z.infer<typeof updatePasswordSchema>>({
     resolver: zodResolver(updatePasswordSchema),
     defaultValues: {
@@ -75,7 +75,7 @@ export default function SignUpPage() {
 
       if (!data || error) {
         setIsLoading(false)
-        setError(error || "Unknown error")
+        setError("update_password_error")
         return
       }
 
@@ -84,7 +84,11 @@ export default function SignUpPage() {
         description: "Your password has been updated",
       })
 
-      updateRegistration(true)
+      const { error: registrationError } = await updateRegistration(true)
+
+      if (registrationError) {
+        setError("update_password_error")
+      }
       setIsLoading(false)
 
       // After successful registration, redirect directly to the pending-access page
@@ -103,12 +107,12 @@ export default function SignUpPage() {
   const passwordNumber = /[0-9]/.test(password)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 mt-2">
       {error && getErrorMessage(error)}
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
         >
           <FormField
             control={form.control}
@@ -124,7 +128,7 @@ export default function SignUpPage() {
                   />
                 </FormControl>
                 <FormMessage />
-                <div className="mt-4 flex flex-col gap-2">
+                <div className="mt-2 flex flex-col gap-2">
                   <PasswordCheckItem
                     label="Must be at least 8 characters"
                     condition={passwordLongEnough}

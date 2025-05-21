@@ -23,11 +23,11 @@ export function PromptActionForm() {
   })
 
   const onSubmit = async (data: z.infer<typeof promptSchema>) => {
-    if (!scrapingResults) return
+    if (!scrapingResults || scrapingResults.length === 0) return
 
     try {
       // Generate the manual prompt using the user's input and scraping results
-      const prompt = generatePrompt.customize(scrapingResults, data.prompt)
+      const prompt = generatePrompt.customize(scrapingResults[0], data.prompt)
       const response = await callPrompt<ScrapingResult>(prompt)
 
       console.log("Current scraping results:", scrapingResults)

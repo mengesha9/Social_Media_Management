@@ -9,37 +9,34 @@ export type CollectionSlug =
   | "user-collection"
   | "character-collection"
   | "agent-collection"
-  | "processing-collection"
-
-export type ProcessingStepSlug =
-  | "processing"
-  | "review-1"
-  | "review-2"
-  | "dashboard"
+  | "process-collection"
 
 export type CollectionState = {
   "user-collection": UserCollectionItem[] | null
   "character-collection": CharacterCollectionItem[] | null
   "agent-collection": AgentCollectionItem[] | null
-  "processing-collection": OnboardingProcessItem[] | null
+  "process-collection": ProcessCollectionItem[] | null
 }
 
 interface CollectionContextType {
   activeCollection: CollectionSlug
   setActiveCollection: (activeCollection: CollectionSlug) => void
+
   collections: CollectionState
   setCollections: (collections: CollectionState) => void
+
+  openSheet: (sheet: CollectionSlug) => void
+  closeSheet: () => void
+  showSheet: boolean
+  activeSheet: CollectionSlug | null
+
   userSheet: UserCollectionItem | null
-  setUserSheet: (userSheet: UserCollectionItem | null) => void
-  processingStep: Record<ProcessingStepSlug, boolean>
-  setProcessingStep: (
-    processingStep: Record<ProcessingStepSlug, boolean>
-  ) => void
-  processSheet: OnboardingProcessItem | null
-  setProcessSheet: (processSheet: OnboardingProcessItem | null) => void
+  processSheet: ProcessCollectionItem | null
   characterSheet: CharacterCollectionItem | null
-  setCharacterSheet: (characterSheet: CharacterCollectionItem | null) => void
   agentSheet: AgentCollectionItem | null
+  setUserSheet: (userSheet: UserCollectionItem | null) => void
+  setProcessSheet: (processSheet: ProcessCollectionItem | null) => void
+  setCharacterSheet: (characterSheet: CharacterCollectionItem | null) => void
   setAgentSheet: (agentSheet: AgentCollectionItem | null) => void
 }
 
@@ -47,57 +44,73 @@ const CollectionContext = createContext<CollectionContextType>(
   {} as CollectionContextType
 )
 
-export type OnboardingProcessItem = InferSelectModel<
-  typeof onboardingProcessTable
->
-
 export type CharacterCollectionItem = InferSelectModel<typeof charactersTable>
 export type AgentCollectionItem = InferSelectModel<typeof agentsTable>
 export type UserCollectionItem = InferSelectModel<typeof usersTable>
+export type ProcessCollectionItem = InferSelectModel<
+  typeof onboardingProcessTable
+>
 
 export const CollectionProvider = ({ children }: { children: ReactNode }) => {
+  // Collection Page Management
   const [activeCollection, setActiveCollection] =
     useState<CollectionSlug>("user-collection")
 
-  const [userSheet, setUserSheet] = useState<UserCollectionItem | null>(null)
-  const [characterSheet, setCharacterSheet] =
-    useState<CharacterCollectionItem | null>(null)
-  const [agentSheet, setAgentSheet] = useState<AgentCollectionItem | null>(null)
-  const [processSheet, setProcessSheet] =
-    useState<OnboardingProcessItem | null>(null)
-
+  // Collections Display Management
   const [collections, setCollections] = useState<CollectionState>({
     "user-collection": null,
     "character-collection": null,
     "agent-collection": null,
-    "processing-collection": null,
+    "process-collection": null,
   })
-  
-  const [processingStep, setProcessingStep] = useState<
-    Record<ProcessingStepSlug, boolean>
-  >({
-    processing: false,
-    "review-1": false,
-    "review-2": false,
-    dashboard: false,
-  })
+
+  // Sheet Management
+  const [showSheet, setShowSheet] = useState(false)
+  const [activeSheet, setActiveSheet] = useState<CollectionSlug | null>(null)
+
+  // Sheet Items
+  const [userSheet, setUserSheet] = useState<UserCollectionItem | null>(null)
+  const [agentSheet, setAgentSheet] = useState<AgentCollectionItem | null>(null)
+  const [characterSheet, setCharacterSheet] =
+    useState<CharacterCollectionItem | null>(null)
+  const [processSheet, setProcessSheet] =
+    useState<ProcessCollectionItem | null>(null)
+
+  const openSheet = (sheetInfo: CollectionSlug) => {
+    setActiveSheet(sheetInfo)
+    setShowSheet(true)
+  }
+
+  const closeSheet = () => {
+    setActiveSheet(null)
+    setShowSheet(false)
+    setUserSheet(null)
+    setAgentSheet(null)
+    setCharacterSheet(null)
+    setProcessSheet(null)
+  }
 
   return (
     <CollectionContext.Provider
       value={{
         activeCollection,
         setActiveCollection,
+
         collections,
         setCollections,
+
+        openSheet,
+        closeSheet,
+        showSheet,
+        activeSheet,
+
         userSheet,
-        setUserSheet,
-        processingStep,
-        setProcessingStep,
         processSheet,
-        setProcessSheet,
         characterSheet,
-        setCharacterSheet,
         agentSheet,
+        setUserSheet,
+        setProcessSheet,
+        setCharacterSheet,
         setAgentSheet,
       }}
     >

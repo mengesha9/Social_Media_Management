@@ -1,11 +1,11 @@
-import { OnboardingProcessItem } from "@/context/admin/collection-provider"
+import { ProcessCollectionItem } from "@/context/admin/collection-provider"
 import { cn } from "@/utils/ui/utils"
 import ProcessTableActions from "../actions/process-table-actions"
 
 export function ProcessTable({
   processItems,
 }: {
-  processItems: OnboardingProcessItem[]
+  processItems: ProcessCollectionItem[]
 }) {
   const cellClasses =
     "p-2 px-3 border-r border-b border-gray-200 flex items-center overflow-hidden"

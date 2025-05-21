@@ -1,80 +1,27 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  ProcessingStepSlug,
-  useCollection,
-} from "@/context/admin/collection-provider"
+import { useCollection } from "@/context/admin/collection-provider"
 import { X } from "lucide-react"
-
-type ProcessingStep = {
-  id: number
-  name: string
-  description: string
-  slug: ProcessingStepSlug
-}
-
-const processingSteps: ProcessingStep[] = [
-  {
-    id: 1,
-    name: "Processing",
-    description: "Processing the user's data",
-    slug: "processing",
-  },
-  {
-    id: 2,
-    name: "Review 1",
-    description: "Reviewing the curation",
-    slug: "review-1",
-  },
-  {
-    id: 3,
-    name: "Review 2",
-    description: "Reviewing the curation",
-    slug: "review-2",
-  },
-  {
-    id: 4,
-    name: "Dashboard",
-    description: "Adding the user to the dashboard",
-    slug: "dashboard",
-  },
-]
+import AgentSheet from "../sheets/agent-sheet"
+import CharacterSheet from "../sheets/character-sheet"
+import ProcessSheet from "../sheets/process-sheet"
+import UserSheet from "../sheets/user-sheet"
 
 export default function CollectionSheet() {
-  const {
-    userSheet,
-    processSheet,
-    setUserSheet,
-    processingStep,
-    setProcessingStep,
-    activeCollection,
-    setProcessSheet,
-    characterSheet,
-    setCharacterSheet,
-    agentSheet,
-    setAgentSheet,
-  } = useCollection()
+  const { activeCollection, showSheet, activeSheet, closeSheet } =
+    useCollection()
 
-  if (
-    (activeCollection === "user-collection" && !userSheet) ||
-    (activeCollection === "processing-collection" && !processSheet) ||
-    (activeCollection === "character-collection" && !characterSheet) ||
-    (activeCollection === "agent-collection" && !agentSheet)
-  ) {
+  const collectionTitle = {
+    "user-collection": "User",
+    "character-collection": "Character",
+    "agent-collection": "Agent",
+    "process-collection": "Process",
+  }[activeCollection]
+
+  if (!showSheet) {
     return null
   }
-
-  const closeSheet = () => {
-    setUserSheet(null)
-    setProcessSheet(null)
-    setCharacterSheet(null)
-    setAgentSheet(null)
-  }
-
-  const collectionTitle =
-    activeCollection === "user-collection" ? "User" : "Process"
 
   return (
     <div
@@ -92,82 +39,10 @@ export default function CollectionSheet() {
               <X />
             </Button>
           </div>
-          {activeCollection === "user-collection" && (
-            <div className="p-3">
-              <p>{userSheet?.fullName}</p>
-              <p>{userSheet?.email}</p>
-              <p>{userSheet?.timezone}</p>
-              <p>{userSheet?.createdAt.toLocaleDateString()}</p>
-              <p>{userSheet?.plan}</p>
-            </div>
-          )}
-          {activeCollection === "processing-collection" && (
-            <div className="p-3">
-              <p>{processSheet?.userId}</p>
-              <p>{processSheet?.agentId}</p>
-              <p>{processSheet?.step}</p>
-              <p>{processSheet?.createdAt.toLocaleDateString()}</p>
-              <p>{processSheet?.updatedAt.toLocaleDateString()}</p>
-            </div>
-          )}
-          {activeCollection === "character-collection" && (
-            <div className="p-3">
-              <p>{characterSheet?.id}</p>
-              <p>{characterSheet?.adjectives}</p>
-              <p>{characterSheet?.bio}</p>
-              <p>{characterSheet?.knowledge}</p>
-              <p>{characterSheet?.lore}</p>
-              <p>{characterSheet?.generalStyle}</p>
-              <p>{characterSheet?.chatStyle}</p>
-              <p>{characterSheet?.postStyle}</p>
-              <p>{characterSheet?.topics}</p>
-              <p>{characterSheet?.postExamples}</p>
-              <p>{characterSheet?.plugins}</p>
-              <p>
-                {characterSheet?.messageExamples?.map(
-                  (example) => `${example.user}: ${example.content.text}`
-                )}
-              </p>
-              <p>{characterSheet?.systemPrompt}</p>
-            </div>
-          )}
-          {activeCollection === "agent-collection" && (
-            <div className="p-3">
-              <p>{agentSheet?.id}</p>
-              <p>{agentSheet?.name}</p>
-              <p>{agentSheet?.userId}</p>
-              <p>{agentSheet?.characterId}</p>
-              <p>{agentSheet?.clients}</p>
-              <p>{agentSheet?.modelProvider}</p>
-              <p>{agentSheet?.voiceModel}</p>
-              <p>{agentSheet?.createdAt.toLocaleDateString()}</p>
-              <p>{agentSheet?.updatedAt.toLocaleDateString()}</p>
-            </div>
-          )}
-          {activeCollection === "processing-collection" && (
-            <div className="flex flex-col gap-2 p-3">
-              {processingSteps.map((step) => (
-                <div
-                  key={step.id}
-                  className="flex items-center justify-between gap-2"
-                >
-                  <div>
-                    <p>{step.name}</p>
-                    <p>{step.description}</p>
-                  </div>
-                  <Checkbox
-                    checked={processingStep[step.slug]}
-                    onCheckedChange={() =>
-                      setProcessingStep({
-                        ...processingStep,
-                        [step.slug]: !processingStep[step.slug],
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          {activeSheet === "user-collection" && <UserSheet />}
+          {activeSheet === "process-collection" && <ProcessSheet />}
+          {activeSheet === "character-collection" && <CharacterSheet />}
+          {activeSheet === "agent-collection" && <AgentSheet />}
         </div>
       </div>
     </div>

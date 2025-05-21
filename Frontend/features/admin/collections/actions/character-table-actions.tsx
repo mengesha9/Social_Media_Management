@@ -15,19 +15,15 @@ import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
 export default function CharacterTableActions({
-  id,
   item,
 }: {
-  id: string
   item: CharacterCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { setCharacterSheet } = useCollection()
+  const { openSheet, setCharacterSheet } = useCollection()
 
   const openCharacterSheet = () => {
-    console.log("Opening character sheet (id: ", id, ")")
-
-    setIsOpen(true)
+    openSheet("character-collection")
     setCharacterSheet(item)
   }
 

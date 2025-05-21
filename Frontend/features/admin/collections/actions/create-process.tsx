@@ -2,20 +2,20 @@
 
 import { Button } from "@/components/ui/button"
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { createProcess } from "@/mutations/admin/process/createProcess"
@@ -47,13 +47,17 @@ export default function CreateProcess() {
             Create a new process to start the onboarding process for a new user.
           </DialogDescription>
         </DialogHeader>
-        <CreateProcessForm />
+        <CreateProcessForm setIsOpen={setIsOpen} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function CreateProcessForm() {
+function CreateProcessForm({
+  setIsOpen,
+}: {
+  setIsOpen: (isOpen: boolean) => void
+}) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -90,6 +94,7 @@ function CreateProcessForm() {
           description: "Process created and welcome email sent successfully",
         })
         form.reset()
+        setIsOpen(false)
       }
     } catch (err) {
       const errorMessage =

@@ -8,26 +8,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-  OnboardingProcessItem,
+  ProcessCollectionItem,
   useCollection,
 } from "@/context/admin/collection-provider"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
 export default function ProcessTableActions({
-  id,
   item,
 }: {
-  id: string
-  item: OnboardingProcessItem
+  item: ProcessCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { setProcessSheet } = useCollection()
+  const { openSheet, setProcessSheet } = useCollection()
 
   const openUserSheet = () => {
-    console.log("Opening user sheet (id: ", id, ")")
-
-    setIsOpen(true)
+    openSheet("process-collection")
     setProcessSheet(item)
   }
 

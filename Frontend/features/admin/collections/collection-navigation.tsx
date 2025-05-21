@@ -1,8 +1,8 @@
 "use client"
 
 import {
-    CollectionSlug,
-    useCollection,
+  CollectionSlug,
+  useCollection,
 } from "@/context/admin/collection-provider"
 import { User } from "lucide-react"
 
@@ -26,7 +26,7 @@ const collections: Collection[] = [
     description:
       "A collection of users who have been added to the Squib platform.",
     icon: User,
-    slug: "processing-collection",
+    slug: "process-collection",
   },
   {
     name: "Character Collection",
@@ -52,7 +52,7 @@ export default function CollectionNavigation() {
       {collections.map((collection, index) => (
         <button
           key={index}
-          className={`cursor-pointer flex flex-col gap-4 rounded-md border p-4 hover:shadow-sm ${
+          className={`flex cursor-pointer flex-col gap-4 rounded-md border p-4 hover:shadow-sm ${
             activeCollection === collection.slug
               ? "border-gray-300 shadow-sm"
               : "border-gray-200"

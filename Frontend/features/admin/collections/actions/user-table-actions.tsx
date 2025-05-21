@@ -15,20 +15,16 @@ import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
 export default function UserTableActions({
-  id,
   item,
 }: {
-  id: string
   item: UserCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { setUserSheet } = useCollection()
+  const { openSheet, setUserSheet } = useCollection()
 
   const openUserSheet = () => {
-    console.log("Opening user sheet (id: ", id, ")")
-
-    setIsOpen(true)
-    setUserSheet(item as UserCollectionItem)
+    openSheet("user-collection")
+    setUserSheet(item)
   }
 
   return (

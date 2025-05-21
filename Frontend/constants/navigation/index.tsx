@@ -18,6 +18,7 @@ export type NavLink = {
   icon: LucideIcon
   blank?: boolean
   dropdown?: NavLink[]
+  authorized?: boolean
 }
 
 export const MAIN_NAV_LINKS: NavLink[] = [
@@ -26,18 +27,21 @@ export const MAIN_NAV_LINKS: NavLink[] = [
     href: "/dashboard/overview",
     icon: LayoutGridIcon,
     blank: false,
+    authorized: false,
   },
   {
     label: "Agents",
     href: "/dashboard/agents",
     icon: BotIcon,
     blank: false,
+    authorized: false,
   },
   {
     label: "Admin",
     href: "/dashboard/admin",
     icon: WrenchScrewdriverIcon,
     blank: false,
+    authorized: true,
     dropdown: [
       {
         label: "Generate",
@@ -58,6 +62,7 @@ export const ADDITIONAL_NAV_LINKS: NavLink[] = [
     label: "Settings",
     icon: SettingsIcon,
     blank: false,
+    authorized: false,
     dropdown: [
       {
         label: "Account",
@@ -81,5 +86,6 @@ export const ADDITIONAL_NAV_LINKS: NavLink[] = [
     href: "/docs/get-started",
     icon: BookIcon,
     blank: true,
+    authorized: false,
   },
 ]

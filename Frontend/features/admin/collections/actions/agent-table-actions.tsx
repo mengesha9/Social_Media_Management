@@ -2,32 +2,28 @@
 
 import { Button } from "@/components/ui/button"
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-    AgentCollectionItem,
-    useCollection,
+  AgentCollectionItem,
+  useCollection,
 } from "@/context/admin/collection-provider"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
 export default function AgentTableActions({
-  id,
   item,
 }: {
-  id: string
   item: AgentCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { setAgentSheet } = useCollection()
+  const { openSheet, setAgentSheet } = useCollection()
 
   const openCharacterSheet = () => {
-    console.log("Opening agent sheet (id: ", id, ")")
-
-    setIsOpen(true)
+    openSheet("agent-collection")
     setAgentSheet(item)
   }
 

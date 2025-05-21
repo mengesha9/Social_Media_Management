@@ -1,8 +1,6 @@
 "use client"
 
-import {
-    useCollection
-} from "@/context/admin/collection-provider"
+import { useCollection } from "@/context/admin/collection-provider"
 import { fetchAllAgents } from "@/mutations/admin/collections/fetchAgents"
 import { fetchAllCharacters } from "@/mutations/admin/collections/fetchCharacters"
 import { fetchAllProcesses } from "@/mutations/admin/collections/fetchProcess"
@@ -29,7 +27,7 @@ export default function CollectionContent() {
         })
         setIsLoading(false)
       })
-    } else if (activeCollection === "processing-collection") {
+    } else if (activeCollection === "process-collection") {
       setIsLoading(true)
       fetchAllProcesses().then(({ data, error }) => {
         if (error) {
@@ -38,7 +36,7 @@ export default function CollectionContent() {
         console.log("Process: ", data)
         setCollections({
           ...collections,
-          "processing-collection": data,
+          "process-collection": data,
         })
         setIsLoading(false)
       })

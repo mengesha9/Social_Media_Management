@@ -3,7 +3,7 @@ import {
   CharacterCollectionItem,
   CollectionSlug,
   CollectionState,
-  OnboardingProcessItem,
+  ProcessCollectionItem,
   UserCollectionItem,
 } from "@/context/admin/collection-provider"
 import CreateProcess from "../actions/create-process"
@@ -20,6 +20,9 @@ export function CollectionTable({
   activeCollection: CollectionSlug
 }) {
   if (!collections[activeCollection]) {
+    console.log("No collection", activeCollection)
+    console.log("collections", collections)
+
     return <div>No collection</div>
   }
 
@@ -31,12 +34,12 @@ export function CollectionTable({
       | null
 
     content = <UserTable userItems={userItems || []} />
-  } else if (activeCollection === "processing-collection") {
-    const onboardingProcessItems = collections["processing-collection"] as
-      | OnboardingProcessItem[]
+  } else if (activeCollection === "process-collection") {
+    const processItems = collections["process-collection"] as
+      | ProcessCollectionItem[]
       | null
 
-    content = <ProcessTable processItems={onboardingProcessItems || []} />
+    content = <ProcessTable processItems={processItems || []} />
   } else if (activeCollection === "character-collection") {
     const characterItems = collections["character-collection"] as
       | CharacterCollectionItem[]
@@ -65,7 +68,7 @@ export function CollectionTable({
         </div>
       </div>
     )
-  } else if (activeCollection === "processing-collection") {
+  } else if (activeCollection === "process-collection") {
     header = (
       <div className="flex items-end justify-between">
         <div className="flex flex-col gap-1">

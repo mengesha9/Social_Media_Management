@@ -1,17 +1,20 @@
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import DashboardNavUserClient from "./dashboard-nav-user-client"
-import { Suspense } from "react"
-import { ChevronsUpDown, HelpCircleIcon } from "lucide-react"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Separator } from "@/components/ui/separator"
-import NavigationLinks from "../main-nav/navigation-links"
 import SquibIcon from "@/components/interface/squib-icon"
+import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
+import { checkAuthorization } from "@/fetches/user/checkAuthorization"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { ChevronsUpDown, HelpCircleIcon } from "lucide-react"
 import Link from "next/link"
+import { Suspense } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
+import NavigationLinks from "../main-nav/navigation-links"
+import DashboardNavUserClient from "./dashboard-nav-user-client"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
 
 export default async function DashboardNav() {
+  const isAuthorized = await checkAuthorization()
+
   return (
     <div className="3xl:w-90 sticky top-0 w-52 shrink-0 p-2 lg:w-60 xl:w-72">
       <nav className="dark:bg-card bg-background flex h-[calc(100vh_-_16px)] flex-col justify-between rounded-md border p-2 pt-4">
@@ -21,9 +24,9 @@ export default async function DashboardNav() {
           </Link>
 
           <div className="flex flex-col gap-3 lg:gap-4">
-            <NavigationLinks section="main" />
+            <NavigationLinks section="main" isAuthorized={isAuthorized} />
             <Separator />
-            <NavigationLinks section="additional" />
+            <NavigationLinks section="additional" isAuthorized={isAuthorized} />
           </div>
         </div>
         <div className="flex flex-col gap-2">

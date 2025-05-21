@@ -390,7 +390,9 @@ export const GenerateProvider = ({ children }: { children: ReactNode }) => {
       if (parsed.status === "success" && parsed.data?.state === "completed") {
         console.log("Job completed successfully")
 
-        if (parsed.data?.result?.data?.character) {
+        if (parsed.data?.result?.error) {
+          console.log("Error found, setting results")
+        } else if (parsed.data?.result?.data?.character) {
           console.log("Character data found, setting results")
           setScrapingResults((prevResults) => [
             ...prevResults,
