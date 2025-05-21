@@ -20,6 +20,7 @@ export async function getUserInfo() {
       subscriptions: true,
       agentRuntimeSessions: true,
       ongoingAgentRuntimeSessions: true,
+      businessMetrics: true,
     },
   })
   if (!user) {
