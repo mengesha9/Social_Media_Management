@@ -23,6 +23,17 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
  	"message_examples" jsonb[] DEFAULT '{}'::jsonb[] NOT NULL,
  	"system_prompt" text NOT NULL
  );
+ CREATE TABLE "business_metrics" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"referral_source" TEXT,
+	"annual_recurring_revenue" TEXT,
+	"average_contract_value" TEXT,
+	"lifetime_value" TEXT,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "business_metrics_user_id_unique" UNIQUE("user_id")
+);
  --> statement-breakpoint
  -- CREATE TABLE "auth"."users" (
  -- 	"id" uuid PRIMARY KEY NOT NULL
@@ -283,6 +294,7 @@ CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> 
 		"tweet_url" text NOT NULL
 	);
 --> statement-breakpoint
+ALTER TABLE "business_metrics" ADD CONSTRAINT "business_metrics_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "agent_top_tweets" ADD CONSTRAINT "agent_top_tweets_agent_id_agent_data_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agent_data" ("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "user_onboarding" ADD CONSTRAINT "user_onboarding_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
  ALTER TABLE "users" ADD CONSTRAINT "users_id_users_id_fk" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
