@@ -17,8 +17,8 @@ const LandingMain = () => {
         <SectionCoreFunctions />
         <SectionImpact />
         <SectionFeatures />
-        <SectionPricing />
       </div>
+      <SectionPricing />
       <SectionCta />
     </main>
   )
