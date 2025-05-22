@@ -10,7 +10,6 @@ export default function DemoAppointment() {
   }, [])
   return (
     <div className="mx-auto mt-4 flex w-1/2 flex-col gap-4 rounded-md border border-gray-200 p-4">
-      {/* TODO: DOM-Make dark/lightmode work*/}
       <Cal
         namespace="demo"
         calLink="team/squib/demo"

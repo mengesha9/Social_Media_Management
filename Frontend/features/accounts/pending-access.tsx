@@ -11,7 +11,8 @@ import CheckoutButton from "./pending-access-sections/checkout-button"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
 import KeepInTouch from "./pending-access-sections/keep-in-touch"
 
-// TODO: Conditionally render the demo card based on the user's pendingStep
+// TODO: DOM: Make the checkout button work
+// TODO: DOM: Make the demo appointment LIGHT/DARK MODE
 
 export default function PendingAccess() {
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -92,19 +93,25 @@ export default function PendingAccess() {
         return <ArrForm />
       case 1:
         return (
-          <div className="mx-auto w-1/5 flex flex-col gap-4">
-            <KeepInTouch />
+          <div className="mx-auto flex w-1/5 flex-col gap-4">
+            <KeepInTouch onCheckout={handleCheckoutComplete} />
           </div>
         )
       case 2:
         return <DemoAppointment />
       case 3:
         return (
-          <div className="mx-auto w-1/5 flex flex-col gap-4 mt-4">
+          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4">
             <CheckoutButton
               onCheckoutComplete={handleCheckoutComplete}
               isLoading={isCheckingOut}
             />
+          </div>
+        )
+      case 4:
+        return (
+          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4">
+            <p>Thank you for your purchase!</p>
           </div>
         )
       default:
