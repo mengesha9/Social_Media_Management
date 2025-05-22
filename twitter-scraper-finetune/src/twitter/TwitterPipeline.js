@@ -761,8 +761,11 @@ class TwitterPipeline {
   }
 
   generateAnalytics(tweets) {
-    if (tweets.length === 0) {
-      Logger.warn("⚠️  No tweets to analyze.");
+    Logger.info(`Generating analytics for ${tweets.length} tweets`);
+
+    // Guard against empty tweets array
+    if (!tweets || tweets.length === 0) {
+      Logger.warn("⚠️ No tweets available for analytics generation - returning default empty structure");
       return {
         totalTweets: 0,
         directTweets: 0,
@@ -770,10 +773,10 @@ class TwitterPipeline {
         retweets: 0,
         engagement: {
           totalLikes: 0,
-          totalRetweets: 0,
+          totalRetweetCount: 0,
           totalReplies: 0,
           averageLikes: "0.00",
-          topTweets: [],
+          topTweets: [], // Ensure this is always an array
         },
         timeRange: {
           start: "N/A",
@@ -788,61 +791,71 @@ class TwitterPipeline {
       };
     }
 
-    const validTweets = tweets.filter((t) => t.timestamp !== null);
-    const invalidTweets = tweets.filter((t) => t.timestamp === null);
+    Logger.info(`Tweet sample for analytics: ${JSON.stringify(tweets[0] ? {
+      id: tweets[0].id,
+      timestamp: tweets[0].timestamp,
+      isRetweet: tweets[0].isRetweet,
+      likes: tweets[0].likes,
+      properties: Object.keys(tweets[0])
+    } : 'No tweets')}`);
 
-    if (invalidTweets.length > 0) {
-      Logger.warn(
-        `⚠️  Found ${invalidTweets.length} tweets with invalid or missing dates. They will be excluded from analytics.`
-      );
+    const directTweets = tweets.filter((t) => !t.isReply && !t.isRetweet);
+    const replies = tweets.filter((t) => t.isReply);
+    const retweets = tweets.filter((t) => t.isRetweet);
+    
+    Logger.info(`Tweet categories - direct: ${directTweets.length}, replies: ${replies.length}, retweets: ${retweets.length}`);
+
+    // Filter tweets for engagement analysis (non-retweets)
+    const tweetsForEngagement = tweets.filter((t) => !t.isRetweet);
+    Logger.info(`Tweets for engagement analysis: ${tweetsForEngagement.length}`);
+
+    // Log engagement metrics for debugging
+    const totalLikes = tweetsForEngagement.reduce(
+      (sum, t) => sum + (t.likes || 0),
+      0
+    );
+    const totalRetweets = tweetsForEngagement.reduce(
+      (sum, t) => sum + (t.retweetCount || 0),
+      0
+    );
+    const totalReplies = tweetsForEngagement.reduce(
+      (sum, t) => sum + (t.replies || 0),
+      0
+    );
+    
+    Logger.info(`Engagement metrics - likes: ${totalLikes}, retweets: ${totalRetweets}, replies: ${totalReplies}`);
+
+    // Sort and select top tweets
+    const sortedTweets = [...tweetsForEngagement].sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    const topTweets = sortedTweets.slice(0, 5).map((t) => ({
+      id: t.id,
+      text: t.text && t.text.slice(0, 100),
+      likes: t.likes,
+      retweetCount: t.retweetCount,
+      url: t.permanentUrl,
+    }));
+    
+    Logger.info(`Top tweets selected: ${topTweets.length}`);
+    if (topTweets.length > 0) {
+      Logger.info(`Top tweet example: ${JSON.stringify(topTweets[0])}`);
     }
 
-    const validDates = validTweets
-      .map((t) => t.timestamp)
-      .sort((a, b) => a - b);
-
-    const tweetsForEngagement = tweets.filter((t) => !t.isRetweet);
-
+    // Continue with the existing analytics return...
     return {
       totalTweets: tweets.length,
-      directTweets: tweets.filter((t) => !t.isReply && !t.isRetweet).length,
-      replies: tweets.filter((t) => t.isReply).length,
-      retweets: tweets.filter((t) => t.isRetweet).length,
+      directTweets: directTweets.length,
+      replies: replies.length,
+      retweets: retweets.length,
       engagement: {
-        totalLikes: tweetsForEngagement.reduce(
-          (sum, t) => sum + (t.likes || 0),
-          0
-        ),
-        totalRetweets: tweetsForEngagement.reduce(
-          (sum, t) => sum + (t.retweets || 0),
-          0
-        ),
-        totalReplies: tweetsForEngagement.reduce(
-          (sum, t) => sum + (t.replies || 0),
-          0
-        ),
-        averageLikes: (
-          tweetsForEngagement.reduce((sum, t) => sum + (t.likes || 0), 0) /
-          tweetsForEngagement.length
-        ).toFixed(2),
-        topTweets: tweetsForEngagement
-          .sort((a, b) => (b.likes || 0) - (a.likes || 0))
-          .slice(0, 5)
-          .map((t) => ({
-            id: t.id,
-            text: t.text.slice(0, 100),
-            likes: t.likes,
-            retweets: t.retweets,
-            url: t.permanentUrl,
-          })),
+        totalLikes,
+        totalRetweetCount: totalRetweets,
+        totalReplies,
+        averageLikes: (totalLikes / tweetsForEngagement.length).toFixed(2),
+        topTweets,
       },
       timeRange: {
-        start: validDates.length
-          ? format(new Date(validDates[0]), "yyyy-MM-dd")
-          : "N/A",
-        end: validDates.length
-          ? format(new Date(validDates[validDates.length - 1]), "yyyy-MM-dd")
-          : "N/A",
+        start: this.stats.oldestTweetDate ? format(this.stats.oldestTweetDate, "yyyy-MM-dd") : "N/A",
+        end: this.stats.newestTweetDate ? format(this.stats.newestTweetDate, "yyyy-MM-dd") : "N/A",
       },
       contentTypes: {
         withImages: tweets.filter((t) => t.photos?.length > 0).length,
