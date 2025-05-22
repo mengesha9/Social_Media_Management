@@ -57,7 +57,7 @@ export const {
   charactersTable,
   actionStatusEnum,
   actionTypeEnum,
-  businessMetricsTable
+  businessMetricsTable,
   userCookiesTable,
 } = schema
 
