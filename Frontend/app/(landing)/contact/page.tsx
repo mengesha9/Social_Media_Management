@@ -6,7 +6,7 @@ import React from "react"
 
 const ContactPage = () => {
   return (
-    <main className="relative flex h-fit flex-col gap-16 sm:gap-32">
+    <main className="relative flex h-fit flex-col gap-16">
       <SectionContact />
       <SectionQuestions />
     </main>
