@@ -74,8 +74,19 @@ scraperQueue.process(
 
           const { tweets, analytics } = await pipeline.run();
           logger.success(
-            `Twitter data collection completed - ${tweets.length} tweets collected`
+            `Twitter data collection completed - ${tweets.length} tweets collected (${Date.now() - startTime}ms)`
           );
+
+          // Add detailed logging to diagnose the issue
+          logger.info(`Tweet data structure check: ${tweets ? 'Array with ' + tweets.length + ' tweets' : 'null or undefined'}`);
+          logger.info(`Analytics data structure: ${JSON.stringify({
+            hasAnalytics: !!analytics,
+            analyticsKeys: analytics ? Object.keys(analytics) : 'none',
+            hasEngagement: analytics && analytics.engagement ? 'yes' : 'no',
+            engagementKeys: analytics && analytics.engagement ? Object.keys(analytics.engagement) : 'none',
+            topTweetsExists: analytics && analytics.engagement && analytics.engagement.topTweets ? 'yes' : 'no',
+            topTweetsLength: analytics && analytics.engagement && analytics.engagement.topTweets ? analytics.engagement.topTweets.length : 0
+          })}`);
 
           twitterData = {
             tweets,
@@ -175,53 +186,75 @@ scraperQueue.process(
             );
           };
 
-          const characterGenerator = new CharacterGenerator();
+          try {
+            const characterGenerator = new CharacterGenerator();
 
-          let topTweetsText = "";
-          let recentTweetsText = "";
-          if (twitterData) {
-            const recentTweets = twitterData.tweets.slice(0, 20);
-            recentTweetsText = recentTweets
-              .map((tweet) => tweet.text)
-              .join("\n");
-            topTweetsText = twitterData.analytics.engagement.topTweets
-              .map((tweet) => tweet.text)
-              .join("\n");
-          }
-
-          const virtualsCharacter =
-            await characterGenerator.generateCharacterCard(
-              username || "website_user",
-              twitterData?.profile || { name: "Website User" },
-              topTweetsText,
-              recentTweetsText,
-              websiteContents,
-              {
-                onAgentComplete: (agentName, completed, total, error) => {
-                  updateAgentProgress();
-                  logger.info(
-                    `Agent ${agentName} completed (${completed}/${total})${
-                      error ? " with error" : ""
-                    }`
-                  );
-                },
+            let topTweetsText = "";
+            let recentTweetsText = "";
+            if (twitterData) {
+              const recentTweets = twitterData.tweets.slice(0, 20);
+              recentTweetsText = recentTweets
+                .map((tweet) => tweet.text)
+                .join("\n");
+              
+              // Add null checks to prevent the error
+              if (twitterData.analytics && twitterData.analytics.engagement && twitterData.analytics.engagement.topTweets) {
+                topTweetsText = twitterData.analytics.engagement.topTweets
+                  .map((tweet) => tweet.text)
+                  .join("\n");
+                logger.info(`Successfully extracted top tweets text (${twitterData.analytics.engagement.topTweets.length} tweets)`);
+              } else {
+                // Create fallback for missing engagement data
+                logger.warn(`Missing analytics.engagement.topTweets data structure. Creating fallback.`);
+                // Use the most recent tweets as a fallback for top tweets if analytics data is incomplete
+                topTweetsText = recentTweetsText;
               }
+            }
+
+            logger.info(`Character generation inputs - topTweetsText length: ${topTweetsText.length}, recentTweetsText length: ${recentTweetsText.length}`);
+
+            const virtualsCharacter =
+              await characterGenerator.generateCharacterCard(
+                username || "website_user",
+                twitterData?.profile || { name: "Website User" },
+                topTweetsText,
+                recentTweetsText,
+                websiteContents,
+                {
+                  onAgentComplete: (agentName, completed, total, error) => {
+                    updateAgentProgress();
+                    logger.info(
+                      `Agent ${agentName} completed (${completed}/${total})${
+                        error ? " with error" : ""
+                      }`
+                    );
+                  },
+                }
+              );
+
+            logger.info("Processing character data");
+            characterData = characterGenerator.processCharacterData(
+              virtualsCharacter,
+              twitterData?.tweets || [],
+              websiteContents
             );
 
-          logger.info("Processing character data");
-          characterData = characterGenerator.processCharacterData(
-            virtualsCharacter,
-            twitterData?.tweets || [],
-            websiteContents
-          );
+            updateAgentProgress();
 
-          updateAgentProgress();
+            logger.info("Transforming character data to match frontend format");
+            transformedCharacterData =
+              transformCharacterDataForFrontend(characterData);
 
-          logger.info("Transforming character data to match frontend format");
-          transformedCharacterData =
-            transformCharacterDataForFrontend(characterData);
+            updateAgentProgress();
+          } catch (error) {
+            logger.error(`Character generation failed: ${error.message}`);
+            logger.error(`Error stack: ${error.stack}`);
 
-          updateAgentProgress();
+            // Log additional context
+            if (twitterData) {
+              logger.info(`Twitter data context: tweets: ${twitterData.tweets.length}, analytics: ${JSON.stringify(Object.keys(twitterData.analytics || {}))}`);
+            }
+          }
         } else {
           logger.warn("No data available to generate character");
         }
