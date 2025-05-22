@@ -21,7 +21,7 @@ const content = {
       href: "/#pricing",
     },
     {
-      label: "Contact Us",
+      label: "Contact",
       href: "/contact",
     },
   ],
