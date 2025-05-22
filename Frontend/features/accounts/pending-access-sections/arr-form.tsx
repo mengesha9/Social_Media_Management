@@ -67,29 +67,29 @@ export default function ArrForm() {
   }
 
   return (
-    <div className="mt-4 mx-auto max-w-2xl flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
+    <div className="mt-4 mx-auto w-full max-w-2xl flex flex-col gap-4 rounded-md border border-gray-200 bg-white p-3 sm:p-4">
       <div className="flex flex-col gap-2">
-        <h1 className="text-lg font-medium">Welcome to Squib</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="text-base sm:text-lg font-medium">Welcome to Squib</h1>
+        <p className="text-xs sm:text-sm text-gray-500">
           Please provide the following business metrics to proceed:
         </p>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           <FormField
             control={form.control}
             name="arr"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Annual Recurring Revenue (ARR)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Annual Recurring Revenue (ARR)</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
                   disabled={form.formState.isSubmitting}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full text-sm">
                       <SelectValue placeholder="Select annual revenue" />
                     </SelectTrigger>
                   </FormControl>
@@ -101,7 +101,7 @@ export default function ArrForm() {
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
+                <FormMessage className="text-xs sm:text-sm" />
               </FormItem>
             )}
           />
@@ -111,14 +111,14 @@ export default function ArrForm() {
             name="acv"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Average Contract Value (ACV)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Average Contract Value (ACV)</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
                   disabled={form.formState.isSubmitting}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full text-sm">
                       <SelectValue placeholder="Select average contract value" />
                     </SelectTrigger>
                   </FormControl>
@@ -130,7 +130,7 @@ export default function ArrForm() {
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
+                <FormMessage className="text-xs sm:text-sm" />
               </FormItem>
             )}
           />
@@ -140,14 +140,14 @@ export default function ArrForm() {
             name="ltv"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Customer Lifetime Value (LTV)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Customer Lifetime Value (LTV)</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
                   disabled={form.formState.isSubmitting}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full text-sm">
                       <SelectValue placeholder="Select lifetime value" />
                     </SelectTrigger>
                   </FormControl>
@@ -159,7 +159,7 @@ export default function ArrForm() {
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
+                <FormMessage className="text-xs sm:text-sm" />
               </FormItem>
             )}
           />
@@ -169,14 +169,14 @@ export default function ArrForm() {
             name="referralSource"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>How did you hear about us?</FormLabel>
+                <FormLabel className="text-sm sm:text-base">How did you hear about us?</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
                   disabled={form.formState.isSubmitting}
                 >
                   <FormControl>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full text-sm">
                       <SelectValue placeholder="Select referral source" />
                     </SelectTrigger>
                   </FormControl>
@@ -188,7 +188,7 @@ export default function ArrForm() {
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
+                <FormMessage className="text-xs sm:text-sm" />
               </FormItem>
             )}
           />
@@ -196,7 +196,7 @@ export default function ArrForm() {
           <Button
             type="submit"
             disabled={form.formState.isSubmitting || !form.formState.isDirty}
-            className="w-full"
+            className="w-full mt-2 py-2"
           >
             {form.formState.isSubmitting ? "Saving..." : "Continue"}
           </Button>
