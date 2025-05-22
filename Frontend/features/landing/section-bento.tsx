@@ -28,6 +28,7 @@ import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardTitle, CardDescription } from "@/components/ui/card"
+import { Slider } from "@/components/ui/slider"
 
 // Lazily load heavy components
 const AnimatedBeam = lazy(() =>
@@ -208,8 +209,27 @@ const Content1 = React.memo(() => {
 
 const Content2 = React.memo(() => {
   return (
-    <div className="flex h-full w-full flex-col items-start justify-start p-6">
-      something
+    <div className="flex h-full w-full flex-col items-start justify-start space-y-4 p-6">
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Post Frequency
+        </p>
+        <Slider defaultValue={[95]} max={100} min={0} step={1} hoverPreview />
+      </div>
+
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Reply Frequency
+        </p>
+        <Slider defaultValue={[80]} max={100} min={0} step={1} hoverPreview />
+      </div>
+
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Interaction Level
+        </p>
+        <Slider defaultValue={[90]} max={100} min={0} step={1} hoverPreview />
+      </div>
     </div>
   )
 })
@@ -467,7 +487,8 @@ export const SectionBento = React.memo(function SectionBento() {
       {
         Icon: AdjustmentsVerticalIcon,
         name: "Complete Control",
-        description: "Have complete control in your agent's actions. Approve, reject or run on YOLO mode.",
+        description:
+          "Have complete control in your agent's actions. Approve, reject or run on YOLO mode.",
         href: "/",
         background: null,
         className: "sm:col-span-1 md:col-span-1",
