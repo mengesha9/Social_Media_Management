@@ -82,10 +82,7 @@ const LandingFooter = () => {
 
     setIsSubmitting(true)
 
-    // Here you would typically send the email to your backend
-    // For demonstration, we'll just simulate a submission
     try {
-      // Replace with actual API call to store email
       await saveEmailCollectionData({ email })
       setIsSubmitted(true)
     } catch (error) {
