@@ -1,6 +1,7 @@
 "use client"
 
-import { UserIcon } from "lucide-react"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { CalendarArrowDown, FlameIcon, StoreIcon, UserIcon } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
 
 export type OnboardingContent = {
@@ -25,24 +26,30 @@ const onboardingOutline: OnboardingItem[] = [
       "Create a custom agent that will help you generate content for your business.",
     content: [
       {
-        icon: UserIcon,
-        title: "Week One Form One",
+        icon: TwitterIcon,
+        title: "Twitter Access",
         description:
-          "Create a custom agent that will help you generate content for your business.",
-        slug: "week-one-form-one",
+          "Connect your Twitter account so we can help you create and schedule engaging social media content.",
+        slug: "social-media",
       },
       {
-        icon: UserIcon,
-        title: "Week One Form One",
+        icon: StoreIcon,
+        title: "Business Goals",
         description:
-          "Create a custom agent that will help you generate content for your business.",
-        slug: "week-one-form-two",
+          "Define your business goals and objectives to help us create content that aligns with your business.",
+        slug: "business-goals",
       },
       {
-        icon: UserIcon,
-        title: "Demo",
+        icon: FlameIcon,
+        title: "Public Inspiration",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Find inspiration from public sources to help us create content that resonates with your audience.",
+        slug: "public-inspiration",
+      },
+      {
+        icon: CalendarArrowDown,
+        title: "Demo Registration",
+        description: "Register for a demo of the platform to see how it works.",
         slug: "demo-registration",
       },
     ],
@@ -130,7 +137,7 @@ export function OnboardingProvider({
     content: [],
   })
 
-  const userStep = 1
+  const userStep = 2
 
   useEffect(() => {
     const currentWeek = onboardingOutline.find((item) => item.step === userStep)

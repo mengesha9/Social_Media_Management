@@ -89,6 +89,8 @@ export async function middleware(request: NextRequest) {
       const isRegistered = user.data.user?.user_metadata?.isRegistered === true
       const isReadyForAccess =
         user.data.user?.user_metadata?.pending_access === 4
+      // const isReadyForDashboard =
+      //   user.data.user?.user_metadata?.pending_access === 5
 
       if (!isRegistered) {
         if (!isOnUpdatePassword && !isPublicRoute) {
