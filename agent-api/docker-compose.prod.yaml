@@ -331,13 +331,12 @@ services:
     networks:
       - backend
     command: >
-      sh -c "redis-cli --cluster create
+      sh -c "redis-cli -a ${REDIS_PASSWORD} --cluster create
       redis-node-1:6379
       redis-node-2:6379
       redis-node-3:6379
       --cluster-replicas 0
-      --cluster-yes
-      -a ${REDIS_PASSWORD}"
+      --cluster-yes"
     restart: "no"
     security_opt:
       - no-new-privileges:true
