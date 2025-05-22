@@ -36,6 +36,8 @@ import { landingFormSchema } from "@/schemas/landing/contact-form-schema"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/utils/ui/utils"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { TriangleAlertIcon } from "lucide-react"
 
 const content: {
   key: string
@@ -105,6 +107,10 @@ const PartnershipsCalendar = () => {
 type FormValues = LandingContactDataInput
 
 const ContactForm = () => {
+  const [error, setError] = useState<string | null>(null)
+  const [didSubmit, setDidSubmit] = useState<boolean>(
+    localStorage.getItem("did_submit_contact") === "true"
+  )
   const form = useForm<FormValues>({
     resolver: zodResolver(landingFormSchema),
     defaultValues: {
@@ -124,12 +130,22 @@ const ContactForm = () => {
 
       if (error || !data) {
         // Add error display to user
+        setError(error || "Failed to save contact data")
         return
       }
+
+      setError(null)
+      localStorage.setItem("did_submit_contact", "true")
+      setDidSubmit(true)
     } catch (error) {
       console.error("Error submitting form:", error)
       // Add error display to user
+      setError("Failed to save contact data")
     }
+  }
+
+  if (didSubmit) {
+    return <DidSubmitView />
   }
 
   return (
@@ -268,6 +284,13 @@ const ContactForm = () => {
             >
               {form.formState.isSubmitting ? "Saving..." : "Continue"}
             </Button>
+            {error && (
+              <Alert variant="destructive">
+                <TriangleAlertIcon className="-mt-1 h-4 w-4" />
+                <AlertTitle>Failed to submit</AlertTitle>
+                <AlertDescription>Please try again later.</AlertDescription>
+              </Alert>
+            )}
           </form>
         </Form>
       </div>
@@ -353,7 +376,7 @@ const SectionContact = () => {
                   className={cn(
                     "flex items-center justify-center rounded-md px-4 py-3 text-center font-medium transition-all duration-200 lg:justify-start lg:text-left",
                     activeTab === tab
-                      ? "bg-gray-100 text-gray-900"
+                      ? "bg-purple-100 text-gray-900"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   )}
                 >
@@ -460,3 +483,11 @@ const SectionContact = () => {
 }
 
 export default SectionContact
+
+const DidSubmitView = () => {
+  return (
+    <div>
+      <h1>Thank you for your message</h1>
+    </div>
+  )
+}

@@ -57,7 +57,8 @@ export const {
   charactersTable,
   actionStatusEnum,
   actionTypeEnum,
-  businessMetricsTable
+  businessMetricsTable,
+  landingContactTable,
 } = schema
 
 // Add cleanup handler for proper connection closing

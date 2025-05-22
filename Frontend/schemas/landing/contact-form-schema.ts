@@ -34,5 +34,8 @@ export const landingFormSchema = z.object({
     .string()
     .min(1, { message: "Job title is required" })
     .max(LANDING_FORM_JOB_TITLE_MAX_LENGTH),
-  note: z.string().max(LANDING_FORM_NOTE_MAX_LENGTH).optional(),
+  note: z
+    .string()
+    .min(1, { message: "Note is required" })
+    .max(LANDING_FORM_NOTE_MAX_LENGTH),
 })

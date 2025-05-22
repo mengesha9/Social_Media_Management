@@ -44,3 +44,14 @@ export const usersOnboardingTable = pgTable("user_onboarding", {
   hasStartedAgent: boolean("has_started_agent").notNull().default(false),
   hasMonitoredAgent: boolean("has_monitored_agent").notNull().default(false),
 })
+
+export const landingContactTable = pgTable("landing_contact", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  companyName: text("company_name").notNull(),
+  jobTitle: text("job_title").notNull(),
+  note: text("note").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+})
