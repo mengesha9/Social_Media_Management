@@ -7,6 +7,7 @@ export COMPOSE_IGNORE_PULL=1
 
 CLEAN_BUILD=false
 ELIZA_ONLY=false
+EXPRESS_API_ONLY=false
 SHOW_HELP=false
 NO_CACHE=false
 FULL_CLEAN=false
@@ -19,6 +20,9 @@ for arg in "$@"; do
       ;;
     --eliza-only|-e)
       ELIZA_ONLY=true
+      ;;
+    --express-api|-a)
+      EXPRESS_API_ONLY=true
       ;;
     --no-cache|-n)
       NO_CACHE=true
@@ -40,6 +44,7 @@ if [ "$SHOW_HELP" = true ]; then
   echo "Options:"
   echo "  --clean, -c        Perform a clean build by removing existing images and cache"
   echo "  --eliza-only, -e   Build only the Eliza service for troubleshooting"
+  echo "  --express-api, -a  Build only the express-api service for troubleshooting"
   echo "  --no-cache, -n     Build without using Docker cache"
   echo "  --full-clean, -f   Nuclear option: Stop everything, remove volumes, prune system, and rebuild"
   echo "  --dev, -d          Build using the development configuration (compose.dev.yaml)"
@@ -117,6 +122,14 @@ if [ "$ELIZA_ONLY" = true ]; then
   echo "Eliza build completed. Check for any errors above."
   exit 0
 fi
+
+if [ "$EXPRESS_API_ONLY" = true ]; then
+  echo "Building only express-api service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS express-api
+  echo "Express-api build completed. Check for any errors above."
+  exit 0
+fi
+
 
 echo "Building base services in parallel..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector

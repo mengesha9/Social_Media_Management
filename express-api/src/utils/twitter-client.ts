@@ -7,8 +7,16 @@ import { eq } from "drizzle-orm"
  * @param userId Optional user ID to use specific Twitter credentials
  * @returns A Twitter client instance
  */
-export async function getTwitterClient(userId?: string): Promise<Rettiwt> {
+export async function getTwitterClient(
+  userId?: string,
+  tempCookie?: string
+): Promise<Rettiwt> {
   console.log("getTwitterClient called with userId:", userId)
+
+  if (tempCookie) {
+    console.log("Using temporary cookie")
+    return new Rettiwt({ apiKey: tempCookie })
+  }
 
   if (userId) {
     try {
