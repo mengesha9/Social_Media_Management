@@ -25,9 +25,7 @@ export default function DemoAppointment() {
         calLink="team/squib/demo"
         style={{
           width: "100%",
-          height: "600px",
-          overflow: "auto",
-          backgroundColor: "white",
+          minHeight: "600px",
         }}
         config={{
           layout: "month_view",
