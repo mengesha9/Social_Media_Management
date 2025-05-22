@@ -316,6 +316,15 @@ const SectionContact = () => {
       id="contact"
       className="bg-background-secondary relative scroll-mt-20 overflow-hidden py-10 md:py-20"
     >
+      <div className="flex flex-col px-4 pt-16 sm:pt-24">
+        <Header
+          title="Contact Squib"
+          subtitle="Have questions? We'd love to hear from you. Send us a message and we'll respond wickedly fast."
+          defaultView
+          className="mb-12"
+        />
+      </div>
+
       <div
         className="pointer-events-none absolute top-0 left-0 h-[60%] w-full opacity-20"
         style={{
@@ -333,14 +342,6 @@ const SectionContact = () => {
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-screen-lg px-4">
-        <Header
-          title="Contact Squib"
-          subtitle="Have questions? We'd love to hear from you."
-          size="xl"
-          mode="default"
-          className="mb-12 text-left sm:text-center"
-        />
-
         <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
           {/* Left side navigation - shows on top for mobile, left side for desktop */}
           <div className="order-1 flex w-full flex-col gap-6 lg:order-none lg:w-1/4">
