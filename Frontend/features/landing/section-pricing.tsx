@@ -99,7 +99,7 @@ const SectionPricing = () => {
       button: {
         text: "Request a Quote",
         onClick: () => {
-          window.open("https://cal.com/team/squib/enterprise-inquiry", "_blank")
+          window.open("https://cal.com/team/squib/partnerships", "_blank")
         },
       },
       featuresHeader: "Everything in Growth plus:",
