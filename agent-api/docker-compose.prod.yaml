@@ -73,7 +73,7 @@ services:
       OPENAI_API_KEY: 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
       TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
       REDIS_ENABLE_CLUSTER: "true"
-      REDIS_CLUSTER_NODES: '[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6380},{"host":"redis-node-3","port":6381}]'
+      REDIS_CLUSTER_NODES: '[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]'
       REDIS_CLUSTER_MAX_REDIRECTIONS: "16"
       REDIS_CLUSTER_SCALE_READS: "all"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -331,12 +331,13 @@ services:
     networks:
       - backend
     command: >
-      sh -c "redis-cli -a ${REDIS_PASSWORD} --cluster create
+      sh -c "redis-cli --cluster create
       redis-node-1:6379
       redis-node-2:6379
       redis-node-3:6379
       --cluster-replicas 0
-      --cluster-yes"
+      --cluster-yes
+      -a ${REDIS_PASSWORD}"
     restart: "no"
     security_opt:
       - no-new-privileges:true
