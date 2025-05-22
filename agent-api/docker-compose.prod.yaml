@@ -90,9 +90,14 @@ services:
     networks:
       - backend
     depends_on:
-      - redis-node-1
-      - redis-node-2
-      - redis-node-3
+      redis-cluster-init:
+        condition: service_completed_successfully
+      redis-node-1:
+        condition: service_healthy
+      redis-node-2:
+        condition: service_healthy
+      redis-node-3:
+        condition: service_healthy
   manager:
     image: magacek/prod-squib:latest
     # build:
