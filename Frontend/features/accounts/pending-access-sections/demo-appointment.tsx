@@ -5,19 +5,20 @@ export default function DemoAppointment() {
   useEffect(() => {
     ;(async function () {
       const cal = await getCalApi({ namespace: "demo" })
-      cal("ui", { 
-        hideEventTypeDetails: false, 
+      cal("ui", {
+        hideEventTypeDetails: false,
         layout: "month_view",
+        theme: "light",
         styles: {
           branding: {
             brandColor: "#000000",
           },
-        }
+        },
       })
     })()
   }, [])
   return (
-    <div className="mx-auto mt-4 flex w-full md:w-4/5 lg:w-2/3 flex-col gap-4 rounded-md border border-gray-200 p-4">
+    <div className="mx-auto mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 p-4 md:w-4/5 lg:w-2/3">
       {/* TODO: DOM-Make dark/lightmode work*/}
       <Cal
         namespace="demo"
@@ -28,7 +29,7 @@ export default function DemoAppointment() {
           overflow: "auto",
           backgroundColor: "white",
         }}
-        config={{ 
+        config={{
           layout: "month_view",
         }}
       />
