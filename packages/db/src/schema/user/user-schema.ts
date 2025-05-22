@@ -7,14 +7,14 @@ import {
   boolean,
   integer,
   pgEnum,
-} from "drizzle-orm/pg-core"
+} from "drizzle-orm/pg-core";
 
-const authSchema = pgSchema("auth")
+const authSchema = pgSchema("auth");
 export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
-})
+});
 
-export const userPlans = pgEnum("user_plans", ["free", "hourly", "monthly"])
+export const userPlans = pgEnum("user_plans", ["free", "hourly", "monthly"]);
 
 export const usersTable = pgTable("users", {
   id: uuid("id")
@@ -29,7 +29,7 @@ export const usersTable = pgTable("users", {
   plan: userPlans("plan").notNull().default("free"),
   timezone: text("timezone").notNull().default("America/New_York"),
   agentLimit: integer("agent_limit").notNull().default(1),
-})
+});
 
 export const usersOnboardingTable = pgTable("user_onboarding", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -43,7 +43,7 @@ export const usersOnboardingTable = pgTable("user_onboarding", {
   hasBuiltFirstAgent: boolean("has_built_agent").notNull().default(false),
   hasStartedAgent: boolean("has_started_agent").notNull().default(false),
   hasMonitoredAgent: boolean("has_monitored_agent").notNull().default(false),
-})
+});
 
 export const landingContactTable = pgTable("landing_contact", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -54,4 +54,10 @@ export const landingContactTable = pgTable("landing_contact", {
   jobTitle: text("job_title").notNull(),
   note: text("note").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-})
+});
+
+export const userEmailFooterTable = pgTable("user_email_footer", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  email: text("email").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

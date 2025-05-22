@@ -1,8 +1,8 @@
-import { defineConfig } from "drizzle-kit"
+import { defineConfig } from "drizzle-kit";
 
-import { config } from "dotenv"
+import { config } from "dotenv";
 
-config()
+config();
 
 const SCHEMA_ROUTES = [
   "./src/schema/character/character-schema.ts",
@@ -14,7 +14,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/stripe/subscriptions-schema.ts",
   "./src/schema/blog/blog-schema.ts",
   "./src/schema/user/business-metrics-schema.ts",
-]
+];
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
@@ -31,4 +31,4 @@ export default defineConfig({
   dbCredentials: {
     url: process.env.DATABASE_URL!,
   },
-})
+});

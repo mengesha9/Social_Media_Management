@@ -27,7 +27,6 @@ export async function saveLandingContactData(data: LandingContactDataInput) {
       return { data: null, error: "Failed to save contact data" }
     }
 
-    // Save successful - redirect to pending access page
     return { data: { success: true }, error: null }
   } catch (error) {
     console.error("Error saving contact data:", error)
