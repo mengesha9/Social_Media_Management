@@ -170,7 +170,7 @@ export default function OnboardUser() {
         {/* <div className=" glassy-gradient-grid" /> */}
       </div>
       <h1 className={`text-center text-3xl font-semibold`}>
-        Welcome to Agents by Squib
+        Welcome to HeySquib
       </h1>
       <p className={`text-muted-foreground text-center`}>
         Let&apos;s customize your experience with a few quick questions

@@ -29,13 +29,6 @@ export const DASHBOARD_NAV_LINKS = [
     external: false,
     separatorAfter: false,
   },
-  {
-    label: "Docs",
-    href: "/docs/get-started",
-    icon: <BookIcon className="h-5 w-5 stroke-[1.8]" />,
-    external: true,
-    separatorAfter: false,
-  },
 ]
 
 export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
