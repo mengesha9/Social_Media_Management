@@ -13,19 +13,19 @@ export const links = [
   {
     icon: SparklesIcon,
     label: "Features",
-    href: "#features",
+    href: "/#features",
     id: "features",
   },
   {
     icon: NewspaperIcon,
     label: "About",
-    href: "#about",
+    href: "/#about",
     id: "about",
   },
   {
     icon: ShoppingCartIcon,
     label: "Pricing",
-    href: "#pricing",
+    href: "/#pricing",
     id: "pricing",
   },
   {

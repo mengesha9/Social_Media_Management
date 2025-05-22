@@ -107,9 +107,7 @@ type FormValues = LandingContactDataInput
 
 const ContactForm = () => {
   const [error, setError] = useState<string | null>(null)
-  const [didSubmit, setDidSubmit] = useState<boolean>(
-    localStorage.getItem("did_submit_contact") === "true"
-  )
+  const [didSubmit, setDidSubmit] = useState<boolean | null>(null)
   const form = useForm<FormValues>({
     resolver: zodResolver(landingFormSchema),
     defaultValues: {
@@ -121,6 +119,11 @@ const ContactForm = () => {
       note: "",
     },
   })
+
+  useEffect(() => {
+    const didSubmit = localStorage.getItem("did_submit_contact") === "true"
+    setDidSubmit(didSubmit)
+  }, [])
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -141,6 +144,10 @@ const ContactForm = () => {
       // Add error display to user
       setError("Failed to save contact data")
     }
+  }
+
+  if (didSubmit === null) {
+    return <></>
   }
 
   if (didSubmit) {
