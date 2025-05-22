@@ -127,7 +127,9 @@ export function ProcessTable({
                   isLast && "border-b-0"
                 )}
               >
-                <div className={innerCellClasses}>{process.agentId}</div>
+                <div className={innerCellClasses}>
+                  {process.agentId ? process.agentId : "—"}
+                </div>
               </div>
               <div
                 className={cn(

@@ -1,7 +1,16 @@
 "use client"
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import { CalendarArrowDown, FlameIcon, StoreIcon, UserIcon } from "lucide-react"
+import { fetchProcessByUser } from "@/mutations/onboarding/fetchProcessByUser"
+import {
+  CalendarArrowDown,
+  FlameIcon,
+  HeartPulseIcon,
+  MessageSquareIcon,
+  PencilIcon,
+  StoreIcon,
+  UserIcon,
+} from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
 
 export type OnboardingContent = {
@@ -21,9 +30,9 @@ type OnboardingItem = {
 const onboardingOutline: OnboardingItem[] = [
   {
     step: 1,
-    title: "Week One",
+    title: "Account Setup & Integration",
     description:
-      "Create a custom agent that will help you generate content for your business.",
+      "Connect your social accounts and establish your business presence by setting up integrations and defining your goals.",
     content: [
       {
         icon: TwitterIcon,
@@ -56,58 +65,70 @@ const onboardingOutline: OnboardingItem[] = [
   },
   {
     step: 2,
-    title: "Week Two",
+    title: "Initial Content Review & Analysis",
     description:
-      "Create a custom agent that will help you generate content for your business.",
+      "First review of your social media performance through comprehensive analysis of posts, engagement, and interaction patterns.",
     content: [
       {
-        icon: UserIcon,
-        title: "Week Two Form One",
+        icon: PencilIcon,
+        title: "Post Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
-        slug: "week-two-form-one",
+        slug: "post-review",
       },
       {
-        icon: UserIcon,
-        title: "Week Two Form Two",
+        icon: MessageSquareIcon,
+        title: "Reply Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
-        slug: "week-two-form-two",
+        slug: "reply-review",
       },
       {
-        icon: UserIcon,
-        title: "Demo",
+        icon: HeartPulseIcon,
+        title: "Interaction Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
+        slug: "interaction-review",
+      },
+      {
+        icon: CalendarArrowDown,
+        title: "Demo Registration",
+        description: "Register for a demo of the platform to see how it works.",
         slug: "demo-registration",
       },
     ],
   },
   {
     step: 3,
-    title: "Week Three",
+    title: "Follow-up Review & Strategy Adjustment",
     description:
-      "Create a custom agent that will help you generate content for your business.",
+      "Second round of content review to measure improvements and make necessary adjustments to your content strategy.",
     content: [
       {
         icon: UserIcon,
-        title: "Week Three Form One",
+        title: "Post Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
-        slug: "week-three-form-one",
+        slug: "post-review",
       },
       {
         icon: UserIcon,
-        title: "Week One Form One",
+        title: "Reply Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
-        slug: "week-three-form-two",
+        slug: "reply-review",
       },
       {
         icon: UserIcon,
-        title: "Demo",
+        title: "Interaction Review",
         description:
           "Create a custom agent that will help you generate content for your business.",
+        slug: "interaction-review",
+      },
+      {
+        icon: CalendarArrowDown,
+        title: "Demo Registration",
+        description: "Register for a demo of the platform to see how it works.",
         slug: "demo-registration",
       },
     ],
@@ -130,6 +151,7 @@ export function OnboardingProvider({
   children: React.ReactNode
 }) {
   const [activeStepSlug, setActiveStepSlug] = useState<string>()
+  const [userStep, setUserStep] = useState<number>(1)
   const [content, setContent] = useState<OnboardingItem>({
     step: 1,
     title: "",
@@ -137,7 +159,17 @@ export function OnboardingProvider({
     content: [],
   })
 
-  const userStep = 2
+  useEffect(() => {
+    const fetchProcess = async () => {
+      const { data, error } = await fetchProcessByUser()
+      if (error) {
+        console.error(error)
+      }
+      setUserStep(data?.process?.step ?? 1)
+    }
+
+    fetchProcess()
+  }, [])
 
   useEffect(() => {
     const currentWeek = onboardingOutline.find((item) => item.step === userStep)
