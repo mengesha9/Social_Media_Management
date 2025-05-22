@@ -65,7 +65,7 @@ const SectionFeatures = () => {
         </p>
         <Header
           title="Features That Drive Growth"
-          subtitle="A deeper dive into Agents by Squib"
+          subtitle="A deeper dive into HeySquib"
           size="xl"
           className="text-left sm:text-center"
         />

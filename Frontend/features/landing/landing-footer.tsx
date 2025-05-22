@@ -143,7 +143,7 @@ const LandingFooter = () => {
         <div className="bg-border mt-8 h-px w-full" />
         <div className="flex w-full flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-end">
           <p className="text-muted-foreground text-sm">
-            © 2025 Agents by Squib is a product of HeySquib, Inc. All rights
+            © 2025 HeySquib is a product of HeySquib, Inc. All rights
             reserved.
           </p>
           <ul className="flex flex-row gap-4">
