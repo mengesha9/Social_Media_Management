@@ -19,7 +19,8 @@ router.post("/create", async (req, res) => {
   // his id is 1455973527308341256
   // jared palmer is 44936471
   // const client = await getTwitterClient(userId, TEMP_COOKIE)
-  const client = new Rettiwt({ apiKey: TEMP_COOKIE })
+  const client = new Rettiwt()
+  // const client = new Rettiwt({ apiKey: TEMP_COOKIE })
 
   let cursor = null
 
@@ -30,9 +31,9 @@ router.post("/create", async (req, res) => {
   while (true) {
     loopCount++
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.floor(Math.random() * 500) + 500)
-    )
+    // await new Promise((resolve) =>
+    //   setTimeout(resolve, Math.floor(Math.random() * 500) + 500)
+    // )
 
     if (loopCount % 5 === 0) {
       // const sleepTime = Math.floor(Math.random() * 2000) + 1000
