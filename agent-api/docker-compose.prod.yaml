@@ -331,12 +331,29 @@ services:
     networks:
       - backend
     command: >
-      sh -c "redis-cli -a ${REDIS_PASSWORD} --cluster create
-      redis-node-1:6379
-      redis-node-2:6379
-      redis-node-3:6379
-      --cluster-replicas 0
-      --cluster-yes"
+      sh -c "
+      # Wait to ensure Redis nodes are fully ready
+      sleep 5
+      
+      # Test connectivity to each node first
+      echo 'Testing connection to redis nodes...'
+      redis-cli -h redis-node-1 -a ${REDIS_PASSWORD} ping || exit 1
+      redis-cli -h redis-node-2 -a ${REDIS_PASSWORD} ping || exit 1
+      redis-cli -h redis-node-3 -a ${REDIS_PASSWORD} ping || exit 1
+      
+      # Create the cluster
+      echo 'Creating Redis cluster...'
+      redis-cli -a ${REDIS_PASSWORD} --cluster create redis-node-1:6379 redis-node-2:6379 redis-node-3:6379 --cluster-replicas 0 --cluster-yes
+      
+      # Exit with the status of the cluster creation command
+      exit_code=$?
+      if [ $exit_code -ne 0 ]; then
+        echo 'Redis cluster creation failed'
+        exit $exit_code
+      fi
+      
+      echo 'Redis cluster created successfully'
+      "
     restart: "no"
     security_opt:
       - no-new-privileges:true
