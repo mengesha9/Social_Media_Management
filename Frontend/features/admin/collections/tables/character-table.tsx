@@ -54,7 +54,7 @@ export function CharacterTable({
           className={cn(
             cellClasses,
             headerCellClasses,
-            "col-span-1 justify-end border-b-0"
+            "col-span-1 justify-center border-b-0"
           )}
         >
           Actions
@@ -83,11 +83,11 @@ export function CharacterTable({
             <div
               className={cn(
                 cellClasses,
-                "col-span-1 justify-end",
+                "col-span-1 justify-center",
                 isLast && "border-b-0"
               )}
             >
-              <CharacterTableActions id={character.id} item={character} />
+              <CharacterTableActions item={character} />
             </div>
           </div>
         )

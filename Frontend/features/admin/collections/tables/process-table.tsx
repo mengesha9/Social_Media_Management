@@ -45,7 +45,7 @@ export function ProcessTable({
           className={cn(
             cellClasses,
             headerCellClasses,
-            "col-span-1 border-b-0"
+            "col-span-2 border-b-0"
           )}
         >
           Agent ID
@@ -63,7 +63,7 @@ export function ProcessTable({
           className={cn(
             cellClasses,
             headerCellClasses,
-            "col-span-2 border-b-0"
+            "col-span-1 border-b-0"
           )}
         >
           Step
@@ -90,7 +90,7 @@ export function ProcessTable({
           className={cn(
             cellClasses,
             headerCellClasses,
-            "col-span-1 justify-end border-r-0 border-b-0"
+            "col-span-1 justify-center border-r-0 border-b-0"
           )}
         >
           Actions
@@ -123,7 +123,7 @@ export function ProcessTable({
               <div
                 className={cn(
                   cellClasses,
-                  "col-span-1",
+                  "col-span-2",
                   isLast && "border-b-0"
                 )}
               >
@@ -143,7 +143,7 @@ export function ProcessTable({
               <div
                 className={cn(
                   cellClasses,
-                  "col-span-2",
+                  "col-span-1",
                   isLast && "border-b-0"
                 )}
               >
@@ -182,11 +182,11 @@ export function ProcessTable({
               <div
                 className={cn(
                   cellClasses,
-                  "col-span-1 justify-end",
+                  "col-span-1 justify-center",
                   isLast && "border-b-0"
                 )}
               >
-                <ProcessTableActions id={process.id} item={process} />
+                <ProcessTableActions item={process} />
               </div>
             </div>
           )

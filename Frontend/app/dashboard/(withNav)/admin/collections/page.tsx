@@ -1,4 +1,5 @@
 import PageHeader from "@/components/interface/page-header"
+import { Separator } from "@/components/ui/separator"
 import { CollectionProvider } from "@/context/admin/collection-provider"
 import CollectionContent from "@/features/admin/collections/collection-content"
 import CollectionNavigation from "@/features/admin/collections/collection-navigation"
@@ -20,8 +21,9 @@ export default async function AdminCollectionsPage() {
     <CollectionProvider>
       <div className="relative flex min-h-screen flex-col">
         <PageHeader>Squib Collections</PageHeader>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <CollectionNavigation />
+          <Separator />
           <CollectionContent />
         </div>
       </div>
