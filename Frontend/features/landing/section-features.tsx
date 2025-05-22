@@ -17,9 +17,9 @@ const content: {
 }[] = [
   {
     icon: Bot,
-    title: "Agent Swarms",
+    title: "Any Funnel and CTA",
     description:
-      "Deploy a network of AI agents that automates multi-channel interactions, scaling personalized outreach and optimizing engagement strategies.",
+      "We build each agent with a purpose - drive more demos booked, more sign ups, more sales, etc. Your digital twin will drive traffic down the funnel.",
   },
   {
     icon: CheckCircleIcon,

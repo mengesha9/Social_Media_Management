@@ -46,13 +46,13 @@ const SectionCta = () => {
                     <HeaderButton
                       variant="outline"
                       size="md"
-                      className="bg-background/10 text-background w-fit"
+                      className="bg-background/10 hover:bg-background/30 text-background w-fit"
                       insetBorder={true}
                       onClick={() => {
                         router.push("/contact")
                       }}
                     >
-                      Contact Us
+                      Contact
                     </HeaderButton>
                   </Link>
                 </div>

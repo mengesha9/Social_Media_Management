@@ -2,7 +2,6 @@ import {
   ArrowUpRightIcon,
   PhoneIcon,
   PresentationChartBarIcon,
-  EnvelopeIcon,
 } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
 import Header from "./header/header"
@@ -57,10 +56,10 @@ const content: {
   {
     key: "demo",
     icon: PhoneIcon,
-    label: "Book a Call",
+    label: "General Email",
     note: "Let's talk shop",
-    value: "Book now",
-    href: "https://cal.com/team/squib/demo",
+    value: "hi@heysquib.com",
+    href: "mailto:hi@heysquib.com",
   },
 ]
 
@@ -263,7 +262,7 @@ const ContactForm = () => {
               name="note"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Additional Information</FormLabel>
+                  <FormLabel>Message</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder={LANDING_FORM_NOTE_PLACEHOLDER}
@@ -300,8 +299,8 @@ const ContactForm = () => {
 
 const SectionContact = () => {
   const [activeTab, setActiveTab] = useState<
-    "Demo" | "Partnerships" | "Questions"
-  >("Demo")
+    "Questions" | "Demo" | "Partnerships"
+  >("Questions")
   const [copied, setCopied] = useState({
     founders: false,
     demo: false,
@@ -369,7 +368,7 @@ const SectionContact = () => {
           {/* Left side navigation - shows on top for mobile, left side for desktop */}
           <div className="order-1 flex w-full flex-col gap-6 lg:order-none lg:w-1/4">
             <div className="flex flex-col rounded-lg border border-gray-200 bg-white p-1 lg:p-2">
-              {["Demo", "Partnerships", "Questions"].map((tab) => (
+              {["Questions", "Demo", "Partnerships"].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab as typeof activeTab)}
@@ -486,8 +485,46 @@ export default SectionContact
 
 const DidSubmitView = () => {
   return (
-    <div>
-      <h1>Thank you for your message</h1>
+    <div className="w-full">
+      <div className="mx-auto w-full max-w-2xl rounded-md border border-gray-200 bg-white p-6">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-purple-100">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="text-primary h-8 w-8"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M5 13l4 4L19 7"
+              />
+            </svg>
+          </div>
+
+          <h1 className="text-2xl font-semibold text-gray-900">
+            Thank you for your message
+          </h1>
+
+          <p className="max-w-md text-gray-500">
+            We've received your inquiry and our team will get back to you
+            wickedly fast. We appreciate your interest in Squib!
+          </p>
+
+          <Button
+            className="mt-2"
+            onClick={() => {
+              localStorage.removeItem("did_submit_contact")
+              window.location.reload()
+            }}
+          >
+            Submit another message
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

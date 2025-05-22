@@ -167,22 +167,22 @@ const Content1 = React.memo(() => {
     {
       title: "Voice / Tone",
       description:
-        "Turn your audience into pipeline-ready leads with zero manual research.",
+        "We build 1:1 digital twins that sound like you and grow your brand authentically.",
     },
     {
-      title: "How They Engage",
+      title: "Autonomous Engagement",
       description:
-        "Let your digital twin analyze and qualify prospects automatically.",
+        "Your agent can post, reply, and engage with your audience authentically to drive account growth.",
     },
     {
-      title: "Become You",
+      title: "Custom Built Agents",
       description:
-        "Route high-intent leads directly to your sales team in real time.",
+        "Our AI engineers work with you during our white glove onboarding process to build your digital twin.",
     },
     {
-      title: "Something else",
+      title: "Any Funnel and CTA",
       description:
-        "Your digital twin works 24/7, engaging and nurturing your audience authentically.",
+        "Our AI engineers work with you to build any funnel and CTA - more demos booked, more sign ups, more sales, etc.",
     },
   ]
 
@@ -478,7 +478,7 @@ export const SectionBento = React.memo(function SectionBento() {
         Icon: UserCircleIcon,
         name: "Your own digital twin",
         description:
-          "Convert your social media audience into pipeline-ready leads with zero manual research.",
+          "We build 1 of 1 digital twins modeled by human behavior that grow your brand fully autonomously.",
         href: "/",
         background: null,
         className: "min-h-[280px] sm:col-span-1 md:col-span-1 row-span-2",
@@ -530,11 +530,10 @@ export const SectionBento = React.memo(function SectionBento() {
             Everything Your Brand Needs
           </p>
           <h2 className="pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
-            Agents That Know, Grow, and Close
+            Custom Build Digital Twins
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
-            Launch agents that build your presence, capture your hottest leads,
-            and convert them with enrichment that feels like magic.
+            Launch agents that grow your brand autonomously
           </p>
         </div>
         <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
