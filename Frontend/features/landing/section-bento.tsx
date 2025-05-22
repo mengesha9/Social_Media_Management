@@ -22,6 +22,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
@@ -207,10 +208,8 @@ const Content1 = React.memo(() => {
 
 const Content2 = React.memo(() => {
   return (
-    <div className="flex h-full w-full items-center justify-center p-4">
-      <div className="flex flex-col items-center justify-center gap-2">
-        <h2 className="text-2xl font-bold">Complete Control</h2>
-      </div>
+    <div className="flex h-full w-full flex-col items-start justify-start p-6">
+      something
     </div>
   )
 })
@@ -468,8 +467,7 @@ export const SectionBento = React.memo(function SectionBento() {
       {
         Icon: AdjustmentsVerticalIcon,
         name: "Complete Control",
-        description:
-          "Instantly turn raw contacts into rich, actionable profiles at scale. Gain insights like you've never seen before.",
+        description: "Have complete control in your agent's actions. Approve, reject or run on YOLO mode.",
         href: "/",
         background: null,
         className: "sm:col-span-1 md:col-span-1",

@@ -5,6 +5,7 @@ import {
 } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
 import Header from "./header/header"
+import Cal, { getCalApi } from "@calcom/embed-react"
 
 const content: {
   key: string
@@ -44,6 +45,13 @@ const SectionContact = () => {
     demo: false,
   })
 
+  useEffect(() => {
+    ;(async function () {
+      const cal = await getCalApi({ namespace: "demo" })
+      cal("ui", { hideEventTypeDetails: false, layout: "month_view" })
+    })()
+  }, [])
+
   const copyToClipboard = async (value: string, key: string) => {
     if (!navigator.clipboard) {
       const textArea = document.createElement("textarea")
@@ -53,15 +61,13 @@ const SectionContact = () => {
       try {
         document.execCommand("copy")
         setCopied({ ...copied, [key]: true })
-      } catch {
-      }
+      } catch {}
       document.body.removeChild(textArea)
     } else {
       try {
         await navigator.clipboard.writeText(value)
         setCopied({ ...copied, [key]: true })
-      } catch {
-      }
+      } catch {}
     }
   }
 
@@ -82,6 +88,12 @@ const SectionContact = () => {
           defaultView
         />
       </div>
+      <Cal
+        namespace="demo"
+        calLink="team/squib/demo"
+        style={{ width: "100%", height: "100%", overflow: "scroll" }}
+        config={{ layout: "month_view" }}
+      />
       <div className="mx-auto flex w-full max-w-screen-md flex-col gap-4 px-4 sm:flex-row">
         {content.map((item, index) => (
           <div
