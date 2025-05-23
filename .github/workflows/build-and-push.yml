@@ -77,7 +77,21 @@ jobs:
           cache-from: type=registry,ref=magacek/staging-express-api:buildcache
           cache-to: type=registry,ref=magacek/staging-express-api:buildcache,mode=max
 
-
+      # Build and push Scrapper image
+      - name: Build and push Scrapper image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./scrapper
+          file: ./scrapper/Dockerfile
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            BUILD_TARGET=staging
+          tags: |
+            magacek/staging-scrapper:latest
+            magacek/staging-scrapper:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/staging-scrapper:buildcache
+          cache-to: type=registry,ref=magacek/staging-scrapper:buildcache,mode=max
 
       # Build and push Twitter Scraper image
       - name: Build and push Twitter Scraper image

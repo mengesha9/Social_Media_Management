@@ -91,7 +91,7 @@ services:
       - backend
     env_file:
       - .env
-    environment:    
+    environment:
       - CLIENT_CERT_URL
       - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
       - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
