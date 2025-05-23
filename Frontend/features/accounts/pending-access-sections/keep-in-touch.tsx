@@ -3,6 +3,7 @@
 import { EnvelopeIcon } from "@heroicons/react/24/outline"
 import { createClient } from "@/lib/supabase/client"
 import { updateArr } from "@/mutations/user/updateArr"
+import { Button } from "@/components/ui/button"
 
 export default function KeepInTouch() {
   const handleCheckout = async () => {
@@ -45,12 +46,7 @@ export default function KeepInTouch() {
         </p>
       </div>
 
-      <button
-        onClick={handleCheckout}
-        className="checkout-button w-full cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-blue-700"
-      >
-        Or checkout now
-      </button>
+      <Button onClick={handleCheckout}>Or checkout now</Button>
     </div>
   )
 }

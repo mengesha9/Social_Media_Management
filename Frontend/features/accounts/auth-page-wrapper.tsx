@@ -24,11 +24,11 @@ export default function AuthPageWrapper({
     {
       "sign-in": {
         title: "Log in to your account",
-        description: "Enter the world of Agents by Squib",
+        description: "Start your journey with HeySquib",
       },
       "sign-up": {
         title: "Create an account",
-        description: "Enter the world of Agents by Squib",
+        description: "Start your journey with HeySquib",
       },
       "forgot-password": {
         title: "Forgot your password",
@@ -38,7 +38,7 @@ export default function AuthPageWrapper({
       "pending-access": {
         title: "Pending Access",
         description:
-          "Welcome to Agents by Squib! Your account has been created and is awaiting approval.",
+          "Welcome to HeySquib! Your account has been created and is awaiting approval.",
       },
     }
 
