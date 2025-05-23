@@ -40,7 +40,8 @@ const config = {
 export default async function createCharacterFile(data: ExampleJson) {
   const startTime = Date.now()
   if (!togetherKey) {
-    return { error: "TOGETHER_API_KEY is not set" }
+    console.error("TOGETHER_API_KEY is not set")
+    return { data: null, error: "TOGETHER_API_KEY is not set" }
   }
 
   // ! Optimization are being put off, right now, were just getting SIGMA ENGINE !!! v2 in
@@ -158,8 +159,11 @@ export default async function createCharacterFile(data: ExampleJson) {
   console.log(`Created character file in ${Date.now() - startTime}ms`)
 
   return {
-    content: characterFile,
-    errors,
+    data: {
+      characterFile,
+      errors,
+    },
+    error: null,
   }
 }
 

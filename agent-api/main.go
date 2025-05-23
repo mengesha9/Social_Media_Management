@@ -4,8 +4,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"time"
 
+	"agentapi/api"
 	"agentapi/api/action"
 	"agentapi/api/agent"
 	"agentapi/api/client"
@@ -14,6 +14,7 @@ import (
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
+	service "agentapi/services"
 	"agentapi/services/actions"
 	"agentapi/services/agents"
 	"agentapi/services/scraper"
@@ -33,6 +34,11 @@ func main() {
 	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
 	if stripeKey == "" {
 		log.Fatalf("STRIPE_SK is not set")
+	}
+
+	elizaSecret := os.Getenv("ELIZA_SECRET")
+	if elizaSecret == "" {
+		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
 	// Initialize Stripe client
@@ -67,6 +73,16 @@ func main() {
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
 	stripeWebhookHandler := stripeApi.NewWebhookHandler()
 
+	// ! New creation of handlers and services
+
+	elizaService := service.NewElizaService(elizaSecret)
+	elizaHandler := api.NewElizaHandler(elizaService)
+
+	characterService := service.NewCharacterService(client, elizaService)
+	characterHandler := api.NewCharacterHandler(characterService)
+
+	// ! End new creation of handlers and services
+
 	m := mux.NewRouter()
 
 	// This is for all user facing routes supabase auth is required
@@ -86,6 +102,18 @@ func main() {
 		w.Write([]byte("OK"))
 	}).Methods("GET")
 
+	// enigma means character creation stuff
+	// sigma is eliza stuff
+	// delta is internal character optimization and modifictaion
+
+	// ! start new routes
+	// gonna start over here fml
+	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
+
+	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
+
+	// ! end new routes
 	// Protected routes
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
@@ -138,9 +166,11 @@ func main() {
 		"http://localhost:3000",
 		"http://localhost:3001",
 		"http://localhost:3002",
+		"http://localhost:3005",
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",
+		"http://eliza-v2:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
 		"https://preview.heysquib.com",
@@ -159,93 +189,93 @@ func main() {
 	exposedHeadersOk := handlers.ExposedHeaders([]string{"Content-Length", "Content-Type"})
 	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
-	go func() {
-		log.Println("Starting health check for agent runner...")
-		maxRetries := 30
-		retryCount := 0
+	// go func() {
+	// 	log.Println("Starting health check for agent runner...")
+	// 	maxRetries := 30
+	// 	retryCount := 0
 
-		for {
-			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to agent runner after %d attempts. Continuing anyway...", maxRetries)
-				return
-			}
+	// 	for {
+	// 		if retryCount >= maxRetries {
+	// 			log.Printf("Failed to connect to agent runner after %d attempts. Continuing anyway...", maxRetries)
+	// 			return
+	// 		}
 
-			r, err := http.Get("http://eliza:3000/")
-			if err != nil {
-				log.Printf("Agent runner not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-				retryCount++
-				time.Sleep(10 * time.Second)
-				continue
-			}
+	// 		r, err := http.Get("http://eliza:3000/")
+	// 		if err != nil {
+	// 			log.Printf("Agent runner not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+	// 			retryCount++
+	// 			time.Sleep(10 * time.Second)
+	// 			continue
+	// 		}
 
-			if r.StatusCode == 200 {
-				log.Println("Agent runner is healthy!")
-				return
-			}
+	// 		if r.StatusCode == 200 {
+	// 			log.Println("Agent runner is healthy!")
+	// 			return
+	// 		}
 
-			log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
-			retryCount++
-			time.Sleep(10 * time.Second)
-		}
-	}()
-	go func() {
-		log.Println("Starting health check for eliza-v2...")
-		maxRetries := 30
-		retryCount := 0
+	// 		log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+	// 		retryCount++
+	// 		time.Sleep(10 * time.Second)
+	// 	}
+	// }()
+	// go func() {
+	// 	log.Println("Starting health check for eliza-v2...")
+	// 	maxRetries := 30
+	// 	retryCount := 0
 
-		for {
-			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
-				return
-			}
+	// 	for {
+	// 		if retryCount >= maxRetries {
+	// 			log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
+	// 			return
+	// 		}
 
-			r, err := http.Get("http://eliza-v2:3000/")
-			if err != nil {
-				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-				retryCount++
-				time.Sleep(10 * time.Second)
-				continue
-			}
+	// 		r, err := http.Get("http://eliza-v2:3000/")
+	// 		if err != nil {
+	// 			log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+	// 			retryCount++
+	// 			time.Sleep(10 * time.Second)
+	// 			continue
+	// 		}
 
-			if r.StatusCode == 200 {
-				log.Println("Eliza-v2 is healthy!")
-				return
-			}
+	// 		if r.StatusCode == 200 {
+	// 			log.Println("Eliza-v2 is healthy!")
+	// 			return
+	// 		}
 
-			log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
-			retryCount++
-			time.Sleep(10 * time.Second)
-		}
-	}()
-	go func() {
-		log.Println("Starting health check for express API...")
-		maxRetries := 30
-		retryCount := 0
+	// 		log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+	// 		retryCount++
+	// 		time.Sleep(10 * time.Second)
+	// 	}
+	// }()
+	// go func() {
+	// 	log.Println("Starting health check for express API...")
+	// 	maxRetries := 30
+	// 	retryCount := 0
 
-		for {
-			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to express API after %d attempts. Continuing anyway...", maxRetries)
-				return
-			}
+	// 	for {
+	// 		if retryCount >= maxRetries {
+	// 			log.Printf("Failed to connect to express API after %d attempts. Continuing anyway...", maxRetries)
+	// 			return
+	// 		}
 
-			r, err := http.Get("http://express-api:8081/health")
-			if err != nil {
-				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-				retryCount++
-				time.Sleep(10 * time.Second)
-				continue
-			}
+	// 		r, err := http.Get("http://express-api:8081/health")
+	// 		if err != nil {
+	// 			log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+	// 			retryCount++
+	// 			time.Sleep(10 * time.Second)
+	// 			continue
+	// 		}
 
-			if r.StatusCode == 200 {
-				log.Println("Express API is healthy!")
-				return
-			}
+	// 		if r.StatusCode == 200 {
+	// 			log.Println("Express API is healthy!")
+	// 			return
+	// 		}
 
-			log.Printf("Express API returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
-			retryCount++
-			time.Sleep(10 * time.Second)
-		}
-	}()
+	// 		log.Printf("Express API returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+	// 		retryCount++
+	// 		time.Sleep(10 * time.Second)
+	// 	}
+	// }()
 
 	log.Printf("Starting HTTP server on :8080")
 	err = http.ListenAndServe(":8080", handlers.CORS(

@@ -1,0 +1,54 @@
+package api
+
+import (
+	service "agentapi/services"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+)
+
+type CharacterHandler struct {
+	characterService *service.CharacterService
+}
+
+func NewCharacterHandler(characterService *service.CharacterService) *CharacterHandler {
+	return &CharacterHandler{
+		characterService: characterService,
+	}
+}
+
+func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	fmt.Println("body creating agent")
+
+	var requestBody struct {
+		Username string `json:"username"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if requestBody.Username == "" {
+		http.Error(w, "Username is required", http.StatusBadRequest)
+		return
+	}
+
+	res, err := h.characterService.CreateCharacter(requestBody.Username)
+	if err != nil {
+		fmt.Println("Failed to create character: ", err)
+		http.Error(w, "Failed to create character", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(res)
+}

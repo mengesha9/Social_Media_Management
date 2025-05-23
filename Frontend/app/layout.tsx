@@ -10,7 +10,22 @@ export const metadata: Metadata = {
   description:
     "Squib builds AI-powered digital twins that model human behavior to grow brands fully autonomously - automating content, engagement, and growth on X.",
   metadataBase: new URL("https://www.heysquib.com"),
-  manifest: "/site.webmanifest",
+  icons: {
+    icon: [
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        url: "/favicon/favicon-dark.svg",
+        media: "(prefers-color-scheme: dark)",
+      },
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        url: "/favicon/favicon-light.svg",
+        media: "(prefers-color-scheme: light)",
+      },
+    ],
+  },
 }
 
 const inter = Inter({

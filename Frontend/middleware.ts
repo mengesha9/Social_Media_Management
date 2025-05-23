@@ -135,7 +135,8 @@ export const config = {
      * - public files (public directory)
      * - Authentication pages
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
+     * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

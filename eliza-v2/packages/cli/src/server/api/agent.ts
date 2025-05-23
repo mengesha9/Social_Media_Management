@@ -363,7 +363,7 @@ export function agentRouter(
 
   // Create new agent
   router.post('/', async (req, res) => {
-    logger.debug('[AGENT CREATE] Creating new agent');
+    logger.info('[AGENT CREATE] Creating new agent');
     const { characterPath, characterJson } = req.body;
 
     try {
