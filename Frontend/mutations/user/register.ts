@@ -66,11 +66,10 @@ export default async function registerUser(
         data: {
           full_name: result.data.fullName,
           email: result.data.email,
-          isPending: true,
           stripe_customer_id: customer.id,
           timezone: timezone,
-          onboard_complete: false,
           pending_access: 0,
+          onboard_complete: false,
           isRegistered: isRegistered,
         },
       },
