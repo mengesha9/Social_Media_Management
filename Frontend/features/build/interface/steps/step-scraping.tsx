@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { AGENT_SCRAPE_STATUS_URL } from "@/constants/api"
 import { useAgentBuild } from "@/context/build/agent-build-provider"
-import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { toast } from "@/utils/toast"
 import { useCallback, useEffect, useState } from "react"
 import { ProgressStep } from "./ui/progress-step"
 
@@ -117,7 +117,10 @@ export default function StepScraping({
       if (parsed.status === "success" && parsed.data?.state === "completed") {
         console.log("Job completed successfully")
 
-        if (parsed.data?.result?.data?.character) {
+        if (parsed.data?.result?.error) {
+          console.log("Error: ", parsed.data.result.error.details)
+          setHasError(true)
+        } else if (parsed.data?.result?.data?.character) {
           console.log("Character data found, setting results")
           setScrapingResults(parsed.data.result.data.character)
           setScrapingProgress(100) // Ensure progress is 100% when job is complete
@@ -154,7 +157,7 @@ export default function StepScraping({
         variant: "destructive",
       })
     }
-  }, [scrapingJobId, toast])
+  }, [scrapingJobId])
 
   useEffect(() => {
     let interval: NodeJS.Timeout

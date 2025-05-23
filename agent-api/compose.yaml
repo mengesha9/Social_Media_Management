@@ -28,6 +28,42 @@ services:
   #     options:
   #       max-size: "10m"
   #       max-file: "3"
+  # scrapper:
+  #   image: magacek/scrapper:latest
+  #   platform: linux/amd64
+  #   build:
+  #     # Comment out the context to avoid the "scrapper directory not found" error
+  #     # context: ../scrapper
+  #     dockerfile: Dockerfile
+  #     target: ${BUILD_TARGET:-dev}
+  #     cache_from:
+  #       - magacek/scrapper:latest
+  #   environment:
+  #     PORT: 5055
+  #     OPENAI_API_KEY: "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"
+  #   ports:
+  #     - "5055:5055"
+  #   networks:
+  #     - backend
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "2"
+  #         memory: 4G
+  #       reservations:
+  #         cpus: "1"
+  #         memory: 2G
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - NET_BIND_SERVICE
   # twitter-scraper:
   #   image: magacek/twitter-scraper:latest
   #   build:

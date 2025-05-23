@@ -8,7 +8,7 @@ const content = [
   {
     header: "What is Squib?",
     content:
-      "Squib is an AI-driven platform that automates social media engagement, lead generation, and data intelligence through a network of autonomous agents. Designed for businesses and brands, Squib streamlines outreach, optimizes engagement strategies, and provides real-time insights to drive growth and efficiency.",
+      "Squib builds AI-powered digital twins that model human behavior to grow brands fully autonomously - automating content, engagement, and growth on X. Designed for businesses and brands, Squib streamlines outreach, optimizes engagement strategies, and provides real-time insights to drive growth and efficiency.",
   },
   {
     header: "Can I control the agents' actions?",
@@ -18,22 +18,22 @@ const content = [
   {
     header: "What types of agents do you offer?",
     content:
-      "Squib currently operates on Twitter, offering automated brand growth and lead generation. Support for LinkedIn, Instagram, Facebook, Discord, and Reddit is in development.",
+      "Squib currently operates on Twitter, building custom 1:1 agents for individuals and brands. Support for LinkedIn, Instagram, Facebook, Discord, and Reddit is in rapid development.",
   },
   {
     header: "How does pricing work?",
     content:
-      "We offer three pricing tiers based on your business needs: hourly, monthly and enterprise. For the hourly plan, you are billed $50 per month, plus $17 per hour while your agent is running. For the monthly plan, the first agent is priced at $2,000 per month, with each additional agent at $750 per month. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
+      "We offer two pricing tiers based on your business needs: monthly and enterprise. For the monthly plan, Squib's AI developers will research, develop, iterate and fine-tune your agent to be an exact replica of your brand. Pricing starts at $1,000 per month per agent. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
   },
   {
     header: "How can I track my agents?",
     content:
-      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including engagement, demographic data, and customer sentiment. Also on the dashboard, you can see the agent's current status, potential posts, and more.",
+      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including post performance, engagement, and customization options. Also on the dashboard, you can see the agent's current status, potential posts, and more.",
   },
   {
     header: "What kind of support do you offer?",
     content:
-      "We provide priority support via email and free integration onboarding, along with detailed knowledge resources, tutorials, and guides to help you get the most out of Squib.",
+      "We provide priority support via slack, and email. Reach out to us at hi@heysquib.com or send us a DM on LinkedIn."
   },
 ]
 

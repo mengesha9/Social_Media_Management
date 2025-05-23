@@ -22,10 +22,13 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Card, CardTitle, CardDescription } from "@/components/ui/card"
+import { Slider } from "@/components/ui/slider"
 
 // Lazily load heavy components
 const AnimatedBeam = lazy(() =>
@@ -159,280 +162,73 @@ const Content0 = React.memo(() => {
   )
 })
 
-// Optimize the animations component to only render beams when in view and disconnect observer when no longer needed
 const Content1 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
-  const div1Ref = useRef<HTMLDivElement>(null)
-  const div2Ref = useRef<HTMLDivElement>(null)
-  const div3Ref = useRef<HTMLDivElement>(null)
-  const div6Ref = useRef<HTMLDivElement>(null)
-  const div7Ref = useRef<HTMLDivElement>(null)
+  const cards = [
+    {
+      title: "Voice / Tone",
+      description:
+        "We build 1:1 digital twins that sound like you and grow your brand authentically.",
+    },
+    {
+      title: "Autonomous Engagement",
+      description:
+        "Your agent can post, reply, and engage with your audience authentically to drive account growth.",
+    },
+    {
+      title: "Custom Built Agents",
+      description:
+        "Our AI engineers work with you during our white glove onboarding process to build your digital twin.",
+    },
+    {
+      title: "Any Funnel and CTA",
+      description:
+        "Our AI engineers work with you to build any funnel and CTA - more demos booked, more sign ups, more sales, etc.",
+    },
+  ]
 
   return (
-    <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden p-4"
-      ref={containerRef}
-    >
-      <div className="flex size-full max-w-lg flex-col items-center justify-between gap-5">
-        <div className="flex justify-center">
-          <Circle ref={div7Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-        </div>
-        <div className="flex justify-center">
-          <Circle ref={div6Ref} className="size-16">
-            <img
-              src="/branding/internal/landing/squib_cpu2.png"
-              alt="squib_cpu"
-              className="h-full w-full scale-200"
-            />
-          </Circle>
-        </div>
-        <div className="flex flex-row justify-center gap-2">
-          {/* Reduced number of circles from 5 to 3 */}
-          <Circle ref={div1Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-          <Circle ref={div2Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-          <Circle ref={div3Ref}>
-            <UserIcon
-              className="h-6 w-6"
-              stroke="currentColor"
-              strokeWidth={2}
-            />
-          </Circle>
-        </div>
+    <div className="flex h-full max-h-[80vh] w-full flex-col items-center justify-between overflow-y-auto p-2 sm:max-h-none sm:overflow-visible sm:p-4">
+      <div className="grid w-full grid-cols-1 gap-4 sm:h-full sm:grid-cols-2 sm:grid-rows-2 lg:grid-cols-2 lg:grid-rows-2 xl:grid-cols-2 xl:grid-rows-2">
+        {cards.map((card, idx) => (
+          <Card
+            key={idx}
+            className="flex h-full w-full transform flex-col items-start justify-normal rounded-lg bg-white/20 p-3 shadow-sm transition-transform hover:scale-102 hover:shadow-md"
+          >
+            <CardTitle className="mb-1 text-sm font-semibold text-neutral-800 sm:text-base lg:text-lg dark:text-neutral-200">
+              {card.title}
+            </CardTitle>
+            <CardDescription className="text-xs text-neutral-600 sm:text-xs md:text-sm dark:text-neutral-400">
+              {card.description}
+            </CardDescription>
+          </Card>
+        ))}
       </div>
-      {isVisible && (
-        <Suspense fallback={null}>
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div1Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={20}
-            duration={2}
-            delay={0}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div2Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={0}
-            duration={2}
-            delay={0.6}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div3Ref}
-            toRef={div6Ref}
-            reverse={true}
-            curvature={-20}
-            duration={2}
-            delay={1.2}
-            repeatDelay={0}
-          />
-          <AnimatedBeam
-            containerRef={containerRef}
-            fromRef={div6Ref}
-            toRef={div7Ref}
-            reverse={true}
-            curvature={0}
-            duration={2}
-            delay={0}
-            repeatDelay={1}
-          />
-        </Suspense>
-      )}
     </div>
   )
 })
 
-// Greatly reduce the number of notifications and optimize rendering
 const Content2 = React.memo(() => {
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
-
-  // Define a proper interface for notification items
-  interface NotificationItem {
-    name: string
-    description: string
-    location: string
-    industry: string
-    buyingIntent: string
-    profilePic: string
-    time: string
-  }
-
-  // Significantly reduced the number of notifications to improve performance
-  const notifications: NotificationItem[] = React.useMemo(
-    () => [
-      {
-        name: "Oliver Mildenhall",
-        description: "Founder",
-        location: "New York City",
-        industry: "FinTech",
-        buyingIntent: "High",
-        profilePic: "/branding/internal/landing/squib_cpu2.png",
-        time: "15m ago",
-      },
-      {
-        name: "Cam Saylor",
-        description: "CEO and Founder",
-        location: "New York City",
-        industry: "SaaS",
-        buyingIntent: "High",
-        profilePic: "/branding/internal/landing/squib_cpu2.png",
-        time: "10m ago",
-      },
-      {
-        name: "Phoebe Rose",
-        description: "Account Executive",
-        location: "Miami",
-        industry: "Technology",
-        buyingIntent: "Medium",
-        profilePic: "/branding/internal/landing/squib_cpu2.png",
-        time: "5m ago",
-      },
-      {
-        name: "Jon Kestenbaum",
-        description: "Entrepreneur",
-        location: "New York City",
-        industry: "WorkTech",
-        buyingIntent: "High",
-        profilePic: "/branding/internal/landing/squib_cpu2.png",
-        time: "2m ago",
-      },
-    ],
-    []
-  )
-
-  // Create only 3 copies instead of 8 to reduce rendering load - 12 total items
-  const extendedNotifications = React.useMemo(
-    () => Array.from({ length: 3 }, () => notifications).flat(),
-    [notifications]
-  )
-
-  // Memoize notification component to prevent re-renders
-  const Notification = React.memo(
-    ({
-      name,
-      description,
-      location,
-      industry,
-      buyingIntent,
-      profilePic,
-      time,
-    }: NotificationItem) => {
-      return (
-        <figure
-          className={cn(
-            "relative mx-auto min-h-fit w-full max-w-full overflow-hidden rounded-xl p-2.5 sm:w-8/9 sm:max-w-[400px] sm:rounded-2xl sm:p-4",
-            "transition-all duration-200 ease-in-out hover:scale-[103%]",
-            "border-1 border-neutral-200 bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
-            "transform-gpu dark:bg-transparent dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)]"
-          )}
-        >
-          <div className="flex flex-row items-start gap-2 sm:gap-3">
-            <div className="flex-shrink-0">
-              <div className="size-10 overflow-hidden rounded-full border border-gray-200 bg-gray-100 sm:size-12">
-                <img
-                  src={profilePic}
-                  alt={`${name}'s profile`}
-                  className="size-full object-cover"
-                />
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col overflow-hidden">
-              <div className="flex flex-row items-center justify-between">
-                <figcaption className="truncate text-base font-medium text-gray-900 sm:text-lg dark:text-white">
-                  {name}
-                </figcaption>
-                <span className="text-xs whitespace-nowrap text-gray-500">
-                  {time}
-                </span>
-              </div>
-              <p className="truncate text-xs font-normal text-gray-700 sm:text-sm dark:text-white/60">
-                {description}
-              </p>
-
-              {/* Info & Intent Section - Complete Restructure */}
-              <div className="mt-1 flex flex-col gap-2">
-                {/* Location & Industry */}
-                <div className="flex flex-col space-y-0.5">
-                  <div className="flex items-center text-gray-600 dark:text-gray-400">
-                    <span className="text-xs">
-                      <span className="font-medium">Location:</span> {location}
-                    </span>
-                  </div>
-                  <div className="flex items-center text-gray-600 dark:text-gray-400">
-                    <span className="text-xs">
-                      <span className="font-medium">Industry:</span> {industry}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Intent Badge - Always on its own line */}
-                <div className="flex">
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                      buyingIntent === "High"
-                        ? "bg-green-100 text-green-800 dark:bg-green-800/30 dark:text-green-400"
-                        : buyingIntent === "Medium"
-                          ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-400"
-                          : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
-                    )}
-                  >
-                    {buyingIntent} Intent
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </figure>
-      )
-    }
-  )
-
-  const LIST_DELAY = 1400
-
   return (
-    <div
-      className="flex h-full w-full items-center justify-center p-2 sm:p-4"
-      ref={containerRef}
-    >
-      <div className="relative flex h-full w-full flex-col overflow-hidden">
-        {isVisible && (
-          <Suspense fallback={<Skeleton className="h-full w-full" />}>
-            <AnimatedList
-              className="px-1 sm:px-2"
-              delay={LIST_DELAY}
-              loop={true}
-            >
-              {extendedNotifications.map((item, idx) => (
-                <Notification {...item} key={idx} />
-              ))}
-            </AnimatedList>
-          </Suspense>
-        )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 dark:from-black/50"></div>
+    <div className="flex h-full w-full flex-col items-start justify-start space-y-4 p-6">
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Post Frequency
+        </p>
+        <Slider defaultValue={[95]} max={100} min={0} step={1} hoverPreview />
+      </div>
+
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Reply Frequency
+        </p>
+        <Slider defaultValue={[80]} max={100} min={0} step={1} hoverPreview />
+      </div>
+
+      <div className="w-full">
+        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          Interaction Level
+        </p>
+        <Slider defaultValue={[90]} max={100} min={0} step={1} hoverPreview />
       </div>
     </div>
   )
@@ -680,19 +476,19 @@ export const SectionBento = React.memo(function SectionBento() {
       },
       {
         Icon: UserCircleIcon,
-        name: "Lead Generation Agents",
+        name: "Your own digital twin",
         description:
-          "Convert your social media audience into pipeline-ready leads with zero manual research.",
+          "We build 1 of 1 digital twins modeled by human behavior that grow your brand fully autonomously.",
         href: "/",
         background: null,
-        className: "sm:col-span-1 md:col-span-1 row-span-2",
+        className: "min-h-[280px] sm:col-span-1 md:col-span-1 row-span-2",
         customContent: <Content1 />,
       },
       {
         Icon: AdjustmentsVerticalIcon,
-        name: "Enrichment Agents",
+        name: "Complete Control",
         description:
-          "Instantly turn raw contacts into rich, actionable profiles at scale. Gain insights like you've never seen before.",
+          "Have complete control in your agent's actions. Approve, reject or run on YOLO mode.",
         href: "/",
         background: null,
         className: "sm:col-span-1 md:col-span-1",
@@ -734,11 +530,10 @@ export const SectionBento = React.memo(function SectionBento() {
             Everything Your Brand Needs
           </p>
           <h2 className="pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
-            Agents That Know, Grow, and Close
+            Custom Build Digital Twins
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
-            Launch agents that build your presence, capture your hottest leads,
-            and convert them with enrichment that feels like magic.
+            Launch agents that grow your brand autonomously
           </p>
         </div>
         <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

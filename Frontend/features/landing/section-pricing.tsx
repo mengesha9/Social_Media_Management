@@ -43,7 +43,7 @@ const SectionPricing = () => {
       },
       cost: {
         available: true,
-        amount: "2,000",
+        amount: "1,000",
         subAmountText: "$750 for each additional agent",
         per: "agent",
         billed: "monthly",
@@ -57,11 +57,11 @@ const SectionPricing = () => {
       featuresHeader: "Features in Growth:",
       features: [
         {
-          content: "Deploy unlimited agents",
+          content: "A curated digital twin",
           available: true,
         },
         {
-          content: "24/7 uncapped usage",
+          content: "Unlimited agent usage",
           available: true,
         },
         {
@@ -69,7 +69,7 @@ const SectionPricing = () => {
           available: true,
         },
         {
-          content: "Lead generation",
+          content: "Access to all features",
           available: true,
         },
         {
@@ -99,7 +99,7 @@ const SectionPricing = () => {
       button: {
         text: "Request a Quote",
         onClick: () => {
-          window.open("https://cal.com/team/squib/enterprise-inquiry", "_blank")
+          window.open("https://cal.com/team/squib/partnerships", "_blank")
         },
       },
       featuresHeader: "Everything in Growth plus:",
@@ -110,6 +110,10 @@ const SectionPricing = () => {
         },
         {
           content: "Competitor intelligence",
+          available: true,
+        },
+        {
+          content: "Lead generation",
           available: true,
         },
         {

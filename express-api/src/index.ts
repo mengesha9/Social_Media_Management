@@ -6,21 +6,23 @@ import stripeRouter from "./routes/stripe-routes"
 import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
 import analyticsRouter from "./analytics/analytics-routes"
+import scraperRouter from "./routes/scrape-routes"
 import os from "os"
 import swaggerUi from "swagger-ui-express"
 import { swaggerSpec } from "./swagger"
+import charactersRouter from "./routes/character-routes"
 
 dotenv.config()
 
 const app = express()
-const port = parseInt(process.env.PORT || "8081", 10)
+const port = parseInt(process.env.PORT || "8080", 10)
 
 // Enhanced CORS configuration
 app.use(
   cors({
     origin: "*", // Allow all origins for development
     methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID"],
   })
 )
 
@@ -44,11 +46,13 @@ app.use(
 )
 
 // Routes
+app.use("/character", charactersRouter)
 app.use("/stripe", stripeRouter)
 app.use("/actions", actionsRouter)
 app.use("/agents", agentsRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
+app.use("/scrape", scraperRouter)
 
 // Health check route
 app.get("/health", (req, res) => {
@@ -73,15 +77,6 @@ app.use(
 )
 
 // Start the server
-const server = app.listen(port, "0.0.0.0", () => {
-  const address = server.address()
-  if (typeof address === "string") {
-    console.log(`Server is running at ${address}`)
-  } else if (address) {
-    console.log(
-      `Server is running at http://${address.address}:${address.port}`
-    )
-  }
-  console.log(`Server is listening on all network interfaces (0.0.0.0)`)
-  console.log(`Environment: ${process.env.NODE_ENV || "development"}`)
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Server is running on port ${port}`)
 })
