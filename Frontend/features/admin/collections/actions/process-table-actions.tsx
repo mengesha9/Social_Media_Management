@@ -11,9 +11,10 @@ import {
   ProcessCollectionItem,
   useCollection,
 } from "@/context/admin/collection-provider"
+import { getUserPendingAccess } from "@/mutations/admin/process/getUserPendingAccess"
 import { updateUserPendingAccess } from "@/mutations/admin/process/updateUserPendingAccess"
 import { EllipsisVertical } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 export default function ProcessTableActions({
@@ -23,11 +24,23 @@ export default function ProcessTableActions({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const { openSheet, setProcessSheet } = useCollection()
+  const [pendingAccess, setPendingAccess] = useState<number | null>(null)
 
   const openUserSheet = () => {
     openSheet("process-collection")
     setProcessSheet(item)
   }
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const { data, error } = await getUserPendingAccess(item.userId)
+
+      if (data && !error) {
+        setPendingAccess(data)
+      }
+    }
+    fetchUser()
+  }, [item.userId])
 
   const startCuration = async () => {
     const { success, error } = await updateUserPendingAccess(item.userId, 5)
@@ -50,9 +63,11 @@ export default function ProcessTableActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={openUserSheet}>View</DropdownMenuItem>
-        <DropdownMenuItem onClick={startCuration}>
-          Start Curation
-        </DropdownMenuItem>
+        {pendingAccess !== 5 && (
+          <DropdownMenuItem onClick={startCuration}>
+            Start Curation
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

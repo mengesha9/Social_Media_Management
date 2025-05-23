@@ -2,6 +2,7 @@
 
 import { db, onboardingProcessTable, usersTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
+import { getUserPendingAccess } from "../process/getUserPendingAccess"
 
 export const fetchProcessSheet = async (
   processId: string
@@ -9,6 +10,7 @@ export const fetchProcessSheet = async (
   data: {
     process: InferSelectModel<typeof onboardingProcessTable> | null
     user: InferSelectModel<typeof usersTable> | null
+    pendingAccess: number | null
   } | null
   error: string | null
 }> => {
@@ -29,7 +31,21 @@ export const fetchProcessSheet = async (
       return { data: null, error: "User not found" }
     }
 
-    return { data: { process: processSheet, user }, error: null }
+    const { data: pendingAccess, error: pendingAccessError } =
+      await getUserPendingAccess(user.id)
+
+    if (pendingAccessError) {
+      return { data: null, error: pendingAccessError }
+    }
+
+    return {
+      data: {
+        process: processSheet,
+        user,
+        pendingAccess: pendingAccess ?? null,
+      },
+      error: null,
+    }
   } catch (error) {
     console.error(error)
     return { data: null, error: "Failed to fetch process sheet" }
