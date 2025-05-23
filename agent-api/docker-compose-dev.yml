@@ -118,10 +118,11 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
-      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      - DATABASE_URL=postgresql://postgres.tezaztdljxfroutxoejr:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:5432/postgres
+      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlemF6dGRsanhmcm91dHhvZWpyIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0ODAyODA0NywiZXhwIjoyMDYzNjA0MDQ3fQ.oTG5yrb9BrMuCZyqTC1zD2cSDGc5I1Sb4owbvoj9MfE
+      - NEXT_PUBLIC_SUPABASE_URL=https://tezaztdljxfroutxoejr.supabase.co
       - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - SUPABASE_JWT_SECRET=eVOaLMkQnSCbIGpbCZsj1Ne16S29wZ+Na6hzPPIoM675+AgOvn25mpky4ANIn1VMCPKzqpF0cFQ/YO7/Za/0ow==
     deploy:
       resources:
         limits:
@@ -358,7 +359,7 @@ services:
       # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       # uncomment below for deploymnet
-      - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      - SUPABASE_URL=https://tezaztdljxfroutxoejr.supabase.co
       - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
       - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
       - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
