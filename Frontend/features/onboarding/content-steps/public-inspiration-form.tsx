@@ -1,16 +1,17 @@
 import { Button } from "@/components/ui/button"
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form"
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { UploadIcon } from "lucide-react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
@@ -24,8 +25,8 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>
 
 export function PublicInspirationForm() {
-  const { handleStepOneCompleted, setActiveStepSlug, allStepsOneCompleted } =
-    useOnboarding()
+  const [isLoading, setIsLoading] = useState(false)
+  const { handleStepOneCompleted, updateDbBusinessGoals } = useOnboarding()
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -35,13 +36,17 @@ export function PublicInspirationForm() {
     },
   })
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     console.log(data)
 
+    setIsLoading(true)
+    await updateDbBusinessGoals({
+      inspirationWebsites: data.websiteInspiration,
+      inspirationAccounts: data.twitterInspiration,
+    })
+    setIsLoading(false)
+
     handleStepOneCompleted("publicInspiration", true)
-    if (allStepsOneCompleted) {
-      setActiveStepSlug("demo-registration")
-    }
   }
 
   return (
@@ -150,8 +155,8 @@ export function PublicInspirationForm() {
         </Form>
       </SectionCard>
       <div className="flex justify-end">
-        <Button type="submit" form="inspirationForm">
-          Next
+        <Button type="submit" form="inspirationForm" disabled={isLoading}>
+          {isLoading ? "Submitting..." : "Submit"}
         </Button>
       </div>
     </div>

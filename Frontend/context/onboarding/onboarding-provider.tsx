@@ -2,6 +2,8 @@
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { fetchProcessByUser } from "@/mutations/onboarding/fetchProcessByUser"
+import { createBusinessGoals } from "@/mutations/process/createBusinessGoals"
+import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
   CalendarArrowDown,
   FlameIcon,
@@ -12,6 +14,11 @@ import {
   UserIcon,
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
+import { toast } from "sonner"
+import {
+  businessGoalsTable,
+  onboardingProcessTable,
+} from "../../../packages/db/src/schema"
 
 export type OnboardingContent = {
   icon: React.ComponentType<{ className?: string }>
@@ -135,6 +142,32 @@ const onboardingOutline: OnboardingItem[] = [
   },
 ]
 
+type WeekOneData = Omit<
+  InferSelectModel<typeof businessGoalsTable>,
+  "id" | "createdAt" | "updatedAt"
+>
+
+const defaultWeekOneData: WeekOneData = {
+  brandType: "",
+  businessName: "",
+  businessWebsite: "",
+  brandVoice: "",
+  vertical: "",
+  postLength: "",
+  perspective: "",
+  targetAudience: "",
+  conversionFunnel: "",
+  productDescription: "",
+  audienceInformation: "",
+  pitchDirections: "",
+  productExplanation: "",
+  agentFocus: "",
+  competitor: "",
+  contactList: "",
+  inspirationWebsites: [],
+  inspirationAccounts: [],
+}
+
 interface OnboardingContextType {
   content: OnboardingItem
   activeStepSlug: string | undefined
@@ -149,6 +182,17 @@ interface OnboardingContextType {
   userStep: number
   authenticated: boolean
   setAuthenticated: (authenticated: boolean) => void
+  process: InferSelectModel<typeof onboardingProcessTable> | null | undefined
+  updateWeekOneData: (
+    data: Partial<
+      Omit<
+        InferSelectModel<typeof businessGoalsTable>,
+        "id" | "createdAt" | "updatedAt"
+      >
+    >
+  ) => void
+  weekOneData: WeekOneData
+  updateDbBusinessGoals: (data: Partial<WeekOneData>) => Promise<void>
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -160,6 +204,13 @@ export function OnboardingProvider({
 }: {
   children: React.ReactNode
 }) {
+  const [process, setProcess] = useState<
+    InferSelectModel<typeof onboardingProcessTable> | null | undefined
+  >()
+
+  const [weekOneData, setWeekOneData] =
+    useState<WeekOneData>(defaultWeekOneData)
+
   const [activeStepSlug, setActiveStepSlug] = useState<string>()
   const [userStep, setUserStep] = useState<number>(1)
   const [authenticated, setAuthenticated] = useState(false)
@@ -169,6 +220,7 @@ export function OnboardingProvider({
     description: "",
     content: [],
   })
+
   const [stepOneCompletion, setStepOneCompletion] = useState({
     socialMedia: false,
     businessGoals: false,
@@ -182,7 +234,7 @@ export function OnboardingProvider({
 
   useEffect(() => {
     console.log(stepOneCompletion)
-  }, [stepOneCompletion]) 
+  }, [stepOneCompletion])
 
   useEffect(() => {
     const fetchProcess = async () => {
@@ -191,6 +243,7 @@ export function OnboardingProvider({
         console.error(error)
       }
       setUserStep(data?.process?.step ?? 1)
+      setProcess(data?.process)
     }
 
     fetchProcess()
@@ -217,6 +270,39 @@ export function OnboardingProvider({
     }))
   }
 
+  const updateWeekOneData = (data: Partial<WeekOneData>) => {
+    setWeekOneData((prev) => ({
+      ...prev,
+      ...data,
+    }))
+  }
+
+  const updateDbBusinessGoals = async (data: Partial<WeekOneData>) => {
+    const finalBusinessGoals = {
+      ...weekOneData,
+      ...data,
+    } as InferInsertModel<typeof businessGoalsTable>
+
+    if (!process?.id) {
+      console.error("No process ID found")
+      return
+    }
+
+    const { error, success } = await createBusinessGoals(
+      process.id,
+      finalBusinessGoals
+    )
+
+    if (error) {
+      console.error(error)
+      toast.error("Failed to create business goals")
+    }
+
+    if (success) {
+      toast.success("Account Setup & Integration Complete")
+    }
+  }
+
   return (
     <OnboardingContext.Provider
       value={{
@@ -229,6 +315,10 @@ export function OnboardingProvider({
         userStep,
         authenticated,
         setAuthenticated,
+        process,
+        updateWeekOneData,
+        weekOneData,
+        updateDbBusinessGoals,
       }}
     >
       {children}

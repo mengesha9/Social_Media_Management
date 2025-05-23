@@ -2,12 +2,12 @@
 
 import { Button } from "@/components/ui/button"
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -51,7 +51,12 @@ const competitorAnalysis = z.object({
 
 export function BusinessGoalsForm() {
   const [formNumber, setFormNumber] = useState(1)
-  const { setActiveStepSlug, handleStepOneCompleted } = useOnboarding()
+  const {
+    setActiveStepSlug,
+    handleStepOneCompleted,
+    updateWeekOneData,
+    weekOneData,
+  } = useOnboarding()
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
@@ -102,24 +107,46 @@ export function BusinessGoalsForm() {
   const onSubmitBrandPurpose = (data: z.infer<typeof brandPurpose>) => {
     console.log(data)
 
+    updateWeekOneData({
+      brandType: data.brandType,
+      businessName: data.businessName,
+      businessWebsite: data.businessWebsite,
+      brandVoice: data.brandVoice,
+    })
     setFormNumber(2)
   }
 
   const onSubmitContentDirection = (data: z.infer<typeof contentDirection>) => {
     console.log(data)
 
+    updateWeekOneData({
+      vertical: data.vertical,
+      postLength: data.postLength,
+      perspective: data.perspective,
+    })
     setFormNumber(3)
   }
 
   const onSubmitAudienceFunnel = (data: z.infer<typeof audienceFunnel>) => {
     console.log(data)
 
+    updateWeekOneData({
+      targetAudience: data.targetAudience,
+      conversionFunnel: data.conversionFunnel,
+      productDescription: data.productDescription,
+      audienceInformation: data.audienceInformation,
+      pitchDirections: data.pitchDirections,
+    })
     setFormNumber(4)
   }
 
   const onSubmitProductDetails = (data: z.infer<typeof productDetails>) => {
     console.log(data)
 
+    updateWeekOneData({
+      productExplanation: data.productExplanation,
+      agentFocus: data.agentFocus,
+    })
     setFormNumber(5)
   }
 
@@ -128,6 +155,13 @@ export function BusinessGoalsForm() {
   ) => {
     console.log(data)
     console.log("Done with all forms")
+
+    updateWeekOneData({
+      competitor: data.competitor,
+      contactList: data.contactList,
+    })
+
+    console.log(weekOneData)
 
     setActiveStepSlug("public-inspiration")
     handleStepOneCompleted("businessGoals", true)

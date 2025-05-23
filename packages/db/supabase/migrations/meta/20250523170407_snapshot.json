@@ -1,6 +1,6 @@
 {
-  "id": "961417dd-4d4e-405c-921b-1e91ca14cfd1",
-  "prevId": "13f25d39-2d1f-4ce2-b388-4a70f44e203c",
+  "id": "525c30d0-3ef9-4e52-b1fa-5f7a07dc29be",
+  "prevId": "910dd84c-03f0-4401-a784-f0139200daff",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -98,6 +98,136 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.business_goals": {
+      "name": "business_goals",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "brand_type": {
+          "name": "brand_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "business_name": {
+          "name": "business_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "business_website": {
+          "name": "business_website",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brand_voice": {
+          "name": "brand_voice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vertical": {
+          "name": "vertical",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "post_length": {
+          "name": "post_length",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "perspective": {
+          "name": "perspective",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_audience": {
+          "name": "target_audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversion_funnel": {
+          "name": "conversion_funnel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_description": {
+          "name": "product_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "audience_information": {
+          "name": "audience_information",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pitch_directions": {
+          "name": "pitch_directions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_explanation": {
+          "name": "product_explanation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agent_focus": {
+          "name": "agent_focus",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competitor": {
+          "name": "competitor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact_list": {
+          "name": "contact_list",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.onboarding_process": {
       "name": "onboarding_process",
       "schema": "",
@@ -121,6 +251,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "business_goals_id": {
+          "name": "business_goals_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "is_registered": {
           "name": "is_registered",
           "type": "boolean",
@@ -130,7 +266,7 @@
         },
         "step": {
           "name": "step",
-          "type": "text",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -170,6 +306,19 @@
           "tableTo": "agent_data",
           "columnsFrom": [
             "agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "onboarding_process_business_goals_id_business_goals_id_fk": {
+          "name": "onboarding_process_business_goals_id_business_goals_id_fk",
+          "tableFrom": "onboarding_process",
+          "tableTo": "business_goals",
+          "columnsFrom": [
+            "business_goals_id"
           ],
           "columnsTo": [
             "id"
@@ -2352,7 +2501,6 @@
           "name": "business_metrics_user_id_users_id_fk",
           "tableFrom": "business_metrics",
           "tableTo": "users",
-          "schemaTo": "auth",
           "columnsFrom": [
             "user_id"
           ],
