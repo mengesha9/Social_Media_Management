@@ -93,13 +93,13 @@ services:
       - .env
     environment:    
       - CLIENT_CERT_URL
-      - ELIZA_SECRET=${STAGING_ELIZA_SECRET}
-      - DATABASE_URL=${STAGING_DATABASE_URL}
-      - SERVICE_KEY=${STAGING_SERVICE_KEY}
-      - NEXT_PUBLIC_SUPABASE_URL=${STAGING_SUPABASE_URL}
-      - STRIPE_ENDPOINT_SECRET=${STAGING_STRIPE_ENDPOINT_SECRET}
-      - SUPABASE_JWT_SECRET=${STAGING_SUPABASE_JWT_SECRET}
-      - STRIPE_SK=${STAGING_STRIPE_SK}
+      - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
+      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - SUPABASE_JWT_SECRET=DcbYhP5gG6crjg94XG7jCWwd+ZQPJbyfRT5QVF+ZNqHnVXyvRprWvBOxo+r8R8KTMbgS8zd32bDup2Fl03hwDg==
+      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
     deploy:
       resources:
         limits:
