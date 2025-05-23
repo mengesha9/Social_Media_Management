@@ -3,6 +3,7 @@ import { getTwitterClient } from "../utils/twitter-client"
 import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
 import { scrapeData } from "../character/scrapeData"
 import { exampleJson } from "./example_json"
+import createCharacterFile from "../character/createCharacterFile"
 
 const router = Router()
 
@@ -27,7 +28,10 @@ router.post("/create", async (req, res) => {
   // this has 541 tweets inside, we will use it to test training the char files
   const data = exampleJson
 
-  return res.status(200).json({ count: data.length, timeline: data })
+  const initialCharacterFile = await createCharacterFile(data)
+  return res.status(200).json({ initialCharacterFile })
+
+  // return res.status(200).json({ count: data.length, timeline: data })
 })
 
 export default router

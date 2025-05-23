@@ -1,8 +1,8 @@
-import { BaseAgent } from "./base-agent.js";
+import { BaseAgent } from "./base-agent.js"
 
 export class StyleAgent extends BaseAgent {
   getSystemPrompt() {
-    return 'You are a specialized agent focused on analyzing and documenting a person\'s communication style from their social media presence. Your task is to identify specific style guidelines that capture their unique voice, writing patterns, and communication preferences across general writing, chat responses, and posts. Each guideline should be specific, evidence-based, and actionable. You must respond with a JSON object containing a \'style\' field that contains three arrays: all (general writing style), chat (response style), and post (content style). The structure must be exactly: { "style": { "all": [...], "chat": [...], "post": [...] } }';
+    return 'You are a specialized agent focused on analyzing and documenting a person\'s communication style from their social media presence. Your task is to identify specific style guidelines that capture their unique voice, writing patterns, and communication preferences across general writing, chat responses, and posts. Each guideline should be specific, evidence-based, and actionable. You must respond with a JSON object containing a \'style\' field that contains three arrays: all (general writing style), chat (response style), and post (content style). The structure must be exactly: { "style": { "all": [...], "chat": [...], "post": [...] } }'
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
@@ -119,7 +119,7 @@ DO NOT return a flat array like this:
   ]
 }
 
-This is INCORRECT. The correct format has three separate arrays inside an object.`;
+This is INCORRECT. The correct format has three separate arrays inside an object.`
   }
 
   async generate(username, profile, topTweets, recentTweets) {
@@ -149,7 +149,7 @@ This is INCORRECT. The correct format has three separate arrays inside an object
         },
       },
       required: ["style"],
-    };
+    }
 
     const result = await super.generate(
       username,
@@ -157,13 +157,13 @@ This is INCORRECT. The correct format has three separate arrays inside an object
       topTweets,
       recentTweets,
       schema
-    );
+    )
 
     // Normalize and validate the style object
-    const normalizedStyle = this.normalizeStyleObject(result);
+    const normalizedStyle = this.normalizeStyleObject(result)
 
     // Return the result as-is since it's already in the correct format
-    return normalizedStyle;
+    return normalizedStyle
   }
 
   // Helper method to normalize and validate style object
@@ -172,14 +172,14 @@ This is INCORRECT. The correct format has three separate arrays inside an object
     if (!result || !result.style || typeof result.style !== "object") {
       console.log(
         `\n[StyleAgent] Invalid result format. Returning empty style object.`
-      );
+      )
       return {
         style: {
           all: [],
           chat: [],
           post: [],
         },
-      };
+      }
     }
 
     // Create a new style object to ensure correct structure
@@ -189,48 +189,48 @@ This is INCORRECT. The correct format has three separate arrays inside an object
         chat: [],
         post: [],
       },
-    };
+    }
 
     // Check if style is already an object with the correct properties
     if (result.style) {
-      const style = result.style;
+      const style = result.style
 
       // Handle the 'all' array
       if (Array.isArray(style.all)) {
-        normalizedStyle.style.all = [...style.all];
+        normalizedStyle.style.all = [...style.all]
       }
 
       // Handle the 'chat' array - also check for common typos like 'Bat' or 'Chat'
       if (Array.isArray(style.chat)) {
-        normalizedStyle.style.chat = [...style.chat];
+        normalizedStyle.style.chat = [...style.chat]
       } else if (Array.isArray(style.Chat)) {
         console.log(
           `\n[StyleAgent] Found 'Chat' property instead of 'chat'. Fixing...`
-        );
-        normalizedStyle.style.chat = [...style.Chat];
+        )
+        normalizedStyle.style.chat = [...style.Chat]
       } else if (Array.isArray(style.Bat)) {
         console.log(
           `\n[StyleAgent] Found 'Bat' property instead of 'chat'. Fixing...`
-        );
-        normalizedStyle.style.chat = [...style.Bat];
+        )
+        normalizedStyle.style.chat = [...style.Bat]
       } else if (Array.isArray(style.bat)) {
         console.log(
           `\n[StyleAgent] Found 'bat' property instead of 'chat'. Fixing...`
-        );
-        normalizedStyle.style.chat = [...style.bat];
+        )
+        normalizedStyle.style.chat = [...style.bat]
       }
 
       // Handle the 'post' array
       if (Array.isArray(style.post)) {
-        normalizedStyle.style.post = [...style.post];
+        normalizedStyle.style.post = [...style.post]
       } else if (Array.isArray(style.Post)) {
         console.log(
           `\n[StyleAgent] Found 'Post' property instead of 'post'. Fixing...`
-        );
-        normalizedStyle.style.post = [...style.Post];
+        )
+        normalizedStyle.style.post = [...style.Post]
       }
     }
 
-    return normalizedStyle;
+    return normalizedStyle
   }
 }

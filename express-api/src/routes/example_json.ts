@@ -1,3 +1,5 @@
+export type ExampleJson = typeof exampleJson
+
 export const exampleJson = [
   {
     bookmarkCount: 0,
