@@ -508,7 +508,7 @@ export const SectionBento = React.memo(function SectionBento() {
         Icon: ChartPieIcon,
         name: "Audience Analysis",
         description:
-          "Pinpoint high intent leads, hiding in your audience, then route them directly to your sales team.",
+          "Engage with the right content at the right time, skipping the noise.",
         href: "/",
         background: null,
         className: "sm:col-span-1 md:col-span-1",
@@ -530,7 +530,7 @@ export const SectionBento = React.memo(function SectionBento() {
             Everything Your Brand Needs
           </p>
           <h2 className="pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
-            Custom Build Digital Twins
+            Custom Built Digital Twins
           </h2>
           <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
             Launch agents that grow your brand autonomously
