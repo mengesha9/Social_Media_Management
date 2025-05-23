@@ -5,7 +5,8 @@ export const businessMetricsTable = pgTable("business_metrics", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   userId: uuid("user_id")
     .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
+    .notNull()
+    .unique(),
 
   // Financial metrics (stored as enum string values)
   annualRecurringRevenue: text("annual_recurring_revenue").notNull(),
