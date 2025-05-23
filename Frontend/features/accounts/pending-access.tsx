@@ -11,9 +11,6 @@ import CheckoutButton from "./pending-access-sections/checkout-button"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
 import KeepInTouch from "./pending-access-sections/keep-in-touch"
 
-// TODO: DOM: Make the checkout button work
-// TODO: DOM: Make the demo appointment LIGHT/DARK MODE
-
 export default function PendingAccess() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [pendingAccessValue, setPendingAccessValue] = useState<number | null>(
@@ -94,7 +91,11 @@ export default function PendingAccess() {
       case 1:
         return (
           <div className="mx-auto flex w-1/5 flex-col gap-4">
-            <KeepInTouch onCheckout={handleCheckoutComplete} />
+            <KeepInTouch />
+            <CheckoutButton
+              onCheckoutComplete={handleCheckoutComplete}
+              isLoading={isCheckingOut}
+            />
           </div>
         )
       case 2:
@@ -110,8 +111,8 @@ export default function PendingAccess() {
         )
       case 4:
         return (
-          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4">
-            <p>Thank you for your purchase!</p>
+          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4 text-center">
+            <p className="text-base text-gray-700">Thank you for your purchase! We&apos;ll be redirecting you to the curation process shortly.</p>
           </div>
         )
       default:

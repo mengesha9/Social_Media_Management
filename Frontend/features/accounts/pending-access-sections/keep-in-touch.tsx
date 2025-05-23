@@ -1,17 +1,8 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { EnvelopeIcon } from "@heroicons/react/24/outline"
 
-export default function KeepInTouch({
-  onCheckout,
-}: {
-  onCheckout: () => void
-}) {
-  const handleCheckout = async () => {
-    onCheckout()
-  }
-
+export default function KeepInTouch() {
   return (
     <div className="mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
       <div className="flex w-fit items-center justify-between rounded-md border border-gray-200 p-2">
@@ -24,43 +15,6 @@ export default function KeepInTouch({
           Thank you for your interest in Squib
         </p>
       </div>
-
-      <Button onClick={handleCheckout}>Checkout Now</Button>
     </div>
   )
 }
-
-/**
- * The `handleCheckout` function updates a user's pending_access value in Supabase to 3 and then
- * reloads the page to reflect the changes.
- * @returns The `handleCheckout` function is returning a Promise since it is an async function. The
- * function will return either the result of the successful execution or an error if an exception
- * occurs during the checkout process.
- */
-
-// const handleCheckout = async () => {
-//   try {
-//     // Set the pending_access value to 3 in Supabase
-//     const supabase = createClient()
-
-//     // First get the current user
-//     const { data: userData } = await supabase.auth.getUser()
-//     if (!userData?.user) {
-//       console.error("No user found")
-//       return
-//     }
-
-//     // Update the user's pending_access value
-//     const { error } = await updateArr(3)
-
-//     if (error) {
-//       console.error("Error updating user:", error)
-//       return
-//     }
-
-//     // Force reload the page to show the new state
-//     window.location.href = window.location.href
-//   } catch (error) {
-//     console.error("Error during checkout:", error)
-//   }
-// }
