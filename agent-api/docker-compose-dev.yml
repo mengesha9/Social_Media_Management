@@ -4,8 +4,6 @@ services:
     # build:
     # context: .
     # dockerfile: config/vector.Dockerfile
-    env_file:
-      - .env
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
       - VECTOR_LOG=debug
@@ -23,6 +21,39 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+  scrapper:
+    image: magacek/staging-scrapper:latest
+    platform: linux/amd64
+    # build:
+    # context: ../scrapper
+    # dockerfile: Dockerfile
+    # target: ${BUILD_TARGET:-dev}
+    environment:
+      PORT: 5055
+      OPENAI_API_KEY: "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"
+    ports:
+      - "5055:5055"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "1"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
   twitter-scraper:
     image: magacek/staging-twitter-scraper:latest
     # # build:
@@ -32,36 +63,27 @@ services:
     #volumes:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
-    env_file:
-      - .env
     environment:
-      - PORT=3000
-      - TWITTER_USERNAME=${STAGING_TWITTER_USERNAME}
-      - TWITTER_PASSWORD=${STAGING_TWITTER_PASSWORD}
-      - TWITTER_EMAIL=${STAGING_TWITTER_EMAIL}
-      # TWITTER_COOKIES: |
-#      #  [{\"name\":\"__cf_bm\",\"value\":\"lFqbizPyqrvXl0q8_jFY7bMsnexqYjv_JU8kKdx6Fmo-1747865976-1.0.1.1-yxgUB7IxtwaMZdjJXPk_dmqGdi5WI5U1kb1B4Auv6Sl9d4wvDVDR9mYMvLrKH.zbO6UbfOS6K0hJ_28P3XLTK2UVpBxEGEtx3xq1X9o8op7Zrx8.jVXqipbqTAAtlzkP\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1747867776.164281,\"size\":198,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"twid\",\"value\":\"u%3D1925311039786160128\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1779401975.956205,\"size\":27,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"Noo
-#ne\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"lang\",\"value\":\"en\",\"domain\":\"x.com\",\"path\":\"/\",\"expires\":-1,\"size\":6,\"httpOnly\":false,\"secure\":false,\"session\":true,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"ct0\",\"value\":\"523e2673d21dba6a05a5b248406c7c867e72071c7100d69fd7c593d7b70c930c3c13f71a65c1874b843d2de27a1c6d0cec7ebf7b79c9c52300ec85446664ca28c6167f7a69efd36a2fb2b312014b0d5d\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425974.569128,\"size\":163,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"Lax\",\"priority\":\"Medium\\
-#",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"att\",\"value\":\"1-uUjMPv0pQf8yLTrShkCdyZ2fNXqTHAPJ5eLZ69En\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1747952374.782932,\"size\":45,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"auth_token\",\"value\":\"689e0c15f24c747bc438b7cc2b2a7b5adcf3427b\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425974.181378,\"size\":50,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"pp
-#ersonalization_id\",\"value\":\"\\"v1_FjZ0yUWC/PdvtbJ1XU1gJg==\\"\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425919.187985,\"size\":47,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"kdt\",\"value\":\"3PWA916tLU5WB7CmIUiFm3B9OCndHVq8RyOFuZeV\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425974.181079,\"size\":43,\"httpOnly\":true,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_marketing\",\"value\":\"v1%3A174786591912744625\",\"domain\":\".x.com\",\"pathh
-#\":\"/\",\"expires\":1782425975.563787,\"size\":41,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id\",\"value\":\"v1%3A174786591912744625\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425919.149433,\"size\":31,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_ads\",\"value\":\"v1%3A174786591912744625\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782425975.563707,\"size\":35,\"httpOnly\":false,\"secure\":true,\"sess
-#sion\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"gt\",\"value\":\"1925315326587126081\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1747874919.188023,\"size\":21,\"httpOnly\":false,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"}]
-      - TWITTER_COOKIES=${STAGING_TWITTER_COOKIES}
-      - OPENAI_API_KEY=${STAGING_OPENAI_API_KEY}
-      - TOGETHER_API_KEY=${STAGING_TOGETHER_API_KEY}
-      - REDIS_ENABLE_CLUSTER=true
-      - REDIS_CLUSTER_NODES=[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]
-      - REDIS_CLUSTER_MAX_REDIRECTIONS=128
-      - REDIS_CLUSTER_SCALE_READS=all
-      - REDIS_PASSWORD=${STAGING_REDIS_PASSWORD}
-      - MAX_TWEETS=100
-      - MIN_DELAY=1000
-      - MAX_DELAY=3000
-      - MAX_RETRIES=5
-      - RETRY_DELAY=5000
-      - MAX_JOBS_PER_USER=5
-      - MAX_CONCURRENT_JOBS_PER_USER=1
-      - JOB_COOLDOWN_MS=60000
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      TWITTER_USERNAME: alec15242150061
+      TWITTER_PASSWORD: dZN4DvY3YqdnyFIE
+      TWITTER_EMAIL: alec@agent-ws.com
+      OPENAI_API_KEY: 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
+      TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
+      REDIS_ENABLE_CLUSTER: "true"
+      REDIS_CLUSTER_NODES: '[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]'
+      REDIS_CLUSTER_MAX_REDIRECTIONS: "128"
+      REDIS_CLUSTER_SCALE_READS: "all"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MAX_TWEETS: 100
+      MIN_DELAY: 1000
+      MAX_DELAY: 3000
+      MAX_RETRIES: 5
+      RETRY_DELAY: 5000
+      MAX_JOBS_PER_USER: 5
+      MAX_CONCURRENT_JOBS_PER_USER: 1
+      JOB_COOLDOWN_MS: 60000
     ports:
       - "3000:3000"
     networks:
@@ -92,17 +114,14 @@ services:
     env_file:
       - .env
     environment:
-      - CLIENT_CERT_URL
       - FIREBASE_ADMIN_PROJECT_ID
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
-      - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
+      - CLIENT_CERT_URL
       - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
       - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
       - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
-      - SUPABASE_JWT_SECRET=DcbYhP5gG6crjg94XG7jCWwd+ZQPJbyfRT5QVF+ZNqHnVXyvRprWvBOxo+r8R8KTMbgS8zd32bDup2Fl03hwDg==
-      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
     deploy:
       resources:
         limits:
@@ -125,41 +144,39 @@ services:
     platform: linux/amd64
     stdin_open: true
     tty: true
-    env_file:
-      - .env
     environment:
-      - ELIZA_SECRET=${STAGING_ELIZA_SECRET}
-      - ENCRYPTION_KEY=${STAGING_ENCRYPTION_KEY}
-      - POSTGRES_URL=${STAGING_POSTGRES_URL}
-      - TOGETHER_API_KEY=${STAGING_TOGETHER_API_KEY}
-      - USE_OPENAI_EMBEDDING=true
-      - OPENAI_API_KEY=${STAGING_OPENAI_API_KEY}
-      - REDPILL_API_KEY=${STAGING_REDPILL_API_KEY}
-      - ELEVENLABS_MODEL_ID=eleven_multilingual_v2
-      - ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
-      - ELEVENLABS_VOICE_STABILITY=0.5
-      - ELEVENLABS_VOICE_SIMILARITY_BOOST=0.9
-      - ELEVENLABS_VOICE_STYLE=0.66
-      - ELEVENLABS_VOICE_USE_SPEAKER_BOOST=false
-      - ELEVENLABS_OPTIMIZE_STREAMING_LATENCY=4
-      - ELEVENLABS_OUTPUT_FORMAT=pcm_16000
-      - TWITTER_DRY_RUN=false
-      - X_SERVER_URL=https://api.red-pill.ai/v1
-      - BIRDPEYE_API_KEY=${STAGING_BIRDPEYE_API_KEY}
-      - SOL_ADDRESS=${STAGING_SOL_ADDRESS}
-      - SLIPPAGE=1
-      - RPC_URL=https://api.mainnet-beta.solana.com
-      - HELIUS_API_KEY=${STAGING_HELIUS_API_KEY}
-      - SERVER_PORT=3000
-      - WALLET_SECRET_SALT=secret_salt
-      - POST_INTERVAL_MIN=10
-      - POST_INTERVAL_MAX=20
-      - ENFORCE_POST_INTERVAL=true
-      - IQSOlRPC=${STAGING_IQSOlRPC}
-      - ENABLE_ACTION_PROCESSING=true
-      - IQ_WALLET_ADDRESS=${STAGING_IQ_WALLET_ADDRESS}
-      - AGENT_API_URL=http://manager:8080
-      - TURBO_TELEMETRY_DISABLED=1
+      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
+      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
+      POSTGRES_URL: "postgres://user:SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz%2B2ha7%2FMFI%3D@db:5432/dbname"
+      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
+      USE_OPENAI_EMBEDDING: "true"
+      OPENAI_API_KEY: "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"
+      REDPILL_API_KEY: "<redpill-api-key>"
+      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
+      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
+      ELEVENLABS_VOICE_STABILITY: "0.5"
+      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+      ELEVENLABS_VOICE_STYLE: "0.66"
+      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+      TWITTER_DRY_RUN: "false"
+      X_SERVER_URL: "https://api.red-pill.ai/v1"
+      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
+      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
+      SLIPPAGE: "1"
+      RPC_URL: "https://api.mainnet-beta.solana.com"
+      HELIUS_API_KEY: "<helius-api-key>"
+      SERVER_PORT: "3000"
+      WALLET_SECRET_SALT: "secret_salt"
+      POST_INTERVAL_MIN: "10"
+      POST_INTERVAL_MAX: "20"
+      ENFORCE_POST_INTERVAL: "true"
+      IQSOlRPC: ""
+      ENABLE_ACTION_PROCESSING: "true"
+      IQ_WALLET_ADDRESS: ""
+      AGENT_API_URL: "http://manager:8080"
+      TURBO_TELEMETRY_DISABLED: "1"
     depends_on:
       - db
     networks:
@@ -185,15 +202,13 @@ services:
       - backend
     ports:
       - "127.0.0.1:5433:5432"
-    env_file:
-      - .env
     environment:
-      - POSTGRES_PASSWORD=${STAGING_POSTGRES_PASSWORD}
-      - POSTGRES_USER=${STAGING_POSTGRES_USER}
-      - POSTGRES_DB=${STAGING_POSTGRES_DB}
-      - POSTGRES_HOST_AUTH_METHOD=scram-sha-256
-      - POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=scram-sha-256
-      - POSTGRES_PORT=5432
+      POSTGRES_PASSWORD: "SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz+2ha7/MFI="
+      POSTGRES_USER: "user"
+      POSTGRES_DB: "dbname"
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      POSTGRES_PORT: "5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -335,18 +350,23 @@ services:
       - "8082:8081"
     networks:
       - backend
-    env_file:
-      - .env
     environment:
       - PORT=8081
-      - SUPABASE_URL=${STAGING_SUPABASE_URL}
-      - DATABASE_URL=${STAGING_DATABASE_URL}
-      - SUPABASE_SERVICE_ROLE=${STAGING_SUPABASE_SERVICE_ROLE}
-      - STRIPE_ENDPOINT_SECRET=${STAGING_STRIPE_ENDPOINT_SECRET}
-      - STRIPE_SK=${STAGING_STRIPE_SK}
-      - HOURLY_PRICE_ID=${STAGING_HOURLY_PRICE_ID}
-      - MONTHLY_PRICE_ID=${STAGING_MONTHLY_PRICE_ID}
-      - ADDITIONAL_AGENT_PRICE_ID=${STAGING_ADDITIONAL_AGENT_PRICE_ID}
+      # uncomment below for local dev
+      # - SUPABASE_URL=http://127.0.0.1:54321
+      # - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+      # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
+      # uncomment below for deploymnet
+      - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
+      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      # end here
+      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
+      - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
+      - MONTHLY_PRICE_ID=price_1QpI9kFfI2kt71w5oQnT28Gp
+      - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
     depends_on:
       - manager
     logging:
@@ -377,4 +397,3 @@ volumes:
 networks:
   backend:
     name: backend
-
