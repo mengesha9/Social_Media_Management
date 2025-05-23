@@ -82,7 +82,7 @@ export default function ArrForm() {
             name="arr"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm sm:text-base">Annual Recurring Revenue (ARR)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Annual Recurring Revenue</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
@@ -90,7 +90,7 @@ export default function ArrForm() {
                 >
                   <FormControl>
                     <SelectTrigger className="w-full text-sm">
-                      <SelectValue placeholder="Select annual revenue" />
+                      <SelectValue placeholder="Select ARR" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -111,7 +111,7 @@ export default function ArrForm() {
             name="acv"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm sm:text-base">Average Contract Value (ACV)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Average Contract Value</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
@@ -119,7 +119,7 @@ export default function ArrForm() {
                 >
                   <FormControl>
                     <SelectTrigger className="w-full text-sm">
-                      <SelectValue placeholder="Select average contract value" />
+                      <SelectValue placeholder="Select ACV" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -140,7 +140,7 @@ export default function ArrForm() {
             name="ltv"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm sm:text-base">Customer Lifetime Value (LTV)</FormLabel>
+                <FormLabel className="text-sm sm:text-base">Customer Lifetime Value</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
@@ -148,7 +148,7 @@ export default function ArrForm() {
                 >
                   <FormControl>
                     <SelectTrigger className="w-full text-sm">
-                      <SelectValue placeholder="Select lifetime value" />
+                      <SelectValue placeholder="Select LTV" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -177,7 +177,7 @@ export default function ArrForm() {
                 >
                   <FormControl>
                     <SelectTrigger className="w-full text-sm">
-                      <SelectValue placeholder="Select referral source" />
+                      <SelectValue placeholder="Select source" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
