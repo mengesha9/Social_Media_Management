@@ -37,7 +37,7 @@ const content: {
     icon: UserSearchIcon,
     title: "Know Your Audience",
     description:
-      "Gain deep insights into audience sentiment, interactions, demographic trends, and location data. Use this data to improve your sales pipeline and customer journey.",
+      "Our proprietary social engine guides your digital twin to engage with the right content at the right time, skipping the noise.",
   },
   {
     icon: WindowIcon,

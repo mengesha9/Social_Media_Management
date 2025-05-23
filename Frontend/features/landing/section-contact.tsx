@@ -56,10 +56,10 @@ const content: {
   {
     key: "demo",
     icon: PhoneIcon,
-    label: "General Email",
+    label: "Information",
     note: "Let's talk shop",
-    value: "hi@heysquib.com",
-    href: "mailto:hi@heysquib.com",
+    value: "info@heysquib.com",
+    href: "mailto:info@heysquib.com",
   },
 ]
 

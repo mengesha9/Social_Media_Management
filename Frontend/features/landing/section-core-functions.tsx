@@ -9,7 +9,7 @@ const platforms = [
     alt: "Twitter",
     title: "Twitter Automation",
     description:
-      "Posting on Twitter is a grind. Squib's AI learns your brand and engages for you - authentically.",
+      "Posting on Twitter is a grind. Squib's AI learns your voice and engages for you - authentically.",
     comingSoon: false,
   },
   {
@@ -17,7 +17,7 @@ const platforms = [
     alt: "LinkedIn",
     title: "LinkedIn Outreach",
     description:
-      "Squib connects you to high-value leads with tailored messaging on LinkedIn. Coming soon!",
+      "Squib analyzes your LinkedIn feed delivering high quality posts and replies to your audience.",
     comingSoon: true,
   },
   {
@@ -25,7 +25,7 @@ const platforms = [
     alt: "Facebook",
     title: "Facebook Community Engagement",
     description:
-      "Squib manages replies and grows your presence in Facebook groups and communities. Coming soon!",
+      "Auto-join communities, engage with members, and grow your presence.",
     comingSoon: true,
   },
   {
@@ -33,7 +33,7 @@ const platforms = [
     alt: "Instagram",
     title: "Instagram Consistency",
     description:
-      "Squib helps you post with creativity and timing for consistent growth. Coming soon!",
+      "Generate high-value captions alongside high quality images with automated DM campaigns.",
     comingSoon: true,
   },
   {
@@ -41,7 +41,7 @@ const platforms = [
     alt: "Discord",
     title: "Discord Moderation",
     description:
-      "Squib moderates welcomes users and engages your server 24/7 - automatically. Coming soon!",
+      "Moderate your server asynchronously, answer questions , and engage with your community automatically.",
     comingSoon: true,
   },
 ]
