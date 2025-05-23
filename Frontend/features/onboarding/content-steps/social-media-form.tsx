@@ -9,7 +9,10 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Check } from "lucide-react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
@@ -21,73 +24,139 @@ const formSchema = z.object({
 })
 
 export function SocialMediaForm() {
+  const [isLoading, setIsLoading] = useState(false)
+  const {
+    handleStepOneCompleted,
+    authenticated,
+    setAuthenticated,
+    setActiveStepSlug,
+  } = useOnboarding()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: "",
-      password: "",
-      email: "",
+      username: "djnash",
+      password: "12345678",
+      email: "dj@heysquib.com",
     },
   })
 
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     console.log(data)
+
+    // Simulate API call
+    setIsLoading(true)
+    await new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({ success: true })
+      }, 1000)
+    })
+    setIsLoading(false)
+    setAuthenticated(true)
+
+    handleStepOneCompleted("socialMedia", true)
+  }
+
+  const handleReset = () => {
+    setAuthenticated(false)
+    form.reset()
+    handleStepOneCompleted("socialMedia", false)
+  }
+
+  const handleNext = () => {
+    setActiveStepSlug("business-goals")
   }
 
   return (
-    <SectionCard>
-      <Form {...form}>
-        <form
-          id="formOne"
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-6"
-        >
-          <FormField
-            control={form.control}
-            name="username"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel>Username</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+    <div className="flex flex-col gap-4">
+      <SectionCard>
+        <Form {...form}>
+          <form
+            id="formOne"
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-6"
+          >
+            <FormField
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel>Username</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled={authenticated} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <PasswordInput {...field} disabled={authenticated} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled={authenticated} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {authenticated && <AuthenticatedSuccess />}
+            {!authenticated && (
+              <div className="flex">
+                <Button
+                  type="submit"
+                  form="formOne"
+                  variant="outline-primary"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Authenticating..." : "Authenticate Account"}
+                </Button>
+              </div>
             )}
-          />
-          <FormField
-            control={form.control}
-            name="username"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel>Password</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="username"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="flex">
-            <Button type="submit" form="formOne" variant="outline-primary">
-              Authenticate Account
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </SectionCard>
+          </form>
+        </Form>
+      </SectionCard>
+      {authenticated && (
+        <div className="flex justify-between">
+          <Button variant="outline" onClick={handleReset}>
+            Reset
+          </Button>
+          <Button onClick={handleNext}>Next</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AuthenticatedSuccess() {
+  return (
+    <div className="flex w-fit items-center gap-4 rounded-lg border border-green-600/20 bg-green-50/80 px-6 py-4">
+      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 ring-4 ring-green-50">
+        <Check className="h-5 w-5 text-green-600" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold text-green-900">
+          Successfully Authenticated
+        </h3>
+        <p className="text-sm text-green-700">
+          Your Twitter account has been connected successfully. You&apos;re
+          ready to start creating content.
+        </p>
+      </div>
+    </div>
   )
 }

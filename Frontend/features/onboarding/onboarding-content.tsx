@@ -2,6 +2,7 @@
 
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import { BusinessGoalsForm } from "./content-steps/business-goals-form"
+import { DemoRegistrationForm } from "./content-steps/demo-registration-form"
 import { PostReviewForm } from "./content-steps/post-review-form"
 import { PublicInspirationForm } from "./content-steps/public-inspiration-form"
 import { ReplyReviewForm } from "./content-steps/reply-review-form"
@@ -23,7 +24,7 @@ export function OnboardingContent() {
       case "public-inspiration":
         return <PublicInspirationForm />
       case "demo-registration":
-        return <p>Demo Registration</p>
+        return <DemoRegistrationForm />
       case "post-review":
         return <PostReviewForm />
       case "reply-review":

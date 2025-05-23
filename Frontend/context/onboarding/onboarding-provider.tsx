@@ -139,6 +139,16 @@ interface OnboardingContextType {
   content: OnboardingItem
   activeStepSlug: string | undefined
   setActiveStepSlug: (slug: string) => void
+  handleStepOneCompleted: (slug: string, completed: boolean) => void
+  stepOneCompletion: {
+    socialMedia: boolean
+    businessGoals: boolean
+    publicInspiration: boolean
+  }
+  allStepsOneCompleted: boolean
+  userStep: number
+  authenticated: boolean
+  setAuthenticated: (authenticated: boolean) => void
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -152,12 +162,27 @@ export function OnboardingProvider({
 }) {
   const [activeStepSlug, setActiveStepSlug] = useState<string>()
   const [userStep, setUserStep] = useState<number>(1)
+  const [authenticated, setAuthenticated] = useState(false)
   const [content, setContent] = useState<OnboardingItem>({
     step: 1,
     title: "",
     description: "",
     content: [],
   })
+  const [stepOneCompletion, setStepOneCompletion] = useState({
+    socialMedia: false,
+    businessGoals: false,
+    publicInspiration: false,
+  })
+
+  const allStepsOneCompleted =
+    stepOneCompletion.socialMedia &&
+    stepOneCompletion.businessGoals &&
+    stepOneCompletion.publicInspiration
+
+  useEffect(() => {
+    console.log(stepOneCompletion)
+  }, [stepOneCompletion]) 
 
   useEffect(() => {
     const fetchProcess = async () => {
@@ -179,9 +204,32 @@ export function OnboardingProvider({
     }
   }, [userStep])
 
+  useEffect(() => {
+    if (allStepsOneCompleted && userStep === 1) {
+      setActiveStepSlug("demo-registration")
+    }
+  }, [allStepsOneCompleted, userStep])
+
+  const handleStepOneCompleted = (slug: string, completed: boolean) => {
+    setStepOneCompletion((prev) => ({
+      ...prev,
+      [slug]: completed,
+    }))
+  }
+
   return (
     <OnboardingContext.Provider
-      value={{ content, activeStepSlug, setActiveStepSlug }}
+      value={{
+        content,
+        activeStepSlug,
+        setActiveStepSlug,
+        handleStepOneCompleted,
+        stepOneCompletion,
+        allStepsOneCompleted,
+        userStep,
+        authenticated,
+        setAuthenticated,
+      }}
     >
       {children}
     </OnboardingContext.Provider>

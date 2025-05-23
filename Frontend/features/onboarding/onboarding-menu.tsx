@@ -1,27 +1,36 @@
 import {
-    OnboardingContent,
-    useOnboarding,
+  OnboardingContent,
+  useOnboarding,
 } from "@/context/onboarding/onboarding-provider"
 import { cn } from "@/utils/ui/utils"
 
 export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
-  const { activeStepSlug, setActiveStepSlug } = useOnboarding()
+  const { activeStepSlug, setActiveStepSlug, allStepsOneCompleted, userStep } =
+    useOnboarding()
 
   return (
     <div className="flex flex-col gap-4">
       {items.map((item, index) => {
         const isActive = activeStepSlug === item.slug
+        const isDemoRegistration = item.slug === "demo-registration"
+        const isDisabled =
+          (allStepsOneCompleted && userStep === 1 && !isDemoRegistration) ||
+          (isDemoRegistration && !allStepsOneCompleted && userStep === 1)
 
         return (
           <button
             key={index}
+            type="button"
+            disabled={isDisabled}
             className={cn(
               "flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300",
               isActive
                 ? "border-gray-200 bg-gray-100 shadow-xs"
-                : "group border-transparent bg-transparent opacity-90 hover:border-gray-200 hover:bg-gray-100 hover:opacity-100 hover:shadow-xs"
+                : "group border-transparent bg-transparent opacity-90 hover:border-gray-200 hover:bg-gray-100 hover:opacity-100 hover:shadow-xs",
+              isDisabled &&
+                "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent hover:opacity-50 hover:shadow-none"
             )}
-            onClick={() => setActiveStepSlug(item.slug ?? "")}
+            onClick={() => !isDisabled && setActiveStepSlug(item.slug ?? "")}
           >
             <div
               className={cn(

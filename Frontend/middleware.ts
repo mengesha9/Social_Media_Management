@@ -82,14 +82,6 @@ export async function middleware(request: NextRequest) {
   const isOnCurationPage = request.nextUrl.pathname === "/onboarding"
   const isOnDashboardPage = request.nextUrl.pathname.startsWith("/dashboard")
 
-  // Special paths
-  // const isOnPendingAccess =
-  //   request.nextUrl.pathname === "/accounts/pending-access"
-  // const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
-  // const isOnUpdatePassword =
-  //   request.nextUrl.pathname === "/accounts/update-password"
-  // const isOnDefaultOnboarding = request.nextUrl.pathname === "/onboarding"
-
   // Handle authenticated users
   if (user.data.user) {
     const needsOnboarding =
@@ -97,10 +89,10 @@ export async function middleware(request: NextRequest) {
     const pendingAccessStep = user.data.user?.user_metadata?.pending_access
     const needsUpdatePassword =
       user.data.user?.user_metadata?.isRegistered === false
-    const needsCuration = pendingAccessStep === 4
-    const needsDashboard = pendingAccessStep === 5
+    const needsCuration = pendingAccessStep === 5
+    const needsDashboard = pendingAccessStep === 6
     const isPendingUser =
-      user.data.user?.user_metadata?.pending_access < 4 &&
+      user.data.user?.user_metadata?.pending_access < 5 &&
       user.data.user?.user_metadata?.pending_access >= 0
 
     try {

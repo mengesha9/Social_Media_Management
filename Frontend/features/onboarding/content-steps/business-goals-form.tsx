@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
@@ -50,6 +51,7 @@ const competitorAnalysis = z.object({
 
 export function BusinessGoalsForm() {
   const [formNumber, setFormNumber] = useState(1)
+  const { setActiveStepSlug, handleStepOneCompleted } = useOnboarding()
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
@@ -126,6 +128,9 @@ export function BusinessGoalsForm() {
   ) => {
     console.log(data)
     console.log("Done with all forms")
+
+    setActiveStepSlug("public-inspiration")
+    handleStepOneCompleted("businessGoals", true)
   }
 
   const renderForm = () => {
@@ -393,9 +398,12 @@ function FormThree({
     <div className="flex flex-col gap-4">
       <SectionCard>
         <div className="flex flex-col gap-1">
-          <h3 className="text-md font-medium">Target Audience & Conversion Goals</h3>
+          <h3 className="text-md font-medium">
+            Target Audience & Conversion Goals
+          </h3>
           <p className="text-sm text-gray-500">
-            Help us understand who you want to reach and how you want to convert them into customers
+            Help us understand who you want to reach and how you want to convert
+            them into customers
           </p>
         </div>
       </SectionCard>
@@ -542,7 +550,8 @@ function FormFour({
         <div className="flex flex-col gap-1">
           <h3 className="text-md font-medium">Online Product Strategy</h3>
           <p className="text-sm text-gray-500">
-            Tell us about your online product and how you want to balance promoting it with your other services
+            Tell us about your online product and how you want to balance
+            promoting it with your other services
           </p>
         </div>
       </SectionCard>
@@ -626,9 +635,12 @@ function FormFive({
     <div className="flex flex-col gap-4">
       <SectionCard>
         <div className="flex flex-col gap-1">
-          <h3 className="text-md font-medium">Market Research & Industry Network</h3>
+          <h3 className="text-md font-medium">
+            Market Research & Industry Network
+          </h3>
           <p className="text-sm text-gray-500">
-            Help us understand your competitors and professional network to create more informed content
+            Help us understand your competitors and professional network to
+            create more informed content
           </p>
         </div>
       </SectionCard>
