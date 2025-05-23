@@ -63,20 +63,12 @@ export const TextRevealSize: FC<TextRevealSizeProps> = ({
                 const opacity = useTransform(progress, [start, end], [0, 1])
                 const scale = useTransform(progress, [start, end], [0.9, 1.05])
 
-                const isHighlighted1 = word === "grind" || word === "grind."
-                const isHighlighted2 =
-                  word === "messaging" || word === "messaging."
-
                 return (
                   <span key={wordIndex} className="relative mr-0 md:mr-0">
                     <span className="absolute opacity-30">{word}</span>
                     <motion.span
                       style={{ opacity, scale }}
-                      className={cn(
-                        "text-foreground inline-block",
-                        isHighlighted1 && "text-red-500",
-                        isHighlighted2 && "text-primary"
-                      )}
+                      className="text-foreground inline-block"
                     >
                       {word}
                     </motion.span>
