@@ -27,10 +27,11 @@ export enum Ltv {
 }
 
 export enum ReferralSource {
+  EVENT = "IN_PERSON_EVENT",
   X = "X_TWITTER",
   LINKEDIN = "LINKEDIN",
+  GOOGLE = "GOOGLE",
   EMAIL = "EMAIL",
-  SEARCH_ENGINE = "SEARCH_ENGINE",
   REFERRAL = "REFERRAL",
   OTHER = "OTHER"
 }
@@ -62,11 +63,11 @@ export const ONBOARDING_SOCIAL_CHANNEL_OPTIONS = [
 ] as Option[]
 
 export const ONBOARDING_ARR_OPTIONS = [
-  { value: Arr.A, label: "Less than 250k" },
-  { value: Arr.B, label: "250k - 500k" },
-  { value: Arr.C, label: "500k - 1M" },
-  { value: Arr.D, label: "1M - 5M" },
-  { value: Arr.E, label: "More than 5M" },
+  { value: Arr.A, label: "Less than $250k" },
+  { value: Arr.B, label: "$250k - $500k" },
+  { value: Arr.C, label: "$500k - $1M" },
+  { value: Arr.D, label: "$1M - $5M" },
+  { value: Arr.E, label: "More than $5M" },
 ] as Option[]
 
 export const ONBOARDING_ACV_OPTIONS = [
@@ -88,10 +89,11 @@ export const ONBOARDING_LTV_OPTIONS = [
 ] as Option[]
 
 export const ONBOARDING_REFERRAL_OPTIONS = [
+  { value: ReferralSource.EVENT, label: "In-person event" },
   { value: ReferralSource.X, label: "X (Twitter)" },
-  { value: ReferralSource.LINKEDIN, label: "LinkedIn Professional Network" },
+  { value: ReferralSource.LINKEDIN, label: "LinkedIn" },
+  { value: ReferralSource.GOOGLE, label: "Google" },
   { value: ReferralSource.EMAIL, label: "Email" },
-  { value: ReferralSource.SEARCH_ENGINE, label: "Online Search" },
-  { value: ReferralSource.REFERRAL, label: "Professional Referral" },
-  { value: ReferralSource.OTHER, label: "Other Business Channel" },
+  { value: ReferralSource.REFERRAL, label: "Referral" },
+  { value: ReferralSource.OTHER, label: "Other" },
 ] as Option[]
