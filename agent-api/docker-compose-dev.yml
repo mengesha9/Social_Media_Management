@@ -118,6 +118,8 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
+      - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
+      - SCRAPER_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
       - DATABASE_URL=postgresql://postgres.tezaztdljxfroutxoejr:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:5432/postgres
       - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlemF6dGRsanhmcm91dHhvZWpyIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0ODAyODA0NywiZXhwIjoyMDYzNjA0MDQ3fQ.oTG5yrb9BrMuCZyqTC1zD2cSDGc5I1Sb4owbvoj9MfE
       - NEXT_PUBLIC_SUPABASE_URL=https://tezaztdljxfroutxoejr.supabase.co
