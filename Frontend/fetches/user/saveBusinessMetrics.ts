@@ -9,16 +9,25 @@ import { z } from "zod"
 
 export type BusinessMetricsInput = z.infer<typeof businessSchema>
 
-export async function saveBusinessMetrics(data: BusinessMetricsInput) {
+export async function saveBusinessMetrics(
+  businessMetrics: BusinessMetricsInput
+): Promise<{
+  data: { success: boolean } | null
+  error: string | null
+}> {
   try {
-    const result = businessSchema.safeParse(data)
+    if (!businessMetrics) {
+      return { data: null, error: "No data provided" }
+    }
+
+    const result = businessSchema.safeParse(businessMetrics)
     if (!result.success) {
       return { data: null, error: "Invalid business metrics data" }
     }
 
     // Determine if ARR is high enough for the demo based on enum value
     // Value is high enough if it's B (250k-500k) or higher
-    const isHighRevenue = data.arr !== Arr.A
+    const isHighRevenue = result.data.arr !== Arr.A
     const pendingAccessValue = isHighRevenue ? 2 : 1
 
     // Get current user
@@ -45,47 +54,31 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
     }
 
     // Check if the business metrics record already exists
-    let existingRecord
-    try {
-      existingRecord = await db
-        .select()
-        .from(businessMetricsTable)
-        .where(eq(businessMetricsTable.userId, user.id))
-    } catch (error) {
-      console.error(`Error fetching business metrics. id: ${user.id}`, error)
-      return { data: null, error: "Failed to fetch business metrics" }
-    }
+    const existingRecords = await db
+      .select()
+      .from(businessMetricsTable)
+      .where(eq(businessMetricsTable.userId, user.id))
 
-    if (existingRecord) {
+    if (existingRecords.length > 0) {
       // Update existing record
-      try {
-        await db
-          .update(businessMetricsTable)
-          .set({
-            annualRecurringRevenue: data.arr,
-            averageContractValue: data.acv,
-            lifetimeValue: data.ltv,
-            updatedAt: new Date(),
-            referralSource: data.referralSource,
-          })
-          .where(eq(businessMetricsTable.userId, user.id))
-      } catch (error) {
-        console.error("Error updating business metrics:", error)
-        return { data: null, error: "Failed to update business metrics" }
-      }
-    } else {
-      try {
-        await db.insert(businessMetricsTable).values({
-          userId: user.id,
-          annualRecurringRevenue: data.arr,
-          averageContractValue: data.acv,
-          lifetimeValue: data.ltv,
-          referralSource: data.referralSource,
+      await db
+        .update(businessMetricsTable)
+        .set({
+          annualRecurringRevenue: result.data.arr,
+          averageContractValue: result.data.acv,
+          lifetimeValue: result.data.ltv,
+          updatedAt: new Date(),
+          referralSource: result.data.referralSource,
         })
-      } catch (error) {
-        console.error("Error inserting business metrics:", error)
-        return { data: null, error: "Failed to insert business metrics" }
-      }
+        .where(eq(businessMetricsTable.userId, user.id))
+    } else {
+      await db.insert(businessMetricsTable).values({
+        userId: user.id,
+        annualRecurringRevenue: result.data.arr,
+        averageContractValue: result.data.acv,
+        lifetimeValue: result.data.ltv,
+        referralSource: result.data.referralSource,
+      })
     }
 
     return { data: { success: true }, error: null }

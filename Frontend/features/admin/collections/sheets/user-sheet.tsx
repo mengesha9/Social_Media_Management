@@ -1,15 +1,83 @@
 import { useCollection } from "@/context/admin/collection-provider"
+import { fetchUserSheet } from "@/mutations/admin/collections/fetchUserSheet"
+import { usersTable } from "@squib/db"
+import { InferSelectModel } from "drizzle-orm"
+import { CalendarPlusIcon, LeafIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 export default function UserSheet() {
   const { userSheet } = useCollection()
 
+  const [data, setData] = useState<{
+    user: InferSelectModel<typeof usersTable> | null
+  } | null>(null)
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (!userSheet?.id) return
+      const { data, error } = await fetchUserSheet(userSheet.id)
+
+      if (error) {
+        console.error(error)
+        return
+      }
+
+      setData({ user: data })
+    }
+    fetchUser()
+  }, [userSheet])
+
+  if (!data) return null
+
   return (
-    <div className="p-3">
-      <p>{userSheet?.fullName}</p>
-      <p>{userSheet?.email}</p>
-      <p>{userSheet?.timezone}</p>
-      <p>{userSheet?.createdAt.toLocaleDateString()}</p>
-      <p>{userSheet?.plan}</p>
+    <div className="flex flex-col gap-4 p-3">
+      <div className="flex items-center gap-3 rounded-md border border-gray-200 p-2">
+        <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 bg-white p-2">
+          <p className="text-2xl font-medium">
+            {data.user?.fullName
+              ?.split(" ")
+              .map((name) => name[0])
+              .join("")}
+          </p>
+        </div>
+        <div className="flex flex-col">
+          <p className="text-md font-medium">{data.user?.fullName}</p>
+          <p className="text-sm text-gray-500">{data.user?.email}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarPlusIcon className="h-4 w-4 text-gray-800" />
+              <h4 className="text-sm font-medium text-gray-900">Created At</h4>
+            </div>
+            <p className="text-sm text-gray-500">
+              {data.user?.createdAt.toLocaleDateString(undefined, {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <LeafIcon className="h-4 w-4 text-gray-800" />
+              <h4 className="text-sm font-medium text-gray-900">
+                Current Plan
+              </h4>
+            </div>
+            <p className="text-sm text-gray-500">
+              {data.user?.plan
+                ? data.user.plan.charAt(0).toUpperCase() +
+                  data.user.plan.slice(1)
+                : "-"}
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

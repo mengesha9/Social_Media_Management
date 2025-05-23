@@ -12,21 +12,26 @@ export const fetchProcessSheet = async (
   } | null
   error: string | null
 }> => {
-  const processSheet = await db.query.onboardingProcessTable.findFirst({
-    where: eq(onboardingProcessTable.id, processId),
-  })
+  try {
+    const processSheet = await db.query.onboardingProcessTable.findFirst({
+      where: eq(onboardingProcessTable.id, processId),
+    })
 
-  if (!processSheet) {
-    return { data: null, error: "Process sheet not found" }
+    if (!processSheet) {
+      return { data: null, error: "Process sheet not found" }
+    }
+
+    const user = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, processSheet.userId),
+    })
+
+    if (!user) {
+      return { data: null, error: "User not found" }
+    }
+
+    return { data: { process: processSheet, user }, error: null }
+  } catch (error) {
+    console.error(error)
+    return { data: null, error: "Failed to fetch process sheet" }
   }
-
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, processSheet.userId),
-  })
-
-  if (!user) {
-    return { data: null, error: "User not found" }
-  }
-
-  return { data: { process: processSheet, user }, error: null }
 }

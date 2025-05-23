@@ -22,10 +22,7 @@ import {
   ONBOARDING_LTV_OPTIONS,
   ONBOARDING_REFERRAL_OPTIONS,
 } from "@/constants/user/onboarding-constants"
-import {
-  saveBusinessMetrics,
-  type BusinessMetricsInput,
-} from "@/fetches/user/saveBusinessMetrics"
+import { saveBusinessMetrics } from "@/fetches/user/saveBusinessMetrics"
 import { businessSchema } from "@/schemas/accounts/business-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -46,28 +43,27 @@ export default function ArrForm() {
   })
 
   const onSubmit = async (values: FormValues) => {
-    try {
-      // Call the server action to save business metrics
-      const { data, error } = await saveBusinessMetrics(
-        values as BusinessMetricsInput
-      )
+    // Call the server action to save business metrics
+    const { data, error } = await saveBusinessMetrics(values)
 
-      if (error || !data) {
-        toast.error(error || "Failed to save business metrics")
-        return
-      }
-
-      // Force a complete page refresh to ensure data is reloaded
-      // Add a timestamp to prevent caching
-      window.location.href = `/accounts/pending-access?t=${Date.now()}`
-    } catch (error) {
-      console.error("Error submitting form:", error)
-      toast.error("An unexpected error occurred")
+    if (error || !data) {
+      toast.error(error || "Failed to save business metrics")
+      return
     }
+
+    if (data.success) {
+      toast.success("Business metrics saved successfully")
+    } else {
+      toast.error("Failed to save business metrics")
+    }
+
+    // Force a complete page refresh to ensure data is reloaded
+    // Add a timestamp to prevent caching
+    window.location.href = `/accounts/pending-access?t=${Date.now()}`
   }
 
   return (
-    <div className="mt-4 mx-auto max-w-2xl flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
+    <div className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-lg font-medium">Welcome to Squib</h1>
         <p className="text-sm text-gray-500">
