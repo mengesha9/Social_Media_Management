@@ -27,10 +27,11 @@ import {
   type BusinessMetricsInput,
 } from "@/fetches/user/saveBusinessMetrics"
 import { businessSchema } from "@/schemas/accounts/business-schema"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { toast } from "sonner"
 import { z } from "zod"
+
 
 type FormValues = z.infer<typeof businessSchema>
 
@@ -53,7 +54,11 @@ export default function ArrForm() {
       )
 
       if (error || !data) {
-        toast.error(error || "Failed to save business metrics")
+        toast({
+          title: "Error",
+          description: error || "Failed to save business metrics",
+          variant: "destructive",
+        })
         return
       }
 
@@ -62,12 +67,16 @@ export default function ArrForm() {
       window.location.href = `/accounts/pending-access?t=${Date.now()}`
     } catch (error) {
       console.error("Error submitting form:", error)
-      toast.error("An unexpected error occurred")
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      })
     }
   }
 
   return (
-    <div className="mt-4 mx-auto w-full max-w-2xl flex flex-col gap-4 rounded-md border border-gray-200 bg-white p-3 sm:p-4">
+    <div className="mt-4 mx-auto w-full max-w-2xl flex flex-col gap-4 rounded-md border bg-background p-3 sm:p-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-base sm:text-lg font-medium">Welcome to Squib</h1>
         <p className="text-xs sm:text-sm text-gray-500">
