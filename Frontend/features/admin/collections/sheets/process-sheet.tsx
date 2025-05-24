@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { useCollection } from '@/context/admin/collection-provider';
-import { fetchProcessSheet } from '@/mutations/admin/collections/fetchProcessSheet';
+import { fetchSheetUser } from '@/mutations/admin/collections/new/fetchSheetUser';
 import { updateProcessSheet } from '@/mutations/admin/collections/updateProcessSheet';
 import { updateUserPendingAccess } from '@/mutations/admin/process/updateUserPendingAccess';
 import { onboardingProcessTable, usersTable } from '@squib/db';
@@ -40,7 +40,10 @@ export default function ProcessSheet() {
     const fetchUser = async () => {
       if (!sheetData.data?.id) return;
 
-      const { data, error } = await fetchProcessSheet(sheetData.data.id);
+      const { data, error } = await fetchSheetUser(
+        sheetData.data.id,
+        'process-collection'
+      );
 
       if (error) {
         console.error(error);

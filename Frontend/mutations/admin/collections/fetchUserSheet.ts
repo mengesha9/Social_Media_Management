@@ -20,7 +20,7 @@ export const fetchUserSheet = async (
 
     return { data: user, error: null }
   } catch (error) {
-    console.error(error)
+    console.error("Error fetching user sheet:", error)
     return { data: null, error: "Failed to fetch user sheet" }
   }
 }

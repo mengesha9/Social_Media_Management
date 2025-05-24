@@ -1,5 +1,6 @@
 import { useCollection } from '@/context/admin/collection-provider';
-import { fetchUserSheet } from '@/mutations/admin/collections/fetchUserSheet';
+import { fetchSheetUser } from '@/mutations/admin/collections/new/fetchSheetUser';
+import { toast } from '@/utils/toast';
 import { usersTable } from '@squib/db';
 import { InferSelectModel } from 'drizzle-orm';
 import { CalendarPlusIcon, LeafIcon } from 'lucide-react';
@@ -15,14 +16,21 @@ export default function UserSheet() {
   useEffect(() => {
     const fetchUser = async () => {
       if (!sheetData.data?.id) return;
-      const { data, error } = await fetchUserSheet(sheetData.data.id);
+      const { data, error } = await fetchSheetUser(
+        sheetData.data.id,
+        'user-collection'
+      );
 
       if (error) {
-        console.error(error);
+        toast({
+          title: 'No user found',
+          description: 'Please try again later',
+          variant: 'destructive',
+        });
         return;
       }
 
-      setData({ user: data });
+      setData(data);
     };
     fetchUser();
   }, [sheetData.data]);
