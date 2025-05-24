@@ -14,7 +14,7 @@ export interface LandingContactData {
 export const sendFormSubmission = async (contactData: LandingContactData) => {
   try {
     // Use incoming webhook URL instead of bot token
-    const webhookUrl = getPrivateEnv("SLACK_WEBHOOK_URL")
+    const webhookUrl = getPrivateEnv("SLACK_WEBHOOK_URL_SIGNUP")
 
     if (!webhookUrl) {
       // Slack configuration missing: SLACK_WEBHOOK_URL is required
