@@ -96,12 +96,17 @@ export default function ProcessSheet() {
     setIsPendingAccessUpdating(true)
 
     try {
-      const result = await updateUserPendingAccess(data.user.id, pendingAccessStep)
+      const result = await updateUserPendingAccess(
+        data.user.id,
+        pendingAccessStep
+      )
 
       if (result.error) {
         toast.error(result.error)
       } else {
-        setData((prev) => (prev ? { ...prev, pendingAccess: pendingAccessStep } : null))
+        setData((prev) =>
+          prev ? { ...prev, pendingAccess: pendingAccessStep } : null
+        )
         toast.success("Pending access updated")
       }
     } catch (error) {
@@ -187,7 +192,7 @@ export default function ProcessSheet() {
             </div>
             <Link
               href={`/dashboard/admin/collections/process/${data.process?.id}`}
-              className="flex items-center gap-2 text-sm text-gray-500 hover:underline hover:text-gray-900"
+              className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 hover:underline"
             >
               View Goals
               <ExternalLinkIcon className="h-4 w-4" />
@@ -207,22 +212,25 @@ export default function ProcessSheet() {
           { label: "Payment Options", value: 3 },
           { label: "Payment Successful", value: 4 },
           { label: "Curation Process", value: 5 },
+          { label: "Dashboard Access", value: 6 },
         ]}
         onUpdate={handleUpdatePendingAccess}
         isUpdating={isPendingAccessUpdating}
       />
-      <StepManagement
-        label="Onboarding Step"
-        step={step}
-        setStep={setStep}
-        options={[
-          { label: "Step One", value: 1 },
-          { label: "Step Two", value: 2 },
-          { label: "Step Three", value: 3 },
-        ]}
-        onUpdate={handleUpdateStep}
-        isUpdating={isUpdating}
-      />
+      {pendingAccessStep === 5 && (
+        <StepManagement
+          label="Onboarding Step"
+          step={step}
+          setStep={setStep}
+          options={[
+            { label: "Step One", value: 1 },
+            { label: "Step Two", value: 2 },
+            { label: "Step Three", value: 3 },
+          ]}
+          onUpdate={handleUpdateStep}
+          isUpdating={isUpdating}
+        />
+      )}
     </div>
   )
 }
