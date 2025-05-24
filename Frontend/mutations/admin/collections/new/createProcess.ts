@@ -109,7 +109,7 @@ async function createSupabaseUser(
         stripe_customer_id: stripeCustomerId,
         timezone,
         onboard_complete: false,
-        pending_access: 5,
+        pending_access: 3,
         isRegistered: false,
       },
     },
