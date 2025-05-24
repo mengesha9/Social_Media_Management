@@ -1,4 +1,4 @@
-import { UserCollectionItem } from '@/context/admin/collection-provider';
+import { useCollection } from '@/context/admin/collection-provider';
 import UserTableActions from '../actions/user-table-actions';
 import {
   Table,
@@ -9,7 +9,10 @@ import {
   TableRow,
 } from './table';
 
-export function UserTable({ userItems }: { userItems: UserCollectionItem[] }) {
+export function UserTable() {
+  const { collectionData } = useCollection();
+  const userItems = collectionData.data['user-collection'] || [];
+
   if (userItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">

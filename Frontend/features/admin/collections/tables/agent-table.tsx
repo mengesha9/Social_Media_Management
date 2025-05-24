@@ -1,4 +1,4 @@
-import { AgentCollectionItem } from '@/context/admin/collection-provider';
+import { useCollection } from '@/context/admin/collection-provider';
 import AgentTableActions from '../actions/agent-table-actions';
 import {
   Table,
@@ -9,11 +9,10 @@ import {
   TableRow,
 } from './table';
 
-export function AgentTable({
-  agentItems,
-}: {
-  agentItems: AgentCollectionItem[];
-}) {
+export function AgentTable() {
+  const { collectionData } = useCollection();
+  const agentItems = collectionData.data['agent-collection'] || [];
+
   if (agentItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">

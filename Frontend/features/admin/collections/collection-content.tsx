@@ -1,45 +1,25 @@
-"use client"
+'use client';
 
-import { useCollection } from "@/context/admin/collection-provider"
-import { fetchCollections } from "@/mutations/admin/collections/new/fetchCollections"
-import { useEffect, useState } from "react"
-import CollectionSheet from "./ui/collection-sheet"
-import { CollectionTable } from "./ui/collection-table"
+import { useCollection } from '@/context/admin/collection-provider';
+import CollectionSheet from '@/features/admin/collections/ui/collection-sheet';
+import CollectionTable from '@/features/admin/collections/ui/collection-table';
+import { Loader2 } from 'lucide-react';
 
 export default function CollectionContent() {
-  const { activeCollection, collections, setCollections } = useCollection()
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    setIsLoading(true)
-    fetchCollections().then(({ data, error }) => {
-      if (error) {
-        console.error(error)
-      }
-      console.log("Collections: ", data)
-      setCollections({
-        "user-collection": data.users,
-        "process-collection": data.processes,
-        "character-collection": data.characters,
-        "agent-collection": data.agents,
-      })
-      setIsLoading(false)
-    })
-  }, [activeCollection, setCollections])
+  const { collectionData } = useCollection();
 
   return (
     <>
       <div className="flex flex-col gap-2">
-        {isLoading ? (
-          <div>Loading...</div>
+        {collectionData.isLoading ? (
+          <div className="flex h-96 w-full items-center justify-center">
+            <Loader2 className="h-4 w-4 animate-spin" />
+          </div>
         ) : (
-          <CollectionTable
-            collections={collections}
-            activeCollection={activeCollection}
-          />
+          <CollectionTable />
         )}
       </div>
       <CollectionSheet />
     </>
-  )
+  );
 }

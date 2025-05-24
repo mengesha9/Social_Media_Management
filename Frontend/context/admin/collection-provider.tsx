@@ -1,136 +1,185 @@
-"use client"
+'use client';
 
-import { agentsTable, charactersTable, usersTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
-import { createContext, ReactNode, useContext, useState } from "react"
-import { onboardingProcessTable } from "../../../packages/db/src/schema/user/user-schema"
+import { fetchCollections } from '@/mutations/admin/collections/new/fetchCollections';
+import {
+  AgentCollectionItem,
+  CharacterCollectionItem,
+  CollectionData,
+  CollectionSlug,
+  ProcessCollectionItem,
+  SheetData,
+  UserCollectionItem,
+} from '@/types/collection';
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useReducer,
+} from 'react';
 
-export type CollectionSlug =
-  | "user-collection"
-  | "character-collection"
-  | "agent-collection"
-  | "process-collection"
+// Action types
+type CollectionAction =
+  | { type: 'SET_LOADING' }
+  | {
+      type: 'SET_COLLECTION_DATA';
+      payload: {
+        data: {
+          users: UserCollectionItem[];
+          processes: ProcessCollectionItem[];
+          characters: CharacterCollectionItem[];
+          agents: AgentCollectionItem[];
+        };
+      };
+    }
+  | { type: 'SET_ACTIVE_COLLECTION'; payload: { slug: CollectionSlug } };
 
-export type CollectionState = {
-  "user-collection": UserCollectionItem[] | null
-  "character-collection": CharacterCollectionItem[] | null
-  "agent-collection": AgentCollectionItem[] | null
-  "process-collection": ProcessCollectionItem[] | null
-}
+type SheetAction =
+  | { type: 'OPEN_SHEET'; payload: SheetData }
+  | { type: 'CLOSE_SHEET' };
+
+// Reducers
+const collectionReducer = (
+  state: CollectionData,
+  action: CollectionAction
+): CollectionData => {
+  switch (action.type) {
+    case 'SET_LOADING':
+      return {
+        ...state,
+        isLoading: true,
+      };
+    case 'SET_COLLECTION_DATA':
+      return {
+        ...state,
+        isLoading: false,
+        data: {
+          'user-collection': action.payload.data.users,
+          'process-collection': action.payload.data.processes,
+          'character-collection': action.payload.data.characters,
+          'agent-collection': action.payload.data.agents,
+        },
+      };
+    case 'SET_ACTIVE_COLLECTION':
+      return {
+        ...state,
+        activeCollection: action.payload.slug,
+      };
+    default:
+      return state;
+  }
+};
+
+const sheetReducer = (state: SheetData, action: SheetAction): SheetData => {
+  switch (action.type) {
+    case 'OPEN_SHEET':
+      return {
+        data: action.payload.data,
+        open: true,
+        slug: action.payload.slug,
+      };
+    case 'CLOSE_SHEET':
+      return {
+        data: null,
+        open: false,
+        slug: null,
+      };
+    default:
+      return state;
+  }
+};
 
 interface CollectionContextType {
-  activeCollection: CollectionSlug
-  setActiveCollection: (activeCollection: CollectionSlug) => void
+  // Collection Management
+  collectionData: CollectionData;
+  setActiveCollection: (slug: CollectionSlug) => void;
 
-  collections: CollectionState
-  setCollections: (collections: CollectionState) => void
-
-  openSheet: (sheet: CollectionSlug) => void
-  closeSheet: () => void
-  showSheet: boolean
-  activeSheet: CollectionSlug | null
-
-  userSheet: UserCollectionItem | null
-  processSheet: ProcessCollectionItem | null
-  characterSheet: CharacterCollectionItem | null
-  agentSheet: AgentCollectionItem | null
-  setUserSheet: (userSheet: UserCollectionItem | null) => void
-  setProcessSheet: (processSheet: ProcessCollectionItem | null) => void
-  setCharacterSheet: (characterSheet: CharacterCollectionItem | null) => void
-  setAgentSheet: (agentSheet: AgentCollectionItem | null) => void
-
-  selectedUserIds: string[]
-  setSelectedUserIds: (selectedUserIds: string[]) => void
+  // Sheet Management
+  sheetData: SheetData;
+  openSheet: (sheetInfo: SheetData) => void;
+  closeSheet: () => void;
 }
 
 const CollectionContext = createContext<CollectionContextType>(
   {} as CollectionContextType
-)
-
-export type CharacterCollectionItem = InferSelectModel<typeof charactersTable>
-export type AgentCollectionItem = InferSelectModel<typeof agentsTable>
-export type UserCollectionItem = InferSelectModel<typeof usersTable>
-export type ProcessCollectionItem = InferSelectModel<
-  typeof onboardingProcessTable
->
+);
 
 export const CollectionProvider = ({ children }: { children: ReactNode }) => {
-  // Collection Page Management
-  const [activeCollection, setActiveCollection] =
-    useState<CollectionSlug>("user-collection")
-
-  // Collections Display Management
-  const [collections, setCollections] = useState<CollectionState>({
-    "user-collection": null,
-    "character-collection": null,
-    "agent-collection": null,
-    "process-collection": null,
-  })
+  // Collection Management
+  const [collectionData, dispatchCollection] = useReducer(collectionReducer, {
+    activeCollection: 'user-collection',
+    isLoading: true,
+    data: {
+      'user-collection': null,
+      'character-collection': null,
+      'agent-collection': null,
+      'process-collection': null,
+    },
+  });
 
   // Sheet Management
-  const [showSheet, setShowSheet] = useState(false)
-  const [activeSheet, setActiveSheet] = useState<CollectionSlug | null>(null)
+  const [sheetData, dispatchSheet] = useReducer(sheetReducer, {
+    data: null,
+    open: false,
+    slug: null,
+  });
 
-  // Sheet Items
-  const [userSheet, setUserSheet] = useState<UserCollectionItem | null>(null)
-  const [agentSheet, setAgentSheet] = useState<AgentCollectionItem | null>(null)
-  const [characterSheet, setCharacterSheet] =
-    useState<CharacterCollectionItem | null>(null)
-  const [processSheet, setProcessSheet] =
-    useState<ProcessCollectionItem | null>(null)
+  useEffect(() => {
+    // Set loading state
+    dispatchCollection({ type: 'SET_LOADING' });
 
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
+    // Fetch collections
+    fetchCollections().then(({ data, error }) => {
+      if (error) {
+        console.error(error);
+      }
+      dispatchCollection({
+        type: 'SET_COLLECTION_DATA',
+        payload: { data },
+      });
+    });
+  }, []);
 
-  const openSheet = (sheetInfo: CollectionSlug) => {
-    setActiveSheet(sheetInfo)
-    setShowSheet(true)
-  }
+  const openSheet = (sheetInfo: SheetData) => {
+    dispatchSheet({
+      type: 'OPEN_SHEET',
+      payload: sheetInfo,
+    });
+  };
 
   const closeSheet = () => {
-    setShowSheet(false)
-    setActiveSheet(null)
-    setUserSheet(null)
-    setAgentSheet(null)
-    setCharacterSheet(null)
-    setProcessSheet(null)
-  }
+    dispatchSheet({ type: 'CLOSE_SHEET' });
+  };
+
+  const setActiveCollection = (slug: CollectionSlug) => {
+    dispatchCollection({
+      type: 'SET_ACTIVE_COLLECTION',
+      payload: { slug },
+    });
+  };
 
   return (
     <CollectionContext.Provider
       value={{
-        activeCollection,
+        // Collection Management
+        collectionData,
         setActiveCollection,
 
-        collections,
-        setCollections,
-
+        // Sheet Management
+        sheetData,
         openSheet,
         closeSheet,
-        showSheet,
-        activeSheet,
-
-        userSheet,
-        processSheet,
-        characterSheet,
-        agentSheet,
-        setUserSheet,
-        setProcessSheet,
-        setCharacterSheet,
-        setAgentSheet,
-
-        selectedUserIds,
-        setSelectedUserIds,
       }}
     >
       {children}
     </CollectionContext.Provider>
-  )
-}
+  );
+};
 
 export function useCollection() {
-  const context = useContext(CollectionContext)
+  const context = useContext(CollectionContext);
   if (!context) {
-    throw new Error("useCollection must be used within a CollectionProvider")
+    throw new Error('useCollection must be used within a CollectionProvider');
   }
-  return context
+  return context;
 }

@@ -1,33 +1,33 @@
-import { useCollection } from "@/context/admin/collection-provider"
-import { fetchUserSheet } from "@/mutations/admin/collections/fetchUserSheet"
-import { usersTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
-import { CalendarPlusIcon, LeafIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCollection } from '@/context/admin/collection-provider';
+import { fetchUserSheet } from '@/mutations/admin/collections/fetchUserSheet';
+import { usersTable } from '@squib/db';
+import { InferSelectModel } from 'drizzle-orm';
+import { CalendarPlusIcon, LeafIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export default function UserSheet() {
-  const { userSheet } = useCollection()
+  const { sheetData } = useCollection();
 
   const [data, setData] = useState<{
-    user: InferSelectModel<typeof usersTable> | null
-  } | null>(null)
+    user: InferSelectModel<typeof usersTable> | null;
+  } | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
-      if (!userSheet?.id) return
-      const { data, error } = await fetchUserSheet(userSheet.id)
+      if (!sheetData.data?.id) return;
+      const { data, error } = await fetchUserSheet(sheetData.data.id);
 
       if (error) {
-        console.error(error)
-        return
+        console.error(error);
+        return;
       }
 
-      setData({ user: data })
-    }
-    fetchUser()
-  }, [userSheet])
+      setData({ user: data });
+    };
+    fetchUser();
+  }, [sheetData.data]);
 
-  if (!data) return null
+  if (!data) return null;
 
   return (
     <div className="flex flex-col gap-4 p-3">
@@ -35,9 +35,9 @@ export default function UserSheet() {
         <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 bg-white p-2">
           <p className="text-2xl font-medium">
             {data.user?.fullName
-              ?.split(" ")
+              ?.split(' ')
               .map((name) => name[0])
-              .join("")}
+              .join('')}
           </p>
         </div>
         <div className="flex flex-col">
@@ -54,9 +54,9 @@ export default function UserSheet() {
             </div>
             <p className="text-sm text-gray-500">
               {data.user?.createdAt.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
               })}
             </p>
           </div>
@@ -73,11 +73,11 @@ export default function UserSheet() {
               {data.user?.plan
                 ? data.user.plan.charAt(0).toUpperCase() +
                   data.user.plan.slice(1)
-                : "-"}
+                : '-'}
             </p>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

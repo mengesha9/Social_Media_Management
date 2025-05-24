@@ -1,5 +1,7 @@
-import { ProcessCollectionItem } from '@/context/admin/collection-provider';
-import ProcessTableActions from '../actions/process-table-actions';
+'use client';
+
+import { useCollection } from '@/context/admin/collection-provider';
+import ProcessTableActions from '@/features/admin/collections/actions/process-table-actions';
 import {
   Table,
   TableBody,
@@ -7,13 +9,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from './table';
+} from '@/features/admin/collections/tables/table';
 
-export function ProcessTable({
-  processItems,
-}: {
-  processItems: ProcessCollectionItem[];
-}) {
+export function ProcessTable() {
+  const { collectionData } = useCollection();
+  const processItems = collectionData.data['process-collection'] || [];
+
   if (processItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">

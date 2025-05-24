@@ -1,17 +1,17 @@
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Separator } from "@/components/ui/separator"
-import { useCollection } from "@/context/admin/collection-provider"
-import { fetchProcessSheet } from "@/mutations/admin/collections/fetchProcessSheet"
-import { updateProcessSheet } from "@/mutations/admin/collections/updateProcessSheet"
-import { updateUserPendingAccess } from "@/mutations/admin/process/updateUserPendingAccess"
-import { onboardingProcessTable, usersTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
+} from '@/components/ui/dropdown-menu';
+import { Separator } from '@/components/ui/separator';
+import { useCollection } from '@/context/admin/collection-provider';
+import { fetchProcessSheet } from '@/mutations/admin/collections/fetchProcessSheet';
+import { updateProcessSheet } from '@/mutations/admin/collections/updateProcessSheet';
+import { updateUserPendingAccess } from '@/mutations/admin/process/updateUserPendingAccess';
+import { onboardingProcessTable, usersTable } from '@squib/db';
+import { InferSelectModel } from 'drizzle-orm';
 import {
   BriefcaseBusiness,
   CalendarArrowUp,
@@ -19,51 +19,51 @@ import {
   ChevronDownIcon,
   ExternalLinkIcon,
   LeafIcon,
-} from "lucide-react"
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { toast } from "sonner"
+} from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function ProcessSheet() {
-  const { processSheet } = useCollection()
+  const { sheetData } = useCollection();
   const [data, setData] = useState<{
-    process: InferSelectModel<typeof onboardingProcessTable> | null
-    user: InferSelectModel<typeof usersTable> | null
-    pendingAccess: number | null
-  } | null>(null)
-  const [step, setStep] = useState<number>(1)
-  const [pendingAccessStep, setPendingAccessStep] = useState<number>(1)
-  const [isUpdating, setIsUpdating] = useState(false)
-  const [isPendingAccessUpdating, setIsPendingAccessUpdating] = useState(false)
+    process: InferSelectModel<typeof onboardingProcessTable> | null;
+    user: InferSelectModel<typeof usersTable> | null;
+    pendingAccess: number | null;
+  } | null>(null);
+  const [step, setStep] = useState<number>(1);
+  const [pendingAccessStep, setPendingAccessStep] = useState<number>(1);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isPendingAccessUpdating, setIsPendingAccessUpdating] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
-      if (!processSheet?.userId) return
+      if (!sheetData.data?.id) return;
 
-      const { data, error } = await fetchProcessSheet(processSheet.id)
+      const { data, error } = await fetchProcessSheet(sheetData.data.id);
 
       if (error) {
-        console.error(error)
-        return
+        console.error(error);
+        return;
       }
 
-      setData(data)
-      setStep(data?.process?.step ?? 1)
-      setPendingAccessStep(data?.pendingAccess ?? 0)
-    }
-    fetchUser()
-  }, [processSheet])
+      setData(data);
+      setStep(data?.process?.step ?? 1);
+      setPendingAccessStep(data?.pendingAccess ?? 0);
+    };
+    fetchUser();
+  }, [sheetData.data]);
 
   const handleUpdateStep = async () => {
-    if (!data?.process?.id) return
+    if (!data?.process?.id) return;
 
-    setIsUpdating(true)
+    setIsUpdating(true);
 
     try {
-      const result = await updateProcessSheet(data.process.id, step)
+      const result = await updateProcessSheet(data.process.id, step);
 
       if (result.error) {
-        console.error("Failed to update step:", result.error)
+        console.error('Failed to update step:', result.error);
       } else {
         // Update the local data to reflect the change
         setData((prev) =>
@@ -79,45 +79,45 @@ export default function ProcessSheet() {
                   : null,
               }
             : null
-        )
+        );
       }
     } catch (error) {
-      console.error("Error updating step:", error)
+      console.error('Error updating step:', error);
     } finally {
-      setIsUpdating(false)
+      setIsUpdating(false);
     }
-  }
+  };
 
   const handleUpdatePendingAccess = async () => {
     if (!data?.user?.id) {
-      toast.error("User not found")
-      return
+      toast.error('User not found');
+      return;
     }
-    setIsPendingAccessUpdating(true)
+    setIsPendingAccessUpdating(true);
 
     try {
       const result = await updateUserPendingAccess(
         data.user.id,
         pendingAccessStep
-      )
+      );
 
       if (result.error) {
-        toast.error(result.error)
+        toast.error(result.error);
       } else {
         setData((prev) =>
           prev ? { ...prev, pendingAccess: pendingAccessStep } : null
-        )
-        toast.success("Pending access updated")
+        );
+        toast.success('Pending access updated');
       }
     } catch (error) {
-      console.error("Error updating pending access:", error)
-      toast.error("Error updating pending access")
+      console.error('Error updating pending access:', error);
+      toast.error('Error updating pending access');
     } finally {
-      setIsPendingAccessUpdating(false)
+      setIsPendingAccessUpdating(false);
     }
-  }
+  };
 
-  if (!data) return null
+  if (!data) return null;
 
   return (
     <div className="flex flex-col gap-4 p-3">
@@ -125,9 +125,9 @@ export default function ProcessSheet() {
         <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 bg-white p-2">
           <p className="text-2xl font-medium">
             {data.user?.fullName
-              ?.split(" ")
+              ?.split(' ')
               .map((name) => name[0])
-              .join("")}
+              .join('')}
           </p>
         </div>
         <div className="flex flex-col">
@@ -144,9 +144,9 @@ export default function ProcessSheet() {
             </div>
             <p className="text-sm text-gray-500">
               {data.process?.createdAt.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
               })}
             </p>
           </div>
@@ -159,9 +159,9 @@ export default function ProcessSheet() {
             </div>
             <p className="text-sm text-gray-500">
               {data.process?.updatedAt.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
               })}
             </p>
           </div>
@@ -178,7 +178,7 @@ export default function ProcessSheet() {
               {data.user?.plan
                 ? data.user.plan.charAt(0).toUpperCase() +
                   data.user.plan.slice(1)
-                : "-"}
+                : '-'}
             </p>
           </div>
         </div>
@@ -206,13 +206,13 @@ export default function ProcessSheet() {
         step={pendingAccessStep}
         setStep={setPendingAccessStep}
         options={[
-          { label: "Business Form", value: 0 },
-          { label: "Pending Access (<$250 ARR)", value: 1 },
-          { label: "Pending Access (>$250 ARR)", value: 2 },
-          { label: "Payment Options", value: 3 },
-          { label: "Payment Successful", value: 4 },
-          { label: "Curation Process", value: 5 },
-          { label: "Dashboard Access", value: 6 },
+          { label: 'Business Form', value: 0 },
+          { label: 'Pending Access (<$250 ARR)', value: 1 },
+          { label: 'Pending Access (>$250 ARR)', value: 2 },
+          { label: 'Payment Options', value: 3 },
+          { label: 'Payment Successful', value: 4 },
+          { label: 'Curation Process', value: 5 },
+          { label: 'Dashboard Access', value: 6 },
         ]}
         onUpdate={handleUpdatePendingAccess}
         isUpdating={isPendingAccessUpdating}
@@ -223,30 +223,30 @@ export default function ProcessSheet() {
           step={step}
           setStep={setStep}
           options={[
-            { label: "Step One", value: 1 },
-            { label: "Step Two", value: 2 },
-            { label: "Step Three", value: 3 },
+            { label: 'Step One', value: 1 },
+            { label: 'Step Two', value: 2 },
+            { label: 'Step Three', value: 3 },
           ]}
           onUpdate={handleUpdateStep}
           isUpdating={isUpdating}
         />
       )}
     </div>
-  )
+  );
 }
 
 interface StepManagementProps {
-  label: string
-  step: number
-  setStep: (step: number) => void
-  options: StepOption[]
-  onUpdate: () => void
-  isUpdating: boolean
+  label: string;
+  step: number;
+  setStep: (step: number) => void;
+  options: StepOption[];
+  onUpdate: () => void;
+  isUpdating: boolean;
 }
 
 interface StepOption {
-  label: string
-  value: string | number
+  label: string;
+  value: string | number;
 }
 
 function StepManagement({
@@ -258,8 +258,8 @@ function StepManagement({
   isUpdating,
 }: StepManagementProps) {
   const getStepLabel = (step: number) => {
-    return options.find((option) => option.value === step)?.label
-  }
+    return options.find((option) => option.value === step)?.label;
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -294,9 +294,9 @@ function StepManagement({
           onClick={onUpdate}
           disabled={isUpdating}
         >
-          <p>{isUpdating ? "Updating..." : "Update"}</p>
+          <p>{isUpdating ? 'Updating...' : 'Update'}</p>
         </Button>
       </div>
     </div>
-  )
+  );
 }

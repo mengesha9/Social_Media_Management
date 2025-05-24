@@ -1,26 +1,25 @@
-"use client"
+'use client';
 
-import { Button } from "@/components/ui/button"
-import { useCollection } from "@/context/admin/collection-provider"
-import { X } from "lucide-react"
-import AgentSheet from "../sheets/agent-sheet"
-import CharacterSheet from "../sheets/character-sheet"
-import ProcessSheet from "../sheets/process-sheet"
-import UserSheet from "../sheets/user-sheet"
+import { Button } from '@/components/ui/button';
+import { useCollection } from '@/context/admin/collection-provider';
+import { X } from 'lucide-react';
+import AgentSheet from '../sheets/agent-sheet';
+import CharacterSheet from '../sheets/character-sheet';
+import ProcessSheet from '../sheets/process-sheet';
+import UserSheet from '../sheets/user-sheet';
 
 export default function CollectionSheet() {
-  const { activeCollection, showSheet, activeSheet, closeSheet } =
-    useCollection()
+  const { collectionData, sheetData, closeSheet } = useCollection();
 
   const collectionTitle = {
-    "user-collection": "User",
-    "character-collection": "Character",
-    "agent-collection": "Agent",
-    "process-collection": "Process",
-  }[activeCollection]
+    'user-collection': 'User',
+    'character-collection': 'Character',
+    'agent-collection': 'Agent',
+    'process-collection': 'Process',
+  }[collectionData.activeCollection];
 
-  if (!showSheet) {
-    return null
+  if (!sheetData.open) {
+    return null;
   }
 
   return (
@@ -39,12 +38,12 @@ export default function CollectionSheet() {
               <X />
             </Button>
           </div>
-          {activeSheet === "user-collection" && <UserSheet />}
-          {activeSheet === "process-collection" && <ProcessSheet />}
-          {activeSheet === "character-collection" && <CharacterSheet />}
-          {activeSheet === "agent-collection" && <AgentSheet />}
+          {sheetData.slug === 'user-collection' && <UserSheet />}
+          {sheetData.slug === 'process-collection' && <ProcessSheet />}
+          {sheetData.slug === 'character-collection' && <CharacterSheet />}
+          {sheetData.slug === 'agent-collection' && <AgentSheet />}
         </div>
       </div>
     </div>
-  )
+  );
 }

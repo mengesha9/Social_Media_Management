@@ -1,31 +1,32 @@
-"use client"
+'use client';
 
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  useCollection,
-  UserCollectionItem,
-} from "@/context/admin/collection-provider"
-import { EllipsisVertical, Eye } from "lucide-react"
-import { useState } from "react"
+} from '@/components/ui/dropdown-menu';
+import { useCollection } from '@/context/admin/collection-provider';
+import { UserCollectionItem } from '@/types/collection';
+import { EllipsisVertical, Eye } from 'lucide-react';
+import { useState } from 'react';
 
 export default function UserTableActions({
   item,
 }: {
-  item: UserCollectionItem
+  item: UserCollectionItem;
 }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const { openSheet, setUserSheet } = useCollection()
+  const [isOpen, setIsOpen] = useState(false);
+  const { openSheet } = useCollection();
 
   const openUserSheet = () => {
-    openSheet("user-collection")
-    setUserSheet(item)
-  }
+    openSheet({
+      data: item,
+      open: true,
+      slug: 'user-collection',
+    });
+  };
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -44,5 +45,5 @@ export default function UserTableActions({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

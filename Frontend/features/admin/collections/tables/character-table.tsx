@@ -1,4 +1,4 @@
-import { CharacterCollectionItem } from '@/context/admin/collection-provider';
+import { useCollection } from '@/context/admin/collection-provider';
 import CharacterTableActions from '../actions/character-table-actions';
 import {
   Table,
@@ -9,11 +9,10 @@ import {
   TableRow,
 } from './table';
 
-export function CharacterTable({
-  characterItems,
-}: {
-  characterItems: CharacterCollectionItem[];
-}) {
+export function CharacterTable() {
+  const { collectionData } = useCollection();
+  const characterItems = collectionData.data['character-collection'] || [];
+
   if (characterItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">
