@@ -17,6 +17,7 @@ import {
   CalendarArrowUp,
   CalendarPlusIcon,
   ChevronDownIcon,
+  ExternalLinkIcon,
   LeafIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -186,9 +187,10 @@ export default function ProcessSheet() {
             </div>
             <Link
               href={`/dashboard/admin/collections/process/${data.process?.id}`}
-              className="text-sm text-gray-500 hover:underline"
+              className="flex items-center gap-2 text-sm text-gray-500 hover:underline hover:text-gray-900"
             >
-              View Plans
+              View Goals
+              <ExternalLinkIcon className="h-4 w-4" />
             </Link>
           </div>
         </div>

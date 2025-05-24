@@ -2,14 +2,6 @@
 
 import { Button } from "@/components/ui/button"
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
-import {
   Form,
   FormControl,
   FormField,
@@ -18,11 +10,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -35,15 +22,12 @@ import {
   productDetails,
 } from "@/features/onboarding/content-steps/business-goals-form"
 import { inspirationSchema } from "@/features/onboarding/content-steps/public-inspiration-form"
-import { fetchAllAgents } from "@/mutations/admin/collections/fetchAgents"
 import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
-import { assignProcessAgent } from "@/mutations/admin/process/assignProcessAgent"
 import { createBusinessGoals } from "@/mutations/admin/process/createBusinessGoals"
 import { updateProcessBusinessInterest } from "@/mutations/admin/process/updateProcessBusinessInterest"
 import { toast } from "@/utils/toast"
-import { cn } from "@/utils/ui/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { agentsTable, onboardingProcessTable, usersTable } from "@squib/db"
+import { onboardingProcessTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import {
   Bot,
@@ -51,18 +35,16 @@ import {
   CalendarArrowUp,
   CalendarArrowUpIcon,
   CalendarHeart,
-  Check,
   CheckCheck,
-  ChevronsUpDown,
   CreditCard,
   Globe,
   Hash,
   ListTodo,
   Loader2,
   MailCheck,
-  UploadIcon,
+  UploadIcon
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { FormDisplayDropdown } from "../ui/form-display-dropdown"
@@ -130,38 +112,38 @@ export function ProcessDisplay({
     },
   })
 
-  const handleAssignAgent = async (agentId: string) => {
-    if (!displayData?.process?.id) {
-      toast({
-        title: "No process found",
-        description: "Please try again later",
-        variant: "destructive",
-      })
-      return
-    }
+  // const handleAssignAgent = async (agentId: string) => {
+  //   if (!displayData?.process?.id) {
+  //     toast({
+  //       title: "No process found",
+  //       description: "Please try again later",
+  //       variant: "destructive",
+  //     })
+  //     return
+  //   }
 
-    const { data, error } = await assignProcessAgent(
-      displayData?.process?.id || "",
-      agentId
-    )
+  //   const { data, error } = await assignProcessAgent(
+  //     displayData?.process?.id || "",
+  //     agentId
+  //   )
 
-    if (error) {
-      toast({
-        title: "Failed to assign agent",
-        description: "Please try again later",
-        variant: "destructive",
-      })
-      return
-    }
+  //   if (error) {
+  //     toast({
+  //       title: "Failed to assign agent",
+  //       description: "Please try again later",
+  //       variant: "destructive",
+  //     })
+  //     return
+  //   }
 
-    if (data) {
-      toast({
-        title: "Agent assigned",
-        description: "Agent assigned successfully",
-        variant: "success",
-      })
-    }
-  }
+  //   if (data) {
+  //     toast({
+  //       title: "Agent assigned",
+  //       description: "Agent assigned successfully",
+  //       variant: "success",
+  //     })
+  //   }
+  // }
 
   const handleSaveChanges = async () => {
     if (!displayData?.process?.id) {
@@ -209,6 +191,8 @@ export function ProcessDisplay({
   if (!displayData) {
     return <div>Process not found</div>
   }
+
+  console.log("displayData", displayData)
 
   return (
     <div className="grid grid-cols-12 gap-4">
@@ -264,9 +248,9 @@ export function ProcessDisplay({
         {displayData.process && (
           <ProcessInformationDisplay process={displayData.process} />
         )}
-        {displayData.process && (
+        {/* {displayData.process && (
           <AgentAssignmentDisplay onAssignAgent={handleAssignAgent} />
-        )}
+        )} */}
       </div>
     </div>
   )
@@ -453,7 +437,7 @@ function ProcessInformationDisplay({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BriefcaseIcon className="h-4 w-4" />
-            <p className="text-base font-medium">Business Interest</p>
+            <p className="text-base font-medium">Display Business Interest</p>
           </div>
           <div className="flex items-center gap-2">
             <Switch
@@ -469,141 +453,141 @@ function ProcessInformationDisplay({
   )
 }
 
-function AgentAssignmentDisplay({
-  onAssignAgent,
-}: {
-  onAssignAgent: (agentId: string) => void
-}) {
-  const [isLoading, setIsLoading] = useState(false)
-  const [open, setOpen] = useState(false)
-  const [value, setValue] = useState("")
-  const [agents, setAgents] = useState<InferSelectModel<typeof agentsTable>[]>(
-    []
-  )
-  const [selectedAgent, setSelectedAgent] = useState<InferSelectModel<
-    typeof agentsTable
-  > | null>(null)
+// function AgentAssignmentDisplay({
+//   onAssignAgent,
+// }: {
+//   onAssignAgent: (agentId: string) => void
+// }) {
+//   const [isLoading, setIsLoading] = useState(false)
+//   const [open, setOpen] = useState(false)
+//   const [value, setValue] = useState("")
+//   const [agents, setAgents] = useState<InferSelectModel<typeof agentsTable>[]>(
+//     []
+//   )
+//   const [selectedAgent, setSelectedAgent] = useState<InferSelectModel<
+//     typeof agentsTable
+//   > | null>(null)
 
-  const formattedAgents = agents.map((agent) => ({
-    value: agent.id,
-    label: agent.id,
-  }))
+//   const formattedAgents = agents.map((agent) => ({
+//     value: agent.id,
+//     label: agent.id,
+//   }))
 
-  const handleAssignAgent = () => {
-    setIsLoading(true)
-    if (selectedAgent) {
-      onAssignAgent(selectedAgent.id)
-      setIsLoading(false)
-    } else {
-      toast({
-        title: "No agent selected",
-        description: "Please select an agent to assign",
-        variant: "destructive",
-      })
-      setIsLoading(false)
-    }
-  }
+//   const handleAssignAgent = () => {
+//     setIsLoading(true)
+//     if (selectedAgent) {
+//       onAssignAgent(selectedAgent.id)
+//       setIsLoading(false)
+//     } else {
+//       toast({
+//         title: "No agent selected",
+//         description: "Please select an agent to assign",
+//         variant: "destructive",
+//       })
+//       setIsLoading(false)
+//     }
+//   }
 
-  useEffect(() => {
-    const fetchAgents = async () => {
-      const { data, error } = await fetchAllAgents()
+//   useEffect(() => {
+//     const fetchAgents = async () => {
+//       const { data, error } = await fetchAllAgents()
 
-      if (error) {
-        console.error(error)
-        toast({
-          title: "Failed to fetch agents",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-      }
+//       if (error) {
+//         console.error(error)
+//         toast({
+//           title: "Failed to fetch agents",
+//           description: "Please try again later",
+//           variant: "destructive",
+//         })
+//       }
 
-      if (data) {
-        setAgents(data)
-      }
-    }
+//       if (data) {
+//         setAgents(data)
+//       }
+//     }
 
-    fetchAgents()
-  }, [])
+//     fetchAgents()
+//   }, [])
 
-  return (
-    <div className="flex flex-col rounded-md border border-gray-200">
-      <div className="flex items-center justify-between p-4">
-        <h3 className="text-base font-medium">Agent Assignment</h3>
-      </div>
-      <Separator />
-      <div className="flex flex-col gap-2 p-4">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-gray-700">
-            Assign an agent to this process
-          </p>
-          <div className="flex items-center gap-2">
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={open}
-                  className="w-full justify-between"
-                >
-                  {selectedAgent
-                    ? formattedAgents.find(
-                        (agent) => agent.value === selectedAgent.id
-                      )?.label
-                    : "Select agent..."}
-                  <ChevronsUpDown className="opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[320px] p-0" align="start">
-                <Command>
-                  <CommandInput
-                    placeholder="Search agents..."
-                    className="h-9"
-                  />
-                  <CommandList>
-                    <CommandEmpty>No agents found.</CommandEmpty>
-                    <CommandGroup>
-                      {formattedAgents.map((agent) => (
-                        <CommandItem
-                          key={agent.value}
-                          value={agent.value}
-                          onSelect={(currentValue) => {
-                            setValue(currentValue === value ? "" : currentValue)
-                            setOpen(false)
-                            setSelectedAgent(
-                              agents.find((a) => a.id === agent.value) || null
-                            )
-                          }}
-                        >
-                          {agent.label}
-                          <Check
-                            className={cn(
-                              "ml-auto",
-                              selectedAgent?.id === agent.value
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAssignAgent}
-              disabled={isLoading || !selectedAgent}
-            >
-              {isLoading ? "Assigning..." : "Assign"}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
+//   return (
+//     <div className="flex flex-col rounded-md border border-gray-200">
+//       <div className="flex items-center justify-between p-4">
+//         <h3 className="text-base font-medium">Agent Assignment</h3>
+//       </div>
+//       <Separator />
+//       <div className="flex flex-col gap-2 p-4">
+//         <div className="flex flex-col gap-2">
+//           <p className="text-sm font-medium text-gray-700">
+//             Assign an agent to this process
+//           </p>
+//           <div className="flex items-center gap-2">
+//             <Popover open={open} onOpenChange={setOpen}>
+//               <PopoverTrigger asChild>
+//                 <Button
+//                   variant="outline"
+//                   role="combobox"
+//                   aria-expanded={open}
+//                   className="w-full justify-between"
+//                 >
+//                   {selectedAgent
+//                     ? formattedAgents.find(
+//                         (agent) => agent.value === selectedAgent.id
+//                       )?.label
+//                     : "Select agent..."}
+//                   <ChevronsUpDown className="opacity-50" />
+//                 </Button>
+//               </PopoverTrigger>
+//               <PopoverContent className="w-[320px] p-0" align="start">
+//                 <Command>
+//                   <CommandInput
+//                     placeholder="Search agents..."
+//                     className="h-9"
+//                   />
+//                   <CommandList>
+//                     <CommandEmpty>No agents found.</CommandEmpty>
+//                     <CommandGroup>
+//                       {formattedAgents.map((agent) => (
+//                         <CommandItem
+//                           key={agent.value}
+//                           value={agent.value}
+//                           onSelect={(currentValue) => {
+//                             setValue(currentValue === value ? "" : currentValue)
+//                             setOpen(false)
+//                             setSelectedAgent(
+//                               agents.find((a) => a.id === agent.value) || null
+//                             )
+//                           }}
+//                         >
+//                           {agent.label}
+//                           <Check
+//                             className={cn(
+//                               "ml-auto",
+//                               selectedAgent?.id === agent.value
+//                                 ? "opacity-100"
+//                                 : "opacity-0"
+//                             )}
+//                           />
+//                         </CommandItem>
+//                       ))}
+//                     </CommandGroup>
+//                   </CommandList>
+//                 </Command>
+//               </PopoverContent>
+//             </Popover>
+//             <Button
+//               variant="outline"
+//               size="sm"
+//               onClick={handleAssignAgent}
+//               disabled={isLoading || !selectedAgent}
+//             >
+//               {isLoading ? "Assigning..." : "Assign"}
+//             </Button>
+//           </div>
+//         </div>
+//       </div>
+//     </div>
+//   )
+// }
 
 function FormOne({
   formOne,
@@ -627,7 +611,7 @@ function FormOne({
                   business brand?
                 </FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} placeholder="Enter their brand type" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -643,7 +627,7 @@ function FormOne({
                   for?
                 </FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} placeholder="Enter their business name" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -656,7 +640,7 @@ function FormOne({
               <FormItem className="space-y-2">
                 <FormLabel>Could you share the website URL?</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} placeholder="Enter their business website" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -675,7 +659,7 @@ function FormOne({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your brand voice"
+                    placeholder="Enter their brand voice"
                   />
                 </FormControl>
                 <FormMessage />
@@ -713,7 +697,7 @@ function FormTwo({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your vertical"
+                    placeholder="Enter their vertical"
                   />
                 </FormControl>
                 <FormMessage />
@@ -733,7 +717,7 @@ function FormTwo({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your post length"
+                    placeholder="Enter their post length"
                   />
                 </FormControl>
                 <FormMessage />
@@ -753,7 +737,7 @@ function FormTwo({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your perspective"
+                    placeholder="Enter their perspective"
                   />
                 </FormControl>
                 <FormMessage />
@@ -791,7 +775,7 @@ function FormThree({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your vertical"
+                    placeholder="Enter their target audience"
                   />
                 </FormControl>
                 <FormMessage />
@@ -812,7 +796,7 @@ function FormThree({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your post length"
+                    placeholder="Enter their conversion funnel"
                   />
                 </FormControl>
                 <FormMessage />
@@ -832,7 +816,7 @@ function FormThree({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your perspective"
+                    placeholder="Enter their product description"
                   />
                 </FormControl>
                 <FormMessage />
@@ -852,7 +836,7 @@ function FormThree({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your perspective"
+                    placeholder="Enter their audience information"
                   />
                 </FormControl>
                 <FormMessage />
@@ -873,7 +857,7 @@ function FormThree({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your perspective"
+                    placeholder="Enter their pitch directions"
                   />
                 </FormControl>
                 <FormMessage />
@@ -911,7 +895,7 @@ function FormFour({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your vertical"
+                    placeholder="Enter their product explanation"
                   />
                 </FormControl>
                 <FormMessage />
@@ -932,7 +916,7 @@ function FormFour({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your post length"
+                    placeholder="Enter their agent focus"
                   />
                 </FormControl>
                 <FormMessage />
@@ -970,7 +954,7 @@ function FormFive({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your vertical"
+                    placeholder="Enter their competitor"
                   />
                 </FormControl>
                 <FormMessage />
@@ -990,7 +974,7 @@ function FormFive({
                   <Textarea
                     {...field}
                     className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter your post length"
+                    placeholder="Enter their contact list"
                   />
                 </FormControl>
                 <FormMessage />
@@ -1027,7 +1011,7 @@ function FormSix({
                 <FormControl>
                   <InputCollection
                     field={field}
-                    placeholder="Enter public inspiration"
+                    placeholder="Enter their public inspiration"
                     buttonText="Add Public Inspiration"
                   />
                 </FormControl>
@@ -1047,7 +1031,7 @@ function FormSix({
                 <FormControl>
                   <InputCollection
                     field={field}
-                    placeholder="Enter account (e.g. @elonmusk)"
+                    placeholder="Enter their account (e.g. elonmusk)"
                     buttonText="Add Account Inspiration"
                   />
                 </FormControl>

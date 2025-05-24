@@ -2,6 +2,7 @@
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { createBusinessGoals } from "@/mutations/admin/process/createBusinessGoals"
+import { fetchProcessBusinessInterest } from "@/mutations/admin/process/fetchProcessBusinessInterest"
 import { fetchProcessByUser } from "@/mutations/onboarding/fetchProcessByUser"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
@@ -193,6 +194,7 @@ interface OnboardingContextType {
   ) => void
   weekOneData: WeekOneData
   updateDbBusinessGoals: (data: Partial<WeekOneData>) => Promise<void>
+  displayBusinessInterest: boolean
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -214,6 +216,7 @@ export function OnboardingProvider({
   const [activeStepSlug, setActiveStepSlug] = useState<string>()
   const [userStep, setUserStep] = useState<number>(1)
   const [authenticated, setAuthenticated] = useState(false)
+  const [displayBusinessInterest, setDisplayBusinessInterest] = useState(false)
   const [content, setContent] = useState<OnboardingItem>({
     step: 1,
     title: "",
@@ -248,6 +251,21 @@ export function OnboardingProvider({
 
     fetchProcess()
   }, [])
+
+  useEffect(() => {
+    const fetchBusinessInterest = async () => {
+      const businessInterest = await fetchProcessBusinessInterest(
+        process?.id || ""
+      )
+      setDisplayBusinessInterest(businessInterest || false)
+      setStepOneCompletion((prev) => ({
+        ...prev,
+        businessGoals: !businessInterest,
+      }))
+    }
+
+    fetchBusinessInterest()
+  }, [process?.id])
 
   useEffect(() => {
     const currentWeek = onboardingOutline.find((item) => item.step === userStep)
@@ -319,6 +337,7 @@ export function OnboardingProvider({
         updateWeekOneData,
         weekOneData,
         updateDbBusinessGoals,
+        displayBusinessInterest,
       }}
     >
       {children}

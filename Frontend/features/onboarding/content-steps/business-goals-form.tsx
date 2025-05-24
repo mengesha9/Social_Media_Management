@@ -61,46 +61,46 @@ export function BusinessGoalsForm() {
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
-      brandType: "Test",
-      businessName: "Test",
-      businessWebsite: "https://www.test.com",
-      brandVoice: "Test",
+      brandType: "",
+      businessName: "",
+      businessWebsite: "",
+      brandVoice: "",
     },
   })
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
     resolver: zodResolver(contentDirection),
     defaultValues: {
-      vertical: "Test",
-      postLength: "Test",
-      perspective: "Test",
+      vertical: "",
+      postLength: "",
+      perspective: "",
     },
   })
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
-      targetAudience: "Test",
-      conversionFunnel: "Test",
-      productDescription: "Test",
-      audienceInformation: "Test",
-      pitchDirections: "Test",
+      targetAudience: "",
+      conversionFunnel: "",
+      productDescription: "",
+      audienceInformation: "",
+      pitchDirections: "",
     },
   })
 
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: "Test",
-      agentFocus: "Test",
+      productExplanation: "",
+      agentFocus: "",
     },
   })
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
-      competitor: "Test",
-      contactList: "Test",
+      competitor: "",
+      contactList: "",
     },
   })
 
@@ -246,8 +246,8 @@ function FormOne({
                     business brand?
                   </FormLabel>
                   <FormControl>
-                    <Input {...field} />
-                  </FormControl>
+                    <Input {...field} placeholder="Enter your brand type" />
+                  </FormControl> 
                   <FormMessage />
                 </FormItem>
               )}
@@ -262,7 +262,7 @@ function FormOne({
                     this for?
                   </FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} placeholder="Enter your business name" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -275,7 +275,7 @@ function FormOne({
                 <FormItem className="space-y-2">
                   <FormLabel>Could you share the website URL?</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} placeholder="Enter your business website" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -461,7 +461,7 @@ function FormThree({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your vertical"
+                      placeholder="Enter your audience information"
                     />
                   </FormControl>
                   <FormMessage />
@@ -482,7 +482,7 @@ function FormThree({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your post length"
+                      placeholder="Enter your conversion funnel"
                     />
                   </FormControl>
                   <FormMessage />
@@ -502,7 +502,7 @@ function FormThree({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your perspective"
+                      placeholder="Enter your product description"
                     />
                   </FormControl>
                   <FormMessage />
@@ -522,7 +522,7 @@ function FormThree({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your perspective"
+                      placeholder="Enter your audience information"
                     />
                   </FormControl>
                   <FormMessage />
@@ -543,7 +543,7 @@ function FormThree({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your perspective"
+                      placeholder="Enter your pitch directions"
                     />
                   </FormControl>
                   <FormMessage />
@@ -609,7 +609,7 @@ function FormFour({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your vertical"
+                      placeholder="Enter your product explanation"
                     />
                   </FormControl>
                   <FormMessage />
@@ -630,7 +630,7 @@ function FormFour({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your post length"
+                      placeholder="Enter your agent focus"
                     />
                   </FormControl>
                   <FormMessage />
@@ -698,7 +698,7 @@ function FormFive({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your vertical"
+                      placeholder="Enter your competitor"
                     />
                   </FormControl>
                   <FormMessage />
@@ -719,7 +719,7 @@ function FormFive({
                     <Textarea
                       {...field}
                       className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your post length"
+                      placeholder="Enter your contact list"
                     />
                   </FormControl>
                   <FormMessage />

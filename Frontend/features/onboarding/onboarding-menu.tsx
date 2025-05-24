@@ -5,8 +5,13 @@ import {
 import { cn } from "@/utils/ui/utils"
 
 export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
-  const { activeStepSlug, setActiveStepSlug, allStepsOneCompleted, userStep } =
-    useOnboarding()
+  const {
+    activeStepSlug,
+    setActiveStepSlug,
+    allStepsOneCompleted,
+    userStep,
+    displayBusinessInterest,
+  } = useOnboarding()
 
   return (
     <div className="flex flex-col gap-4">
@@ -16,6 +21,13 @@ export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
         const isDisabled =
           (allStepsOneCompleted && userStep === 1 && !isDemoRegistration) ||
           (isDemoRegistration && !allStepsOneCompleted && userStep === 1)
+        const isBusinessInterest = item.slug === "business-goals"
+        const shouldHideMenuItem = isBusinessInterest && !displayBusinessInterest
+
+        // Don't render the menu item if it should be hidden
+        if (shouldHideMenuItem) {
+          return null
+        }
 
         return (
           <button

@@ -90,7 +90,7 @@ export function PublicInspirationForm() {
                   <FormControl>
                     <InputCollection
                       field={field}
-                      placeholder="Enter account (e.g. @elonmusk)"
+                      placeholder="Enter their account (e.g. elonmusk)"
                       buttonText="Add Account Inspiration"
                     />
                   </FormControl>
