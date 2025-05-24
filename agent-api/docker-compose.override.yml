@@ -1,26 +1,26 @@
-x-build-args: &build-args
-  DOCKER_BUILDKIT: 1
-  COMPOSE_DOCKER_CLI_BUILD: 1
-  BUILDKIT_PROGRESS: plain
-  BUILDKIT_INLINE_CACHE: 1
+# x-build-args: &build-args
+#   DOCKER_BUILDKIT: 1
+#   COMPOSE_DOCKER_CLI_BUILD: 1
+#   BUILDKIT_PROGRESS: plain
+#   BUILDKIT_INLINE_CACHE: 1
 
-  # services:
-  #   # vector:
-  #   #   build:
-  #   #     args:
-  #   #       <<: *build-args
+#   # services:
+#   #   # vector:
+#   #   #   build:
+#   #   #     args:
+#   #   #       <<: *build-args
 
-  manager:
-    build:
-      args:
-        <<: *build-args
+#   manager:
+#     build:
+#       args:
+#         <<: *build-args
 
-  eliza:
-    build:
-      args:
-        <<: *build-args
+#   eliza:
+#     build:
+#       args:
+#         <<: *build-args
 
-  # Comment out services that need unavailable directories
-  # Remove or comment out any services that require missing directories
-  twitter-scraper:
-    profiles: ["all"] # This will prevent this service from starting by default
+#   # Comment out services that need unavailable directories
+#   # Remove or comment out any services that require missing directories
+#   twitter-scraper:
+#     profiles: ["all"] # This will prevent this service from starting by default

@@ -8,6 +8,7 @@ export COMPOSE_IGNORE_PULL=1
 CLEAN_BUILD=false
 ELIZA_ONLY=false
 ELIZA_V2_ONLY=false
+NO_ELIZA_V2=false
 MANAGER_ONLY=false
 EXPRESS_API_ONLY=false
 SHOW_HELP=false
@@ -32,6 +33,9 @@ for arg in "$@"; do
     --express-api-only|-a)
       EXPRESS_API_ONLY=true
       ;;
+    --no-eliza-v2|-ne)
+      NO_ELIZA_V2=true
+      ;;
     --no-cache|-n)
       NO_CACHE=true
       ;;
@@ -55,6 +59,7 @@ if [ "$SHOW_HELP" = true ]; then
   echo "  --eliza-v2-only, -v   Build only the Eliza v2 service for troubleshooting"
   echo "  --manager-only, -m   Build only the manager service for troubleshooting"
   echo "  --express-api-only, -a   Build only the express-api service for troubleshooting"
+  echo "  --no-eliza-v2, -ne   Build without the Eliza v2 service"
   echo "  --no-cache, -n     Build without using Docker cache"
   echo "  --full-clean, -f   Nuclear option: Stop everything, remove volumes, prune system, and rebuild"
   echo "  --dev, -d          Build using the development configuration (compose.dev.yaml)"
@@ -154,8 +159,14 @@ if [ "$ELIZA_V2_ONLY" = true ]; then
   exit 0
 fi
 
-echo "Building base services in parallel..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
+
+# echo "Building base services in parallel..."
+# docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
+
+# remove this later below
+echo "Building db service..."
+docker compose -f $COMPOSE_FILE build $BUILD_OPTS db
+# end remove
 
 echo "Building manager service..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS manager
@@ -163,17 +174,19 @@ docker compose -f $COMPOSE_FILE build $BUILD_OPTS manager
 echo "Building express-api service..."
 docker compose -f $COMPOSE_FILE build $BUILD_OPTS express-api
 
-echo "Building scrapper service..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS scrapper
+# echo "Building scrapper service..."
+# docker compose -f $COMPOSE_FILE build $BUILD_OPTS scrapper
 
-echo "Building twitter-scraper service..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS twitter-scraper
+# echo "Building twitter-scraper service..."
+# docker compose -f $COMPOSE_FILE build $BUILD_OPTS twitter-scraper
 
-echo "Building eliza service..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza
+# echo "Building eliza service..."
+# docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza
 
-echo "Building eliza-v2 service..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza-v2
+if [ "$NO_ELIZA_V2" = false ]; then
+  echo "Building eliza-v2 service..."
+  docker compose -f $COMPOSE_FILE build $BUILD_OPTS eliza-v2
+fi
 
 echo "Build completed successfully!"
 if [ "$DEV_MODE" = true ]; then
