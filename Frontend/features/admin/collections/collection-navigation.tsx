@@ -4,7 +4,7 @@ import {
   CollectionSlug,
   useCollection,
 } from "@/context/admin/collection-provider"
-import { User } from "lucide-react"
+import { BookImage, Bot, BriefcaseConveyorBelt, Users } from "lucide-react"
 
 type Collection = {
   name: string
@@ -18,28 +18,28 @@ const collections: Collection[] = [
     name: "User Collection",
     description:
       "A collection of users who have been added to the Squib platform.",
-    icon: User,
+    icon: Users,
     slug: "user-collection",
   },
   {
     name: "Process Collection",
     description:
-      "A collection of users who have been added to the Squib platform.",
-    icon: User,
+      "A collection of processes that have been added to the Squib platform.",
+    icon: BriefcaseConveyorBelt,
     slug: "process-collection",
   },
   {
     name: "Character Collection",
     description:
       "A collection of characters that have been added to the Squib platform.",
-    icon: User,
+    icon: BookImage,
     slug: "character-collection",
   },
   {
     name: "Agent Collection",
     description:
       "A collection of agents that have been added to the Squib platform.",
-    icon: User,
+    icon: Bot,
     slug: "agent-collection",
   },
 ]
@@ -60,7 +60,7 @@ export default function CollectionNavigation() {
           onClick={() => setActiveCollection(collection.slug)}
         >
           <div className="flex w-fit items-center gap-2 rounded-md border border-gray-200 p-2">
-            <User />
+            <collection.icon />
           </div>
           <div className="flex flex-col gap-1 text-left">
             <h3 className="text-lg font-medium">{collection.name}</h3>

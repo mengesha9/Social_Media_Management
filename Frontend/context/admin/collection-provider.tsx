@@ -38,6 +38,9 @@ interface CollectionContextType {
   setProcessSheet: (processSheet: ProcessCollectionItem | null) => void
   setCharacterSheet: (characterSheet: CharacterCollectionItem | null) => void
   setAgentSheet: (agentSheet: AgentCollectionItem | null) => void
+
+  selectedUserIds: string[]
+  setSelectedUserIds: (selectedUserIds: string[]) => void
 }
 
 const CollectionContext = createContext<CollectionContextType>(
@@ -76,14 +79,16 @@ export const CollectionProvider = ({ children }: { children: ReactNode }) => {
   const [processSheet, setProcessSheet] =
     useState<ProcessCollectionItem | null>(null)
 
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
+
   const openSheet = (sheetInfo: CollectionSlug) => {
     setActiveSheet(sheetInfo)
     setShowSheet(true)
   }
 
   const closeSheet = () => {
-    setActiveSheet(null)
     setShowSheet(false)
+    setActiveSheet(null)
     setUserSheet(null)
     setAgentSheet(null)
     setCharacterSheet(null)
@@ -112,6 +117,9 @@ export const CollectionProvider = ({ children }: { children: ReactNode }) => {
         setProcessSheet,
         setCharacterSheet,
         setAgentSheet,
+
+        selectedUserIds,
+        setSelectedUserIds,
       }}
     >
       {children}

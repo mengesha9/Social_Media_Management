@@ -1,10 +1,7 @@
 "use client"
 
 import { useCollection } from "@/context/admin/collection-provider"
-import { fetchAllAgents } from "@/mutations/admin/collections/fetchAgents"
-import { fetchAllCharacters } from "@/mutations/admin/collections/fetchCharacters"
-import { fetchAllProcesses } from "@/mutations/admin/collections/fetchProcess"
-import { fetchAllUsers } from "@/mutations/admin/collections/fetchUsers"
+import { fetchCollections } from "@/mutations/admin/collections/new/fetchCollections"
 import { useEffect, useState } from "react"
 import CollectionSheet from "./ui/collection-sheet"
 import { CollectionTable } from "./ui/collection-table"
@@ -14,60 +11,21 @@ export default function CollectionContent() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    if (activeCollection === "user-collection") {
-      setIsLoading(true)
-      fetchAllUsers().then(({ data, error }) => {
-        if (error) {
-          console.error(error)
-        }
-        console.log("Users: ", data)
-        setCollections({
-          ...collections,
-          "user-collection": data,
-        })
-        setIsLoading(false)
+    setIsLoading(true)
+    fetchCollections().then(({ data, error }) => {
+      if (error) {
+        console.error(error)
+      }
+      console.log("Collections: ", data)
+      setCollections({
+        "user-collection": data.users,
+        "process-collection": data.processes,
+        "character-collection": data.characters,
+        "agent-collection": data.agents,
       })
-    } else if (activeCollection === "process-collection") {
-      setIsLoading(true)
-      fetchAllProcesses().then(({ data, error }) => {
-        if (error) {
-          console.error(error)
-        }
-        console.log("Process: ", data)
-        setCollections({
-          ...collections,
-          "process-collection": data,
-        })
-        setIsLoading(false)
-      })
-    } else if (activeCollection === "character-collection") {
-      setIsLoading(true)
-      fetchAllCharacters().then(({ data, error }) => {
-        if (error) {
-          console.error(error)
-        }
-        console.log("Characters: ", data)
-        setCollections({
-          ...collections,
-          "character-collection": data,
-        })
-        setIsLoading(false)
-      })
-    } else if (activeCollection === "agent-collection") {
-      setIsLoading(true)
-      fetchAllAgents().then(({ data, error }) => {
-        if (error) {
-          console.error(error)
-        }
-        console.log("Agents: ", data)
-        setCollections({
-          ...collections,
-          "agent-collection": data,
-        })
-        setIsLoading(false)
-      })
-    }
-  }, [activeCollection])
+      setIsLoading(false)
+    })
+  }, [activeCollection, setCollections])
 
   return (
     <>

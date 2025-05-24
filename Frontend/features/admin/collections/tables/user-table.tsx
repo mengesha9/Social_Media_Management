@@ -1,141 +1,65 @@
-import { UserCollectionItem } from "@/context/admin/collection-provider"
-import { cn } from "@/utils/ui/utils"
-import UserTableActions from "../actions/user-table-actions"
+import { UserCollectionItem } from '@/context/admin/collection-provider';
+import UserTableActions from '../actions/user-table-actions';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './table';
 
 export function UserTable({ userItems }: { userItems: UserCollectionItem[] }) {
-  const cellClasses =
-    "p-2 px-3 border-r border-b border-gray-200 flex items-center overflow-hidden"
-  const innerCellClasses = "flex-1 overflow-hidden truncate text-sm"
-  const headerCellClasses = "text-sm font-medium"
-
   if (userItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">
         No users found
       </div>
-    )
+    );
   }
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border border-gray-200">
-      <div className="grid grid-cols-12 border-b border-gray-200 bg-gray-50">
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-2 border-b-0"
-          )}
-        >
-          ID
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-2 border-b-0"
-          )}
-        >
-          Full Name
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-2 border-b-0"
-          )}
-        >
-          Email
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-1 border-b-0"
-          )}
-        >
-          Plan
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-2 border-b-0"
-          )}
-        >
-          Timezone
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-2 border-b-0"
-          )}
-        >
-          Created At
-        </div>
-        <div
-          className={cn(
-            cellClasses,
-            headerCellClasses,
-            "col-span-1 justify-center border-b-0"
-          )}
-        >
-          Actions
-        </div>
-      </div>
-      {userItems?.map((user, index) => {
-        const isLast = index === userItems.length - 1
-
-        return (
-          <div key={index} className={cn("grid grid-cols-12")}>
-            <div
-              className={cn(cellClasses, "col-span-2", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>{user.id}</div>
-            </div>
-            <div
-              className={cn(cellClasses, "col-span-2", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>{user.fullName}</div>
-            </div>
-            <div
-              className={cn(cellClasses, "col-span-2", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>{user.email}</div>
-            </div>
-            <div
-              className={cn(cellClasses, "col-span-1", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>{user.plan}</div>
-            </div>
-            <div
-              className={cn(cellClasses, "col-span-2", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>{user.timezone}</div>
-            </div>
-            <div
-              className={cn(cellClasses, "col-span-2", isLast && "border-b-0")}
-            >
-              <div className={innerCellClasses}>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead width="10%" first>
+            ID
+          </TableHead>
+          <TableHead>Full Name</TableHead>
+          <TableHead>Email</TableHead>
+          <TableHead>Plan</TableHead>
+          <TableHead>Timezone</TableHead>
+          <TableHead>Created At</TableHead>
+          <TableHead width="100px" last className="justify-center">
+            Actions
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {userItems?.map((user, index) => {
+          return (
+            <TableRow key={index}>
+              <TableCell width="10%" first>
+                {user.id}
+              </TableCell>
+              <TableCell>{user.fullName}</TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>{user.plan}</TableCell>
+              <TableCell>{user.timezone}</TableCell>
+              <TableCell>
                 {user.createdAt.toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
                 })}
-              </div>
-            </div>
-            <div
-              className={cn(
-                cellClasses,
-                "col-span-1 justify-center",
-                isLast && "border-b-0"
-              )}
-            >
-              <UserTableActions item={user} />
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
+              </TableCell>
+              <TableCell width="100px" last className="justify-center">
+                <UserTableActions item={user} />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
 }
