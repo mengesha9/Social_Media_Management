@@ -27,7 +27,7 @@ export async function saveLandingContactData(data: LandingContactDataInput) {
           note: result.data.note,
         })
         .returning()
-        
+
       const insertedContact = insertedRows[0]
 
       if (insertedContact) {
@@ -43,17 +43,14 @@ export async function saveLandingContactData(data: LandingContactDataInput) {
           createdAt: insertedContact.createdAt,
         }).catch((error) => {
           // Log Slack notification errors but don't fail the form submission
-          console.error("Failed to send Slack notification:", error)
         })
       }
     } catch (error) {
-      console.error("Error saving contact data:", error)
       return { data: null, error: "Failed to save contact data" }
     }
 
     return { data: { success: true }, error: null }
   } catch (error) {
-    console.error("Error saving contact data:", error)
     return { data: null, error: "Failed to save contact data" }
   }
 }
