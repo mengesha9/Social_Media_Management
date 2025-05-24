@@ -51,25 +51,26 @@ export class TwitterClientInstance implements ITwitterClient {
     // Pass twitterConfig to the base client
     this.client = new ClientBase(runtime, state);
 
+    this.post = new TwitterPostClient(this.client, runtime, state);
     // Posting logic
-    if (runtime.getSetting('TWITTER_ENABLE_POST_GENERATION') === true) {
-      this.post = new TwitterPostClient(this.client, runtime, state);
-    }
+    // if (runtime.getSetting('TWITTER_ENABLE_POST_GENERATION') === true) {
+    //   this.post = new TwitterPostClient(this.client, runtime, state);
+    // }
 
-    // Mentions and interactions
-    if (runtime.getSetting('TWITTER_INTERACTION_ENABLE') === true) {
-      this.interaction = new TwitterInteractionClient(this.client, runtime, state);
-    }
+    // // Mentions and interactions
+    // if (runtime.getSetting('TWITTER_INTERACTION_ENABLE') === true) {
+    //   this.interaction = new TwitterInteractionClient(this.client, runtime, state);
+    // }
 
-    // handle timeline
-    if (runtime.getSetting('TWITTER_TIMELINE_ENABLE') === true) {
-      this.timeline = new TwitterTimelineClient(this.client, runtime, state);
-    }
+    // // handle timeline
+    // if (runtime.getSetting('TWITTER_TIMELINE_ENABLE') === true) {
+    //   this.timeline = new TwitterTimelineClient(this.client, runtime, state);
+    // }
 
-    // Optional Spaces logic (enabled if TWITTER_SPACES_ENABLE is true)
-    if (runtime.getSetting('TWITTER_SPACES_ENABLE') === true) {
-      this.space = new TwitterSpaceClient(this.client, runtime);
-    }
+    // // Optional Spaces logic (enabled if TWITTER_SPACES_ENABLE is true)
+    // if (runtime.getSetting('TWITTER_SPACES_ENABLE') === true) {
+    //   this.space = new TwitterSpaceClient(this.client, runtime);
+    // }
 
     this.service = TwitterService.getInstance();
   }
@@ -242,6 +243,7 @@ export class TwitterService extends Service {
   }
 
   async stopClient(clientId: string, agentId: UUID): Promise<void> {
+    logger.info(`Stopping Twitter client for by stopClient() ${clientId}`);
     const key = this.getClientKey(clientId, agentId);
     const client = this.clients.get(key);
     if (client) {
@@ -311,6 +313,8 @@ export class TwitterService extends Service {
   }
 
   async stopAllClients(): Promise<void> {
+    logger.info(`Stopping Twitter client for by stopAllClients()`);
+    logger.info(`Clients: ${this.clients}`);
     for (const [key, client] of this.clients.entries()) {
       try {
         await client.service.stop();

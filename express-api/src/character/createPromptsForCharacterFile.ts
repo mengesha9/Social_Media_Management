@@ -9,7 +9,66 @@ import { createPostStylePrompt } from "./prompts/style-post-prompt"
 import { createTopicsPrompt } from "./prompts/topics-prompt"
 
 const stringSystemListFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of strings (string[]). There should be no newline characters (\n), and no special characters. Example response: ["This is the first item in the response", "This is the second item in the response", "This is the third item"]`
-const messageExamplesFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of lists of objects (object[][]). There should be no newline characters (\n), and no special characters. VALID Example format (this is exactly how your entire response should be structured): [ [ { "user": "other_user", "content": "Some initial message from the other user" }, { "user": "TARGET_USER_NAME, "content": "The response from the target user" } ], [ { "user": "other_user", "content": "Some initial message from the other user" }, { "user": "TARGET_USER_NAME, "content": "The response from the target user" } ], [ { "user": "other_user", "content": "Some initial message from the other user" }, { "user": "TARGET_USER_NAME, "content": "The response from the target user" } ], [ { "user": "other_user", "content": "Some initial message from the other user" }, { "user": "TARGET_USER_NAME, "content": "The response from the target user" } ] ]`
+const messageExamplesFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of lists of objects (object[][]). There should be no newline characters (\n), and no special characters. VALID Example format (this is exactly how your entire response should be structured):
+
+[
+   [
+      {
+         "user": "other_user",
+         "content": {
+            "text": "Some initial message from the other user"
+         }
+      },
+      {
+         "user": "TARGET_USER_NAME",
+         "content": {
+            "text": "The response from the target user"
+         }
+      }
+   ],
+   [
+      {
+         "user": "other_user",
+         "content": {
+            "text": "Some initial message from the other user"
+         }
+      },
+      {
+         "user": "TARGET_USER_NAME",
+         "content": {
+            "text": "The response from the target user"
+         }
+      }
+   ],
+   [
+      {
+         "user": "other_user",
+         "content": {
+            "text": "Some initial message from the other user"
+         }
+      },
+      {
+         "user": "TARGET_USER_NAME",
+         "content": {
+            "text": "The response from the target user"
+         }
+      }
+   ],
+   [
+      {
+         "user": "other_user",
+         "content": {
+            "text": "Some initial message from the other user"
+         }
+      },
+      {
+         "user": "TARGET_USER_NAME",
+         "content": {
+            "text": "The response from the target user"
+         }
+      }
+   ]
+]`
 
 export const createPromptsForCharacterFile = (
   contentStrings: string[],

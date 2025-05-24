@@ -1,5 +1,16 @@
 package models
 
+type ElizaEndpoint string
+
+const (
+	Status      ElizaEndpoint = "http://eliza-v2:3000/api/agents/agent-status"
+	CreateAgent ElizaEndpoint = "http://eliza-v2:3000/api/agents"
+	DeleteAgent ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
+	UpdateAgent ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
+	Start       ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
+	Stop        ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
+)
+
 type ElizaV2Settings struct {
 	UserID          string `json:"USER_ID"`
 	Model           string `json:"model"`
@@ -54,4 +65,26 @@ type ElizaV2Character struct {
 	Topics          []string     `json:"topics"`
 	MessageExamples [][]Message  `json:"messageExamples"`
 	Style           ElizaV2Style `json:"style"`
+}
+
+type ElizaV2CreationResponse struct {
+	Success bool `json:"success"`
+	Data    struct {
+		ID        string           `json:"id"`
+		Character ElizaV2Character `json:"character"`
+	} `json:"data,omitempty"`
+	Error struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Details string `json:"details"`
+	} `json:"error,omitempty"`
+}
+
+type ElizaV2BasicResponse struct {
+	Success bool `json:"success"`
+	Error   struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error,omitempty"`
+	Data map[string]interface{} `json:"data,omitempty"`
 }

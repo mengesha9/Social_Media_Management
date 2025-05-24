@@ -5,12 +5,12 @@ import agentsRouter from "./routes/agent-routes"
 import stripeRouter from "./routes/stripe-routes"
 import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
+import charactersRouter from "./routes/character-routes"
 import analyticsRouter from "./analytics/analytics-routes"
 import scraperRouter from "./routes/scrape-routes"
 import os from "os"
 import swaggerUi from "swagger-ui-express"
 import { swaggerSpec } from "./swagger"
-import charactersRouter from "./routes/character-routes"
 
 dotenv.config()
 

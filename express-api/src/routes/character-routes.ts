@@ -26,11 +26,16 @@ router.post("/create", async (req, res) => {
   // }
 
   // this has 541 tweets inside, we will use it to test training the char files
-  const data = exampleJson
+  const exData = exampleJson
 
   console.log("creating character file")
-  const initialCharacterFile = await createCharacterFile(data)
-  return res.status(200).json({ initialCharacterFile })
+  const { data, error } = await createCharacterFile(exData)
+  if (error) {
+    return res
+      .status(500)
+      .json({ error: `Error creating character file: ${error}` })
+  }
+  return res.status(200).json(data)
 })
 
 export default router

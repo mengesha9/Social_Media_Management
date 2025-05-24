@@ -261,6 +261,23 @@ export function agentRouter(
     }
   });
 
+  router.get('/agent-status', async (req, res) => {
+    const agentIds = req.query.agentIds as string;
+    const agentIdsArray = agentIds.split(',');
+    if (!agentIdsArray || agentIdsArray.length === 0) {
+      sendSuccess(res, []);
+    }
+
+    const runtimes = Array.from(agents.keys());
+    let runningAgents: string[] = [];
+    for (const agentId of agentIdsArray) {
+      if (runtimes.includes(agentId as UUID)) {
+        runningAgents.push(agentId);
+      }
+    }
+    sendSuccess(res, runningAgents);
+  });
+
   router.all('/:agentId/plugins/:pluginName/*', async (req, res, next) => {
     const agentId = req.params.agentId as UUID;
     if (!agentId) {
@@ -655,12 +672,7 @@ export function agentRouter(
     // Set a timeout to send a response if the operation takes too long
     const timeoutId = setTimeout(() => {
       logger.warn(`[AGENT DELETE] Operation taking longer than expected for agent: ${agentId}`);
-      res.status(202).json({
-        success: true,
-        partial: true,
-        message:
-          'Agent deletion initiated but taking longer than expected. The operation will continue in the background.',
-      });
+      res.status(204).send();
     }, 10000);
 
     const MAX_RETRIES = 2;

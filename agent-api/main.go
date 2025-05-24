@@ -76,7 +76,7 @@ func main() {
 	// ! New creation of handlers and services
 
 	elizaService := service.NewElizaService(elizaSecret)
-	elizaHandler := api.NewElizaHandler(elizaService)
+	elizaHandler := api.NewElizaHandler(elizaService, client)
 
 	characterService := service.NewCharacterService(client, elizaService)
 	characterHandler := api.NewCharacterHandler(characterService)
@@ -106,12 +106,17 @@ func main() {
 	// sigma is eliza stuff
 	// delta is internal character optimization and modifictaion
 
+	// starting all new ig fml
 	// ! start new routes
-	// gonna start over here fml
 	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
 
-	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
+
 	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
+
+	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
 
 	// ! end new routes
 	// Protected routes

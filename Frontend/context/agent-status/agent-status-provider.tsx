@@ -20,7 +20,6 @@ interface AgentStatusContextType {
   handleStopAgent: (agentId: string) => Promise<void>
   isLoading: "all" | string[]
   handleUserChangedAgentList: () => Promise<void>
-  userId: string
 }
 
 const AgentStatusContext = createContext<AgentStatusContextType>(
@@ -29,16 +28,12 @@ const AgentStatusContext = createContext<AgentStatusContextType>(
 
 interface AgentStatusProviderProps {
   children: React.ReactNode
-  userId: string
 }
 
 // type is local here b/c type changes on server, def should clean this up at some point
 type AgentStatusReturn = string[]
 
-export function AgentStatusProvider({
-  children,
-  userId,
-}: AgentStatusProviderProps) {
+export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const [isLoading, setIsLoading] = useState<"all" | string[]>("all")
   const [agentStatus, setAgentStatus] = useState<AgentStatusReturn>([])
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
@@ -49,10 +44,9 @@ export function AgentStatusProvider({
     abortControllerRef.current = new AbortController()
 
     try {
-      const res = await fetchWithAuthClient(
-        `${AGENT_API_STATUS_URL}?userId=${userId}`,
-        { signal: abortControllerRef.current.signal }
-      )
+      const res = await fetchWithAuthClient(`${AGENT_API_STATUS_URL}`, {
+        signal: abortControllerRef.current.signal,
+      })
       if (!res.ok) {
         toast({
           title: "Error fetching agent status",
@@ -91,6 +85,7 @@ export function AgentStatusProvider({
   }, [])
 
   const handleStartAgent = async (agentId: string) => {
+    if (isLoading === "all") return
     setIsLoading((prev) => [...(prev as string[]), agentId])
     try {
       const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
@@ -116,13 +111,12 @@ export function AgentStatusProvider({
         variant: "destructive",
       })
     } finally {
-      setIsLoading((prev) =>
-        prev ? (prev as string[]).filter((id) => id !== agentId) : []
-      )
+      setIsLoading((prev) => (prev as string[]).filter((id) => id !== agentId))
     }
   }
 
   const handleStopAgent = async (agentId: string) => {
+    if (isLoading === "all") return
     setIsLoading((prev) => [...(prev as string[]), agentId])
     try {
       const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
@@ -142,7 +136,7 @@ export function AgentStatusProvider({
         description: "Agent stopped successfully",
       })
       setAgentStatus((prev) =>
-        prev ? (prev as string[]).filter((id) => id !== agentId) : []
+        (prev as string[]).filter((id) => id !== agentId)
       )
     } catch (error) {
       toast({
@@ -151,9 +145,7 @@ export function AgentStatusProvider({
         variant: "destructive",
       })
     } finally {
-      setIsLoading((prev) =>
-        prev ? (prev as string[]).filter((id) => id !== agentId) : []
-      )
+      setIsLoading((prev) => (prev as string[]).filter((id) => id !== agentId))
     }
   }
 
@@ -181,7 +173,6 @@ export function AgentStatusProvider({
         handleStopAgent,
         isLoading,
         handleUserChangedAgentList,
-        userId,
       }}
     >
       {children}

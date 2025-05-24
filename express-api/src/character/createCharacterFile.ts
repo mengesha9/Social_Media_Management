@@ -137,10 +137,10 @@ export default async function createCharacterFile(data: ExampleJson) {
 
   responses.forEach((response, _) => {
     try {
+      const path = response.path
       const parsed = JSON.parse(
         response.response.choices[0].message?.content || "[]"
       )
-      const path = response.path
       if (path.startsWith("style.")) {
         const [_, subPath] = path.split(".")
         characterFile.style[subPath as keyof typeof characterFile.style] =
@@ -149,6 +149,7 @@ export default async function createCharacterFile(data: ExampleJson) {
         characterFile[path as keyof typeof characterFile] = parsed as never
       }
     } catch (error) {
+      console.error("Error parsing response", error)
       errors.push({
         field: response.path,
         error: error,
