@@ -11,7 +11,7 @@ import {
   useCollection,
   UserCollectionItem,
 } from "@/context/admin/collection-provider"
-import { createUserProcess } from "@/mutations/admin/process/createUserProcess"
+import { createUserProcess } from "@/mutations/admin/collections/createUserProcess"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -35,6 +35,7 @@ export default function UserTableActions({
     if (success) {
       toast.success("Process created successfully")
     } else {
+      console.error(error)
       toast.error(error)
     }
   }

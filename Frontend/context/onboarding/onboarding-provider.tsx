@@ -1,8 +1,8 @@
 "use client"
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { createBusinessGoals } from "@/mutations/admin/process/createBusinessGoals"
 import { fetchProcessByUser } from "@/mutations/onboarding/fetchProcessByUser"
-import { createBusinessGoals } from "@/mutations/process/createBusinessGoals"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
   CalendarArrowDown,

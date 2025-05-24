@@ -1,3 +1,4 @@
+import PageHeader from "@/components/interface/page-header"
 import { ProcessDisplay } from "@/features/admin/displays/process/process-display"
 import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
 import { Suspense } from "react"
@@ -9,15 +10,12 @@ export default async function ProcessPage({
 }) {
   const { process_id } = await params
 
-  const { data, error } = await fetchProcessInformation(process_id)
-
-  if (error || !data) {
-    return <div>Error: {error ?? "Process not found"}</div>
-  }
+  const { data } = await fetchProcessInformation(process_id)
 
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <ProcessDisplay displayData={data} />
+      <PageHeader>Process Details</PageHeader>
+      <ProcessDisplay displayData={data || null} />
     </Suspense>
   )
 }

@@ -13,8 +13,8 @@ export const createBusinessGoals = async (
       .select()
       .from(onboardingProcessTable)
       .where(eq(onboardingProcessTable.id, processId))
+
     if (!process) {
-      console.error("Process not found")
       return { success: false, error: "Process not found" }
     }
 

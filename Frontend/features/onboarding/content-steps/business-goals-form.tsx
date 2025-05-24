@@ -18,20 +18,20 @@ import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
 
-const brandPurpose = z.object({
+export const brandPurpose = z.object({
   brandType: z.string().min(1),
   businessName: z.string().min(1),
   businessWebsite: z.string().url().optional(),
   brandVoice: z.string().min(1),
 })
 
-const contentDirection = z.object({
+export const contentDirection = z.object({
   vertical: z.string().min(1),
   postLength: z.string().min(1),
   perspective: z.string().min(1),
 })
 
-const audienceFunnel = z.object({
+export const audienceFunnel = z.object({
   targetAudience: z.string().min(1),
   conversionFunnel: z.string().min(1),
   productDescription: z.string().min(1),
@@ -39,12 +39,12 @@ const audienceFunnel = z.object({
   pitchDirections: z.string().min(1),
 })
 
-const productDetails = z.object({
+export const productDetails = z.object({
   productExplanation: z.string().min(1),
   agentFocus: z.string().min(1),
 })
 
-const competitorAnalysis = z.object({
+export const competitorAnalysis = z.object({
   competitor: z.string().min(1),
   contactList: z.string().min(1),
 })

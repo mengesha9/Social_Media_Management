@@ -70,6 +70,7 @@ CREATE TABLE "onboarding_process" (
 	"agent_id" uuid,
 	"business_goals_id" uuid,
 	"is_registered" boolean DEFAULT false NOT NULL,
+	"display_business_interest" boolean DEFAULT false NOT NULL,
 	"step" integer NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL

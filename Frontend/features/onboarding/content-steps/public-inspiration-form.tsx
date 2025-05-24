@@ -16,19 +16,19 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
 
-const formSchema = z.object({
+export const inspirationSchema = z.object({
   websiteInspiration: z.array(z.string()).min(1),
   twitterInspiration: z.array(z.string()).min(1),
   uploadedFiles: z.array(z.instanceof(File)),
 })
 
-type FormValues = z.infer<typeof formSchema>
+type FormValues = z.infer<typeof inspirationSchema>
 
 export function PublicInspirationForm() {
   const [isLoading, setIsLoading] = useState(false)
   const { handleStepOneCompleted, updateDbBusinessGoals } = useOnboarding()
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(inspirationSchema),
     defaultValues: {
       websiteInspiration: [],
       twitterInspiration: [],

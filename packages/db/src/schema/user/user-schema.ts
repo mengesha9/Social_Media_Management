@@ -61,6 +61,9 @@ export const onboardingProcessTable = pgTable('onboarding_process', {
     }
   ),
   isRegistered: boolean('is_registered').notNull().default(false),
+  displayBusinessInterest: boolean('display_business_interest')
+    .notNull()
+    .default(false),
   step: integer('step').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
