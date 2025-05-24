@@ -1,25 +1,19 @@
 "use server"
 
 import {
-  agentsTable,
-  charactersTable,
-  db,
-  onboardingProcessTable,
-  usersTable,
-} from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
-
-type UserCollection = InferSelectModel<typeof usersTable>
-type ProcessCollection = InferSelectModel<typeof onboardingProcessTable>
-type CharacterCollection = InferSelectModel<typeof charactersTable>
-type AgentCollection = InferSelectModel<typeof agentsTable>
+  AgentCollectionItem,
+  CharacterCollectionItem,
+  ProcessCollectionItem,
+  UserCollectionItem,
+} from "@/types/collection"
+import { db } from "@squib/db"
 
 export const fetchCollections = async (): Promise<{
   data: {
-    users: UserCollection[]
-    processes: ProcessCollection[]
-    characters: CharacterCollection[]
-    agents: AgentCollection[]
+    users: UserCollectionItem[]
+    processes: ProcessCollectionItem[]
+    characters: CharacterCollectionItem[]
+    agents: AgentCollectionItem[]
   }
   error: string | null
 }> => {

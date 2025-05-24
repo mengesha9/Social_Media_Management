@@ -1,5 +1,6 @@
 'use client';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { useCollection } from '@/context/admin/collection-provider';
 import ProcessTableActions from '@/features/admin/collections/actions/process-table-actions';
 import {
@@ -27,9 +28,10 @@ export function ProcessTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead width="10%" first>
-            ID
+          <TableHead className="flex-none w-[42px]" first>
+            <Checkbox disabled />
           </TableHead>
+          <TableHead className="flex-none w-[100px]">ID</TableHead>
           <TableHead>User ID</TableHead>
           <TableHead>Agent ID</TableHead>
           <TableHead>Registered</TableHead>
@@ -44,9 +46,18 @@ export function ProcessTable() {
       <TableBody>
         {processItems.length > 0 &&
           processItems?.map((process, index) => {
+            const isLastRow = index === processItems.length - 1;
+
             return (
               <TableRow key={index}>
-                <TableCell width="10%" first>
+                <TableCell
+                  first
+                  lastRow={isLastRow}
+                  className="flex-none w-[42px]"
+                >
+                  <Checkbox disabled />
+                </TableCell>
+                <TableCell className="flex-none w-[100px]">
                   {process.id}
                 </TableCell>
                 <TableCell>{process.userId}</TableCell>
@@ -67,7 +78,12 @@ export function ProcessTable() {
                     year: 'numeric',
                   })}
                 </TableCell>
-                <TableCell width="100px" last className="justify-center">
+                <TableCell
+                  width="100px"
+                  last
+                  lastRow={isLastRow}
+                  className="justify-center"
+                >
                   <ProcessTableActions item={process} />
                 </TableCell>
               </TableRow>

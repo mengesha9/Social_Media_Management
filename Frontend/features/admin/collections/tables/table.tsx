@@ -31,8 +31,9 @@ export function TableHead({
         'border border-gray-200 flex items-center justify-start px-3 py-2 bg-gray-50',
         'text-sm font-medium text-gray-900',
         width ? `w-[${width}]` : 'flex-1',
-        !first ? 'border-l-0' : 'rounded-tl-sm',
-        last ? 'rounded-tr-sm' : '',
+        first && 'rounded-tl-sm',
+        last && 'rounded-tr-sm',
+        !last ? '-mr-[1px]' : 'mr-0',
         className
       )}
     >
@@ -51,21 +52,24 @@ export function TableCell({
   first,
   last,
   className,
+  lastRow,
 }: {
   children: React.ReactNode;
   width?: string;
   first?: boolean;
   last?: boolean;
   className?: string;
+  lastRow?: boolean;
 }) {
   return (
     <td
       className={cn(
         'border border-gray-200 -mt-[1px] flex items-center justify-start px-3 py-2 bg-white',
         'text-sm text-gray-900 overflow-hidden truncate',
+        !last ? '-mr-[1px]' : 'mr-0',
         width ? `w-[${width}]` : 'flex-1',
-        !first ? 'border-l-0' : 'rounded-bl-sm',
-        last ? 'rounded-br-sm' : '',
+        lastRow && first ? 'rounded-bl-sm' : '',
+        lastRow && last ? 'rounded-br-sm' : '',
         className
       )}
     >

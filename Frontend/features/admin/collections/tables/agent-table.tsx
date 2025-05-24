@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox';
 import { useCollection } from '@/context/admin/collection-provider';
 import AgentTableActions from '../actions/agent-table-actions';
 import {
@@ -24,7 +25,10 @@ export function AgentTable() {
   return (
     <Table>
       <TableHeader>
-        <TableHead>ID</TableHead>
+        <TableHead className="flex-none w-[42px]" first>
+          <Checkbox disabled />
+        </TableHead>
+        <TableHead className="flex-none w-[100px]">ID</TableHead>
         <TableHead>Character ID</TableHead>
         <TableHead>User ID</TableHead>
         <TableHead>Name</TableHead>
@@ -36,11 +40,18 @@ export function AgentTable() {
       </TableHeader>
       <TableBody>
         {agentItems?.map((agent, index) => {
+          const isLastRow = index === agentItems.length - 1;
+
           return (
             <TableRow key={index}>
-              <TableCell width="10%" first>
-                {agent.id}
+              <TableCell
+                first
+                lastRow={isLastRow}
+                className="flex-none w-[42px]"
+              >
+                <Checkbox disabled />
               </TableCell>
+              <TableCell className="flex-none w-[100px]">{agent.id}</TableCell>
               <TableCell>{agent.characterId}</TableCell>
               <TableCell>{agent.userId}</TableCell>
               <TableCell>{agent.name}</TableCell>
@@ -58,7 +69,12 @@ export function AgentTable() {
                   year: 'numeric',
                 })}
               </TableCell>
-              <TableCell width="100px" last className="justify-center">
+              <TableCell
+                width="100px"
+                last
+                lastRow={isLastRow}
+                className="justify-center"
+              >
                 <AgentTableActions item={agent} />
               </TableCell>
             </TableRow>

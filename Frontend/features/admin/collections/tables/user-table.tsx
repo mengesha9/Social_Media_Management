@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox';
 import { useCollection } from '@/context/admin/collection-provider';
 import UserTableActions from '../actions/user-table-actions';
 import {
@@ -25,9 +26,10 @@ export function UserTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead width="10%" first>
-            ID
+          <TableHead className="flex-none w-[42px]" first>
+            <Checkbox disabled />
           </TableHead>
+          <TableHead className="flex-none w-[100px]">ID</TableHead>
           <TableHead>Full Name</TableHead>
           <TableHead>Email</TableHead>
           <TableHead>Plan</TableHead>
@@ -40,23 +42,32 @@ export function UserTable() {
       </TableHeader>
       <TableBody>
         {userItems?.map((user, index) => {
+          const isLastRow = index === userItems.length - 1;
+
           return (
             <TableRow key={index}>
-              <TableCell width="10%" first>
+              <TableCell
+                first
+                lastRow={isLastRow}
+                className="flex-none w-[42px]"
+              >
+                <Checkbox disabled />
+              </TableCell>
+              <TableCell lastRow={isLastRow} className="flex-none w-[100px]">
                 {user.id}
               </TableCell>
-              <TableCell>{user.fullName}</TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>{user.plan}</TableCell>
-              <TableCell>{user.timezone}</TableCell>
-              <TableCell>
+              <TableCell lastRow={isLastRow}>{user.fullName}</TableCell>
+              <TableCell lastRow={isLastRow}>{user.email}</TableCell>
+              <TableCell lastRow={isLastRow}>{user.plan}</TableCell>
+              <TableCell lastRow={isLastRow}>{user.timezone}</TableCell>
+              <TableCell lastRow={isLastRow}>
                 {user.createdAt.toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric',
                 })}
               </TableCell>
-              <TableCell width="100px" last className="justify-center">
+              <TableCell last lastRow={isLastRow} width="100px">
                 <UserTableActions item={user} />
               </TableCell>
             </TableRow>
