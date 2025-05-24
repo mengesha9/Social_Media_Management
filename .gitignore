@@ -38,6 +38,3 @@ coverage/
 
 # Local development
 *.local 
-
-# temp just for this branch
-eliza-v2
