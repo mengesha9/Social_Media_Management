@@ -262,7 +262,7 @@ async function createProcessForNewUser(
           businessGoalsId: insertedBusinessGoals.id,
           isRegistered: false,
           step: 1,
-          weekOneCompleted: false,
+          isWeekOneComplete: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         })

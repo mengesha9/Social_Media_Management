@@ -1,0 +1,5 @@
+
+DROP TABLE "user_email_footer";
+DROP TABLE "landing_contact";
+DROP TABLE "onboarding_process";
+DROP TABLE "business_goals";
