@@ -407,4 +407,4 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
-    name: backend                        
+    name: backend
