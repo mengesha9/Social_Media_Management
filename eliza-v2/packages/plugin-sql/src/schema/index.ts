@@ -1,15 +1,29 @@
 import { pgTable, uuid, text, jsonb, timestamp } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import {
+  elizaAgentTable,
+  elizaCacheTable,
+  elizaComponentTable,
+  elizaEmbeddingTable,
+  elizaEntityTable,
+  elizaLogTable,
+  elizaMemoryTable,
+  elizaParticipantTable,
+  elizaRelationshipTable,
+  elizaRoomTable,
+  elizaTaskTable,
+  elizaWorldTable,
+} from '@squib/db';
 
-export { agentTable } from './agent';
-export { cacheTable } from './cache';
-export { componentTable } from './component';
-export { embeddingTable } from './embedding';
-export { entityTable } from './entity';
-export { logTable } from './log';
-export { memoryTable } from './memory';
-export { participantTable } from './participant';
-export { relationshipTable } from './relationship';
-export { roomTable } from './room';
-export { worldTable } from './world';
-export { taskTable } from './tasks';
+export { elizaAgentTable as agentTable };
+export { elizaCacheTable as cacheTable };
+export { elizaComponentTable as componentTable };
+export { elizaEmbeddingTable as embeddingTable };
+export { elizaEntityTable as entityTable };
+export { elizaLogTable as logTable };
+export { elizaMemoryTable as memoryTable };
+export { elizaParticipantTable as participantTable };
+export { elizaRelationshipTable as relationshipTable };
+export { elizaRoomTable as roomTable };
+export { elizaWorldTable as worldTable };
+export { elizaTaskTable as taskTable };

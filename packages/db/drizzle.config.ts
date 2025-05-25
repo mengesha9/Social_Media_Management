@@ -14,11 +14,12 @@ const SCHEMA_ROUTES = [
   "./src/schema/blog/blog-schema.ts",
   "./src/schema/user/business-metrics-schema.ts",
   "./src/schema/user/user-cookies-schema.ts",
+  "./src/schema/eliza/eliza-schema.ts",
 ]
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
-  out: "../frontend/supabase/migrations",
+  out: "./supabase/migrations",
   dialect: "postgresql",
   schemaFilter: ["public"],
   tablesFilter: "*",

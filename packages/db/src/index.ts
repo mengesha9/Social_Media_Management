@@ -61,6 +61,19 @@ export const {
   landingContactTable,
   userEmailFooterTable,
   userCookiesTable,
+
+  elizaAgentTable,
+  elizaCacheTable,
+  elizaComponentTable,
+  elizaEmbeddingTable,
+  elizaEntityTable,
+  elizaLogTable,
+  elizaMemoryTable,
+  elizaParticipantTable,
+  elizaRelationshipTable,
+  elizaRoomTable,
+  elizaWorldTable,
+  elizaTaskTable,
 } = schema
 
 // Add cleanup handler for proper connection closing

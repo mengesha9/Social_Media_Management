@@ -25,6 +25,9 @@ export default defineConfig({
     options.sourceRoot = './'; // Set source root to help with source mapping
     options.sourcesContent = true;
     options.outbase = './src'; // Makes output paths match input structure
+    options.alias = {
+      '@squib/db': './../../../packages/db/dist/index.js',
+    };
   },
   keepNames: true, // Preserve names for better debugging
 });
