@@ -28,6 +28,10 @@ import {
   saveLandingContactData,
   type LandingContactDataInput,
 } from "@/fetches/landing/saveLandingContactData"
+import {
+  submitToLeadConnector,
+  type LeadConnectorSubmissionInput,
+} from "@/fetches/landing/submitToLeadConnector"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -127,21 +131,38 @@ const ContactForm = () => {
 
   const onSubmit = async (values: FormValues) => {
     try {
-      // Call the server action to save landing contact data
-      const { data, error } = await saveLandingContactData(values)
+      // Submit to both APIs in parallel
+      const [internalResult, leadConnectorResult] = await Promise.allSettled([
+        saveLandingContactData(values),
+        submitToLeadConnector(values as LeadConnectorSubmissionInput),
+      ])
 
-      if (error || !data) {
-        // Add error display to user
-        setError(error || "Failed to save contact data")
+      // Check internal API result
+      if (
+        internalResult.status === "rejected" ||
+        (internalResult.status === "fulfilled" &&
+          (internalResult.value.error || !internalResult.value.data))
+      ) {
+        console.error(
+          "Internal API error:",
+          internalResult.status === "fulfilled"
+            ? internalResult.value.error
+            : internalResult.reason
+        )
+        setError("Failed to save contact data")
         return
       }
 
-      setError(null)
-      localStorage.setItem("did_submit_contact", "true")
+      // Check LeadConnector result (log but don't fail the form if this fails)
+      if (
+        leadConnectorResult.status === "rejected" ||
+        (leadConnectorResult.status === "fulfilled" &&
+          leadConnectorResult.value.error)
+      )
+        localStorage.setItem("did_submit_contact", "true")
       setDidSubmit(true)
     } catch (error) {
       console.error("Error submitting form:", error)
-      // Add error display to user
       setError("Failed to save contact data")
     }
   }
