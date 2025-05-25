@@ -279,10 +279,15 @@ services:
         - magacek/eliza-v2:latest
     platform: linux/amd64
     stdin_open: true
-    tty: true
     environment:
-      PORT: 3000
-      NODE_ENV: production
+      - LOG_LEVEL=info
+      - OPENAI_API_KEY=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
+      - POSTGRES_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      - TWITTER_DRY_RUN=true
+      - TWITTER_ENABLE_POST_GENERATION=true
+      - MODELS_DIR=./eliza/models
+      - CACHE_DIR=./eliza/cache
+    tty: true
     ports:
       - "3000:3000"
     networks:

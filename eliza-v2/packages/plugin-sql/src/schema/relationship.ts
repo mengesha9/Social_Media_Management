@@ -3,12 +3,13 @@ import { foreignKey, index, jsonb, pgTable, text, unique, uuid } from 'drizzle-o
 import { agentTable } from './agent';
 import { entityTable } from './entity';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Defines the relationshipTable containing information about relationships between entities and agents.
  * @type {import('knex').TableBuilder}
  */
-export const relationshipTable = pgTable(
+export const relationshipTable = elizaSchema.table(
   'relationships',
   {
     id: uuid('id')

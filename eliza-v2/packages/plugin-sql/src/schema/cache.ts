@@ -2,13 +2,14 @@ import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { agentTable } from './agent';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents a PostgreSQL table for caching data.
  *
  * @type {pgTable}
  */
-export const cacheTable = pgTable(
+export const cacheTable = elizaSchema.table(
   'cache',
   {
     id: uuid('id')

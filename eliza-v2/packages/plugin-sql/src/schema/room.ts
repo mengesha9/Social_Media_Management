@@ -3,6 +3,7 @@ import { jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { agentTable } from './agent';
 import { numberTimestamp } from './types';
 import { worldTable } from './world';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Defines a table schema for 'rooms' in the database.
@@ -19,7 +20,7 @@ import { worldTable } from './world';
  * @property {string} channelId - The channel ID of the room.
  * @property {number} createdAt - The timestamp of when the room was created.
  */
-export const roomTable = pgTable('rooms', {
+export const roomTable = elizaSchema.table('rooms', {
   id: uuid('id')
     .notNull()
     .primaryKey()

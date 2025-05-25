@@ -17,6 +17,7 @@ import { entityTable } from './entity';
 import { roomTable } from './room';
 import { worldTable } from './world';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Definition of the memory table in the database.
@@ -26,7 +27,7 @@ import { numberTimestamp } from './types';
  * @param {function} indexes - A function that defines the indexes for the table.
  * @returns {object} - The memory table object.
  */
-export const memoryTable = pgTable(
+export const memoryTable = elizaSchema.table(
   'memories',
   {
     id: uuid('id').primaryKey().notNull(),

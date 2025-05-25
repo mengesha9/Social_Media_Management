@@ -5,13 +5,14 @@ import { entityTable } from './entity';
 import { roomTable } from './room';
 import { numberTimestamp } from './types';
 import { worldTable } from './world';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Definition of a table representing components in the database.
  *
  * @type {Table}
  */
-export const componentTable = pgTable('components', {
+export const componentTable = elizaSchema.table('components', {
   id: uuid('id').primaryKey().defaultRandom(),
   entityId: uuid('entityId')
     .notNull()

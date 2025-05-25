@@ -2,12 +2,13 @@ import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { agentTable } from './agent';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents an entity table in the database.
  * Includes columns for id, agentId, createdAt, names, and metadata.
  */
-export const entityTable = pgTable(
+export const entityTable = elizaSchema.table(
   'entities',
   {
     id: uuid('id').notNull().primaryKey(),

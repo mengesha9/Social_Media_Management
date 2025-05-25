@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { agentTable } from './agent';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents a table schema for worlds in the database.
@@ -9,7 +10,7 @@ import { numberTimestamp } from './types';
  * @type {PgTable}
  */
 
-export const worldTable = pgTable('worlds', {
+export const worldTable = elizaSchema.table('worlds', {
   id: uuid('id')
     .notNull()
     .primaryKey()

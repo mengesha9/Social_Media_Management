@@ -1,12 +1,13 @@
 import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents a table schema for tasks in the database.
  *
  * @type {PgTable}
  */
-export const taskTable = pgTable('tasks', {
+export const taskTable = elizaSchema.table('tasks', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
   description: text('description'),

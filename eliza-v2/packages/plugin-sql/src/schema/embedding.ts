@@ -3,6 +3,7 @@ import { check, foreignKey, index, pgTable, uuid, vector } from 'drizzle-orm/pg-
 import { VECTOR_DIMS } from '@elizaos/core';
 import { memoryTable } from './memory';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 export const DIMENSION_MAP = {
   [VECTOR_DIMS.SMALL]: 'dim384',
@@ -17,7 +18,7 @@ export const DIMENSION_MAP = {
  * Definition of the embeddings table in the database.
  * Contains columns for ID, Memory ID, Creation Timestamp, and multiple vector dimensions.
  */
-export const embeddingTable = pgTable(
+export const embeddingTable = elizaSchema.table(
   'embeddings',
   {
     id: uuid('id').primaryKey().defaultRandom().notNull(),

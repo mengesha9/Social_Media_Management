@@ -2,13 +2,14 @@ import type { MessageExample } from '@elizaos/core';
 import { sql } from 'drizzle-orm';
 import { boolean, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents a table for storing agent data.
  *
  * @type {Table}
  */
-export const agentTable = pgTable(
+export const agentTable = elizaSchema.table(
   'agents',
   {
     id: uuid('id').primaryKey().defaultRandom(),

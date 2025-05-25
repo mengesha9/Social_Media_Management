@@ -3,6 +3,7 @@ import { foreignKey, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { entityTable } from './entity';
 import { roomTable } from './room';
 import { numberTimestamp } from './types';
+import { elizaSchema } from './elizaSchema';
 
 /**
  * Represents a PostgreSQL table for storing logs.
@@ -10,7 +11,7 @@ import { numberTimestamp } from './types';
  * @type {Table}
  */
 
-export const logTable = pgTable(
+export const logTable = elizaSchema.table(
   'logs',
   {
     id: uuid('id').defaultRandom().notNull(),

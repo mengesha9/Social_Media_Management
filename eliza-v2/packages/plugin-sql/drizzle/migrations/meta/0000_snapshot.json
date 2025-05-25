@@ -1,12 +1,12 @@
 {
-  "id": "327f7a6a-2e61-4e4c-9604-242dc5fd42d4",
+  "id": "5563ba7c-a398-4216-a80b-ea499a7b7c76",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.agents": {
+    "eliza.agents": {
       "name": "agents",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -52,13 +52,15 @@
           "name": "system",
           "type": "text",
           "primaryKey": false,
-          "default": ""
+          "notNull": false,
+          "default": "''"
         },
         "bio": {
           "name": "bio",
           "type": "jsonb",
           "primaryKey": false,
-          "default": "[]::jsonb"
+          "notNull": false,
+          "default": "'[]'::jsonb"
         },
         "message_examples": {
           "name": "message_examples",
@@ -131,9 +133,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.cache": {
+    "eliza.cache": {
       "name": "cache",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -180,6 +182,7 @@
           "name": "cache_agentId_agents_id_fk",
           "tableFrom": "cache",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -198,9 +201,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.components": {
+    "eliza.components": {
       "name": "components",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -266,6 +269,7 @@
           "name": "components_entityId_entities_id_fk",
           "tableFrom": "components",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -275,6 +279,7 @@
           "name": "components_agentId_agents_id_fk",
           "tableFrom": "components",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -284,6 +289,7 @@
           "name": "components_roomId_rooms_id_fk",
           "tableFrom": "components",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -293,6 +299,7 @@
           "name": "components_worldId_worlds_id_fk",
           "tableFrom": "components",
           "tableTo": "worlds",
+          "schemaTo": "eliza",
           "columnsFrom": ["worldId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -302,6 +309,7 @@
           "name": "components_sourceEntityId_entities_id_fk",
           "tableFrom": "components",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["sourceEntityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -314,9 +322,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.embeddings": {
+    "eliza.embeddings": {
       "name": "embeddings",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -397,6 +405,7 @@
           "name": "embeddings_memory_id_memories_id_fk",
           "tableFrom": "embeddings",
           "tableTo": "memories",
+          "schemaTo": "eliza",
           "columnsFrom": ["memory_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
@@ -406,6 +415,7 @@
           "name": "fk_embedding_memory",
           "tableFrom": "embeddings",
           "tableTo": "memories",
+          "schemaTo": "eliza",
           "columnsFrom": ["memory_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -423,9 +433,9 @@
       },
       "isRLSEnabled": false
     },
-    "public.entities": {
+    "eliza.entities": {
       "name": "entities",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -467,6 +477,7 @@
           "name": "entities_agentId_agents_id_fk",
           "tableFrom": "entities",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -485,9 +496,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.logs": {
+    "eliza.logs": {
       "name": "logs",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -534,6 +545,7 @@
           "name": "logs_entityId_entities_id_fk",
           "tableFrom": "logs",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "no action",
@@ -543,6 +555,7 @@
           "name": "logs_roomId_rooms_id_fk",
           "tableFrom": "logs",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -552,6 +565,7 @@
           "name": "fk_room",
           "tableFrom": "logs",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -561,6 +575,7 @@
           "name": "fk_user",
           "tableFrom": "logs",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -573,9 +588,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.memories": {
+    "eliza.memories": {
       "name": "memories",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -735,6 +750,7 @@
           "name": "memories_entityId_entities_id_fk",
           "tableFrom": "memories",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -744,6 +760,7 @@
           "name": "memories_agentId_agents_id_fk",
           "tableFrom": "memories",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -753,6 +770,7 @@
           "name": "memories_roomId_rooms_id_fk",
           "tableFrom": "memories",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -762,6 +780,7 @@
           "name": "fk_room",
           "tableFrom": "memories",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -771,6 +790,7 @@
           "name": "fk_user",
           "tableFrom": "memories",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -780,6 +800,7 @@
           "name": "fk_agent",
           "tableFrom": "memories",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -801,9 +822,9 @@
       },
       "isRLSEnabled": false
     },
-    "public.participants": {
+    "eliza.participants": {
       "name": "participants",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -881,6 +902,7 @@
           "name": "participants_entityId_entities_id_fk",
           "tableFrom": "participants",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -890,6 +912,7 @@
           "name": "participants_roomId_rooms_id_fk",
           "tableFrom": "participants",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -899,6 +922,7 @@
           "name": "participants_agentId_agents_id_fk",
           "tableFrom": "participants",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -908,6 +932,7 @@
           "name": "fk_room",
           "tableFrom": "participants",
           "tableTo": "rooms",
+          "schemaTo": "eliza",
           "columnsFrom": ["roomId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -917,6 +942,7 @@
           "name": "fk_user",
           "tableFrom": "participants",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["entityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -929,9 +955,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.relationships": {
+    "eliza.relationships": {
       "name": "relationships",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -1006,6 +1032,7 @@
           "name": "relationships_sourceEntityId_entities_id_fk",
           "tableFrom": "relationships",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["sourceEntityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1015,6 +1042,7 @@
           "name": "relationships_targetEntityId_entities_id_fk",
           "tableFrom": "relationships",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["targetEntityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1024,6 +1052,7 @@
           "name": "relationships_agentId_agents_id_fk",
           "tableFrom": "relationships",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1033,6 +1062,7 @@
           "name": "fk_user_a",
           "tableFrom": "relationships",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["sourceEntityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1042,6 +1072,7 @@
           "name": "fk_user_b",
           "tableFrom": "relationships",
           "tableTo": "entities",
+          "schemaTo": "eliza",
           "columnsFrom": ["targetEntityId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1060,9 +1091,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.rooms": {
+    "eliza.rooms": {
       "name": "rooms",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -1133,6 +1164,7 @@
           "name": "rooms_agentId_agents_id_fk",
           "tableFrom": "rooms",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
@@ -1145,9 +1177,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.tasks": {
+    "eliza.tasks": {
       "name": "tasks",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -1229,9 +1261,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.worlds": {
+    "eliza.worlds": {
       "name": "worlds",
-      "schema": "",
+      "schema": "eliza",
       "columns": {
         "id": {
           "name": "id",
@@ -1278,6 +1310,7 @@
           "name": "worlds_agentId_agents_id_fk",
           "tableFrom": "worlds",
           "tableTo": "agents",
+          "schemaTo": "eliza",
           "columnsFrom": ["agentId"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
