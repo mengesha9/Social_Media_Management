@@ -35,7 +35,7 @@ export const usersTable = pgTable('users', {
 export const usersOnboardingTable = pgTable('user_onboarding', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   userId: uuid('user_id')
-    .references(() => usersTable.id, { onDelete: 'cascade' })
+    .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   industry: text('industry').array().notNull(),
   hours: text('hours').notNull(),
@@ -44,6 +44,23 @@ export const usersOnboardingTable = pgTable('user_onboarding', {
   hasBuiltFirstAgent: boolean('has_built_agent').notNull().default(false),
   hasStartedAgent: boolean('has_started_agent').notNull().default(false),
   hasMonitoredAgent: boolean('has_monitored_agent').notNull().default(false),
+});
+
+export const landingContactTable = pgTable('landing_contact', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
+  email: text('email').notNull(),
+  companyName: text('company_name').notNull(),
+  jobTitle: text('job_title').notNull(),
+  note: text('note').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const userEmailFooterTable = pgTable('user_email_footer', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  email: text('email').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
 export const onboardingProcessTable = pgTable('onboarding_process', {

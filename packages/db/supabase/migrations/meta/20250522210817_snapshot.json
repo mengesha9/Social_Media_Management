@@ -1,6 +1,6 @@
 {
-  "id": "525c30d0-3ef9-4e52-b1fa-5f7a07dc29be",
-  "prevId": "910dd84c-03f0-4401-a784-f0139200daff",
+  "id": "c221f798-0a06-4ea3-8b3b-f4925e7948cf",
+  "prevId": "158e093e-73d8-4111-9a37-9ed44c7c9679",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -98,8 +98,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.business_goals": {
-      "name": "business_goals",
+    "public.landing_contact": {
+      "name": "landing_contact",
       "schema": "",
       "columns": {
         "id": {
@@ -109,111 +109,44 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "brand_type": {
-          "name": "brand_type",
+        "first_name": {
+          "name": "first_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "business_name": {
-          "name": "business_name",
+        "last_name": {
+          "name": "last_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "business_website": {
-          "name": "business_website",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brand_voice": {
-          "name": "brand_voice",
+        "email": {
+          "name": "email",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "vertical": {
-          "name": "vertical",
+        "company_name": {
+          "name": "company_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "post_length": {
-          "name": "post_length",
+        "job_title": {
+          "name": "job_title",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "perspective": {
-          "name": "perspective",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_audience": {
-          "name": "target_audience",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conversion_funnel": {
-          "name": "conversion_funnel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_description": {
-          "name": "product_description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "audience_information": {
-          "name": "audience_information",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pitch_directions": {
-          "name": "pitch_directions",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_explanation": {
-          "name": "product_explanation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_focus": {
-          "name": "agent_focus",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "competitor": {
-          "name": "competitor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contact_list": {
-          "name": "contact_list",
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
@@ -222,111 +155,6 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.onboarding_process": {
-      "name": "onboarding_process",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "business_goals_id": {
-          "name": "business_goals_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_registered": {
-          "name": "is_registered",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "step": {
-          "name": "step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "onboarding_process_user_id_users_id_fk": {
-          "name": "onboarding_process_user_id_users_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "onboarding_process_agent_id_agent_data_id_fk": {
-          "name": "onboarding_process_agent_id_agent_data_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "agent_data",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "onboarding_process_business_goals_id_business_goals_id_fk": {
-          "name": "onboarding_process_business_goals_id_business_goals_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "business_goals",
-          "columnsFrom": [
-            "business_goals_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -421,6 +249,7 @@
           "name": "user_onboarding_user_id_users_id_fk",
           "tableFrom": "user_onboarding",
           "tableTo": "users",
+          "schemaTo": "auth",
           "columnsFrom": [
             "user_id"
           ],
@@ -2512,15 +2341,40 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "business_metrics_user_id_unique": {
-          "name": "business_metrics_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.email_footer": {
+      "name": "email_footer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

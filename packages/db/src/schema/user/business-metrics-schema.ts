@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { pgTable, text, uuid, timestamp } from "drizzle-orm/pg-core"
 import { usersTable } from "./user-schema"
 
 export const businessMetricsTable = pgTable("business_metrics", {
