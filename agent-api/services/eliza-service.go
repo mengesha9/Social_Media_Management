@@ -53,6 +53,7 @@ func (s *ElizaService) CreateAgent(character *models.ElizaV2RawCharacterFile) ([
 		Settings: models.ElizaV2Settings{
 			Model:           "gpt-4o-mini",
 			UserID:          "5f7cc284-7789-4cbc-92e6-538bf67f5157",
+			OpenAIKey:       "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",
 			TwitterUsername: "reec1e33",
 			TwitterPassword: "Ilovecoc44",
 			TwitterEmail:    "roroskam@icloud.com",
