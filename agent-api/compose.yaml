@@ -273,8 +273,8 @@ services:
   eliza-v2:
     image: magacek/eliza-v2:latest
     build:
-      context: ../eliza-v2
-      dockerfile: Dockerfile
+      context: ../
+      dockerfile: eliza-v2/Dockerfile
       cache_from:
         - magacek/eliza-v2:latest
     platform: linux/amd64
@@ -283,6 +283,7 @@ services:
       - LOG_LEVEL=info
       - OPENAI_API_KEY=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
       - POSTGRES_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - TWITTER_DRY_RUN=true
       - TWITTER_ENABLE_POST_GENERATION=true
       - MODELS_DIR=./eliza/models

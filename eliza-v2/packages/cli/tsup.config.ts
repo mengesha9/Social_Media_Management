@@ -30,9 +30,10 @@ const require = createRequire(import.meta.url);
 `,
   },
   esbuildOptions(options) {
+    const isDocker = process.env.DOCKER_BUILD === 'true';
     options.alias = {
       '@/src': './src',
-      '@squib/db': './../../../packages/db/dist/index.js',
+      '@squib/db': isDocker ? './../db/dist/index.js' : './../../../packages/db/dist/index.js',
     };
   },
 });

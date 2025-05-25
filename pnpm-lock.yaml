@@ -20,7 +20,7 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       '@squib/db':
-        specifier: workspace:*
+        specifier: file:../packages/db
         version: link:../packages/db
       '@types/hapi':
         specifier: ^18.0.14
@@ -94,7 +94,7 @@ importers:
     dependencies:
       '@elizaos/cli':
         specifier: ^1.0.0-beta.41
-        version: 1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)
+        version: 1.0.0-beta.75(@opentelemetry/api@1.9.0)(@types/node@22.15.21)(bun-types@1.2.14)(jiti@2.4.2)(lightningcss@1.29.2)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)
       '@tauri-apps/api':
         specifier: ^2.3.0
         version: 2.5.0
@@ -191,8 +191,8 @@ importers:
         specifier: ^1.0.0-beta.52
         version: 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@opentelemetry/api@1.9.0)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.8.4)(bun-types@1.2.14)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
       '@squib/db':
-        specifier: workspace:*
-        version: link:../../../packages/db
+        specifier: file:../../../packages/db
+        version: file:packages/db(@electric-sql/pglite@0.2.17)(@opentelemetry/api@1.9.0)(@types/pg@8.11.10)(bufferutil@4.0.9)(bun-types@1.2.14)(gel@2.0.2)(pg@8.14.1)(utf-8-validate@5.0.10)
       bun:
         specifier: ^1.2.13
         version: 1.2.14
@@ -630,7 +630,7 @@ importers:
     dependencies:
       '@elizaos/cli':
         specifier: ^1.0.0-beta.52
-        version: 1.0.0-beta.75(typescript@5.8.3)(whatwg-url@14.2.0)
+        version: 1.0.0-beta.75(@opentelemetry/api@1.9.0)(bun-types@1.2.14)(postgres@3.4.5)(typescript@5.8.3)(whatwg-url@14.2.0)
     devDependencies:
       prettier:
         specifier: 3.5.3
@@ -849,7 +849,7 @@ importers:
     dependencies:
       '@elizaos/cli':
         specifier: ^1.0.0-beta.41
-        version: 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@swc/core@1.11.29)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bufferutil@4.0.9)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postcss@8.5.3)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(utf-8-validate@5.0.10)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
+        version: 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@opentelemetry/api@1.9.0)(@swc/core@1.11.29)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bufferutil@4.0.9)(bun-types@1.2.14)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postcss@8.5.3)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(utf-8-validate@5.0.10)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
       '@elizaos/core':
         specifier: ^1.0.0-beta.41
         version: 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
@@ -6502,6 +6502,9 @@ packages:
 
   '@solana/web3.js@1.98.0':
     resolution: {integrity: sha512-nz3Q5OeyGFpFCR+erX2f6JPt3sKhzhYcSycBCSPkWjzSVDh/Rr1FqTVMRe58FKO16/ivTUcuJjeS5MyBvpkbzA==}
+
+  '@squib/db@file:packages/db':
+    resolution: {directory: packages/db, type: directory}
 
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
@@ -20988,12 +20991,12 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/cli@1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@swc/core@1.11.29)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bufferutil@4.0.9)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postcss@8.5.3)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(utf-8-validate@5.0.10)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)':
+  '@elizaos/cli@1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@opentelemetry/api@1.9.0)(@swc/core@1.11.29)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bufferutil@4.0.9)(bun-types@1.2.14)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postcss@8.5.3)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(utf-8-validate@5.0.10)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
       '@elizaos/plugin-local-ai': 1.0.0-beta.71(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@swc/core@1.11.29)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postcss@8.5.3)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
-      '@elizaos/plugin-sql': 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
+      '@elizaos/plugin-sql': 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@opentelemetry/api@1.9.0)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bun-types@1.2.14)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
       bun: 1.2.14
       chokidar: 4.0.3
       execa: 7.2.0
@@ -21076,12 +21079,12 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/cli@1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)':
+  '@elizaos/cli@1.0.0-beta.75(@opentelemetry/api@1.9.0)(@types/node@22.15.21)(bun-types@1.2.14)(jiti@2.4.2)(lightningcss@1.29.2)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(yaml@2.8.0)
       '@elizaos/plugin-local-ai': 1.0.0-beta.71(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(yaml@2.8.0)
-      '@elizaos/plugin-sql': 1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)
+      '@elizaos/plugin-sql': 1.0.0-beta.75(@opentelemetry/api@1.9.0)(@types/node@22.15.21)(bun-types@1.2.14)(jiti@2.4.2)(lightningcss@1.29.2)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)
       bun: 1.2.14
       chokidar: 4.0.3
       execa: 7.2.0
@@ -21164,12 +21167,12 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/cli@1.0.0-beta.75(typescript@5.8.3)(whatwg-url@14.2.0)':
+  '@elizaos/cli@1.0.0-beta.75(@opentelemetry/api@1.9.0)(bun-types@1.2.14)(postgres@3.4.5)(typescript@5.8.3)(whatwg-url@14.2.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75
       '@elizaos/plugin-local-ai': 1.0.0-beta.71(typescript@5.8.3)
-      '@elizaos/plugin-sql': 1.0.0-beta.75(typescript@5.8.3)(whatwg-url@14.2.0)
+      '@elizaos/plugin-sql': 1.0.0-beta.75(@opentelemetry/api@1.9.0)(bun-types@1.2.14)(postgres@3.4.5)(typescript@5.8.3)(whatwg-url@14.2.0)
       bun: 1.2.14
       chokidar: 4.0.3
       execa: 7.2.0
@@ -22368,7 +22371,7 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/plugin-sql@1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)':
+  '@elizaos/plugin-sql@1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@opentelemetry/api@1.9.0)(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(bun-types@1.2.14)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75(@langchain/core@0.3.57(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2)))(@types/debug@4.1.12)(@types/node@22.15.21)(axios@1.9.0)(encoding@0.1.13)(jiti@2.4.2)(jsdom@26.1.0(bufferutil@4.0.9)(utf-8-validate@5.0.10))(lightningcss@1.29.2)(openai@4.103.0(encoding@0.1.13)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(zod@3.24.2))(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(ws@8.18.1(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.8.0)
@@ -22444,7 +22447,7 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/plugin-sql@1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)':
+  '@elizaos/plugin-sql@1.0.0-beta.75(@opentelemetry/api@1.9.0)(@types/node@22.15.21)(bun-types@1.2.14)(jiti@2.4.2)(lightningcss@1.29.2)(postgres@3.4.5)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(typescript@5.8.2)(whatwg-url@14.2.0)(yaml@2.8.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75(@types/node@22.15.21)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.89.0)(terser@5.39.2)(tsx@4.19.3)(yaml@2.8.0)
@@ -22520,7 +22523,7 @@ snapshots:
       - ws
       - yaml
 
-  '@elizaos/plugin-sql@1.0.0-beta.75(typescript@5.8.3)(whatwg-url@14.2.0)':
+  '@elizaos/plugin-sql@1.0.0-beta.75(@opentelemetry/api@1.9.0)(bun-types@1.2.14)(postgres@3.4.5)(typescript@5.8.3)(whatwg-url@14.2.0)':
     dependencies:
       '@electric-sql/pglite': 0.2.17
       '@elizaos/core': 1.0.0-beta.75
@@ -26974,6 +26977,43 @@ snapshots:
       - encoding
       - utf-8-validate
 
+  '@squib/db@file:packages/db(@electric-sql/pglite@0.2.17)(@opentelemetry/api@1.9.0)(@types/pg@8.11.10)(bufferutil@4.0.9)(bun-types@1.2.14)(gel@2.0.2)(pg@8.14.1)(utf-8-validate@5.0.10)':
+    dependencies:
+      '@supabase/supabase-js': 2.49.4(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+      dotenv: 16.5.0
+      drizzle-orm: 0.42.0(@electric-sql/pglite@0.2.17)(@opentelemetry/api@1.9.0)(@types/pg@8.11.10)(bun-types@1.2.14)(gel@2.0.2)(pg@8.14.1)(postgres@3.4.5)
+      postgres: 3.4.5
+    transitivePeerDependencies:
+      - '@aws-sdk/client-rds-data'
+      - '@cloudflare/workers-types'
+      - '@electric-sql/pglite'
+      - '@libsql/client'
+      - '@libsql/client-wasm'
+      - '@neondatabase/serverless'
+      - '@op-engineering/op-sqlite'
+      - '@opentelemetry/api'
+      - '@planetscale/database'
+      - '@prisma/client'
+      - '@tidbcloud/serverless'
+      - '@types/better-sqlite3'
+      - '@types/pg'
+      - '@types/sql.js'
+      - '@vercel/postgres'
+      - '@xata.io/client'
+      - better-sqlite3
+      - bufferutil
+      - bun-types
+      - expo-sqlite
+      - gel
+      - knex
+      - kysely
+      - mysql2
+      - pg
+      - prisma
+      - sql.js
+      - sqlite3
+      - utf-8-validate
+
   '@standard-schema/utils@0.3.0': {}
 
   '@stripe/stripe-js@5.10.0': {}
@@ -31005,6 +31045,16 @@ snapshots:
       '@opentelemetry/api': 1.9.0
       '@types/pg': 8.11.10
       bun-types: 1.2.14
+      pg: 8.14.1
+      postgres: 3.4.5
+
+  drizzle-orm@0.42.0(@electric-sql/pglite@0.2.17)(@opentelemetry/api@1.9.0)(@types/pg@8.11.10)(bun-types@1.2.14)(gel@2.0.2)(pg@8.14.1)(postgres@3.4.5):
+    optionalDependencies:
+      '@electric-sql/pglite': 0.2.17
+      '@opentelemetry/api': 1.9.0
+      '@types/pg': 8.11.10
+      bun-types: 1.2.14
+      gel: 2.0.2
       pg: 8.14.1
       postgres: 3.4.5
 

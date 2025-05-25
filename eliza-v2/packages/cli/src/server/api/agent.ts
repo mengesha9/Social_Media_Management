@@ -3,7 +3,7 @@ import { upload } from '@/src/server/loader';
 
 // import twitterPlugin, { postAction } from '@elizaos/plugin-twitter';
 import twitterPlugin from '@elizaos/plugin-twitter';
-// import { db as dbSquib } from '@squib/db';
+import { db as dbSquib } from '@squib/db';
 
 import { convertToAudioBuffer } from '@/src/utils';
 import type {
@@ -235,10 +235,10 @@ export function agentRouter(
   };
 
   // test route
-  // router.get('/test-route', async (req, res) => {
-  //   const users = await dbSquib.query.usersTable.findMany();
-  //   res.status(200).json(users);
-  // });
+  router.get('/test-route', async (req, res) => {
+    const users = await dbSquib.query.usersTable.findMany();
+    res.status(200).json(users);
+  });
 
   // List all agents with minimal details
   router.get('/', async (_, res) => {

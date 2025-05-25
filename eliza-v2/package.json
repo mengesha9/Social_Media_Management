@@ -79,8 +79,7 @@
   "packageManager": "bun@1.2.5",
   "workspaces": [
     "packages/*",
-    "plugin-specification/*",
-    "../packages/db"
+    "plugin-specification/*"
   ],
   "module": "index.ts",
   "type": "module",
