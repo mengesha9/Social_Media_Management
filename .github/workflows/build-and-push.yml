@@ -206,20 +206,12 @@ jobs:
           # Clean up existing deployment
           ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
             cd ~/app
-            echo "Pulling env variables from vercel"
-            vercel env pull .env.preview --yes --environment=preview
-            docker compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
             rm -f docker-compose.yml
           "
           # Deploy new version
           scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml"
           ssh -v -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
             cd ~/app
-            docker compose pull
-            docker compose up -d
-            docker compose ps
-            docker compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker-compose logs || echo 'All containers running'
+            ./deploy.sh
           "
           echo "Deployment completed successfully!"
