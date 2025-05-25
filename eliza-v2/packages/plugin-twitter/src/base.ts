@@ -378,6 +378,15 @@ export class ClientBase {
         }
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
+
+        if (
+          lastError.message.includes(
+            `<h2 class="cf-subheadline"><span data-translate="unable_to_access">You are unable to access</span> twitter.com</h2>`
+          )
+        ) {
+          logger.error('This account is blocked by twitter.');
+          throw new Error('account_blocked');
+        }
         logger.error(`Login attempt ${retryCount + 1} failed: ${lastError.message}`);
         retryCount++;
 

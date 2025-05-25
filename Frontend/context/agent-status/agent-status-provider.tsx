@@ -56,6 +56,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         return
       }
       const data = (await res.json()) as AgentStatusReturn
+      console.log("data", data)
       setAgentStatus(data)
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {

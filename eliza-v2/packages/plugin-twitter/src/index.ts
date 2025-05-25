@@ -313,11 +313,21 @@ export class TwitterService extends Service {
   }
 
   async stopAllClients(): Promise<void> {
-    logger.info(`Stopping Twitter client for by stopAllClients()`);
-    logger.info(`Clients: ${this.clients}`);
     for (const [key, client] of this.clients.entries()) {
       try {
-        await client.service.stop();
+        if (client.post) {
+          client.post.stop();
+        }
+        // if (client.interaction) {
+        //   client.interaction.stop();
+        // }
+        // if (client.timeline) {
+        //   client.timeline.stop();
+        // }
+        // if (client.space) {
+        //   client.space.stop();
+        // }
+        // await client.service.stop(); // TESTING
         this.clients.delete(key);
       } catch (error) {
         logger.error(`Error stopping Twitter client ${key}:`, error);

@@ -167,6 +167,11 @@ func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 
 	err := h.elizaService.StartAgent(agentID)
 	if err != nil {
+		if strings.Contains(err.Error(), "ACCOUNT_BLOCKED") {
+			http.Error(w, "ACCOUNT_BLOCKED", http.StatusUnauthorized)
+			return
+		}
+
 		fmt.Println("Failed to start agent with eliza: ", err)
 		http.Error(w, "Failed to start agent", http.StatusInternalServerError)
 		return

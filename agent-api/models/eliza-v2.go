@@ -12,16 +12,20 @@ const (
 )
 
 type ElizaV2Settings struct {
-	UserID          string `json:"USER_ID"`
-	Model           string `json:"model"`
-	OpenAIKey       string `json:"OPENAI_API_KEY"`
-	TwitterUsername string `json:"TWITTER_USERNAME"`
-	TwitterPassword string `json:"TWITTER_PASSWORD"`
-	TwitterEmail    string `json:"TWITTER_EMAIL"`
-	PostBehavior    string `json:"POST_BEHAVIOR"`
-	LikeBehavior    string `json:"LIKE_BEHAVIOR"`
-	RepostBehavior  string `json:"REPOST_BEHAVIOR"`
-	ReplyBehavior   string `json:"REPLY_BEHAVIOR"`
+	UserID                 string `json:"USER_ID"`
+	Model                  string `json:"model"`
+	OpenAIKey              string `json:"OPENAI_API_KEY"`
+	TwitterUsername        string `json:"TWITTER_USERNAME"`
+	TwitterPassword        string `json:"TWITTER_PASSWORD"`
+	TwitterEmail           string `json:"TWITTER_EMAIL"`
+	PostBehavior           string `json:"POST_BEHAVIOR"`
+	LikeBehavior           string `json:"LIKE_BEHAVIOR"`
+	RepostBehavior         string `json:"REPOST_BEHAVIOR"`
+	ReplyBehavior          string `json:"REPLY_BEHAVIOR"`
+	PostIntervalMin        int    `json:"TWITTER_POST_INTERVAL_MIN"`
+	PostIntervalMax        int    `json:"TWITTER_POST_INTERVAL_MAX"`
+	DryRun                 bool   `json:"TWITTER_DRY_RUN"`
+	InstrumentationEnabled bool   `json:"INSTRUMENTATION_ENABLED"`
 }
 
 type MessageContent struct {

@@ -265,7 +265,8 @@ export function agentRouter(
     const agentIds = req.query.agentIds as string;
     const agentIdsArray = agentIds.split(',');
     if (!agentIdsArray || agentIdsArray.length === 0) {
-      sendSuccess(res, []);
+      res.status(200).json([]);
+      return;
     }
 
     const runtimes = Array.from(agents.keys());
@@ -275,7 +276,14 @@ export function agentRouter(
         runningAgents.push(agentId);
       }
     }
-    sendSuccess(res, runningAgents);
+    logger.info(
+      'Server requested running agents with params: ',
+      agentIdsArray,
+      '. we are returning: ',
+      runningAgents
+    );
+    res.status(200).json(runningAgents);
+    return;
   });
 
   router.all('/:agentId/plugins/:pluginName/*', async (req, res, next) => {
@@ -618,6 +626,18 @@ export function agentRouter(
       });
     } catch (error) {
       logger.error('[AGENT START] Error starting agent:', error);
+
+      if (error instanceof Error && error.message === 'account_blocked') {
+        res.status(500).json({
+          success: false,
+          error: {
+            code: 'ACCOUNT_BLOCKED',
+            message: 'This account is blocked by twitter.',
+          },
+        });
+        return;
+      }
+
       res.status(500).json({
         success: false,
         error: {

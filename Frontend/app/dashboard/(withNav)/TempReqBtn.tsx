@@ -339,7 +339,8 @@ export default function TempReqBtn() {
         }
       )
       if (!res.ok) {
-        throw new Error(`Failed to start agent, got: ${res.statusText}`)
+        const text = await res.text()
+        throw new Error(`Failed to start agent, got: ${text}`)
       }
       const data = await res.json()
       console.log("data", data)

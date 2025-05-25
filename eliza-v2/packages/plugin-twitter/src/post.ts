@@ -8,7 +8,6 @@ import {
   type UUID,
   createUniqueUuid,
   logger,
-  parseBooleanFromText,
 } from '@elizaos/core';
 import type { ClientBase } from './base';
 import type { MediaData } from './types';
@@ -23,6 +22,8 @@ export class TwitterPostClient {
   twitterUsername: string;
   private isDryRun: boolean;
   private state: any;
+  private tweetTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private stopProcessingActions = false;
   /**
    * Constructor for initializing a new Twitter client with the provided client, runtime, and state
    * @param {ClientBase} client - The client used for interacting with Twitter API
@@ -33,6 +34,8 @@ export class TwitterPostClient {
     this.client = client;
     this.state = state;
     this.runtime = runtime;
+    this.tweetTimeoutId = null;
+    this.stopProcessingActions = false;
     this.twitterUsername =
       state?.TWITTER_USERNAME || (this.runtime.getSetting('TWITTER_USERNAME') as string);
     this.isDryRun =
@@ -67,27 +70,34 @@ export class TwitterPostClient {
    */
   async start() {
     logger.info('Starting Twitter post client...');
-
     const generateNewTweetLoop = async () => {
+      logger.info('Entering loop...');
+
+      if (this.stopProcessingActions) {
+        logger.info('Stopping Twitter post client due to flag...');
+        return;
+      }
+
+      // !!! note these defaults are 1-2 minutes
       const minPostMinutes =
         this.state?.TWITTER_POST_INTERVAL_MIN ||
         this.runtime.getSetting('TWITTER_POST_INTERVAL_MIN') ||
-        90;
+        1;
       const maxPostMinutes =
         this.state?.TWITTER_POST_INTERVAL_MAX ||
         this.runtime.getSetting('TWITTER_POST_INTERVAL_MAX') ||
-        180;
+        2;
       const randomMinutes =
         Math.floor(Math.random() * (maxPostMinutes - minPostMinutes + 1)) + minPostMinutes;
-      const interval = randomMinutes * 30 * 1000;
+      const interval = randomMinutes * 60 * 1000;
 
       logger.info(`Generating new tweet with interval ${interval} milliseconds`);
       await this.generateNewTweet();
-      setTimeout(generateNewTweetLoop, interval);
+      this.tweetTimeoutId = setTimeout(generateNewTweetLoop, interval);
     };
 
-    // Start the loop after a 1 minute delay to allow other services to initialize
-    setTimeout(generateNewTweetLoop, 30 * 1000);
+    // Start the loop after a 30 second delay to allow other services to initialize
+    this.tweetTimeoutId = setTimeout(generateNewTweetLoop, 30 * 1000);
     if (
       this.state?.TWITTER_POST_IMMEDIATELY ||
       this.runtime.getSetting('TWITTER_POST_IMMEDIATELY')
@@ -126,6 +136,12 @@ export class TwitterPostClient {
 
           if (content.text.includes('Error: Missing')) {
             logger.error('Error: Missing some context', content);
+            return [];
+          }
+
+          // final check before post
+          if (this.stopProcessingActions) {
+            logger.info('Stopping Twitter post client due to flag right before postToTwitter...');
             return [];
           }
 
@@ -174,6 +190,12 @@ export class TwitterPostClient {
           return [];
         }
       };
+
+      // idk just putting this here
+      if (this.stopProcessingActions) {
+        logger.info('Stopping Twitter post client due to flag right before emitEvent...');
+        return;
+      }
 
       // Emit event to handle the post generation using standard handlers
       this.runtime.emitEvent([EventType.POST_GENERATED, TwitterEventTypes.POST_GENERATED], {
@@ -240,6 +262,16 @@ export class TwitterPostClient {
   }
 
   async stop() {
+    // Flag to stop all loops
+    this.stopProcessingActions = true;
+
+    // Clear the tweet generation timeout
+    if (this.tweetTimeoutId) {
+      clearTimeout(this.tweetTimeoutId);
+      this.tweetTimeoutId = null;
+    }
+
+    logger.info(`Twitter post client for agent ${this.runtime.agentId} successfully stopped`);
     // Implement stop functionality if needed
   }
 }
