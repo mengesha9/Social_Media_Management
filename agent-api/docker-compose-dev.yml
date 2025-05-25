@@ -1,11 +1,10 @@
-services:
   vector:
     image: magacek/staging-vector:latest
     # build:
     # context: .
     # dockerfile: config/vector.Dockerfile
     env_file:
-      - .env
+      - .env.preview
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
     networks:
@@ -67,13 +66,14 @@ services:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
     env_file:
-      - .env
+      - .env.preview
     environment:
       - PORT=3000
       - NODE_ENV=${NODE_ENV:-development}
       - TWITTER_USERNAME=${TWITTER_USERNAME}
       - TWITTER_PASSWORD=${TWITTER_PASSWORD}
       - TWITTER_EMAIL=${TWITTER_EMAIL}
+      - TWITTER_COOKIES=[{\"name\":\"twid\",\"value\":\"u%3D1876757509157093376\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1779677323.893707,\"size\":27,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"lang\",\"value\":\"en\",\"domain\":\"x.com\",\"path\":\"/\",\"expires\":-1,\"size\":6,\"httpOnly\":false,\"secure\":false,\"session\":true,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"ct0\",\"value\":\"508037254157747eebe3d708d1bb767b603302d42a89cc541fc70a60a8f764bbad8ec8f52150bc54e0c1a2d98bee337fb94336a068846305c12fb1fe64d43095752b0f7fc6906d6b330ccf00cb246f81\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":12701322.858037,\"size\":163,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"Lax\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"att\",\"value\":\"1-NfJjgWw5csRJ9DoVh6fwcFDXEVuOomNQAA68DjZU\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748227723.041981,\"size\":45,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"auth_token\",\"value\":\"3cd15fce8e7cc50893982a5275aeb5ddd3d41fec\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701322.517479,\"size\":50,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secu\"},{\"name\":\"personalization_id\",\"value\":\"\\"v1_NTa4/qWMRNpBNcS6Apnr6w==\\"\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701312.709453,\"size\":47,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"kdt\",\"value\":\"HHnrXkakXW7aCURZbcH2Hb11dzEOCz62LDMJL0oR\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701322.517292,\"size\":43,\"httpOnly\":true,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_ads\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701323.89366,\"size\":35,\"httpOnly\":false,\"secure\":true,\"session:false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"gt\",\"value\":\"1926470410809360736\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748150312.709476,\"size\":21,\"httpOnly\":false,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_marketing\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701323.893693,\"size\":41,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"__cf_bm\",\"value\":\"pmamaRavJe0NHxL0vtxpa3vcUIHH4yjm_vmw2H_GISQ-1748141312-1.0.1.1-mu529AMeV1hbExCsiyFN.VPv4AliDMgdMeDHDZkHx4kocxxt8lwS9e8LV2wmyLijhwq2Ga9b9mBX1jQwZDLJ3XKDHpKm.aoAaUnVOkOM0\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748143112.644045,\"size\":177,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701312.644032,\"size\":31,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"}]
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - REDIS_ENABLE_CLUSTER=true
@@ -117,7 +117,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env
+      - .env.preview
     environment:
       - FIREBASE_ADMIN_PROJECT_ID
       - FIREBASE_ADMIN_CLIENT_EMAIL
@@ -152,7 +152,7 @@ services:
     stdin_open: true
     tty: true
     env_file:
-      - .env
+      - .env.preview
     environment:
       - ELIZA_SECRET=${ELIZA_SECRET}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
@@ -212,7 +212,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     env_file:
-      - .env
+      - .env.preview
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_USER=${POSTGRES_USER}
@@ -246,7 +246,7 @@ services:
   redis-node-1:
     image: redis:7-alpine
     env_file:
-      - .env
+      - .env.preview
     volumes:
       - ./redis/node-1.conf:/usr/local/etc/redis/redis.conf
       - redis_data_1:/data
@@ -275,7 +275,7 @@ services:
   redis-node-2:
     image: redis:7-alpine
     env_file:
-      - .env
+      - .env.preview
     volumes:
       - ./redis/node-2.conf:/usr/local/etc/redis/redis.conf
       - redis_data_2:/data
@@ -302,7 +302,7 @@ services:
   redis-node-3:
     image: redis:7-alpine
     env_file:
-      - .env
+      - .env.preview
     volumes:
       - ./redis/node-3.conf:/usr/local/etc/redis/redis.conf
       - redis_data_3:/data
@@ -358,9 +358,11 @@ services:
     # context: ../
     # dockerfile: express-api/Dockerfile
     ports:
-      - "8081:8081"
+      - "8082:8081"
     networks:
       - backend
+    env_file:
+      - .env.preview
     environment:
       - PORT=8081
       # uncomment below for local dev
@@ -391,20 +393,21 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
-volumes:
-  postgres_data:
-    name: postgres17_data_squib
-  redis_data_1:
-    name: redis_data_1_squib
-  redis_data_2:
-    name: redis_data_2_squib
-  redis_data_3:
-    name: redis_data_3_squib
-  go-mod-cache:
-  go-build-cache:
-  vector-data:
-  pnpm-store:
-    name: pnpm-store-cache
-networks:
-  backend:
-    name: backend                        
+  volumes:
+    postgres_data:
+      name: postgres17_data_squib
+    redis_data_1:
+      name: redis_data_1_squib
+    redis_data_2:
+      name: redis_data_2_squib
+    redis_data_3:
+      name: redis_data_3_squib
+    go-mod-cache:
+    go-build-cache:
+    vector-data:
+    pnpm-store:
+      name: pnpm-store-cache
+  networks:
+    backend:
+      name: backend
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ~                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ~                                   
