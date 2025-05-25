@@ -8,12 +8,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCollection } from '@/context/admin/collection-provider';
-import { getUserPendingAccess } from '@/mutations/admin/process/getUserPendingAccess';
-import { updateUserPendingAccess } from '@/mutations/admin/process/updateUserPendingAccess';
+import { deleteProcess as deleteProcessMutation } from '@/mutations/admin/collections/deleteProcess';
+import { getUserPendingAccess } from '@/mutations/admin/collections/getUserPendingAccess';
+import { updateUserPendingAccess } from '@/mutations/admin/collections/updateUserPendingAccess';
 import { ProcessCollectionItem } from '@/types/collection';
-import { EllipsisVertical } from 'lucide-react';
+import { toast } from '@/utils/toast';
+import { EllipsisVertical, EyeIcon, PlayIcon, TrashIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 
 export default function ProcessTableActions({
   item,
@@ -49,9 +50,61 @@ export default function ProcessTableActions({
     console.log(success, error);
 
     if (success) {
-      toast.success('Curation started successfully');
+      toast({
+        title: 'Curation started successfully',
+        description: 'The curation has been started successfully',
+      });
     } else {
-      toast.error(error);
+      toast({
+        title: 'Error',
+        description: error,
+      });
+    }
+  };
+
+  const deleteProcess = async () => {
+    if (!item.id) {
+      toast({
+        title: 'Error',
+        description: 'Invalid process ID',
+      });
+      return;
+    }
+
+    if (!item.userId || !item.businessGoalsId) {
+      toast({
+        title: 'Error',
+        description: 'Missing required process information',
+      });
+      return;
+    }
+
+    try {
+      const { success, error } = await deleteProcessMutation(
+        item.id,
+        item.userId,
+        item.businessGoalsId
+      );
+
+      if (success) {
+        toast({
+          title: 'Process deleted successfully',
+          description: 'The process has been deleted successfully',
+        });
+        // Optionally refresh the page or update the UI
+        window.location.reload();
+      } else {
+        toast({
+          title: 'Error',
+          description: error || 'Failed to delete process',
+        });
+      }
+    } catch (err) {
+      console.error('Delete process error:', err);
+      toast({
+        title: 'Error',
+        description: 'An unexpected error occurred',
+      });
     }
   };
 
@@ -62,13 +115,30 @@ export default function ProcessTableActions({
           <EllipsisVertical />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={openUserSheet}>View</DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem
+          onClick={openUserSheet}
+          className="flex items-center gap-2 justify-between"
+        >
+          View
+          <EyeIcon className="w-4 h-4" />
+        </DropdownMenuItem>
         {pendingAccess !== 5 && (
-          <DropdownMenuItem onClick={startCuration}>
+          <DropdownMenuItem
+            onClick={startCuration}
+            className="flex items-center gap-2 justify-between"
+          >
             Start Curation
+            <PlayIcon className="w-4 h-4" />
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem
+          onClick={deleteProcess}
+          className="flex items-center gap-2 justify-between"
+        >
+          Delete
+          <TrashIcon className="w-4 h-4" />
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

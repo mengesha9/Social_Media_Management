@@ -69,6 +69,7 @@ CREATE TABLE "onboarding_process" (
 	"user_id" uuid NOT NULL,
 	"agent_id" uuid,
 	"business_goals_id" uuid,
+	"weekOneCompleted" boolean DEFAULT false NOT NULL,
 	"is_registered" boolean DEFAULT false NOT NULL,
 	"display_business_interest" boolean DEFAULT false NOT NULL,
 	"step" integer NOT NULL,

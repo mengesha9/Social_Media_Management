@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useCollection } from '@/context/admin/collection-provider';
-import { fetchSheetUser } from '@/mutations/admin/collections/new/fetchSheetUser';
+import { fetchSheetUser } from '@/mutations/admin/collections/fetchSheetUser';
 import { toast } from '@/utils/toast';
 import { agentsTable, charactersTable, usersTable } from '@squib/db';
 import { InferSelectModel } from 'drizzle-orm';

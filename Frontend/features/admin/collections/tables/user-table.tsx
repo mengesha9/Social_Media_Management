@@ -67,7 +67,12 @@ export function UserTable() {
                   year: 'numeric',
                 })}
               </TableCell>
-              <TableCell last lastRow={isLastRow} width="100px">
+              <TableCell
+                last
+                lastRow={isLastRow}
+                width="100px"
+                className="justify-center"
+              >
                 <UserTableActions item={user} />
               </TableCell>
             </TableRow>

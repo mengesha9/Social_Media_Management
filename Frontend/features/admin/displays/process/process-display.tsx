@@ -1,6 +1,6 @@
-"use client"
+'use client';
 
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -8,27 +8,27 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import InputCollection from '@/features/build/interface/steps/inputs/input-collection';
 import {
   audienceFunnel,
   brandPurpose,
   competitorAnalysis,
   contentDirection,
   productDetails,
-} from "@/features/onboarding/content-steps/business-goals-form"
-import { inspirationSchema } from "@/features/onboarding/content-steps/public-inspiration-form"
-import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
-import { createBusinessGoals } from "@/mutations/admin/process/createBusinessGoals"
-import { updateProcessBusinessInterest } from "@/mutations/admin/process/updateProcessBusinessInterest"
-import { toast } from "@/utils/toast"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { onboardingProcessTable, usersTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
+} from '@/features/onboarding/content-steps/business-goals-form';
+import { inspirationSchema } from '@/features/onboarding/content-steps/public-inspiration-form';
+import { fetchProcessInformation } from '@/mutations/admin/collections/fetchProcessInformation';
+import { updateBusinessGoals } from '@/mutations/admin/collections/updateBusinessGoals';
+import { updateProcessBusinessInterest } from '@/mutations/admin/collections/updateProcessBusinessInterest';
+import { toast } from '@/utils/toast';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { onboardingProcessTable, usersTable } from '@squib/db';
+import { InferSelectModel } from 'drizzle-orm';
 import {
   Bot,
   BriefcaseIcon,
@@ -42,66 +42,68 @@ import {
   ListTodo,
   Loader2,
   MailCheck,
-  UploadIcon
-} from "lucide-react"
-import { useState } from "react"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { z } from "zod"
-import { FormDisplayDropdown } from "../ui/form-display-dropdown"
+  UploadIcon,
+} from 'lucide-react';
+import { useState } from 'react';
+import { useForm, UseFormReturn } from 'react-hook-form';
+import { z } from 'zod';
+import { FormDisplayDropdown } from '../ui/form-display-dropdown';
 
 export function ProcessDisplay({
   displayData,
 }: {
-  displayData: Awaited<ReturnType<typeof fetchProcessInformation>>["data"]
+  displayData: Awaited<ReturnType<typeof fetchProcessInformation>>['data'];
 }) {
-  const [isLoading, setIsLoading] = useState(false)
+  console.log('displayData', displayData);
+
+  const [isLoading, setIsLoading] = useState(false);
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
-      brandType: displayData?.businessGoals?.brandType || "",
-      businessName: displayData?.businessGoals?.businessName || "",
-      businessWebsite: displayData?.businessGoals?.businessWebsite || "",
-      brandVoice: displayData?.businessGoals?.brandVoice || "",
+      brandType: displayData?.businessGoals?.brandType || '',
+      businessName: displayData?.businessGoals?.businessName || '',
+      businessWebsite: displayData?.businessGoals?.businessWebsite || '',
+      brandVoice: displayData?.businessGoals?.brandVoice || '',
     },
-  })
+  });
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
     resolver: zodResolver(contentDirection),
     defaultValues: {
-      vertical: displayData?.businessGoals?.vertical || "",
-      postLength: displayData?.businessGoals?.postLength || "",
-      perspective: displayData?.businessGoals?.perspective || "",
+      vertical: displayData?.businessGoals?.vertical || '',
+      postLength: displayData?.businessGoals?.postLength || '',
+      perspective: displayData?.businessGoals?.perspective || '',
     },
-  })
+  });
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
-      targetAudience: displayData?.businessGoals?.targetAudience || "",
-      conversionFunnel: displayData?.businessGoals?.conversionFunnel || "",
-      productDescription: displayData?.businessGoals?.productDescription || "",
+      targetAudience: displayData?.businessGoals?.targetAudience || '',
+      conversionFunnel: displayData?.businessGoals?.conversionFunnel || '',
+      productDescription: displayData?.businessGoals?.productDescription || '',
       audienceInformation:
-        displayData?.businessGoals?.audienceInformation || "",
-      pitchDirections: displayData?.businessGoals?.pitchDirections || "",
+        displayData?.businessGoals?.audienceInformation || '',
+      pitchDirections: displayData?.businessGoals?.pitchDirections || '',
     },
-  })
+  });
 
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: displayData?.businessGoals?.productExplanation || "",
-      agentFocus: displayData?.businessGoals?.agentFocus || "",
+      productExplanation: displayData?.businessGoals?.productExplanation || '',
+      agentFocus: displayData?.businessGoals?.agentFocus || '',
     },
-  })
+  });
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
-      competitor: displayData?.businessGoals?.competitor || "",
-      contactList: displayData?.businessGoals?.contactList || "",
+      competitor: displayData?.businessGoals?.competitor || '',
+      contactList: displayData?.businessGoals?.contactList || '',
     },
-  })
+  });
 
   const formSix = useForm<z.infer<typeof inspirationSchema>>({
     resolver: zodResolver(inspirationSchema),
@@ -110,55 +112,22 @@ export function ProcessDisplay({
       twitterInspiration: displayData?.businessGoals?.inspirationAccounts || [],
       uploadedFiles: [],
     },
-  })
-
-  // const handleAssignAgent = async (agentId: string) => {
-  //   if (!displayData?.process?.id) {
-  //     toast({
-  //       title: "No process found",
-  //       description: "Please try again later",
-  //       variant: "destructive",
-  //     })
-  //     return
-  //   }
-
-  //   const { data, error } = await assignProcessAgent(
-  //     displayData?.process?.id || "",
-  //     agentId
-  //   )
-
-  //   if (error) {
-  //     toast({
-  //       title: "Failed to assign agent",
-  //       description: "Please try again later",
-  //       variant: "destructive",
-  //     })
-  //     return
-  //   }
-
-  //   if (data) {
-  //     toast({
-  //       title: "Agent assigned",
-  //       description: "Agent assigned successfully",
-  //       variant: "success",
-  //     })
-  //   }
-  // }
+  });
 
   const handleSaveChanges = async () => {
     if (!displayData?.process?.id) {
       toast({
-        title: "No process found",
-        description: "Please try again later",
-        variant: "destructive",
-      })
-      return
+        title: 'No process found',
+        description: 'Please try again later',
+        variant: 'destructive',
+      });
+      return;
     }
 
-    setIsLoading(true)
+    setIsLoading(true);
 
-    const { success, error } = await createBusinessGoals(
-      displayData?.process?.id || "",
+    const { success, error } = await updateBusinessGoals(
+      displayData?.process?.id || '',
       {
         ...formOne.getValues(),
         ...formTwo.getValues(),
@@ -167,32 +136,30 @@ export function ProcessDisplay({
         ...formFive.getValues(),
         ...formSix.getValues(),
       }
-    )
+    );
 
     if (error) {
       toast({
-        title: "Failed to save changes",
-        description: "Please try again later",
-        variant: "destructive",
-      })
+        title: 'Failed to save changes',
+        description: 'Please try again later',
+        variant: 'destructive',
+      });
     }
 
     if (success) {
       toast({
-        title: "Changes saved",
-        description: "Changes saved successfully",
-        variant: "success",
-      })
+        title: 'Changes saved',
+        description: 'Changes saved successfully',
+        variant: 'success',
+      });
     }
 
-    setIsLoading(false)
-  }
+    setIsLoading(false);
+  };
 
   if (!displayData) {
-    return <div>Process not found</div>
+    return <div>Process not found</div>;
   }
-
-  console.log("displayData", displayData)
 
   return (
     <div className="grid grid-cols-12 gap-4">
@@ -201,9 +168,9 @@ export function ProcessDisplay({
           <div className="flex h-12 w-12 items-center justify-center rounded-md border border-gray-200 bg-gray-200">
             <p className="text-base font-medium">
               {displayData.user?.fullName
-                ?.split(" ")
+                ?.split(' ')
                 .map((name) => name[0])
-                .join("")}
+                .join('')}
             </p>
           </div>
           <div className="flex flex-col">
@@ -228,7 +195,7 @@ export function ProcessDisplay({
             onClick={handleSaveChanges}
             disabled={isLoading}
           >
-            {isLoading ? "Saving..." : "Save Changes"}
+            {isLoading ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
 
@@ -248,18 +215,15 @@ export function ProcessDisplay({
         {displayData.process && (
           <ProcessInformationDisplay process={displayData.process} />
         )}
-        {/* {displayData.process && (
-          <AgentAssignmentDisplay onAssignAgent={handleAssignAgent} />
-        )} */}
       </div>
     </div>
-  )
+  );
 }
 
 function UserInformationDisplay({
   user,
 }: {
-  user: InferSelectModel<typeof usersTable>
+  user: InferSelectModel<typeof usersTable>;
 }) {
   return (
     <div className="flex flex-col rounded-md border border-gray-200">
@@ -275,12 +239,12 @@ function UserInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {user.createdAt
-              ? new Date(user.createdAt).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
+              ? new Date(user.createdAt).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
                 })
-              : ""}
+              : ''}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -289,7 +253,7 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Email Verified</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.emailVerified ? "Yes" : "No"}
+            {user.emailVerified ? 'Yes' : 'No'}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -300,7 +264,7 @@ function UserInformationDisplay({
           <p className="text-base text-gray-700">
             {user.plan
               ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1)
-              : "Not set"}
+              : 'Not set'}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -309,7 +273,7 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Timezone</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.timezone || "Not set"}
+            {user.timezone || 'Not set'}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -318,59 +282,59 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Agent Limit</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.agentLimit || "Not set"}
+            {user.agentLimit || 'Not set'}
           </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function ProcessInformationDisplay({
   process,
 }: {
-  process: InferSelectModel<typeof onboardingProcessTable>
+  process: InferSelectModel<typeof onboardingProcessTable>;
 }) {
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false);
   const [displayBusinessInterest, setDisplayBusinessInterest] = useState(
     process.displayBusinessInterest
-  )
+  );
 
   const handleChangeBusinessInterest = async (checked: boolean) => {
-    const originalValue = displayBusinessInterest
-    
+    const originalValue = displayBusinessInterest;
+
     // Optimistically update the UI
-    setDisplayBusinessInterest(checked)
-    setIsLoading(true)
-    
+    setDisplayBusinessInterest(checked);
+    setIsLoading(true);
+
     const { success, error, status } = await updateProcessBusinessInterest(
-      process.id || "",
+      process.id || '',
       checked
-    )
+    );
 
     if (error) {
       // Revert to original state on failure
-      setDisplayBusinessInterest(originalValue)
+      setDisplayBusinessInterest(originalValue);
       toast({
-        title: "Failed to update business interest",
-        description: "Please try again later",
-        variant: "destructive",
-      })
+        title: 'Failed to update business interest',
+        description: 'Please try again later',
+        variant: 'destructive',
+      });
     }
 
     if (success) {
       // Confirm the state with the server response
-      setDisplayBusinessInterest(status || false)
+      setDisplayBusinessInterest(status || false);
 
       toast({
-        title: "Business interest updated",
-        description: "Business interest updated successfully",
-        variant: "success",
-      })
+        title: 'Business interest updated',
+        description: 'Business interest updated successfully',
+        variant: 'success',
+      });
     }
 
-    setIsLoading(false)
-  }
+    setIsLoading(false);
+  };
 
   return (
     <div className="flex flex-col rounded-md border border-gray-200">
@@ -401,7 +365,7 @@ function ProcessInformationDisplay({
             <p className="text-base font-medium">Is Registered</p>
           </div>
           <p className="text-base text-gray-700">
-            {process.isRegistered ? "Yes" : "No"}
+            {process.isRegistered ? 'Yes' : 'No'}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -411,12 +375,12 @@ function ProcessInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {process.createdAt
-              ? new Date(process.createdAt).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
+              ? new Date(process.createdAt).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
                 })
-              : ""}
+              : ''}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -426,12 +390,12 @@ function ProcessInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {process.updatedAt
-              ? new Date(process.updatedAt).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
+              ? new Date(process.updatedAt).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
                 })
-              : ""}
+              : ''}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -450,149 +414,13 @@ function ProcessInformationDisplay({
         </div>
       </div>
     </div>
-  )
+  );
 }
-
-// function AgentAssignmentDisplay({
-//   onAssignAgent,
-// }: {
-//   onAssignAgent: (agentId: string) => void
-// }) {
-//   const [isLoading, setIsLoading] = useState(false)
-//   const [open, setOpen] = useState(false)
-//   const [value, setValue] = useState("")
-//   const [agents, setAgents] = useState<InferSelectModel<typeof agentsTable>[]>(
-//     []
-//   )
-//   const [selectedAgent, setSelectedAgent] = useState<InferSelectModel<
-//     typeof agentsTable
-//   > | null>(null)
-
-//   const formattedAgents = agents.map((agent) => ({
-//     value: agent.id,
-//     label: agent.id,
-//   }))
-
-//   const handleAssignAgent = () => {
-//     setIsLoading(true)
-//     if (selectedAgent) {
-//       onAssignAgent(selectedAgent.id)
-//       setIsLoading(false)
-//     } else {
-//       toast({
-//         title: "No agent selected",
-//         description: "Please select an agent to assign",
-//         variant: "destructive",
-//       })
-//       setIsLoading(false)
-//     }
-//   }
-
-//   useEffect(() => {
-//     const fetchAgents = async () => {
-//       const { data, error } = await fetchAllAgents()
-
-//       if (error) {
-//         console.error(error)
-//         toast({
-//           title: "Failed to fetch agents",
-//           description: "Please try again later",
-//           variant: "destructive",
-//         })
-//       }
-
-//       if (data) {
-//         setAgents(data)
-//       }
-//     }
-
-//     fetchAgents()
-//   }, [])
-
-//   return (
-//     <div className="flex flex-col rounded-md border border-gray-200">
-//       <div className="flex items-center justify-between p-4">
-//         <h3 className="text-base font-medium">Agent Assignment</h3>
-//       </div>
-//       <Separator />
-//       <div className="flex flex-col gap-2 p-4">
-//         <div className="flex flex-col gap-2">
-//           <p className="text-sm font-medium text-gray-700">
-//             Assign an agent to this process
-//           </p>
-//           <div className="flex items-center gap-2">
-//             <Popover open={open} onOpenChange={setOpen}>
-//               <PopoverTrigger asChild>
-//                 <Button
-//                   variant="outline"
-//                   role="combobox"
-//                   aria-expanded={open}
-//                   className="w-full justify-between"
-//                 >
-//                   {selectedAgent
-//                     ? formattedAgents.find(
-//                         (agent) => agent.value === selectedAgent.id
-//                       )?.label
-//                     : "Select agent..."}
-//                   <ChevronsUpDown className="opacity-50" />
-//                 </Button>
-//               </PopoverTrigger>
-//               <PopoverContent className="w-[320px] p-0" align="start">
-//                 <Command>
-//                   <CommandInput
-//                     placeholder="Search agents..."
-//                     className="h-9"
-//                   />
-//                   <CommandList>
-//                     <CommandEmpty>No agents found.</CommandEmpty>
-//                     <CommandGroup>
-//                       {formattedAgents.map((agent) => (
-//                         <CommandItem
-//                           key={agent.value}
-//                           value={agent.value}
-//                           onSelect={(currentValue) => {
-//                             setValue(currentValue === value ? "" : currentValue)
-//                             setOpen(false)
-//                             setSelectedAgent(
-//                               agents.find((a) => a.id === agent.value) || null
-//                             )
-//                           }}
-//                         >
-//                           {agent.label}
-//                           <Check
-//                             className={cn(
-//                               "ml-auto",
-//                               selectedAgent?.id === agent.value
-//                                 ? "opacity-100"
-//                                 : "opacity-0"
-//                             )}
-//                           />
-//                         </CommandItem>
-//                       ))}
-//                     </CommandGroup>
-//                   </CommandList>
-//                 </Command>
-//               </PopoverContent>
-//             </Popover>
-//             <Button
-//               variant="outline"
-//               size="sm"
-//               onClick={handleAssignAgent}
-//               disabled={isLoading || !selectedAgent}
-//             >
-//               {isLoading ? "Assigning..." : "Assign"}
-//             </Button>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   )
-// }
 
 function FormOne({
   formOne,
 }: {
-  formOne: UseFormReturn<z.infer<typeof brandPurpose>>
+  formOne: UseFormReturn<z.infer<typeof brandPurpose>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -640,7 +468,10 @@ function FormOne({
               <FormItem className="space-y-2">
                 <FormLabel>Could you share the website URL?</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Enter their business website" />
+                  <Input
+                    {...field}
+                    placeholder="Enter their business website"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -669,13 +500,13 @@ function FormOne({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }
 
 function FormTwo({
   formTwo,
 }: {
-  formTwo: UseFormReturn<z.infer<typeof contentDirection>>
+  formTwo: UseFormReturn<z.infer<typeof contentDirection>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -747,13 +578,13 @@ function FormTwo({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }
 
 function FormThree({
   formThree,
 }: {
-  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>
+  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -867,13 +698,13 @@ function FormThree({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }
 
 function FormFour({
   formFour,
 }: {
-  formFour: UseFormReturn<z.infer<typeof productDetails>>
+  formFour: UseFormReturn<z.infer<typeof productDetails>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -926,13 +757,13 @@ function FormFour({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }
 
 function FormFive({
   formFive,
 }: {
-  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>
+  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -984,13 +815,13 @@ function FormFive({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }
 
 function FormSix({
   formSix,
 }: {
-  formSix: UseFormReturn<z.infer<typeof inspirationSchema>>
+  formSix: UseFormReturn<z.infer<typeof inspirationSchema>>;
 }) {
   return (
     <FormDisplayDropdown
@@ -1080,8 +911,8 @@ function FormSix({
                       multiple
                       accept=".png, .jpg, .pdf"
                       onChange={(e) => {
-                        const files = Array.from(e.target.files || [])
-                        onChange(files)
+                        const files = Array.from(e.target.files || []);
+                        onChange(files);
                       }}
                       {...field}
                       id="fileUpload"
@@ -1095,5 +926,5 @@ function FormSix({
         </form>
       </Form>
     </FormDisplayDropdown>
-  )
+  );
 }

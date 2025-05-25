@@ -1,6 +1,6 @@
 'use client';
 
-import { fetchCollections } from '@/mutations/admin/collections/new/fetchCollections';
+import { fetchCollections } from '@/mutations/admin/collections/fetchCollections';
 import {
   AgentCollectionItem,
   CharacterCollectionItem,

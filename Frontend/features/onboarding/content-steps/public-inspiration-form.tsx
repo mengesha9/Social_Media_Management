@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -6,48 +6,50 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { UploadIcon } from "lucide-react"
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
-import { SectionCard } from "./section-card"
+} from '@/components/ui/form';
+import { useOnboarding } from '@/context/onboarding/onboarding-provider';
+import InputCollection from '@/features/build/interface/steps/inputs/input-collection';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { UploadIcon } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { SectionCard } from './section-card';
 
 export const inspirationSchema = z.object({
   websiteInspiration: z.array(z.string()).min(1),
   twitterInspiration: z.array(z.string()).min(1),
   uploadedFiles: z.array(z.instanceof(File)),
-})
+});
 
-type FormValues = z.infer<typeof inspirationSchema>
+type FormValues = z.infer<typeof inspirationSchema>;
 
 export function PublicInspirationForm() {
-  const [isLoading, setIsLoading] = useState(false)
-  const { handleStepOneCompleted, updateDbBusinessGoals } = useOnboarding()
+  const [isLoading, setIsLoading] = useState(false);
+  const {
+    handleStepOneCompleted,
+    submitWeekOneData,
+    weekOneData,
+  } = useOnboarding();
   const form = useForm<FormValues>({
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
-      websiteInspiration: [],
-      twitterInspiration: [],
+      websiteInspiration: weekOneData?.inspirationWebsites || [],
+      twitterInspiration: weekOneData?.inspirationAccounts || [],
       uploadedFiles: [],
     },
-  })
+  });
 
   const onSubmit = async (data: FormValues) => {
-    console.log(data)
-
-    setIsLoading(true)
-    await updateDbBusinessGoals({
+    setIsLoading(true);
+    await submitWeekOneData({
       inspirationWebsites: data.websiteInspiration,
       inspirationAccounts: data.twitterInspiration,
-    })
-    setIsLoading(false)
+    });
+    setIsLoading(false);
 
-    handleStepOneCompleted("publicInspiration", true)
-  }
+    handleStepOneCompleted('publicInspiration', true);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -139,8 +141,8 @@ export function PublicInspirationForm() {
                         multiple
                         accept=".png, .jpg, .pdf"
                         onChange={(e) => {
-                          const files = Array.from(e.target.files || [])
-                          onChange(files)
+                          const files = Array.from(e.target.files || []);
+                          onChange(files);
                         }}
                         {...field}
                         id="fileUpload"
@@ -156,9 +158,9 @@ export function PublicInspirationForm() {
       </SectionCard>
       <div className="flex justify-end">
         <Button type="submit" form="inspirationForm" disabled={isLoading}>
-          {isLoading ? "Submitting..." : "Submit"}
+          {isLoading ? 'Submitting...' : 'Submit'}
         </Button>
       </div>
     </div>
-  )
+  );
 }

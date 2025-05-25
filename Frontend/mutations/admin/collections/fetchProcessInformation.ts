@@ -15,43 +15,41 @@ export const fetchProcessInformation = async (
   error: string | null
 }> => {
   try {
-    const processSheet = await db.query.onboardingProcessTable.findFirst({
+    // First fetch the process using the processId
+    const process = await db.query.onboardingProcessTable.findFirst({
       where: eq(onboardingProcessTable.id, processId),
     })
 
-    if (!processSheet) {
+    if (!process) {
       return { data: null, error: "Process sheet not found" }
     }
 
-    const user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.id, processSheet.userId),
-    })
+    // Then fetch user and business goals using the foreign keys from the process
+    const [user, businessGoals] = await Promise.all([
+      db.query.usersTable.findFirst({
+        where: eq(usersTable.id, process.userId),
+      }),
+      process.businessGoalsId
+        ? db.query.businessGoalsTable.findFirst({
+            where: eq(businessGoalsTable.id, process.businessGoalsId),
+          })
+        : null,
+    ])
 
     if (!user) {
       return { data: null, error: "User not found" }
     }
 
-    if (!processSheet.businessGoalsId) {
-      return {
-        data: { process: processSheet, user, businessGoals: null },
-        error: null,
-      }
-    }
-
-    const businessGoals = await db.query.businessGoalsTable.findFirst({
-      where: eq(businessGoalsTable.id, processSheet.businessGoalsId ?? ""),
-    })
-
     return {
       data: {
-        process: processSheet,
+        process,
         user,
-        businessGoals: businessGoals ?? null,
+        businessGoals: businessGoals || null,
       },
       error: null,
     }
   } catch (error) {
-    console.error(error)
-    return { data: null, error: "Failed to fetch process sheet" }
+    console.error("Failed to fetch process information:", error)
+    return { data: null, error: "Failed to fetch process information" }
   }
 }

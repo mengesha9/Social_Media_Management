@@ -1,5 +1,5 @@
-import { PasswordInput } from "@/components/custom/password-input"
-import { Button } from "@/components/ui/button"
+import { PasswordInput } from '@/components/custom/password-input';
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -7,64 +7,69 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Check } from "lucide-react"
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
-import { SectionCard } from "./section-card"
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useOnboarding } from '@/context/onboarding/onboarding-provider';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { SectionCard } from './section-card';
 
 const formSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
   email: z.string().email(),
-})
+});
 
 export function SocialMediaForm() {
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false);
   const {
     handleStepOneCompleted,
     authenticated,
     setAuthenticated,
     setActiveStepSlug,
-  } = useOnboarding()
+    displayBusinessInterest,
+  } = useOnboarding();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: "djnash",
-      password: "12345678",
-      email: "dj@heysquib.com",
+      username: '',
+      password: '',
+      email: '',
     },
-  })
+  });
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    console.log(data)
+    console.log(data);
 
     // Simulate API call
-    setIsLoading(true)
+    setIsLoading(true);
     await new Promise((resolve) => {
       setTimeout(() => {
-        resolve({ success: true })
-      }, 1000)
-    })
-    setIsLoading(false)
-    setAuthenticated(true)
+        resolve({ success: true });
+      }, 1000);
+    });
+    setIsLoading(false);
+    setAuthenticated(true);
 
-    handleStepOneCompleted("socialMedia", true)
-  }
+    handleStepOneCompleted('socialMedia', true);
+  };
 
   const handleReset = () => {
-    setAuthenticated(false)
-    form.reset()
-    handleStepOneCompleted("socialMedia", false)
-  }
+    setAuthenticated(false);
+    form.reset();
+    handleStepOneCompleted('socialMedia', false);
+  };
 
   const handleNext = () => {
-    setActiveStepSlug("business-goals")
-  }
+    if (displayBusinessInterest) {
+      setActiveStepSlug('business-goals');
+    } else {
+      setActiveStepSlug('public-inspiration');
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -77,10 +82,10 @@ export function SocialMediaForm() {
           >
             <FormField
               control={form.control}
-              name="username"
+              name="email"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input {...field} disabled={authenticated} />
                   </FormControl>
@@ -90,7 +95,7 @@ export function SocialMediaForm() {
             />
             <FormField
               control={form.control}
-              name="username"
+              name="password"
               render={({ field }) => (
                 <FormItem className="space-y-2">
                   <FormLabel>Password</FormLabel>
@@ -106,7 +111,7 @@ export function SocialMediaForm() {
               name="username"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Username</FormLabel>
                   <FormControl>
                     <Input {...field} disabled={authenticated} />
                   </FormControl>
@@ -123,7 +128,7 @@ export function SocialMediaForm() {
                   variant="outline-primary"
                   disabled={isLoading}
                 >
-                  {isLoading ? "Authenticating..." : "Authenticate Account"}
+                  {isLoading ? 'Authenticating...' : 'Authenticate Account'}
                 </Button>
               </div>
             )}
@@ -139,7 +144,7 @@ export function SocialMediaForm() {
         </div>
       )}
     </div>
-  )
+  );
 }
 
 function AuthenticatedSuccess() {
@@ -158,5 +163,5 @@ function AuthenticatedSuccess() {
         </p>
       </div>
     </div>
-  )
+  );
 }

@@ -60,6 +60,7 @@ export const onboardingProcessTable = pgTable('onboarding_process', {
       onDelete: 'cascade',
     }
   ),
+  weekOneCompleted: boolean('week_one_completed').notNull().default(false),
   isRegistered: boolean('is_registered').notNull().default(false),
   displayBusinessInterest: boolean('display_business_interest')
     .notNull()

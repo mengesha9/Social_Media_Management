@@ -1,9 +1,15 @@
 import { useCollection } from '@/context/admin/collection-provider';
-import { fetchSheetUser } from '@/mutations/admin/collections/new/fetchSheetUser';
+import { fetchSheetUser } from '@/mutations/admin/collections/fetchSheetUser';
 import { toast } from '@/utils/toast';
 import { usersTable } from '@squib/db';
 import { InferSelectModel } from 'drizzle-orm';
-import { CalendarPlusIcon, LeafIcon } from 'lucide-react';
+import {
+  BotIcon,
+  CalendarPlusIcon,
+  CircleCheckIcon,
+  LeafIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function UserSheet() {
@@ -83,6 +89,39 @@ export default function UserSheet() {
                   data.user.plan.slice(1)
                 : '-'}
             </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CircleCheckIcon className="h-4 w-4 text-gray-800" />
+              <h4 className="text-sm font-medium text-gray-900">
+                Email Verified
+              </h4>
+            </div>
+            <p className="text-sm text-gray-500">
+              {data.user?.emailVerified ? 'Yes' : 'No'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <WalletIcon className="h-4 w-4 text-gray-800" />
+              <h4 className="text-sm font-medium text-gray-900">Customer ID</h4>
+            </div>
+            <p className="text-sm text-gray-500">
+              {data.user?.stripeCustomerId}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BotIcon className="h-4 w-4 text-gray-800" />
+              <h4 className="text-sm font-medium text-gray-900">Agent Limit</h4>
+            </div>
+            <p className="text-sm text-gray-500">{data.user?.agentLimit}</p>
           </div>
         </div>
       </div>

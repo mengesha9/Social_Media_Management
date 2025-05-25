@@ -1,6 +1,6 @@
-"use client"
+'use client';
 
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -8,127 +8,122 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { z } from "zod"
-import { SectionCard } from "./section-card"
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useOnboarding } from '@/context/onboarding/onboarding-provider';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
+import { useForm, UseFormReturn } from 'react-hook-form';
+import { z } from 'zod';
+import { SectionCard } from './section-card';
 
 export const brandPurpose = z.object({
-  brandType: z.string().min(1),
-  businessName: z.string().min(1),
+  brandType: z.string(),
+  businessName: z.string(),
   businessWebsite: z.string().url().optional(),
-  brandVoice: z.string().min(1),
-})
+  brandVoice: z.string(),
+});
 
 export const contentDirection = z.object({
-  vertical: z.string().min(1),
-  postLength: z.string().min(1),
-  perspective: z.string().min(1),
-})
+  vertical: z.string(),
+  postLength: z.string(),
+  perspective: z.string(),
+});
 
 export const audienceFunnel = z.object({
-  targetAudience: z.string().min(1),
-  conversionFunnel: z.string().min(1),
-  productDescription: z.string().min(1),
-  audienceInformation: z.string().min(1),
-  pitchDirections: z.string().min(1),
-})
+  targetAudience: z.string(),
+  conversionFunnel: z.string(),
+  productDescription: z.string(),
+  audienceInformation: z.string(),
+  pitchDirections: z.string(),
+});
 
 export const productDetails = z.object({
-  productExplanation: z.string().min(1),
-  agentFocus: z.string().min(1),
-})
+  productExplanation: z.string(),
+  agentFocus: z.string(),
+});
 
 export const competitorAnalysis = z.object({
-  competitor: z.string().min(1),
-  contactList: z.string().min(1),
-})
+  competitor: z.string(),
+  contactList: z.string(),
+});
 
 export function BusinessGoalsForm() {
-  const [formNumber, setFormNumber] = useState(1)
-  const {
-    setActiveStepSlug,
-    handleStepOneCompleted,
-    updateWeekOneData,
-    weekOneData,
-  } = useOnboarding()
+  const [formNumber, setFormNumber] = useState(1);
+  const { setActiveStepSlug, updateWeekOneData, weekOneData } = useOnboarding();
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
-      brandType: "",
-      businessName: "",
-      businessWebsite: "",
-      brandVoice: "",
+      brandType: weekOneData?.brandType || '',
+      businessName: weekOneData?.businessName || '',
+      businessWebsite: weekOneData?.businessWebsite || '',
+      brandVoice: weekOneData?.brandVoice || '',
     },
-  })
+  });
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
     resolver: zodResolver(contentDirection),
     defaultValues: {
-      vertical: "",
-      postLength: "",
-      perspective: "",
+      vertical: weekOneData?.vertical || '',
+      postLength: weekOneData?.postLength || '',
+      perspective: weekOneData?.perspective || '',
     },
-  })
+  });
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
-      targetAudience: "",
-      conversionFunnel: "",
-      productDescription: "",
-      audienceInformation: "",
-      pitchDirections: "",
+      targetAudience: weekOneData?.targetAudience || '',
+      conversionFunnel: weekOneData?.conversionFunnel || '',
+      productDescription: weekOneData?.productDescription || '',
+      audienceInformation: weekOneData?.audienceInformation || '',
+      pitchDirections: weekOneData?.pitchDirections || '',
     },
-  })
+  });
 
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: "",
-      agentFocus: "",
+      productExplanation: weekOneData?.productExplanation || '',
+      agentFocus: weekOneData?.agentFocus || '',
     },
-  })
+  });
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
-      competitor: "",
-      contactList: "",
+      competitor: weekOneData?.competitor || '',
+      contactList: weekOneData?.contactList || '',
     },
-  })
+  });
 
   const onSubmitBrandPurpose = (data: z.infer<typeof brandPurpose>) => {
-    console.log(data)
+    console.log(data);
 
     updateWeekOneData({
       brandType: data.brandType,
       businessName: data.businessName,
       businessWebsite: data.businessWebsite,
       brandVoice: data.brandVoice,
-    })
-    setFormNumber(2)
-  }
+    });
+    setFormNumber(2);
+  };
 
   const onSubmitContentDirection = (data: z.infer<typeof contentDirection>) => {
-    console.log(data)
+    console.log(data);
 
     updateWeekOneData({
       vertical: data.vertical,
       postLength: data.postLength,
       perspective: data.perspective,
-    })
-    setFormNumber(3)
-  }
+    });
+    setFormNumber(3);
+  };
 
   const onSubmitAudienceFunnel = (data: z.infer<typeof audienceFunnel>) => {
-    console.log(data)
+    console.log(data);
 
     updateWeekOneData({
       targetAudience: data.targetAudience,
@@ -136,41 +131,40 @@ export function BusinessGoalsForm() {
       productDescription: data.productDescription,
       audienceInformation: data.audienceInformation,
       pitchDirections: data.pitchDirections,
-    })
-    setFormNumber(4)
-  }
+    });
+    setFormNumber(4);
+  };
 
   const onSubmitProductDetails = (data: z.infer<typeof productDetails>) => {
-    console.log(data)
+    console.log(data);
 
     updateWeekOneData({
       productExplanation: data.productExplanation,
       agentFocus: data.agentFocus,
-    })
-    setFormNumber(5)
-  }
+    });
+    setFormNumber(5);
+  };
 
   const onSubmitCompetitorAnalysis = (
     data: z.infer<typeof competitorAnalysis>
   ) => {
-    console.log(data)
-    console.log("Done with all forms")
+    console.log(data);
+    console.log('Done with all forms');
 
     updateWeekOneData({
       competitor: data.competitor,
       contactList: data.contactList,
-    })
+    });
 
-    console.log(weekOneData)
+    console.log(weekOneData);
 
-    setActiveStepSlug("public-inspiration")
-    handleStepOneCompleted("businessGoals", true)
-  }
+    setActiveStepSlug('public-inspiration');
+  };
 
   const renderForm = () => {
     switch (formNumber) {
       case 1:
-        return <FormOne formOne={formOne} onSubmit={onSubmitBrandPurpose} />
+        return <FormOne formOne={formOne} onSubmit={onSubmitBrandPurpose} />;
       case 2:
         return (
           <FormTwo
@@ -178,7 +172,7 @@ export function BusinessGoalsForm() {
             onSubmit={onSubmitContentDirection}
             setFormNumber={setFormNumber}
           />
-        )
+        );
       case 3:
         return (
           <FormThree
@@ -186,7 +180,7 @@ export function BusinessGoalsForm() {
             onSubmit={onSubmitAudienceFunnel}
             setFormNumber={setFormNumber}
           />
-        )
+        );
       case 4:
         return (
           <FormFour
@@ -194,7 +188,7 @@ export function BusinessGoalsForm() {
             onSubmit={onSubmitProductDetails}
             setFormNumber={setFormNumber}
           />
-        )
+        );
       case 5:
         return (
           <FormFive
@@ -202,21 +196,21 @@ export function BusinessGoalsForm() {
             onSubmit={onSubmitCompetitorAnalysis}
             setFormNumber={setFormNumber}
           />
-        )
+        );
       default:
-        return <></>
+        return <></>;
     }
-  }
+  };
 
-  return renderForm()
+  return renderForm();
 }
 
 function FormOne({
   formOne,
   onSubmit,
 }: {
-  formOne: UseFormReturn<z.infer<typeof brandPurpose>>
-  onSubmit: (data: z.infer<typeof brandPurpose>) => void
+  formOne: UseFormReturn<z.infer<typeof brandPurpose>>;
+  onSubmit: (data: z.infer<typeof brandPurpose>) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -247,7 +241,7 @@ function FormOne({
                   </FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Enter your brand type" />
-                  </FormControl> 
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -275,7 +269,10 @@ function FormOne({
                 <FormItem className="space-y-2">
                   <FormLabel>Could you share the website URL?</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Enter your business website" />
+                    <Input
+                      {...field}
+                      placeholder="Enter your business website"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -310,7 +307,7 @@ function FormOne({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 function FormTwo({
@@ -318,9 +315,9 @@ function FormTwo({
   onSubmit,
   setFormNumber,
 }: {
-  formTwo: UseFormReturn<z.infer<typeof contentDirection>>
-  onSubmit: (data: z.infer<typeof contentDirection>) => void
-  setFormNumber: (formNumber: number) => void
+  formTwo: UseFormReturn<z.infer<typeof contentDirection>>;
+  onSubmit: (data: z.infer<typeof contentDirection>) => void;
+  setFormNumber: (formNumber: number) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -416,7 +413,7 @@ function FormTwo({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 function FormThree({
@@ -424,9 +421,9 @@ function FormThree({
   onSubmit,
   setFormNumber,
 }: {
-  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>
-  onSubmit: (data: z.infer<typeof audienceFunnel>) => void
-  setFormNumber: (formNumber: number) => void
+  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>;
+  onSubmit: (data: z.infer<typeof audienceFunnel>) => void;
+  setFormNumber: (formNumber: number) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -566,7 +563,7 @@ function FormThree({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 function FormFour({
@@ -574,9 +571,9 @@ function FormFour({
   onSubmit,
   setFormNumber,
 }: {
-  formFour: UseFormReturn<z.infer<typeof productDetails>>
-  onSubmit: (data: z.infer<typeof productDetails>) => void
-  setFormNumber: (formNumber: number) => void
+  formFour: UseFormReturn<z.infer<typeof productDetails>>;
+  onSubmit: (data: z.infer<typeof productDetails>) => void;
+  setFormNumber: (formNumber: number) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -653,7 +650,7 @@ function FormFour({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 function FormFive({
@@ -661,9 +658,9 @@ function FormFive({
   onSubmit,
   setFormNumber,
 }: {
-  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>
-  onSubmit: (data: z.infer<typeof competitorAnalysis>) => void
-  setFormNumber: (formNumber: number) => void
+  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>;
+  onSubmit: (data: z.infer<typeof competitorAnalysis>) => void;
+  setFormNumber: (formNumber: number) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -742,5 +739,5 @@ function FormFive({
         </Button>
       </div>
     </div>
-  )
+  );
 }

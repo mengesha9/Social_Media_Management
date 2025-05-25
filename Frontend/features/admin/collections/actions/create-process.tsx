@@ -18,7 +18,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { createProcess } from '@/mutations/admin/collections/new/createProcess';
+import { createProcess } from '@/mutations/admin/collections/createProcess';
 import { toast } from '@/utils/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';

@@ -1,5 +1,6 @@
 "use server"
 
+import { getUserPendingAccess } from "@/mutations/admin/collections/getUserPendingAccess"
 import { CollectionSlug } from "@/types/collection"
 import {
   agentsTable,
@@ -9,7 +10,6 @@ import {
   usersTable,
 } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
-import { getUserPendingAccess } from "../../process/getUserPendingAccess"
 
 // Define the return types for each sheet type
 type UserSheetData = {

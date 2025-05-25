@@ -7,9 +7,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { useCollection } from '@/context/admin/collection-provider';
-import { fetchSheetUser } from '@/mutations/admin/collections/new/fetchSheetUser';
+import { fetchSheetUser } from '@/mutations/admin/collections/fetchSheetUser';
 import { updateProcessSheet } from '@/mutations/admin/collections/updateProcessSheet';
-import { updateUserPendingAccess } from '@/mutations/admin/process/updateUserPendingAccess';
+import { updateUserPendingAccess } from '@/mutations/admin/collections/updateUserPendingAccess';
+import { toast } from '@/utils/toast';
 import { onboardingProcessTable, usersTable } from '@squib/db';
 import { InferSelectModel } from 'drizzle-orm';
 import {
@@ -22,7 +23,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 
 export default function ProcessSheet() {
   const { sheetData } = useCollection();
@@ -93,7 +93,11 @@ export default function ProcessSheet() {
 
   const handleUpdatePendingAccess = async () => {
     if (!data?.user?.id) {
-      toast.error('User not found');
+      toast({
+        title: 'Error',
+        description: 'User ID is not available.',
+        variant: 'destructive',
+      });
       return;
     }
     setIsPendingAccessUpdating(true);
@@ -105,16 +109,28 @@ export default function ProcessSheet() {
       );
 
       if (result.error) {
-        toast.error(result.error);
+        toast({
+          title: 'Error',
+          description: result.error,
+          variant: 'destructive',
+        });
       } else {
         setData((prev) =>
           prev ? { ...prev, pendingAccess: pendingAccessStep } : null
         );
-        toast.success('Pending access updated');
+        toast({
+          title: 'Success',
+          description: 'Pending access updated',
+          variant: 'success',
+        });
       }
     } catch (error) {
       console.error('Error updating pending access:', error);
-      toast.error('Error updating pending access');
+      toast({
+        title: 'Error',
+        description: 'Error updating pending access',
+        variant: 'destructive',
+      });
     } finally {
       setIsPendingAccessUpdating(false);
     }

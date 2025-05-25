@@ -8,8 +8,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCollection } from '@/context/admin/collection-provider';
+import { createProcess } from '@/mutations/admin/collections/createProcess';
 import { UserCollectionItem } from '@/types/collection';
-import { EllipsisVertical, Eye } from 'lucide-react';
+import { toast } from '@/utils/toast';
+import { EllipsisVertical, Eye, PenIcon } from 'lucide-react';
 import { useState } from 'react';
 
 export default function UserTableActions({
@@ -28,6 +30,24 @@ export default function UserTableActions({
     });
   };
 
+  const handleCreateProcess = async () => {
+    const { success, error } = await createProcess({
+      email: item.email,
+    });
+
+    if (success) {
+      toast({
+        title: 'Process created successfully',
+        description: 'The process has been created successfully',
+      });
+    } else {
+      toast({
+        title: 'Error',
+        description: error,
+      });
+    }
+  };
+
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
@@ -35,13 +55,20 @@ export default function UserTableActions({
           <EllipsisVertical />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem
           onClick={openUserSheet}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 justify-between"
         >
-          <Eye className="h-4 w-4" />
           View
+          <Eye className="h-4 w-4" />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={handleCreateProcess}
+          className="flex items-center gap-2 justify-between"
+        >
+          Create Process
+          <PenIcon className="h-4 w-4" />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -73,7 +73,6 @@ export async function middleware(request: NextRequest) {
   }
 
   // Paths
-
   const isOnPendingAccess =
     request.nextUrl.pathname === "/accounts/pending-access"
   const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
@@ -137,58 +136,6 @@ export async function middleware(request: NextRequest) {
           )
         }
       }
-
-      // const needsOnboarding =
-      //   user.data.user?.user_metadata?.onboard_complete === false
-      // const isPendingUser = user.data.user?.user_metadata?.isPending === true
-      // const isRegistered = user.data.user?.user_metadata?.isRegistered === true
-      // const isReadyForAccess =
-      //   user.data.user?.user_metadata?.pending_access === 4
-      // const isReadyForDashboard =
-      //   user.data.user?.user_metadata?.pending_access === 5
-      // if (!isRegistered) {
-      //   if (!isOnUpdatePassword && !isPublicRoute) {
-      //     return NextResponse.redirect(
-      //       new URL("/accounts/update-password", request.url)
-      //     )
-      //   }
-      // } else if (isReadyForAccess && isPendingUser && !isOnDefaultOnboarding) {
-      //   // If the user is pending and is ready for access, redirect to onboarding page
-      //   return NextResponse.redirect(new URL("/onboarding", request.url))
-      // } else if (isPendingUser && !isReadyForAccess) {
-      //   // If the user is pending and is not on a public route, redirect to pending-access page
-      //   if (!isPublicRoute && !isOnPendingAccess) {
-      //     return NextResponse.redirect(
-      //       new URL("/accounts/pending-access", request.url)
-      //     )
-      //   }
-      //   // If the user is pending and is on a page that they can't access while logged in or on onboarding page, redirect to pending-access page
-      //   if (isCantAccessWhileLoggedIn || isOnOnboarding) {
-      //     return NextResponse.redirect(
-      //       new URL("/accounts/pending-access", request.url)
-      //     )
-      //   }
-      // } else if (!isPendingUser) {
-      //   if (needsOnboarding) {
-      //     // If the user is not pending and is not finished onboarding, redirect to onboarding page
-      //     if (!isOnOnboarding) {
-      //       return NextResponse.redirect(
-      //         new URL("/accounts/onboarding", request.url)
-      //       )
-      //     }
-      //   } else if (!needsOnboarding) {
-      //     // If the user is not pending and is on a page that they can't access while logged in, on onboarding page, or on pending-access page, redirect to dashboard
-      //     if (
-      //       isOnOnboarding ||
-      //       isOnPendingAccess ||
-      //       isCantAccessWhileLoggedIn
-      //     ) {
-      //       return NextResponse.redirect(
-      //         new URL("/dashboard/agents", request.url)
-      //       )
-      //     }
-      //   }
-      // }
     } catch (error) {
       console.error("Error in middleware:", error)
     }
