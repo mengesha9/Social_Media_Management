@@ -8,7 +8,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from '../agent/agent-schema';
 
 const authSchema = pgSchema('auth');
 export const users = authSchema.table('users', {
@@ -61,58 +60,4 @@ export const userEmailFooterTable = pgTable('user_email_footer', {
   id: uuid('id').primaryKey().notNull().defaultRandom(),
   email: text('email').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
-
-export const onboardingProcessTable = pgTable('onboarding_process', {
-  id: uuid('id').primaryKey().notNull().defaultRandom(),
-  userId: uuid('user_id')
-    .references(() => usersTable.id, { onDelete: 'cascade' })
-    .notNull(),
-  agentId: uuid('agent_id').references(() => agentsTable.id, {
-    onDelete: 'cascade',
-  }),
-  businessGoalsId: uuid('business_goals_id').references(
-    () => businessGoalsTable.id,
-    {
-      onDelete: 'cascade',
-    }
-  ),
-  weekOneCompleted: boolean('week_one_completed').notNull().default(false),
-  isRegistered: boolean('is_registered').notNull().default(false),
-  displayBusinessInterest: boolean('display_business_interest')
-    .notNull()
-    .default(false),
-  step: integer('step').notNull(),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
-
-export const businessGoalsTable = pgTable('business_goals', {
-  id: uuid('id').primaryKey().notNull().defaultRandom(),
-  brandType: text('brand_type').notNull(),
-  businessName: text('business_name').notNull(),
-  businessWebsite: text('business_website'),
-  brandVoice: text('brand_voice').notNull(),
-  vertical: text('vertical').notNull(),
-  postLength: text('post_length').notNull(),
-  perspective: text('perspective').notNull(),
-  targetAudience: text('target_audience').notNull(),
-  conversionFunnel: text('conversion_funnel').notNull(),
-  productDescription: text('product_description').notNull(),
-  audienceInformation: text('audience_information').notNull(),
-  pitchDirections: text('pitch_directions').notNull(),
-  productExplanation: text('product_explanation').notNull(),
-  agentFocus: text('agent_focus').notNull(),
-  competitor: text('competitor').notNull(),
-  contactList: text('contact_list').notNull(),
-  inspirationWebsites: text('inspiration_websites')
-    .array()
-    .notNull()
-    .default([]),
-  inspirationAccounts: text('inspiration_accounts')
-    .array()
-    .notNull()
-    .default([]),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

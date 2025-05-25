@@ -17,9 +17,9 @@ const content: {
 }[] = [
   {
     icon: Bot,
-    title: "Agent Swarms",
+    title: "Any Funnel and CTA",
     description:
-      "Deploy a network of AI agents that automates multi-channel interactions, scaling personalized outreach and optimizing engagement strategies.",
+      "We build each agent with a purpose - drive more demos booked, more sign ups, more sales, etc. Your digital twin will drive traffic down the funnel.",
   },
   {
     icon: CheckCircleIcon,
@@ -37,7 +37,7 @@ const content: {
     icon: UserSearchIcon,
     title: "Know Your Audience",
     description:
-      "Gain deep insights into audience sentiment, interactions, demographic trends, and location data. Use this data to improve your sales pipeline and customer journey.",
+      "Our proprietary social engine guides your digital twin to engage with the right content at the right time, skipping the noise.",
   },
   {
     icon: WindowIcon,
@@ -65,7 +65,7 @@ const SectionFeatures = () => {
         </p>
         <Header
           title="Features That Drive Growth"
-          subtitle="A deeper dive into Agents by Squib"
+          subtitle="A deeper dive into HeySquib"
           size="xl"
           className="text-left sm:text-center"
         />

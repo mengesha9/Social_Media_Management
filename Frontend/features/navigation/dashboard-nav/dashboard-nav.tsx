@@ -1,13 +1,12 @@
 import SquibIcon from "@/components/interface/squib-icon"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import NavigationLinks from "@/features/navigation/main-nav/navigation-links"
 import { checkAuthorization } from "@/fetches/user/checkAuthorization"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { ChevronsUpDown, HelpCircleIcon } from "lucide-react"
+import { ChevronsUpDown } from "lucide-react"
 import Link from "next/link"
 import { Suspense } from "react"
-import DarkModeToggle from "../dark-mode-toggle"
-import NavigationLinks from "../main-nav/navigation-links"
 import DashboardNavUserClient from "./dashboard-nav-user-client"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
@@ -28,18 +27,6 @@ export default async function DashboardNav() {
             <Separator />
             <NavigationLinks section="additional" isAuthorized={isAuthorized} />
           </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-row gap-2">
-            <DarkModeToggle />
-            <Link
-              className="hover:bg-accent cursor-pointer rounded-md border p-2 transition-colors duration-75"
-              href="/docs/get-started"
-            >
-              <HelpCircleIcon className="h-4 w-4" />
-            </Link>
-          </div>
-          <DashboardNavUser />
         </div>
       </nav>
     </div>

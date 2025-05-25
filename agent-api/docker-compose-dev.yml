@@ -4,9 +4,10 @@ services:
     # build:
     # context: .
     # dockerfile: config/vector.Dockerfile
+    env_file:
+      - .env
     environment:
       - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
-      - VECTOR_LOG=debug
     networks:
       - backend
     depends_on:
@@ -28,9 +29,11 @@ services:
     # context: ../scrapper
     # dockerfile: Dockerfile
     # target: ${BUILD_TARGET:-dev}
+    env_file:
+      - .env
     environment:
-      PORT: 5055
-      OPENAI_API_KEY: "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"
+      - PORT=5055
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     ports:
       - "5055:5055"
     networks:
@@ -63,27 +66,29 @@ services:
     #volumes:
     #  - ../twitter-scraper-finetune:/app
     #  - /app/node_modules
+    env_file:
+      - .env
     environment:
-      PORT: 3000
-      NODE_ENV: ${NODE_ENV:-development}
-      TWITTER_USERNAME: wbiufeuofbwe
-      TWITTER_PASSWORD: cUjmif-roqwi6-xemhon
-      TWITTER_EMAIL: squib-wbiufeuofbwe@keshavbabu.com
-      OPENAI_API_KEY: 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
-      TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
-      REDIS_ENABLE_CLUSTER: "true"
-      REDIS_CLUSTER_NODES: '[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]'
-      REDIS_CLUSTER_MAX_REDIRECTIONS: "128"
-      REDIS_CLUSTER_SCALE_READS: "all"
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      MAX_TWEETS: 100
-      MIN_DELAY: 1000
-      MAX_DELAY: 3000
-      MAX_RETRIES: 5
-      RETRY_DELAY: 5000
-      MAX_JOBS_PER_USER: 5
-      MAX_CONCURRENT_JOBS_PER_USER: 1
-      JOB_COOLDOWN_MS: 60000
+      - PORT=3000
+      - NODE_ENV=${NODE_ENV:-development}
+      - TWITTER_USERNAME=${TWITTER_USERNAME}
+      - TWITTER_PASSWORD=${TWITTER_PASSWORD}
+      - TWITTER_EMAIL=${TWITTER_EMAIL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - REDIS_ENABLE_CLUSTER=true
+      - REDIS_CLUSTER_NODES=[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]
+      - REDIS_CLUSTER_MAX_REDIRECTIONS=128
+      - REDIS_CLUSTER_SCALE_READS=all
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - MAX_TWEETS=100
+      - MIN_DELAY=1000
+      - MAX_DELAY=3000
+      - MAX_RETRIES=5
+      - RETRY_DELAY=5000
+      - MAX_JOBS_PER_USER=5
+      - MAX_CONCURRENT_JOBS_PER_USER=1
+      - JOB_COOLDOWN_MS=60000
     ports:
       - "3000:3000"
     networks:
@@ -118,10 +123,12 @@ services:
       - FIREBASE_ADMIN_CLIENT_EMAIL
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
-      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - DATABASE_URL=${DATABASE_URL}
+      - SERVICE_KEY=${SERVICE_KEY}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
+      - ELIZA_SECRET=${ELIZA_SECRET}
     deploy:
       resources:
         limits:
@@ -144,39 +151,41 @@ services:
     platform: linux/amd64
     stdin_open: true
     tty: true
+    env_file:
+      - .env
     environment:
-      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
-      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
-      POSTGRES_URL: "postgres://user:SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz%2B2ha7%2FMFI%3D@db:5432/dbname"
-      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
-      USE_OPENAI_EMBEDDING: "true"
-      OPENAI_API_KEY: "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"
-      REDPILL_API_KEY: "<redpill-api-key>"
-      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
-      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
-      ELEVENLABS_VOICE_STABILITY: "0.5"
-      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
-      ELEVENLABS_VOICE_STYLE: "0.66"
-      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
-      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
-      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
-      TWITTER_DRY_RUN: "false"
-      X_SERVER_URL: "https://api.red-pill.ai/v1"
-      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
-      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
-      SLIPPAGE: "1"
-      RPC_URL: "https://api.mainnet-beta.solana.com"
-      HELIUS_API_KEY: "<helius-api-key>"
-      SERVER_PORT: "3000"
-      WALLET_SECRET_SALT: "secret_salt"
-      POST_INTERVAL_MIN: "10"
-      POST_INTERVAL_MAX: "20"
-      ENFORCE_POST_INTERVAL: "true"
-      IQSOlRPC: ""
-      ENABLE_ACTION_PROCESSING: "true"
-      IQ_WALLET_ADDRESS: ""
-      AGENT_API_URL: "http://manager:8080"
-      TURBO_TELEMETRY_DISABLED: "1"
+      - ELIZA_SECRET=${ELIZA_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - POSTGRES_URL=${POSTGRES_URL}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - USE_OPENAI_EMBEDDING=true
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - REDPILL_API_KEY=${REDPILL_API_KEY}
+      - ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+      - ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
+      - ELEVENLABS_VOICE_STABILITY=0.5
+      - ELEVENLABS_VOICE_SIMILARITY_BOOST=0.9
+      - ELEVENLABS_VOICE_STYLE=0.66
+      - ELEVENLABS_VOICE_USE_SPEAKER_BOOST=false
+      - ELEVENLABS_OPTIMIZE_STREAMING_LATENCY=4
+      - ELEVENLABS_OUTPUT_FORMAT=pcm_16000
+      - TWITTER_DRY_RUN=false
+      - X_SERVER_URL=https://api.red-pill.ai/v1
+      - BIRDPEYE_API_KEY=${BIRDPEYE_API_KEY}
+      - SOL_ADDRESS=${SOL_ADDRESS}
+      - SLIPPAGE=1
+      - RPC_URL=https://api.mainnet-beta.solana.com
+      - HELIUS_API_KEY=${HELIUS_API_KEY}
+      - SERVER_PORT=3000
+      - WALLET_SECRET_SALT=secret_salt
+      - POST_INTERVAL_MIN=10
+      - POST_INTERVAL_MAX=20
+      - ENFORCE_POST_INTERVAL=true
+      - IQSOlRPC=
+      - ENABLE_ACTION_PROCESSING=true
+      - IQ_WALLET_ADDRESS=
+      - AGENT_API_URL=http://manager:8080
+      - TURBO_TELEMETRY_DISABLED=1
     depends_on:
       - db
     networks:
@@ -202,17 +211,19 @@ services:
       - backend
     ports:
       - "127.0.0.1:5433:5432"
+    env_file:
+      - .env
     environment:
-      POSTGRES_PASSWORD: "SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz+2ha7/MFI="
-      POSTGRES_USER: "user"
-      POSTGRES_DB: "dbname"
-      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
-      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-      POSTGRES_PORT: "5432"
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_HOST_AUTH_METH=scram-sha-256
+      - POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=scram-sha-256
+      - POSTGRES_PORT=5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -p 5432"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -352,15 +363,21 @@ services:
       - backend
     environment:
       - PORT=8081
-      - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
-      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      # uncomment below for local dev
+      # - SUPABASE_URL=http://127.0.0.1:54321
+      # - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+      # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
+      # uncomment below for deploymnet
+      - SUPABASE_URL=${SUPABASE_URL}
+      - DATABASE_URL=${DATABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       # end here
-      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
-      - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
-      - MONTHLY_PRICE_ID=price_1QpI9kFfI2kt71w5oQnT28Gp
-      - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
+      - STRIPE_SK=${STRIPE_SK}
+      - HOURLY_PRICE_ID=${HOURLY_PRICE_ID}
+      - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - ADDITIONAL_AGENT_PRICE_ID=${ADDITIONAL_AGENT_PRICE_ID}
     depends_on:
       - manager
     logging:
@@ -390,4 +407,4 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
-    name: backend
+    name: backend                        

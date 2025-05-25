@@ -6,9 +6,9 @@ import "@/styles/globals.css"
 import { Toaster } from "@/components/ui/sonner"
 
 export const metadata: Metadata = {
-  title: "Agents By Squib",
+  title: "HeySquib by Squib Labs",
   description:
-    "Squib builds AI agents that act as digital clones of your brand - posting, engaging, and turning your audience into an autonomous sales pipeline.",
+    "Squib builds AI-powered digital twins that model human behavior to grow brands fully autonomously - automating content, engagement, and growth on X.",
   metadataBase: new URL("https://www.heysquib.com"),
   manifest: "/site.webmanifest",
 }
@@ -50,7 +50,7 @@ export default function RootLayout({
           <Toaster
             position="bottom-right"
             toastOptions={{
-              duration: 5000, // Open for 5 seconds by default
+              duration: 5000,
             }}
           />
         </div>
@@ -58,7 +58,7 @@ export default function RootLayout({
           <Toaster
             position="top-right"
             toastOptions={{
-              duration: 5000, // Open for 5 seconds by default
+              duration: 5000,
             }}
           />
         </div>

@@ -187,7 +187,7 @@ jobs:
 
         run: |
           # Copy the compose.dev.yaml to a temporary file
-          cp ./agent-api/compose.dev.yaml ./docker-compose.yml.new
+          cp ./agent-api/docker-compose-dev.yml ./docker-compose.yml.new
 
           # Update image tags to use staging versions
           sed -i 's/magacek\/staging-/magacek\/staging-/g' ./docker-compose.yml.new
