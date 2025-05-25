@@ -85,48 +85,6 @@
       "when": 1747855308501,
       "tag": "20250521192148_fantastic_ikaris",
       "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1747934532513,
-      "tag": "20250522172212_gray_mad_thinker",
-      "breakpoints": true
-    },
-    {
-      "idx": 13,
-      "version": "7",
-      "when": 1747945624329,
-      "tag": "20250522202704_tearful_doctor_faustus",
-      "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "7",
-      "when": 1747948052452,
-      "tag": "20250522210732_gigantic_shooting_star",
-      "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "7",
-      "when": 1747948097374,
-      "tag": "20250522210817_regular_squirrel_girl",
-      "breakpoints": true
-    },
-    {
-      "idx": 16,
-      "version": "7",
-      "when": 1747948713058,
-      "tag": "20250522211833_flashy_magma",
-      "breakpoints": true
-    },
-    {
-      "idx": 17,
-      "version": "7",
-      "when": 1748012660863,
-      "tag": "20250523150420_cultured_katie_power",
-      "breakpoints": true
     }
   ]
 }

@@ -1,1 +1,0 @@
-ALTER TABLE "business_metrics" DROP CONSTRAINT "business_metrics_user_id_unique";

@@ -8,7 +8,6 @@ CREATE TYPE "public"."block_type" AS ENUM('heading', 'card', 'block', 'content',
  CREATE TYPE "public"."user_plans" AS ENUM('free', 'hourly', 'monthly');--> statement-breakpoint
  CREATE TYPE "public"."agent_clients" AS ENUM('twitter');--> statement-breakpoint
 CREATE TYPE "public"."agent_model_providers" AS ENUM('openai', 'anthropic');--> statement-breakpoint
-
  CREATE TABLE "characters" (
  	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
  	"adjectives" text[] NOT NULL,
