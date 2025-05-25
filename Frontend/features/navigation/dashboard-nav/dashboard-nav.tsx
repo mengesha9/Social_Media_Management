@@ -36,6 +36,7 @@ export default async function DashboardNav() {
 // learned that this will prevent render blocking,
 // next.js tree checking for async components isnt as good as I thought
 // supposedly 16 is gonna fix it
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DashboardNavUser = () => {
   return (
     <Suspense fallback={<DashboardNavSkeleton />}>
