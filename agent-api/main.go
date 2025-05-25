@@ -30,6 +30,27 @@ func main() {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
 
+	jwt := os.Getenv("SUPABASE_JWT_SECRET")
+	if jwt == "" {
+		log.Fatalf("SUPABASE_JWT_SECRET is not set")
+	} else {
+		log.Printf("SUPABASE_JWT_SECRET is set to %s", jwt)
+	}
+
+	eliza := os.Getenv("ELIZA_SECRET")
+	if eliza == "" {
+		log.Fatalf("ELIZA_SECRET is not set")
+	} else {
+		log.Printf("ELIZA_SECRET is set to %s", eliza)
+	}
+
+	scraperSecret := os.Getenv("SCRAPER_SECRET")
+	if scraperSecret == "" {
+		log.Fatalf("SCRAPER_SECRET is not set")
+	} else {
+		log.Printf("SCRAPER_SECRET is set to %s", scraperSecret)
+	}
+
 	stripeKey := os.Getenv("STRIPE_SK")
 	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
 	if stripeKey == "" {
