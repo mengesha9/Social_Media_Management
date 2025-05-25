@@ -32,6 +32,7 @@ const require = createRequire(import.meta.url);
   esbuildOptions(options) {
     options.alias = {
       '@/src': './src',
+      '@squib/db': './../../../packages/db/dist/index.js',
     };
   },
 });
