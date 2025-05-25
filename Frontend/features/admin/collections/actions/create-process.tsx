@@ -1,6 +1,7 @@
-'use client';
+"use client"
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog"
 import {
   Form,
   FormControl,
@@ -16,22 +17,23 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { createProcess } from '@/mutations/admin/collections/createProcess';
-import { toast } from '@/utils/toast';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { createProcess } from "@/mutations/admin/collections/createProcess"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 const formSchema = z.object({
   fullName: z.string().min(1),
   email: z.string().email(),
-});
+  displayBusinessInterest: z.boolean(),
+})
 
 export default function CreateProcess() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false)
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -50,65 +52,70 @@ export default function CreateProcess() {
         <CreateProcessForm setIsOpen={setIsOpen} />
       </DialogContent>
     </Dialog>
-  );
+  )
 }
 
 function CreateProcessForm({
   setIsOpen,
 }: {
-  setIsOpen: (isOpen: boolean) => void;
+  setIsOpen: (isOpen: boolean) => void
 }) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      fullName: '',
-      email: '',
+      fullName: "",
+      email: "",
+      displayBusinessInterest: false,
     },
-  });
+  })
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
-      setError(null);
-      setIsLoading(true);
-      const { fullName, email } = data;
-      const result = await createProcess({ fullName, email });
+      setError(null)
+      setIsLoading(true)
+      const { fullName, email, displayBusinessInterest } = data
+      const result = await createProcess({
+        fullName,
+        email,
+        displayBusinessInterest,
+      })
 
       if (result.error) {
-        setError(result.error);
+        setError(result.error)
         toast({
-          variant: result.success ? 'warning' : 'destructive',
-          title: result.success ? 'Partial Success' : 'Error',
+          variant: result.success ? "warning" : "destructive",
+          title: result.success ? "Partial Success" : "Error",
           description: result.error,
-        });
+        })
 
         if (result.success) {
-          form.reset();
+          form.reset()
         }
       } else {
         toast({
-          variant: 'success',
-          title: 'Success',
-          description: 'Process created and welcome email sent successfully',
-        });
-        form.reset();
-        setIsOpen(false);
+          variant: "success",
+          title: "Success",
+          description: "Process created and welcome email sent successfully",
+        })
+        form.reset()
+        setIsOpen(false)
       }
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : 'An unknown error occurred';
-      setError(errorMessage);
+        err instanceof Error ? err.message : "An unknown error occurred"
+      setError(errorMessage)
       toast({
-        variant: 'destructive',
-        title: 'Error',
+        variant: "destructive",
+        title: "Error",
         description: errorMessage,
-      });
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
     <div>
@@ -148,11 +155,27 @@ function CreateProcessForm({
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="displayBusinessInterest"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display Business Interest</FormLabel>
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? 'Creating...' : 'Create Process'}
+            {isLoading ? "Creating..." : "Create Process"}
           </Button>
         </form>
       </Form>
     </div>
-  );
+  )
 }

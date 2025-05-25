@@ -16,6 +16,7 @@ interface CreateProcessData {
   fullName?: string
   email: string
   businessGoals?: Partial<InferInsertModel<typeof businessGoalsTable>>
+  displayBusinessInterest?: boolean
 }
 
 interface CreateProcessResponse {
@@ -131,7 +132,8 @@ async function createSupabaseUser(
  */
 async function createProcessForExistingUser(
   userId: string,
-  customBusinessGoals?: Partial<InferInsertModel<typeof businessGoalsTable>>
+  customBusinessGoals?: Partial<InferInsertModel<typeof businessGoalsTable>>,
+  displayBusinessInterest: boolean = false
 ): Promise<CreateProcessResponse> {
   try {
     const result = await db.transaction(async (tx) => {
@@ -156,6 +158,8 @@ async function createProcessForExistingUser(
           businessGoalsId: insertedBusinessGoals.id,
           isRegistered: true,
           step: 1,
+          displayBusinessInterest,
+          isWeekOneComplete: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         })
@@ -194,7 +198,8 @@ async function createProcessForNewUser(
     stripeSecretKey: string
     SUPABASE_URL: string
     SUPABASE_SERVICE_ROLE: string
-  }
+  },
+  displayBusinessInterest: boolean = false
 ): Promise<CreateProcessResponse> {
   const { email, fullName } = userInfo
   const { SENDGRID_KEY, stripeSecretKey, SUPABASE_URL, SUPABASE_SERVICE_ROLE } =
@@ -262,6 +267,7 @@ async function createProcessForNewUser(
           businessGoalsId: insertedBusinessGoals.id,
           isRegistered: false,
           step: 1,
+          displayBusinessInterest,
           isWeekOneComplete: false,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -304,7 +310,12 @@ export const createProcess = async (
   data: CreateProcessData
 ): Promise<CreateProcessResponse> => {
   try {
-    const { fullName, email, businessGoals: customBusinessGoals } = data
+    const {
+      fullName,
+      email,
+      businessGoals: customBusinessGoals,
+      displayBusinessInterest,
+    } = data
 
     // Validate input
     if (!email) {
@@ -328,14 +339,16 @@ export const createProcess = async (
       // For existing users: only create new process and business goals
       return await createProcessForExistingUser(
         existingUser.id,
-        customBusinessGoals
+        customBusinessGoals,
+        displayBusinessInterest
       )
     } else {
       // For new users: create user account, then process and business goals
       return await createProcessForNewUser(
         { email, fullName: fullName || email.split("@")[0] },
         customBusinessGoals,
-        { SENDGRID_KEY, stripeSecretKey, SUPABASE_URL, SUPABASE_SERVICE_ROLE }
+        { SENDGRID_KEY, stripeSecretKey, SUPABASE_URL, SUPABASE_SERVICE_ROLE },
+        displayBusinessInterest
       )
     }
   } catch (error) {
