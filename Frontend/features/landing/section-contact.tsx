@@ -4,6 +4,7 @@ import {
   PresentationChartBarIcon,
 } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
+import { useRouter } from "next/router"
 import Header from "./header/header"
 import Cal, { getCalApi } from "@calcom/embed-react"
 import { Button } from "@/components/ui/button"
@@ -335,6 +336,8 @@ const SectionContact = () => {
 export default SectionContact
 
 const DidSubmitView = () => {
+  const router = useRouter()
+
   return (
     <div className="w-full">
       <div className="mx-auto w-full max-w-2xl rounded-md border border-gray-200 bg-white p-6">
@@ -369,7 +372,7 @@ const DidSubmitView = () => {
             className="mt-2"
             onClick={() => {
               localStorage.removeItem("did_submit_contact")
-              window.location.reload()
+              router.reload()
             }}
           >
             Submit another message
