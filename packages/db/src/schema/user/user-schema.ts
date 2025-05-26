@@ -113,6 +113,7 @@ export const businessGoalsTable = pgTable('business_goals', {
     .array()
     .notNull()
     .default([]),
+  inspirationFiles: text('inspiration_files').array().notNull().default([]),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

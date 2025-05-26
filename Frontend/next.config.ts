@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   //   return config
   // },
 
+  experimental: {
+    serverActions: {
+      // Allow up to 10MB for server actions to handle multiple 2MB files
+      bodySizeLimit: "10mb",
+    },
+  },
+
   async headers() {
     return [
       {

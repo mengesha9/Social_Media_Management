@@ -1,6 +1,6 @@
-'use client';
+"use client"
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -8,27 +8,31 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
-import InputCollection from '@/features/build/interface/steps/inputs/input-collection';
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
 import {
   audienceFunnel,
   brandPurpose,
   competitorAnalysis,
   contentDirection,
   productDetails,
-} from '@/features/onboarding/content-steps/business-goals-form';
-import { inspirationSchema } from '@/features/onboarding/content-steps/public-inspiration-form';
-import { fetchProcessInformation } from '@/mutations/admin/collections/fetchProcessInformation';
-import { updateBusinessGoals } from '@/mutations/admin/collections/updateBusinessGoals';
-import { updateProcessBusinessInterest } from '@/mutations/admin/collections/updateProcessBusinessInterest';
-import { toast } from '@/utils/toast';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { onboardingProcessTable, usersTable } from '@squib/db';
-import { InferSelectModel } from 'drizzle-orm';
+} from "@/features/onboarding/content-steps/business-goals-form"
+import { inspirationSchema } from "@/features/onboarding/content-steps/public-inspiration-form"
+import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
+import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
+import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
+import {
+  deleteInspirationFile,
+  uploadInspirationFiles,
+} from "@/mutations/admin/collections/uploadFiles"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { onboardingProcessTable, usersTable } from "@squib/db"
+import { InferSelectModel } from "drizzle-orm"
 import {
   Bot,
   BriefcaseIcon,
@@ -37,128 +41,178 @@ import {
   CalendarHeart,
   CheckCheck,
   CreditCard,
+  FileIcon,
   Globe,
   Hash,
+  ImageIcon,
   ListTodo,
   Loader2,
   MailCheck,
   UploadIcon,
-} from 'lucide-react';
-import { useState } from 'react';
-import { useForm, UseFormReturn } from 'react-hook-form';
-import { z } from 'zod';
-import { FormDisplayDropdown } from '../ui/form-display-dropdown';
+  VideoIcon,
+  X,
+} from "lucide-react"
+import { forwardRef, useImperativeHandle, useRef, useState } from "react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import { z } from "zod"
+import { FormDisplayDropdown } from "../ui/form-display-dropdown"
+
+// Add type definition after imports
+type ProcessDisplayData = Awaited<
+  ReturnType<typeof fetchProcessInformation>
+>["data"]
+
+// Add interface for FormSix ref
+interface FormSixRef {
+  getFileState: () => {
+    existingFiles: string[]
+    newFiles: File[]
+    filesToDelete: string[]
+  }
+  uploadNewFiles: (files: File[]) => Promise<string[]>
+  deleteOldFiles: (fileUrls: string[]) => Promise<void>
+}
 
 export function ProcessDisplay({
   displayData,
 }: {
-  displayData: Awaited<ReturnType<typeof fetchProcessInformation>>['data'];
+  displayData: ProcessDisplayData
 }) {
-  console.log('displayData', displayData);
-
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
+  const formSixRef = useRef<FormSixRef>(null)
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
-      brandType: displayData?.businessGoals?.brandType || '',
-      businessName: displayData?.businessGoals?.businessName || '',
-      businessWebsite: displayData?.businessGoals?.businessWebsite || '',
-      brandVoice: displayData?.businessGoals?.brandVoice || '',
+      brandType: displayData?.businessGoals?.brandType || "",
+      businessName: displayData?.businessGoals?.businessName || "",
+      businessWebsite: displayData?.businessGoals?.businessWebsite || "",
+      brandVoice: displayData?.businessGoals?.brandVoice || "",
     },
-  });
+  })
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
     resolver: zodResolver(contentDirection),
     defaultValues: {
-      vertical: displayData?.businessGoals?.vertical || '',
-      postLength: displayData?.businessGoals?.postLength || '',
-      perspective: displayData?.businessGoals?.perspective || '',
+      vertical: displayData?.businessGoals?.vertical || "",
+      postLength: displayData?.businessGoals?.postLength || "",
+      perspective: displayData?.businessGoals?.perspective || "",
     },
-  });
+  })
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
-      targetAudience: displayData?.businessGoals?.targetAudience || '',
-      conversionFunnel: displayData?.businessGoals?.conversionFunnel || '',
-      productDescription: displayData?.businessGoals?.productDescription || '',
+      targetAudience: displayData?.businessGoals?.targetAudience || "",
+      conversionFunnel: displayData?.businessGoals?.conversionFunnel || "",
+      productDescription: displayData?.businessGoals?.productDescription || "",
       audienceInformation:
-        displayData?.businessGoals?.audienceInformation || '',
-      pitchDirections: displayData?.businessGoals?.pitchDirections || '',
+        displayData?.businessGoals?.audienceInformation || "",
+      pitchDirections: displayData?.businessGoals?.pitchDirections || "",
     },
-  });
+  })
 
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: displayData?.businessGoals?.productExplanation || '',
-      agentFocus: displayData?.businessGoals?.agentFocus || '',
+      productExplanation: displayData?.businessGoals?.productExplanation || "",
+      agentFocus: displayData?.businessGoals?.agentFocus || "",
     },
-  });
+  })
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
-      competitor: displayData?.businessGoals?.competitor || '',
-      contactList: displayData?.businessGoals?.contactList || '',
+      competitor: displayData?.businessGoals?.competitor || "",
+      contactList: displayData?.businessGoals?.contactList || "",
     },
-  });
+  })
 
   const formSix = useForm<z.infer<typeof inspirationSchema>>({
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
-      websiteInspiration: displayData?.businessGoals?.inspirationWebsites || [],
-      twitterInspiration: displayData?.businessGoals?.inspirationAccounts || [],
-      uploadedFiles: [],
+      inspirationWebsites:
+        displayData?.businessGoals?.inspirationWebsites || [],
+      inspirationAccounts:
+        displayData?.businessGoals?.inspirationAccounts || [],
+      inspirationFiles: displayData?.businessGoals?.inspirationFiles || [],
     },
-  });
+  })
 
   const handleSaveChanges = async () => {
     if (!displayData?.process?.id) {
       toast({
-        title: 'No process found',
-        description: 'Please try again later',
-        variant: 'destructive',
-      });
-      return;
+        title: "No process found",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+      return
     }
 
-    setIsLoading(true);
+    setIsLoading(true)
 
-    const { success, error } = await updateBusinessGoals(
-      displayData?.process?.id || '',
-      {
+    try {
+      // Handle file uploads and deletes from FormSix
+      if (formSixRef.current) {
+        const { newFiles, filesToDelete } = formSixRef.current.getFileState()
+
+        // Delete files marked for deletion
+        if (filesToDelete.length > 0) {
+          await formSixRef.current.deleteOldFiles(filesToDelete)
+        }
+
+        // Upload new files
+        let newFileUrls: string[] = []
+        if (newFiles.length > 0) {
+          newFileUrls = await formSixRef.current.uploadNewFiles(newFiles)
+        }
+
+        // Update form with final file URLs
+        const currentFiles = formSix.getValues("inspirationFiles") || []
+        const remainingFiles = currentFiles.filter(
+          (url) => !filesToDelete.includes(url)
+        )
+        const finalFileUrls = [...remainingFiles, ...newFileUrls]
+        formSix.setValue("inspirationFiles", finalFileUrls)
+      }
+
+      const result = await updateBusinessGoals(displayData?.process?.id || "", {
         ...formOne.getValues(),
         ...formTwo.getValues(),
         ...formThree.getValues(),
         ...formFour.getValues(),
         ...formFive.getValues(),
         ...formSix.getValues(),
+      })
+
+      if (!result.success) {
+        toast({
+          title: "Failed to save changes",
+          description: result.error || "Please try again later",
+          variant: "destructive",
+        })
+        return
       }
-    );
 
-    if (error) {
       toast({
-        title: 'Failed to save changes',
-        description: 'Please try again later',
-        variant: 'destructive',
-      });
-    }
-
-    if (success) {
+        title: "Changes saved",
+        description: "Changes saved successfully",
+        variant: "success",
+      })
+    } catch (error) {
+      console.error("Error saving changes:", error)
       toast({
-        title: 'Changes saved',
-        description: 'Changes saved successfully',
-        variant: 'success',
-      });
+        title: "Failed to save changes",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    setIsLoading(false);
-  };
+  }
 
   if (!displayData) {
-    return <div>Process not found</div>;
+    return <div>Process not found</div>
   }
 
   return (
@@ -168,9 +222,9 @@ export function ProcessDisplay({
           <div className="flex h-12 w-12 items-center justify-center rounded-md border border-gray-200 bg-gray-200">
             <p className="text-base font-medium">
               {displayData.user?.fullName
-                ?.split(' ')
-                .map((name) => name[0])
-                .join('')}
+                ?.split(" ")
+                .map((name: string) => name[0])
+                .join("")}
             </p>
           </div>
           <div className="flex flex-col">
@@ -195,7 +249,7 @@ export function ProcessDisplay({
             onClick={handleSaveChanges}
             disabled={isLoading}
           >
-            {isLoading ? 'Saving...' : 'Save Changes'}
+            {isLoading ? "Saving..." : "Save Changes"}
           </Button>
         </div>
 
@@ -207,7 +261,7 @@ export function ProcessDisplay({
           <FormThree formThree={formThree} />
           <FormFour formFour={formFour} />
           <FormFive formFive={formFive} />
-          <FormSix formSix={formSix} />
+          <FormSix formSix={formSix} ref={formSixRef} />
         </div>
       </div>
       <div className="col-span-4 flex flex-col gap-4">
@@ -217,13 +271,13 @@ export function ProcessDisplay({
         )}
       </div>
     </div>
-  );
+  )
 }
 
 function UserInformationDisplay({
   user,
 }: {
-  user: InferSelectModel<typeof usersTable>;
+  user: InferSelectModel<typeof usersTable>
 }) {
   return (
     <div className="flex flex-col rounded-md border border-gray-200">
@@ -239,12 +293,12 @@ function UserInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {user.createdAt
-              ? new Date(user.createdAt).toLocaleDateString('en-US', {
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric',
+              ? new Date(user.createdAt).toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
                 })
-              : ''}
+              : ""}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -253,7 +307,7 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Email Verified</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.emailVerified ? 'Yes' : 'No'}
+            {user.emailVerified ? "Yes" : "No"}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -264,7 +318,7 @@ function UserInformationDisplay({
           <p className="text-base text-gray-700">
             {user.plan
               ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1)
-              : 'Not set'}
+              : "Not set"}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -273,7 +327,7 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Timezone</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.timezone || 'Not set'}
+            {user.timezone || "Not set"}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -282,59 +336,59 @@ function UserInformationDisplay({
             <p className="text-base font-medium">Agent Limit</p>
           </div>
           <p className="text-base text-gray-700">
-            {user.agentLimit || 'Not set'}
+            {user.agentLimit || "Not set"}
           </p>
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 function ProcessInformationDisplay({
   process,
 }: {
-  process: InferSelectModel<typeof onboardingProcessTable>;
+  process: InferSelectModel<typeof onboardingProcessTable>
 }) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
   const [displayBusinessInterest, setDisplayBusinessInterest] = useState(
     process.displayBusinessInterest
-  );
+  )
 
   const handleChangeBusinessInterest = async (checked: boolean) => {
-    const originalValue = displayBusinessInterest;
+    const originalValue = displayBusinessInterest
 
     // Optimistically update the UI
-    setDisplayBusinessInterest(checked);
-    setIsLoading(true);
+    setDisplayBusinessInterest(checked)
+    setIsLoading(true)
 
     const { success, error, status } = await updateProcessBusinessInterest(
-      process.id || '',
+      process.id || "",
       checked
-    );
+    )
 
     if (error) {
       // Revert to original state on failure
-      setDisplayBusinessInterest(originalValue);
+      setDisplayBusinessInterest(originalValue)
       toast({
-        title: 'Failed to update business interest',
-        description: 'Please try again later',
-        variant: 'destructive',
-      });
+        title: "Failed to update business interest",
+        description: "Please try again later",
+        variant: "destructive",
+      })
     }
 
     if (success) {
       // Confirm the state with the server response
-      setDisplayBusinessInterest(status || false);
+      setDisplayBusinessInterest(status || false)
 
       toast({
-        title: 'Business interest updated',
-        description: 'Business interest updated successfully',
-        variant: 'success',
-      });
+        title: "Business interest updated",
+        description: "Business interest updated successfully",
+        variant: "success",
+      })
     }
 
-    setIsLoading(false);
-  };
+    setIsLoading(false)
+  }
 
   return (
     <div className="flex flex-col rounded-md border border-gray-200">
@@ -365,7 +419,7 @@ function ProcessInformationDisplay({
             <p className="text-base font-medium">Is Registered</p>
           </div>
           <p className="text-base text-gray-700">
-            {process.isRegistered ? 'Yes' : 'No'}
+            {process.isRegistered ? "Yes" : "No"}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -375,12 +429,12 @@ function ProcessInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {process.createdAt
-              ? new Date(process.createdAt).toLocaleDateString('en-US', {
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric',
+              ? new Date(process.createdAt).toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
                 })
-              : ''}
+              : ""}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -390,12 +444,12 @@ function ProcessInformationDisplay({
           </div>
           <p className="text-base text-gray-700">
             {process.updatedAt
-              ? new Date(process.updatedAt).toLocaleDateString('en-US', {
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric',
+              ? new Date(process.updatedAt).toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
                 })
-              : ''}
+              : ""}
           </p>
         </div>
         <div className="flex items-center justify-between">
@@ -414,13 +468,13 @@ function ProcessInformationDisplay({
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 function FormOne({
   formOne,
 }: {
-  formOne: UseFormReturn<z.infer<typeof brandPurpose>>;
+  formOne: UseFormReturn<z.infer<typeof brandPurpose>>
 }) {
   return (
     <FormDisplayDropdown
@@ -500,13 +554,13 @@ function FormOne({
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
+  )
 }
 
 function FormTwo({
   formTwo,
 }: {
-  formTwo: UseFormReturn<z.infer<typeof contentDirection>>;
+  formTwo: UseFormReturn<z.infer<typeof contentDirection>>
 }) {
   return (
     <FormDisplayDropdown
@@ -578,13 +632,13 @@ function FormTwo({
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
+  )
 }
 
 function FormThree({
   formThree,
 }: {
-  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>;
+  formThree: UseFormReturn<z.infer<typeof audienceFunnel>>
 }) {
   return (
     <FormDisplayDropdown
@@ -698,13 +752,13 @@ function FormThree({
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
+  )
 }
 
 function FormFour({
   formFour,
 }: {
-  formFour: UseFormReturn<z.infer<typeof productDetails>>;
+  formFour: UseFormReturn<z.infer<typeof productDetails>>
 }) {
   return (
     <FormDisplayDropdown
@@ -757,13 +811,13 @@ function FormFour({
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
+  )
 }
 
 function FormFive({
   formFive,
 }: {
-  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>;
+  formFive: UseFormReturn<z.infer<typeof competitorAnalysis>>
 }) {
   return (
     <FormDisplayDropdown
@@ -815,14 +869,119 @@ function FormFive({
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
+  )
 }
 
-function FormSix({
-  formSix,
-}: {
-  formSix: UseFormReturn<z.infer<typeof inspirationSchema>>;
-}) {
+const FormSix = forwardRef<
+  FormSixRef,
+  {
+    formSix: UseFormReturn<z.infer<typeof inspirationSchema>>
+  }
+>(({ formSix }, ref) => {
+  const [existingFiles, setExistingFiles] = useState<string[]>([])
+  const [newFiles, setNewFiles] = useState<File[]>([])
+  const [filesToDelete, setFilesToDelete] = useState<string[]>([])
+
+  // Initialize existing files from form data
+  useState(() => {
+    const currentFiles = formSix.getValues("inspirationFiles")
+    if (currentFiles && currentFiles.length > 0) {
+      setExistingFiles(currentFiles)
+    }
+  })
+
+  const getFileName = (url: string) => {
+    try {
+      const urlObj = new URL(url)
+      const pathParts = urlObj.pathname.split("/")
+      return pathParts[pathParts.length - 1]
+    } catch {
+      return "Unknown file"
+    }
+  }
+
+  const getFileIcon = (fileName: string) => {
+    const extension = fileName.split(".").pop()?.toLowerCase()
+    if (["png", "jpg", "jpeg", "gif", "webp"].includes(extension || "")) {
+      return <ImageIcon className="h-4 w-4" />
+    }
+    if (
+      ["mp4", "mov", "quicktime", "x-msvideo", "webm"].includes(extension || "")
+    ) {
+      return <VideoIcon className="h-4 w-4" />
+    }
+    return <FileIcon className="h-4 w-4" />
+  }
+
+  const handleDeleteExistingFile = (fileUrl: string) => {
+    setExistingFiles((prev) => prev.filter((url) => url !== fileUrl))
+    setFilesToDelete((prev) => [...prev, fileUrl])
+  }
+
+  const handleNewFileUpload = (files: FileList | null) => {
+    if (!files) return
+    const fileArray = Array.from(files)
+    setNewFiles((prev) => [...prev, ...fileArray])
+  }
+
+  const handleDeleteNewFile = (index: number) => {
+    setNewFiles((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const uploadNewFiles = async (files: File[]): Promise<string[]> => {
+    if (!files.length) return []
+
+    const formData = new FormData()
+    files.forEach((file) => formData.append("files", file))
+
+    try {
+      const result = await uploadInspirationFiles(formData)
+
+      if (!result.success) {
+        throw new Error(result.errors.join(", ") || "Upload failed")
+      }
+
+      return result.urls
+    } catch (error) {
+      console.error("Upload error:", error)
+      toast({
+        title: "Upload failed",
+        description:
+          error instanceof Error ? error.message : "Failed to upload files",
+        variant: "destructive",
+      })
+      return []
+    }
+  }
+
+  const deleteOldFiles = async (fileUrls: string[]) => {
+    const deletePromises = fileUrls.map(async (fileUrl) => {
+      try {
+        const result = await deleteInspirationFile(fileUrl)
+        if (!result.success) {
+          console.error(`Failed to delete file: ${fileUrl}`, result.error)
+        }
+        return result.success
+      } catch (error) {
+        console.error(`Error deleting file: ${fileUrl}`, error)
+        return false
+      }
+    })
+
+    await Promise.all(deletePromises)
+  }
+
+  // Expose methods to parent component
+  useImperativeHandle(ref, () => ({
+    getFileState: () => ({
+      existingFiles,
+      newFiles,
+      filesToDelete,
+    }),
+    uploadNewFiles,
+    deleteOldFiles,
+  }))
+
   return (
     <FormDisplayDropdown
       title="Public Inspiration"
@@ -832,7 +991,7 @@ function FormSix({
         <form id="inspirationForm" className="space-y-6">
           <FormField
             control={formSix.control}
-            name="websiteInspiration"
+            name="inspirationWebsites"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>
@@ -852,7 +1011,7 @@ function FormSix({
           />
           <FormField
             control={formSix.control}
-            name="twitterInspiration"
+            name="inspirationAccounts"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>
@@ -870,61 +1029,114 @@ function FormSix({
               </FormItem>
             )}
           />
-          <FormField
-            control={formSix.control}
-            name="uploadedFiles"
-            render={({ field: { onChange, value, ...field } }) => (
-              <FormItem className="space-y-2">
-                <FormLabel>
-                  Upload CSV files with additional inspiration
-                </FormLabel>
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="fileUpload"
-                    className="flex h-fit cursor-pointer items-center justify-center gap-2 rounded-md border border-gray-200 p-2 py-4 transition-all duration-300 hover:bg-gray-50/50 hover:shadow-xs"
-                  >
-                    <div className="flex flex-col items-center justify-center gap-4">
-                      <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 p-4">
-                        <UploadIcon className="h-6 w-6 text-gray-800" />
+          <div className="space-y-2">
+            <FormLabel>Upload files with additional inspiration</FormLabel>
+
+            {/* Existing Files */}
+            {existingFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-700">
+                  Current files:
+                </p>
+                <div className="grid gap-2">
+                  {existingFiles.map((fileUrl, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between rounded-md border border-gray-200 p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {getFileIcon(getFileName(fileUrl))}
+                        <span className="truncate text-sm text-gray-700">
+                          {getFileName(fileUrl)}
+                        </span>
                       </div>
-                      <div className="flex flex-col items-center gap-2">
-                        <div className="text-base font-semibold text-gray-900">
-                          Upload your files
-                        </div>
-                        <p className="text-sm text-gray-500">
-                          Drag and drop your CSV, PNG, JPG or PDF files, or
-                          click to browse
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          Maximum file size: 10MB
-                        </p>
-                      </div>
-                      {value.length > 0 && (
-                        <div className="text-sm text-gray-500">
-                          {value.length} file(s) selected
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExistingFile(fileUrl)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      multiple
-                      accept=".png, .jpg, .pdf"
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files || []);
-                        onChange(files);
-                      }}
-                      {...field}
-                      id="fileUpload"
-                    />
-                  </label>
+                  ))}
                 </div>
-                <FormMessage />
-              </FormItem>
+              </div>
             )}
-          />
+
+            {/* New Files */}
+            {newFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-700">
+                  Files to upload:
+                </p>
+                <div className="grid gap-2">
+                  {newFiles.map((file, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between rounded-md border border-green-200 bg-green-50 p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {getFileIcon(file.name)}
+                        <span className="truncate text-sm text-gray-700">
+                          {file.name}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNewFile(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Upload Area */}
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="fileUpload"
+                className="flex h-fit cursor-pointer items-center justify-center gap-2 rounded-md border border-gray-200 p-2 py-4 transition-all duration-300 hover:bg-gray-50/50 hover:shadow-xs"
+              >
+                <div className="flex flex-col items-center justify-center gap-4">
+                  <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 p-4">
+                    <UploadIcon className="h-6 w-6 text-gray-800" />
+                  </div>
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="text-base font-semibold text-gray-900">
+                      Upload more files
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      Drag and drop your CSV, PNG, JPG or PDF files, or click to
+                      browse
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Maximum file size: 2MB
+                    </p>
+                  </div>
+                  {existingFiles.length + newFiles.length > 0 && (
+                    <div className="text-sm text-gray-500">
+                      {existingFiles.length + newFiles.length} file(s) total
+                    </div>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  className="hidden"
+                  multiple
+                  accept=".png,.jpg,.jpeg,.pdf,.csv,.mp4,.mov,.quicktime,.x-msvideo,.webm"
+                  onChange={(e) => handleNewFileUpload(e.target.files)}
+                  id="fileUpload"
+                />
+              </label>
+            </div>
+          </div>
         </form>
       </Form>
     </FormDisplayDropdown>
-  );
-}
+  )
+})
+
+FormSix.displayName = "FormSix"
