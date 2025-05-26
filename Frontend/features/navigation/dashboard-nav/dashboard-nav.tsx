@@ -7,6 +7,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ChevronsUpDown } from "lucide-react"
 import Link from "next/link"
 import { Suspense } from "react"
+import DarkModeToggle from "../dark-mode-toggle"
 import DashboardNavUserClient from "./dashboard-nav-user-client"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
@@ -28,6 +29,12 @@ export default async function DashboardNav() {
             <NavigationLinks section="additional" isAuthorized={isAuthorized} />
           </div>
         </div>
+        <div className="flex flex-col gap-2">
+          <div className="w-fit">
+            <DarkModeToggle />
+          </div>
+          <DashboardNavUser />
+        </div>
       </nav>
     </div>
   )
@@ -36,7 +43,7 @@ export default async function DashboardNav() {
 // learned that this will prevent render blocking,
 // next.js tree checking for async components isnt as good as I thought
 // supposedly 16 is gonna fix it
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const DashboardNavUser = () => {
   return (
     <Suspense fallback={<DashboardNavSkeleton />}>
