@@ -3,6 +3,7 @@
 import { db, onboardingProcessTable, usersTable } from "@squib/db"
 import { businessGoalsTable } from "@squib/db/src/schema"
 import { eq, InferSelectModel } from "drizzle-orm"
+import { getSignedUrlsForFiles } from "../../../lib/supabase/storage"
 
 export const fetchProcessInformation = async (
   processId: string
@@ -40,11 +41,31 @@ export const fetchProcessInformation = async (
       return { data: null, error: "User not found" }
     }
 
+    // Generate signed URLs for inspiration files if they exist
+    let updatedBusinessGoals = businessGoals
+    if (
+      businessGoals?.inspirationFiles &&
+      businessGoals.inspirationFiles.length > 0
+    ) {
+      const { signedUrls, errors } = await getSignedUrlsForFiles(
+        businessGoals.inspirationFiles
+      )
+
+      if (errors.length > 0) {
+        console.warn("Some signed URLs failed to generate:", errors)
+      }
+
+      updatedBusinessGoals = {
+        ...businessGoals,
+        inspirationFiles: signedUrls,
+      }
+    }
+
     return {
       data: {
         process,
         user,
-        businessGoals: businessGoals || null,
+        businessGoals: updatedBusinessGoals || null,
       },
       error: null,
     }

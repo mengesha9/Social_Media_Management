@@ -1,3 +1,5 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -9,13 +11,11 @@ import {
 } from "@/components/ui/form"
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
-import {
-  deleteInspirationFile,
-  uploadInspirationFiles,
-} from "@/mutations/admin/collections/uploadFiles"
+import { useFiles } from "@/lib/hooks/useFiles"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileIcon, ImageIcon, UploadIcon, VideoIcon, X } from "lucide-react"
+import Image from "next/image"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -31,12 +31,27 @@ type FormValues = z.infer<typeof inspirationSchema>
 
 export function PublicInspirationForm() {
   const [isLoading, setIsLoading] = useState(false)
-  const [existingFiles, setExistingFiles] = useState<string[]>([])
-  const [newFiles, setNewFiles] = useState<File[]>([])
-  const [filesToDelete, setFilesToDelete] = useState<string[]>([])
 
   const { handleStepOneCompleted, submitWeekOneData, weekOneData } =
     useOnboarding()
+
+  const {
+    existingFiles,
+    newFiles,
+    filesToDelete,
+    isGeneratingSignedUrls,
+    handleDeleteExistingFile,
+    handleNewFileUpload,
+    handleDeleteNewFile,
+    uploadNewFiles,
+    deleteOldFiles,
+    getFileName,
+    getFileIconType,
+    isImageFile,
+    getDisplayUrl,
+  } = useFiles({
+    initialFiles: weekOneData?.inspirationFiles || [],
+  })
 
   const form = useForm<FormValues>({
     resolver: zodResolver(inspirationSchema),
@@ -47,92 +62,16 @@ export function PublicInspirationForm() {
     },
   })
 
-  // Initialize existing files
-  useState(() => {
-    if (weekOneData?.inspirationFiles) {
-      setExistingFiles(weekOneData.inspirationFiles)
-    }
-  })
-
-  const getFileName = (url: string) => {
-    try {
-      const urlObj = new URL(url)
-      const pathParts = urlObj.pathname.split("/")
-      return pathParts[pathParts.length - 1]
-    } catch {
-      return "Unknown file"
-    }
-  }
-
   const getFileIcon = (fileName: string) => {
-    const extension = fileName.split(".").pop()?.toLowerCase()
-    if (["png", "jpg", "jpeg", "gif", "webp"].includes(extension || "")) {
-      return <ImageIcon className="h-4 w-4" />
+    const iconType = getFileIconType(fileName)
+    switch (iconType) {
+      case "image":
+        return <ImageIcon className="h-4 w-4" />
+      case "video":
+        return <VideoIcon className="h-4 w-4" />
+      default:
+        return <FileIcon className="h-4 w-4" />
     }
-    if (
-      ["mp4", "mov", "quicktime", "x-msvideo", "webm"].includes(extension || "")
-    ) {
-      return <VideoIcon className="h-4 w-4" />
-    }
-    return <FileIcon className="h-4 w-4" />
-  }
-
-  const handleDeleteExistingFile = (fileUrl: string) => {
-    setExistingFiles((prev) => prev.filter((url) => url !== fileUrl))
-    setFilesToDelete((prev) => [...prev, fileUrl])
-  }
-
-  const handleNewFileUpload = (files: FileList | null) => {
-    if (!files) return
-    const fileArray = Array.from(files)
-    setNewFiles((prev) => [...prev, ...fileArray])
-  }
-
-  const handleDeleteNewFile = (index: number) => {
-    setNewFiles((prev) => prev.filter((_, i) => i !== index))
-  }
-
-  const uploadNewFiles = async (files: File[]): Promise<string[]> => {
-    if (!files.length) return []
-
-    const formData = new FormData()
-    files.forEach((file) => formData.append("files", file))
-
-    try {
-      const result = await uploadInspirationFiles(formData)
-
-      if (!result.success) {
-        throw new Error(result.errors.join(", ") || "Upload failed")
-      }
-
-      return result.urls
-    } catch (error) {
-      console.error("Upload error:", error)
-      toast({
-        title: "Upload failed",
-        description:
-          error instanceof Error ? error.message : "Failed to upload files",
-        variant: "destructive",
-      })
-      return []
-    }
-  }
-
-  const deleteOldFiles = async (fileUrls: string[]) => {
-    const deletePromises = fileUrls.map(async (fileUrl) => {
-      try {
-        const result = await deleteInspirationFile(fileUrl)
-        if (!result.success) {
-          console.error(`Failed to delete file: ${fileUrl}`, result.error)
-        }
-        return result.success
-      } catch (error) {
-        console.error(`Error deleting file: ${fileUrl}`, error)
-        return false
-      }
-    })
-
-    await Promise.all(deletePromises)
   }
 
   const onSubmit = async (data: FormValues) => {
@@ -233,29 +172,82 @@ export function PublicInspirationForm() {
               {existingFiles.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-gray-700">
-                    Current files:
+                    Current files:{" "}
+                    {isGeneratingSignedUrls && "(Loading images...)"}
                   </p>
                   <div className="grid gap-2">
-                    {existingFiles.map((fileUrl, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between rounded-md border border-gray-200 p-3"
-                      >
-                        <div className="flex items-center gap-2">
-                          {getFileIcon(getFileName(fileUrl))}
-                          <span className="truncate text-sm text-gray-700">
-                            {getFileName(fileUrl)}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteExistingFile(fileUrl)}
-                          className="text-red-500 hover:text-red-700"
+                    {existingFiles.map((fileUrl: string, index: number) => {
+                      const fileName = getFileName(fileUrl)
+                      const isImage = isImageFile(fileName)
+                      const displayUrl = getDisplayUrl(fileUrl, index)
+
+                      return (
+                        <div
+                          key={index}
+                          className="rounded-md border border-gray-200 p-3"
                         >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                          {isImage ? (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  {getFileIcon(fileName)}
+                                  <span className="truncate text-sm text-gray-700">
+                                    {fileName}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDeleteExistingFile(fileUrl)
+                                  }
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                              <div className="flex justify-center">
+                                {displayUrl ? (
+                                  <div className="group relative flex h-48 w-full items-center justify-center overflow-hidden rounded-md bg-gray-100">
+                                    <Image
+                                      src={displayUrl}
+                                      alt={fileName}
+                                      className="h-full w-full rounded-md object-cover transition-transform duration-300 group-hover:scale-95"
+                                      width={1000}
+                                      height={1000}
+                                    />
+                                    <div className="bg-gray absolute inset-0 flex items-center justify-center rounded-md opacity-0 transition-opacity duration-300 group-hover:opacity-5" />
+                                  </div>
+                                ) : (
+                                  <div className="flex h-48 items-center justify-center rounded-md bg-gray-100">
+                                    <p className="text-sm text-gray-500">
+                                      Loading image...
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {getFileIcon(fileName)}
+                                <span className="truncate text-sm text-gray-700">
+                                  {fileName}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeleteExistingFile(fileUrl)
+                                }
+                                className="text-red-500 hover:text-red-700"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -267,26 +259,65 @@ export function PublicInspirationForm() {
                     Files to upload:
                   </p>
                   <div className="grid gap-2">
-                    {newFiles.map((file, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between rounded-md border border-green-200 bg-green-50 p-3"
-                      >
-                        <div className="flex items-center gap-2">
-                          {getFileIcon(file.name)}
-                          <span className="truncate text-sm text-gray-700">
-                            {file.name}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteNewFile(index)}
-                          className="text-red-500 hover:text-red-700"
+                    {newFiles.map((file: File, index: number) => {
+                      const isImage = isImageFile(file.name)
+                      const fileUrl = isImage ? URL.createObjectURL(file) : null
+
+                      return (
+                        <div
+                          key={index}
+                          className="rounded-md border border-green-200 bg-green-50 p-3"
                         >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                          {isImage && fileUrl ? (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  {getFileIcon(file.name)}
+                                  <span className="truncate text-sm text-gray-700">
+                                    {file.name}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteNewFile(index)}
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                              <div className="flex justify-center">
+                                <div className="group relative flex h-48 w-full items-center justify-center overflow-hidden rounded-md bg-gray-100">
+                                  <Image
+                                    src={fileUrl}
+                                    alt={file.name}
+                                    className="h-full w-full rounded-md object-cover transition-transform duration-300 group-hover:scale-95"
+                                    width={1000}
+                                    height={1000}
+                                  />
+                                  <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black opacity-0 transition-opacity duration-300 group-hover:opacity-5" />
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {getFileIcon(file.name)}
+                                <span className="truncate text-sm text-gray-700">
+                                  {file.name}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteNewFile(index)}
+                                className="text-red-500 hover:text-red-700"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )}

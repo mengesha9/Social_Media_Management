@@ -68,14 +68,13 @@ export async function uploadFileToSupabase(
       return { success: false, error: uploadError.message }
     }
 
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(fileName)
+    // For private buckets, return the file path instead of public URL
+    // The signed URL will be generated when needed for display
+    const fileUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${fileName}`
 
     return {
       success: true,
-      url: urlData.publicUrl,
+      url: fileUrl,
     }
   } catch (error) {
     console.error("File upload error:", error)
@@ -112,5 +111,76 @@ export async function uploadMultipleFiles(
     success: errors.length === 0,
     urls,
     errors,
+  }
+}
+
+export async function getSignedUrlsForFiles(
+  fileUrls: string[],
+  bucket: string = "curation-inspiration",
+  expiresIn: number = 3600 // 1 hour
+): Promise<{ success: boolean; signedUrls: string[]; errors: string[] }> {
+  const signedUrls: string[] = []
+  const errors: string[] = []
+
+  try {
+    const { supabase, error: adminError } = await createAdminClient()
+
+    if (adminError || !supabase) {
+      return {
+        success: false,
+        signedUrls: [],
+        errors: [adminError || "Failed to create admin client"],
+      }
+    }
+
+    for (const fileUrl of fileUrls) {
+      try {
+        // Extract the file path from the full URL
+        const url = new URL(fileUrl)
+        const pathSegments = url.pathname.split("/")
+        const filePath = pathSegments.slice(-2).join("/") // Get last two segments (folder/filename)
+
+        const { data, error } = await supabase.storage
+          .from(bucket)
+          .createSignedUrl(filePath, expiresIn)
+
+        if (error) {
+          console.error("Error creating signed URL for", filePath, error)
+          errors.push(
+            `Failed to create signed URL for ${filePath}: ${error.message}`
+          )
+          // Keep original URL as fallback
+          signedUrls.push(fileUrl)
+        } else if (data?.signedUrl) {
+          signedUrls.push(data.signedUrl)
+        } else {
+          errors.push(`No signed URL returned for ${filePath}`)
+          // Keep original URL as fallback
+          signedUrls.push(fileUrl)
+        }
+      } catch (error) {
+        console.error("Error processing file URL", fileUrl, error)
+        errors.push(
+          `Error processing ${fileUrl}: ${error instanceof Error ? error.message : "Unknown error"}`
+        )
+        // Keep original URL as fallback
+        signedUrls.push(fileUrl)
+      }
+    }
+
+    return {
+      success: errors.length === 0,
+      signedUrls,
+      errors,
+    }
+  } catch (error) {
+    console.error("Failed to generate signed URLs:", error)
+    return {
+      success: false,
+      signedUrls: fileUrls, // Return original URLs as fallback
+      errors: [
+        error instanceof Error ? error.message : "Unknown error occurred",
+      ],
+    }
   }
 }
