@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator"
 import NavigationLinks from "../main-nav/navigation-links"
 import SquibIcon from "@/components/interface/squib-icon"
 import Link from "next/link"
+import DarkModeToggle from "../dark-mode-toggle"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
 
@@ -23,6 +24,18 @@ export default async function DashboardNav() {
             <NavigationLinks section="main" />
             <Separator />
             <NavigationLinks section="additional" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-row gap-2">
+              <DarkModeToggle />
+              <Link
+                className="hover:bg-accent cursor-pointer rounded-md border p-2 transition-colors duration-75"
+                href="/docs/get-started"
+              >
+                <HelpCircleIcon className="h-4 w-4" />
+              </Link>
+            </div>
+            <DashboardNavUser />
           </div>
         </div>
       </nav>
