@@ -7,6 +7,7 @@ CREATE SCHEMA IF NOT EXISTS "eliza";
 CREATE TABLE IF NOT EXISTS "eliza"."agents" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "enabled" boolean DEFAULT true NOT NULL,
+    "userId" uuid NOT NULL,
     "createdAt" timestamptz DEFAULT now() NOT NULL,
     "updatedAt" timestamptz DEFAULT now() NOT NULL,
     "name" text NOT NULL,
@@ -161,6 +162,7 @@ CREATE TABLE IF NOT EXISTS "eliza"."worlds" (
     "createdAt" timestamptz DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "eliza"."agents" ADD CONSTRAINT "agents_userId_users_id_fk" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "eliza"."cache" ADD CONSTRAINT "cache_agentId_agents_id_fk" FOREIGN KEY ("agentId") REFERENCES "eliza"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "eliza"."components" ADD CONSTRAINT "components_entityId_entities_id_fk" FOREIGN KEY ("entityId") REFERENCES "eliza"."entities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "eliza"."components" ADD CONSTRAINT "components_agentId_agents_id_fk" FOREIGN KEY ("agentId") REFERENCES "eliza"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

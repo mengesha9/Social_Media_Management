@@ -17,6 +17,7 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core"
+import { usersTable } from ".."
 
 export const elizaSchema = pgSchema("eliza")
 
@@ -37,10 +38,14 @@ export const numberTimestamp = customType<{ data: number; driverData: string }>(
 export const elizaAgentTable = elizaSchema.table(
   "agents",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
     enabled: boolean("enabled").default(true).notNull(),
     createdAt: numberTimestamp("createdAt")
       .default(sql`now()`)
+      .notNull(),
+
+    userId: uuid("userId")
+      .references(() => usersTable.id, { onDelete: "cascade" })
       .notNull(),
 
     updatedAt: numberTimestamp("updatedAt")
@@ -100,6 +105,13 @@ export const elizaAgentTable = elizaSchema.table(
     }
   }
 )
+
+export const elizaAgentRelations = relations(elizaAgentTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [elizaAgentTable.userId],
+    references: [usersTable.id],
+  }),
+}))
 
 export const elizaCacheTable = elizaSchema.table(
   "cache",
