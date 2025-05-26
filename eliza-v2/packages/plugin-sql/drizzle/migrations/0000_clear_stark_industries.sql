@@ -7,7 +7,7 @@ CREATE SCHEMA IF NOT EXISTS "eliza";
 CREATE TABLE IF NOT EXISTS "eliza"."agents" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "enabled" boolean DEFAULT true NOT NULL,
-    "userId" uuid NOT NULL,
+    "userId" uuid,
     "createdAt" timestamptz DEFAULT now() NOT NULL,
     "updatedAt" timestamptz DEFAULT now() NOT NULL,
     "name" text NOT NULL,

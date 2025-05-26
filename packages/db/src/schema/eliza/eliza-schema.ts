@@ -35,17 +35,37 @@ export const numberTimestamp = customType<{ data: number; driverData: string }>(
   }
 )
 
+export type ElizaAgentSettings = {
+  model: string
+  TWITTER_USERNAME: string
+  TWITTER_PASSWORD: string
+  TWITTER_EMAIL: string
+  TWITTER_POST_INTERVAL_MIN: number
+  TWITTER_POST_INTERVAL_MAX: number
+
+  MAX_QUOTES_PER_DAY: number
+  MAX_LIKES_PER_DAY: number
+  MAX_REPOSTS_PER_DAY: number
+  MAX_REPLIES_PER_DAY: number
+  MAX_POSTS_PER_DAY: number
+
+  QUOTE_BEHAVIOR: "auto" | "approval" | "disabled"
+  POST_BEHAVIOR: "auto" | "approval" | "disabled"
+  LIKE_BEHAVIOR: "auto" | "approval" | "disabled"
+  REPOST_BEHAVIOR: "auto" | "approval" | "disabled"
+  REPLY_BEHAVIOR: "auto" | "approval" | "disabled"
+}
+
 export const elizaAgentTable = elizaSchema.table(
   "agents",
   {
-    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    id: uuid("id").primaryKey().defaultRandom(),
     enabled: boolean("enabled").default(true).notNull(),
+    userId: uuid("userId").references(() => usersTable.id, {
+      onDelete: "cascade",
+    }),
     createdAt: numberTimestamp("createdAt")
       .default(sql`now()`)
-      .notNull(),
-
-    userId: uuid("userId")
-      .references(() => usersTable.id, { onDelete: "cascade" })
       .notNull(),
 
     updatedAt: numberTimestamp("updatedAt")
@@ -84,10 +104,7 @@ export const elizaAgentTable = elizaSchema.table(
       .default(sql`'[]'::jsonb`)
       .notNull(),
     settings: jsonb("settings")
-      .$type<{
-        secrets?: { [key: string]: string | boolean | number }
-        [key: string]: unknown
-      }>()
+      .$type<ElizaAgentSettings>()
       .default(sql`'{}'::jsonb`)
       .notNull(),
     style: jsonb("style")
