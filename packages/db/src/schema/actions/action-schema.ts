@@ -6,8 +6,8 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { agentsTable } from "../agent/agent-schema"
-import { ActionMetadata } from "../../types/agent"
+import { Tweet } from "../../types/agent"
+import { elizaAgentTable } from ".."
 
 export const actionStatusEnum = pgEnum("status", [
   "rejected",
@@ -17,20 +17,28 @@ export const actionStatusEnum = pgEnum("status", [
 ])
 export const actionTypeEnum = pgEnum("action_type", [
   "post",
+  "quote",
   "reply",
   "like",
   "repost",
 ])
 
+export type ActionData = {
+  postContent?: string
+  replyContent?: string
+  quoteContent?: string
+  tweet?: Tweet
+}
+
 export const actionsTable = pgTable("actions", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
   client: text("client").notNull(),
   type: actionTypeEnum("type").notNull(),
   status: actionStatusEnum("status").notNull(),
-  data: jsonb("data").$type<ActionMetadata>().notNull(),
+  data: jsonb("data").$type<ActionData>().notNull(),
   postAt: timestamp("post_at"),
   rejectionReason: text("rejection_reason"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

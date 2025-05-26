@@ -65,6 +65,7 @@ func (s *ElizaService) CreateAgent(character *models.ElizaV2RawCharacterFile) ([
 			LikeBehavior:           "approval",
 			RepostBehavior:         "approval",
 			ReplyBehavior:          "approval",
+			QuoteBehavior:          "approval",
 		},
 		Plugins:         []string{"@elizaos/plugin-openai", "@elizaos/plugin-bootstrap", "@elizaos/plugin-sql", "@elizaos/plugin-twitter"},
 		Bio:             character.Bio,

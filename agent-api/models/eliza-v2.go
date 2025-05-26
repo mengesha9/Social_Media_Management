@@ -19,6 +19,7 @@ type ElizaV2Settings struct {
 	TwitterPassword        string `json:"TWITTER_PASSWORD"`
 	TwitterEmail           string `json:"TWITTER_EMAIL"`
 	PostBehavior           string `json:"POST_BEHAVIOR"`
+	QuoteBehavior          string `json:"QUOTE_BEHAVIOR"`
 	LikeBehavior           string `json:"LIKE_BEHAVIOR"`
 	RepostBehavior         string `json:"REPOST_BEHAVIOR"`
 	ReplyBehavior          string `json:"REPLY_BEHAVIOR"`

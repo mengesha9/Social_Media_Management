@@ -17,6 +17,7 @@ export type Tweet = {
   isReply?: boolean
   isRetweet?: boolean
   isSelfThread?: boolean
+  language?: string
   likes?: number
   name?: string
   mentions: {
@@ -25,11 +26,7 @@ export type Tweet = {
     name?: string
   }[]
   permanentUrl?: string
-  photos: {
-    id: string
-    url: string
-    alt_text: string | undefined
-  }[]
+  photos: { id: string; url: string; alt_text: string | undefined }[]
   place?: {
     id?: string
     place_type?: string
@@ -44,6 +41,7 @@ export type Tweet = {
   }
   quotedStatus?: Tweet
   quotedStatusId?: string
+  quotes?: number
   replies?: number
   retweets?: number
   retweetedStatus?: Tweet
@@ -55,11 +53,7 @@ export type Tweet = {
   urls: string[]
   userId?: string
   username?: string
-  videos: {
-    id: string
-    preview: string
-    url?: string
-  }[]
+  videos: { id: string; preview: string; url?: string }[]
   views?: number
   sensitiveContent?: boolean
   poll?: {
