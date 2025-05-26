@@ -17,7 +17,8 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core"
-import { usersTable } from ".."
+import { actionsTable } from "../actions/action-schema"
+import { usersTable } from "../user/user-schema"
 
 export const elizaSchema = pgSchema("eliza")
 
@@ -123,12 +124,16 @@ export const elizaAgentTable = elizaSchema.table(
   }
 )
 
-export const elizaAgentRelations = relations(elizaAgentTable, ({ one }) => ({
-  user: one(usersTable, {
-    fields: [elizaAgentTable.userId],
-    references: [usersTable.id],
-  }),
-}))
+export const elizaAgentRelations = relations(
+  elizaAgentTable,
+  ({ one, many }) => ({
+    user: one(usersTable, {
+      fields: [elizaAgentTable.userId],
+      references: [usersTable.id],
+    }),
+    actions: many(actionsTable),
+  })
+)
 
 export const elizaCacheTable = elizaSchema.table(
   "cache",

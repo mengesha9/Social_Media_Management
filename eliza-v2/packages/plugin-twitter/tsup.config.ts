@@ -20,4 +20,10 @@ export default defineConfig({
     '@elizaos/core',
     // Add other modules you want to externalize
   ],
+  esbuildOptions(options) {
+    const isDocker = process.env.DOCKER_BUILD === 'true';
+    options.alias = {
+      '@squib/db': isDocker ? './../db/dist/index.js' : './../../../packages/db/dist/index.js',
+    };
+  },
 });

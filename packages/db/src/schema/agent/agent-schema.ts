@@ -18,20 +18,6 @@ export const agentModelProvidersEnum = pgEnum(
   MODEL_PROVIDERS
 )
 
-// !! this should be the only real table that we use for now
-
-export const agentConnectorTable = pgTable("agent_connectors", {
-  id: uuid("id").primaryKey().notNull().defaultRandom(),
-  userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
-  agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
-    .notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
-
 // for now we are going to dump this all into one huge table, then we will break it up as appropriate
 export const agentsTable = pgTable("agent_data", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),

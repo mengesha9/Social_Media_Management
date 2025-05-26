@@ -13,6 +13,8 @@ import type { ClientBase } from './base';
 import type { MediaData } from './types';
 import { TwitterEventTypes } from './types';
 import { sendTweet } from './utils';
+import { db } from '@squib/db';
+import { actionsTable } from '@squib/db';
 /**
  * Class representing a Twitter post client for generating and posting tweets.
  */
@@ -20,7 +22,6 @@ export class TwitterPostClient {
   client: ClientBase;
   runtime: IAgentRuntime;
   twitterUsername: string;
-  private isDryRun: boolean;
   private state: any;
   private tweetTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private stopProcessingActions = false;
@@ -38,16 +39,12 @@ export class TwitterPostClient {
     this.stopProcessingActions = false;
     this.twitterUsername =
       state?.TWITTER_USERNAME || (this.runtime.getSetting('TWITTER_USERNAME') as string);
-    this.isDryRun =
-      this.state?.TWITTER_DRY_RUN ||
-      (this.runtime.getSetting('TWITTER_DRY_RUN') as unknown as boolean);
 
     // ! access passed in settings from character this.runtime.character.settings
 
     // Log configuration on initialization
     logger.log('Twitter Client Configuration:');
     logger.log(`- Username: ${this.twitterUsername}`);
-    logger.log(`- Dry Run Mode: ${this.isDryRun ? 'Enabled' : 'Disabled'}`);
 
     logger.log(
       `- Post Interval: ${this.state?.TWITTER_POST_INTERVAL_MIN || this.runtime.getSetting('TWITTER_POST_INTERVAL_MIN') || 90}-${this.state?.TWITTER_POST_INTERVAL_MAX || this.runtime.getSetting('TWITTER_POST_INTERVAL_MAX') || 180} minutes`
@@ -59,10 +56,6 @@ export class TwitterPostClient {
           : 'disabled'
       }`
     );
-
-    if (this.isDryRun) {
-      logger.info('Twitter client initialized in dry run mode - no actual tweets should be posted');
-    }
   }
 
   /**
@@ -129,13 +122,8 @@ export class TwitterPostClient {
       const callback: HandlerCallback = async (content: Content) => {
         logger.info(`Handling tweet: ${content.text}`);
         try {
-          if (this.isDryRun) {
-            logger.info(`[DRY RUN] Would post tweet: ${content.text}`);
-            return [];
-          }
-
           if (content.text.includes('Error: Missing')) {
-            logger.error('Error: Missing some context', content);
+            logger.info('Error: Missing some context', content);
             return [];
           }
 
@@ -146,7 +134,32 @@ export class TwitterPostClient {
           }
 
           // Post the tweet
+
+          if (this.runtime.getSetting('POST_BEHAVIOR') === 'approval') {
+            logger.info('Saving tweet to database with approval behavior');
+            try {
+              const result2 = await db
+                .insert(actionsTable)
+                .values({
+                  agentId: this.runtime.agentId as string,
+                  type: 'post',
+                  status: 'pending',
+                  client: 'twitter',
+                  data: {
+                    postContent: content.text,
+                  },
+                })
+                .returning();
+              logger.info('Tweet saved to database with approval behavior', result2);
+            } catch (error) {
+              logger.error('Error saving tweet to database with approval behavior', error);
+            }
+            logger.info('Tweet saved to database with approval behavior');
+            return [];
+          }
+          logger.info('Posting tweet...');
           const result = await this.postToTwitter(content.text, content.mediaData as MediaData[]);
+          logger.info('Posted tweet! Response: ', result);
 
           // If result is null, it means we detected a duplicate tweet and skipped posting
           if (result === null) {
@@ -159,6 +172,25 @@ export class TwitterPostClient {
 
           if (result) {
             const postedTweetId = createUniqueUuid(this.runtime, tweetId);
+
+            db.insert(actionsTable).values({
+              agentId: this.runtime.agentId as string,
+              type: 'post',
+              status: 'approved',
+              client: 'twitter',
+              data: {
+                postContent: content.text,
+                tweet: {
+                  id: tweetId,
+                  hashtags: [],
+                  mentions: [],
+                  photos: [],
+                  thread: [],
+                  urls: [],
+                  videos: [],
+                },
+              },
+            });
 
             // Create memory for the posted tweet
             const postedMemory: Memory = {

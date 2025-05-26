@@ -1,3 +1,17 @@
+export const ContentType = {
+  TEXT: 'text',
+  IMAGE: 'image',
+  VIDEO: 'video',
+  AUDIO: 'audio',
+  DOCUMENT: 'document',
+  LINK: 'link',
+};
+// ! I wish i could tell you why this is needed, but I cant
+// ! some code in the quantum realm that cant be grepped imports this
+// ! if you remove this, it will download a new twitter-client and will
+// ! overwrite everything we wrote. So please don't touch this
+// ! - dominic
+
 // Export everything from types
 export * from './types';
 

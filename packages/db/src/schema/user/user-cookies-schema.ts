@@ -1,5 +1,5 @@
-import { usersTable } from "../../schema";
-import { jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { usersTable } from "../user/user-schema"
+import { pgTable, text, uuid } from "drizzle-orm/pg-core"
 
 export const userCookiesTable = pgTable("user_cookies", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),

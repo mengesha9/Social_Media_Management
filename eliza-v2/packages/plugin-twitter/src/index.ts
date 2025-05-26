@@ -51,7 +51,26 @@ export class TwitterClientInstance implements ITwitterClient {
     // Pass twitterConfig to the base client
     this.client = new ClientBase(runtime, state);
 
-    this.post = new TwitterPostClient(this.client, runtime, state);
+    // if disabled, just dont create the clients, easy
+
+    if (runtime.getSetting('POST_BEHAVIOR') !== 'disabled') {
+      logger.info('Creating post client');
+      this.post = new TwitterPostClient(this.client, runtime, state);
+    }
+
+    // if both of these are disabled, we don't need to create the client
+    if (
+      runtime.getSetting('LIKE_BEHAVIOR') !== 'disabled' ||
+      runtime.getSetting('REPOST_BEHAVIOR') !== 'disabled' ||
+      runtime.getSetting('REPLY_BEHAVIOR') !== 'disabled' ||
+      runtime.getSetting('QUOTE_BEHAVIOR') !== 'disabled'
+    ) {
+      logger.info('Creating timeline client');
+      this.timeline = new TwitterTimelineClient(this.client, runtime, state);
+    } else {
+      logger.info('Skipping timeline client creation');
+    }
+
     // Posting logic
     // if (runtime.getSetting('TWITTER_ENABLE_POST_GENERATION') === true) {
     //   this.post = new TwitterPostClient(this.client, runtime, state);
@@ -105,8 +124,6 @@ export class TwitterService extends Service {
         return existingClient;
       }
 
-      elizaLogger.info('[TWITTER SERVICE] Creating new client instance');
-
       // Create new client instance
       const client = new TwitterClientInstance(runtime, state);
 
@@ -118,15 +135,24 @@ export class TwitterService extends Service {
       }
 
       if (client.post) {
+        logger.info('Starting post client');
         client.post.start();
+      } else {
+        logger.info('No post client');
       }
 
       if (client.interaction) {
+        logger.info('Starting interaction client');
         client.interaction.start();
+      } else {
+        logger.info('No interaction client');
       }
 
       if (client.timeline) {
+        logger.info('Starting timeline client');
         client.timeline.start();
+      } else {
+        logger.info('No timeline client');
       }
 
       // Store the client instance
@@ -318,11 +344,11 @@ export class TwitterService extends Service {
         if (client.post) {
           client.post.stop();
         }
+        if (client.timeline) {
+          client.timeline.stop();
+        }
         // if (client.interaction) {
         //   client.interaction.stop();
-        // }
-        // if (client.timeline) {
-        //   client.timeline.stop();
         // }
         // if (client.space) {
         //   client.space.stop();

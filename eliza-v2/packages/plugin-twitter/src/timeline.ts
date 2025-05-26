@@ -13,6 +13,7 @@ import {
 } from '@elizaos/core';
 import type { Client, Tweet } from './client/index';
 import { logger } from '@elizaos/core';
+import { actionsTable, db } from '@squib/db';
 
 import { twitterActionTemplate, quoteTweetTemplate, replyTweetTemplate } from './templates';
 import { sendTweet, parseActionResponseFromText } from './utils';
@@ -29,12 +30,25 @@ export class TwitterTimelineClient {
   isDryRun: boolean;
   timelineType: TIMELINE_TYPE;
   private state: any;
+  private stopProcessingActions = false;
+  private loopTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private quotesLeft: number;
+  private likesLeft: number;
+  private repostsLeft: number;
+  private repliesLeft: number;
 
   constructor(client: ClientBase, runtime: IAgentRuntime, state: any) {
     this.client = client;
     this.twitterClient = client.twitterClient;
     this.runtime = runtime;
     this.state = state;
+    this.stopProcessingActions = false;
+    this.loopTimeoutId = null;
+
+    this.quotesLeft = this.runtime.getSetting('MAX_QUOTES_PER_DAY');
+    this.likesLeft = this.runtime.getSetting('MAX_LIKES_PER_DAY');
+    this.repostsLeft = this.runtime.getSetting('MAX_REPOSTS_PER_DAY');
+    this.repliesLeft = this.runtime.getSetting('MAX_REPLIES_PER_DAY');
 
     this.timelineType =
       this.state?.TWITTER_TIMELINE_MODE || this.runtime.getSetting('TWITTER_TIMELINE_MODE');
@@ -43,14 +57,22 @@ export class TwitterTimelineClient {
   async start() {
     const handleTwitterTimelineLoop = () => {
       logger.info('Starting Twitter timeline loop');
-      // Defaults to 2 minutes
-      const interactionInterval =
-        (this.state?.TWITTER_TIMELINE_POLL_INTERVAL ||
-          (this.runtime.getSetting('TWITTER_TIMELINE_POLL_INTERVAL') as unknown as number) ||
-          120) * 1000;
+
+      if (this.stopProcessingActions) {
+        logger.info('Twitter timeline loop stopped');
+        return;
+      }
+
+      // in prod, action interval will be random between 30 mins and 1 hour
+      // const actionInterval = Math.floor(Math.random() * 1800000) + 1800000;
+
+      // we can also use this.runtime.getSetting('TWITTER_TIMELINE_POLL_INTERVAL')
+
+      // in dev, action interval will be 1 minute
+      const actionInterval = 60;
 
       this.handleTimeline();
-      setTimeout(handleTwitterTimelineLoop, interactionInterval);
+      this.loopTimeoutId = setTimeout(handleTwitterTimelineLoop, actionInterval * 1000);
     };
     handleTwitterTimelineLoop();
   }
@@ -118,8 +140,23 @@ export class TwitterTimelineClient {
   async handleTimeline() {
     console.log('Start Hanldeling Twitter Timeline');
 
-    const tweets = await this.getTimeline(20);
-    const maxActionsPerCycle = 20;
+    if (this.stopProcessingActions) {
+      logger.info('Twitter timeline loop stopped');
+      return;
+    }
+
+    const tweets = await this.getTimeline(50);
+    logger.info(`Found ${tweets.length} tweets to process`);
+    // const maxActionsPerCycle = 20;
+
+    // adding this everywhere that wont break it if stopped part way through
+    if (this.stopProcessingActions) {
+      logger.info('Twitter timeline loop stopped');
+      return;
+    }
+
+    // temporarily changing this to 5 for testing
+    const maxActionsPerCycle = 5;
     const tweetDecisions = [];
     for (const tweet of tweets) {
       try {
@@ -127,7 +164,7 @@ export class TwitterTimelineClient {
         // Skip if we've already processed this tweet
         const memory = await this.runtime.getMemoryById(tweetId);
         if (memory) {
-          console.log(`Already processed tweet ID: ${tweet.id}`);
+          // logger.info(`Already processed tweet ID: ${tweet.id}`);
           continue;
         }
 
@@ -151,9 +188,19 @@ ${tweet.text}
 
 Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appropriate. Each action must be on its own line. Your response must only include the chosen actions.`;
 
+        if (this.stopProcessingActions) {
+          logger.info('Twitter timeline loop stopped');
+          return;
+        }
+
         const actionResponse = await this.runtime.useModel(ModelType.TEXT_SMALL, {
           prompt: actionRespondPrompt,
         });
+
+        if (this.stopProcessingActions) {
+          logger.info('Twitter timeline loop stopped');
+          return;
+        }
 
         if (!actionResponse) {
           logger.log(`No valid actions generated for tweet ${tweet.id}`);
@@ -173,6 +220,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
         continue;
       }
     }
+
     const rankByActionRelevance = (arr) => {
       return arr.sort((a, b) => {
         // Count the number of true values in the actionResponse object
@@ -227,25 +275,32 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
       try {
         const message = this.formMessage(this.runtime, tweet);
 
+        if (this.stopProcessingActions) {
+          logger.info('Twitter timeline loop stopped');
+          return;
+        }
+
         await Promise.all([
           this.runtime.addEmbeddingToMemory(message),
           this.runtime.createMemory(message, 'messages'),
         ]);
 
+        // cant stop it here, embedding and memory already were created
         // Execute actions
-        if (actionResponse.like) {
+
+        if (actionResponse.like && this.runtime.getSetting('LIKE_BEHAVIOR') !== 'disabled') {
           this.handleLikeAction(tweet);
         }
 
-        if (actionResponse.retweet) {
+        if (actionResponse.retweet && this.runtime.getSetting('REPOST_BEHAVIOR') !== 'disabled') {
           this.handleRetweetAction(tweet);
         }
 
-        if (actionResponse.quote) {
+        if (actionResponse.quote && this.runtime.getSetting('QUOTE_BEHAVIOR') !== 'disabled') {
           this.handleQuoteAction(tweet);
         }
 
-        if (actionResponse.reply) {
+        if (actionResponse.reply && this.runtime.getSetting('REPLY_BEHAVIOR') !== 'disabled') {
           this.handleReplyAction(tweet);
         }
       } catch (error) {
@@ -282,8 +337,26 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
 
   async handleLikeAction(tweet: Tweet) {
     try {
-      await this.twitterClient.likeTweet(tweet.id);
-      logger.log(`Liked tweet ${tweet.id}`);
+      if (this.runtime.getSetting('LIKE_BEHAVIOR') === 'approval') {
+        db.insert(actionsTable).values({
+          agentId: this.runtime.agentId as string,
+          type: 'like',
+          status: 'pending',
+          client: 'twitter',
+          data: { tweet },
+        });
+        return;
+      } else {
+        await this.twitterClient.likeTweet(tweet.id);
+        db.insert(actionsTable).values({
+          agentId: this.runtime.agentId as string,
+          type: 'like',
+          status: 'approved',
+          client: 'twitter',
+          data: { tweet },
+        });
+        logger.log(`Liked tweet ${tweet.id}`);
+      }
     } catch (error) {
       logger.error(`Error liking tweet ${tweet.id}:`, error);
     }
@@ -291,8 +364,25 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
 
   async handleRetweetAction(tweet: Tweet) {
     try {
-      await this.twitterClient.retweet(tweet.id);
-      logger.log(`Retweeted tweet ${tweet.id}`);
+      if (this.runtime.getSetting('REPOST_BEHAVIOR') === 'approval') {
+        db.insert(actionsTable).values({
+          agentId: this.runtime.agentId as string,
+          type: 'repost',
+          status: 'pending',
+          client: 'twitter',
+          data: { tweet },
+        });
+      } else {
+        await this.twitterClient.retweet(tweet.id);
+        db.insert(actionsTable).values({
+          agentId: this.runtime.agentId as string,
+          type: 'repost',
+          status: 'approved',
+          client: 'twitter',
+          data: { tweet },
+        });
+        logger.log(`Retweeted tweet ${tweet.id}`);
+      }
     } catch (error) {
       logger.error(`Error retweeting tweet ${tweet.id}:`, error);
     }
@@ -319,6 +409,16 @@ ${tweet.text}`;
       const responseObject = parseKeyValueXml(quoteResponse);
 
       if (responseObject.post) {
+        if (this.runtime.getSetting('QUOTE_BEHAVIOR') === 'approval') {
+          db.insert(actionsTable).values({
+            agentId: this.runtime.agentId as string,
+            type: 'quote',
+            status: 'pending',
+            client: 'twitter',
+            data: { quoteContent: responseObject.post, tweet },
+          });
+          return;
+        }
         const result = await this.client.requestQueue.add(
           async () => await this.twitterClient.sendQuoteTweet(responseObject.post, tweet.id)
         );
@@ -327,6 +427,13 @@ ${tweet.text}`;
 
         if (body?.data?.create_tweet?.tweet_results?.result) {
           logger.log('Successfully posted quote tweet');
+          db.insert(actionsTable).values({
+            agentId: this.runtime.agentId as string,
+            type: 'quote',
+            status: 'approved',
+            client: 'twitter',
+            data: { quoteContent: responseObject.post, tweet },
+          });
         } else {
           logger.error('Quote tweet creation failed:', body);
         }
@@ -374,11 +481,29 @@ ${tweet.text}`;
       const responseObject = parseKeyValueXml(replyResponse);
 
       if (responseObject.post) {
+        if (this.runtime.getSetting('REPLY_BEHAVIOR') === 'approval') {
+          db.insert(actionsTable).values({
+            agentId: this.runtime.agentId as string,
+            type: 'reply',
+            status: 'pending',
+            client: 'twitter',
+            data: { replyContent: responseObject.post, tweet },
+          });
+          return;
+        }
         const tweetResult = await sendTweet(this.client, responseObject.post, [], tweet.id);
 
         if (!tweetResult) {
           throw new Error('Failed to get tweet result from response');
         }
+
+        db.insert(actionsTable).values({
+          agentId: this.runtime.agentId as string,
+          type: 'reply',
+          status: 'approved',
+          client: 'twitter',
+          data: { replyContent: responseObject.post, tweet },
+        });
 
         // Create memory for our response
         const responseId = createUniqueUuid(this.runtime, tweetResult.rest_id);
@@ -400,5 +525,19 @@ ${tweet.text}`;
     } catch (error) {
       logger.error('Error in quote tweet generation:', error);
     }
+  }
+
+  async stop() {
+    // Flag to stop all loops
+    this.stopProcessingActions = true;
+
+    // Clear the tweet generation timeout
+    if (this.loopTimeoutId) {
+      clearTimeout(this.loopTimeoutId);
+      this.loopTimeoutId = null;
+    }
+
+    logger.info(`Twitter timeline client for agent ${this.runtime.agentId} successfully stopped`);
+    // Implement stop functionality if needed
   }
 }

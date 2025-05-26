@@ -47,6 +47,9 @@ export const {
   usersTable,
   agentsTable,
   actionsTable,
+
+  elizaAgentTable,
+
   usersOnboardingTable,
   agentMetricsTable,
   subscriptionsTable,
@@ -62,7 +65,6 @@ export const {
   userEmailFooterTable,
   userCookiesTable,
 
-  elizaAgentTable,
   elizaCacheTable,
   elizaComponentTable,
   elizaEmbeddingTable,
