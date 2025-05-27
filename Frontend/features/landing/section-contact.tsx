@@ -8,22 +8,8 @@ import { useRouter } from "next/router"
 import Header from "./header/header"
 import Cal, { getCalApi } from "@calcom/embed-react"
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/utils/ui/utils"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { TriangleAlertIcon } from "lucide-react"
 
 const content: {
   key: string
@@ -91,17 +77,12 @@ const PartnershipsCalendar = () => {
 }
 
 const ContactForm = () => {
-  const [error, setError] = useState<string | null>(null)
   const [didSubmit, setDidSubmit] = useState<boolean | null>(null)
 
   useEffect(() => {
     const didSubmit = localStorage.getItem("did_submit_contact") === "true"
     setDidSubmit(didSubmit)
   }, [])
-
-  const onSubmit = async () => {
-    console.log("button clicked")
-  }
 
   if (didSubmit === null) {
     return <></>
@@ -121,6 +102,8 @@ const ContactForm = () => {
           </p>
         </div>
 
+
+      {/* Go High Level form - can't touch or mess with this */}
         <iframe
           src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
           style={{
