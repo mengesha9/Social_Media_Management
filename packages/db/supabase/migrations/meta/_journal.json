@@ -127,6 +127,27 @@
       "when": 1748302401457,
       "tag": "20250526233321_mysterious_shatterstar",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1748309976515,
+      "tag": "20250527013936_mighty_misty_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1748313734955,
+      "tag": "20250527024214_aromatic_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1748313854815,
+      "tag": "20250527024414_brave_havok",
+      "breakpoints": true
     }
   ]
 }

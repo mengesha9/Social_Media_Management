@@ -9,7 +9,10 @@ export async function checkAuthorization() {
     return false
   }
 
-  if (data?.email !== "dj@heysquib.com") {
+  if (
+    data?.email !== "dj@heysquib.com" &&
+    data?.email !== "dclerici77@gmail.com"
+  ) {
     return false
   }
 

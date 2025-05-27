@@ -29,6 +29,8 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 
 	var requestBody struct {
 		Username string `json:"username"`
+		Name     string `json:"name"`
+		Websites string `json:"websites,omitempty"`
 	}
 
 	err = json.Unmarshal(body, &requestBody)
@@ -42,13 +44,17 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	res, err := h.characterService.CreateCharacter(requestBody.Username)
+	if requestBody.Name == "" {
+		http.Error(w, "Name is required", http.StatusBadRequest)
+		return
+	}
+
+	err = h.characterService.CreateCharacter(requestBody.Username, requestBody.Name, requestBody.Websites)
 	if err != nil {
 		fmt.Println("Failed to create character: ", err)
 		http.Error(w, "Failed to create character", http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(res)
+	w.WriteHeader(http.StatusOK)
 }

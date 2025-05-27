@@ -4,13 +4,14 @@ import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
 import { scrapeData } from "../character/scrapeData"
 import { exampleJson } from "./example_json"
 import createCharacterFile from "../character/createCharacterFile"
+import { charactersTable, db } from "@squib/db"
 
 const router = Router()
 
 router.post("/create", async (req, res) => {
-  const { username, email, password, userId } = req.body
+  const { username, name, websites } = req.body
 
-  if (!username || !email || !password || !userId) {
+  if (!username || !name) {
     return res.status(400).json({ error: "Missing required fields" })
   }
 
@@ -25,17 +26,47 @@ router.post("/create", async (req, res) => {
   //   return res.status(500).json({ error: `Error scraping data: ${error}` })
   // }
 
+  creationRoutine(username, name, websites)
+
   // this has 541 tweets inside, we will use it to test training the char files
+
+  return res.status(200).json({ message: "Character file created" })
+})
+
+const creationRoutine = async (
+  username: string,
+  name: string,
+  websites: string
+) => {
   const exData = exampleJson
 
-  console.log("creating character file")
   const { data, error } = await createCharacterFile(exData)
-  if (error) {
-    return res
-      .status(500)
-      .json({ error: `Error creating character file: ${error}` })
-  }
-  return res.status(200).json(data)
-})
+  await db.insert(charactersTable).values({
+    username,
+    name,
+    websites,
+    error: error,
+    finishedAt: new Date(),
+    adjectives: data?.characterFile.adjectives || [],
+    bio: data?.characterFile.bio || [],
+    knowledge: data?.characterFile.knowledge || [],
+    lore: data?.characterFile.lore || [],
+    style: {
+      all: data?.characterFile.style?.all || [],
+      chat: data?.characterFile.style?.chat || [],
+      post: data?.characterFile.style?.post || [],
+    },
+    topics: data?.characterFile.topics || [],
+    postExamples: data?.characterFile.postExamples || [],
+    plugins: [
+      "@elizaos/plugin-twitter",
+      "@elizaos/plugin-openai",
+      "@elizaos/plugin-bootstrap",
+      "@elizaos/plugin-sql",
+    ],
+    messageExamples: data?.characterFile.messageExamples || [],
+    systemPrompt: data?.characterFile.system || "",
+  })
+}
 
 export default router

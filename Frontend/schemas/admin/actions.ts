@@ -5,6 +5,7 @@ export const promptSchema = z.object({
 })
 
 export const scrapeSchema = z.object({
+  name: z.string().min(1),
   username: z.string().min(1),
   websites: z.string().optional(),
 })

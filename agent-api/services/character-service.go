@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 )
 
@@ -21,27 +20,26 @@ func NewCharacterService(apiClient *client.Client, elizaService *ElizaService) *
 	}
 }
 
-func (s *CharacterService) CreateCharacter(username string) ([]byte, error) {
+func (s *CharacterService) CreateCharacter(username string, name string, websites string) error {
 	// later we will add rpc with the express-api, but for now we will just
 	// directly call the url http://host.docker.internal/character/create
 	// with the body { username: string, email: "t", password: "t", userId: "t" }
 
 	body, err := json.Marshal(map[string]string{
 		"username": username,
-		"email":    "t",
-		"password": "t",
-		"userId":   "t",
+		"name":     name,
+		"websites": websites,
 	})
 
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	fmt.Println("sending request to express-api")
 
 	resp, err := http.Post("http://express-api:8081/character/create", "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	fmt.Println("response from express-api")
@@ -49,14 +47,8 @@ func (s *CharacterService) CreateCharacter(username string) ([]byte, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to create character: %s", resp.Status)
+		return fmt.Errorf("failed to create character: %s", resp.Status)
 	}
 
-	// Read the response body before closing
-	responseBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %v", err)
-	}
-
-	return responseBody, nil
+	return nil
 }

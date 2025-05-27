@@ -283,12 +283,6 @@ export function agentRouter(
         runningAgents.push(agentId);
       }
     }
-    logger.info(
-      'Server requested running agents with params: ',
-      agentIdsArray,
-      '. we are returning: ',
-      runningAgents
-    );
     res.status(200).json(runningAgents);
     return;
   });

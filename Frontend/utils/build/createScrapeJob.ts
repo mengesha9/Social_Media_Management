@@ -1,50 +1,32 @@
 "use client"
 
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { scrapeSchema } from "@/schemas/admin/actions"
+import { AGENT_NEW_SCRAPE_URL } from "@/constants/api"
+import { z } from "zod"
 
-export async function createScrapeJob(data: {
-  username: string
-  websites: string[]
-}) {
-  const { username, websites } = data
+export async function createScrapeJob(data: z.infer<typeof scrapeSchema>) {
+  const parsedResult = scrapeSchema.safeParse(data)
+
+  if (!parsedResult.success) {
+    return { data: null, error: parsedResult.error.message }
+  }
+
+  const { username, websites, name } = parsedResult.data
 
   try {
-    const requestData = {
-      username: username,
-      websites: websites || [],
-    }
-
-    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
-
-    if (!GO_API_URL) {
-      return { data: null, error: "Missing GO_API_URL environment variable" }
-    }
-
-    const response = await fetchWithAuthClient(
-      `${GO_API_URL}/twitter-scraper/jobs`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestData),
-      }
-    )
+    const response = await fetchWithAuthClient(AGENT_NEW_SCRAPE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, websites, name }),
+    })
 
     if (!response.ok) {
       return { data: null, error: "Failed to create scrape job" }
     }
 
-    const responseData = await response.json()
-
-    console.log("Create Scrape Job Response: ", responseData)
-
-    const jobId = responseData.data?.jobId
-
-    if (!jobId) {
-      return { data: null, error: "No job ID returned from API" }
-    }
-
     return {
-      data: jobId,
+      data: true,
       error: null,
     }
   } catch (error) {
