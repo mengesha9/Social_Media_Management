@@ -51,6 +51,15 @@ type RegistrationError =
   | "user_already_exists"
   | "signup_disabled"
   | "session_error"
+  | "weak_password"
+  | "invalid_email"
+  | "email_rate_limit_exceeded"
+  | "password_too_short"
+  | "network_error"
+  | "server_error"
+  | "stripe_error"
+  | "database_error"
+  | "validation_error"
   | string
 
 /**
@@ -75,18 +84,76 @@ const DEFAULT_FORM_VALUES: SignUpFormData = {
 /**
  * Error message configurations for different registration error types
  */
-const ERROR_MESSAGES: Record<string, { title: string; description: string }> = {
+const ERROR_MESSAGES: Record<
+  string,
+  { title: string; description: string; action?: string }
+> = {
   user_already_exists: {
     title: "Email already in use",
-    description: "There is already an account associated with this email.",
+    description: "An account with this email address already exists.",
+    action: "Try signing in instead, or use a different email address.",
   },
   signup_disabled: {
     title: "Our current cohort is closed",
-    description: "Please book a demo to get started.",
+    description: "New account registration is temporarily disabled.",
+    action:
+      "Please book a demo to get started or contact support for assistance.",
   },
   session_error: {
     title: "Session error",
-    description: "There was a problem creating your session. Please try again.",
+    description: "There was a problem creating your account session.",
+    action:
+      "Please try registering again. If the problem persists, clear your browser cache.",
+  },
+  weak_password: {
+    title: "Password too weak",
+    description: "Your password doesn't meet our security requirements.",
+    action:
+      "Use a stronger password with at least 8 characters, including uppercase, lowercase, numbers, and special characters.",
+  },
+  invalid_email: {
+    title: "Invalid email address",
+    description: "The email address format is not valid.",
+    action: "Please enter a valid email address (e.g., user@example.com).",
+  },
+  email_rate_limit_exceeded: {
+    title: "Too many attempts",
+    description: "You've made too many registration attempts with this email.",
+    action: "Please wait 10-15 minutes before trying again.",
+  },
+  password_too_short: {
+    title: "Password too short",
+    description: "Your password must be at least 8 characters long.",
+    action:
+      "Please choose a longer password that meets all requirements below.",
+  },
+  network_error: {
+    title: "Connection problem",
+    description:
+      "Unable to connect to our servers. Please check your internet connection.",
+    action: "Check your internet connection and try again.",
+  },
+  server_error: {
+    title: "Server error",
+    description:
+      "Our servers are experiencing issues. This is temporary and we're working to fix it.",
+    action:
+      "Please try again in a few minutes. If the problem persists, contact support.",
+  },
+  stripe_error: {
+    title: "Payment setup error",
+    description: "There was an issue setting up your billing account.",
+    action: "Please try again or contact support if the problem persists.",
+  },
+  database_error: {
+    title: "Database error",
+    description: "There was an issue saving your account information.",
+    action: "Please try again. If the problem persists, contact support.",
+  },
+  validation_error: {
+    title: "Invalid information",
+    description: "Some of the information you provided is not valid.",
+    action: "Please check all fields and ensure they meet the requirements.",
   },
 }
 
@@ -127,7 +194,14 @@ const renderErrorAlert = (error: RegistrationError) => {
       <Alert variant="destructive" className="mb-2">
         <TriangleAlertIcon className="size-4" />
         <AlertTitle>{errorConfig.title}</AlertTitle>
-        <AlertDescription>{errorConfig.description}</AlertDescription>
+        <AlertDescription className="space-y-2">
+          <p>{errorConfig.description}</p>
+          {errorConfig.action && (
+            <p className="text-destructive-foreground/80 text-sm font-medium">
+              💡 {errorConfig.action}
+            </p>
+          )}
+        </AlertDescription>
       </Alert>
     )
   }
@@ -136,10 +210,81 @@ const renderErrorAlert = (error: RegistrationError) => {
   return (
     <Alert variant="destructive" className="mb-2">
       <TriangleAlertIcon className="size-4" />
-      <AlertTitle>Unknown error code</AlertTitle>
-      <AlertDescription>{error}</AlertDescription>
+      <AlertTitle>Unexpected error</AlertTitle>
+      <AlertDescription className="space-y-2">
+        <p>An unexpected error occurred: {error}</p>
+        <p className="text-destructive-foreground/80 text-sm font-medium">
+          💡 Please try again or contact support if the problem persists.
+        </p>
+      </AlertDescription>
     </Alert>
   )
+}
+
+/**
+ * Maps registration errors to our custom error types
+ */
+const mapRegistrationError = (error: string): RegistrationError => {
+  if (!error) return "server_error"
+
+  const errorLower = error.toLowerCase()
+
+  // Map specific error patterns
+  if (
+    errorLower.includes("user_already_exists") ||
+    errorLower.includes("email already")
+  ) {
+    return "user_already_exists"
+  }
+  if (
+    errorLower.includes("signup_disabled") ||
+    errorLower.includes("registration disabled")
+  ) {
+    return "signup_disabled"
+  }
+  if (
+    errorLower.includes("weak_password") ||
+    errorLower.includes("password too weak")
+  ) {
+    return "weak_password"
+  }
+  if (
+    errorLower.includes("invalid_email") ||
+    errorLower.includes("invalid email")
+  ) {
+    return "invalid_email"
+  }
+  if (errorLower.includes("rate_limit") || errorLower.includes("too many")) {
+    return "email_rate_limit_exceeded"
+  }
+  if (errorLower.includes("password") && errorLower.includes("short")) {
+    return "password_too_short"
+  }
+  if (
+    errorLower.includes("stripe") ||
+    errorLower.includes("payment") ||
+    errorLower.includes("billing")
+  ) {
+    return "stripe_error"
+  }
+  if (errorLower.includes("database") || errorLower.includes("db")) {
+    return "database_error"
+  }
+  if (
+    errorLower.includes("validation") ||
+    errorLower.includes("invalid input")
+  ) {
+    return "validation_error"
+  }
+  if (errorLower.includes("network") || errorLower.includes("connection")) {
+    return "network_error"
+  }
+  if (errorLower.includes("session")) {
+    return "session_error"
+  }
+
+  // Default fallback
+  return error
 }
 
 /**
@@ -179,12 +324,11 @@ export default function SignUpPage() {
       if (!data || registrationError) {
         setIsLoading(false)
 
-        // Handle specific error types
-        if (registrationError?.includes("signup_disabled")) {
-          setError("signup_disabled")
-        } else {
-          setError(registrationError || "Unknown error")
-        }
+        // Map the error to our custom error types
+        const mappedError = mapRegistrationError(
+          registrationError || "Unknown error"
+        )
+        setError(mappedError)
         return
       }
 
@@ -194,7 +338,13 @@ export default function SignUpPage() {
     } catch (error) {
       setIsLoading(false)
       console.error("Error during sign up:", error)
-      setError("Something went wrong")
+
+      // Handle network and other errors
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        setError("network_error")
+      } else {
+        setError("server_error")
+      }
     }
   }
 
