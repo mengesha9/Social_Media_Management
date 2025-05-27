@@ -18,7 +18,7 @@ const LandingMain = () => {
         <SectionImpact />
         <SectionFeatures />
       </div>
-      {/* <SectionPricing /> */}
+      <SectionPricing />
       <SectionCta />
     </main>
   )

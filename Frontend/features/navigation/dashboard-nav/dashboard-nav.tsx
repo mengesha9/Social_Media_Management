@@ -28,12 +28,6 @@ export default async function DashboardNav() {
           <div className="flex flex-col gap-2">
             <div className="flex flex-row gap-2">
               <DarkModeToggle />
-              <Link
-                className="hover:bg-accent cursor-pointer rounded-md border p-2 transition-colors duration-75"
-                href="/docs/get-started"
-              >
-                <HelpCircleIcon className="h-4 w-4" />
-              </Link>
             </div>
             <DashboardNavUser />
           </div>

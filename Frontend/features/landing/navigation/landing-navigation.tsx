@@ -4,8 +4,8 @@ import MobileNav from "./mobile-nav"
 import {
   NewspaperIcon,
   EnvelopeIcon,
-  ShoppingCartIcon,
   SparklesIcon,
+  CreditCardIcon,
 } from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
 
@@ -21,6 +21,12 @@ export const links = [
     label: "About",
     href: "/#about",
     id: "about",
+  },
+  {
+    icon: CreditCardIcon,
+    label: "Pricing",
+    href: "/#pricing",
+    id: "pricing",
   },
   {
     icon: EnvelopeIcon,

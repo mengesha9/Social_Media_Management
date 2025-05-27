@@ -59,7 +59,7 @@ const SectionHeader: React.FC = () => {
   const router = useRouter()
   const textContent = {
     shimmerButton: "Start Automating in 60 Seconds",
-    heading1: "Your AI Clone for Twitter",
+    heading1: "Your AI Twin for Twitter",
     heading2: "Always",
     rotatingTexts: [
       "Posting",
