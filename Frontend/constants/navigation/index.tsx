@@ -1,58 +1,91 @@
+import { WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
 import {
   BookIcon,
   BotIcon,
   CreditCardIcon,
+  Layers,
   LayoutGridIcon,
   LockIcon,
   LucideIcon,
+  Rocket,
   SettingsIcon,
   UserIcon,
-} from "lucide-react"
+} from 'lucide-react';
 
 export type NavLink = {
-  label: string
-  href?: string
-  icon: LucideIcon
-  blank?: boolean
-  dropdown?: NavLink[]
-}
+  label: string;
+  href?: string;
+  icon: LucideIcon;
+  blank?: boolean;
+  dropdown?: NavLink[];
+  authorized?: boolean;
+};
 
 export const MAIN_NAV_LINKS: NavLink[] = [
   {
-    label: "Overview",
-    href: "/dashboard/overview",
+    label: 'Overview',
+    href: '/dashboard/overview',
     icon: LayoutGridIcon,
     blank: false,
+    authorized: false,
   },
   {
-    label: "Agents",
-    href: "/dashboard/agents",
+    label: 'Agents',
+    href: '/dashboard/agents',
     icon: BotIcon,
     blank: false,
+    authorized: false,
   },
-]
+  {
+    label: 'Admin',
+    href: '/dashboard/admin',
+    icon: WrenchScrewdriverIcon,
+    blank: false,
+    authorized: true,
+    dropdown: [
+      {
+        label: 'Collections',
+        href: '/dashboard/admin/collections',
+        icon: Layers,
+      },
+      {
+        label: 'Generate',
+        href: '/dashboard/admin/generate',
+        icon: Rocket,
+      },
+    ],
+  },
+];
 
 export const ADDITIONAL_NAV_LINKS: NavLink[] = [
   {
-    label: "Settings",
+    label: 'Settings',
     icon: SettingsIcon,
     blank: false,
+    authorized: false,
     dropdown: [
       {
-        label: "Account",
-        href: "/dashboard/settings/account",
+        label: 'Account',
+        href: '/dashboard/settings/account',
         icon: UserIcon,
       },
       {
-        label: "Subscription",
-        href: "/dashboard/settings/subscription",
+        label: 'Subscription',
+        href: '/dashboard/settings/subscription',
         icon: CreditCardIcon,
       },
       {
-        label: "Security",
-        href: "/dashboard/settings/security",
+        label: 'Security',
+        href: '/dashboard/settings/security',
         icon: LockIcon,
       },
     ],
   },
-]
+  {
+    label: 'Docs',
+    href: '/docs/get-started',
+    icon: BookIcon,
+    blank: true,
+    authorized: false,
+  },
+];

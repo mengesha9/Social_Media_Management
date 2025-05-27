@@ -61,7 +61,7 @@ export const {
   actionStatusEnum,
   actionTypeEnum,
   businessMetricsTable,
-  landingContactTable,
+  onboardingProcessTable,
   userEmailFooterTable,
   userCookiesTable,
 

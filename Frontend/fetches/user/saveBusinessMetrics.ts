@@ -1,24 +1,33 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
-import { z } from "zod"
-import { eq } from "drizzle-orm"
-import { db, businessMetricsTable } from "@squib/db"
-import { businessSchema } from "@/schemas/accounts/business-schema"
 import { Arr } from "@/constants/user/onboarding-constants"
+import { createClient } from "@/lib/supabase/server"
+import { businessSchema } from "@/schemas/accounts/business-schema"
+import { businessMetricsTable, db } from "@squib/db"
+import { eq } from "drizzle-orm"
+import { z } from "zod"
 
 export type BusinessMetricsInput = z.infer<typeof businessSchema>
 
-export async function saveBusinessMetrics(data: BusinessMetricsInput) {
+export async function saveBusinessMetrics(
+  businessMetrics: BusinessMetricsInput
+): Promise<{
+  data: { success: boolean } | null
+  error: string | null
+}> {
   try {
-    const result = businessSchema.safeParse(data)
+    if (!businessMetrics) {
+      return { data: null, error: "No data provided" }
+    }
+
+    const result = businessSchema.safeParse(businessMetrics)
     if (!result.success) {
       return { data: null, error: "Invalid business metrics data" }
     }
 
     // Determine if ARR is high enough for the demo based on enum value
     // Value is high enough if it's B (250k-500k) or higher
-    const isHighRevenue = data.arr !== Arr.A
+    const isHighRevenue = result.data.arr !== Arr.A
     const pendingAccessValue = isHighRevenue ? 2 : 1
 
     // Get current user
@@ -44,28 +53,32 @@ export async function saveBusinessMetrics(data: BusinessMetricsInput) {
       return { data: null, error: "Failed to update user metadata" }
     }
 
+    // Check if the business metrics record already exists
+    const existingRecords = await db
+      .select()
+      .from(businessMetricsTable)
+      .where(eq(businessMetricsTable.userId, user.id))
 
-    try{
-
+    if (existingRecords.length > 0) {
+      // Update existing record
+      await db
+        .update(businessMetricsTable)
+        .set({
+          annualRecurringRevenue: result.data.arr,
+          averageContractValue: result.data.acv,
+          lifetimeValue: result.data.ltv,
+          updatedAt: new Date(),
+          referralSource: result.data.referralSource,
+        })
+        .where(eq(businessMetricsTable.userId, user.id))
+    } else {
       await db.insert(businessMetricsTable).values({
         userId: user.id,
-        annualRecurringRevenue: data.arr,
-        averageContractValue: data.acv,
-        lifetimeValue: data.ltv,
-        referralSource: data.referralSource,
-      }).onConflictDoUpdate({
-        target: [businessMetricsTable.userId],
-        set: {
-          annualRecurringRevenue: data.arr,
-          averageContractValue: data.acv,
-          lifetimeValue: data.ltv,
-          referralSource: data.referralSource,
-          updatedAt: new Date(),
-        },
+        annualRecurringRevenue: result.data.arr,
+        averageContractValue: result.data.acv,
+        lifetimeValue: result.data.ltv,
+        referralSource: result.data.referralSource,
       })
-    } catch (error) {
-      console.error("Error saving business metrics:", error)
-      return { data: null, error: "Failed to save business metrics" }
     }
 
     return { data: { success: true }, error: null }
