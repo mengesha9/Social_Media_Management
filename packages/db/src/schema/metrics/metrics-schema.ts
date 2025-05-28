@@ -13,6 +13,7 @@ export const agentMetricsTable = pgTable("agent_metrics", {
   postsSentCount: integer("posts_sent_count").notNull().default(0),
   repliesSentCount: integer("replies_sent_count").notNull().default(0),
   repostsSentCount: integer("reposts_sent_count").notNull().default(0),
+  // quotesSentCount: integer("quotes_sent_count").notNull().default(0),
   likesReceivedCount: integer("likes_received_count").notNull().default(0),
   repliesReceivedCount: integer("replies_received_count").notNull().default(0),
   repostsReceivedCount: integer("reposts_received_count").notNull().default(0),
