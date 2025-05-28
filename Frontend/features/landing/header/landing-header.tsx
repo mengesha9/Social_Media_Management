@@ -59,7 +59,7 @@ const SectionHeader: React.FC = () => {
   const router = useRouter()
   const textContent = {
     shimmerButton: "Start Automating in 60 Seconds",
-    heading1: "Your AI Clone for Twitter",
+    heading1: "Your AI Twin for Twitter",
     heading2: "Always",
     rotatingTexts: [
       "Posting",
@@ -71,7 +71,7 @@ const SectionHeader: React.FC = () => {
       "Growing",
     ],
     subtitle:
-      "Boost your Twitter presence with Squib's AI Agents. Automate brand engagement and drive strategic decisions using intelligent customer data.",
+      "Boost your Twitter presence with Squib's AI Agents. Our AI engineers build you a custom 1:1 digital twin that automates brand growth and engagement on social media.",
     buttonText: "Deploy Your Agent Now",
   }
 
