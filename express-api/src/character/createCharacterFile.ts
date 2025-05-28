@@ -143,6 +143,8 @@ const assignPathsToCharacterFile = (
   let retryPaths: string[] = []
   try {
     const path = response.path
+    // fake a breaking on lore
+
     const parsed = JSON.parse(
       response.response.choices[0].message?.content || "[]"
     )
@@ -224,7 +226,8 @@ export default async function createCharacterFile(data: ExampleJson) {
     try {
       const path = response.path
       const parsed = JSON.parse(
-        response.response.choices[0].message?.content || "[]"
+        `${path === "lore" && "someBrokenJson&'321{}}"}${response.response.choices[0].message?.content}` ||
+          "[]"
       )
       if (path.startsWith("style.")) {
         const [_, subPath] = path.split(".")
@@ -235,11 +238,6 @@ export default async function createCharacterFile(data: ExampleJson) {
       }
     } catch (error) {
       console.error(`Error parsing ${response.path}`, error)
-      console.log(
-        "The bad json was: ",
-        response.response.choices[0].message?.content
-      )
-
       retryPaths.push(response.path)
     }
   })
@@ -247,7 +245,7 @@ export default async function createCharacterFile(data: ExampleJson) {
   console.log("finished initial paths")
 
   let retryCounter = 0
-  while (retryCounter < 3 || retryPaths.length > 0) {
+  while (retryCounter < 3 && retryPaths.length > 0) {
     console.log("Retrying paths: ", retryPaths)
     console.log("Retry counter: ", retryCounter)
     const retryPromises = createPromises(retryPaths, contentStrings)

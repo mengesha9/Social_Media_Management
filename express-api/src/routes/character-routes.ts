@@ -51,7 +51,7 @@ const creationRoutine = async (
     return
   }
   try {
-    console.log("We would insert this, but we are skipping it for now")
+    console.log("We would insert this, but we are skipping it for now, ", data)
     // await db.insert(charactersTable).values({
     //   username,
     //   name,
