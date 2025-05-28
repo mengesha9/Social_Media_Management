@@ -25,7 +25,7 @@ export default async function DashboardNav() {
             <Separator />
             <NavigationLinks section="additional" />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="mt-auto flex flex-col gap-2">
             <div className="flex flex-row gap-2">
               <DarkModeToggle />
             </div>

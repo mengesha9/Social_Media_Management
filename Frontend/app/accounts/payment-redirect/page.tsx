@@ -6,11 +6,11 @@
 
 import PaymentContent from "@/features/accounts/payment-verification/payment-content"
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
-  searchParams: { userId?: string }
+  searchParams: Promise<{ userId?: string }>
 }) {
-  const userId = searchParams.userId
+  const userId = (await searchParams).userId
   return <PaymentContent userId={userId} />
-} 
+}

@@ -26,8 +26,7 @@ export default async function PaymentContent({ userId }: { userId?: string }) {
     }
 
     return <PaymentSuccess userId={userId} />
-
   } catch {
     return <PaymentFailed />
   }
-} 
+}
