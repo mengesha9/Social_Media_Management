@@ -8,7 +8,6 @@ import AnalyticsBody from "./analytics-body"
 import AnalyticsHeader, {
   AnalyticsHeaderSkeleton,
 } from "./header/analytics-header"
-import MetricsCharts from "./metrics/metrics-chart"
 import getAgentInitialActions from "@/fetches/agent/getAgentInitialActions"
 import AnalyticsBodySkeleton from "./analytics-body-skeleton"
 
