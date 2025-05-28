@@ -75,8 +75,8 @@ importers:
         specifier: ^1.5.3
         version: 1.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@flowglad/nextjs':
-        specifier: ^0.10.9
-        version: 0.10.9(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(next@15.3.0(@opentelemetry/api@1.9.0)(@playwright/test@1.52.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.89.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)
+        specifier: ^0.10.10
+        version: 0.10.10(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(next@15.3.0(@opentelemetry/api@1.9.0)(@playwright/test@1.52.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.89.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)
       '@heroicons/react':
         specifier: ^2.2.0
         version: 2.2.0(react@18.3.1)
@@ -895,8 +895,8 @@ packages:
   '@floating-ui/utils@0.2.9':
     resolution: {integrity: sha512-MDWhGtE+eHw5JW7lq4qhc5yRLS11ERl1c7Z6Xd0a58DozHES6EnNNwUWbMiG4J9Cgj053Bhk8zvlhFYKVhULwg==}
 
-  '@flowglad/nextjs@0.10.9':
-    resolution: {integrity: sha512-AlHHLQuON9/2J3jQah4ssAhNHGBfAylsiHUzheDnBoA/k/aOnnaqo3PJMdWC7OAufXwlACCM7ogDlyBznguDkA==}
+  '@flowglad/nextjs@0.10.10':
+    resolution: {integrity: sha512-/2qwYWwIBezEUmBFO+FMp5Ifxujcui2dLh9W73dFeJ/kR4/zoYtEEO1wKE0QDw6CNLYrAXYUIKYiXuxqDQPMiQ==}
     peerDependencies:
       next: ^14.0.3 || ^15.0.0
       react: ^19.0.0 || ^18.0.0
@@ -904,16 +904,16 @@ packages:
   '@flowglad/node@0.19.3':
     resolution: {integrity: sha512-vCuclxY9EQMp6k+DFR1r6pqrz+O5DHjqYPcnqDVfQ28vGnyyI7WsJ7mHK7ZHvbhunIjzfVdKYP98oCeQKPwPMA==}
 
-  '@flowglad/react@0.10.9':
-    resolution: {integrity: sha512-wJHDO9TaxsZJQQydoBvjvLDYVl3B6+lki3N4QIvKWmi4sGknEv6NI0UTOOFFg2AwxeyNVvhRNvKC+9eNxR30Og==}
+  '@flowglad/react@0.10.10':
+    resolution: {integrity: sha512-xO82qqYhOEbaHgllAubkKBQWAkA/N4iCmqcnTWQq5h+kiWAb8X5mlZv6F4mg/2TI8yjt2EM4uMAO02GIWhfJ0A==}
     peerDependencies:
       react: ^19.0.0 || ^18.0.0
 
-  '@flowglad/server@0.10.9':
-    resolution: {integrity: sha512-6Pb7HVmdNByMDIuXsuZPsJ+TfYPPvlt4GR3OyBkkbjRGl70wGnJxgimr5GNiiv/71ct5DYhvllG+u1yh6UNsbA==}
+  '@flowglad/server@0.10.10':
+    resolution: {integrity: sha512-oFhDPMe77TzzMgYM+Cc5LvO8OlPSgB5kCaMLQihKmiVAn4xQr18AFHspDRxGHiUFDOssZztmQZ3WupGwXZkJSw==}
 
-  '@flowglad/shared@0.10.9':
-    resolution: {integrity: sha512-hqVenKs43iHfBYCUyEETc5GvmzcwnfLc4wPDxcGEMp8OFav6BORJw4//aNY3Va6T/qnSLdbkS0aQ/kPswe3ifA==}
+  '@flowglad/shared@0.10.10':
+    resolution: {integrity: sha512-NtKnHAChbQOfP7zFKf7+k9Mu7M2MmavaUEZaRyaxCbDocaO5zyR6h9K2zgYR5sdHFLcSrEsCR5BAwEw7bgIvOw==}
 
   '@heroicons/react@2.2.0':
     resolution: {integrity: sha512-LMcepvRaS9LYHJGsF0zzmgKCUim/X3N/DQKc4jepAXJ7l8QxJ1PmxJzqplF2Z3FE4PqBAIGyJAQ/w4B5dsqbtQ==}
@@ -5541,12 +5541,12 @@ snapshots:
 
   '@floating-ui/utils@0.2.9': {}
 
-  '@flowglad/nextjs@0.10.9(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(next@15.3.0(@opentelemetry/api@1.9.0)(@playwright/test@1.52.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.89.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)':
+  '@flowglad/nextjs@0.10.10(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(next@15.3.0(@opentelemetry/api@1.9.0)(@playwright/test@1.52.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.89.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)':
     dependencies:
       '@flowglad/node': 0.19.3
-      '@flowglad/react': 0.10.9(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)
-      '@flowglad/server': 0.10.9
-      '@flowglad/shared': 0.10.9
+      '@flowglad/react': 0.10.10(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)
+      '@flowglad/server': 0.10.10
+      '@flowglad/shared': 0.10.10
       next: 15.3.0(@opentelemetry/api@1.9.0)(@playwright/test@1.52.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.89.0)
       react: 18.3.1
       zod: 3.24.3
@@ -5559,11 +5559,11 @@ snapshots:
 
   '@flowglad/node@0.19.3': {}
 
-  '@flowglad/react@0.10.9(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)':
+  '@flowglad/react@0.10.10(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(tailwindcss@4.1.4)':
     dependencies:
       '@adobe/css-tools': 4.4.2
       '@flowglad/node': 0.19.3
-      '@flowglad/shared': 0.10.9
+      '@flowglad/shared': 0.10.10
       '@radix-ui/react-dialog': 1.1.7(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-slot': 1.2.0(@types/react@19.1.2)(react@18.3.1)
       '@radix-ui/react-tooltip': 1.2.0(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -5584,13 +5584,13 @@ snapshots:
       - react-dom
       - tailwindcss
 
-  '@flowglad/server@0.10.9':
+  '@flowglad/server@0.10.10':
     dependencies:
       '@flowglad/node': 0.19.3
-      '@flowglad/shared': 0.10.9
+      '@flowglad/shared': 0.10.10
       zod: 3.24.3
 
-  '@flowglad/shared@0.10.9':
+  '@flowglad/shared@0.10.10':
     dependencies:
       '@flowglad/node': 0.19.3
       date-fns: 4.1.0

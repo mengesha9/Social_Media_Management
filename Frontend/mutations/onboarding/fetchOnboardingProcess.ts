@@ -1,14 +1,13 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, onboardingProcessTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db"
+import { businessesTable, db, processTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 
 export const fetchOnboardingProcess = async (): Promise<{
   data: {
-    process: InferSelectModel<typeof onboardingProcessTable> | null
-    businessGoals: InferSelectModel<typeof businessGoalsTable> | null
+    process: InferSelectModel<typeof processTable> | null
+    businessGoals: InferSelectModel<typeof businessesTable> | null
   } | null
   error: string | null
 }> => {
@@ -20,32 +19,54 @@ export const fetchOnboardingProcess = async (): Promise<{
 
   try {
     let process = null
-    process = await db.query.onboardingProcessTable.findFirst({
-      where: eq(onboardingProcessTable.userId, user.data.id),
+    process = await db.query.processTable.findFirst({
+      where: eq(processTable.userId, user.data.id),
     })
 
     if (!process) {
-      await db.insert(onboardingProcessTable).values({
-        userId: user.data.id,
-        step: 1,
-        isRegistered: true,
-        displayBusinessInterest: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
+      const [newProcess] = await db
+        .insert(processTable)
+        .values({
+          userId: user.data.id,
+          step: 1,
+          displayBusinessInterest: true,
+        })
+        .returning()
 
-      process = await db.query.onboardingProcessTable.findFirst({
-        where: eq(onboardingProcessTable.userId, user.data.id),
-      })
+      process = newProcess
     }
 
     let businessGoals = null
-    businessGoals = await db.query.businessGoalsTable.findFirst({
-      where: eq(businessGoalsTable.id, process?.businessGoalsId || ""),
+    businessGoals = await db.query.businessesTable.findFirst({
+      where: eq(businessesTable.userId, user.data.id),
     })
 
-    if (!process) {
-      return { data: null, error: "Process not found" }
+    if (!businessGoals) {
+      const [newBusinessGoals] = await db
+        .insert(businessesTable)
+        .values({
+          userId: user.data.id,
+          name: "",
+          brandType: "",
+          brandVoice: "",
+          vertical: "",
+          postLength: "",
+          perspective: "",
+          targetAudience: "",
+          conversionFunnel: "",
+          productDescription: "",
+          audienceInformation: "",
+          pitchDirections: "",
+          productExplanation: "",
+          agentFocus: "",
+          competitor: "",
+          contactList: "",
+          inspirationWebsites: [],
+          inspirationAccounts: [],
+          inspirationFiles: [],
+        })
+        .returning()
+      businessGoals = newBusinessGoals
     }
 
     return {
