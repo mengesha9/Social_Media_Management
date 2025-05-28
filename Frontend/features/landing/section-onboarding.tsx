@@ -128,8 +128,20 @@ const SectionOnboarding = () => {
   }, [])
 
   // Reusable component for rendering each step box
-  const StepBox = ({ step }: { step: Step }) => (
-    <div className="group relative max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border border-gray-100 bg-white px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl sm:min-w-[360px]">
+  const StepBox = ({
+    step,
+    itemIndex,
+    isLast,
+  }: {
+    step: Step
+    itemIndex: number
+    isLast: boolean
+  }) => (
+    <div
+      className={`group relative mt-2 mb-8 max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border border-gray-100 bg-white px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-[2px] hover:scale-102 hover:shadow-xl sm:min-w-[360px] ${
+        itemIndex === 0 ? "ml-8" : ""
+      } ${isLast ? "mr-8" : ""}`}
+    >
       {/* Step Number Badge */}
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 shadow-sm">
         <span className="text-lg font-bold text-black">{step.number}</span>
@@ -154,9 +166,7 @@ const SectionOnboarding = () => {
                   <div className="text-sm text-gray-700">2:00 PM</div>
                 </div>
                 <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-gray-500">
-                    Wed
-                  </div>
+                  <div className="text-xs font-medium text-gray-500">Wed</div>
                   <div className="text-sm text-gray-500">4:00 PM</div>
                 </div>
                 <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
@@ -197,6 +207,9 @@ const SectionOnboarding = () => {
                 </span>
                 <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
                   Kind
+                </span>
+                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
+                  Thoughtful
                 </span>
               </div>
             </div>
@@ -294,7 +307,8 @@ const SectionOnboarding = () => {
           onClick={() => {
             Router.push("/schedule-demo")
           }}
-          className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl">
+          className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl"
+        >
           {step.number === "01" && "Schedule Demo"}
           {step.number === "02" && "Begin Interview"}
           {step.number === "03" && "Start Tuning"}
@@ -384,7 +398,12 @@ const SectionOnboarding = () => {
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
             {steps.map((step, index) => (
-              <StepBox key={step.number} step={step} />
+              <StepBox
+                key={index}
+                step={step}
+                itemIndex={index}
+                isLast={index === steps.length - 1}
+              />
             ))}
           </div>
 
