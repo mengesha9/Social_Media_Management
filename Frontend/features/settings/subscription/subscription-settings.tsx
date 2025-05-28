@@ -2,7 +2,6 @@ import { Separator } from "@/components/ui/separator"
 import { UserInfo } from "@/types/user"
 import React from "react"
 import FreeUserSubscription from "./free/free-user-subscription"
-import PaidUserSubscription from "./paid/paid-user-subscription"
 
 export default function SubscriptionSettings({ user }: { user: UserInfo }) {
   return (
@@ -17,7 +16,8 @@ export default function SubscriptionSettings({ user }: { user: UserInfo }) {
       {user.plan === "free" ? (
         <FreeUserSubscription user={user} />
       ) : (
-        <PaidUserSubscription user={user} />
+        <p>Not implemented yet, we need flowglad</p>
+        // <PaidUserSubscription user={user} />
       )}
     </div>
   )
