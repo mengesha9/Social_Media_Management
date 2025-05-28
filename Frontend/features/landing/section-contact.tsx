@@ -102,8 +102,7 @@ const ContactForm = () => {
           </p>
         </div>
 
-
-      {/* Go High Level form - can't touch or mess with this */}
+        {/* Go High Level form - can't touch or mess with this */}
         <iframe
           src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
           style={{

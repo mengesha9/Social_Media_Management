@@ -9,13 +9,14 @@ alter
  
  select create_hypertable('agent_metrics', 'time');
 
+-- !! MIGRATION NOTE: we removed stripe_customer_id from the users table so drop old func, and add this new one below
  create function public.handle_new_user()
  returns trigger
  set search_path = ''
  as $$
  begin
-   insert into public.users (id, full_name, email, stripe_customer_id, timezone)
-   values (new.id, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'email', new.raw_user_meta_data->>'stripe_customer_id', new.raw_user_meta_data->>'timezone');
+   insert into public.users (id, full_name, email, timezone)
+   values (new.id, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'email', new.raw_user_meta_data->>'timezone');
    return new;
  end;
  $$ language plpgsql security definer;

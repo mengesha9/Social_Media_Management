@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import { emailCollectionSchema } from "@/schemas/landing/email-collection-schema"
-import { db, userEmailFooterTable } from "@squib/db"
+import { db, inboundContactTable } from "@squib/db"
 
 export type EmailCollectionDataInput = z.infer<typeof emailCollectionSchema>
 
@@ -13,8 +13,9 @@ export async function saveEmailCollectionData(data: EmailCollectionDataInput) {
       return { data: null, error: "Invalid form data" }
     }
     try {
-      await db.insert(userEmailFooterTable).values({
+      await db.insert(inboundContactTable).values({
         email: result.data.email,
+        location: "footer",
       })
     } catch (error) {
       console.error("Error saving email form data:", error)
