@@ -4,39 +4,12 @@ import {
   PresentationChartBarIcon,
 } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
+import { useRouter } from "next/router"
 import Header from "./header/header"
 import Cal, { getCalApi } from "@calcom/embed-react"
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import {
-  LANDING_FORM_FIRST_NAME_PLACEHOLDER,
-  LANDING_FORM_LAST_NAME_PLACEHOLDER,
-  LANDING_FORM_WORK_EMAIL_PLACEHOLDER,
-  LANDING_FORM_COMPANY_NAME_PLACEHOLDER,
-  LANDING_FORM_JOB_TITLE_PLACEHOLDER,
-  LANDING_FORM_NOTE_PLACEHOLDER,
-} from "@/constants/landing/landing-form-constants"
 
-import {
-  saveLandingContactData,
-  type LandingContactDataInput,
-} from "@/fetches/landing/saveLandingContactData"
-
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-import { landingFormSchema } from "@/schemas/landing/contact-form-schema"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/utils/ui/utils"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { TriangleAlertIcon } from "lucide-react"
 
 const content: {
   key: string
@@ -103,48 +76,13 @@ const PartnershipsCalendar = () => {
   )
 }
 
-type FormValues = LandingContactDataInput
-
 const ContactForm = () => {
-  const [error, setError] = useState<string | null>(null)
   const [didSubmit, setDidSubmit] = useState<boolean | null>(null)
-  const form = useForm<FormValues>({
-    resolver: zodResolver(landingFormSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      workEmail: "",
-      companyName: "",
-      jobTitle: "",
-      note: "",
-    },
-  })
 
   useEffect(() => {
     const didSubmit = localStorage.getItem("did_submit_contact") === "true"
     setDidSubmit(didSubmit)
   }, [])
-
-  const onSubmit = async (values: FormValues) => {
-    try {
-      // Call the server action to save landing contact data
-      const { data, error } = await saveLandingContactData(values)
-
-      if (error || !data) {
-        // Add error display to user
-        setError(error || "Failed to save contact data")
-        return
-      }
-
-      setError(null)
-      localStorage.setItem("did_submit_contact", "true")
-      setDidSubmit(true)
-    } catch (error) {
-      console.error("Error submitting form:", error)
-      // Add error display to user
-      setError("Failed to save contact data")
-    }
-  }
 
   if (didSubmit === null) {
     return <></>
@@ -164,141 +102,31 @@ const ContactForm = () => {
           </p>
         </div>
 
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="mt-4 space-y-6"
-          >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={LANDING_FORM_FIRST_NAME_PLACEHOLDER}
-                        {...field}
-                        disabled={form.formState.isSubmitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={LANDING_FORM_LAST_NAME_PLACEHOLDER}
-                        {...field}
-                        disabled={form.formState.isSubmitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="workEmail"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Work Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder={LANDING_FORM_WORK_EMAIL_PLACEHOLDER}
-                      type="email"
-                      {...field}
-                      disabled={form.formState.isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="companyName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Company Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={LANDING_FORM_COMPANY_NAME_PLACEHOLDER}
-                        {...field}
-                        disabled={form.formState.isSubmitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="jobTitle"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Job Title</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={LANDING_FORM_JOB_TITLE_PLACEHOLDER}
-                        {...field}
-                        disabled={form.formState.isSubmitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="note"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Message</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={LANDING_FORM_NOTE_PLACEHOLDER}
-                      className="resize-none"
-                      {...field}
-                      disabled={form.formState.isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Button
-              type="submit"
-              disabled={form.formState.isSubmitting || !form.formState.isDirty}
-              className="w-full"
-            >
-              {form.formState.isSubmitting ? "Saving..." : "Continue"}
-            </Button>
-            {error && (
-              <Alert variant="destructive">
-                <TriangleAlertIcon className="-mt-1 h-4 w-4" />
-                <AlertTitle>Failed to submit</AlertTitle>
-                <AlertDescription>Please try again later.</AlertDescription>
-              </Alert>
-            )}
-          </form>
-        </Form>
+      {/* Go High Level form - can't touch or mess with this */}
+        <iframe
+          src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
+          style={{
+            width: "100%",
+            height: "500px",
+            overflow: "hidden",
+            border: "none",
+            borderRadius: "3px",
+          }}
+          id="inline-477aek7QMyrAPnJpEmFO"
+          data-layout="{'id':'INLINE'}"
+          data-trigger-type="alwaysShow"
+          data-trigger-value=""
+          data-activation-type="alwaysActivated"
+          data-activation-value=""
+          data-deactivation-type="neverDeactivate"
+          data-deactivation-value=""
+          data-form-name="Contact form"
+          data-layout-iframe-id="inline-477aek7QMyrAPnJpEmFO"
+          data-form-id="477aek7QMyrAPnJpEmFO"
+          title="Contact form"
+        ></iframe>
+        <script src="https://link.msgsndr.com/js/form_embed.js"></script>
       </div>
     </div>
   )
@@ -491,6 +319,8 @@ const SectionContact = () => {
 export default SectionContact
 
 const DidSubmitView = () => {
+  const router = useRouter()
+
   return (
     <div className="w-full">
       <div className="mx-auto w-full max-w-2xl rounded-md border border-gray-200 bg-white p-6">
@@ -525,7 +355,7 @@ const DidSubmitView = () => {
             className="mt-2"
             onClick={() => {
               localStorage.removeItem("did_submit_contact")
-              window.location.reload()
+              router.reload()
             }}
           >
             Submit another message

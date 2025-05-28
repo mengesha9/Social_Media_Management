@@ -9,7 +9,7 @@ const SectionCta = () => {
   const router = useRouter()
 
   return (
-    <div className="bg-background-secondary relative overflow-hidden px-4 pt-8 pb-20 sm:pb-32">
+    <div className="bg-background-secondary relative overflow-hidden px-4 pt-8 pb-20 sm:pb-8">
       <div className="mx-auto max-w-screen-xl">
         {/* Container with border and gradient */}
         <div className="border-background/50 relative mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-gradient-to-br from-[rgb(12,3,42)] to-[rgb(40,20,80)] backdrop-blur-sm">

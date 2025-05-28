@@ -1,6 +1,4 @@
 import { Rettiwt } from "rettiwt-api"
-import { db, userCookiesTable } from "@squib/db"
-import { eq } from "drizzle-orm"
 
 /**
  * Get a Twitter client instance, optionally using a specific user's credentials
@@ -21,15 +19,19 @@ export async function getTwitterClient(
   if (userId) {
     try {
       console.log("Querying userCookiesTable for userId:", userId)
-      const userCookies = await db
-        .select()
-        .from(userCookiesTable)
-        .where(eq(userCookiesTable.userId, userId))
-      console.log("Query result:", JSON.stringify(userCookies))
+      // const userCookies = await db
+      //   .select()
+      //   .from(userCookiesTable)
+      //   .where(eq(userCookiesTable.userId, userId))
+      // console.log("Query result:", JSON.stringify(userCookies))
+
+      const userCookies = {
+        twitterCookie: "twitterCookie",
+      }
 
       // Make sure we found cookies and there's at least one record
-      if (userCookies && userCookies.length > 0) {
-        const twitterCookie = userCookies[0].twitterCookie as string
+      if (userCookies) {
+        const twitterCookie = userCookies.twitterCookie as string
         console.log(
           "Found Twitter cookie:",
           twitterCookie ? "Yes (length: " + twitterCookie.length + ")" : "No"

@@ -64,28 +64,13 @@ export {
 
 // Export schema tables
 export const {
-  usersTable,
-  agentsTable,
   actionsTable,
 
-  elizaAgentTable,
+  processTable,
 
-  usersOnboardingTable,
-  agentMetricsTable,
-  subscriptionsTable,
-  agentTopTweetsTable,
-  agentAuthTable,
-  agentBackgroundDataTable,
-  agentBehaviorLimitsTable,
   charactersTable,
-  actionStatusEnum,
-  actionTypeEnum,
-  businessMetricsTable,
-  onboardingProcessTable,
-  businessGoalsTable,
-  userEmailFooterTable,
-  userCookiesTable,
 
+  elizaAgentTable,
   elizaCacheTable,
   elizaComponentTable,
   elizaEmbeddingTable,
@@ -95,8 +80,22 @@ export const {
   elizaParticipantTable,
   elizaRelationshipTable,
   elizaRoomTable,
-  elizaWorldTable,
   elizaTaskTable,
+  elizaWorldTable,
+
+  agentMetricsTable,
+  ongoingAgentRuntimeSessionsTable,
+  agentRuntimeSessionsTable,
+  agentTopTweetsTable,
+
+  businessesTable,
+  businessFinancialsTable,
+
+  inboundContactTable,
+
+  userTrackingTable,
+
+  usersTable,
 } = schema;
 
 // Add cleanup handler for proper connection closing

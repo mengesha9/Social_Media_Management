@@ -1,2 +1,0 @@
-ALTER TABLE "characters" ADD COLUMN "user_id" uuid;--> statement-breakpoint
-ALTER TABLE "characters" ADD CONSTRAINT "characters_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;

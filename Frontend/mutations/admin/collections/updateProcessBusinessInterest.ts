@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "@squib/db"
-import { onboardingProcessTable } from "@squib/db/src/schema"
+import { onboardingProcessTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 
 export const updateProcessBusinessInterest = async (

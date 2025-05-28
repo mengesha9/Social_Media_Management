@@ -1,7 +1,7 @@
 "use server"
 
 import { db, onboardingProcessTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db/src/schema"
+import { businessGoalsTable } from "@squib/db"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { eq } from "drizzle-orm"
 

@@ -1,7 +1,7 @@
 "use server"
 
 import { db, onboardingProcessTable, usersTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db/src/schema"
+import { businessGoalsTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 import { getSignedUrlsForFiles } from "../../../lib/supabase/storage"
 
