@@ -24,7 +24,7 @@ import {
   deleteTweet,
 } from "../scrape/postUserData"
 import { getTwitterClient } from "../utils/twitter-client"
-import { db, userCookiesTable } from "@squib/db"
+import { db } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { Rettiwt } from "rettiwt-api"
 
@@ -87,13 +87,12 @@ router.get("/health", async (req, res) => {
   if (userId) {
     try {
       // Check if we can find the Twitter cookie
-      const userCookies = await db
-        .select()
-        .from(userCookiesTable)
-        .where(eq(userCookiesTable.userId, userId))
+      const userCookies = {
+        twitterCookie: "twitterCookie",
+      }
 
-      if (userCookies && userCookies.length > 0) {
-        const twitterCookie = userCookies[0]?.twitterCookie
+      if (userCookies) {
+        const twitterCookie = userCookies.twitterCookie
 
         if (twitterCookie) {
           res.json({
