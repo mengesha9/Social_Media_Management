@@ -96,6 +96,7 @@ export const {
   elizaRoomTable,
   elizaWorldTable,
   elizaTaskTable,
+  businessGoalsTable,
 } = schema
 
 // Add cleanup handler for proper connection closing
