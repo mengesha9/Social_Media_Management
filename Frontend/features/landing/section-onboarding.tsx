@@ -1,4 +1,5 @@
-import React from "react"
+import Router from "next/router"
+import React, { useRef, useState, useEffect } from "react"
 
 // Define the Step interface for type safety
 interface Step {
@@ -9,6 +10,11 @@ interface Step {
 }
 
 const SectionOnboarding = () => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(true)
+  const [scrollProgress, setScrollProgress] = useState(0)
+
   const steps: Step[] = [
     {
       number: "01",
@@ -24,18 +30,6 @@ const SectionOnboarding = () => {
     },
     {
       number: "02",
-      title: "Instant Checkout",
-      description:
-        "Fast, simple payment to kick off your personalized agent creation. Your 4-week transformation begins here.",
-      features: [
-        "Secure payment processing",
-        "Service terms & agreement",
-        "Immediate onboarding kickoff",
-        "Success page with next steps",
-      ],
-    },
-    {
-      number: "03",
       title: "Brand + Voice Interview",
       description:
         "Deep-dive session to understand your unique voice, tone, and personality. Like onboarding a new team member.",
@@ -47,10 +41,10 @@ const SectionOnboarding = () => {
       ],
     },
     {
-      number: "04",
+      number: "03",
       title: "Tuning Sessions",
       description:
-        "Two dedicated sessions to review, refine, and polish your agent until it sounds exactly like you.",
+        "One or two dedicated sessions to review, refine, and polish your agent until it sounds exactly like you. Our AI engineers will be available to help you with any questions or issues you may have.",
       features: [
         "Initial draft review & feedback",
         "Real-time voice adjustments",
@@ -58,27 +52,121 @@ const SectionOnboarding = () => {
         "Final polish & go-live prep",
       ],
     },
+    {
+      number: "04",
+      title: "Platform Onboarding",
+      description:
+        "Complete setup on the Squib platform with dedicated activation assistance to ensure you're ready to launch.",
+      features: [
+        "Platform dashboard walkthrough",
+        "Digital twin platformsetup",
+        "Ongoing success support",
+      ],
+    },
   ]
+
+  // Check scroll position and update arrow states
+  const checkScrollPosition = () => {
+    if (scrollContainerRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } =
+        scrollContainerRef.current
+      setCanScrollLeft(scrollLeft > 0)
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 1)
+
+      // Calculate scroll progress (0 to 1)
+      const maxScroll = scrollWidth - clientWidth
+      const progress = maxScroll > 0 ? scrollLeft / maxScroll : 0
+      setScrollProgress(progress)
+    }
+  }
+
+  // Scroll to the left
+  const scrollLeft = () => {
+    if (scrollContainerRef.current) {
+      const cardWidth = scrollContainerRef.current.children[0]?.clientWidth || 0
+      const gap = 32 // 2rem gap
+      scrollContainerRef.current.scrollBy({
+        left: -(cardWidth + gap),
+        behavior: "smooth",
+      })
+    }
+  }
+
+  // Scroll to the right
+  const scrollRight = () => {
+    if (scrollContainerRef.current) {
+      const cardWidth = scrollContainerRef.current.children[0]?.clientWidth || 0
+      const gap = 32 // 2rem gap
+      scrollContainerRef.current.scrollBy({
+        left: cardWidth + gap,
+        behavior: "smooth",
+      })
+    }
+  }
+
+  // Set up scroll event listener
+  useEffect(() => {
+    const container = scrollContainerRef.current
+    if (container) {
+      container.addEventListener("scroll", checkScrollPosition)
+      // Initial check
+      checkScrollPosition()
+
+      return () => {
+        container.removeEventListener("scroll", checkScrollPosition)
+      }
+    }
+  }, [])
+
+  // Handle window resize to update scroll position
+  useEffect(() => {
+    const handleResize = () => {
+      checkScrollPosition()
+    }
+    window.addEventListener("resize", handleResize)
+    return () => window.removeEventListener("resize", handleResize)
+  }, [])
 
   // Reusable component for rendering each step box
   const StepBox = ({ step }: { step: Step }) => (
-    <div className="group relative cursor-pointer overflow-hidden rounded-3xl border border-gray-100 bg-white p-8 shadow-sm transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-xl">
+    <div className="group relative max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border border-gray-100 bg-white px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl sm:min-w-[360px]">
       {/* Step Number Badge */}
-      <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-200 shadow-sm">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 shadow-sm">
         <span className="text-lg font-bold text-black">{step.number}</span>
       </div>
 
       {/* Title */}
-      <h3 className="mb-4 text-xl font-bold text-gray-900">{step.title}</h3>
+      <h3 className="mb-3 text-xl font-bold text-gray-900">{step.title}</h3>
 
       {/* Mock Interface Elements */}
-      <div className="mb-6 space-y-4">
+      <div className="mb-4 space-y-4">
         {step.number === "01" && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Email</label>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                <span className="text-gray-500">jane.diaz@example.com</span>
+              <label className="text-sm font-medium text-gray-700">
+                Select Demo Time
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-[#9153C5] bg-[#9153C5]/5 px-3 py-2 text-center">
+                  <div className="text-xs font-medium text-[#9153C5]">
+                    Today
+                  </div>
+                  <div className="text-sm text-gray-700">2:00 PM</div>
+                </div>
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
+                  <div className="text-xs font-medium text-gray-500">
+                    Wed
+                  </div>
+                  <div className="text-sm text-gray-500">4:00 PM</div>
+                </div>
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
+                  <div className="text-xs font-medium text-gray-500">Thurs</div>
+                  <div className="text-sm text-gray-500">10:00 AM</div>
+                </div>
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
+                  <div className="text-xs font-medium text-gray-500">Fri</div>
+                  <div className="text-sm text-gray-500">3:00 PM</div>
+                </div>
               </div>
             </div>
           </div>
@@ -88,41 +176,14 @@ const SectionOnboarding = () => {
           <div className="space-y-3">
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700">
-                Card information
-              </label>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-500">1234 1234 1234 1234</span>
-                  <div className="flex gap-1">
-                    <div className="flex h-6 w-8 items-center justify-center rounded bg-blue-600 text-xs font-bold text-white">
-                      VISA
-                    </div>
-                    <div className="h-6 w-8 rounded bg-red-600"></div>
-                    <div className="h-6 w-8 rounded bg-blue-700"></div>
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                  <span className="text-gray-500">MM/YY</span>
-                </div>
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                  <span className="text-gray-500">CVC</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step.number === "03" && (
-          <div className="space-y-3">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
                 Brand Voice
               </label>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                <span className="text-gray-500">
-                  Professional & Approachable
+              <div className="justify-left flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
+                  Professional
+                </span>
+                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
+                  Authentic
                 </span>
               </div>
             </div>
@@ -130,19 +191,24 @@ const SectionOnboarding = () => {
               <label className="text-sm font-medium text-gray-700">
                 Tone Preference
               </label>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
-                <span className="text-gray-500">Expert with personality</span>
+              <div className="justify-left flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
+                  Genuine
+                </span>
+                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
+                  Kind
+                </span>
               </div>
             </div>
           </div>
         )}
 
-        {step.number === "04" && (
+        {step.number === "03" && (
           <div className="space-y-3">
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-700">
-                  Tuning Progress
+                  Curation Progress
                 </span>
                 <span className="text-sm text-gray-500">85%</span>
               </div>
@@ -152,10 +218,63 @@ const SectionOnboarding = () => {
             </div>
           </div>
         )}
+
+        {step.number === "04" && (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">
+                Activation Checklist
+              </label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2">
+                  <div className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-400">
+                    <svg
+                      className="h-2.5 w-2.5 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                  <span className="text-sm text-gray-700">Agent Creation</span>
+                </div>
+                <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2">
+                  <div className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-400">
+                    <svg
+                      className="h-2.5 w-2.5 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                  <span className="text-sm text-gray-700">
+                    Agent Finetuning + Customization
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-lg bg-[#9153C5]/5 px-3 py-2">
+                  <div className="h-4 w-4 rounded-full border-2 border-gray-300"></div>
+                  <span className="text-sm text-[#9153C5]">
+                    Platform Onboarding
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Description */}
-      <p className="mb-6 text-sm leading-relaxed text-gray-600">
+      <p className="mb-4 text-sm leading-relaxed text-gray-600">
         {step.description}
       </p>
 
@@ -171,33 +290,23 @@ const SectionOnboarding = () => {
 
       {/* Hover Button */}
       <div className="absolute right-8 bottom-8 left-8 translate-y-4 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-        <button className="w-full rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl">
+        <button
+          onClick={() => {
+            Router.push("/schedule-demo")
+          }}
+          className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl">
           {step.number === "01" && "Schedule Demo"}
-          {step.number === "02" && "Start Checkout"}
-          {step.number === "03" && "Begin Interview"}
-          {step.number === "04" && "Start Tuning"}
+          {step.number === "02" && "Begin Interview"}
+          {step.number === "03" && "Start Tuning"}
+          {step.number === "04" && "Access Platform"}
         </button>
       </div>
     </div>
   )
 
-  // Component for vertical column with two stacked boxes
-  const VerticalColumn = ({
-    topStep,
-    bottomStep,
-  }: {
-    topStep: Step
-    bottomStep: Step
-  }) => (
-    <div className="flex-1 space-y-8">
-      <StepBox step={topStep} />
-      <StepBox step={bottomStep} />
-    </div>
-  )
-
   return (
     <section className="bg-white py-16">
-      <div className="mx-auto max-w-6xl px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
         {/* Header */}
         <div className="mb-16 text-center">
           <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">
@@ -207,29 +316,102 @@ const SectionOnboarding = () => {
             The first AI social agent that sounds like a human
           </h2>
           <p className="mx-auto mt-3 mb-12 max-w-2xl text-lg text-gray-500">
-            Our human-in-the-loop process creates a 1:1 digital twin that
+            Our human-in-the-loop process creates a custom digital twin that
             captures your unique voice, personality, and expertise. No more
             robotic posts.
           </p>
         </div>
 
-        {/* Off-centered Grid Layout */}
-        <div className="space-y-8 lg:space-y-0">
-          {/* Mobile: Vertical Stack */}
-          <div className="flex flex-col gap-8 lg:hidden">
+        {/* Carousel Container */}
+        <div className="relative">
+          {/* Navigation Arrows Container */}
+          <div className="absolute -top-16 right-0 z-10 hidden gap-2 md:flex">
+            {/* Left Arrow */}
+            <button
+              onClick={scrollLeft}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-lg transition-all duration-200 ${
+                canScrollLeft
+                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  : "border-gray-200 text-gray-300"
+              }`}
+              aria-label="Scroll left"
+            >
+              <svg
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+            </button>
+
+            {/* Right Arrow */}
+            <button
+              onClick={scrollRight}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-lg transition-all duration-200 ${
+                canScrollRight
+                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  : "border-gray-200 text-gray-300"
+              }`}
+              aria-label="Scroll right"
+            >
+              <svg
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+            </button>
+          </div>
+
+          {/* Scrollable Cards Container */}
+          <div
+            ref={scrollContainerRef}
+            className="scrollbar-hide flex gap-8 overflow-x-auto scroll-smooth pb-4"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          >
             {steps.map((step, index) => (
               <StepBox key={step.number} step={step} />
             ))}
           </div>
 
-          {/* Desktop: 2x2 Grid */}
-          <div className="hidden lg:grid lg:grid-cols-2 lg:gap-8">
-            {steps.map((step, index) => (
-              <StepBox key={step.number} step={step} />
-            ))}
+          {/* Mobile Scroll Indicator - Only visible on small screens */}
+          <div className="mt-6 flex justify-center md:hidden">
+            <div className="relative w-[70%]">
+              {/* Static background line */}
+              <div className="h-1 w-full rounded-full bg-gray-200"></div>
+
+              {/* Moving position indicator */}
+              <div
+                className="absolute top-0 h-1 w-[10%] rounded-full bg-gradient-to-r from-[#9153C5] to-[#7C3AED] transition-all duration-200 ease-out"
+                style={{
+                  left: `${scrollProgress * 90}%`, // 90% because the indicator is 10% wide, so max position is 90%
+                }}
+              ></div>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Hide scrollbar styles */}
+      <style jsx>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
     </section>
   )
 }
