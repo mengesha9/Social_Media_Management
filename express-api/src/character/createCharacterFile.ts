@@ -37,6 +37,132 @@ const config = {
   frequency_penalty: 0.5,
 }
 
+const createPromises = (paths: string[], contentStrings: string[]) => {
+  const prompts = createPromptsForCharacterFile(contentStrings, {
+    accountBio:
+      "VP of AI @Vercel • Creator of @v0 @aisdk • Founder @Turborepo (acquired by @Vercel ) • Angel Investor ",
+    accountName: "Jared Palmer",
+  })
+
+  let returnedPromises: Promise<{
+    response: Together.Chat.Completions.ChatCompletion
+    path: string
+  }>[] = []
+  paths.forEach((path) => {
+    switch (path) {
+      case "bio":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.bioPrompt.system,
+            content: prompts.bioPrompt.content,
+            path: "bio",
+          })
+        )
+        break
+      case "lore":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.lorePrompt.system,
+            content: prompts.lorePrompt.content,
+            path: "lore",
+          })
+        )
+        break
+      case "adjectives":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.adjectivesPrompt.system,
+            content: prompts.adjectivesPrompt.content,
+            path: "adjectives",
+          })
+        )
+        break
+      case "knowledge":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.knowledgePrompt.system,
+            content: prompts.knowledgePrompt.content,
+            path: "knowledge",
+          })
+        )
+        break
+      case "topics":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.topicsPrompt.system,
+            content: prompts.topicsPrompt.content,
+            path: "topics",
+          })
+        )
+        break
+      case "style.post":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.stylePostPrompt.system,
+            content: prompts.stylePostPrompt.content,
+            path: "style.post",
+          })
+        )
+        break
+      case "style.chat":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.styleChatPrompt.system,
+            content: prompts.styleChatPrompt.content,
+            path: "style.chat",
+          })
+        )
+        break
+      case "style.all":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.styleAllPrompt.system,
+            content: prompts.styleAllPrompt.content,
+            path: "style.all",
+          })
+        )
+        break
+      case "messageExamples":
+        returnedPromises.push(
+          generateCharacterFileProperty({
+            system: prompts.messageExamplesPrompt.system,
+            content: prompts.messageExamplesPrompt.content,
+            path: "messageExamples",
+          })
+        )
+    }
+  })
+  return returnedPromises
+}
+
+const assignPathsToCharacterFile = (
+  characterFile: TargetCharacterAttributes,
+  response: { response: Together.Chat.Completions.ChatCompletion; path: string }
+) => {
+  let newCharacterFile = { ...characterFile }
+  let retryPaths: string[] = []
+  try {
+    const path = response.path
+    const parsed = JSON.parse(
+      response.response.choices[0].message?.content || "[]"
+    )
+    if (path.startsWith("style.")) {
+      const [_, subPath] = path.split(".")
+      characterFile.style[subPath as keyof typeof characterFile.style] = parsed
+    } else {
+      characterFile[path as keyof typeof characterFile] = parsed as never
+    }
+  } catch (error) {
+    console.error(`Error parsing ${response.path}`, error)
+    console.log(
+      "The bad json was: ",
+      response.response.choices[0].message?.content
+    )
+
+    retryPaths.push(response.path)
+  }
+  return { newCharacterFile, retryPaths }
+}
 export default async function createCharacterFile(data: ExampleJson) {
   const startTime = Date.now()
   if (!togetherKey) {
@@ -61,81 +187,40 @@ export default async function createCharacterFile(data: ExampleJson) {
 
   let characterFile = {
     system: "",
-    bio: null,
-    lore: null,
+    bio: [],
+    lore: [],
     postExamples: top20ContentStrings,
-    adjectives: null,
-    knowledge: null,
-    topics: null,
-    messageExamples: null,
+    adjectives: [],
+    knowledge: [],
+    topics: [],
+    messageExamples: [[]],
     style: {
-      all: null,
-      chat: null,
-      post: null,
+      all: [],
+      chat: [],
+      post: [],
     },
-  }
+  } as TargetCharacterAttributes
 
-  const prompts = createPromptsForCharacterFile(contentStrings, {
-    accountBio:
-      "VP of AI @Vercel • Creator of @v0 @aisdk • Founder @Turborepo (acquired by @Vercel ) • Angel Investor ",
-    accountName: "Jared Palmer",
-  })
-
-  let errors: { field: string; error: any }[] = []
-
-  // loop to create basic string[] properties
-
-  const promises = [
-    generateCharacterFileProperty({
-      system: prompts.bioPrompt.system,
-      content: prompts.bioPrompt.content,
-      path: "bio",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.lorePrompt.system,
-      content: prompts.lorePrompt.content,
-      path: "lore",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.adjectivesPrompt.system,
-      content: prompts.adjectivesPrompt.content,
-      path: "adjectives",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.knowledgePrompt.system,
-      content: prompts.knowledgePrompt.content,
-      path: "knowledge",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.topicsPrompt.system,
-      content: prompts.topicsPrompt.content,
-      path: "topics",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.stylePostPrompt.system,
-      content: prompts.stylePostPrompt.content,
-      path: "style.post",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.styleChatPrompt.system,
-      content: prompts.styleChatPrompt.content,
-      path: "style.chat",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.styleAllPrompt.system,
-      content: prompts.styleAllPrompt.content,
-      path: "style.all",
-    }),
-    generateCharacterFileProperty({
-      system: prompts.messageExamplesPrompt.system,
-      content: prompts.messageExamplesPrompt.content,
-      path: "messageExamples",
-    }),
+  // initial path
+  const initialPaths = [
+    "bio",
+    "lore",
+    "adjectives",
+    "knowledge",
+    "topics",
+    "style.post",
+    "style.all",
+    "style.chat",
+    "messageExamples",
   ]
+  let retryPaths: string[] = []
+  const initialPromises = createPromises(initialPaths, contentStrings)
+  console.log("sending out initial promises")
+  const initialResponses = await Promise.all(initialPromises)
 
-  const responses = await Promise.all(promises)
+  console.log("finished initial promises")
 
-  responses.forEach((response, _) => {
+  initialResponses.forEach((response, _) => {
     try {
       const path = response.path
       const parsed = JSON.parse(
@@ -149,21 +234,38 @@ export default async function createCharacterFile(data: ExampleJson) {
         characterFile[path as keyof typeof characterFile] = parsed as never
       }
     } catch (error) {
-      console.error("Error parsing response", error)
-      errors.push({
-        field: response.path,
-        error: error,
-      })
+      console.error(`Error parsing ${response.path}`, error)
+      console.log(
+        "The bad json was: ",
+        response.response.choices[0].message?.content
+      )
+
+      retryPaths.push(response.path)
     }
   })
+
+  console.log("finished initial paths")
+
+  let retryCounter = 0
+  while (retryCounter < 3 || retryPaths.length > 0) {
+    console.log("Retrying paths: ", retryPaths)
+    console.log("Retry counter: ", retryCounter)
+    const retryPromises = createPromises(retryPaths, contentStrings)
+    const retryResponses = await Promise.all(retryPromises)
+
+    retryResponses.forEach((response, _) => {
+      const { newCharacterFile, retryPaths: newRetryPaths } =
+        assignPathsToCharacterFile(characterFile, response)
+      characterFile = newCharacterFile
+      retryPaths = newRetryPaths
+    })
+    retryCounter++
+  }
 
   console.log(`Created character file in ${Date.now() - startTime}ms`)
 
   return {
-    data: {
-      characterFile,
-      errors,
-    },
+    data: characterFile,
     error: null,
   }
 }

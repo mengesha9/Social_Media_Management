@@ -29,7 +29,7 @@ export function ScrapeActionForm() {
       return
     }
 
-    const { data: scrapeData, error } = await createScrapeJob(data)
+    const { error } = await createScrapeJob(data)
 
     if (error) {
       toast({
@@ -37,6 +37,11 @@ export function ScrapeActionForm() {
         description: "Failed to create scrape job",
       })
       return
+    } else {
+      toast({
+        title: `${data.name} Scraping Job Created`,
+        description: "Come back later when it is done",
+      })
     }
   }
 
@@ -96,7 +101,12 @@ export function ScrapeActionForm() {
               </FormItem>
             )}
           />
-          <Button type="submit" className="mt-2 w-fit" size="sm">
+          <Button
+            loading={form.formState.isSubmitting}
+            type="submit"
+            className="mt-2 w-fit"
+            size="sm"
+          >
             Scrape
           </Button>
         </form>

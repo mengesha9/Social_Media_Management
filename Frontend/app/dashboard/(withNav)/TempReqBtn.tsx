@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
+import { toast } from "@/utils/toast"
 import React, { useState } from "react"
 
 const ex = {
@@ -271,11 +272,15 @@ export default function TempReqBtn() {
         `${process.env.NEXT_PUBLIC_GO_API_URL}/enigma/create`,
         {
           method: "POST",
-          body: JSON.stringify({ username: "jaredpalmer" }),
+          body: JSON.stringify({ username: "jaredpalmer", name: "New File" }),
         }
       )
       if (!res.ok) {
-        throw new Error(`Failed to create agent, got: ${res.statusText}`)
+        toast({
+          title: "Error",
+          description: `Failed to create agent, got: ${res.statusText}`,
+          variant: "destructive",
+        })
       }
 
       const { characterFile, errors } = await res.json()

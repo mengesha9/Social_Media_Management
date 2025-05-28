@@ -9,7 +9,7 @@ import { charactersTable, db } from "@squib/db"
 const router = Router()
 
 router.post("/create", async (req, res) => {
-  const { username, name, websites } = req.body
+  const { username, name, websites, userId } = req.body
 
   if (!username || !name) {
     return res.status(400).json({ error: "Missing required fields" })
@@ -26,7 +26,9 @@ router.post("/create", async (req, res) => {
   //   return res.status(500).json({ error: `Error scraping data: ${error}` })
   // }
 
-  creationRoutine(username, name, websites)
+  console.log("starting creation routine")
+  // dont start this asynchronously, we dont want to block the request
+  creationRoutine(username, name, websites, userId)
 
   // this has 541 tweets inside, we will use it to test training the char files
 
@@ -36,37 +38,44 @@ router.post("/create", async (req, res) => {
 const creationRoutine = async (
   username: string,
   name: string,
-  websites: string
+  websites: string,
+  userId: string
 ) => {
   const exData = exampleJson
 
+  console.log("starting creation routine with example data")
+
   const { data, error } = await createCharacterFile(exData)
-  await db.insert(charactersTable).values({
-    username,
-    name,
-    websites,
-    error: error,
-    finishedAt: new Date(),
-    adjectives: data?.characterFile.adjectives || [],
-    bio: data?.characterFile.bio || [],
-    knowledge: data?.characterFile.knowledge || [],
-    lore: data?.characterFile.lore || [],
-    style: {
-      all: data?.characterFile.style?.all || [],
-      chat: data?.characterFile.style?.chat || [],
-      post: data?.characterFile.style?.post || [],
-    },
-    topics: data?.characterFile.topics || [],
-    postExamples: data?.characterFile.postExamples || [],
-    plugins: [
-      "@elizaos/plugin-twitter",
-      "@elizaos/plugin-openai",
-      "@elizaos/plugin-bootstrap",
-      "@elizaos/plugin-sql",
-    ],
-    messageExamples: data?.characterFile.messageExamples || [],
-    systemPrompt: data?.characterFile.system || "",
-  })
+  if (!data || error) {
+    console.error(error)
+    return
+  }
+  try {
+    console.log("We would insert this, but we are skipping it for now")
+    // await db.insert(charactersTable).values({
+    //   username,
+    //   name,
+    //   websites,
+    //   userId: userId ? userId : null,
+    //   error: error,
+    //   finishedAt: new Date(),
+    //   adjectives: data.adjectives || [],
+    //   bio: data.bio || [],
+    //   knowledge: data.knowledge || [],
+    //   lore: data.lore || [],
+    //   style: {
+    //     all: data.style?.all || [],
+    //     chat: data.style?.chat || [],
+    //     post: data.style?.post || [],
+    //   },
+    //   topics: data.topics || [],
+    //   postExamples: data.postExamples || [],
+    //   messageExamples: data.messageExamples || [],
+    //   system: data.system || "",
+    // })
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 export default router

@@ -20,7 +20,7 @@ func NewCharacterService(apiClient *client.Client, elizaService *ElizaService) *
 	}
 }
 
-func (s *CharacterService) CreateCharacter(username string, name string, websites string) error {
+func (s *CharacterService) CreateCharacter(username string, name string, websites string, userId string) error {
 	// later we will add rpc with the express-api, but for now we will just
 	// directly call the url http://host.docker.internal/character/create
 	// with the body { username: string, email: "t", password: "t", userId: "t" }
@@ -29,6 +29,7 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 		"username": username,
 		"name":     name,
 		"websites": websites,
+		"userId":   userId,
 	})
 
 	if err != nil {
