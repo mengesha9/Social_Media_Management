@@ -1,18 +1,16 @@
 import {
-  agentsTable,
   charactersTable,
-  onboardingProcessTable,
+  elizaAgentTable,
+  processTable,
   usersTable,
 } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 
 // Collection Items
 export type CharacterCollectionItem = InferSelectModel<typeof charactersTable>
-export type AgentCollectionItem = InferSelectModel<typeof agentsTable>
+export type AgentCollectionItem = InferSelectModel<typeof elizaAgentTable>
 export type UserCollectionItem = InferSelectModel<typeof usersTable>
-export type ProcessCollectionItem = InferSelectModel<
-  typeof onboardingProcessTable
->
+export type ProcessCollectionItem = InferSelectModel<typeof processTable>
 
 // Collection Slugs
 export type CollectionSlug =
