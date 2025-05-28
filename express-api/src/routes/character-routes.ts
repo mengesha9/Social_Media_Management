@@ -55,15 +55,15 @@ const creationRoutine = async (
 
   console.log("refining character file now")
 
-  const { data: refinedData, error: refinedError } = await refineCharacterFile(
-    data,
-    exData
-  )
+  // const { data: refinedData, error: refinedError } = await refineCh`aracterFile(
+  //   data,
+  //   exData
+  // )
 
-  if (!refinedData || refinedError) {
-    console.error("Failed to refine character file", refinedError)
-    return
-  }
+  // if (!refinedData || refinedError) {
+  //   console.error("Failed to refine character file", refinedError)
+  //   return
+  // }
 
   try {
     console.log("We would insert this, but we are skipping it for now, ", data)
