@@ -42,13 +42,11 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
-
       - name: Create staging env file
         run: |
           echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
           echo "# In production, real environment variables should be configured" >> ./agent-api/.env
           echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
-
       # Build and push Vector image
       - name: Build and push Vector image
         uses: docker/build-push-action@v5
@@ -148,7 +146,6 @@ jobs:
           echo "COMMIT_SHA=$(git rev-parse HEAD)" >> version.txt
           echo "BRANCH=preview-deployment" >> version.txt
           echo "ENVIRONMENT=staging" >> version.txt
-
       - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:
@@ -181,61 +178,40 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
-
-
       - name: Prepare staging compose file
 
         run: |
           # Copy the compose.dev.yaml to a temporary file
           cp ./agent-api/docker-compose-dev.yml ./docker-compose.yml.new
-
           # Update image tags to use staging versions
           sed -i 's/magacek\/staging-/magacek\/staging-/g' ./docker-compose.yml.new
-
           # Update ports for staging environment
           sed -i 's/6379:6379/6380:6379/g' ./docker-compose.yml.new
           sed -i 's/8081:8081/8082:8081/g' ./docker-compose.yml.new
           sed -i 's/5432:5432/5433:5432/g' ./docker-compose.yml.new
-
           # Comment out build contexts
           sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
-
-
-
-
           # Debug output
           echo "Contents of current directory:"
           ls -la
           echo "Contents of docker-compose.yml.new:"
           cat ./docker-compose.yml.new
-
       - name: Deploy to staging server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to staging server"
-
           # Clean up existing deployment
           ssh -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
             cd ~/app
-            echo "Pulling env variables from vercel"
-            vercel env pull .env.preview --yes --environment=preview
-            docker compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
             rm -f docker-compose.yml
           "
-
           # Deploy new version
           scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/app/docker-compose.yml"
           ssh -v -o StrictHostKeyChecking=accept-new "${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}" "
             cd ~/app
-            docker compose pull
-            docker compose up -d
-            docker compose ps
-            docker compose ps -q | xargs docker inspect -f '{{.State.Status}}' | grep -v running && docker-compose logs || echo 'All containers running'
+            ./deploy.sh
           "
-
           echo "Deployment completed successfully!"

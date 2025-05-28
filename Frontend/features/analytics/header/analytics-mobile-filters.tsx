@@ -2,17 +2,17 @@ import { Button } from "@/components/ui/button"
 import {
   Drawer,
   DrawerContent,
-  DrawerFooter,
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { ActionApprovalStates } from "@/types/agent"
-import { FilterXIcon, FunnelIcon } from "lucide-react"
+import { FilterXIcon } from "lucide-react"
 import React from "react"
 import AgentActivityFilters from "../timeline/agent-activity-filters"
 import { Separator } from "@/components/ui/separator"
+import { FunnelIcon } from "@heroicons/react/24/outline"
 
 export default function AnalyticsMobileFilters() {
   return (
