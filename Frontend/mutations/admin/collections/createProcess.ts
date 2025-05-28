@@ -3,10 +3,7 @@
 import { sendWelcomeEmail } from "@/mutations/admin/collections/email-service"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { db, usersTable } from "@squib/db"
-import {
-  businessGoalsTable,
-  onboardingProcessTable,
-} from "@squib/db/src/schema"
+import { businessGoalsTable, onboardingProcessTable } from "@squib/db"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { eq, InferInsertModel } from "drizzle-orm"
 import { generateSecurePassword } from "./password-generator"

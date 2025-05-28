@@ -2,7 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, onboardingProcessTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db/src/schema"
+import { businessGoalsTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 
 export const fetchOnboardingProcess = async (): Promise<{
