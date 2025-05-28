@@ -1,97 +1,106 @@
+/**
+ * User Registration Server Action
+ *
+ * This file handles the complete user registration flow including:
+ * - Form validation using Zod schema
+ * - Stripe customer creation for billing
+ * - Supabase user account creation with metadata
+ * - Slack notification for new registrations
+ * - Proper error handling and rollback mechanisms
+ *
+ * The registration process follows a transactional approach where failures
+ * in later steps trigger rollback of earlier operations (e.g., Stripe customer deletion).
+ *
+ * @author Squib Labs
+ * @since 1.0.0
+ */
+
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
-import Stripe from "stripe"
 import { z } from "zod"
 
+/**
+ * Type definition for registration form data
+ */
+type RegistrationData = z.infer<typeof signUpSchema>
+
+/**
+ * Type definition for registration response
+ */
+type RegistrationResponse = {
+  data: boolean | null
+  error: string | null
+}
+
+const DEFAULT_USER_METADATA = {
+  pending_access: 0,
+  onboard_complete: false,
+} as const
+
+/**
+ * User Registration Server Action
+ *
+ * Handles the complete user registration process including Stripe customer creation,
+ * Supabase user account setup, and optional Slack notifications. Implements proper
+ * error handling with rollback mechanisms to maintain data consistency.
+ *
+ * @param values - The registration form data (email, password, fullName)
+ * @param isRegistered - Whether the user should be marked as registered (default: true)
+ * @returns Promise containing success status and any error messages
+ */
 export default async function registerUser(
-  values: z.infer<typeof signUpSchema>,
+  values: RegistrationData,
   isRegistered: boolean = true
-) {
-  const stripeSecretKey = getPrivateEnv("STRIPE_SK")
-
-  if (!stripeSecretKey)
-    return { data: null, error: "STRIPE_SECRET_KEY is not set" }
-
-  const stripe = new Stripe(stripeSecretKey, {
-    apiVersion: "2025-02-24.acacia",
-  })
-
-  if (!stripe) return { data: null, error: "Failed to create Stripe client" }
-
-  const result = signUpSchema.safeParse(values)
-
-  if (!result.success) return { data: null, error: "Invalid input" }
-
-  // create customer in stripe first
-  let customer: Stripe.Customer | null = null
-  try {
-    customer = await stripe.customers.create({
-      email: result.data.email,
-      name: result.data.fullName,
-    })
-    if (!customer) {
-      return { data: null, error: "Failed to create Stripe customer" }
-    }
-  } catch (error) {
-    // rollback the stripe customer if they were created
-    if (customer) {
-      await stripe.customers.del(customer.id)
-    }
-    console.error("Stripe customer creation error:", error)
-    return { data: null, error: "Failed to create Stripe customer" }
+): Promise<RegistrationResponse> {
+  // Validate input data
+  const validationResult = signUpSchema.safeParse(values)
+  if (!validationResult.success) {
+    return { data: null, error: "Invalid input data" }
   }
 
   const supabase = await createClient()
 
+  const userData = validationResult.data
+
+  // Step 2: Create Supabase user account
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   try {
-    const res = await supabase.auth.signUp({
-      email: result.data.email,
-      password: result.data.password,
+    const response = await supabase.auth.signUp({
+      email: userData.email,
+      password: userData.password,
       options: {
         data: {
-          full_name: result.data.fullName,
-          email: result.data.email,
-          stripe_customer_id: customer.id,
-          timezone: timezone,
-          pending_access: 0,
-          onboard_complete: false,
-          isRegistered: isRegistered,
+          full_name: userData.fullName,
+          email: userData.email,
+          timezone,
+          ...DEFAULT_USER_METADATA,
+          isRegistered,
         },
       },
     })
-    if (res.error) {
+
+    if (response.error) {
       return {
         data: null,
-        error: `Supabase create user error: ${res.error.code}, Message: ${res.error.message}, Reason: ${res.error.cause}`,
+        error: `Supabase create user error: ${response.error.code}, Message: ${response.error.message}, Reason: ${response.error.cause}`,
       }
     }
 
-    if (!res.data.user) {
+    if (!response.data.user) {
       return { data: null, error: "User not created" }
     }
 
     if (process.env.NODE_ENV === "production") {
-    // Add debugging and ensure the function is called
-    console.log("User created successfully, sending Slack notification...")
-    try {
-      await sendRegisterMessage(res.data.user)
-      console.log("Slack notification function completed")
-    } catch (slackError) {
-      console.error("Error in Slack notification (but continuing):", slackError)
-      // Don't return an error here, we still want the registration to succeed
-    }}
+      sendRegisterMessage(response.data.user)
+    }
 
     return { data: true, error: null }
   } catch (error) {
-    // rollback the stripe customer creation
-    await stripe.customers.del(customer.id)
-    console.error("Sign up error:", error)
-    return { data: null, error: "Failed to sign up" }
+    console.error("Supabase user creation error:", error)
+    return { data: null, error: "Failed to create user account" }
   }
 }

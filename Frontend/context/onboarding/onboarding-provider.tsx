@@ -4,6 +4,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
 import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
 import { toast } from "@/utils/toast"
+import { businessGoalsTable, onboardingProcessTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
   CalendarArrowDown,
@@ -15,10 +16,6 @@ import {
   UserIcon,
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
-import {
-  businessGoalsTable,
-  onboardingProcessTable,
-} from "../../../packages/db/src/schema"
 
 export type OnboardingContent = {
   icon: React.ComponentType<{ className?: string }>

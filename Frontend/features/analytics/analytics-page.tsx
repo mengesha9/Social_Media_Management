@@ -1,15 +1,15 @@
 import { AgentAnalyticsProvider } from "@/context/analytics-provider"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
+import getAgentInitialActions from "@/fetches/agent/getAgentInitialActions"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
 import { Suspense } from "react"
 import AnalyticsBody from "./analytics-body"
+import AnalyticsBodySkeleton from "./analytics-body-skeleton"
 import AnalyticsHeader, {
   AnalyticsHeaderSkeleton,
 } from "./header/analytics-header"
-import getAgentInitialActions from "@/fetches/agent/getAgentInitialActions"
-import AnalyticsBodySkeleton from "./analytics-body-skeleton"
 
 export default function AnalyticsPage({
   params,

@@ -17,10 +17,8 @@ export async function getUserInfo() {
     where: eq(usersTable.id, data.user.id),
     with: {
       agents: true,
-      subscriptions: true,
       agentRuntimeSessions: true,
       ongoingAgentRuntimeSessions: true,
-      businessMetrics: true,
     },
   })
   if (!user) {

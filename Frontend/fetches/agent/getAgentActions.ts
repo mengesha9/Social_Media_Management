@@ -1,4 +1,4 @@
-import { actionsTable, agentsTable, db } from "@squib/db"
+import { actionsTable, elizaAgentTable, db } from "@squib/db"
 import { asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
 import { and } from "drizzle-orm"
 import {
@@ -157,8 +157,8 @@ export async function getAgentActionsWithFilters(
       actionsReplies,
       actionsInteractions,
     ] = await Promise.all([
-      db.query.agentsTable.findFirst({
-        where: eq(agentsTable.id, agentId),
+      db.query.elizaAgentTable.findFirst({
+        where: eq(elizaAgentTable.id, agentId),
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions),

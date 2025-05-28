@@ -5,7 +5,7 @@ export enum Arr {
   B = "250K_500K",
   C = "500K_1M",
   D = "1M_5M",
-  E = "MORE_5M"
+  E = "MORE_5M",
 }
 
 export enum Acv {
@@ -14,7 +14,7 @@ export enum Acv {
   C = "1K_5K",
   D = "5K_10K",
   E = "10K_20K",
-  F = "MORE_20K"
+  F = "MORE_20K",
 }
 
 export enum Ltv {
@@ -23,7 +23,7 @@ export enum Ltv {
   C = "2K_5K",
   D = "5K_10K",
   E = "10K_20K",
-  F = "MORE_20K"
+  F = "MORE_20K",
 }
 
 export enum ReferralSource {
@@ -33,34 +33,8 @@ export enum ReferralSource {
   GOOGLE = "GOOGLE",
   EMAIL = "EMAIL",
   REFERRAL = "REFERRAL",
-  OTHER = "OTHER"
+  OTHER = "OTHER",
 }
-
-export const ONBOARDING_HOUR_LABEL_ARRAY = [
-  "Less than 1",
-  "1 to 3",
-  "3 to 6",
-  "6 to 10",
-  "More than 10",
-]
-export const ONBOARDING_INDUSTRY_OPTIONS = [
-  { value: "technology", label: "Technology" },
-  { value: "healthcare", label: "Healthcare" },
-  { value: "finance", label: "Finance" },
-  { value: "e-commerce", label: "E-commerce" },
-  { value: "education", label: "Education" },
-  { value: "manufacturing", label: "Manufacturing" },
-  { value: "hospitality", label: "Hospitality" },
-  { value: "real-estate", label: "Real Estate" },
-  { value: "other", label: "Other" },
-] as Option[]
-export const ONBOARDING_SOCIAL_CHANNEL_OPTIONS = [
-  { value: "facebook", label: "Facebook" },
-  { value: "instagram", label: "Instagram" },
-  { value: "twitter", label: "Twitter" },
-  { value: "linkedin", label: "LinkedIn" },
-  { value: "tiktok", label: "TikTok" },
-] as Option[]
 
 export const ONBOARDING_ARR_OPTIONS = [
   { value: Arr.A, label: "Less than $250k" },
