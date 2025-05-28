@@ -23,12 +23,6 @@ export const links = [
     id: "about",
   },
   {
-    icon: CreditCardIcon,
-    label: "Pricing",
-    href: "/#pricing",
-    id: "pricing",
-  },
-  {
     icon: EnvelopeIcon,
     label: "Contact",
     href: "/contact",

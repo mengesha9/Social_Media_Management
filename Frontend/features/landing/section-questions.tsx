@@ -23,7 +23,7 @@ const content = [
   {
     header: "How does pricing work?",
     content:
-      "We offer two pricing tiers based on your business needs: monthly and enterprise. For the monthly plan, Squib's AI developers will research, develop, iterate and fine-tune your agent to be an exact replica of your brand. Pricing starts at $1,000 per month per agent. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
+      "We offer two pricing tiers based on your business needs: monthly and enterprise. For the monthly plan, Squib's AI developers will research, develop, iterate and fine-tune your agent to be an exact replica of your brand. Reach out to us at hi@heysquib.com to get started. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
   },
   {
     header: "How can I track my agents?",

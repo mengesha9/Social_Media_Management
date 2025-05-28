@@ -6,7 +6,6 @@ import SectionFeatures from "./section-features"
 import SectionCta from "./ui/section-cta"
 import { SectionBento } from "./section-bento"
 import SectionCoreFunctions from "./section-core-functions"
-import SectionPricing from "./section-pricing"
 
 const LandingMain = () => {
   return (
@@ -18,7 +17,6 @@ const LandingMain = () => {
         <SectionImpact />
         <SectionFeatures />
       </div>
-      <SectionPricing />
       <SectionCta />
     </main>
   )
