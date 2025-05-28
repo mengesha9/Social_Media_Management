@@ -1,11 +1,11 @@
-import { BaseAgent } from "./base-agent.js";
+import { BaseAgent } from "./base-agent.js"
 
 export class LoreAgent extends BaseAgent {
   getSystemPrompt() {
     return `You are an expert at analyzing social media content and extracting personal/professional lore.
 Your task is to analyze tweets and extract 20-40 distinct pieces of personal and professional lore about the user.
 Each lore item should be a full sentence describing something specific about them - their experiences, accomplishments, beliefs, preferences, habits, memorable moments, etc.
-You must respond ONLY with valid JSON format that can be parsed by JavaScript's JSON.parse.`;
+You must respond ONLY with valid JSON format that can be parsed by JavaScript's JSON.parse.`
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
@@ -74,7 +74,7 @@ VALID Example format (this is exactly how your entire response should be structu
   ]
 }
 
-Ensure your response contains ONLY the JSON object with the lore array.`;
+Ensure your response contains ONLY the JSON object with the lore array.`
   }
 
   async generate(username, profile, topTweets, recentTweets) {
@@ -93,7 +93,7 @@ Ensure your response contains ONLY the JSON object with the lore array.`;
         },
       },
       required: ["lore"],
-    };
+    }
 
     const result = await super.generate(
       username,
@@ -101,8 +101,8 @@ Ensure your response contains ONLY the JSON object with the lore array.`;
       topTweets,
       recentTweets,
       schema
-    );
+    )
 
-    return { lore: result.lore || [] };
+    return { lore: result.lore || [] }
   }
 }

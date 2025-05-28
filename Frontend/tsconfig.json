@@ -24,6 +24,12 @@
       "@squib/db": ["../packages/db/src"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    "app/dashboard/(noNav)/agents/build/page.tsx.old"
+  ],
   "exclude": ["node_modules"]
 }

@@ -5,11 +5,11 @@ import {
   actionsTable,
   actionStatusEnum,
   actionTypeEnum,
-  agentsTable,
+  elizaAgentTable,
+  InferSelectModel,
 } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
 
-export type AgentInfo = InferSelectModel<typeof agentsTable>
+export type AgentInfo = InferSelectModel<typeof elizaAgentTable>
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 

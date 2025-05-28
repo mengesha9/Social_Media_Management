@@ -1,0 +1,1 @@
+ALTER TABLE "eliza"."agents" DROP CONSTRAINT "name_unique";

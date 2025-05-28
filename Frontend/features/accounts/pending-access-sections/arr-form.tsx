@@ -22,10 +22,7 @@ import {
   ONBOARDING_LTV_OPTIONS,
   ONBOARDING_REFERRAL_OPTIONS,
 } from "@/constants/user/onboarding-constants"
-import {
-  saveBusinessMetrics,
-  type BusinessMetricsInput,
-} from "@/fetches/user/saveBusinessMetrics"
+import { saveBusinessMetrics } from "@/fetches/user/saveBusinessMetrics"
 import { businessSchema } from "@/schemas/accounts/business-schema"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -47,11 +44,8 @@ export default function ArrForm() {
   })
 
   const onSubmit = async (values: FormValues) => {
-    try {
-      // Call the server action to save business metrics
-      const { data, error } = await saveBusinessMetrics(
-        values as BusinessMetricsInput
-      )
+    // Call the server action to save business metrics
+    const { data, error } = await saveBusinessMetrics(values)
 
       if (error || !data) {
         toast({
@@ -62,21 +56,13 @@ export default function ArrForm() {
         return
       }
 
-      // Force a complete page refresh to ensure data is reloaded
-      // Add a timestamp to prevent caching
-      window.location.href = `/accounts/pending-access?t=${Date.now()}`
-    } catch (error) {
-      console.error("Error submitting form:", error)
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred",
-        variant: "destructive",
-      })
-    }
+    // Force a complete page refresh to ensure data is reloaded
+    // Add a timestamp to prevent caching
+    window.location.href = `/accounts/pending-access?t=${Date.now()}`
   }
 
   return (
-    <div className="mt-4 mx-auto w-full max-w-2xl flex flex-col gap-4 rounded-md border bg-background p-3 sm:p-4">
+    <div className="mx-auto mt-4 flex w-full max-w-2xl flex-col gap-4 rounded-md border border-gray-200 bg-white p-4">
       <div className="flex flex-col gap-2">
         <h1 className="text-base sm:text-lg font-medium">Welcome to Squib</h1>
         <p className="text-xs sm:text-sm text-gray-500">

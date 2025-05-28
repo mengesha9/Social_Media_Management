@@ -1,3 +1,5 @@
+"use server"
+
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { parseJsonSafely } from "./parseJsonSafely"
 import { withRetry } from "./withRetry"
