@@ -13,7 +13,10 @@ export default async function AdminCollectionsPage() {
     notFound()
   }
 
-  if (data.email !== "dj@heysquib.com") {
+  if (
+    data.email !== "dj@heysquib.com" &&
+    data.email !== "dclerici77@gmail.com"
+  ) {
     notFound()
   }
 

@@ -1,8 +1,8 @@
-import { BaseAgent } from "./base-agent.js";
+import { BaseAgent } from "./base-agent.js"
 
 export class MessageExamplesAgent extends BaseAgent {
   getSystemPrompt() {
-    return "You are a specialized agent focused on creating authentic message examples that capture a person's communication style. Your task is to analyze their social media presence and generate 4 realistic conversation examples that demonstrate their typical interactions, expertise sharing, and personality. Each conversation MUST follow a strict pattern: first a message from another person, then a response from the target user. Messages must strictly alternate between other people and the target user. Each example should feel natural and match their voice. You must respond ONLY with valid JSON format that can be parsed by JavaScript's JSON.parse. Each message must have exactly the properties 'user' and 'content', with no other properties.";
+    return "You are a specialized agent focused on creating authentic message examples that capture a person's communication style. Your task is to analyze their social media presence and generate 4 realistic conversation examples that demonstrate their typical interactions, expertise sharing, and personality. Each conversation MUST follow a strict pattern: first a message from another person, then a response from the target user. Messages must strictly alternate between other people and the target user. Each example should feel natural and match their voice. You must respond ONLY with valid JSON format that can be parsed by JavaScript's JSON.parse. Each message must have exactly the properties 'user' and 'content', with no other properties."
   }
 
   buildPrompt(username, profile, topTweetsText, recentTweetsText) {
@@ -123,7 +123,7 @@ VALID Example format (this is exactly how your entire response should be structu
       "content": "Automation is key. We use Pipeline for outreach and have automated 80% of our lead gen process. Lets us focus on high-value conversations instead of manual tasks."
     }
   ]
-}`;
+}`
   }
 
   async generate(username, profile, topTweets, recentTweets) {
@@ -147,7 +147,7 @@ VALID Example format (this is exactly how your entire response should be structu
       },
       required: ["messageExamples"],
       additionalProperties: false,
-    };
+    }
 
     try {
       const result = await super.generate(
@@ -156,7 +156,7 @@ VALID Example format (this is exactly how your entire response should be structu
         topTweets,
         recentTweets,
         schema
-      );
+      )
 
       // Process the messageExamples to sanitize content and handle quotes if they exist
       const sanitizedExamples = result.messageExamples.map((message) => {
@@ -165,24 +165,24 @@ VALID Example format (this is exactly how your entire response should be structu
           let sanitizedContent = message.content
             .replace(/(?<!\\)["']/g, "") // Remove unescaped quotes
             .replace(/\\"/g, "") // Remove escaped quotes too to be safe
-            .trim();
+            .trim()
 
           return {
             user: message.user || "",
             content: sanitizedContent,
-          };
+          }
         }
 
-        return message;
-      });
+        return message
+      })
 
       // Return the processed examples
-      return { messageExamples: sanitizedExamples };
+      return { messageExamples: sanitizedExamples }
     } catch (error) {
       // Log the error but don't provide defaults
-      console.log(`[MessageExamplesAgent] Error: ${error.message}`);
+      console.log(`[MessageExamplesAgent] Error: ${error.message}`)
       // Return an empty array instead of default examples
-      return { messageExamples: [] };
+      return { messageExamples: [] }
     }
   }
 }

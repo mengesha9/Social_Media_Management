@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button"
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { useGenerate } from "@/context/admin/generate-provider"
 import { scrapeSchema } from "@/schemas/admin/actions"
 import { createScrapeJob } from "@/utils/build/createScrapeJob"
 import { toast } from "@/utils/toast"
@@ -12,11 +11,10 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 export function ScrapeActionForm() {
-  const { handleSetScrapingJobId } = useGenerate()
-
   const form = useForm<z.infer<typeof scrapeSchema>>({
     resolver: zodResolver(scrapeSchema),
     defaultValues: {
+      name: "",
       username: "",
       websites: "",
     },
@@ -31,12 +29,7 @@ export function ScrapeActionForm() {
       return
     }
 
-    const sites: string[] = data.websites?.trim() ? [data.websites.trim()] : []
-
-    const { data: scrapeData, error } = await createScrapeJob({
-      username: data.username,
-      websites: sites,
-    })
+    const { error } = await createScrapeJob(data)
 
     if (error) {
       toast({
@@ -44,9 +37,12 @@ export function ScrapeActionForm() {
         description: "Failed to create scrape job",
       })
       return
+    } else {
+      toast({
+        title: `${data.name} Scraping Job Created`,
+        description: "Come back later when it is done",
+      })
     }
-
-    handleSetScrapingJobId(scrapeData)
   }
 
   return (
@@ -65,37 +61,52 @@ export function ScrapeActionForm() {
         >
           <FormField
             control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem className="flex flex-col gap-3">
+                <FormLabel>Name</FormLabel>
+                <Input
+                  placeholder="Enter name for job"
+                  className="focus-visible:ring-0"
+                  {...field}
+                />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
             name="username"
-            render={({ field }) => {
-              return (
-                <FormItem className="flex flex-col gap-3">
-                  <FormLabel>Username</FormLabel>
-                  <Input
-                    placeholder="Enter username"
-                    className="focus-visible:ring-0"
-                    {...field}
-                  />
-                </FormItem>
-              )
-            }}
+            render={({ field }) => (
+              <FormItem className="flex flex-col gap-3">
+                <FormLabel>Username</FormLabel>
+                <Input
+                  placeholder="Enter username"
+                  className="focus-visible:ring-0"
+                  {...field}
+                />
+              </FormItem>
+            )}
           />
           <FormField
             control={form.control}
             name="websites"
-            render={({ field }) => {
-              return (
-                <FormItem className="flex flex-col gap-3">
-                  <FormLabel>Websites</FormLabel>
-                  <Input
-                    placeholder="Enter websites"
-                    className="focus-visible:ring-0"
-                    {...field}
-                  />
-                </FormItem>
-              )
-            }}
+            render={({ field }) => (
+              <FormItem className="flex flex-col gap-3">
+                <FormLabel>Websites</FormLabel>
+                <Input
+                  placeholder="Enter websites (not supported yet)"
+                  className="focus-visible:ring-0"
+                  {...field}
+                />
+              </FormItem>
+            )}
           />
-          <Button type="submit" className="mt-2 w-fit" size="sm">
+          <Button
+            loading={form.formState.isSubmitting}
+            type="submit"
+            className="mt-2 w-fit"
+            size="sm"
+          >
             Scrape
           </Button>
         </form>
