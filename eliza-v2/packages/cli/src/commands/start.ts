@@ -248,6 +248,9 @@ export async function startAgent(
 
   // Pre-load plugins passed directly to the function (these can be Plugin objects)
   for (const plugin of plugins) {
+    logger.info('Processing plugin:', {
+      pluginName: plugin.name,
+    });
     if (isValidPluginShape(plugin)) {
       // Use isValidPluginShape for broader validation
       if (!loadedPluginsMap.has(plugin.name)) {
@@ -271,6 +274,9 @@ export async function startAgent(
   // Process and load plugins specified by name in the character definition
   // encryptedChar.plugins is guaranteed to be string[] according to Character type
   for (const pluginName of encryptedChar.plugins) {
+    logger.info('Processing encryptedChar plugin:', {
+      pluginName,
+    });
     if (typeof pluginName !== 'string') {
       logger.warn(
         `Skipping non-string plugin specifier found in character.plugins: ${JSON.stringify(pluginName)}`
@@ -307,6 +313,7 @@ export async function startAgent(
   );
 
   function loadEnvConfig(): RuntimeSettings {
+    logger.info('Loading env config');
     // Only import dotenv in Node.js environment
     let dotenv = null;
     try {
@@ -320,6 +327,7 @@ export async function startAgent(
     }
 
     function findNearestEnvFile(startDir = process.cwd()) {
+      logger.info('Finding nearest env file');
       let currentDir = startDir;
 
       // Continue searching until we reach the root directory
@@ -349,6 +357,7 @@ export async function startAgent(
 
     // Load the .env file into process.env synchronously
     try {
+      logger.info('Loading .env file synchronously into process.env');
       if (dotenv) {
         const result = dotenv.config(envPath ? { path: envPath } : {});
         if (!result.error && envPath) {
@@ -365,6 +374,7 @@ export async function startAgent(
 
     // Attach to process.env for backward compatibility if available
     if (typeof process !== 'undefined') {
+      logger.info('Attach to process.env for backward compatibility if available');
       for (const [namespace, settings] of Object.entries(namespacedSettings)) {
         process.env[`__namespaced_${namespace}`] = JSON.stringify(settings);
       }
@@ -379,6 +389,7 @@ export async function startAgent(
 
   // Add this function to parse namespaced settings
   function parseNamespacedSettings(env: RuntimeSettings): NamespacedSettings {
+    logger.info('Parse namespaced settings');
     const namespaced: NamespacedSettings = {};
 
     for (const [key, value] of Object.entries(env)) {
@@ -395,24 +406,29 @@ export async function startAgent(
     return namespaced;
   }
 
+  logger.info('Creating runtime');
   const runtime = new AgentRuntime({
     character: encryptedChar,
     // order matters here: make sure plugins are loaded after so they can interact with tasks (degen-intel)
     plugins: [...characterPlugins, ...plugins], // Use the deduplicated list
     settings: loadEnvConfig(),
   });
+  logger.info('Runtime created');
   if (init) {
+    logger.info('Calling init function');
     await init(runtime);
   }
 
+  logger.info('Calling initialize function now');
   // start services/plugins/process knowledge
   await runtime.initialize();
 
+  logger.info('Registering agent to server');
   // add to container
   server.registerAgent(runtime);
 
   // report to console
-  logger.log(`Started ${runtime.character.name} as ${runtime.agentId}`);
+  logger.info(`Started ${runtime.character.name} as ${runtime.agentId}`);
 
   return runtime;
 }
@@ -460,7 +476,8 @@ const startAgents = async (options: {
   if (shouldConfigure) {
     // First-time setup or reconfiguration requested
     if (existingConfig.isDefault) {
-      logger.info("First time setup. Let's configure your Eliza agent.");
+      // removing some console spam too lazy to actually fix
+      // logger.info("First time setup. Let's configure your Eliza agent.");
     } else {
       logger.info('Reconfiguration requested.');
     }
@@ -686,8 +703,8 @@ const startAgents = async (options: {
           logger.info(`Successfully started ${startedAgents.length} agents from project`);
         }
       } else {
-        logger.info('Project found but no agents defined, falling back to default Eliza character');
-        await startAgent(defaultCharacter, server);
+        // logger.info('Project found but no agents defined, falling back to default Eliza character');
+        // await startAgent(defaultCharacter, server);
       }
     } else if (isPlugin && pluginModule) {
       // Before starting with the plugin, prompt for any environment variables it needs

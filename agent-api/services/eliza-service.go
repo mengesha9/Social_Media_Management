@@ -21,8 +21,13 @@ func NewElizaService(elizaSecret string) *ElizaService {
 	}
 }
 
-func (s *ElizaService) GetAgentStatus(agentIDs []string) ([]byte, error) {
-	url := fmt.Sprintf("%s?agentIds=%s", string(models.Status), strings.Join(agentIDs, ","))
+func (s *ElizaService) GetAgentStatus(agentIDs []string, userID string) ([]byte, error) {
+	var url string
+	if userID != "" {
+		url = fmt.Sprintf("%s?userId=%s", string(models.Status), userID)
+	} else {
+		url = fmt.Sprintf("%s?agentIds=%s", string(models.Status), strings.Join(agentIDs, ","))
+	}
 	request, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, err
@@ -46,40 +51,10 @@ func (s *ElizaService) GetAgentStatus(agentIDs []string) ([]byte, error) {
 	return responseBody, nil
 }
 
-func (s *ElizaService) CreateAgent(character *models.ElizaV2RawCharacterFile) ([]byte, error) {
-
-	fullCharacterFile := models.ElizaV2Character{
-		Name: "Test agent",
-		Settings: models.ElizaV2Settings{
-			Model:                  "gpt-4o-mini",
-			UserID:                 "5f7cc284-7789-4cbc-92e6-538bf67f5157",
-			OpenAIKey:              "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",
-			TwitterUsername:        "dominic_clerici",
-			TwitterPassword:        "Rougay06",
-			TwitterEmail:           "dclerici77@gmail.com",
-			InstrumentationEnabled: true,
-			DryRun:                 true,
-			PostIntervalMin:        1,
-			PostIntervalMax:        2,
-			PostBehavior:           "approval",
-			LikeBehavior:           "approval",
-			RepostBehavior:         "approval",
-			ReplyBehavior:          "approval",
-			QuoteBehavior:          "approval",
-		},
-		Plugins:         []string{"@elizaos/plugin-openai", "@elizaos/plugin-bootstrap", "@elizaos/plugin-sql", "@elizaos/plugin-twitter"},
-		Bio:             character.Bio,
-		Lore:            character.Lore,
-		PostExamples:    character.PostExamples,
-		Adjectives:      character.Adjectives,
-		Knowledge:       character.Knowledge,
-		Topics:          character.Topics,
-		MessageExamples: character.MessageExamples,
-		Style:           character.Style,
-	}
+func (s *ElizaService) CreateAgent(character *models.ElizaV2Character) ([]byte, error) {
 
 	body := map[string]interface{}{
-		"characterJson": fullCharacterFile,
+		"characterJson": character,
 	}
 
 	jsonData, err := json.Marshal(body)
@@ -113,7 +88,7 @@ func (s *ElizaService) CreateAgent(character *models.ElizaV2RawCharacterFile) ([
 		return nil, err
 	}
 
-	if elizaCreationResponse.Success == false {
+	if !elizaCreationResponse.Success {
 		return nil, errors.New(elizaCreationResponse.Error.Details)
 	}
 

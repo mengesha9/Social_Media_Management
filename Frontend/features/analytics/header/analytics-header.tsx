@@ -29,14 +29,6 @@ export default function AnalyticsHeader() {
         </div>
         <div className="grid grid-cols-1 items-center gap-2 sm:flex">
           <StartStopDialog user={user} agent={agentData} />
-          <Link
-            href={`/dashboard/agents/build?agentId=${agentData.id}`}
-            className={buttonVariants({
-              variant: "outline",
-            })}
-          >
-            Modify agent <PencilLineIcon className="h-4 w-4" />
-          </Link>
         </div>
       </div>
     </div>
@@ -56,9 +48,6 @@ export function AnalyticsHeaderSkeleton() {
         <div className="grid grid-cols-1 items-center gap-2 sm:flex">
           <Button variant="outline" loading={true}>
             <div className="h-4 w-4" /> Start agent
-          </Button>
-          <Button variant="outline" loading={true}>
-            <div className="h-4 w-4" /> Modify agent
           </Button>
         </div>
       </div>

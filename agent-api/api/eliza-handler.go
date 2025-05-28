@@ -39,7 +39,7 @@ func (h *ElizaHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		response, err := h.elizaService.GetAgentStatus(agentIdsArray)
+		response, err := h.elizaService.GetAgentStatus(agentIdsArray, "")
 		if err != nil {
 			http.Error(w, "Failed to get agent status", http.StatusInternalServerError)
 			return
@@ -60,19 +60,7 @@ func (h *ElizaHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		ctx := r.Context()
-		apiUser, err := h.apiClient.GetUser(ctx, user.ID)
-		if err != nil {
-			http.Error(w, "Failed to get user", http.StatusInternalServerError)
-			return
-		}
-
-		agentIDs := make([]string, len(*apiUser.Agents))
-		for i, agent := range *apiUser.Agents {
-			agentIDs[i] = agent.Id.String()
-		}
-
-		response, err := h.elizaService.GetAgentStatus(agentIDs)
+		response, err := h.elizaService.GetAgentStatus([]string{}, user.ID)
 		if err != nil {
 			http.Error(w, "Failed to get agent status", http.StatusInternalServerError)
 			return
@@ -91,7 +79,7 @@ func (h *ElizaHandler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var character models.ElizaV2RawCharacterFile
+	var character models.ElizaV2Character
 	err = json.Unmarshal(body, &character)
 	if err != nil {
 		fmt.Println("Failed to unmarshal request body", err)

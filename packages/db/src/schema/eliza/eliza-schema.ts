@@ -57,72 +57,64 @@ export type ElizaAgentSettings = {
   REPLY_BEHAVIOR: "auto" | "approval" | "disabled"
 }
 
-export const elizaAgentTable = elizaSchema.table(
-  "agents",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    enabled: boolean("enabled").default(true).notNull(),
-    userId: uuid("userId").references(() => usersTable.id, {
-      onDelete: "cascade",
-    }),
-    createdAt: numberTimestamp("createdAt")
-      .default(sql`now()`)
-      .notNull(),
+export const elizaAgentTable = elizaSchema.table("agents", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  enabled: boolean("enabled").default(true).notNull(),
+  userId: uuid("userId").references(() => usersTable.id, {
+    onDelete: "cascade",
+  }),
+  createdAt: numberTimestamp("createdAt")
+    .default(sql`now()`)
+    .notNull(),
 
-    updatedAt: numberTimestamp("updatedAt")
-      .default(sql`now()`)
-      .notNull(),
+  updatedAt: numberTimestamp("updatedAt")
+    .default(sql`now()`)
+    .notNull(),
 
-    // Character
-    name: text("name").notNull(),
-    username: text("username"),
-    system: text("system").default(""),
-    bio: jsonb("bio")
-      .$type<string | string[]>()
-      .default(sql`'[]'::jsonb`),
-    messageExamples: jsonb("message_examples")
-      .$type<MessageExample[][]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    postExamples: jsonb("post_examples")
-      .$type<string[]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    topics: jsonb("topics")
-      .$type<string[]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    adjectives: jsonb("adjectives")
-      .$type<string[]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    knowledge: jsonb("knowledge")
-      .$type<(string | { path: string; shared?: boolean })[]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    plugins: jsonb("plugins")
-      .$type<string[]>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    settings: jsonb("settings")
-      .$type<ElizaAgentSettings>()
-      .default(sql`'{}'::jsonb`)
-      .notNull(),
-    style: jsonb("style")
-      .$type<{
-        all?: string[]
-        chat?: string[]
-        post?: string[]
-      }>()
-      .default(sql`'{}'::jsonb`)
-      .notNull(),
-  },
-  (table) => {
-    return {
-      nameUnique: unique("name_unique").on(table.name),
-    }
-  }
-)
+  // Character
+  name: text("name").notNull(),
+  username: text("username"),
+  system: text("system").default(""),
+  bio: jsonb("bio")
+    .$type<string | string[]>()
+    .default(sql`'[]'::jsonb`),
+  messageExamples: jsonb("message_examples")
+    .$type<MessageExample[][]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  postExamples: jsonb("post_examples")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  topics: jsonb("topics")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  adjectives: jsonb("adjectives")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  knowledge: jsonb("knowledge")
+    .$type<(string | { path: string; shared?: boolean })[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  plugins: jsonb("plugins")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
+  settings: jsonb("settings")
+    .$type<ElizaAgentSettings>()
+    .default(sql`'{}'::jsonb`)
+    .notNull(),
+  style: jsonb("style")
+    .$type<{
+      all?: string[]
+      chat?: string[]
+      post?: string[]
+    }>()
+    .default(sql`'{}'::jsonb`)
+    .notNull(),
+})
 
 export const elizaAgentRelations = relations(
   elizaAgentTable,

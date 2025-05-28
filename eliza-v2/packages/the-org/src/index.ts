@@ -68,8 +68,8 @@ const availableAgents = enabledAgents.filter(hasRequiredEnvVars);
 if (enabledAgents.length === 0) {
   logger.warn('No agents are enabled in the configuration');
 } else if (availableAgents.length === 0) {
-  logger.error('NO AGENTS AVAILABLE - INITIALIZING DEFAULT ELIZA CHARACTER');
-  logger.info('Configure the required platform integrations in your .env file');
+  // logger.error('NO AGENTS AVAILABLE - INITIALIZING DEFAULT ELIZA CHARACTER');
+  // logger.info('Configure the required platform integrations in your .env file');
 } else if (availableAgents.length < enabledAgents.length) {
   logger.warn(
     `${enabledAgents.length - availableAgents.length} out of ${enabledAgents.length} enabled agents were filtered out due to missing platform requirements.`

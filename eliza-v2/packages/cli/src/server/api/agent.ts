@@ -3,7 +3,7 @@ import { upload } from '@/src/server/loader';
 
 // import twitterPlugin, { postAction } from '@elizaos/plugin-twitter';
 import twitterPlugin from '@elizaos/plugin-twitter';
-import { db as dbSquib } from '@squib/db';
+import { db as dbSquib, usersTable, eq } from '@squib/db';
 
 import { convertToAudioBuffer } from '@/src/utils';
 import type {
@@ -22,7 +22,6 @@ import {
   ModelType,
   composePrompt,
   createUniqueUuid,
-  elizaLogger,
   encryptObjectValues,
   encryptStringValue,
   getSalt,
@@ -236,8 +235,10 @@ export function agentRouter(
 
   // test route
   router.get('/test-route', async (req, res) => {
-    const users = await dbSquib.query.usersTable.findMany();
-    res.status(200).json(users);
+    const filteredUsers = await dbSquib.query.usersTable.findFirst({
+      where: eq(usersTable.id, '8019fa8a-086e-4522-ba28-6bff36d6ecfc'),
+    });
+    res.status(200).json(filteredUsers);
   });
 
   // List all agents with minimal details
@@ -270,21 +271,52 @@ export function agentRouter(
 
   router.get('/agent-status', async (req, res) => {
     const agentIds = req.query.agentIds as string;
-    const agentIdsArray = agentIds.split(',');
-    if (!agentIdsArray || agentIdsArray.length === 0) {
-      res.status(200).json([]);
+    const userID = req.query.userId as string;
+
+    if (!agentIds && !userID) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_QUERY_PARAMS',
+          message: 'Either agentIds or userId must be provided',
+        },
+      });
       return;
     }
 
-    const runtimes = Array.from(agents.keys());
-    let runningAgents: string[] = [];
-    for (const agentId of agentIdsArray) {
-      if (runtimes.includes(agentId as UUID)) {
-        runningAgents.push(agentId);
+    let agentIdsArray: string[] = [];
+    if (agentIds) {
+      agentIdsArray = agentIds.split(',');
+    } else {
+      const user = await dbSquib.query.usersTable.findFirst({
+        where: eq(usersTable.id, userID),
+        with: {
+          agents: true,
+        },
+      });
+      if (!user) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'User not found',
+          },
+        });
+        return;
       }
+
+      if (!user.agents || user.agents.length === 0) {
+        res.status(200).json([]);
+        return;
+      }
+
+      agentIdsArray = user.agents.map((agent) => agent.id);
     }
+
+    const runtimes = Array.from(agents.keys());
+    const runningAgents = agentIdsArray.filter((agentId) => runtimes.includes(agentId as UUID));
+
     res.status(200).json(runningAgents);
-    return;
   });
 
   router.all('/:agentId/plugins/:pluginName/*', async (req, res, next) => {

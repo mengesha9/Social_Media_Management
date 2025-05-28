@@ -1,6 +1,7 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { createClient } from "@/lib/supabase/client"
 import React, { useState } from "react"
 
 const ex = {
@@ -302,13 +303,47 @@ export default function TempReqBtn() {
       console.log("no bio", character)
       return
     }
+    const supabase = createClient()
+    const { data: user } = await supabase.auth.getUser()
+    if (!user) {
+      console.log("no user")
+      return
+    }
+
+    const reqBody = {
+      name: "New Agent",
+      plugins: [
+        "@elizaos/plugin-openai",
+        "@elizaos/plugin-bootstrap",
+        "@elizaos/plugin-sql",
+        "@elizaos/plugin-twitter",
+      ],
+      settings: {
+        model: "gpt-4o-mini",
+        USER_ID: user.user?.id,
+        TWITTER_USERNAME: "dominic_clerici",
+        TWITTER_PASSWORD: "Rougay06",
+        TWITTER_EMAIL: "dclerici77@gmail.com",
+        POST_BEHAVIOR: "approval",
+        QUOTE_BEHAVIOR: "approval",
+        REPLY_BEHAVIOR: "approval",
+        LIKE_BEHAVIOR: "approval",
+        REPOST_BEHAVIOR: "approval",
+        TWITTER_DRY_RUN: true,
+        INSTRUMENTATION_ENABLED: true,
+        TWITTER_POST_INTERVAL_MIN: 1,
+        TWITTER_POST_INTERVAL_MAX: 2,
+      },
+      ...character,
+    }
+
     try {
       setLoading("create-agent")
       const res = await fetchWithAuthClient(
         `${process.env.NEXT_PUBLIC_GO_API_URL}/sigma/create`,
         {
           method: "POST",
-          body: JSON.stringify(character),
+          body: JSON.stringify(reqBody),
         }
       )
       if (!res.ok) {
@@ -416,27 +451,6 @@ export default function TempReqBtn() {
         onClick={handleCreateAgent}
       >
         Create Agent
-      </Button>
-      <Button
-        disabled={agentId === null}
-        loading={loading === "start-agent"}
-        onClick={handleStartAgent}
-      >
-        Start Agent
-      </Button>
-      <Button
-        disabled={agentId === null}
-        loading={loading === "stop-agent"}
-        onClick={handleStopAgent}
-      >
-        Stop Agent
-      </Button>
-      <Button
-        disabled={agentId === null}
-        loading={loading === "delete-agent"}
-        onClick={handleDeleteAgent}
-      >
-        Delete Agent
       </Button>
     </div>
   )

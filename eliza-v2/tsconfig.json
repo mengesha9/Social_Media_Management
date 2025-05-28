@@ -12,6 +12,7 @@
     "allowSyntheticDefaultImports": true,
     "baseUrl": ".",
     "paths": {
+      "@squib/db": ["../packages/db/dist/index.js"],
       "@elizaos/core": ["packages/core/src"],
       "@elizaos/core/*": ["packages/core/src/*"]
     }

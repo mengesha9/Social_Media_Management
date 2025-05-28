@@ -42,6 +42,26 @@ const getClient = () => {
 // Export the db instance directly
 export const db = drizzle(getClient(), { schema })
 
+// Export drizzle-orm functions to ensure same instance is used
+export {
+  eq,
+  and,
+  or,
+  not,
+  isNull,
+  isNotNull,
+  like,
+  ilike,
+  gt,
+  gte,
+  lt,
+  lte,
+  between,
+  inArray,
+  notInArray,
+  type InferSelectModel,
+} from "drizzle-orm"
+
 // Export schema tables
 export const {
   usersTable,

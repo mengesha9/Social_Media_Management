@@ -56,7 +56,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         return
       }
       const data = (await res.json()) as AgentStatusReturn
-      console.log("data", data)
+
       setAgentStatus(data)
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
@@ -93,6 +93,16 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         method: "POST",
       })
       if (res.status !== 200) {
+        const resText = await res.text()
+        if (resText.includes("ACCOUNT_BLOCKED")) {
+          toast({
+            title: "Error starting agent",
+            description: "This account has been blocked by Twitter",
+            variant: "destructive",
+          })
+          return
+        }
+
         toast({
           title: "Error starting agent",
           description: "Please try again later",

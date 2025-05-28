@@ -142,18 +142,21 @@ export abstract class BaseDrizzleAdapter<
       throw new Error('Agent name is required');
     }
 
-    const agents = await this.getAgents();
+    // Only do this check if agent has id
+    if (agent.id) {
+      const agents = await this.getAgents();
 
-    const existingAgentId = agents.find((a) => a.name === agent.name)?.id;
+      const existingAgentId = agents.find((a) => a.id === agent.id)?.id;
 
-    if (existingAgentId) {
-      const existingAgent = (await this.getAgent(existingAgentId)) as Agent;
-      return existingAgent;
+      if (existingAgentId) {
+        const existingAgent = (await this.getAgent(existingAgentId)) as Agent;
+        return existingAgent;
+      }
     }
 
     const newAgent: Agent = {
       ...agent,
-      id: stringToUuid(agent.name),
+      id: crypto.randomUUID(),
     } as Agent;
 
     await this.createAgent(newAgent);
@@ -244,10 +247,15 @@ export abstract class BaseDrizzleAdapter<
    */
   async createAgent(agent: Agent): Promise<boolean> {
     return this.withDatabase(async () => {
+      logger.info('Creating agent: ????? why???? tf');
       try {
+        if (!agent.settings || !agent.settings.USER_ID) {
+          throw new Error('User ID is required for agent creation');
+        }
         await this.db.transaction(async (tx) => {
           await tx.insert(agentTable).values({
             ...agent,
+            userId: agent.settings!.USER_ID,
           });
         });
 
