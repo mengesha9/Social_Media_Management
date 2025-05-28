@@ -7,10 +7,8 @@ on:
     paths:
       - "agent-api/**"
       - "eliza/**"
-      - "scrapper/**"
-      - "twitter-scraper-finetune/**"
-      - ".github/workflows/build-and-push.yml"
       - "express-api/**"
+      - ".github/workflows/build-and-push.yml"
 
 jobs:
   build-and-push:
@@ -42,24 +40,12 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
+      
       - name: Create staging env file
         run: |
           echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
           echo "# In production, real environment variables should be configured" >> ./agent-api/.env
           echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
-      # Build and push Vector image
-      - name: Build and push Vector image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./agent-api
-          file: ./agent-api/config/vector.Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: |
-            magacek/staging-vector:latest
-            magacek/staging-vector:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-vector:buildcache
-          cache-to: type=registry,ref=magacek/staging-vector:buildcache,mode=max
 
       # Build and push Express image
       - name: Build and push Express image
@@ -74,38 +60,6 @@ jobs:
             magacek/staging-express-api:${{ env.VERSION_TAG }}
           cache-from: type=registry,ref=magacek/staging-express-api:buildcache
           cache-to: type=registry,ref=magacek/staging-express-api:buildcache,mode=max
-
-      # Build and push Scrapper image
-      - name: Build and push Scrapper image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./scrapper
-          file: ./scrapper/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=staging
-          tags: |
-            magacek/staging-scrapper:latest
-            magacek/staging-scrapper:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-scrapper:buildcache
-          cache-to: type=registry,ref=magacek/staging-scrapper:buildcache,mode=max
-
-      # Build and push Twitter Scraper image
-      - name: Build and push Twitter Scraper image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./twitter-scraper-finetune
-          file: ./twitter-scraper-finetune/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=staging
-          tags: |
-            magacek/staging-twitter-scraper:latest
-            magacek/staging-twitter-scraper:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-twitter-scraper:buildcache
-          cache-to: type=registry,ref=magacek/staging-twitter-scraper:buildcache,mode=max
 
       # Build and push Squib (Manager) image
       - name: Build and push Squib image
@@ -134,10 +88,10 @@ jobs:
           build-args: |
             BUILD_TARGET=staging
           tags: |
-            magacek/staging-eliza:latest
-            magacek/staging-eliza:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-eliza:buildcache
-          cache-to: type=registry,ref=magacek/staging-eliza:buildcache,mode=max
+            magacek/staging-eliza-v2:latest
+            magacek/staging-eliza-v2:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/staging-eliza-v2:buildcache
+          cache-to: type=registry,ref=magacek/staging-eliza-v2:buildcache,mode=max
 
       - name: Create version file
         run: |
@@ -146,6 +100,7 @@ jobs:
           echo "COMMIT_SHA=$(git rev-parse HEAD)" >> version.txt
           echo "BRANCH=preview-deployment" >> version.txt
           echo "ENVIRONMENT=staging" >> version.txt
+      
       - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:
@@ -178,8 +133,8 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
+      
       - name: Prepare staging compose file
-
         run: |
           # Copy the compose.dev.yaml to a temporary file
           cp ./agent-api/docker-compose-dev.yml ./docker-compose.yml.new
@@ -199,6 +154,7 @@ jobs:
           ls -la
           echo "Contents of docker-compose.yml.new:"
           cat ./docker-compose.yml.new
+      
       - name: Deploy to staging server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
