@@ -161,7 +161,6 @@ const ERROR_MESSAGES: Record<
  * Navigation routes based on user status
  */
 const NAVIGATION_ROUTES = {
-  onboarding: "/accounts/onboarding",
   curation: "/onboarding",
   dashboard: "/dashboard/agents",
   updatePassword: "/accounts/update-password",
@@ -296,7 +295,6 @@ const SignInPage = () => {
   const getNavigationRoute = (
     userMetadata: UserMetadata | undefined
   ): string => {
-    const onboarding = userMetadata?.onboard_complete === false
     const curation = userMetadata?.pending_access === 5
     const updatePassword = userMetadata?.isRegistered === false
     const pendingAccess =
@@ -305,8 +303,6 @@ const SignInPage = () => {
       userMetadata.pending_access >= 0
 
     switch (true) {
-      case onboarding:
-        return NAVIGATION_ROUTES.onboarding
       case curation:
         return NAVIGATION_ROUTES.curation
       case updatePassword:
