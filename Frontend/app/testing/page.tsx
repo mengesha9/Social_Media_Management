@@ -231,27 +231,33 @@ const istjProfile: PersonalityProfile = {
 
 export default function Page() {
   return (
-    <div className="grid auto-rows-[384px] grid-cols-4 gap-4 p-8">
-      <div className="col-span-1 row-span-1">
-        <FeedSearchCard
-          title="Followers"
-          placeholder="Search followers"
-          users={followers}
-        />
-      </div>
-      <div className="col-span-1 row-span-1">
-        <FeedSearchCard
-          title="Following"
-          placeholder="Search following"
-          users={followings}
-        />
-      </div>
-      <div className="col-span-2 row-span-1">
-        <RadarChartCard
-          title="Domain Radar Chart"
-          enfpProfile={enfpProfile}
-          istjProfile={istjProfile}
-        />
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          {/* Feed Search Cards - Stack on mobile, side by side on tablet, 1 column each on desktop */}
+          <div className="h-[400px] sm:h-[450px] lg:h-[500px]">
+            <FeedSearchCard
+              title="Followers"
+              placeholder="Search followers"
+              users={followers}
+            />
+          </div>
+          <div className="h-[400px] sm:h-[450px] lg:h-[500px]">
+            <FeedSearchCard
+              title="Following"
+              placeholder="Search following"
+              users={followings}
+            />
+          </div>
+          {/* Radar Chart - Full width on mobile/tablet, spans 2 columns on desktop */}
+          <div className="h-[400px] sm:col-span-2 sm:h-[450px] lg:h-[500px]">
+            <RadarChartCard
+              title="Domain Radar Chart"
+              enfpProfile={enfpProfile}
+              istjProfile={istjProfile}
+            />
+          </div>
+        </div>
       </div>
     </div>
   )
