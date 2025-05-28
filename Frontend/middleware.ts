@@ -46,6 +46,7 @@ export async function middleware(request: NextRequest) {
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/testing",
   ]
 
   // routes that can't be accessed while logged in
