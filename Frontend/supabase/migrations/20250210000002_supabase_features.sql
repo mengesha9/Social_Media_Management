@@ -31,20 +31,3 @@ alter
  end;
  $$ language plpgsql;
  
- -- Trigger for content_blocks table
- CREATE TRIGGER update_content_blocks_updated_at
-     BEFORE UPDATE ON content_blocks
-     FOR EACH ROW
-     EXECUTE FUNCTION update_updated_at_column();
- 
- -- Trigger for pages table
- CREATE TRIGGER update_pages_updated_at
-     BEFORE UPDATE ON pages
-     FOR EACH ROW
-     EXECUTE FUNCTION update_updated_at_column();
- 
- -- Trigger for sections table
- CREATE TRIGGER update_sections_updated_at
-     BEFORE UPDATE ON sections
-     FOR EACH ROW
-     EXECUTE FUNCTION update_updated_at_column();

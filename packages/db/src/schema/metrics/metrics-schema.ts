@@ -1,11 +1,12 @@
 import { integer, uuid, timestamp, pgTable, text } from "drizzle-orm/pg-core"
-import { agentsTable } from "../agent/agent-schema"
 import { usersTable } from "../user/user-schema"
+import { elizaAgentTable } from "../eliza/eliza-schema"
 
+// gonna change alot about agent runtime sessions later tho
 export const agentMetricsTable = pgTable("agent_metrics", {
   time: timestamp("time").notNull(),
   agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
   client: text("client").notNull(),
   likesSentCount: integer("likes_sent_count").notNull().default(0),
@@ -23,7 +24,7 @@ export const ongoingAgentRuntimeSessionsTable = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom().notNull(),
     agentId: uuid("agent_id")
-      .references(() => agentsTable.id, { onDelete: "cascade" })
+      .references(() => elizaAgentTable.id, { onDelete: "cascade" })
       .notNull(),
     userId: uuid("user_id")
       .references(() => usersTable.id, { onDelete: "cascade" })
@@ -41,7 +42,7 @@ export const ongoingAgentRuntimeSessionsTable = pgTable(
 export const agentRuntimeSessionsTable = pgTable("agent_runtime_sessions", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
   userId: uuid("user_id")
     .references(() => usersTable.id, { onDelete: "cascade" })
@@ -55,7 +56,7 @@ export const agentRuntimeSessionsTable = pgTable("agent_runtime_sessions", {
 export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
   tweet: text("tweet").notNull(),
   likesCount: integer("likes_count").notNull().default(0),
@@ -69,7 +70,7 @@ export const agentTopTweetsTable = pgTable("agent_top_tweets", {
 export const agentShutdownEventsTable = pgTable("agent_shutdown_events", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
   userId: uuid("user_id")
     .references(() => usersTable.id, { onDelete: "cascade" })
