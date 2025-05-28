@@ -1,6 +1,4 @@
 import { Rettiwt } from "rettiwt-api"
-import { db } from "@squib/db"
-import { eq } from "drizzle-orm"
 
 /**
  * Get a Twitter client instance, optionally using a specific user's credentials
