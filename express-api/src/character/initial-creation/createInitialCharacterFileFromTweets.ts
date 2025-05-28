@@ -25,8 +25,13 @@ export type TargetCharacterAttributes = {
 
 const togetherKey = process.env.TOGETHER_API_KEY!
 
+if (!togetherKey) {
+  console.error("TOGETHER_API_KEY is not set")
+  process.exit(1)
+}
+
 const together = new Together({
-  apiKey: process.env.TOGETHER_API_KEY,
+  apiKey: togetherKey,
 })
 
 const config = {
@@ -189,10 +194,6 @@ export default async function createInitialCharacterFileFromTweets(
   data: ExampleJson
 ) {
   const startTime = Date.now()
-  if (!togetherKey) {
-    console.error("TOGETHER_API_KEY is not set")
-    return { data: null, error: "TOGETHER_API_KEY is not set" }
-  }
 
   // ! Optimization are being put off, right now, were just getting SIGMA ENGINE !!! v2 in
 
