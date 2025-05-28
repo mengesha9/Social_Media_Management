@@ -1,4 +1,4 @@
-import { db, agentsTable, actionsTable } from "@squib/db"
+import { db, actionsTable, elizaAgentTable } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 import { desc, eq } from "drizzle-orm"
 
@@ -11,13 +11,9 @@ export const getAgentInfo = async (agentId: string) => {
     return { data: null, error: "Agent not found" }
   }
 
-  const agent = await db.query.agentsTable.findFirst({
-    where: eq(agentsTable.id, agentId),
+  const agent = await db.query.elizaAgentTable.findFirst({
+    where: eq(elizaAgentTable.id, agentId),
     with: {
-      character: true,
-      auth: true,
-      backgroundData: true,
-      agentBehaviorLimits: true,
       actions: {
         limit: 50,
         orderBy: desc(actionsTable.createdAt),
