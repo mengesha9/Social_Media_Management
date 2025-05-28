@@ -3,7 +3,7 @@
 import { Arr } from "@/constants/user/onboarding-constants"
 import { createClient } from "@/lib/supabase/server"
 import { businessSchema } from "@/schemas/accounts/business-schema"
-import { businessMetricsTable, db } from "@squib/db"
+import { db } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 

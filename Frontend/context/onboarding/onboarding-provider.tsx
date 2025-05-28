@@ -4,6 +4,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
 import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
 import { toast } from "@/utils/toast"
+import { businessesTable, processTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
   CalendarArrowDown,
@@ -15,10 +16,6 @@ import {
   UserIcon,
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
-import {
-  businessGoalsTable,
-  onboardingProcessTable,
-} from "../../../packages/db/src/schema"
 
 export type OnboardingContent = {
   icon: React.ComponentType<{ className?: string }>
@@ -143,14 +140,15 @@ const onboardingOutline: OnboardingItem[] = [
 ]
 
 type WeekOneData = Omit<
-  InferSelectModel<typeof businessGoalsTable>,
+  InferSelectModel<typeof businessesTable>,
   "id" | "createdAt" | "updatedAt"
 >
 
 const defaultWeekOneData: WeekOneData = {
+  userId: "",
   brandType: "",
-  businessName: "",
-  businessWebsite: "",
+  name: "",
+  website: "",
   brandVoice: "",
   vertical: "",
   postLength: "",
@@ -190,12 +188,12 @@ interface OnboardingContextType {
   setAuthenticated: (authenticated: boolean) => void
 
   // Process and weekly data
-  process: InferSelectModel<typeof onboardingProcessTable> | null | undefined
+  process: InferSelectModel<typeof processTable> | null | undefined
   weekOneData: WeekOneData | null
   updateWeekOneData: (
     data: Partial<
       Omit<
-        InferSelectModel<typeof businessGoalsTable>,
+        InferSelectModel<typeof businessesTable>,
         "id" | "createdAt" | "updatedAt"
       >
     >
@@ -227,7 +225,7 @@ export function OnboardingProvider({
 
   // Process and weekly data
   const [process, setProcess] = useState<
-    InferSelectModel<typeof onboardingProcessTable> | null | undefined
+    InferSelectModel<typeof processTable> | null | undefined
   >()
   const [weekOneData, setWeekOneData] = useState<WeekOneData | null>(
     defaultWeekOneData
@@ -315,7 +313,7 @@ export function OnboardingProvider({
     const finalBusinessGoals = {
       ...weekOneData,
       ...data,
-    } as InferInsertModel<typeof businessGoalsTable>
+    } as InferInsertModel<typeof businessesTable>
 
     if (!process?.id) {
       console.error("No process ID found")

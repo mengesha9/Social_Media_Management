@@ -57,6 +57,12 @@ export type ElizaAgentSettings = {
   REPLY_BEHAVIOR: "auto" | "approval" | "disabled"
 }
 
+type ElizaAgentPlugin =
+  | "@elizaos/plugin-openai"
+  | "@elizaos/plugin-bootstrap"
+  | "@elizaos/plugin-sql"
+  | "@elizaos/plugin-twitter"
+
 export const elizaAgentTable = elizaSchema.table("agents", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   enabled: boolean("enabled").default(true).notNull(),
@@ -99,7 +105,7 @@ export const elizaAgentTable = elizaSchema.table("agents", {
     .default(sql`'[]'::jsonb`)
     .notNull(),
   plugins: jsonb("plugins")
-    .$type<string[]>()
+    .$type<ElizaAgentPlugin[]>()
     .default(sql`'[]'::jsonb`)
     .notNull(),
   settings: jsonb("settings")

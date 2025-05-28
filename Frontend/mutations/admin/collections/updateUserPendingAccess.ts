@@ -6,7 +6,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 export const updateUserPendingAccess = async (
   userId: string,
   pendingAccess: number
-) => {
+): Promise<{ success: boolean; error?: string }> => {
   try {
     const SUPABASE_URL = getPrivateEnv("NEXT_PUBLIC_SUPABASE_URL")
     const SUPABASE_SERVICE_ROLE = getPrivateEnv("SUPABASE_SERVICE_ROLE_KEY")
@@ -24,15 +24,18 @@ export const updateUserPendingAccess = async (
         auth: {
           autoRefreshToken: false,
           persistSession: false,
-        }
+        },
       }
     )
 
-    const { data, error } = await adminClient.auth.admin.updateUserById(userId, {
-      user_metadata: {
-        pending_access: pendingAccess,
-      },
-    })
+    const { data, error } = await adminClient.auth.admin.updateUserById(
+      userId,
+      {
+        user_metadata: {
+          pending_access: pendingAccess,
+        },
+      }
+    )
 
     if (error) {
       console.error("Error updating user pending access:", error)

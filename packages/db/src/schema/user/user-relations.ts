@@ -1,20 +1,18 @@
 import { relations } from "drizzle-orm"
-import { subscriptionsTable } from "../stripe/subscriptions-schema"
 import { usersTable } from "./user-schema"
 import {
   agentRuntimeSessionsTable,
   ongoingAgentRuntimeSessionsTable,
 } from "../metrics/metrics-schema"
-import { businessMetricsTable } from "./business-metrics-schema"
 import { elizaAgentTable } from ".."
+import { businessesTable } from "../tracking/business-tracking-schema"
 
 export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   agents: many(elizaAgentTable),
-  subscriptions: many(subscriptionsTable),
   agentRuntimeSessions: many(agentRuntimeSessionsTable),
   ongoingAgentRuntimeSessions: many(ongoingAgentRuntimeSessionsTable),
-  businessMetrics: one(businessMetricsTable, {
+  business: one(businessesTable, {
     fields: [usersTable.id],
-    references: [businessMetricsTable.userId],
+    references: [businessesTable.userId],
   }),
 }))

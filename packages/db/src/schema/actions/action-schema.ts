@@ -27,7 +27,7 @@ export type ActionData = {
   postContent?: string
   replyContent?: string
   quoteContent?: string
-  tweet?: Tweet
+  tweet: Tweet
 }
 
 export const actionsTable = pgTable("actions", {

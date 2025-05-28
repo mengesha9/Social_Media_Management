@@ -3,12 +3,22 @@ import { sql } from "drizzle-orm"
 import { pgTable, text, uuid, jsonb, timestamp } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 
+type CharacterCredentials = {
+  twitter: {
+    username: string
+    email: string
+    password: string
+  }
+}
+
 export const charactersTable = pgTable("characters", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
 
   userId: uuid("user_id").references(() => usersTable.id, {
     onDelete: "cascade",
   }),
+
+  credentials: jsonb("credentials").$type<CharacterCredentials>(),
 
   // for jobname
   name: text("name").notNull(),
@@ -29,10 +39,9 @@ export const charactersTable = pgTable("characters", {
   postExamples: text("post_examples").array().notNull(),
   topics: text("topics").array().notNull(), // lets make an enumeration for this
   messageExamples: jsonb("message_examples")
-    .array()
-    .notNull()
-    .default(sql`'[]'::jsonb[]`)
-    .$type<MessageExample[][]>(),
+    .$type<MessageExample[][]>()
+    .default(sql`'[]'::jsonb`)
+    .notNull(),
   style: jsonb("style")
     .$type<{
       all: string[]

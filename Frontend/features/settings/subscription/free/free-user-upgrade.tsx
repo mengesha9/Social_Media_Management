@@ -6,7 +6,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { toast } from "@/utils/toast"
-import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
 import { sendEnterpriseNotification } from "@/mutations/user/enterpriseNotification"
 import { UserInfo } from "@/types/user"
 import { useState } from "react"
@@ -15,13 +14,13 @@ export default function FreeUserUpgrade({ user }: { user: UserInfo }) {
   const [loading, setLoading] = useState<"HOURLY" | "MONTHLY" | null>(null)
   const handleUpgradeSubscription = async (newPlan: "HOURLY" | "MONTHLY") => {
     setLoading(newPlan)
-    const { error } = await upgradeSubscription(newPlan, user.plan)
-    if (error) {
-      toast({
-        title: "Error",
-        description: error,
-      })
-    }
+    // const { error } = await upgradeSubscription(newPlan, user.plan)
+    // if (error) {
+    //   toast({
+    //     title: "Error",
+    //     description: error,
+    //   })
+    // }
     setLoading(null)
   }
 

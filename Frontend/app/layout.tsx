@@ -1,9 +1,11 @@
+import { Toaster } from "@/components/ui/sonner"
+import { createClient } from "@/lib/supabase/server"
+import InnerFlowgladProvider from "@/providers/inner-flowglad-provider"
+import "@/styles/globals.css"
+import "@/styles/tailwind.css"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
-import "@/styles/tailwind.css"
-import "@/styles/globals.css"
-import { Toaster } from "@/components/ui/sonner"
 
 export const metadata: Metadata = {
   title: "HeySquib by Squib Labs",
@@ -33,11 +35,16 @@ const inter = Inter({
   subsets: ["latin"],
 })
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -53,31 +60,33 @@ export default function RootLayout({
         </Script>
       </head>
       <body className={`${inter.className} antialiased`}>
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-        </noscript>
-        <div className="hidden md:block">
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              duration: 5000,
-            }}
-          />
-        </div>
-        <div className="md:hidden">
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 5000,
-            }}
-          />
-        </div>
-        {children}
+        <InnerFlowgladProvider loadBilling={!!user}>
+          <noscript>
+            <iframe
+              src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+            />
+          </noscript>
+          <div className="hidden md:block">
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                duration: 5000,
+              }}
+            />
+          </div>
+          <div className="md:hidden">
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                duration: 5000,
+              }}
+            />
+          </div>
+          {children}
+        </InnerFlowgladProvider>
       </body>
     </html>
   )

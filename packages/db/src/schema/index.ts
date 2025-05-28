@@ -1,39 +1,31 @@
-import * as agentSchema from "./agent/agent-schema"
 import * as actionSchema from "./actions/action-schema"
 import * as userSchema from "./user/user-schema"
 import * as metricsSchema from "./metrics/metrics-schema"
-import * as stripeSchema from "./stripe/subscriptions-schema"
-import * as blogSchema from "./blog/blog-schema"
 import * as characterSchema from "./character/character-schema"
-import * as templateSchema from "./template/template-schema"
-import * as businessMetricsSchema from "./user/business-metrics-schema"
-import * as userCookiesSchema from "./user/user-cookies-schema"
 import * as elizaSchema from "./eliza/eliza-schema"
+import * as processSchema from "./admin-dashboard/process-schema"
+import * as inboundContactSchema from "./tracking/inbound-contact-schema"
+import * as userTrackingSchema from "./tracking/user-tracking-schema"
+import * as businessTrackingSchema from "./tracking/business-tracking-schema"
 
 export {
-  agentSchema,
   actionSchema,
   userSchema,
   metricsSchema,
-  stripeSchema,
-  blogSchema,
   characterSchema,
-  templateSchema,
-  businessMetricsSchema,
-  userCookiesSchema,
   elizaSchema,
+  processSchema,
+  inboundContactSchema,
+  userTrackingSchema,
+  businessTrackingSchema,
 }
 
-// Export commonly used tables directly
-export const agentsTable = agentSchema.agentsTable
+// organized by alphabetical (how it is in my file tree)
 export const actionsTable = actionSchema.actionsTable
-export const usersTable = userSchema.usersTable
-export const usersOnboardingTable = userSchema.usersOnboardingTable
-export const agentMetricsTable = metricsSchema.agentMetricsTable
-export const subscriptionsTable = stripeSchema.subscriptionsTable
-export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
-export const businessMetricsTable = businessMetricsSchema.businessMetricsTable
-export const userCookiesTable = userCookiesSchema.userCookiesTable
+
+export const processTable = processSchema.processTable
+
+export const charactersTable = characterSchema.charactersTable
 
 export const elizaAgentTable = elizaSchema.elizaAgentTable
 export const elizaCacheTable = elizaSchema.elizaCacheTable
@@ -45,5 +37,21 @@ export const elizaMemoryTable = elizaSchema.elizaMemoryTable
 export const elizaParticipantTable = elizaSchema.elizaParticipantTable
 export const elizaRelationshipTable = elizaSchema.elizaRelationshipTable
 export const elizaRoomTable = elizaSchema.elizaRoomTable
-export const elizaWorldTable = elizaSchema.elizaWorldTable
 export const elizaTaskTable = elizaSchema.elizaTaskTable
+export const elizaWorldTable = elizaSchema.elizaWorldTable
+
+export const agentMetricsTable = metricsSchema.agentMetricsTable
+export const ongoingAgentRuntimeSessionsTable =
+  metricsSchema.ongoingAgentRuntimeSessionsTable
+export const agentRuntimeSessionsTable = metricsSchema.agentRuntimeSessionsTable
+export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
+
+export const businessesTable = businessTrackingSchema.businessesTable
+export const businessFinancialsTable =
+  businessTrackingSchema.businessFinancialsTable
+
+export const inboundContactTable = inboundContactSchema.inboundContactTable
+
+export const userTrackingTable = userTrackingSchema.userTrackingTable
+
+export const usersTable = userSchema.usersTable

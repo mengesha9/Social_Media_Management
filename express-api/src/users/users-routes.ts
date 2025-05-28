@@ -68,7 +68,6 @@ router.get("/get/:id", async (req, res) => {
       where: eq(usersTable.id, id),
       with: {
         agents: true,
-        subscriptions: true,
         agentRuntimeSessions: true,
         ongoingAgentRuntimeSessions: true,
       },

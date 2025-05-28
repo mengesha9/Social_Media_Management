@@ -14,13 +14,13 @@ const messageExamplesFormatPrompt = `For all responses in this conversation, you
 [
    [
       {
-         "user": "other_user",
+         "name": "other_user",
          "content": {
             "text": "Some initial message from the other user"
          }
       },
       {
-         "user": "TARGET_USER_NAME",
+         "name": "TARGET_USER",
          "content": {
             "text": "The response from the target user"
          }
@@ -28,13 +28,13 @@ const messageExamplesFormatPrompt = `For all responses in this conversation, you
    ],
    [
       {
-         "user": "other_user",
+         "name": "other_user",
          "content": {
             "text": "Some initial message from the other user"
          }
       },
       {
-         "user": "TARGET_USER_NAME",
+         "name": "TARGET_USER",
          "content": {
             "text": "The response from the target user"
          }
@@ -42,13 +42,13 @@ const messageExamplesFormatPrompt = `For all responses in this conversation, you
    ],
    [
       {
-         "user": "other_user",
+         "name": "other_user",
          "content": {
             "text": "Some initial message from the other user"
          }
       },
       {
-         "user": "TARGET_USER_NAME",
+         "name": "TARGET_USER",
          "content": {
             "text": "The response from the target user"
          }
@@ -56,13 +56,13 @@ const messageExamplesFormatPrompt = `For all responses in this conversation, you
    ],
    [
       {
-         "user": "other_user",
+         "name": "other_user",
          "content": {
             "text": "Some initial message from the other user"
          }
       },
       {
-         "user": "TARGET_USER_NAME",
+         "name": "TARGET_USER",
          "content": {
             "text": "The response from the target user"
          }

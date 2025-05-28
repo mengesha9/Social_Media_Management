@@ -46,6 +46,7 @@ export async function middleware(request: NextRequest) {
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/testing",
   ]
 
   // routes that can't be accessed while logged in
@@ -73,7 +74,7 @@ export async function middleware(request: NextRequest) {
   // Paths
   const isOnPendingAccess =
     request.nextUrl.pathname === "/accounts/pending-access"
-  const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
+
   const isOnUpdatePassword =
     request.nextUrl.pathname === "/accounts/update-password"
   const isOnCurationPage = request.nextUrl.pathname === "/onboarding"
@@ -81,15 +82,13 @@ export async function middleware(request: NextRequest) {
 
   // Handle authenticated users
   if (user.data.user) {
-    const needsOnboarding =
-      user.data.user?.user_metadata?.onboard_complete === false
     const pendingAccessStep = user.data.user?.user_metadata?.pending_access
     const needsUpdatePassword =
       user.data.user?.user_metadata?.isRegistered === false
-    const needsCuration = pendingAccessStep === 5
-    const needsDashboard = pendingAccessStep === 6
+    const needsCuration = pendingAccessStep === 2
+    const needsDashboard = pendingAccessStep === 3
     const isPendingUser =
-      user.data.user?.user_metadata?.pending_access < 5 &&
+      user.data.user?.user_metadata?.pending_access < 2 &&
       user.data.user?.user_metadata?.pending_access >= 0
 
     try {
@@ -112,16 +111,7 @@ export async function middleware(request: NextRequest) {
             destination: "/onboarding",
           },
           {
-            condition:
-              needsOnboarding &&
-              !isOnOnboarding &&
-              !needsCuration &&
-              !needsUpdatePassword &&
-              !isPendingUser,
-            destination: "/accounts/onboarding",
-          },
-          {
-            condition: needsDashboard && !isOnDashboardPage && !isOnOnboarding,
+            condition: needsDashboard && !isOnDashboardPage,
             destination: "/dashboard/agents",
           },
         ]
@@ -154,6 +144,6 @@ export const config = {
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
      * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|api/flowglad|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
