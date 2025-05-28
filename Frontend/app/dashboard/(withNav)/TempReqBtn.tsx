@@ -260,7 +260,7 @@ const ex = {
 
 export default function TempReqBtn() {
   const [loading, setLoading] = useState<null | string>(null)
-  const [character, setCharacter] = useState<null | any>(ex)
+  const [character, setCharacter] = useState<null | typeof ex>(ex)
   const [agentId, setAgentId] = useState<null | string>(
     "747748c9-4ea6-0ed9-8e11-89ec50640be9"
   )
@@ -287,7 +287,7 @@ export default function TempReqBtn() {
       console.log("data", characterFile)
       if (errors.length > 0) {
         console.error(
-          `Failed to create character, got: ${errors.map((e: any) => e.field).join(", ")}`
+          `Failed to create character, got: ${errors.map((e: string) => e).join(", ")}`
         )
       }
       console.log("initialCharacterFile", characterFile)
@@ -358,82 +358,6 @@ export default function TempReqBtn() {
       const data = await res.json()
       console.log("data", data)
       setAgentId(data.id)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(null)
-    }
-  }
-
-  const handleStartAgent = async () => {
-    if (!agentId) {
-      console.log("no agent id")
-      return
-    }
-    try {
-      setLoading("start-agent")
-      const res = await fetchWithAuthClient(
-        `${process.env.NEXT_PUBLIC_GO_API_URL}/sigma/start/${agentId}`,
-        {
-          method: "POST",
-        }
-      )
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(`Failed to start agent, got: ${text}`)
-      }
-      const data = await res.json()
-      console.log("data", data)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(null)
-    }
-  }
-
-  const handleDeleteAgent = async () => {
-    if (!agentId) {
-      console.log("no agent id")
-      return
-    }
-    try {
-      setLoading("delete-agent")
-      const res = await fetchWithAuthClient(
-        `${process.env.NEXT_PUBLIC_GO_API_URL}/sigma/delete/${agentId}`,
-        {
-          method: "DELETE",
-        }
-      )
-      if (!res.ok) {
-        throw new Error(`Failed to delete agent, got: ${res.statusText}`)
-      }
-      const data = await res.json()
-      console.log("data", data)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(null)
-    }
-  }
-
-  const handleStopAgent = async () => {
-    if (!agentId) {
-      console.log("no agent id")
-      return
-    }
-    try {
-      setLoading("stop-agent")
-      const res = await fetchWithAuthClient(
-        `${process.env.NEXT_PUBLIC_GO_API_URL}/sigma/stop/${agentId}`,
-        {
-          method: "POST",
-        }
-      )
-      if (!res.ok) {
-        throw new Error(`Failed to stop agent, got: ${res.statusText}`)
-      }
-      const data = await res.json()
-      console.log("data", data)
     } catch (error) {
       console.error(error)
     } finally {
