@@ -1,8 +1,8 @@
 import Together from "together-ai"
-import { ExampleJson } from "../routes/example_json"
-import { createPromptsForCharacterFile } from "./createPromptsForCharacterFile"
+import { ExampleJson } from "../../routes/example_json"
+import { createPromptsForInitialCharacterFile } from "./createPromptsForInitialCharacterFile"
 
-type TargetCharacterAttributes = {
+export type TargetCharacterAttributes = {
   system: string
   bio: string[]
   lore: string[]
@@ -37,8 +37,33 @@ const config = {
   frequency_penalty: 0.5,
 }
 
+const generateCharacterFileProperty = async ({
+  system,
+  content,
+  path,
+}: {
+  system: string
+  content: string
+  path: string
+}) => {
+  const response = await together.chat.completions.create({
+    ...config,
+    messages: [
+      {
+        role: "system",
+        content: system,
+      },
+      {
+        role: "user",
+        content: content,
+      },
+    ],
+  })
+  return { response, path }
+}
+
 const createPromises = (paths: string[], contentStrings: string[]) => {
-  const prompts = createPromptsForCharacterFile(contentStrings, {
+  const prompts = createPromptsForInitialCharacterFile(contentStrings, {
     accountBio:
       "VP of AI @Vercel • Creator of @v0 @aisdk • Founder @Turborepo (acquired by @Vercel ) • Angel Investor ",
     accountName: "Jared Palmer",
@@ -160,7 +185,9 @@ const assignPathsToCharacterFile = (
   }
   return { newCharacterFile, newRetryPaths }
 }
-export default async function createCharacterFile(data: ExampleJson) {
+export default async function createInitialCharacterFileFromTweets(
+  data: ExampleJson
+) {
   const startTime = Date.now()
   if (!togetherKey) {
     console.error("TOGETHER_API_KEY is not set")
@@ -198,6 +225,11 @@ export default async function createCharacterFile(data: ExampleJson) {
     },
   } as TargetCharacterAttributes
 
+  // ? So right now we are just going to pass the content strings
+  // ? once we have some kind of good scoring system, we can see
+  // ? how we can optimize the initial promps to include like counts,
+  // ? subsections of data, etc.
+
   // initial path
   const initialPaths = [
     "bio",
@@ -215,22 +247,12 @@ export default async function createCharacterFile(data: ExampleJson) {
   const initialResponses = await Promise.all(initialPromises)
 
   initialResponses.forEach((response, _) => {
-    try {
-      const path = response.path
-      const parsed = JSON.parse(
-        response.response.choices[0].message?.content || "[]"
-      )
-      if (path.startsWith("style.")) {
-        const [_, subPath] = path.split(".")
-        characterFile.style[subPath as keyof typeof characterFile.style] =
-          parsed
-      } else {
-        characterFile[path as keyof typeof characterFile] = parsed as never
-      }
-    } catch (error) {
-      console.error(`Error parsing ${response.path}`, error)
-      retryPaths.push(response.path)
-    }
+    const { newCharacterFile, newRetryPaths } = assignPathsToCharacterFile(
+      characterFile,
+      response
+    )
+    characterFile = { ...newCharacterFile }
+    retryPaths = [...newRetryPaths]
   })
 
   let retryCounter = 0
@@ -255,29 +277,4 @@ export default async function createCharacterFile(data: ExampleJson) {
     data: characterFile,
     error: null,
   }
-}
-
-const generateCharacterFileProperty = async ({
-  system,
-  content,
-  path,
-}: {
-  system: string
-  content: string
-  path: string
-}) => {
-  const response = await together.chat.completions.create({
-    ...config,
-    messages: [
-      {
-        role: "system",
-        content: system,
-      },
-      {
-        role: "user",
-        content: content,
-      },
-    ],
-  })
-  return { response, path }
 }

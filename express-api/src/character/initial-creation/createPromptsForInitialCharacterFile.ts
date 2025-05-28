@@ -70,7 +70,7 @@ const messageExamplesFormatPrompt = `For all responses in this conversation, you
    ]
 ]`
 
-export const createPromptsForCharacterFile = (
+export const createPromptsForInitialCharacterFile = (
   contentStrings: string[],
   {
     accountBio,

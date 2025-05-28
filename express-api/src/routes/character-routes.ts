@@ -3,8 +3,9 @@ import { getTwitterClient } from "../utils/twitter-client"
 import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
 import { scrapeData } from "../character/scrapeData"
 import { exampleJson } from "./example_json"
-import createCharacterFile from "../character/createCharacterFile"
 import { charactersTable, db } from "@squib/db"
+import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
+import refineCharacterFile from "../character/refinement/refineCharacterFile"
 
 const router = Router()
 
@@ -45,11 +46,25 @@ const creationRoutine = async (
 
   console.log("starting creation routine with example data")
 
-  const { data, error } = await createCharacterFile(exData)
+  const { data, error } = await createInitialCharacterFileFromTweets(exData)
+
   if (!data || error) {
-    console.error(error)
+    console.error("Failed to create initial character file", error)
     return
   }
+
+  console.log("refining character file now")
+
+  const { data: refinedData, error: refinedError } = await refineCharacterFile(
+    data,
+    exData
+  )
+
+  if (!refinedData || refinedError) {
+    console.error("Failed to refine character file", refinedError)
+    return
+  }
+
   try {
     console.log("We would insert this, but we are skipping it for now, ", data)
     // await db.insert(charactersTable).values({
