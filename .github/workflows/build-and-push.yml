@@ -6,7 +6,7 @@ on:
       - preview-deployment
     paths:
       - "agent-api/**"
-      - "eliza/**"
+      - "eliza-v2/**"
       - "express-api/**"
       - ".github/workflows/build-and-push.yml"
 
@@ -81,7 +81,7 @@ jobs:
       - name: Build and push Eliza image
         uses: docker/build-push-action@v5
         with:
-          context: ./eliza-v2
+          context: .
           file: ./eliza-v2/Dockerfile
           push: true
           platforms: linux/amd64

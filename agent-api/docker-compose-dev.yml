@@ -10,7 +10,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - eliza
+      - eliza-v2
       - db
     networks:
       - backend
@@ -43,7 +43,7 @@ services:
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
     # build:
-    # context: ../eliza
+    # context: ../eliza-v2
     # dockerfile: Dockerfile
     # target: ${BUILD_TARGET:-dev}
     platform: linux/amd64
