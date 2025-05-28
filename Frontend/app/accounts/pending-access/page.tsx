@@ -24,7 +24,7 @@ import PendingAccess from "@/features/accounts/pending-access"
  * This component combines the PendingAccess feature component with the AuthPageWrapper
  * to provide users with information about their pending account status and next steps.
  */
-export default function AccountsPendingAccessPage() {
+export default async function AccountsPendingAccessPage() {
   return (
     <AuthPageWrapper currentRoute={"pending-access"}>
       <PendingAccess />

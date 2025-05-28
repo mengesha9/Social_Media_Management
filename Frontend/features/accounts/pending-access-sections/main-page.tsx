@@ -1,15 +1,50 @@
 "use client"
 
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/nextjs"
 import { CreditCard, ExternalLink, Phone, Rocket } from "lucide-react"
-import Link from "next/link"
 import { useState } from "react"
 import DemoAppointment from "./demo-appointment"
 
 export default function MainPage() {
+  const { catalog, createCheckoutSession } = useBilling()
   const [displayDemo, setDisplayDemo] = useState(false)
 
   const handleBookDemo = () => {
     setDisplayDemo(true)
+  }
+
+  const handleCheckoutComplete = async () => {
+    try {
+      const origin = window.location.origin
+
+      console.log("catalog: ", catalog)
+
+      if (!createCheckoutSession) {
+        toast({
+          title: "Error",
+          description: "Something went wrong. Please try again later.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      await createCheckoutSession({
+        priceId: catalog.products[0].defaultPrice.id,
+        successUrl: `${origin}/accounts/pending-access?checkout=success`,
+        cancelUrl: `${origin}/accounts/pending-access?checkout=failed`,
+        type: "product",
+        quantity: 1,
+        autoRedirect: true,
+      })
+    } catch (error) {
+      console.error("Error creating checkout session: ", error)
+      toast({
+        title: "Error",
+        description: "Something went wrong. Please try again later.",
+        variant: "destructive",
+      })
+    }
   }
 
   const header = (
@@ -29,7 +64,11 @@ export default function MainPage() {
   } else {
     content = (
       <div className="mx-auto grid max-w-3xl grid-cols-2 gap-4 px-4">
-        <div className="col-span-2 flex flex-col justify-between gap-4 rounded-md border border-gray-200 bg-white p-4 sm:col-span-1">
+        <button
+          type="button"
+          onClick={handleBookDemo}
+          className="group col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border border-gray-200 bg-white p-4 text-left transition-all duration-300 hover:shadow-sm sm:col-span-1"
+        >
           <div className="flex flex-col gap-4">
             <div className="flex w-fit items-center justify-center gap-2 rounded-md border border-gray-200 p-3">
               <Phone className="stroke-[1.5]" />
@@ -42,15 +81,16 @@ export default function MainPage() {
               </p>
             </div>
           </div>
-          <button
-            onClick={handleBookDemo}
-            className="flex items-center gap-2 text-gray-600 hover:font-medium hover:text-gray-700 hover:underline hover:underline-offset-4"
-          >
+          <div className="flex cursor-pointer items-center gap-2 text-gray-600 group-hover:font-medium group-hover:text-gray-900">
             <ExternalLink className="mb-[2px] h-5 w-5 stroke-[1.5]" />
             <p className="text-sm">Book Call</p>
-          </button>
-        </div>
-        <div className="col-span-2 flex flex-col justify-between gap-4 rounded-md border border-gray-200 bg-white p-4 sm:col-span-1">
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={handleCheckoutComplete}
+          className="group col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border border-gray-200 bg-white p-4 text-left transition-all duration-300 hover:shadow-sm sm:col-span-1"
+        >
           <div className="flex flex-col gap-4">
             <div className="flex w-fit items-center justify-center gap-2 rounded-md border border-gray-200 p-3">
               <Rocket className="stroke-[1.5]" />
@@ -63,14 +103,11 @@ export default function MainPage() {
               </p>
             </div>
           </div>
-          <Link
-            href="https://cal.com/jason-k-1/30min"
-            className="flex items-center gap-2 text-gray-600 hover:font-medium hover:text-gray-700 hover:underline hover:underline-offset-4"
-          >
+          <div className="flex cursor-pointer items-center gap-2 text-gray-600 group-hover:font-medium group-hover:text-gray-900">
             <CreditCard className="h-5 w-5 stroke-[1.5]" />
             <p className="text-sm">Checkout</p>
-          </Link>
-        </div>
+          </div>
+        </button>
       </div>
     )
   }

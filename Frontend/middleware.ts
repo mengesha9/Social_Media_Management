@@ -87,10 +87,10 @@ export async function middleware(request: NextRequest) {
     const pendingAccessStep = user.data.user?.user_metadata?.pending_access
     const needsUpdatePassword =
       user.data.user?.user_metadata?.isRegistered === false
-    const needsCuration = pendingAccessStep === 5
-    const needsDashboard = pendingAccessStep === 6
+    const needsCuration = pendingAccessStep === 2
+    const needsDashboard = pendingAccessStep === 3
     const isPendingUser =
-      user.data.user?.user_metadata?.pending_access < 5 &&
+      user.data.user?.user_metadata?.pending_access < 2 &&
       user.data.user?.user_metadata?.pending_access >= 0
 
     try {
@@ -155,6 +155,6 @@ export const config = {
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
      * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|api/flowglad|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

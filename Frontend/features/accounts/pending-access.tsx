@@ -4,11 +4,9 @@ import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { signOutUser } from "@/mutations/user/signOutUser"
 import { Loader2, LogOut } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useState } from "react"
-import ArrForm from "./pending-access-sections/arr-form"
-import CheckoutButton from "./pending-access-sections/checkout-button"
-import DemoAppointment from "./pending-access-sections/demo-appointment"
+import { checkBilling } from "../../mutations/user/checkBilling"
 import MainPage from "./pending-access-sections/main-page"
 import PaymentSuccess from "./pending-access-sections/payment-success"
 
@@ -20,39 +18,62 @@ export default function PendingAccess() {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const pathname = usePathname()
-  const [isCheckingOut] = useState(false)
+  const searchParams = useSearchParams()
 
   // Fetch the user's pending_access value
+  const fetchPendingAccessValue = async () => {
+    try {
+      const supabase = createClient()
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser()
+
+      if (error) {
+        console.error("Error fetching user:", error)
+        return
+      }
+
+      if (user) {
+        // Get the actual pending_access value from the user metadata
+        const pendingAccess = (user.user_metadata.pending_access as number) || 0
+        setPendingAccessValue(pendingAccess)
+      }
+    } catch (error) {
+      console.error("Error in fetchPendingAccessValue:", error)
+    }
+  }
+
+  // Check for checkout success parameter and show toast
   useEffect(() => {
-    const fetchPendingAccessValue = async () => {
-      setIsLoading(true)
-      try {
-        const supabase = createClient()
-        const {
-          data: { user },
-          error,
-        } = await supabase.auth.getUser()
+    const handleCheckoutSuccess = async () => {
+      if (searchParams?.get("checkout") === "success") {
+        // Check billing and update pending access
+        const result = await checkBilling()
 
-        if (error) {
-          console.error("Error fetching user:", error)
-          return
+        if (result.success) {
+          // Re-fetch the user data to get the updated pending_access value
+          await fetchPendingAccessValue()
         }
 
-        if (user) {
-          // Get the actual pending_access value from the user metadata
-          const pendingAccess =
-            (user.user_metadata.pending_access as number) || 0
-          setPendingAccessValue(pendingAccess)
-        }
-      } catch (error) {
-        console.error("Error in useEffect:", error)
-      } finally {
-        setIsLoading(false)
+        // Clean up the URL to remove the parameter
+        const newUrl = window.location.pathname
+        window.history.replaceState({}, document.title, newUrl)
       }
     }
 
-    fetchPendingAccessValue()
-    // Run when URL changes
+    handleCheckoutSuccess()
+  }, [searchParams])
+
+  // Initial fetch of pending access value
+  useEffect(() => {
+    const loadPendingAccess = async () => {
+      setIsLoading(true)
+      await fetchPendingAccessValue()
+      setIsLoading(false)
+    }
+
+    loadPendingAccess()
   }, [pathname])
 
   // Handle sign out
@@ -70,12 +91,6 @@ export default function PendingAccess() {
     }
   }
 
-  const handleCheckoutComplete = async () => {
-    console.log("Checking out...")
-    await new Promise((resolve) => setTimeout(resolve, 5000))
-    console.log("Checkout complete")
-  }
-
   // Render the appropriate component based on the pending_access value
   const renderContent = () => {
     if (isLoading) {
@@ -91,19 +106,8 @@ export default function PendingAccess() {
         return <MainPage />
       case 1:
         return <PaymentSuccess />
-      case 2:
-        return <DemoAppointment />
-      case 3:
-        return (
-          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4">
-            <CheckoutButton
-              onCheckoutComplete={handleCheckoutComplete}
-              isLoading={isCheckingOut}
-            />
-          </div>
-        )
       default:
-        return <ArrForm />
+        return <MainPage />
     }
   }
 
