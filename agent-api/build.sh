@@ -164,8 +164,8 @@ fi
 # docker compose -f $COMPOSE_FILE build $BUILD_OPTS --parallel db redis vector
 
 # remove this later below
-echo "Building db service..."
-docker compose -f $COMPOSE_FILE build $BUILD_OPTS db
+# echo "Building db service..."
+# docker compose -f $COMPOSE_FILE build $BUILD_OPTS db
 # end remove
 
 echo "Building manager service..."

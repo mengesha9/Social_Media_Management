@@ -312,43 +312,43 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
-  db:
-    image: pgvector/pgvector:pg17
-    platform: linux/amd64
-    shm_size: 128mb
-    networks:
-      - backend
-    ports:
-      - "5433:5432"
-    environment:
-      POSTGRES_PASSWORD: "password"
-      POSTGRES_USER: "user"
-      POSTGRES_DB: "dbname"
-      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
-      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-      POSTGRES_PORT: "5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
-      - FOWNER
-      - DAC_OVERRIDE
+  # db:
+  #   image: pgvector/pgvector:pg17
+  #   platform: linux/amd64
+  #   shm_size: 128mb
+  #   networks:
+  #     - backend
+  #   ports:
+  #     - "5433:5432"
+  #   environment:
+  #     POSTGRES_PASSWORD: "password"
+  #     POSTGRES_USER: "user"
+  #     POSTGRES_DB: "dbname"
+  #     POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+  #     POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+  #     POSTGRES_PORT: "5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - CHOWN
+  #     - SETGID
+  #     - SETUID
+  #     - FOWNER
+  #     - DAC_OVERRIDE
   express-api:
     image: magacek/express-api:latest
     build:
