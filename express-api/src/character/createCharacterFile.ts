@@ -140,30 +140,25 @@ const assignPathsToCharacterFile = (
   response: { response: Together.Chat.Completions.ChatCompletion; path: string }
 ) => {
   let newCharacterFile = { ...characterFile }
-  let retryPaths: string[] = []
+  let newRetryPaths: string[] = []
   try {
     const path = response.path
-    // fake a breaking on lore
-
     const parsed = JSON.parse(
       response.response.choices[0].message?.content || "[]"
     )
     if (path.startsWith("style.")) {
       const [_, subPath] = path.split(".")
-      characterFile.style[subPath as keyof typeof characterFile.style] = parsed
+      newCharacterFile.style[subPath as keyof typeof newCharacterFile.style] =
+        parsed
     } else {
-      characterFile[path as keyof typeof characterFile] = parsed as never
+      newCharacterFile[path as keyof typeof newCharacterFile] = parsed as never
     }
   } catch (error) {
     console.error(`Error parsing ${response.path}`, error)
-    console.log(
-      "The bad json was: ",
-      response.response.choices[0].message?.content
-    )
 
-    retryPaths.push(response.path)
+    newRetryPaths.push(response.path)
   }
-  return { newCharacterFile, retryPaths }
+  return { newCharacterFile, newRetryPaths }
 }
 export default async function createCharacterFile(data: ExampleJson) {
   const startTime = Date.now()
@@ -217,17 +212,13 @@ export default async function createCharacterFile(data: ExampleJson) {
   ]
   let retryPaths: string[] = []
   const initialPromises = createPromises(initialPaths, contentStrings)
-  console.log("sending out initial promises")
   const initialResponses = await Promise.all(initialPromises)
-
-  console.log("finished initial promises")
 
   initialResponses.forEach((response, _) => {
     try {
       const path = response.path
       const parsed = JSON.parse(
-        `${path === "lore" && "someBrokenJson&'321{}}"}${response.response.choices[0].message?.content}` ||
-          "[]"
+        response.response.choices[0].message?.content || "[]"
       )
       if (path.startsWith("style.")) {
         const [_, subPath] = path.split(".")
@@ -242,20 +233,18 @@ export default async function createCharacterFile(data: ExampleJson) {
     }
   })
 
-  console.log("finished initial paths")
-
   let retryCounter = 0
   while (retryCounter < 3 && retryPaths.length > 0) {
-    console.log("Retrying paths: ", retryPaths)
-    console.log("Retry counter: ", retryCounter)
     const retryPromises = createPromises(retryPaths, contentStrings)
     const retryResponses = await Promise.all(retryPromises)
 
     retryResponses.forEach((response, _) => {
-      const { newCharacterFile, retryPaths: newRetryPaths } =
-        assignPathsToCharacterFile(characterFile, response)
-      characterFile = newCharacterFile
-      retryPaths = newRetryPaths
+      const { newCharacterFile, newRetryPaths } = assignPathsToCharacterFile(
+        characterFile,
+        response
+      )
+      characterFile = { ...newCharacterFile }
+      retryPaths = [...newRetryPaths]
     })
     retryCounter++
   }
