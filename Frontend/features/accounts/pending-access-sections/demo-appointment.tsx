@@ -18,18 +18,20 @@ export default function DemoAppointment() {
     })()
   }, [])
   return (
-    <div className="mx-auto mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 p-4 md:w-4/5 lg:w-2/3">
-      <Cal
-        namespace="demo"
-        calLink="team/squib/demo"
-        style={{
-          width: "100%",
-          minHeight: "600px",
-        }}
-        config={{
-          layout: "month_view",
-        }}
-      />
+    <div className="w-screen px-4">
+      <div className="mx-auto mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white md:w-4/5 lg:w-2/3">
+        <Cal
+          namespace="demo"
+          calLink="team/squib/demo"
+          style={{
+            width: "100%",
+            minHeight: "600px",
+          }}
+          config={{
+            layout: "month_view",
+          }}
+        />
+      </div>
     </div>
   )
 }

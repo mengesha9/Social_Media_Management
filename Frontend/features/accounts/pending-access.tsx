@@ -9,7 +9,8 @@ import { Suspense, useEffect, useState } from "react"
 import ArrForm from "./pending-access-sections/arr-form"
 import CheckoutButton from "./pending-access-sections/checkout-button"
 import DemoAppointment from "./pending-access-sections/demo-appointment"
-import KeepInTouch from "./pending-access-sections/keep-in-touch"
+import MainPage from "./pending-access-sections/main-page"
+import PaymentSuccess from "./pending-access-sections/payment-success"
 
 export default function PendingAccess() {
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -87,17 +88,9 @@ export default function PendingAccess() {
 
     switch (pendingAccessValue) {
       case 0:
-        return <ArrForm />
+        return <MainPage />
       case 1:
-        return (
-          <div className="mx-auto flex w-1/5 flex-col gap-4">
-            <KeepInTouch />
-            <CheckoutButton
-              onCheckoutComplete={handleCheckoutComplete}
-              isLoading={isCheckingOut}
-            />
-          </div>
-        )
+        return <PaymentSuccess />
       case 2:
         return <DemoAppointment />
       case 3:
@@ -107,12 +100,6 @@ export default function PendingAccess() {
               onCheckoutComplete={handleCheckoutComplete}
               isLoading={isCheckingOut}
             />
-          </div>
-        )
-      case 4:
-        return (
-          <div className="mx-auto mt-4 flex w-1/5 flex-col gap-4 text-center">
-            <p className="text-base text-gray-700">Thank you for your purchase! We&apos;ll be redirecting you to the curation process shortly.</p>
           </div>
         )
       default:

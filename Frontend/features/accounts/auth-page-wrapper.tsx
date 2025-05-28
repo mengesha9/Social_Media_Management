@@ -102,7 +102,7 @@ const ROUTES_WITH_TABS: AuthRoute[] = ["sign-in", "sign-up"]
 /**
  * Routes that should hide the page title and description
  */
-const ROUTES_HIDING_HEADER: AuthRoute[] = ["forgot-password"]
+const ROUTES_HIDING_HEADER: AuthRoute[] = ["forgot-password", "pending-access"]
 
 /**
  * Authentication Page Wrapper Component
@@ -221,14 +221,7 @@ export default function AuthPageWrapper({
       </nav>
 
       {/* Main Content Area */}
-      <div
-        className={cn(
-          "mx-auto mt-24 flex w-full flex-col items-center gap-4",
-          currentRoute === "pending-access"
-            ? "sm:max-w-[400px]"
-            : "sm:max-w-[320px]"
-        )}
-      >
+      <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 sm:max-w-[320px]">
         {renderPageHeader()}
         {renderMainContent()}
       </div>
