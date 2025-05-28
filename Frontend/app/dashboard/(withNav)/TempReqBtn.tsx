@@ -261,9 +261,6 @@ const ex = {
 export default function TempReqBtn() {
   const [loading, setLoading] = useState<null | string>(null)
   const [character, setCharacter] = useState<null | typeof ex>(ex)
-  const [agentId, setAgentId] = useState<null | string>(
-    "747748c9-4ea6-0ed9-8e11-89ec50640be9"
-  )
 
   const handleCreateCharacter = async () => {
     try {
@@ -357,7 +354,6 @@ export default function TempReqBtn() {
 
       const data = await res.json()
       console.log("data", data)
-      setAgentId(data.id)
     } catch (error) {
       console.error(error)
     } finally {
