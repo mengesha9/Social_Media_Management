@@ -22,7 +22,9 @@
     "paths": {
       "@/*": ["./*"],
       "@squib/db": ["../packages/db/src"]
-    }
+    },
+    "preserveWatchOutput": true,
+    "assumeChangesOnlyAffectDirectDependencies": true
   },
   "include": [
     "next-env.d.ts",
@@ -31,5 +33,10 @@
     ".next/types/**/*.ts",
     "app/dashboard/(noNav)/agents/build/page.tsx.old"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules"],
+  "ts-node": {
+    "compilerOptions": {
+      "module": "commonjs"
+    }
+  }
 }
