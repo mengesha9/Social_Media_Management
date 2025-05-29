@@ -6,6 +6,7 @@ import {
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
+import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import { ActionApprovalStates, ActionInfo, FullAgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
@@ -476,6 +477,10 @@ export function AgentAnalyticsProvider({
   const handleUpdateAgentApprovalSettings = async (
     settings: z.infer<typeof agentSettingsSchema>
   ) => {
+    const { error } = await updateAgentBehaviorLimits(id, settings)
+    if (error) {
+      return { data: false, error: error }
+    }
     return { data: true, error: null }
   }
 

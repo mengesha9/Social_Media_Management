@@ -6,7 +6,7 @@ export type TargetCharacterAttributes = {
   system: string
   bio: string[]
   lore: string[]
-  postExamples: string[] // this will be real tweets
+  postExamples: string[]
   adjectives: string[]
   knowledge: string[]
   topics: string[]
@@ -172,10 +172,14 @@ const assignPathsToCharacterFile = (
   let newCharacterFile = { ...characterFile }
   let newRetryPaths: string[] = []
   try {
+    if (
+      !response.response.choices[0].message ||
+      !response.response.choices[0].message.content
+    ) {
+      throw new Error("No message in response")
+    }
     const path = response.path
-    const parsed = JSON.parse(
-      response.response.choices[0].message?.content || "[]"
-    )
+    const parsed = JSON.parse(response.response.choices[0].message.content)
     if (path.startsWith("style.")) {
       const [_, subPath] = path.split(".")
       newCharacterFile.style[subPath as keyof typeof newCharacterFile.style] =
@@ -184,8 +188,7 @@ const assignPathsToCharacterFile = (
       newCharacterFile[path as keyof typeof newCharacterFile] = parsed as never
     }
   } catch (error) {
-    console.error(`Error parsing ${response.path}`, error)
-
+    console.error(`Error parsing ${response.path}.`)
     newRetryPaths.push(response.path)
   }
   return { newCharacterFile, newRetryPaths }
@@ -202,10 +205,13 @@ export default async function createInitialCharacterFileFromTweets(
 
   // we will handle these later as messageExamples, but now lets remove replies
   const noReplies = noRetweets.filter((tweet) => !tweet.quoted)
+  const noQuotes = noReplies.filter(
+    (tweet) => !tweet.fullText.includes("https://t.co/")
+  )
 
   // for now were going to just boil all data down to the content string.
-  const contentStrings = noReplies.map((tweet) => tweet.fullText)
-  const top20ContentStrings = noReplies
+  const contentStrings = noQuotes.map((tweet) => tweet.fullText)
+  const top20ContentStrings = noQuotes
     .sort((a, b) => b.likeCount - a.likeCount)
     .slice(0, 20)
     .map((tweet) => tweet.fullText)
@@ -257,7 +263,8 @@ export default async function createInitialCharacterFileFromTweets(
   })
 
   let retryCounter = 0
-  while (retryCounter < 3 && retryPaths.length > 0) {
+  while (retryCounter < 5 && retryPaths.length > 0) {
+    console.log("Retrying paths: ", retryPaths.join(", "))
     const retryPromises = createPromises(retryPaths, contentStrings)
     const retryResponses = await Promise.all(retryPromises)
 
@@ -270,6 +277,14 @@ export default async function createInitialCharacterFileFromTweets(
       retryPaths = [...newRetryPaths]
     })
     retryCounter++
+  }
+
+  if (retryPaths.length > 0) {
+    console.error("Failed to create character file after 3 retries")
+    return {
+      data: null,
+      error: "Failed to create character file after 3 retries",
+    }
   }
 
   console.log(`Created character file in ${Date.now() - startTime}ms`)
