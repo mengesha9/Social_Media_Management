@@ -30,6 +30,5 @@ Each guideline must:
 - Focus on one specific aspect
 - Be written as a complete instruction
 - Use active voice
-- Avoid examples or evidence
-`
+- Avoid examples or evidence`
 }
