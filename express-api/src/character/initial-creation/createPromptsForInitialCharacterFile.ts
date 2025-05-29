@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { createAdjectivesPrompt } from "./prompts/adjectives-prompt"
 import { createBioPrompt } from "./prompts/bio-prompt"
 import { createKnowledgePrompt } from "./prompts/knowledge-prompt"
@@ -7,68 +8,104 @@ import { createAllStylePrompt } from "./prompts/style-all-prompt"
 import { createChatStylePrompt } from "./prompts/style-chat-prompt"
 import { createPostStylePrompt } from "./prompts/style-post-prompt"
 import { createTopicsPrompt } from "./prompts/topics-prompt"
+import zodToJsonSchema from "zod-to-json-schema"
 
-const stringSystemListFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of strings (string[]). There should be no newline characters (\n), and no special characters. Example response: ["This is the first item in the response", "This is the second item in the response", "This is the third item"]`
-const messageExamplesFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of lists of objects (object[][]). There should be no newline characters (\n), and no special characters. VALID Example format (this is exactly how your entire response should be structured):
+const baseSchema = z.array(z.string())
+const baseJson = zodToJsonSchema(baseSchema, {
+  target: "openAi",
+})
 
-[
-   [
-      {
-         "name": "other_user",
-         "content": {
-            "text": "Some initial message from the other user"
-         }
-      },
-      {
-         "name": "TARGET_USER",
-         "content": {
-            "text": "The response from the target user"
-         }
-      }
-   ],
-   [
-      {
-         "name": "other_user",
-         "content": {
-            "text": "Some initial message from the other user"
-         }
-      },
-      {
-         "name": "TARGET_USER",
-         "content": {
-            "text": "The response from the target user"
-         }
-      }
-   ],
-   [
-      {
-         "name": "other_user",
-         "content": {
-            "text": "Some initial message from the other user"
-         }
-      },
-      {
-         "name": "TARGET_USER",
-         "content": {
-            "text": "The response from the target user"
-         }
-      }
-   ],
-   [
-      {
-         "name": "other_user",
-         "content": {
-            "text": "Some initial message from the other user"
-         }
-      },
-      {
-         "name": "TARGET_USER",
-         "content": {
-            "text": "The response from the target user"
-         }
-      }
-   ]
-]`
+const adjectivesSchema = z.array(
+  z.object({
+    item: z.string(),
+    reference: z.array(z.string()),
+  })
+)
+
+const adjectivesJson = zodToJsonSchema(adjectivesSchema, {
+  target: "openAi",
+})
+
+const messageExamplesSchema = z.array(
+  z.array(
+    z.object({
+      name: z.string(),
+      content: z.object({
+        text: z.string(),
+      }),
+    })
+  )
+)
+
+const messageExamplesJson = zodToJsonSchema(messageExamplesSchema, {
+  target: "openAi",
+})
+
+const adjectivesSystemPrompt = `Only respond with valid JSON. Do not include any explanation or commentary. Do not include any special characters surrounding the JSON strings. Do not add headers or titles indicating where content is. For each adjective example given, you must include at least 5 real tweets that demonstrate that adjective. You may use the same example tweet in multiple adjectives if the tweet demonstrates all adjectives.`
+
+const systemPrompt = `Only respond with valid JSON. Do not include any explanation or commentary. Do not add headers or titles indicating where content is. Do not include any special characters surrounding the JSON strings.`
+
+// const stringSystemListFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of strings (string[]). There should be no newline characters (\n), and no special characters. Example response: ["This is the first item in the response", "This is the second item in the response", "This is the third item"]`
+// const messageExamplesFormatPrompt = `For all responses in this conversation, your responses must always be a JSON list of lists of objects (object[][]). There should be no newline characters (\n), and no special characters. VALID Example format (this is exactly how your entire response should be structured):
+
+// [
+//    [
+//       {
+//          "name": "other_user",
+//          "content": {
+//             "text": "Some initial message from the other user"
+//          }
+//       },
+//       {
+//          "name": "TARGET_USER",
+//          "content": {
+//             "text": "The response from the target user"
+//          }
+//       }
+//    ],
+//    [
+//       {
+//          "name": "other_user",
+//          "content": {
+//             "text": "Some initial message from the other user"
+//          }
+//       },
+//       {
+//          "name": "TARGET_USER",
+//          "content": {
+//             "text": "The response from the target user"
+//          }
+//       }
+//    ],
+//    [
+//       {
+//          "name": "other_user",
+//          "content": {
+//             "text": "Some initial message from the other user"
+//          }
+//       },
+//       {
+//          "name": "TARGET_USER",
+//          "content": {
+//             "text": "The response from the target user"
+//          }
+//       }
+//    ],
+//    [
+//       {
+//          "name": "other_user",
+//          "content": {
+//             "text": "Some initial message from the other user"
+//          }
+//       },
+//       {
+//          "name": "TARGET_USER",
+//          "content": {
+//             "text": "The response from the target user"
+//          }
+//       }
+//    ]
+// ]`
 
 export const createPromptsForInitialCharacterFile = (
   contentStrings: string[],
@@ -82,63 +119,72 @@ export const createPromptsForInitialCharacterFile = (
 ) => {
   return {
     messageExamplesPrompt: {
-      system: messageExamplesFormatPrompt,
+      schema: messageExamplesJson,
+      system: systemPrompt,
       content: createMessageExamplesPrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     bioPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createBioPrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     lorePrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createLorePrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     adjectivesPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: adjectivesJson,
+      system: adjectivesSystemPrompt,
       content: createAdjectivesPrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     knowledgePrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createKnowledgePrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     topicsPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createTopicsPrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     stylePostPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createPostStylePrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     styleChatPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createChatStylePrompt(contentStrings, {
         accountBio,
         accountName,
       }),
     },
     styleAllPrompt: {
-      system: stringSystemListFormatPrompt,
+      schema: baseJson,
+      system: systemPrompt,
       content: createAllStylePrompt(contentStrings, {
         accountBio,
         accountName,

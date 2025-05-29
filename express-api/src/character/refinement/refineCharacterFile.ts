@@ -1,10 +1,11 @@
 import { TargetCharacterAttributes } from "../initial-creation/createInitialCharacterFileFromTweets"
 import { applyRefinementsToCharacterFile } from "./tests/applyToCharacterFile"
-import {
-  assessTweetSimilarity,
-  generateCharacterRefinementSuggestions,
-} from "./tests/similarity"
 import { generateExamplePosts } from "./generateExamplePosts"
+import { getCosineSimilarity } from "./utils/getCosineSimilarity"
+import getTweetSimilarity from "./utils/getTweetSimilarity"
+import createRefinementSuggestions, {
+  RefinementSuggestion,
+} from "./utils/createRefinementSuggestions"
 
 export default async function refineCharacterFile(
   characterFile: TargetCharacterAttributes,
@@ -17,68 +18,178 @@ export default async function refineCharacterFile(
     twitterUsername: string
   }
 ) {
-  let initialGeneratedTweets: string[] = []
+  let firstLoopGeneratedTweets: string[] = []
   const initialCharacterFile = { ...characterFile }
   let currentCharacterFile = { ...characterFile }
   let currentGeneratedTweets: string[] = []
+
   let similarityScores = []
   let loopCount = 0
 
-  while (loopCount < 3) {
-    // First generate a set of posts from the character file
-    // and try to mimic exactly how eliza does it
-    console.log("Generating posts for loop")
-    currentGeneratedTweets = await generateExamplePosts(
+  // randomly select 10 tweets from realTweets
+
+  // looping 5 times, if we can find a way to make this faster we can increase this
+  while (loopCount < 10) {
+    const initialGeneratedTweets = await generateExamplePosts(
       name,
       twitterUsername,
       currentCharacterFile
     )
+    if (initialGeneratedTweets.length !== characterFile.topics.length) {
+      console.log(
+        "[WARN] (refineCharacterFile): Length of generated tweets isnt equal to topics, something went wrong with generation"
+      )
+    }
     if (loopCount === 0) {
-      initialGeneratedTweets = currentGeneratedTweets
+      firstLoopGeneratedTweets = initialGeneratedTweets
     }
 
-    console.log("Assessing similarity for loop")
-    let similarityResult = await assessTweetSimilarity(
+    let randomTweets = getRandomTweets(
       realTweets,
-      currentGeneratedTweets
+      initialGeneratedTweets.length
     )
 
-    // Generate refinement suggestions
-    console.log("Generating refinement suggestions for loop")
-    let suggestions = await generateCharacterRefinementSuggestions(
+    const initialCosineSimilarity = await getCosineSimilarity(
+      realTweets,
+      initialGeneratedTweets
+    )
+
+    const similarityResult = getTweetSimilarity(
+      realTweets,
+      initialCosineSimilarity,
+      initialGeneratedTweets
+    )
+
+    const suggestions = await createRefinementSuggestions(
       currentCharacterFile,
       similarityResult,
-      realTweets,
-      currentGeneratedTweets
+      realTweets.slice(0, initialGeneratedTweets.length),
+      initialGeneratedTweets
     )
 
-    console.log("Applying refinements to character file for loop")
-    let refinedCharacterFile = await applyRefinementsToCharacterFile(
+    if ("code" in suggestions) {
+      console.log("Error generating refinements, quitting now")
+      return suggestions
+    }
+
+    const refinedCharacterFile = await applyRefinementsToCharacterFile(
       currentCharacterFile,
-      suggestions
+      suggestions as RefinementSuggestion[]
+    )
+
+    if ("code" in refinedCharacterFile) {
+      console.log("Error applying refinements, quitting now")
+      return refinedCharacterFile
+    }
+
+    const finalGeneratedTweets = await generateExamplePosts(
+      name,
+      twitterUsername,
+      refinedCharacterFile
+    )
+
+    // if (finalGeneratedTweets.length !== initialGeneratedTweets.length) {
+    //   randomTweets = adjustRandomTweets(
+    //     realTweets,
+    //     randomTweets,
+    //     finalGeneratedTweets.length - initialGeneratedTweets.length
+    //   )
+    // }
+
+    const finalCosineSimilarity = await getCosineSimilarity(
+      realTweets,
+      finalGeneratedTweets
     )
 
     similarityScores.push({
       overall: similarityResult.overallScore,
-      cosineSimilarity: similarityResult.detailedScores.cosineSimilarity,
+      cosineSimilarity: {
+        initial: initialCosineSimilarity,
+        final: finalCosineSimilarity,
+      },
     })
 
-    currentCharacterFile = { ...refinedCharacterFile }
-    console.log(
-      "Finished first loop with cosine: ",
-      similarityResult.detailedScores.cosineSimilarity,
-      ", Gonna wait 2 seconds before next iteration"
-    )
+    if (finalCosineSimilarity > initialCosineSimilarity) {
+      console.log(
+        `Final cosine (${finalCosineSimilarity.toFixed(3)}) is higher than initial (${initialCosineSimilarity.toFixed(3)}), saving changes`
+      )
+      currentGeneratedTweets = finalGeneratedTweets
+      currentCharacterFile = { ...refinedCharacterFile }
+    } else {
+      console.log(
+        `Final cosine (${finalCosineSimilarity.toFixed(3)}) is lower than initial (${initialCosineSimilarity.toFixed(3)}), moving on`
+      )
+    }
 
     loopCount++
-    await new Promise((resolve) => setTimeout(resolve, 2000))
   }
 
   return {
     finalCharacterFile: currentCharacterFile, // this is the final character file
     initialCharacterFile: initialCharacterFile,
-    initialPosts: initialGeneratedTweets,
+    initialPosts: firstLoopGeneratedTweets,
     finalPosts: currentGeneratedTweets,
     similarityScores,
   }
+}
+
+const adjustRandomTweets = (
+  realTweets: string[],
+  currentRandomTweets: string[][],
+  diff: number
+) => {
+  console.log(
+    "Adjusting random tweet length, starting with length: ",
+    currentRandomTweets.length
+  )
+  if (diff > 0) {
+    // we have to add 'diff' tweets to each list in randomTweets
+    let newRandomTweets: string[][] = []
+    currentRandomTweets.forEach((tweets) => {
+      let newTweets = [...tweets]
+      // add 'diff' tweets by randomly selecting from realTweets, and make sure there are no duplicates
+      while (newTweets.length < currentRandomTweets.length + diff) {
+        const randomTweet =
+          realTweets[Math.floor(Math.random() * realTweets.length)]
+        if (!newTweets.includes(randomTweet)) {
+          newTweets.push(randomTweet)
+        }
+      }
+      newRandomTweets.push(newTweets)
+    })
+    console.log(
+      "Adjusting random tweet length, ending with length: ",
+      newRandomTweets.length
+    )
+    return newRandomTweets
+  } else {
+    // this is easy, just randomly drop items from each list until they are the same length
+    const newR = currentRandomTweets.map((tweet) => {
+      return tweet
+        .sort(() => Math.random() - 0.5)
+        .slice(0, currentRandomTweets.length + diff)
+    })
+    console.log(
+      "Adjusting random tweet length, ending with length: ",
+      newR.length
+    )
+    return newR
+  }
+}
+
+const getRandomTweets = (tweets: string[], size: number) => {
+  // this will create up to 10 lists of size 'size' of randomly selected tweets without replacement
+  // but lets say size is 10 and there are only 80 items in tweets, then the loop will only run 8 times
+  // and the last 2 lists will have less than size items
+  const lists = []
+  let tweetsCopy = [...tweets]
+  for (let i = 0; i < 10; i++) {
+    if (tweetsCopy.length < size) {
+      break
+    }
+    const list = tweetsCopy.sort(() => Math.random() - 0.5).slice(0, size)
+    lists.push(list)
+    tweetsCopy = tweetsCopy.filter((tweet) => !list.includes(tweet))
+  }
+  return lists
 }

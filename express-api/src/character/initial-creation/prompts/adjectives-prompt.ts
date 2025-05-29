@@ -63,5 +63,7 @@ Avoid generic terms like:
 - "helpful"
 - "professional"
 
-Instead use specific, demonstrable traits.`
+Instead use specific, demonstrable traits.
+
+You will also include examples from the real tweets that demonstrate this adjective or trait. Include all tweets that demonstrate the chosen adjective. Only include an ajective if there are more than 5 tweets that demonstrate it. In your response, when you choose to include an adjective, you must include at least 5 real tweets that demonstrate that adjective. You may use the same example tweet in multiple adjectives if the tweet demonstrates all adjectives.`
 }
