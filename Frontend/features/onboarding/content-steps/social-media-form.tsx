@@ -1,5 +1,5 @@
-import { PasswordInput } from '@/components/custom/password-input';
-import { Button } from '@/components/ui/button';
+import { PasswordInput } from "@/components/custom/password-input"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -7,69 +7,72 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { useOnboarding } from '@/context/onboarding/onboarding-provider';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { SectionCard } from './section-card';
-
-const formSchema = z.object({
-  username: z.string().min(1),
-  password: z.string().min(1),
-  email: z.string().email(),
-});
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { useOnboarding } from "@/context/onboarding/onboarding-provider"
+import { createCharacter } from "@/mutations/agent/createCharacter"
+import { socialSchema } from "@/schemas/onboarding/form-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Check } from "lucide-react"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { SectionCard } from "./section-card"
 
 export function SocialMediaForm() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
   const {
     handleStepOneCompleted,
     authenticated,
     setAuthenticated,
     setActiveStepSlug,
     displayBusinessInterest,
-  } = useOnboarding();
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  } = useOnboarding()
+
+  const form = useForm<z.infer<typeof socialSchema>>({
+    resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: '',
-      password: '',
-      email: '',
+      username: "",
+      password: "",
+      email: "",
     },
-  });
+  })
 
-  const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    console.log(data);
+  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
+    setIsLoading(true)
 
-    // Simulate API call
-    setIsLoading(true);
-    await new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true });
-      }, 1000);
-    });
-    setIsLoading(false);
-    setAuthenticated(true);
+    const { data: character, error } = await createCharacter(data)
 
-    handleStepOneCompleted('socialMedia', true);
-  };
+    if (error || !character) {
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account. Please try again.",
+        variant: "destructive",
+      })
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(false)
+    setAuthenticated(true)
+
+    handleStepOneCompleted("socialMedia", true)
+  }
 
   const handleReset = () => {
-    setAuthenticated(false);
-    form.reset();
-    handleStepOneCompleted('socialMedia', false);
-  };
+    setAuthenticated(false)
+    form.reset()
+    handleStepOneCompleted("socialMedia", false)
+  }
 
   const handleNext = () => {
     if (displayBusinessInterest) {
-      setActiveStepSlug('business-goals');
+      setActiveStepSlug("business-goals")
     } else {
-      setActiveStepSlug('public-inspiration');
+      setActiveStepSlug("public-inspiration")
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -128,7 +131,7 @@ export function SocialMediaForm() {
                   variant="outline-primary"
                   disabled={isLoading}
                 >
-                  {isLoading ? 'Authenticating...' : 'Authenticate Account'}
+                  {isLoading ? "Authenticating..." : "Authenticate Account"}
                 </Button>
               </div>
             )}
@@ -144,7 +147,7 @@ export function SocialMediaForm() {
         </div>
       )}
     </div>
-  );
+  )
 }
 
 function AuthenticatedSuccess() {
@@ -163,5 +166,5 @@ function AuthenticatedSuccess() {
         </p>
       </div>
     </div>
-  );
+  )
 }

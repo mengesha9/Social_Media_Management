@@ -14,18 +14,18 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
+import { useFiles } from "@/lib/hooks/useFiles"
+import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
+import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
+import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
 import {
   audienceFunnel,
   brandPurpose,
   competitorAnalysis,
   contentDirection,
+  inspirationSchema,
   productDetails,
-} from "@/features/onboarding/content-steps/business-goals-form"
-import { inspirationSchema } from "@/features/onboarding/content-steps/public-inspiration-form"
-import { useFiles } from "@/lib/hooks/useFiles"
-import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
-import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
-import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
+} from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { processTable, usersTable } from "@squib/db"
@@ -79,18 +79,16 @@ export function ProcessDisplay({
   const formSixRef = useRef<FormSixRef>(null)
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(brandPurpose),
     defaultValues: {
+      name: displayData?.businessGoals?.name || "",
+      website: displayData?.businessGoals?.website || "",
       brandType: displayData?.businessGoals?.brandType || "",
-      businessName: displayData?.businessGoals?.name || "",
-      businessWebsite: displayData?.businessGoals?.website || "",
       brandVoice: displayData?.businessGoals?.brandVoice || "",
     },
   })
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: displayData?.businessGoals?.vertical || "",
@@ -100,7 +98,6 @@ export function ProcessDisplay({
   })
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
       targetAudience: displayData?.businessGoals?.targetAudience || "",
@@ -113,7 +110,6 @@ export function ProcessDisplay({
   })
 
   const formFour = useForm<z.infer<typeof productDetails>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(productDetails),
     defaultValues: {
       productExplanation: displayData?.businessGoals?.productExplanation || "",
@@ -122,7 +118,6 @@ export function ProcessDisplay({
   })
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
       competitor: displayData?.businessGoals?.competitor || "",
@@ -131,7 +126,6 @@ export function ProcessDisplay({
   })
 
   const formSix = useForm<z.infer<typeof inspirationSchema>>({
-    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
       inspirationWebsites:
@@ -189,14 +183,7 @@ export function ProcessDisplay({
 
       // Map form values to match the expected schema
       const businessGoalsData = {
-        // Map businessName to name (required field)
-        name:
-          formOneValues.businessName || displayData?.businessGoals?.name || "",
-        // Map businessWebsite to website
-        website: formOneValues.businessWebsite || "",
-        // Include all other fields
-        brandType: formOneValues.brandType,
-        brandVoice: formOneValues.brandVoice,
+        ...formOneValues,
         ...formTwoValues,
         ...formThreeValues,
         ...formFourValues,
@@ -516,7 +503,7 @@ function FormOne({
           />
           <FormField
             control={formOne.control}
-            name="businessName"
+            name="name"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>
@@ -532,7 +519,7 @@ function FormOne({
           />
           <FormField
             control={formOne.control}
-            name="businessWebsite"
+            name="website"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>Could you share the website URL?</FormLabel>
