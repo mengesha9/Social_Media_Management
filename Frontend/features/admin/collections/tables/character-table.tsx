@@ -1,4 +1,3 @@
-import { Checkbox } from "@/components/ui/checkbox"
 import { useCollection } from "@/context/admin/collection-provider"
 import CharacterTableActions from "../actions/character-table-actions"
 import {
@@ -26,10 +25,12 @@ export function CharacterTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-[42px] flex-none" first>
+          {/* <TableHead className="w-[42px] flex-none" first>
             <Checkbox disabled />
+          </TableHead> */}
+          <TableHead className="max-w-[100px] flex-grow truncate" first>
+            ID
           </TableHead>
-          <TableHead className="max-w-[100px] flex-grow truncate">ID</TableHead>
           <TableHead className="max-w-[200px] flex-grow truncate">
             Name
           </TableHead>
@@ -47,14 +48,14 @@ export function CharacterTable() {
 
           return (
             <TableRow key={index}>
-              <TableCell
+              {/* <TableCell
                 first
                 lastRow={isLastRow}
                 className="w-[42px] flex-none"
               >
                 <Checkbox disabled />
-              </TableCell>
-              <TableCell className="max-w-[100px] flex-grow truncate">
+              </TableCell> */}
+              <TableCell className="max-w-[100px] flex-grow truncate" first>
                 {character.id}
               </TableCell>
               <TableCell className="max-w-[200px] flex-grow truncate">

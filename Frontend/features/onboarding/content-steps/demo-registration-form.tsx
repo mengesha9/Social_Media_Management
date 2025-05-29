@@ -13,7 +13,7 @@ export function DemoRegistrationForm() {
     <div className="mt-4 flex w-3/4 flex-col gap-4 rounded-md border border-gray-200 p-4">
       <Cal
         namespace="demo"
-        calLink="team/squib/demo"
+        calLink="team/squib/digitaltwin"
         style={{
           width: "100%",
           height: "100%",

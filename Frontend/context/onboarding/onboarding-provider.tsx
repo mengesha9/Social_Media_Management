@@ -61,7 +61,7 @@ const onboardingOutline: OnboardingItem[] = [
       },
       {
         icon: CalendarArrowDown,
-        title: "Demo Registration",
+        title: "Digital Twin Creation",
         description: "Register for a demo of the platform to see how it works.",
         slug: "demo-registration",
       },
@@ -241,7 +241,7 @@ export function OnboardingProvider({
   const [stepOneCompletion, setStepOneCompletion] = useState({
     socialMedia: true,
     businessGoals: true,
-    publicInspiration: false,
+    publicInspiration: true,
   })
   const allStepsOneCompleted =
     stepOneCompletion.socialMedia &&

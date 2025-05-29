@@ -4,7 +4,7 @@ import { fetchSheetUser } from "@/mutations/admin/collections/fetchSheetUser"
 import { updateProcessSheet } from "@/mutations/admin/collections/updateProcessSheet"
 import { updateUserPendingAccess } from "@/mutations/admin/collections/updateUserPendingAccess"
 import { toast } from "@/utils/toast"
-import { onboardingProcessTable, usersTable } from "@squib/db"
+import { processTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import {
   BriefcaseBusiness,
@@ -19,7 +19,7 @@ import StepManagement from "./sections/step-management"
 
 interface ProcessSheetState {
   data: {
-    process: InferSelectModel<typeof onboardingProcessTable> | null
+    process: InferSelectModel<typeof processTable> | null
     user: InferSelectModel<typeof usersTable> | null
   } | null
   step: number | null
@@ -32,7 +32,7 @@ type ProcessSheetAction =
   | {
       type: "SET_INITIAL_DATA"
       payload: {
-        process: InferSelectModel<typeof onboardingProcessTable> | null
+        process: InferSelectModel<typeof processTable> | null
         user: InferSelectModel<typeof usersTable> | null
         step: number | null
         pendingAccess: number | null
@@ -328,25 +328,22 @@ export default function ProcessSheet() {
         label="Pending Access Step"
         activeStep={state.pendingAccess ?? 0}
         options={[
-          { label: "Business Form", value: 0 },
-          { label: "Pending Access (<$250 ARR)", value: 1 },
-          { label: "Pending Access (>$250 ARR)", value: 2 },
-          { label: "Payment Options", value: 3 },
-          { label: "Payment Successful", value: 4 },
-          { label: "Curation Process", value: 5 },
-          { label: "Dashboard Access", value: 6 },
+          { label: "Onboarding Process", value: 0 },
+          { label: "Payment Successful", value: 1 },
+          { label: "Curation Process", value: 2 },
+          { label: "Dashboard", value: 3 },
         ]}
         onUpdate={(step) => handleUpdatePendingAccess(step)}
         isUpdating={state.isPendingAccessUpdating}
       />
-      {state.pendingAccess === 5 && (
+      {state.pendingAccess === 2 && (
         <StepManagement
           label="Onboarding Step"
           activeStep={state.step ?? 1}
           options={[
-            { label: "Step One", value: 1 },
-            { label: "Step Two", value: 2 },
-            { label: "Step Three", value: 3 },
+            { label: "Week One", value: 1 },
+            { label: "Week Two", value: 2 },
+            { label: "Week Three", value: 3 },
           ]}
           onUpdate={(step) => handleUpdateStep(step)}
           isUpdating={state.isUpdating}
