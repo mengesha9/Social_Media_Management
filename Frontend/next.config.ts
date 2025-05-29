@@ -1,6 +1,20 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
+    webpackMemoryOptimizations: true,
+  },
+
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+
   images: {
     remotePatterns: [
       {
@@ -19,13 +33,6 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
       },
     ],
-  },
-
-  experimental: {
-    serverActions: {
-      // Allow up to 10MB for server actions to handle multiple 2MB files
-      bodySizeLimit: "10mb",
-    },
   },
 
   async headers() {

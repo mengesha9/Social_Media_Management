@@ -1,6 +1,6 @@
 import { ActionInfo } from "@/types/agent"
 import { format, formatDistanceToNow } from "date-fns"
-import React, { useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 
 export default function FeedItemHeader({
   agentName,
@@ -9,6 +9,7 @@ export default function FeedItemHeader({
   agentName: string
   action: ActionInfo
 }) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, setUpdate] = useState(0)
   const actionMessage = {
     post: {
@@ -34,6 +35,12 @@ export default function FeedItemHeader({
       rejected: "repost was rejected",
       approved: "reposted",
       scheduled: "is scheduled to repost",
+    },
+    quote: {
+      pending: "wants to quote",
+      rejected: "quote was rejected",
+      approved: "quoted",
+      scheduled: "is scheduled to quote",
     },
   }[action.type]
 

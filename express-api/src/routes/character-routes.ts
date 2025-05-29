@@ -39,9 +39,38 @@ router.post("/create", async (req, res) => {
 
 router.post("/test", async (req, res) => {
   console.log("Test endpoint hit")
-  const data = await refineCharacterFile(exampleCharacterReturn, exampleJson)
 
-  return res.status(200).json(data)
+  const noRetweets = exampleJson.filter((tweet) => !tweet.retweetedTweet)
+
+  // we will handle these later as messageExamples, but now lets remove replies
+  const noReplies = noRetweets.filter((tweet) => !tweet.quoted)
+  const noQuotes = noReplies.filter(
+    (tweet) => !tweet.fullText.includes("https://t.co/")
+  )
+
+  // for now were going to just boil all data down to the content string.
+  const contentStrings = noQuotes.map((tweet) => tweet.fullText)
+
+  const { data: initialCharacterFile, error: initialCharacterFileError } =
+    await createInitialCharacterFileFromTweets(exampleJson)
+
+  if (!initialCharacterFile || initialCharacterFileError) {
+    console.error(
+      "Failed to create initial character file",
+      initialCharacterFileError
+    )
+    return
+  }
+
+  console.log("Created initial character file")
+
+  // const data = {}
+  // const data = await refineCharacterFile(initialCharacterFile, contentStrings, {
+  //   name: "Jared Palmer",
+  //   twitterUsername: "jaredpalmer",
+  // })
+
+  return res.status(200).json(initialCharacterFile)
 })
 
 const exampleCharacterReturn = {
@@ -298,16 +327,17 @@ const creationRoutine = async (
 ) => {
   // console.log("starting creation routine with example data")
 
-  // const { data, error } = await createInitialCharacterFileFromTweets(exampleJson)
+  const { data, error } =
+    await createInitialCharacterFileFromTweets(exampleJson)
 
-  // if (!data || error) {
-  //   console.error("Failed to create initial character file", error)
-  //   return
-  // }
+  if (!data || error) {
+    console.error("Failed to create initial character file", error)
+    return
+  }
 
   console.log("Skipping everything, we are just refining now")
 
-  const data = await refineCharacterFile(exampleCharacterReturn, exampleJson)
+  // const data = await refineCharacterFile(exampleCharacterReturn, exampleJson)
 
   // const { data: refinedData, error: refinedError } = await refineCharacterFile(
   //   data,

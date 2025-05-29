@@ -5,4 +5,5 @@ export const flowgladServer = new FlowgladServer({
   supabaseAuth: {
     client: createClient,
   },
+  apiKey: process.env.FLOWGLAD_SECRET_KEY || "build-placeholder-key",
 })

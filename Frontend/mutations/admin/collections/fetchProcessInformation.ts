@@ -1,7 +1,6 @@
 "use server"
 
-import { db, onboardingProcessTable, usersTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db"
+import { businessesTable, db, processTable, usersTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 import { getSignedUrlsForFiles } from "../../../lib/supabase/storage"
 
@@ -9,16 +8,16 @@ export const fetchProcessInformation = async (
   processId: string
 ): Promise<{
   data: {
-    process: InferSelectModel<typeof onboardingProcessTable> | null
+    process: InferSelectModel<typeof processTable> | null
     user: InferSelectModel<typeof usersTable> | null
-    businessGoals: InferSelectModel<typeof businessGoalsTable> | null
+    businessGoals: InferSelectModel<typeof businessesTable> | null
   } | null
   error: string | null
 }> => {
   try {
     // First fetch the process using the processId
-    const process = await db.query.onboardingProcessTable.findFirst({
-      where: eq(onboardingProcessTable.id, processId),
+    const process = await db.query.processTable.findFirst({
+      where: eq(processTable.id, processId),
     })
 
     if (!process) {
@@ -30,9 +29,9 @@ export const fetchProcessInformation = async (
       db.query.usersTable.findFirst({
         where: eq(usersTable.id, process.userId),
       }),
-      process.businessGoalsId
-        ? db.query.businessGoalsTable.findFirst({
-            where: eq(businessGoalsTable.id, process.businessGoalsId),
+      process.businessId
+        ? db.query.businessesTable.findFirst({
+            where: eq(businessesTable.id, process.businessId),
           })
         : null,
     ])

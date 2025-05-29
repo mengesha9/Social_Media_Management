@@ -6,7 +6,7 @@ import {
   CheckCircleIcon,
   InfoIcon,
   Loader2,
-  XIcon,
+  X,
 } from "lucide-react"
 import React, { useState } from "react"
 import { toast as sonnerToast } from "sonner"
@@ -109,10 +109,11 @@ function Toast(props: ToastProps) {
       className={`${className.static.container} ${className.container[variant as keyof typeof className.container]}`}
     >
       <button
+        type="button"
         className="hover:bg-foreground/10 text-foreground/40 hover:text-foreground absolute top-1 right-1 cursor-pointer rounded-md p-1 transition-colors duration-75"
         onClick={() => sonnerToast.dismiss(id)}
       >
-        <XIcon className="h-4 w-4" />
+        <X className="h-4 w-4" />
       </button>
       <div className="flex w-full items-center justify-between gap-4">
         <div className="flex flex-grow items-start gap-2">

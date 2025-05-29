@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "build:dev": "NODE_ENV=development NEXT_PUBLIC_BACKEND_API_URL=https://dev.heysquib.com next build",
+    "build": "NODE_OPTIONS='--max_old_space_size=8192' next build",
+    "build:dev": "NODE_OPTIONS='--max_old_space_size=8192' NODE_ENV=development NEXT_PUBLIC_BACKEND_API_URL=https://dev.heysquib.com next build",
     "start": "next start",
     "lint": "next lint"
   },
@@ -72,7 +72,7 @@
     "tw-animate-css": "^1.2.5",
     "typewriter-effect": "^2.21.0",
     "vaul": "^1.1.2",
-    "zod": "^3.24.2"
+    "zod": "^3.25.36"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

@@ -1,9 +1,9 @@
-import React, { Suspense } from "react"
-import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
-import TopTweetsCard from "./top-tweets-card"
+import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
+import { Suspense } from "react"
 import AnalyticsCardChart from "./analytics-chart-card"
 import MetricsChartSkeleton from "./metrics-chart-skeleton"
+import TopTweetsCard from "./top-tweets-card"
 
 export default function MetricsCharts({ agentId }: { agentId: string }) {
   return (

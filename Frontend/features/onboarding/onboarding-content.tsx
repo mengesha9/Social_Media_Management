@@ -16,6 +16,8 @@ export function OnboardingContent() {
     (step) => step.slug === activeStepSlug
   )
 
+  const link = content.content?.[3]?.additionalDetails?.[0] || "digitaltwin"
+
   const renderContent = () => {
     switch (activeStepSlug) {
       case "social-media":
@@ -25,7 +27,7 @@ export function OnboardingContent() {
       case "public-inspiration":
         return <PublicInspirationForm />
       case "demo-registration":
-        return <DemoRegistrationForm />
+        return <DemoRegistrationForm link={`team/squib/${link}`} />
       case "post-review":
         return <PostReviewForm />
       case "reply-review":

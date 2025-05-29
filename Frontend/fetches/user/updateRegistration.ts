@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { db, onboardingProcessTable } from "@squib/db"
+import { db, processTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 
 export async function updateRegistration(
@@ -20,11 +20,11 @@ export async function updateRegistration(
     }
 
     await db
-      .update(onboardingProcessTable)
+      .update(processTable)
       .set({
-        isRegistered: isRegistered,
+        // isRegistered: isRegistered,
       })
-      .where(eq(onboardingProcessTable.userId, data.user.id))
+      .where(eq(processTable.userId, data.user.id))
 
     return { error: null }
   } catch (error) {

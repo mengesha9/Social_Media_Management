@@ -7,10 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  AgentCollectionItem,
-  useCollection,
-} from "@/context/admin/collection-provider"
+import { useCollection } from "@/context/admin/collection-provider"
+import { AgentCollectionItem } from "@/types/collection"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
@@ -20,11 +18,14 @@ export default function AgentTableActions({
   item: AgentCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { openSheet, setAgentSheet } = useCollection()
+  const { openSheet } = useCollection()
 
-  const openCharacterSheet = () => {
-    openSheet("agent-collection")
-    setAgentSheet(item)
+  const openAgentSheet = () => {
+    openSheet({
+      data: item,
+      open: true,
+      slug: "agent-collection",
+    })
   }
 
   return (
@@ -35,7 +36,7 @@ export default function AgentTableActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={openCharacterSheet}>View</DropdownMenuItem>
+        <DropdownMenuItem onClick={openAgentSheet}>View</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

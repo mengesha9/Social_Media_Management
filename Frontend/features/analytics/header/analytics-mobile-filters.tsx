@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/drawer"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { ActionApprovalStates } from "@/types/agent"
-import { FilterXIcon } from "lucide-react"
+import { X } from "lucide-react"
 import React from "react"
 import AgentActivityFilters from "../timeline/agent-activity-filters"
 import { Separator } from "@/components/ui/separator"
@@ -78,7 +78,7 @@ const ResetFilters = () => {
         })
       }}
     >
-      <FilterXIcon className="h-4 w-4" />
+      <X className="h-4 w-4" />
       Clear filters
     </Button>
   )

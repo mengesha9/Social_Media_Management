@@ -49,56 +49,36 @@ export class TwitterPostClient {
     logger.log(
       `- Post Interval: ${this.state?.TWITTER_POST_INTERVAL_MIN || this.runtime.getSetting('TWITTER_POST_INTERVAL_MIN') || 90}-${this.state?.TWITTER_POST_INTERVAL_MAX || this.runtime.getSetting('TWITTER_POST_INTERVAL_MAX') || 180} minutes`
     );
-    logger.log(
-      `- Post Immediately: ${
-        this.state?.TWITTER_POST_IMMEDIATELY || this.runtime.getSetting('TWITTER_POST_IMMEDIATELY')
-          ? 'enabled'
-          : 'disabled'
-      }`
-    );
   }
 
   /**
    * Starts the Twitter post client, setting up a loop to periodically generate new tweets.
    */
   async start() {
-    logger.info('Starting Twitter post client...');
     const generateNewTweetLoop = async () => {
-      logger.info('Entering loop...');
-
       if (this.stopProcessingActions) {
         logger.info('Stopping Twitter post client due to flag...');
         return;
       }
 
-      // !!! note these defaults are 1-2 minutes
-      const minPostMinutes =
-        this.state?.TWITTER_POST_INTERVAL_MIN ||
-        this.runtime.getSetting('TWITTER_POST_INTERVAL_MIN') ||
-        1;
-      const maxPostMinutes =
-        this.state?.TWITTER_POST_INTERVAL_MAX ||
-        this.runtime.getSetting('TWITTER_POST_INTERVAL_MAX') ||
-        2;
-      const randomMinutes =
-        Math.floor(Math.random() * (maxPostMinutes - minPostMinutes + 1)) + minPostMinutes;
-      const interval = randomMinutes * 60 * 1000;
+      // easy to control posting, we just use the max and randomly add a few minutes
 
-      logger.info(`Generating new tweet with interval ${interval} milliseconds`);
+      // this represents the amount of posts taken that day. We need to
+      let thisIterationPostPerDay = this.runtime.getSetting('MAX_POSTS_PER_DAY') || 10;
+      if (thisIterationPostPerDay > 10) {
+        thisIterationPostPerDay -= Math.floor(Math.random() * (5 - 0 + 1)) + 0;
+      }
+
+      const interval = 86400000 / thisIterationPostPerDay;
+
       await this.generateNewTweet();
+      logger.info(`Waiting ${interval / 1000 / 60} minutes before generating next tweet`);
       this.tweetTimeoutId = setTimeout(generateNewTweetLoop, interval);
     };
 
-    // Start the loop after a 30 second delay to allow other services to initialize
-    this.tweetTimeoutId = setTimeout(generateNewTweetLoop, 30 * 1000);
-    if (
-      this.state?.TWITTER_POST_IMMEDIATELY ||
-      this.runtime.getSetting('TWITTER_POST_IMMEDIATELY')
-    ) {
-      // await 1 second
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      await this.generateNewTweet();
-    }
+    // Start the loop after a 60 second delay to allow other services to initialize
+    logger.info('Waiting 60 seconds before starting posting loop.');
+    this.tweetTimeoutId = setTimeout(generateNewTweetLoop, 60 * 1000);
   }
 
   /**
@@ -108,7 +88,6 @@ export class TwitterPostClient {
   async generateNewTweet() {
     logger.info('Generating new tweet...');
     try {
-      // Create the timeline room ID for storing the post
       const userId = this.client.profile?.id;
       if (!userId) {
         logger.error('Cannot generate tweet: Twitter profile not available');
@@ -120,7 +99,6 @@ export class TwitterPostClient {
       const roomId = createUniqueUuid(this.runtime, `${userId}-home`) as UUID;
       // Create a callback for handling the actual posting
       const callback: HandlerCallback = async (content: Content) => {
-        logger.info(`Handling tweet: ${content.text}`);
         try {
           if (content.text.includes('Error: Missing')) {
             logger.info('Error: Missing some context', content);
@@ -136,30 +114,34 @@ export class TwitterPostClient {
           // Post the tweet
 
           if (this.runtime.getSetting('POST_BEHAVIOR') === 'approval') {
-            logger.info('Saving tweet to database with approval behavior');
+            logger.info('Saving tweet to db to wait for approval: ', content.text);
             try {
-              const result2 = await db
-                .insert(actionsTable)
-                .values({
-                  agentId: this.runtime.agentId as string,
-                  type: 'post',
-                  status: 'pending',
-                  client: 'twitter',
-                  data: {
-                    postContent: content.text,
+              await db.insert(actionsTable).values({
+                agentId: this.runtime.agentId as string,
+                type: 'post',
+                status: 'pending',
+                client: 'twitter',
+                data: {
+                  postContent: content.text,
+                  tweet: {
+                    id: '',
+                    hashtags: [],
+                    mentions: [],
+                    photos: [],
+                    thread: [],
+                    urls: [],
+                    videos: [],
                   },
-                })
-                .returning();
-              logger.info('Tweet saved to database with approval behavior', result2);
+                },
+              });
             } catch (error) {
-              logger.error('Error saving tweet to database with approval behavior', error);
+              logger.error('Error saving tweet to db: ', error);
             }
-            logger.info('Tweet saved to database with approval behavior');
             return [];
           }
-          logger.info('Posting tweet...');
+
+          logger.info('Posting tweet directly to twitter: ', content.text);
           const result = await this.postToTwitter(content.text, content.mediaData as MediaData[]);
-          logger.info('Posted tweet! Response: ', result);
 
           // If result is null, it means we detected a duplicate tweet and skipped posting
           if (result === null) {
@@ -173,7 +155,7 @@ export class TwitterPostClient {
           if (result) {
             const postedTweetId = createUniqueUuid(this.runtime, tweetId);
 
-            db.insert(actionsTable).values({
+            await db.insert(actionsTable).values({
               agentId: this.runtime.agentId as string,
               type: 'post',
               status: 'approved',
@@ -279,7 +261,7 @@ export class TwitterPostClient {
         }
       }
 
-      const result = await sendTweet(this.client, text, mediaData);
+      const result = await this.createPost(text, mediaData);
 
       if (!result) {
         logger.error('Error sending tweet; Bad response:');
@@ -291,6 +273,10 @@ export class TwitterPostClient {
       logger.error('Error posting to Twitter:', error);
       throw error;
     }
+  }
+
+  async createPost(text: string, mediaData: MediaData[] = []) {
+    return sendTweet(this.client, text, mediaData);
   }
 
   async stop() {

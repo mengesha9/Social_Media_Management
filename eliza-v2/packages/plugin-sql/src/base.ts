@@ -247,7 +247,6 @@ export abstract class BaseDrizzleAdapter<
    */
   async createAgent(agent: Agent): Promise<boolean> {
     return this.withDatabase(async () => {
-      logger.info('Creating agent: ????? why???? tf');
       try {
         if (!agent.settings || !agent.settings.USER_ID) {
           throw new Error('User ID is required for agent creation');

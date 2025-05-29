@@ -7,10 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  CharacterCollectionItem,
-  useCollection,
-} from "@/context/admin/collection-provider"
+import { useCollection } from "@/context/admin/collection-provider"
+import { CharacterCollectionItem } from "@/types/collection"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
@@ -20,11 +18,14 @@ export default function CharacterTableActions({
   item: CharacterCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { openSheet, setCharacterSheet } = useCollection()
+  const { openSheet } = useCollection()
 
   const openCharacterSheet = () => {
-    openSheet("character-collection")
-    setCharacterSheet(item)
+    openSheet({
+      data: item,
+      open: true,
+      slug: "character-collection",
+    })
   }
 
   return (
