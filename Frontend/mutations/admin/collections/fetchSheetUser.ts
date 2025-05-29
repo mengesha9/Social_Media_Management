@@ -3,10 +3,10 @@
 import { getUserPendingAccess } from "@/mutations/admin/collections/getUserPendingAccess"
 import { CollectionSlug } from "@/types/collection"
 import {
-  agentsTable,
   charactersTable,
   db,
-  onboardingProcessTable,
+  elizaAgentTable,
+  processTable,
   usersTable,
 } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
@@ -21,13 +21,12 @@ type CharacterSheetData = {
 }
 
 type AgentSheetData = {
-  agent: InferSelectModel<typeof agentsTable>
+  agent: InferSelectModel<typeof elizaAgentTable>
   user: InferSelectModel<typeof usersTable> | null
-  character: InferSelectModel<typeof charactersTable> | null
 }
 
 type ProcessSheetData = {
-  process: InferSelectModel<typeof onboardingProcessTable>
+  process: InferSelectModel<typeof processTable>
   user: InferSelectModel<typeof usersTable> | null
   pendingAccess: number | null
 }
@@ -92,8 +91,8 @@ export async function fetchSheetUser(
       }
 
       case "agent-collection": {
-        const agent = await db.query.agentsTable.findFirst({
-          where: eq(agentsTable.id, id),
+        const agent = await db.query.elizaAgentTable.findFirst({
+          where: eq(elizaAgentTable.id, id),
         })
 
         if (!agent) {
@@ -101,12 +100,9 @@ export async function fetchSheetUser(
         }
 
         // Fetch related user and character data
-        const [user, character] = await Promise.all([
+        const [user] = await Promise.all([
           db.query.usersTable.findFirst({
-            where: eq(usersTable.id, agent.userId),
-          }),
-          db.query.charactersTable.findFirst({
-            where: eq(charactersTable.id, agent.characterId),
+            where: eq(usersTable.id, agent.userId ?? ""),
           }),
         ])
 
@@ -114,15 +110,14 @@ export async function fetchSheetUser(
           data: {
             agent,
             user: user || null,
-            character: character || null,
           },
           error: null,
         }
       }
 
       case "process-collection": {
-        const process = await db.query.onboardingProcessTable.findFirst({
-          where: eq(onboardingProcessTable.id, id),
+        const process = await db.query.processTable.findFirst({
+          where: eq(processTable.id, id),
         })
 
         if (!process) {

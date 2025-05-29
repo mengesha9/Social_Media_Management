@@ -2,8 +2,7 @@
 
 import { sendWelcomeEmail } from "@/mutations/admin/collections/email-service"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
-import { db, usersTable } from "@squib/db"
-import { businessGoalsTable, onboardingProcessTable } from "@squib/db"
+import { businessesTable, db, processTable, usersTable } from "@squib/db"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { eq, InferInsertModel } from "drizzle-orm"
 import { generateSecurePassword } from "./password-generator"
@@ -12,7 +11,7 @@ import { createStripeCustomer, deleteStripeCustomer } from "./stripe-service"
 interface CreateProcessData {
   fullName?: string
   email: string
-  businessGoals?: Partial<InferInsertModel<typeof businessGoalsTable>>
+  businessGoals?: Partial<InferInsertModel<typeof businessesTable>>
   displayBusinessInterest?: boolean
 }
 
@@ -30,12 +29,12 @@ interface CreateProcessResponse {
  * Creates default business goals with placeholder values
  */
 function createDefaultBusinessGoals(): InferInsertModel<
-  typeof businessGoalsTable
+  typeof businessesTable
 > {
   return {
+    name: "",
+    website: "",
     brandType: "",
-    businessName: "",
-    businessWebsite: "",
     brandVoice: "",
     vertical: "",
     postLength: "",
@@ -129,34 +128,32 @@ async function createSupabaseUser(
  */
 async function createProcessForExistingUser(
   userId: string,
-  customBusinessGoals?: Partial<InferInsertModel<typeof businessGoalsTable>>,
+  businessGoals?: Partial<InferInsertModel<typeof businessesTable>>,
   displayBusinessInterest: boolean = false
 ): Promise<CreateProcessResponse> {
   try {
     const result = await db.transaction(async (tx) => {
       // Create business goals (use custom or default)
-      const businessGoalsData = customBusinessGoals
+      const businessGoalsData = businessGoals
         ? {
             ...createDefaultBusinessGoals(),
-            ...customBusinessGoals,
+            ...businessGoals,
           }
         : createDefaultBusinessGoals()
 
       const [insertedBusinessGoals] = await tx
-        .insert(businessGoalsTable)
+        .insert(businessesTable)
         .values(businessGoalsData)
         .returning()
 
       // Create onboarding process with business goals ID
       const [insertedProcess] = await tx
-        .insert(onboardingProcessTable)
+        .insert(processTable)
         .values({
           userId: userId,
-          businessGoalsId: insertedBusinessGoals.id,
-          isRegistered: true,
+          businessId: insertedBusinessGoals.id,
           step: 1,
           displayBusinessInterest,
-          isWeekOneComplete: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         })
@@ -165,7 +162,7 @@ async function createProcessForExistingUser(
       return {
         userId: userId,
         processId: insertedProcess.id,
-        businessGoalsId: insertedBusinessGoals.id,
+        businessId: insertedBusinessGoals.id,
       }
     })
 
@@ -187,9 +184,7 @@ async function createProcessForExistingUser(
  */
 async function createProcessForNewUser(
   userInfo: { email: string; fullName: string },
-  customBusinessGoals:
-    | Partial<InferInsertModel<typeof businessGoalsTable>>
-    | undefined,
+  businessGoals: Partial<InferInsertModel<typeof businessesTable>> | undefined,
   envVars: {
     SENDGRID_KEY: string
     stripeSecretKey: string
@@ -244,28 +239,26 @@ async function createProcessForNewUser(
       }
 
       // Create business goals (use custom or default)
-      const businessGoalsData = customBusinessGoals
+      const businessGoalsData = businessGoals
         ? {
             ...createDefaultBusinessGoals(),
-            ...customBusinessGoals,
+            ...businessGoals,
           }
         : createDefaultBusinessGoals()
 
       const [insertedBusinessGoals] = await tx
-        .insert(businessGoalsTable)
+        .insert(businessesTable)
         .values(businessGoalsData)
         .returning()
 
       // Create onboarding process with business goals ID
       const [insertedProcess] = await tx
-        .insert(onboardingProcessTable)
+        .insert(processTable)
         .values({
           userId: newUser.id,
-          businessGoalsId: insertedBusinessGoals.id,
-          isRegistered: false,
+          businessId: insertedBusinessGoals.id,
           step: 1,
           displayBusinessInterest,
-          isWeekOneComplete: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         })
@@ -274,7 +267,7 @@ async function createProcessForNewUser(
       return {
         userId: newUser.id,
         processId: insertedProcess.id,
-        businessGoalsId: insertedBusinessGoals.id,
+        businessId: insertedBusinessGoals.id,
       }
     })
 
@@ -307,12 +300,7 @@ export const createProcess = async (
   data: CreateProcessData
 ): Promise<CreateProcessResponse> => {
   try {
-    const {
-      fullName,
-      email,
-      businessGoals: customBusinessGoals,
-      displayBusinessInterest,
-    } = data
+    const { fullName, email, businessGoals, displayBusinessInterest } = data
 
     // Validate input
     if (!email) {
@@ -336,14 +324,14 @@ export const createProcess = async (
       // For existing users: only create new process and business goals
       return await createProcessForExistingUser(
         existingUser.id,
-        customBusinessGoals,
+        businessGoals,
         displayBusinessInterest
       )
     } else {
       // For new users: create user account, then process and business goals
       return await createProcessForNewUser(
         { email, fullName: fullName || email.split("@")[0] },
-        customBusinessGoals,
+        businessGoals,
         { SENDGRID_KEY, stripeSecretKey, SUPABASE_URL, SUPABASE_SERVICE_ROLE },
         displayBusinessInterest
       )

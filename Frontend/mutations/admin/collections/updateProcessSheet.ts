@@ -1,6 +1,6 @@
 "use server"
 
-import { db, onboardingProcessTable } from "@squib/db"
+import { db, processTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 
 export const updateProcessSheet = async (
@@ -12,9 +12,9 @@ export const updateProcessSheet = async (
 }> => {
   try {
     await db
-      .update(onboardingProcessTable)
+      .update(processTable)
       .set({ step, updatedAt: new Date() })
-      .where(eq(onboardingProcessTable.id, processId))
+      .where(eq(processTable.id, processId))
 
     return { success: true, error: null }
   } catch (error) {
@@ -24,4 +24,4 @@ export const updateProcessSheet = async (
       error: error instanceof Error ? error.message : "Unknown error occurred",
     }
   }
-} 
+}

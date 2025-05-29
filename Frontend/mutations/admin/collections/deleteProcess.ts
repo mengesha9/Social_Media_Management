@@ -1,14 +1,13 @@
 "use server"
 
-import { db, onboardingProcessTable } from "@squib/db"
-import { businessGoalsTable } from "@squib/db"
+import { businessesTable, db, processTable } from "@squib/db"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { eq } from "drizzle-orm"
 
 export const deleteProcess = async (
   processId: string,
   userId?: string,
-  businessGoalsId?: string
+  businessId?: string
 ): Promise<{
   success: boolean
   error: string | null
@@ -53,16 +52,12 @@ export const deleteProcess = async (
       }
     }
 
-    if (businessGoalsId) {
-      await db
-        .delete(businessGoalsTable)
-        .where(eq(businessGoalsTable.id, businessGoalsId))
+    if (businessId) {
+      await db.delete(businessesTable).where(eq(businessesTable.id, businessId))
     }
 
     // Delete the process
-    await db
-      .delete(onboardingProcessTable)
-      .where(eq(onboardingProcessTable.id, processId))
+    await db.delete(processTable).where(eq(processTable.id, processId))
 
     return { success: true, error: null }
   } catch (error) {
