@@ -9,10 +9,7 @@ import {
   EvaluationPost,
   FullAgentInfo,
 } from "@/types/agent"
-import {
-  convertAgentToFormData,
-  convertEvaluationCharacterToFormData,
-} from "@/utils/build/convertAgentToFormData"
+import { convertEvaluationCharacterToFormData } from "@/utils/build/convertAgentToFormData"
 import { createEvaluationData } from "@/utils/build/createEvaluationData"
 import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
@@ -118,7 +115,7 @@ export function AgentBuildProvider({
   initialAgent,
 }: AgentBuildProviderProps) {
   const [formData, setFormData] = useState<AgentBuildFormData>(
-    initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
+    initialAgent as any
   )
 
   const [displayHeader, setDisplayHeader] = useState<boolean>(true)
