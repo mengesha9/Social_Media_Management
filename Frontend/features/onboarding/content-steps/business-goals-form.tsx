@@ -76,20 +76,16 @@ export function BusinessGoalsForm() {
   })
 
   const onSubmitBrandPurpose = (data: z.infer<typeof brandPurpose>) => {
-    console.log(data)
-
     updateWeekOneData({
+      name: data.name,
+      website: data.website,
       brandType: data.brandType,
-      businessName: data.businessName,
-      businessWebsite: data.businessWebsite,
       brandVoice: data.brandVoice,
     })
     setFormNumber(2)
   }
 
   const onSubmitContentDirection = (data: z.infer<typeof contentDirection>) => {
-    console.log(data)
-
     updateWeekOneData({
       vertical: data.vertical,
       postLength: data.postLength,
@@ -99,8 +95,6 @@ export function BusinessGoalsForm() {
   }
 
   const onSubmitAudienceFunnel = (data: z.infer<typeof audienceFunnel>) => {
-    console.log(data)
-
     updateWeekOneData({
       targetAudience: data.targetAudience,
       conversionFunnel: data.conversionFunnel,
@@ -112,8 +106,6 @@ export function BusinessGoalsForm() {
   }
 
   const onSubmitProductDetails = (data: z.infer<typeof productDetails>) => {
-    console.log(data)
-
     updateWeekOneData({
       productExplanation: data.productExplanation,
       agentFocus: data.agentFocus,
@@ -124,15 +116,10 @@ export function BusinessGoalsForm() {
   const onSubmitCompetitorAnalysis = (
     data: z.infer<typeof competitorAnalysis>
   ) => {
-    console.log(data)
-    console.log("Done with all forms")
-
     updateWeekOneData({
       competitor: data.competitor,
       contactList: data.contactList,
     })
-
-    console.log(weekOneData)
 
     setActiveStepSlug("public-inspiration")
   }
