@@ -1,11 +1,24 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
-
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { useAgentAnalytics } from "@/context/analytics-provider"
 import { ActionApprovalStates } from "@/types/agent"
 import { cn } from "@/utils/ui/utils"
@@ -17,20 +30,6 @@ import {
   FunnelX,
   XCircleIcon,
 } from "lucide-react"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  SelectContent,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { SelectItem } from "@/components/ui/select"
-import { Select } from "@/components/ui/select"
 
 export default function AgentActivityFilters({
   view = "desktop",

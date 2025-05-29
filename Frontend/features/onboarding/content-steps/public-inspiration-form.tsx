@@ -1,5 +1,6 @@
 "use client"
 
+import InputCollection from "@/components/custom/input-collection"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -10,8 +11,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
 import { useFiles } from "@/lib/hooks/useFiles"
+import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FileIcon, ImageIcon, UploadIcon, VideoIcon, X } from "lucide-react"
@@ -20,14 +21,6 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
-
-export const inspirationSchema = z.object({
-  inspirationWebsites: z.array(z.string()).min(1),
-  inspirationAccounts: z.array(z.string()).min(1),
-  inspirationFiles: z.array(z.string()),
-})
-
-type FormValues = z.infer<typeof inspirationSchema>
 
 export function PublicInspirationForm() {
   const [isLoading, setIsLoading] = useState(false)
@@ -53,7 +46,7 @@ export function PublicInspirationForm() {
     initialFiles: weekOneData?.inspirationFiles || [],
   })
 
-  const form = useForm<FormValues>({
+  const form = useForm<z.infer<typeof inspirationSchema>>({
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
       inspirationWebsites: weekOneData?.inspirationWebsites || [],
@@ -74,7 +67,7 @@ export function PublicInspirationForm() {
     }
   }
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
     setIsLoading(true)
 
     try {

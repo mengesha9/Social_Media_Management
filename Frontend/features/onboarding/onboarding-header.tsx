@@ -8,7 +8,7 @@ export function OnboardingHeader() {
   const { content } = useOnboarding()
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-12">
         <Logo />
         <div className="flex flex-col gap-2">

@@ -1,11 +1,10 @@
-import { actionsTable, elizaAgentTable, db } from "@squib/db"
-import { asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
-import { and } from "drizzle-orm"
 import {
   AgentActivityFiltersType,
   SortType,
 } from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
+import { actionsTable, db, elizaAgentTable } from "@squib/db"
+import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
 
 interface GetAgentActionsProps {
