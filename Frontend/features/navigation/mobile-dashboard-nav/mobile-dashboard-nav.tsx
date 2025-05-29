@@ -9,10 +9,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
-import Link from "next/link"
-import React, { useEffect, useRef, useState } from "react"
-import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
-import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import {
   BotIcon,
@@ -23,7 +19,11 @@ import {
   SettingsIcon,
   UserIcon,
 } from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
+import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -41,7 +41,7 @@ export default function MobileDashboardNav({
 
   useEffect(() => {
     const handleScroll = () => {
-      if (pathname.includes("analytics")) {
+      if (pathname?.includes("analytics")) {
         const el = document.getElementById("analytics-mobile-header")
         if (!el) return
         const rect = el.getBoundingClientRect()
@@ -116,10 +116,10 @@ const MobileDrawerLinks = ({
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const pathname = usePathname()
-  const splitPath = pathname.split("/")[2]
+  const splitPath = pathname?.split("/")[2]
   let tab: string
   if (splitPath === "settings") {
-    tab = pathname.split("/")[3] || "account"
+    tab = pathname?.split("/")[3] || "account"
   }
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
