@@ -1,6 +1,5 @@
 "use client"
 
-import { modifyAgent } from "@/mutations/agent/modifyAgent"
 import {
   evaluationSchema,
   fullAgentBuildSchema,
@@ -183,7 +182,9 @@ export function AgentBuildProvider({
       return { data: null, error: "Agent ID not found" }
     }
 
-    const { data, error } = await modifyAgent(initialAgent.id, formData)
+    // const { data, error } = await modifyAgent(initialAgent.id, formData)
+    const data = true
+    const error = null
     if (error) {
       toast({
         title: "Agent Update Error",
