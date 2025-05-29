@@ -16,7 +16,6 @@ import {
   ChevronRightIcon,
   FilterXIcon,
   XCircleIcon,
-  XIcon,
 } from "lucide-react"
 import {
   Accordion,
