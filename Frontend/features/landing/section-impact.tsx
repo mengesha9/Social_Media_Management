@@ -10,6 +10,7 @@ import {
 import Header from "./header/header"
 import { motion } from "motion/react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 
 const content = [
   {
@@ -35,6 +36,8 @@ const content = [
 ]
 
 const SectionImpact = () => {
+  const router = useRouter()
+
   return (
     <div className="bg-background-secondary relative z-10 w-full py-16">
       <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-12 px-4">
@@ -58,10 +61,10 @@ const SectionImpact = () => {
               className="mt-4 w-fit lg:mt-0"
               hoverEffect={false}
               onClick={() => {
-                window.open("https://cal.com/team/squib/demo", "_blank")
+                router.push("/signup")
               }}
             >
-              Book a Demo
+              Sign up
             </HeaderButton>
           </motion.div>
         </Header>

@@ -38,31 +38,17 @@ const SectionCta = () => {
                 subtitle="Launch agents in minutes and start growing your brand"
                 size="xl"
                 mode="white"
+                titleClassName="text-center"
               />
 
               <div className="mx-auto mt-6 flex flex-col justify-center gap-4 sm:flex-row">
-                <div className="hidden justify-center sm:flex">
-                  <Link href="/contact">
-                    <HeaderButton
-                      variant="outline"
-                      size="md"
-                      className="bg-background/10 hover:bg-background/30 text-background w-fit"
-                      insetBorder={true}
-                      onClick={() => {
-                        router.push("/contact")
-                      }}
-                    >
-                      Contact
-                    </HeaderButton>
-                  </Link>
-                </div>
                 <div className="flex justify-center">
                   <HeaderButton
                     variant="primary"
                     size="md"
                     icon={ArrowRightIcon}
                     hoverEffect={true}
-                    className="w-fit"
+                    className="items-left w-fit sm:items-center"
                     onClick={() => {
                       router.push("/accounts/sign-up")
                     }}
