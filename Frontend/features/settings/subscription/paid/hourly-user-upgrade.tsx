@@ -1,21 +1,21 @@
 "use client"
-import { CheckIcon, StarIcon } from "lucide-react"
-import { UserInfo } from "@/types/user"
-import { upgradeSubscription } from "@/mutations/stripe/stripe-client"
-import { toast } from "@/utils/toast"
 import { Button } from "@/components/ui/button"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { CheckIcon, StarIcon } from "lucide-react"
 import { useState } from "react"
-interface FreeUserSubscriptionProps {
+interface HourlyUserUpgradeProps {
   user: UserInfo
 }
 
-export default function FreeUserSubscription({
-  user,
-}: FreeUserSubscriptionProps) {
+export default function HourlyUserUpgrade({ user }: HourlyUserUpgradeProps) {
+  console.log(user)
+
   const [loading, setLoading] = useState(false)
   const handleUpgradeSubscription = async () => {
     setLoading(true)
-    const { error } = await upgradeSubscription("MONTHLY", user.plan)
+    // const { error } = await upgradeSubscription("MONTHLY", user.plan)
+    const error = "Not implemented yet, we need flowglad"
     if (error) {
       toast({
         title: "Error",
