@@ -69,7 +69,7 @@ export const formatAgentData = (body: AgentBuildFormData) => {
       TWITTER_DRY_RUN: "false",
     },
     clients: ["twitter"], // Default to Twitter client
-    plugins: [], // Empty plugins arrays
+    plugins: [], // Empty plugins array
     linkedin: "", // Empty LinkedIn field
     website: "", // Empty website field
   }
