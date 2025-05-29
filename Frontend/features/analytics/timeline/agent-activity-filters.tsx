@@ -28,7 +28,6 @@ import {
   ArrowDownWideNarrowIcon,
   CalendarIcon,
   ChevronRightIcon,
-  Funnel,
   XCircleIcon,
 } from "lucide-react"
 
@@ -427,7 +426,6 @@ const ResetFilters = () => {
         })
       }}
     >
-      <Funnel className="h-4 w-4" />
       Clear filters
     </Button>
   )
