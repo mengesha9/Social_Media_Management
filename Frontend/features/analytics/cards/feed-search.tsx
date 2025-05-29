@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/utils/ui/utils"
 import { AnimatePresence, motion } from "framer-motion"
-import { GlobeIcon, MapPinIcon, SearchIcon, XIcon } from "lucide-react"
+import { GlobeIcon, MapPinIcon, SearchIcon, X } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -223,7 +223,7 @@ export default function FeedSearchCard({
                 className="h-8 w-8 shadow-none transition-colors hover:bg-gray-100 sm:h-9 sm:w-9"
                 onClick={() => handleModeChange("list")}
               >
-                <XIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <p className="sr-only">Close</p>
               </Button>
             </motion.div>
