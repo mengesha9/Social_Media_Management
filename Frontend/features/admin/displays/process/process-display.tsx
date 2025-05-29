@@ -1,5 +1,6 @@
 "use client"
 
+import InputCollection from "@/components/custom/input-collection"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -12,8 +13,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
 import { useFiles } from "@/lib/hooks/useFiles"
 import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
@@ -53,6 +52,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { FormDisplayDropdown } from "../ui/form-display-dropdown"
+import { Textarea } from "@/components/ui/textarea"
 
 // Add type definition after imports
 type ProcessDisplayData = Awaited<

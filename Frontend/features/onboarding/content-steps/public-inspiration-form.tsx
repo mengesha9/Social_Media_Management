@@ -1,5 +1,6 @@
 "use client"
 
+import InputCollection from "@/components/custom/input-collection"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -10,7 +11,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
 import { useFiles } from "@/lib/hooks/useFiles"
 import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
