@@ -7,10 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  AgentCollectionItem,
-  useCollection,
-} from "@/context/admin/collection-provider"
+import { useCollection } from "@/context/admin/collection-provider"
+import { AgentCollectionItem } from "@/types/collection"
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
 
