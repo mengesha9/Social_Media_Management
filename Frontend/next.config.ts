@@ -8,12 +8,12 @@ const nextConfig: NextConfig = {
     webpackMemoryOptimizations: true,
   },
 
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // eslint: {
+  //   ignoreDuringBuilds: true,
+  // },
+  // typescript: {
+  //   ignoreBuildErrors: true,
+  // },
 
   images: {
     remotePatterns: [
