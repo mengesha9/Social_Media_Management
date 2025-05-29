@@ -211,7 +211,7 @@ function FormOne({
             />
             <FormField
               control={formOne.control}
-              name="businessName"
+              name="name"
               render={({ field }) => (
                 <FormItem className="space-y-2">
                   <FormLabel>
@@ -227,7 +227,7 @@ function FormOne({
             />
             <FormField
               control={formOne.control}
-              name="businessWebsite"
+              name="website"
               render={({ field }) => (
                 <FormItem className="space-y-2">
                   <FormLabel>Could you share the website URL?</FormLabel>
