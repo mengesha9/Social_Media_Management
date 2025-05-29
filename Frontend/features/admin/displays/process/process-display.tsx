@@ -28,7 +28,7 @@ import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusines
 import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { onboardingProcessTable, usersTable } from "@squib/db"
+import { processTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import {
   Bot,
@@ -36,7 +36,6 @@ import {
   CalendarArrowUp,
   CalendarArrowUpIcon,
   CalendarHeart,
-  CheckCheck,
   CreditCard,
   FileIcon,
   Globe,
@@ -80,16 +79,18 @@ export function ProcessDisplay({
   const formSixRef = useRef<FormSixRef>(null)
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(brandPurpose),
     defaultValues: {
       brandType: displayData?.businessGoals?.brandType || "",
-      businessName: displayData?.businessGoals?.businessName || "",
-      businessWebsite: displayData?.businessGoals?.businessWebsite || "",
+      businessName: displayData?.businessGoals?.name || "",
+      businessWebsite: displayData?.businessGoals?.website || "",
       brandVoice: displayData?.businessGoals?.brandVoice || "",
     },
   })
 
   const formTwo = useForm<z.infer<typeof contentDirection>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: displayData?.businessGoals?.vertical || "",
@@ -99,6 +100,7 @@ export function ProcessDisplay({
   })
 
   const formThree = useForm<z.infer<typeof audienceFunnel>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(audienceFunnel),
     defaultValues: {
       targetAudience: displayData?.businessGoals?.targetAudience || "",
@@ -111,6 +113,7 @@ export function ProcessDisplay({
   })
 
   const formFour = useForm<z.infer<typeof productDetails>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(productDetails),
     defaultValues: {
       productExplanation: displayData?.businessGoals?.productExplanation || "",
@@ -119,6 +122,7 @@ export function ProcessDisplay({
   })
 
   const formFive = useForm<z.infer<typeof competitorAnalysis>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(competitorAnalysis),
     defaultValues: {
       competitor: displayData?.businessGoals?.competitor || "",
@@ -127,6 +131,7 @@ export function ProcessDisplay({
   })
 
   const formSix = useForm<z.infer<typeof inspirationSchema>>({
+    // @ts-expect-error - Type instantiation is excessively deep
     resolver: zodResolver(inspirationSchema),
     defaultValues: {
       inspirationWebsites:
@@ -174,14 +179,35 @@ export function ProcessDisplay({
         formSix.setValue("inspirationFiles", finalFileUrls)
       }
 
-      const result = await updateBusinessGoals(displayData?.process?.id || "", {
-        ...formOne.getValues(),
-        ...formTwo.getValues(),
-        ...formThree.getValues(),
-        ...formFour.getValues(),
-        ...formFive.getValues(),
-        ...formSix.getValues(),
-      })
+      // Get all form values
+      const formOneValues = formOne.getValues()
+      const formTwoValues = formTwo.getValues()
+      const formThreeValues = formThree.getValues()
+      const formFourValues = formFour.getValues()
+      const formFiveValues = formFive.getValues()
+      const formSixValues = formSix.getValues()
+
+      // Map form values to match the expected schema
+      const businessGoalsData = {
+        // Map businessName to name (required field)
+        name:
+          formOneValues.businessName || displayData?.businessGoals?.name || "",
+        // Map businessWebsite to website
+        website: formOneValues.businessWebsite || "",
+        // Include all other fields
+        brandType: formOneValues.brandType,
+        brandVoice: formOneValues.brandVoice,
+        ...formTwoValues,
+        ...formThreeValues,
+        ...formFourValues,
+        ...formFiveValues,
+        ...formSixValues,
+      }
+
+      const result = await updateBusinessGoals(
+        displayData?.process?.id || "",
+        businessGoalsData
+      )
 
       if (!result.success) {
         toast({
@@ -345,7 +371,7 @@ function UserInformationDisplay({
 function ProcessInformationDisplay({
   process,
 }: {
-  process: InferSelectModel<typeof onboardingProcessTable>
+  process: InferSelectModel<typeof processTable>
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [displayBusinessInterest, setDisplayBusinessInterest] = useState(
@@ -410,15 +436,6 @@ function ProcessInformationDisplay({
             <p className="text-base font-medium">Step</p>
           </div>
           <p className="text-base text-gray-700">{process.step}</p>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCheck className="h-4 w-4" />
-            <p className="text-base font-medium">Is Registered</p>
-          </div>
-          <p className="text-base text-gray-700">
-            {process.isRegistered ? "Yes" : "No"}
-          </p>
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -7,13 +7,15 @@ import { toast } from "@/utils/toast"
 import { businessesTable, processTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
-  CalendarArrowDown,
-  FlameIcon,
-  HeartPulseIcon,
-  MessageSquareIcon,
-  PencilIcon,
-  StoreIcon,
-  UserIcon,
+  BarChartIcon,
+  BuildingIcon,
+  CalendarIcon,
+  FileEditIcon,
+  LineChartIcon,
+  MessagesSquareIcon,
+  SearchIcon,
+  TrendingUpIcon,
+  UsersIcon,
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
 
@@ -22,6 +24,7 @@ export type OnboardingContent = {
   title: string
   description: string
   slug?: string
+  additionalDetails?: string[]
 }
 
 type OnboardingItem = {
@@ -34,106 +37,112 @@ type OnboardingItem = {
 const onboardingOutline: OnboardingItem[] = [
   {
     step: 1,
-    title: "Account Setup & Integration",
+    title: "Research & Integration Setup",
     description:
-      "Connect your social accounts and establish your business presence by setting up integrations and defining your goals.",
+      "Let's understand your business better by connecting your social accounts and gathering key information to create your personalized AI agent.",
     content: [
       {
         icon: TwitterIcon,
-        title: "Twitter Access",
+        title: "Social Media Integration",
         description:
-          "Connect your Twitter account so we can help you create and schedule engaging social media content.",
+          "Connect your Twitter account to help us analyze your current social media presence and engagement patterns.",
         slug: "social-media",
       },
       {
-        icon: StoreIcon,
-        title: "Business Goals",
+        icon: BuildingIcon,
+        title: "Business Profile",
         description:
-          "Define your business goals and objectives to help us create content that aligns with your business.",
+          "Share your business objectives, target audience, and brand voice to help us tailor your AI agent's communication style.",
         slug: "business-goals",
       },
       {
-        icon: FlameIcon,
-        title: "Public Inspiration",
+        icon: SearchIcon,
+        title: "Content Research",
         description:
-          "Find inspiration from public sources to help us create content that resonates with your audience.",
+          "Identify successful content examples and competitors that inspire you to help shape your AI agent's content strategy.",
         slug: "public-inspiration",
       },
       {
-        icon: CalendarArrowDown,
-        title: "Digital Twin Creation",
-        description: "Register for a demo of the platform to see how it works.",
+        icon: CalendarIcon,
+        title: "Platform Overview",
+        description:
+          "Schedule a personalized walkthrough to see how we'll use this research to create your custom AI agent.",
         slug: "demo-registration",
+        additionalDetails: ["digitaltwin"],
       },
     ],
   },
   {
     step: 2,
-    title: "Initial Content Review & Analysis",
+    title: "Initial Agent Training & Analysis",
     description:
-      "First review of your social media performance through comprehensive analysis of posts, engagement, and interaction patterns.",
+      "First phase of AI agent customization through analysis of your content preferences and engagement patterns.",
     content: [
       {
-        icon: PencilIcon,
-        title: "Post Review",
+        icon: FileEditIcon,
+        title: "Content Style Analysis",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Review and refine how your AI agent crafts posts to match your brand voice and messaging goals.",
         slug: "post-review",
       },
       {
-        icon: MessageSquareIcon,
-        title: "Reply Review",
+        icon: MessagesSquareIcon,
+        title: "Engagement Pattern Review",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Analyze how your AI agent handles responses and engagement to ensure authentic interactions.",
         slug: "reply-review",
       },
       {
-        icon: HeartPulseIcon,
-        title: "Interaction Review",
+        icon: BarChartIcon,
+        title: "Social Metrics Review",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Analyze engagement metrics like likes, retweets, and click-through rates to optimize content performance.",
         slug: "interaction-review",
       },
       {
-        icon: CalendarArrowDown,
-        title: "Demo Registration",
-        description: "Register for a demo of the platform to see how it works.",
+        icon: CalendarIcon,
+        title: "Customization Consultation",
+        description:
+          "Schedule a review of your AI agent's initial performance and make adjustments.",
         slug: "demo-registration",
+        additionalDetails: ["customization1"],
       },
     ],
   },
   {
     step: 3,
-    title: "Follow-up Review & Strategy Adjustment",
+    title: "Performance Optimization & Strategy Refinement",
     description:
-      "Second round of content review to measure improvements and make necessary adjustments to your content strategy.",
+      "Fine-tune your AI agent's performance based on real engagement data and strategic adjustments.",
     content: [
       {
-        icon: UserIcon,
-        title: "Post Review",
+        icon: LineChartIcon,
+        title: "Content Performance Review",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Analyze the effectiveness of your AI-generated content and make strategic improvements.",
         slug: "post-review",
       },
       {
-        icon: UserIcon,
-        title: "Reply Review",
+        icon: UsersIcon,
+        title: "Engagement Quality Check",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Evaluate and refine how your AI agent handles audience interactions and conversations.",
         slug: "reply-review",
       },
       {
-        icon: UserIcon,
-        title: "Interaction Review",
+        icon: TrendingUpIcon,
+        title: "Engagement Metrics Analysis",
         description:
-          "Create a custom agent that will help you generate content for your business.",
+          "Deep dive into social metrics including likes, retweets, and follower growth to measure impact.",
         slug: "interaction-review",
       },
       {
-        icon: CalendarArrowDown,
-        title: "Demo Registration",
-        description: "Register for a demo of the platform to see how it works.",
+        icon: CalendarIcon,
+        title: "Strategy Consultation",
+        description:
+          "Review your AI agent's performance and plan future optimizations.",
         slug: "demo-registration",
+        additionalDetails: ["customization2"],
       },
     ],
   },
@@ -241,7 +250,7 @@ export function OnboardingProvider({
   const [stepOneCompletion, setStepOneCompletion] = useState({
     socialMedia: true,
     businessGoals: true,
-    publicInspiration: true,
+    publicInspiration: false,
   })
   const allStepsOneCompleted =
     stepOneCompletion.socialMedia &&
