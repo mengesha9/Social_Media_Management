@@ -1,7 +1,6 @@
 "use server"
 
-import { db } from "@squib/db"
-import { onboardingProcessTable } from "@squib/db"
+import { db, processTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 
 export const updateProcessBusinessInterest = async (
@@ -10,19 +9,19 @@ export const updateProcessBusinessInterest = async (
 ) => {
   const [process] = await db
     .select()
-    .from(onboardingProcessTable)
-    .where(eq(onboardingProcessTable.id, processId))
+    .from(processTable)
+    .where(eq(processTable.id, processId))
 
   if (!process) {
     return { success: false, error: "Process not found", status: null }
   }
 
   await db
-    .update(onboardingProcessTable)
+    .update(processTable)
     .set({
       displayBusinessInterest: checked,
     })
-    .where(eq(onboardingProcessTable.id, processId))
+    .where(eq(processTable.id, processId))
 
   return {
     success: true,

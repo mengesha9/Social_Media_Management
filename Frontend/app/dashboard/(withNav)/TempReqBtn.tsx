@@ -323,18 +323,22 @@ export default function TempReqBtn() {
       settings: {
         model: "gpt-4o-mini",
         USER_ID: user.user?.id,
+
         TWITTER_USERNAME: "dominic_clerici",
         TWITTER_PASSWORD: "Rougay06",
         TWITTER_EMAIL: "dclerici77@gmail.com",
+
         POST_BEHAVIOR: "approval",
         QUOTE_BEHAVIOR: "approval",
         REPLY_BEHAVIOR: "approval",
         LIKE_BEHAVIOR: "approval",
         REPOST_BEHAVIOR: "approval",
-        TWITTER_DRY_RUN: true,
-        INSTRUMENTATION_ENABLED: true,
-        TWITTER_POST_INTERVAL_MIN: 1,
-        TWITTER_POST_INTERVAL_MAX: 2,
+
+        MAX_LIKES_PER_DAY: 10,
+        MAX_POSTS_PER_DAY: 10,
+        MAX_REPOSTS_PER_DAY: 10,
+        MAX_REPLIES_PER_DAY: 10,
+        MAX_QUOTES_PER_DAY: 10,
       },
       ...character,
     }

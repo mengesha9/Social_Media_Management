@@ -9,25 +9,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { AGENT_API_DELETE_URL } from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { toast } from "@/utils/toast"
-import { deleteAgent } from "@/mutations/agent/deleteAgent"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
 import {
   ChartBarIcon,
   EllipsisVerticalIcon,
   Loader2,
-  PencilLineIcon,
   TrashIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import StatusBadge from "./status-badge"
 import StartStopDialog from "../start-stop-dialog"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_API_DELETE_URL } from "@/constants/api"
+import StatusBadge from "./status-badge"
 
 export default function AgentCard({
   agent,
@@ -47,11 +45,6 @@ export default function AgentCard({
 
   const statusLoading = isLoading === "all" || isLoading.includes(agent.id)
   const isRunning = !!agentStatus.find((status) => status === agent.id)
-
-  // is local time is between 9am and 5pm
-  const isWithinTimeWindow =
-    new Date().getHours() >= 9 && new Date().getHours() <= 17
-  const isUnderAgentLimit = agentStatus.length < user.agentLimit
 
   const handleDelete = async () => {
     const res = await fetchWithAuthClient(AGENT_API_DELETE_URL(agent.id), {
@@ -113,22 +106,6 @@ export default function AgentCard({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
               {user.plan === "free" && <DisabledDropdownStartButton />}
-              {user.plan === "hourly" &&
-                isWithinTimeWindow &&
-                isUnderAgentLimit && (
-                  <FunctionalDropdownStartStopButtons
-                    statusLoading={statusLoading}
-                    isRunning={isRunning}
-                    handleStartAgent={() => handleStartAgent(agent.id)}
-                    handleStopAgent={() => handleStopAgent(agent.id)}
-                  />
-                )}
-              {user.plan === "hourly" && !isWithinTimeWindow && (
-                <DisabledDropdownStartButton />
-              )}
-              {user.plan === "hourly" && !isUnderAgentLimit && (
-                <DisabledDropdownStartButton />
-              )}
               {user.plan === "monthly" &&
                 agentStatus.length >= user.agentLimit && (
                   <DisabledDropdownStartButton />

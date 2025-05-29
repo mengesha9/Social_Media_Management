@@ -1,5 +1,6 @@
 "use client"
 
+import InputCollection from "@/components/custom/input-collection"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -12,23 +13,21 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
-import InputCollection from "@/features/build/interface/steps/inputs/input-collection"
+import { useFiles } from "@/lib/hooks/useFiles"
+import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
+import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
+import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
 import {
   audienceFunnel,
   brandPurpose,
   competitorAnalysis,
   contentDirection,
+  inspirationSchema,
   productDetails,
-} from "@/features/onboarding/content-steps/business-goals-form"
-import { inspirationSchema } from "@/features/onboarding/content-steps/public-inspiration-form"
-import { useFiles } from "@/lib/hooks/useFiles"
-import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
-import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
-import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
+} from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { onboardingProcessTable, usersTable } from "@squib/db"
+import { processTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import {
   Bot,
@@ -36,7 +35,6 @@ import {
   CalendarArrowUp,
   CalendarArrowUpIcon,
   CalendarHeart,
-  CheckCheck,
   CreditCard,
   FileIcon,
   Globe,
@@ -54,6 +52,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { FormDisplayDropdown } from "../ui/form-display-dropdown"
+import { Textarea } from "@/components/ui/textarea"
 
 // Add type definition after imports
 type ProcessDisplayData = Awaited<
@@ -82,9 +81,9 @@ export function ProcessDisplay({
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
+      name: displayData?.businessGoals?.name || "",
+      website: displayData?.businessGoals?.website || "",
       brandType: displayData?.businessGoals?.brandType || "",
-      businessName: displayData?.businessGoals?.businessName || "",
-      businessWebsite: displayData?.businessGoals?.businessWebsite || "",
       brandVoice: displayData?.businessGoals?.brandVoice || "",
     },
   })
@@ -174,14 +173,28 @@ export function ProcessDisplay({
         formSix.setValue("inspirationFiles", finalFileUrls)
       }
 
-      const result = await updateBusinessGoals(displayData?.process?.id || "", {
-        ...formOne.getValues(),
-        ...formTwo.getValues(),
-        ...formThree.getValues(),
-        ...formFour.getValues(),
-        ...formFive.getValues(),
-        ...formSix.getValues(),
-      })
+      // Get all form values
+      const formOneValues = formOne.getValues()
+      const formTwoValues = formTwo.getValues()
+      const formThreeValues = formThree.getValues()
+      const formFourValues = formFour.getValues()
+      const formFiveValues = formFive.getValues()
+      const formSixValues = formSix.getValues()
+
+      // Map form values to match the expected schema
+      const businessGoalsData = {
+        ...formOneValues,
+        ...formTwoValues,
+        ...formThreeValues,
+        ...formFourValues,
+        ...formFiveValues,
+        ...formSixValues,
+      }
+
+      const result = await updateBusinessGoals(
+        displayData?.process?.id || "",
+        businessGoalsData
+      )
 
       if (!result.success) {
         toast({
@@ -345,7 +358,7 @@ function UserInformationDisplay({
 function ProcessInformationDisplay({
   process,
 }: {
-  process: InferSelectModel<typeof onboardingProcessTable>
+  process: InferSelectModel<typeof processTable>
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [displayBusinessInterest, setDisplayBusinessInterest] = useState(
@@ -410,15 +423,6 @@ function ProcessInformationDisplay({
             <p className="text-base font-medium">Step</p>
           </div>
           <p className="text-base text-gray-700">{process.step}</p>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCheck className="h-4 w-4" />
-            <p className="text-base font-medium">Is Registered</p>
-          </div>
-          <p className="text-base text-gray-700">
-            {process.isRegistered ? "Yes" : "No"}
-          </p>
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -499,7 +503,7 @@ function FormOne({
           />
           <FormField
             control={formOne.control}
-            name="businessName"
+            name="name"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>
@@ -515,7 +519,7 @@ function FormOne({
           />
           <FormField
             control={formOne.control}
-            name="businessWebsite"
+            name="website"
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <FormLabel>Could you share the website URL?</FormLabel>

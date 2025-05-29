@@ -1,42 +1,16 @@
 import { z } from "zod"
 
+const behaviorEnum = z.enum(["auto", "approval", "disabled"])
+
 export const agentSettingsSchema = z.object({
-  requiresLikeApproval: z.boolean(),
-  requiresPostApproval: z.boolean(),
-  requiresRepostApproval: z.boolean(),
-  requiresReplyApproval: z.boolean(),
-  likeFrequency: z
-    .object({
-      min: z.number().min(1).max(100),
-      max: z.number().min(1).max(100),
-    })
-    .refine((data) => data.min < data.max, {
-      message: "Minimum must be less than maximum",
-    }),
-
-  postFrequency: z
-    .object({
-      min: z.number().min(1).max(100),
-      max: z.number().min(1).max(100),
-    })
-    .refine((data) => data.min < data.max, {
-      message: "Minimum must be less than maximum",
-    }),
-
-  repostFrequency: z
-    .object({
-      min: z.number().min(1).max(100),
-      max: z.number().min(1).max(100),
-    })
-    .refine((data) => data.min < data.max, {
-      message: "Minimum must be less than maximum",
-    }),
-  replyFrequency: z
-    .object({
-      min: z.number().min(1).max(100),
-      max: z.number().min(1).max(100),
-    })
-    .refine((data) => data.min < data.max, {
-      message: "Minimum must be less than maximum",
-    }),
+  likeBehavior: behaviorEnum,
+  postBehavior: behaviorEnum,
+  repostBehavior: behaviorEnum,
+  replyBehavior: behaviorEnum,
+  quoteBehavior: behaviorEnum,
+  maxLikeFrequency: z.number().min(1).max(40),
+  maxPostFrequency: z.number().min(1).max(40),
+  maxRepostFrequency: z.number().min(1).max(40),
+  maxReplyFrequency: z.number().min(1).max(40),
+  maxQuoteFrequency: z.number().min(1).max(40),
 })

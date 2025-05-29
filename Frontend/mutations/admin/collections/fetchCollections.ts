@@ -20,9 +20,9 @@ export const fetchCollections = async (): Promise<{
   try {
     const [users, processes, characters, agents] = await Promise.all([
       db.query.usersTable.findMany(),
-      db.query.onboardingProcessTable.findMany(),
+      db.query.processTable.findMany(),
       db.query.charactersTable.findMany(),
-      db.query.agentsTable.findMany(),
+      db.query.elizaAgentTable.findMany(),
     ])
 
     return { data: { users, processes, characters, agents }, error: null }

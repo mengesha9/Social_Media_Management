@@ -11,7 +11,6 @@ import {
   CalendarPlusIcon,
   CircleCheckIcon,
   LeafIcon,
-  WalletIcon,
 } from "lucide-react"
 import { useEffect, useReducer } from "react"
 import StepManagement from "./sections/step-management"
@@ -237,17 +236,6 @@ export default function UserSheet() {
         <div className="flex items-center gap-2">
           <div className="flex w-full items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <WalletIcon className="h-4 w-4 text-gray-800" />
-              <h4 className="text-sm font-medium text-gray-900">Customer ID</h4>
-            </div>
-            <p className="text-sm text-gray-500">
-              {state.data.user?.stripeCustomerId}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex w-full items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
               <BotIcon className="h-4 w-4 text-gray-800" />
               <h4 className="text-sm font-medium text-gray-900">Agent Limit</h4>
             </div>
@@ -266,11 +254,10 @@ export default function UserSheet() {
               label="Pending Access Step"
               activeStep={state.pendingAccess ?? 0}
               options={[
-                { label: "Business Form", value: 0 },
-                { label: "Pending Access (<$250 ARR)", value: 1 },
-                { label: "Pending Access (>$250 ARR)", value: 2 },
-                { label: "Payment Options", value: 3 },
-                { label: "Payment Successful", value: 4 },
+                { label: "Onboarding Process", value: 0 },
+                { label: "Payment Successful", value: 1 },
+                { label: "Curation Process", value: 2 },
+                { label: "Dashboard", value: 3 },
               ]}
               onUpdate={(step) => handleUpdatePendingAccess(step)}
               isUpdating={state.isPendingAccessUpdating}

@@ -18,36 +18,51 @@ import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  ArrowPathIcon,
+  ChatBubbleBottomCenterTextIcon,
+  HeartIcon,
+} from "@heroicons/react/24/outline"
+import { PlusCircleIcon, QuoteIcon } from "lucide-react"
 
+const selectOptions = [
+  {
+    label: "Automatic",
+    value: "auto",
+  },
+  {
+    label: "Require approval",
+    value: "approval",
+  },
+  {
+    label: "Disabled",
+    value: "disabled",
+  },
+]
 export default function AgentSettings() {
   const { agentStatus } = useAgentStatus()
   const { agentData, handleUpdateAgentApprovalSettings } = useAgentAnalytics()
 
   const form = useForm<z.infer<typeof agentSettingsSchema>>({
-    resolver: zodResolver(agentSettingsSchema),
+    // resolver: zodResolver(agentSettingsSchema),
     defaultValues: {
-      requiresLikeApproval: agentData.agentBehaviorLimits.requiresLikeApproval,
-      requiresPostApproval: agentData.agentBehaviorLimits.requiresPostApproval,
-      requiresRepostApproval:
-        agentData.agentBehaviorLimits.requiresRepostApproval,
-      requiresReplyApproval:
-        agentData.agentBehaviorLimits.requiresReplyApproval,
-      likeFrequency: {
-        min: agentData.agentBehaviorLimits.postFrequency?.min || 10,
-        max: agentData.agentBehaviorLimits.postFrequency?.max || 30,
-      },
-      postFrequency: {
-        min: agentData.agentBehaviorLimits.postFrequency?.min || 10,
-        max: agentData.agentBehaviorLimits.postFrequency?.max || 30,
-      },
-      repostFrequency: {
-        min: agentData.agentBehaviorLimits.repostFrequency?.min || 10,
-        max: agentData.agentBehaviorLimits.repostFrequency?.max || 30,
-      },
-      replyFrequency: {
-        min: agentData.agentBehaviorLimits.replyFrequency?.min || 10,
-        max: agentData.agentBehaviorLimits.replyFrequency?.max || 30,
-      },
+      likeBehavior: agentData.settings.LIKE_BEHAVIOR,
+      postBehavior: agentData.settings.POST_BEHAVIOR,
+      repostBehavior: agentData.settings.REPOST_BEHAVIOR,
+      replyBehavior: agentData.settings.REPLY_BEHAVIOR,
+      quoteBehavior: agentData.settings.QUOTE_BEHAVIOR,
+      maxLikeFrequency: agentData.settings.MAX_LIKES_PER_DAY,
+      maxPostFrequency: agentData.settings.MAX_POSTS_PER_DAY,
+      maxRepostFrequency: agentData.settings.MAX_REPOSTS_PER_DAY,
+      maxReplyFrequency: agentData.settings.MAX_REPLIES_PER_DAY,
+      maxQuoteFrequency: agentData.settings.MAX_QUOTES_PER_DAY,
     },
   })
 
@@ -88,126 +103,281 @@ export default function AgentSettings() {
           className="flex w-full flex-col gap-8 pb-6"
           id="agent-settings-form"
         >
-          <div className="flex flex-grow flex-col gap-6">
-            <FormField
-              control={form.control}
-              name="requiresLikeApproval"
-              render={({ field }) => (
-                <FormItem className="flex flex-row-reverse items-start gap-5">
-                  <div className="flex flex-1 flex-col gap-2">
-                    <FormLabel>Require approval for likes</FormLabel>
-                    <FormDescription className="text-muted-foreground text-sm">
-                      The agent will ask for permission before liking a post.
-                    </FormDescription>
-                  </div>
-                  <FormControl className="w-fit">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
+          <div className="grid grid-cols-2 gap-8">
+            <div className="flex flex-col gap-4 rounded-xl border px-6 py-4">
+              <div className="flex w-fit flex-col gap-4">
+                <FormField
+                  control={form.control}
+                  name="postBehavior"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex items-center gap-2">
+                        <PlusCircleIcon className="h-4 w-4" />
+                        Post Behavior
+                      </FormLabel>
+
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="min-w-50">
+                            <SelectValue placeholder="Select a behavior" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {selectOptions.map((option) => (
+                            <SelectItem
+                              key={`post_${option.value}`}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="likeBehavior"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex items-center gap-2">
+                        <HeartIcon className="h-4 w-4" />
+                        Like Behavior
+                      </FormLabel>
+
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="min-w-50">
+                            <SelectValue placeholder="Select a behavior" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {selectOptions.map((option) => (
+                            <SelectItem
+                              key={`like_${option.value}`}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="repostBehavior"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex items-center gap-2">
+                        <ArrowPathIcon className="h-4 w-4" />
+                        Repost Behavior
+                      </FormLabel>
+
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="min-w-50">
+                            <SelectValue placeholder="Select a behavior" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {selectOptions.map((option) => (
+                            <SelectItem
+                              key={`repost_${option.value}`}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="replyBehavior"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex items-center gap-2">
+                        <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />
+                        Reply Behavior
+                      </FormLabel>
+
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="min-w-50">
+                            <SelectValue placeholder="Select a behavior" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {selectOptions.map((option) => (
+                            <SelectItem
+                              key={`reply_${option.value}`}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="quoteBehavior"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex items-center gap-2">
+                        <QuoteIcon className="h-4 w-4" />
+                        Quote Behavior
+                      </FormLabel>
+
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="min-w-50">
+                            <SelectValue placeholder="Select a behavior" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {selectOptions.map((option) => (
+                            <SelectItem
+                              key={`quote_${option.value}`}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-4 rounded-xl border px-6 py-4">
+              <div className="flex w-fit flex-col gap-8">
+                <FormField
+                  control={form.control}
+                  name="maxLikeFrequency"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex flex-shrink-0 items-center gap-2">
+                        <HeartIcon className="h-4 w-4" />
+                        Max Likes
+                      </FormLabel>
+                      <Slider
+                        className="w-75 flex-shrink"
+                        displayBoundaries
+                        min={1}
+                        max={40}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
                       />
-                    </div>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="requiresPostApproval"
-              render={({ field }) => (
-                <FormItem className="flex flex-row-reverse items-start gap-5">
-                  <div className="flex flex-1 flex-col gap-2">
-                    <FormLabel>Require approval for posts</FormLabel>
-                    <FormDescription className="text-muted-foreground text-sm">
-                      The agent will ask for permission before creating a post.
-                    </FormDescription>
-                  </div>
-                  <FormControl className="w-fit">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="maxPostFrequency"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex flex-shrink-0 items-center gap-2">
+                        <PlusCircleIcon className="h-4 w-4" />
+                        Max Posts
+                      </FormLabel>
+                      <Slider
+                        className="w-75 flex-shrink"
+                        displayBoundaries
+                        min={1}
+                        max={40}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
                       />
-                    </div>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="requiresRepostApproval"
-              render={({ field }) => (
-                <FormItem className="flex flex-row-reverse items-start gap-5">
-                  <div className="flex flex-1 flex-col gap-2">
-                    <FormLabel>Require approval for reposts</FormLabel>
-                    <FormDescription className="text-muted-foreground text-sm">
-                      The agent will ask for permission before reposting a post.
-                    </FormDescription>
-                  </div>
-                  <FormControl className="w-fit">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="maxRepostFrequency"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex flex-shrink-0 items-center gap-2">
+                        <ArrowPathIcon className="h-4 w-4" />
+                        Max Reposts
+                      </FormLabel>
+                      <Slider
+                        className="w-75 flex-shrink"
+                        displayBoundaries
+                        min={1}
+                        max={40}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
                       />
-                    </div>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="requiresReplyApproval"
-              render={({ field }) => (
-                <FormItem className="flex flex-row-reverse items-start gap-5">
-                  <div className="flex flex-1 flex-col gap-2">
-                    <FormLabel>Require approval for replies</FormLabel>
-                    <FormDescription className="text-muted-foreground text-sm">
-                      The agent will ask for permission before replying to a
-                      post.
-                    </FormDescription>
-                  </div>
-                  <FormControl className="w-fit">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="maxReplyFrequency"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex flex-shrink-0 items-center gap-2">
+                        <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />
+                        Max Replies
+                      </FormLabel>
+                      <Slider
+                        className="w-75 flex-shrink"
+                        displayBoundaries
+                        min={1}
+                        max={40}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
                       />
-                    </div>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="maxQuoteFrequency"
+                  render={({ field }) => (
+                    <FormItem className="flex justify-between gap-8">
+                      <FormLabel className="flex flex-shrink-0 items-center gap-2">
+                        <QuoteIcon className="h-4 w-4" />
+                        Max Quotes
+                      </FormLabel>
+                      <Slider
+                        className="w-75 flex-shrink"
+                        displayBoundaries
+                        min={1}
+                        max={40}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
+                      />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
           </div>
-          <FormField
-            control={form.control}
-            name="postFrequency"
-            render={({ field }) => (
-              <FormItem className="my-4 flex max-w-150 flex-col gap-4">
-                <div className="flex items-end justify-between">
-                  <div className="flex flex-col gap-2">
-                    <FormLabel>Action frequency</FormLabel>
-                    <FormDescription className="text-muted-foreground text-sm">
-                      How many times the agent will take an action per day.
-                    </FormDescription>
-                  </div>
-                  <FrequencyPreview form={form} />
-                </div>
-                <FormControl className="mt-2 flex-1">
-                  <Slider
-                    value={[field.value.min, field.value.max]}
-                    twoThumbs
-                    min={1}
-                    max={100}
-                    minStepsBetweenThumbs={2}
-                    onValueChange={(values) =>
-                      field.onChange({ min: values[0], max: values[1] })
-                    }
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
           <div className="flex flex-col gap-1">
             <Button
               type="submit"
@@ -226,24 +396,6 @@ export default function AgentSettings() {
           </div>
         </form>
       </Form>
-    </div>
-  )
-}
-
-const FrequencyPreview = ({
-  form,
-}: {
-  form: UseFormReturn<z.infer<typeof agentSettingsSchema>>
-}) => {
-  const min = form.watch("postFrequency.min")
-  const max = form.watch("postFrequency.max")
-
-  const roundedMin = Math.ceil(min * 0.4)
-  const roundedMax = Math.ceil(max * 0.4)
-
-  return (
-    <div className="bg-background-secondary flex w-18 items-center justify-center rounded-lg border px-1.5 py-0.5 text-sm">
-      {roundedMin} - {roundedMax}
     </div>
   )
 }

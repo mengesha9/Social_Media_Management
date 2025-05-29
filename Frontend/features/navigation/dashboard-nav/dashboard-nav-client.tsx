@@ -9,8 +9,10 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 
 export default function DashboardNavClient() {
-  const pathName = usePathname().split("?")[0].split("/")
-  const initialPathname = `/${pathName[1]}/${pathName[2]}`
+  const pathname = usePathname()
+  const pathParts = pathname ? pathname.split("?")[0].split("/") : []
+  const initialPathname =
+    pathParts.length >= 2 ? `/${pathParts[1]}/${pathParts[2]}` : "/"
   const tabSelectorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -34,11 +36,7 @@ export default function DashboardNavClient() {
   return (
     <div className="relative flex flex-col gap-2">
       {DASHBOARD_NAV_LINKS.map((link) => (
-        <ElementLink
-          key={link.label}
-          link={link}
-          active={link.href === initialPathname}
-        />
+        <ElementLink key={link.label} link={link} />
       ))}
       <div
         ref={tabSelectorRef}
@@ -47,13 +45,8 @@ export default function DashboardNavClient() {
     </div>
   )
 }
-export function ElementLink({
-  link,
-  active,
-}: {
-  link: DashboardNavLink
-  active: boolean
-}) {
+
+export function ElementLink({ link }: { link: DashboardNavLink }) {
   return (
     <>
       <Link
