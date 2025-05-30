@@ -1,0 +1,189 @@
+"use client"
+import Logo from "@/components/interface/logo"
+import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import React, { useState } from "react"
+import { BuildingIcon, CalendarIcon, SearchIcon, UserIcon } from "lucide-react"
+import { OnboardingContent } from "@/features/onboarding/onboarding-content"
+import AuthenticationForm from "./authentication-form"
+
+interface ResearchClientProps {
+  data: NonNullable<Awaited<ReturnType<typeof fetchOnboardingProcess>>["data"]>
+}
+
+export default function ResearchClient({ data }: ResearchClientProps) {
+  const [currentView, setCurrentView] = useState<
+    "social-media" | "business-goals" | "content-research" | "demo-registration"
+  >("social-media")
+  const [isAnimatingOut, setIsAnimatingOut] = useState(false)
+
+  const handleViewChange = (
+    view:
+      | "social-media"
+      | "business-goals"
+      | "content-research"
+      | "demo-registration"
+  ) => {
+    setIsAnimatingOut(true)
+    setTimeout(() => {
+      setCurrentView(view)
+      setIsAnimatingOut(false)
+    }, 75)
+  }
+
+  return (
+    <div className="bg-accent-background flex h-fit flex-col">
+      <div className="grid h-fit min-h-screen grid-cols-12 p-8">
+        <div className="col-span-3 flex flex-col gap-8 pr-6">
+          <div className="sticky top-6 h-fit">
+            <div className="flex flex-1 flex-col gap-6">
+              <div className="flex flex-col gap-12">
+                <Logo />
+                <div className="flex flex-col gap-2">
+                  <h2 className="text-lg font-medium">
+                    Research & Integration Setup
+                  </h2>
+                  <p className="text-muted-foreground text-sm">
+                    Let's understand your business better by connecting your
+                    social accounts and gathering key information to create your
+                    personalized AI agent.
+                  </p>
+                </div>
+              </div>
+              <ResearchMenuItems
+                currentView={currentView}
+                setCurrentView={handleViewChange}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="bg-background col-span-9 flex flex-col rounded-md border p-6">
+          {currentView === "social-media" && (
+            <div
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
+            >
+              <AuthenticationForm />
+            </div>
+          )}
+          {currentView === "business-goals" && (
+            <div
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"} flex flex-col gap-4`}
+            >
+              Business goals with some boxes to see
+              <div className="grid w-full grid-cols-3 gap-4">
+                <div className="rounded-lg border p-12" />
+                <div className="rounded-lg border p-12" />
+                <div className="rounded-lg border p-12" />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+interface ResearchMenuItemsProps {
+  currentView:
+    | "social-media"
+    | "business-goals"
+    | "content-research"
+    | "demo-registration"
+  setCurrentView: (
+    view:
+      | "social-media"
+      | "business-goals"
+      | "content-research"
+      | "demo-registration"
+  ) => void
+}
+
+export const ResearchMenuItems = ({
+  currentView,
+  setCurrentView,
+}: ResearchMenuItemsProps) => {
+  return (
+    <div className="flex flex-col gap-4">
+      <button
+        type="button"
+        className={`animate-content-up-1 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        onClick={() => {
+          setCurrentView("social-media")
+        }}
+      >
+        <div
+          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "social-media" ? "shadow-xs" : "shadow-none"} `}
+        >
+          <TwitterIcon className="h-5 w-5" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 text-left">
+          <h3 className="text-md font-medium">Social Media Integration</h3>
+          <p className="text-muted-foreground text-sm">
+            Connect your Twitter account to help us analyze your current social
+            media presence and engagement patterns.
+          </p>
+        </div>
+      </button>
+      <button
+        type="button"
+        className={`animate-content-up-2 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        onClick={() => {
+          setCurrentView("business-goals")
+        }}
+      >
+        <div
+          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "business-goals" ? "shadow-xs" : "shadow-none"} `}
+        >
+          <BuildingIcon className="h-5 w-5" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 text-left">
+          <h3 className="text-md font-medium">Business Goals</h3>
+          <p className="text-muted-foreground text-sm">
+            Share your business objectives, target audience, and brand voice to
+            help us tailor your AI agent's communication style.
+          </p>
+        </div>
+      </button>
+      <button
+        type="button"
+        className={`animate-content-up-3 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        onClick={() => {
+          setCurrentView("content-research")
+        }}
+      >
+        <div
+          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "content-research" ? "shadow-xs" : "shadow-none"} `}
+        >
+          <SearchIcon className="h-5 w-5" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 text-left">
+          <h3 className="text-md font-medium">Content Research</h3>
+          <p className="text-muted-foreground text-sm">
+            Identify successful content examples and competitors that inspire
+            you to help shape your AI agent's content strategy.
+          </p>
+        </div>
+      </button>
+      <button
+        type="button"
+        className={`animate-content-up-4 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        onClick={() => {
+          setCurrentView("demo-registration")
+        }}
+      >
+        <div
+          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "demo-registration" ? "shadow-xs" : "shadow-none"} `}
+        >
+          <CalendarIcon className="h-5 w-5" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 text-left">
+          <h3 className="text-md font-medium">Demo Registration</h3>
+          <p className="text-muted-foreground text-sm">
+            Schedule a demo with our team to explore how our platform can
+            transform your business workflow and boost productivity.
+          </p>
+        </div>
+      </button>
+    </div>
+  )
+}
