@@ -1,7 +1,6 @@
-import PageHeader from "@/components/interface/page-header"
-import { GenerateProvider } from "@/context/admin/generate-provider"
-import AdminGenerateContext from "@/features/admin/generate/admin-generate-content"
+import CurationContent from "@/features/admin/curation/curation-content"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { fetchSheetUser } from "@/mutations/admin/collections/fetchSheetUser"
 import { notFound } from "next/navigation"
 
 export default async function AdminCurationPage({
@@ -24,12 +23,19 @@ export default async function AdminCurationPage({
 
   const { id } = await params
 
+  const { data: characterData, error: characterError } = await fetchSheetUser(
+    id,
+    "character-collection"
+  )
+
+  if (characterError || !characterData) {
+    notFound()
+  }
+
   return (
-    <GenerateProvider>
-      <div className="relative flex min-h-screen flex-col">
-        <PageHeader>Curate Content</PageHeader>
-        <AdminGenerateContext characterId={id} />
-      </div>
-    </GenerateProvider>
+    <CurationContent
+      character={characterData.character}
+      user={characterData.user}
+    />
   )
 }

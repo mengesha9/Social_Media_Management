@@ -1,15 +1,17 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react"
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
 
 export default function InputCollection({
-  field,
+  value,
+  onChange,
   placeholder,
   buttonText,
   limit,
 }: {
-  field: { value: string[]; onChange: (value: string[]) => void }
+  value: string[]
+  onChange: (value: string[]) => void
   placeholder: string
   buttonText: string
   limit?: number
@@ -17,16 +19,16 @@ export default function InputCollection({
   const [activePage, setActivePage] = useState(0)
   const itemsPerPage = 3
 
-  const totalPages = Math.max(1, Math.ceil(field.value.length / itemsPerPage))
+  const totalPages = Math.max(1, Math.ceil(value.length / itemsPerPage))
 
   useEffect(() => {
     if (activePage > totalPages - 1) {
       setActivePage(totalPages - 1)
     }
-  }, [field.value.length, totalPages, activePage])
+  }, [value.length, totalPages, activePage])
 
   const startIndex = activePage * itemsPerPage
-  const values = field.value.slice(startIndex, startIndex + itemsPerPage)
+  const values = value.slice(startIndex, startIndex + itemsPerPage)
 
   const handlePageChange = (page: number) => {
     if (page >= 0 && page < totalPages) {
@@ -38,16 +40,16 @@ export default function InputCollection({
   const isPreviousDisabled = activePage <= 0
 
   const handleAdd = () => {
-    if (limit && field.value.length >= limit) return
-    field.onChange(["", ...field.value])
+    if (limit && value.length >= limit) return
+    onChange(["", ...value])
     setActivePage(0)
   }
 
   const handleDelete = (idx: number) => {
     const globalIndex = startIndex + idx
-    const newItems = [...field.value]
+    const newItems = [...value]
     newItems.splice(globalIndex, 1)
-    field.onChange(newItems)
+    onChange(newItems)
 
     if (activePage * itemsPerPage >= newItems.length && activePage > 0) {
       setActivePage(activePage - 1)
@@ -56,9 +58,9 @@ export default function InputCollection({
 
   const handleChange = (idx: number, text: string) => {
     const globalIndex = startIndex + idx
-    const newItems = [...field.value]
+    const newItems = [...value]
     newItems[globalIndex] = text
-    field.onChange(newItems)
+    onChange(newItems)
   }
 
   return (
