@@ -210,6 +210,9 @@ interface OnboardingContextType {
   ) => Promise<void>
   submitPostContentFeedback: () => Promise<void>
   submitReplyContentFeedback: () => Promise<void>
+
+  // Display generation
+  displayGeneratedContent: boolean
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -258,6 +261,9 @@ export function OnboardingProvider({
     ReplyContentFeedback[]
   >([])
 
+  // Display generation
+  const [displayGeneratedContent, setDisplayGeneratedContent] = useState(false)
+
   // Fetch process and weekly data
   useEffect(() => {
     const fetchProcess = async () => {
@@ -269,6 +275,8 @@ export function OnboardingProvider({
         setDisplayBusinessInterest(
           initialProcess?.displayBusinessInterest ?? true
         )
+
+        setDisplayGeneratedContent(initialProcess?.displayGeneration ?? false)
       }
     }
 
@@ -506,6 +514,9 @@ export function OnboardingProvider({
         updateContentFeedback,
         submitPostContentFeedback,
         submitReplyContentFeedback,
+
+        // Display generation
+        displayGeneratedContent,
       }}
     >
       {children}

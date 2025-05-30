@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm"
 
 export const updateProcessSheet = async (
   processId: string,
-  step: number
+  step: number,
+  displayGeneration: boolean = false
 ): Promise<{
   success: boolean
   error: string | null
@@ -13,7 +14,7 @@ export const updateProcessSheet = async (
   try {
     await db
       .update(processTable)
-      .set({ step, updatedAt: new Date() })
+      .set({ step, updatedAt: new Date(), displayGeneration })
       .where(eq(processTable.id, processId))
 
     return { success: true, error: null }
