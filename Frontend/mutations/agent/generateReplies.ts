@@ -94,7 +94,7 @@ const tempReplyContent: ReplyTempActionInfo[] = [
     createdAt: new Date(),
     updatedAt: new Date(),
     postAt: null,
-    rejectionReason: "Claims need verification before posting",
+    rejectionReason: null,
   },
   {
     id: "6",
@@ -125,15 +125,10 @@ export const generateReplies = async ({
   try {
     console.log("Generating post content for agent", agentId)
 
-    // const agent = await db.query.elizaAgentTable.findFirst({
-    //   where: eq(elizaAgentTable.id, agentId),
-    // })
+    // Simulate 5 second delay
+    await new Promise((resolve) => setTimeout(resolve, 500))
 
-    // if (!agent) {
-    //   return { data: null, error: "Agent not found" }
-    // }
-
-    // TODO: Generate post content
+    // TODO: Generate reply content
 
     return { data: tempReplyContent, error: null }
   } catch (error) {

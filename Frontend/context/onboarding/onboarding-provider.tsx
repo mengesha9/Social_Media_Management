@@ -4,7 +4,9 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
 import { generatePost } from "@/mutations/agent/generatePost"
 import { generateReplies } from "@/mutations/agent/generateReplies"
-import { PostTempActionInfo, ReplyTempActionInfo } from "@/types/onboarding"
+import { submitPostFeedback } from "@/mutations/agent/submitPostFeedback"
+import { submitReplyFeedback } from "@/mutations/agent/submitReplyFeedback"
+import { PostContentFeedback, ReplyContentFeedback } from "@/types/onboarding"
 import { toast } from "@/utils/toast"
 import { businessesTable, processTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
@@ -201,12 +203,22 @@ interface OnboardingContextType {
 
   // Post content
   isGeneratingContent: boolean
-  curationContent: {
-    posts: PostTempActionInfo[]
-    replies: ReplyTempActionInfo[]
-  }
   generatePostContent: () => Promise<void>
   generateReplyContent: () => Promise<void>
+
+  // Content feedback
+  postContentFeedback: PostContentFeedback[]
+  setPostContentFeedback: (feedback: PostContentFeedback[]) => void
+  replyContentFeedback: ReplyContentFeedback[]
+  setReplyContentFeedback: (feedback: ReplyContentFeedback[]) => void
+  updateContentFeedback: (
+    id: string,
+    type: "post" | "reply",
+    action: "approved" | "rejected" | undefined,
+    rejectionReason?: string
+  ) => Promise<void>
+  submitPostContentFeedback: () => Promise<void>
+  submitReplyContentFeedback: () => Promise<void>
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -259,13 +271,12 @@ export function OnboardingProvider({
 
   // Post content
   const [isGeneratingContent, setIsGeneratingContent] = useState(false)
-  const [curationContent, setCurationContent] = useState<{
-    posts: PostTempActionInfo[]
-    replies: ReplyTempActionInfo[]
-  }>({
-    posts: [],
-    replies: [],
-  })
+  const [postContentFeedback, setPostContentFeedback] = useState<
+    PostContentFeedback[]
+  >([])
+  const [replyContentFeedback, setReplyContentFeedback] = useState<
+    ReplyContentFeedback[]
+  >([])
 
   // Fetch process and weekly data
   useEffect(() => {
@@ -301,14 +312,17 @@ export function OnboardingProvider({
   }, [allStepsOneCompleted, userStep])
 
   useEffect(() => {
-    if (activeStepSlug === "post-review") {
+    if (activeStepSlug === "post-review" && postContentFeedback.length === 0) {
       generatePostContent()
     }
 
-    if (activeStepSlug === "reply-review") {
+    if (
+      activeStepSlug === "reply-review" &&
+      replyContentFeedback.length === 0
+    ) {
       generateReplyContent()
     }
-  }, [activeStepSlug])
+  }, [activeStepSlug, postContentFeedback, replyContentFeedback])
 
   // Handle step one completion
   const handleStepOneCompleted = (slug: string, completed: boolean) => {
@@ -342,10 +356,9 @@ export function OnboardingProvider({
     }
 
     if (data) {
-      setCurationContent((prev) => ({
-        ...prev,
-        posts: data,
-      }))
+      data.forEach((item) => {
+        setPostContentFeedback((prev) => [...prev, { content: item }])
+      })
     }
 
     setIsGeneratingContent(false)
@@ -361,13 +374,105 @@ export function OnboardingProvider({
     }
 
     if (data) {
-      setCurationContent((prev) => ({
-        ...prev,
-        replies: data,
-      }))
+      data.forEach((item) => {
+        setReplyContentFeedback((prev) => [...prev, { content: item }])
+      })
     }
 
     setIsGeneratingContent(false)
+  }
+
+  const updatePostContentFeedback = async (
+    id: string,
+    action: "approved" | "rejected" | undefined,
+    rejectionReason?: string
+  ) => {
+    const newFeedback = postContentFeedback.map((item) =>
+      item.content.id === id ? { ...item, action, rejectionReason } : item
+    )
+
+    setPostContentFeedback(newFeedback)
+  }
+
+  const updateReplyContentFeedback = async (
+    id: string,
+    action: "approved" | "rejected" | undefined,
+    rejectionReason?: string
+  ) => {
+    const newFeedback = replyContentFeedback.map((item) =>
+      item.content.id === id ? { ...item, action, rejectionReason } : item
+    )
+
+    setReplyContentFeedback(newFeedback)
+  }
+
+  const updateContentFeedback = async (
+    id: string,
+    type: "post" | "reply",
+    action: "approved" | "rejected" | undefined,
+    rejectionReason?: string
+  ) => {
+    if (type === "post") {
+      await updatePostContentFeedback(id, action, rejectionReason)
+    } else {
+      await updateReplyContentFeedback(id, action, rejectionReason)
+    }
+  }
+
+  const submitPostContentFeedback = async () => {
+    const { data, error } = await submitPostFeedback(postContentFeedback)
+
+    if (error) {
+      console.error(error)
+      toast({
+        title: "Failed to submit post content feedback",
+        description: error,
+        variant: "destructive",
+      })
+    }
+
+    if (data) {
+      const newFeedback = data.map((item) => ({
+        content: item,
+        action: undefined,
+        rejectionReason: undefined,
+      })) as PostContentFeedback[]
+
+      setPostContentFeedback(newFeedback)
+
+      toast({
+        title: "Post Feedback Submitted",
+        description: "Post feedback has been submitted",
+      })
+    }
+  }
+
+  const submitReplyContentFeedback = async () => {
+    const { data, error } = await submitReplyFeedback(replyContentFeedback)
+
+    if (error) {
+      console.error(error)
+      toast({
+        title: "Failed to submit reply content feedback",
+        description: error,
+        variant: "destructive",
+      })
+    }
+
+    if (data) {
+      const newFeedback = data.map((item) => ({
+        content: item,
+        action: undefined,
+        rejectionReason: undefined,
+      })) as ReplyContentFeedback[]
+
+      setReplyContentFeedback(newFeedback)
+
+      toast({
+        title: "Reply Feedback Submitted",
+        description: "Reply feedback has been submitted",
+      })
+    }
   }
 
   // Submit week one data
@@ -430,9 +535,17 @@ export function OnboardingProvider({
 
         // Post content
         isGeneratingContent,
-        curationContent,
         generatePostContent,
         generateReplyContent,
+
+        // Content feedback
+        postContentFeedback,
+        setPostContentFeedback,
+        replyContentFeedback,
+        setReplyContentFeedback,
+        updateContentFeedback,
+        submitPostContentFeedback,
+        submitReplyContentFeedback,
       }}
     >
       {children}

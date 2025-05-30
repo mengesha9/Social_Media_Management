@@ -101,13 +101,8 @@ export const generatePost = async ({
   try {
     console.log("Generating post content for agent", agentId)
 
-    // const agent = await db.query.elizaAgentTable.findFirst({
-    //   where: eq(elizaAgentTable.id, agentId),
-    // })
-
-    // if (!agent) {
-    //   return { data: null, error: "Agent not found" }
-    // }
+    // Simulate 5 second delay
+    await new Promise((resolve) => setTimeout(resolve, 500))
 
     // TODO: Generate post content
 

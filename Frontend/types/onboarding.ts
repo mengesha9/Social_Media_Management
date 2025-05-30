@@ -29,3 +29,15 @@ export type ReplyTempActionInfo = {
   postAt: Date | null
   rejectionReason: string | null
 }
+
+export type PostContentFeedback = {
+  content: PostTempActionInfo
+  action?: "approved" | "rejected"
+  rejectionReason?: string
+}
+
+export type ReplyContentFeedback = {
+  content: ReplyTempActionInfo
+  action?: "approved" | "rejected"
+  rejectionReason?: string
+}
