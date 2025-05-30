@@ -3,7 +3,6 @@
 import { useOnboarding } from "@/context/onboarding/onboarding-provider"
 import { BusinessGoalsForm } from "@/features/onboarding/content-steps/business-goals-form"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
-import { InteractionReviewForm } from "@/features/onboarding/content-steps/interaction-review-form"
 import { PostReviewForm } from "@/features/onboarding/content-steps/post-review-form"
 import { PublicInspirationForm } from "@/features/onboarding/content-steps/public-inspiration-form"
 import { ReplyReviewForm } from "@/features/onboarding/content-steps/reply-review-form"
@@ -32,8 +31,6 @@ export function OnboardingContent() {
         return <PostReviewForm />
       case "reply-review":
         return <ReplyReviewForm />
-      case "interaction-review":
-        return <InteractionReviewForm />
       default:
         return null
     }

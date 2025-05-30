@@ -2,6 +2,9 @@
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
+import { generatePost } from "@/mutations/agent/generatePost"
+import { generateReplies } from "@/mutations/agent/generateReplies"
+import { PostTempActionInfo, ReplyTempActionInfo } from "@/types/onboarding"
 import { toast } from "@/utils/toast"
 import { businessesTable, processTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
@@ -13,7 +16,7 @@ import {
   MessagesSquareIcon,
   SearchIcon,
   TrendingUpIcon,
-  UsersIcon
+  UsersIcon,
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
 
@@ -98,13 +101,6 @@ const onboardingOutline: OnboardingItem[] = [
           "Analyze how your AI agent handles responses and engagement to ensure authentic interactions.",
         slug: "reply-review",
       },
-      // {
-      //   icon: BarChartIcon,
-      //   title: "Social Metrics Review",
-      //   description:
-      //     "Analyze engagement metrics like likes, retweets, and click-through rates to optimize content performance.",
-      //   slug: "interaction-review",
-      // },
     ],
   },
   {
@@ -135,14 +131,6 @@ const onboardingOutline: OnboardingItem[] = [
           "Deep dive into social metrics including likes, retweets, and follower growth to measure impact.",
         slug: "interaction-review",
       },
-      // {
-      //   icon: CalendarIcon,
-      //   title: "Strategy Consultation",
-      //   description:
-      //     "Review your AI agent's performance and plan future optimizations.",
-      //   slug: "demo-registration",
-      //   additionalDetails: ["customization2"],
-      // },
     ],
   },
 ]
@@ -210,6 +198,15 @@ interface OnboardingContextType {
 
   // Display business interest
   displayBusinessInterest: boolean
+
+  // Post content
+  isGeneratingContent: boolean
+  curationContent: {
+    posts: PostTempActionInfo[]
+    replies: ReplyTempActionInfo[]
+  }
+  generatePostContent: () => Promise<void>
+  generateReplyContent: () => Promise<void>
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -260,6 +257,16 @@ export function OnboardingProvider({
     stepOneCompletion.businessGoals &&
     stepOneCompletion.publicInspiration
 
+  // Post content
+  const [isGeneratingContent, setIsGeneratingContent] = useState(false)
+  const [curationContent, setCurationContent] = useState<{
+    posts: PostTempActionInfo[]
+    replies: ReplyTempActionInfo[]
+  }>({
+    posts: [],
+    replies: [],
+  })
+
   // Fetch process and weekly data
   useEffect(() => {
     const fetchProcess = async () => {
@@ -293,6 +300,16 @@ export function OnboardingProvider({
     }
   }, [allStepsOneCompleted, userStep])
 
+  useEffect(() => {
+    if (activeStepSlug === "post-review") {
+      generatePostContent()
+    }
+
+    if (activeStepSlug === "reply-review") {
+      generateReplyContent()
+    }
+  }, [activeStepSlug])
+
   // Handle step one completion
   const handleStepOneCompleted = (slug: string, completed: boolean) => {
     setStepOneCompletion((prev) => ({
@@ -313,6 +330,44 @@ export function OnboardingProvider({
         ...data,
       }
     })
+  }
+
+  const generatePostContent = async () => {
+    setIsGeneratingContent(true)
+    const { data, error } = await generatePost({ agentId: "1" })
+
+    if (error) {
+      console.error(error)
+      return
+    }
+
+    if (data) {
+      setCurationContent((prev) => ({
+        ...prev,
+        posts: data,
+      }))
+    }
+
+    setIsGeneratingContent(false)
+  }
+
+  const generateReplyContent = async () => {
+    setIsGeneratingContent(true)
+    const { data, error } = await generateReplies({ agentId: "1" })
+
+    if (error) {
+      console.error(error)
+      return
+    }
+
+    if (data) {
+      setCurationContent((prev) => ({
+        ...prev,
+        replies: data,
+      }))
+    }
+
+    setIsGeneratingContent(false)
   }
 
   // Submit week one data
@@ -372,6 +427,12 @@ export function OnboardingProvider({
 
         // Display business interest
         displayBusinessInterest,
+
+        // Post content
+        isGeneratingContent,
+        curationContent,
+        generatePostContent,
+        generateReplyContent,
       }}
     >
       {children}
