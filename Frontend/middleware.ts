@@ -110,7 +110,8 @@ export async function middleware(request: NextRequest) {
             destination: "/onboarding",
           },
           {
-            condition: needsDashboard && !isOnDashboardPage,
+            condition:
+              needsDashboard && !isOnDashboardPage && !needsUpdatePassword,
             destination: "/dashboard/agents",
           },
         ]

@@ -10,10 +10,12 @@ import {
 import { useCollection } from "@/context/admin/collection-provider"
 import { deleteProcess as deleteProcessMutation } from "@/mutations/admin/collections/deleteProcess"
 import { getUserPendingAccess } from "@/mutations/admin/collections/getUserPendingAccess"
+import { resendPassword as resendPasswordMutation } from "@/mutations/admin/collections/resendPassword"
+
 import { updateUserPendingAccess } from "@/mutations/admin/collections/updateUserPendingAccess"
 import { ProcessCollectionItem } from "@/types/collection"
 import { toast } from "@/utils/toast"
-import { EllipsisVertical, EyeIcon, PlayIcon, TrashIcon } from "lucide-react"
+import { EllipsisVertical, EyeIcon, Loader2, MailIcon, PlayIcon, TrashIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
 export default function ProcessTableActions({
@@ -24,6 +26,7 @@ export default function ProcessTableActions({
   const [isOpen, setIsOpen] = useState(false)
   const { openSheet } = useCollection()
   const [pendingAccess, setPendingAccess] = useState<number | null>(null)
+  const [isResendingPassword, setIsResendingPassword] = useState(false)
 
   const openUserSheet = () => {
     openSheet({
@@ -108,6 +111,46 @@ export default function ProcessTableActions({
     }
   }
 
+  const resendPassword = async () => {
+    if (!item.userId) {
+      toast({
+        title: "Error",
+        description: "User ID is missing",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsResendingPassword(true)
+
+    try {
+      const { success, error } = await resendPasswordMutation(item.userId)
+
+      if (success) {
+        toast({
+          title: "Password resent successfully",
+          description: "New credentials have been sent to the user's email",
+          variant: "success",
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: error || "Failed to resend password",
+          variant: "destructive",
+        })
+      }
+    } catch (err) {
+      console.error("Resend password error:", err)
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      })
+    } finally {
+      setIsResendingPassword(false)
+    }
+  }
+
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
@@ -138,6 +181,18 @@ export default function ProcessTableActions({
         >
           Delete
           <TrashIcon className="h-4 w-4" />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={resendPassword}
+          disabled={isResendingPassword}
+          className="flex items-center justify-between gap-2"
+        >
+          Resend Password
+          {isResendingPassword ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <MailIcon className="h-4 w-4" />
+          )}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

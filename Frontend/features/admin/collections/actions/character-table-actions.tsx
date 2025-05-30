@@ -10,6 +10,7 @@ import {
 import { useCollection } from "@/context/admin/collection-provider"
 import { CharacterCollectionItem } from "@/types/collection"
 import { EllipsisVertical } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function CharacterTableActions({
@@ -19,6 +20,7 @@ export default function CharacterTableActions({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const { openSheet } = useCollection()
+  const router = useRouter()
 
   const openCharacterSheet = () => {
     openSheet({
@@ -26,6 +28,10 @@ export default function CharacterTableActions({
       open: true,
       slug: "character-collection",
     })
+  }
+
+  const openCurationRoute = () => {
+    router.push(`/dashboard/admin/generate/${item.id}`)
   }
 
   return (
@@ -37,6 +43,9 @@ export default function CharacterTableActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={openCharacterSheet}>View</DropdownMenuItem>
+        <DropdownMenuItem onClick={openCurationRoute}>
+          Curate Content
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

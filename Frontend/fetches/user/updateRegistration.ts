@@ -1,8 +1,6 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { db, processTable } from "@squib/db"
-import { eq } from "drizzle-orm"
 
 export async function updateRegistration(
   isRegistered: boolean
@@ -18,13 +16,6 @@ export async function updateRegistration(
     if (!data?.user?.id || authError) {
       return { error: "User ID not found" }
     }
-
-    await db
-      .update(processTable)
-      .set({
-        // isRegistered: isRegistered,
-      })
-      .where(eq(processTable.userId, data.user.id))
 
     return { error: null }
   } catch (error) {
