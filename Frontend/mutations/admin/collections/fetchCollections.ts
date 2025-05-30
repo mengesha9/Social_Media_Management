@@ -35,8 +35,6 @@ export const fetchCollections = async (): Promise<{
       db.query.elizaAgentTable.findMany(),
     ])
 
-    console.log("characters: ", characters)
-
     return {
       data: {
         users,

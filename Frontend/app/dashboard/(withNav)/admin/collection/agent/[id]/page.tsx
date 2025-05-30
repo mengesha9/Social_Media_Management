@@ -1,6 +1,7 @@
 import PageHeader from "@/components/interface/page-header"
 import AgentProvider from "@/context/admin/agent-provider"
 import AgentPageContext from "@/features/admin/collection/agent/agent-page-context"
+import { Suspense } from "react"
 // import { getAgent } from "@/mutations/admin/collections/getAgent"
 import { elizaAgentTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
@@ -136,7 +137,9 @@ export default async function AgentDetailPage({
   return (
     <AgentProvider initialData={{ agent: dummyAgent, user: dummyUser }}>
       <PageHeader>Agent Details</PageHeader>
-      <AgentPageContext id={id} />
+      <Suspense fallback={<div className="p-6">Loading agent details...</div>}>
+        <AgentPageContext id={id} />
+      </Suspense>
     </AgentProvider>
   )
 }

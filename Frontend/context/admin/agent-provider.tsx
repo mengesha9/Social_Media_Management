@@ -34,8 +34,6 @@ export default function AgentProvider({
   children: ReactNode
   initialData?: InitialData
 }) {
-  console.log("Initial Data: ", initialData)
-
   const [agent] = useState<InferSelectModel<typeof elizaAgentTable> | null>(
     initialData?.agent || null
   )
