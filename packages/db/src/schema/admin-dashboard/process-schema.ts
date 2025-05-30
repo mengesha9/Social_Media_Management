@@ -1,7 +1,20 @@
-import { boolean, integer, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { elizaAgentTable } from "../eliza/eliza-schema"
 import { businessesTable } from "../tracking/business-tracking-schema"
 import { usersTable } from "../user/user-schema"
+
+type Credentials = {
+  twitterUsername: string
+  twitterEmail: string
+  twitterPassword: string
+}
 
 export const processTable = pgTable("onboarding_process", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -18,6 +31,7 @@ export const processTable = pgTable("onboarding_process", {
     .notNull()
     .default(false),
   step: integer("step").notNull(),
+  credentials: jsonb("credentials").$type<Credentials>().notNull().default({}),
   displayGeneration: boolean("display_generation").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

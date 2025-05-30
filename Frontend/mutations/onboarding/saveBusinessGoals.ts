@@ -10,8 +10,6 @@ export default async function saveBusinessGoals(
 ) {
   const result = fullBusinessGoalsSchema.safeParse(data)
 
-  console.log(result.data)
-
   if (!result.success) {
     return { error: result.error.message }
   }
@@ -37,6 +35,7 @@ export default async function saveBusinessGoals(
         userId: user.id,
       })
     }
+    return { error: null }
   } catch (error) {
     return { error: "Error saving business goals" }
   }

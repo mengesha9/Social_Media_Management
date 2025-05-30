@@ -14,6 +14,7 @@ import {
   brandPurpose,
   contentDirection,
   productDetails,
+  fullBusinessGoalsSchema,
 } from "@/schemas/onboarding/form-schemas"
 import { zodResolver } from "@hookform/resolvers/zod"
 import React, { useRef, useState } from "react"
@@ -30,6 +31,7 @@ import { UserIcon, BuildingIcon } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/utils/toast"
 import saveBusinessGoals from "@/mutations/onboarding/saveBusinessGoals"
+import { UserInfo } from "@/types/user"
 
 type GlobalFormData = {
   brandType: "personal" | "business" | ""
@@ -42,36 +44,36 @@ type GlobalFormData = {
   brandVoice: string
 
   targetAudience: string
-  conversionFunnel?: string
-  productDescription?: string
-  audienceInformation?: string
-  pitchDirections?: string
+  conversionFunnel: string
+  productDescription: string
+  audienceInformation: string
+  pitchDirections: string
 
-  productExplanation?: string
-  agentFocus?: string
+  productExplanation: string
+  agentFocus: string
 }
 
-export default function BusinessGoalsForm() {
+export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
   const [formStep, setFormStep] = useState(1)
   const [transitionState, setTransitionState] = useState<
     "next" | "prev" | null
   >(null)
   const prevTransitionState = useRef<"next" | "prev" | null>(null)
   const [globalFormData, setGlobalFormData] = useState<GlobalFormData>({
-    brandType: "",
-    name: "",
-    website: "",
-    vertical: "",
-    postLength: "",
-    perspective: "",
-    brandVoice: "",
-    targetAudience: "",
-    conversionFunnel: "",
-    productDescription: "",
-    audienceInformation: "",
-    pitchDirections: "",
-    productExplanation: "",
-    agentFocus: "",
+    brandType: user.business?.brandType || "",
+    name: user.business?.name || "",
+    website: user.business?.website || "",
+    vertical: user.business?.vertical || "",
+    postLength: user.business?.postLength || "",
+    perspective: user.business?.perspective || "",
+    brandVoice: user.business?.brandVoice || "",
+    targetAudience: user.business?.targetAudience || "",
+    conversionFunnel: user.business?.conversionFunnel || "",
+    productDescription: user.business?.productDescription || "",
+    audienceInformation: user.business?.audienceInformation || "",
+    pitchDirections: user.business?.pitchDirections || "",
+    productExplanation: user.business?.productExplanation || "",
+    agentFocus: user.business?.agentFocus || "",
   })
 
   const handleSetGlobalFormData = (data: any) => {
@@ -140,12 +142,10 @@ export default function BusinessGoalsForm() {
           <div
             className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
           >
-            <h3 className="text-md font-medium">
-              Target Audience & Conversion Goals
-            </h3>
+            <h3 className="text-md font-medium">Online Product Strategy</h3>
             <p className="text-muted-foreground text-sm">
-              Help us understand who you want to reach and how you want to
-              convert them into customers
+              Tell us about your online product and how you want to balance
+              promoting it with your other services
             </p>
           </div>
         )}
@@ -280,6 +280,7 @@ export default function BusinessGoalsForm() {
           >
             <OnlineProductStrategy
               setGlobalFormData={handleSetGlobalFormData}
+              globalFormData={globalFormData}
               setStep={handleSetStep}
               initialValues={{
                 productExplanation: globalFormData.productExplanation,
@@ -296,10 +297,10 @@ export default function BusinessGoalsForm() {
 interface BrandBackgroundProps {
   setGlobalFormData: (data: any) => void
   setStep: (step: number) => void
-  initialValues?: {
+  initialValues: {
     brandType: "personal" | "business" | ""
     name: string
-    website: string
+    website?: string
   }
 }
 
@@ -399,7 +400,7 @@ const BrandBackground = ({
 interface BrandVoiceProps {
   setGlobalFormData: (data: any) => void
   setStep: (step: number) => void
-  initialValues?: {
+  initialValues: {
     vertical: string
     postLength: "short" | "medium" | "long" | "no-preference" | ""
     perspective: "first-person" | "third-person" | "no-preference" | ""
@@ -535,7 +536,7 @@ const BrandVoice = ({
 interface TargetAudienceProps {
   setGlobalFormData: (data: any) => void
   setStep: (step: number) => void
-  initialValues?: {
+  initialValues: {
     targetAudience: string
     conversionFunnel: string
     productDescription: string
@@ -706,13 +707,18 @@ const OnlineProductStrategy = ({
     // this is the one where we save to db
     setGlobalFormData(data)
 
-    const { error } = await saveBusinessGoals({ ...globalFormData, ...data })
+    const { error } = await saveBusinessGoals({
+      ...globalFormData,
+      ...data,
+    } as z.infer<typeof fullBusinessGoalsSchema>)
 
     if (error) {
+      console.log(error)
       toast({
         title: "Error saving business goals",
-        description: error.message,
+        description: "Please try again",
       })
+      return
     }
     toast({
       title: "Business goals saved",

@@ -72,19 +72,19 @@
   --animate-pop-up-in: popUpIn 0.35s ease-out backwards;
   --animate-ping: ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
 
-  --animate-content-up-1: contentUp 0.25s ease-out backwards;
-  --animate-content-up-2: contentUp 0.25s 0.06s ease-out backwards;
-  --animate-content-up-3: contentUp 0.25s 0.12s ease-out backwards;
-  --animate-content-up-4: contentUp 0.25s 0.18s ease-out backwards;
-  --animate-content-up-5: contentUp 0.25s 0.24s ease-out backwards;
-  --animate-content-up-6: contentUp 0.25s 0.3s ease-out backwards;
+  --animate-content-up-1: contentUp 0.15s ease-out backwards;
+  --animate-content-up-2: contentUp 0.15s 0.04s ease-out backwards;
+  --animate-content-up-3: contentUp 0.15s 0.08s ease-out backwards;
+  --animate-content-up-4: contentUp 0.15s 0.12s ease-out backwards;
+  --animate-content-up-5: contentUp 0.15s 0.16s ease-out backwards;
+  --animate-content-up-6: contentUp 0.15s 0.2s ease-out backwards;
 
-  --animate-content-down-1: contentDown 0.25s ease-out backwards;
-  --animate-content-down-2: contentDown 0.25s 0.06s ease-out backwards;
-  --animate-content-down-3: contentDown 0.25s 0.12s ease-out backwards;
-  --animate-content-down-4: contentDown 0.25s 0.18s ease-out backwards;
-  --animate-content-down-5: contentDown 0.25s 0.24s ease-out backwards;
-  --animate-content-down-6: contentDown 0.25s 0.3s ease-out backwards;
+  --animate-content-down-1: contentDown 0.15s ease-out backwards;
+  --animate-content-down-2: contentDown 0.15s 0.04s ease-out backwards;
+  --animate-content-down-3: contentDown 0.15s 0.08s ease-out backwards;
+  --animate-content-down-4: contentDown 0.15s 0.12s ease-out backwards;
+  --animate-content-down-5: contentDown 0.15s 0.16s ease-out backwards;
+  --animate-content-down-6: contentDown 0.15s 0.2s ease-out backwards;
 
   --animate-in-left: inLeft 0.1s ease-out backwards;
   --animate-in-right: inRight 0.1s ease-out backwards;
@@ -114,16 +114,11 @@
   --animate-fade-out: fadeOut 0.1s ease-out forwards;
 
   @keyframes contentUp {
-    0% {
+    from {
       opacity: 0.1;
       transform: translateY(12px);
     }
-    50% {
-      opacity: 0.1;
-      transform: translateY(12px);
-    }
-
-    100% {
+    to {
       opacity: 1;
       transform: translateY(0rem);
     }

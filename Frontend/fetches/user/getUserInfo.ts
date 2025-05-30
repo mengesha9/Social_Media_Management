@@ -20,6 +20,7 @@ export async function getUserInfo() {
       agentRuntimeSessions: true,
       ongoingAgentRuntimeSessions: true,
       business: true,
+      onboardingProcess: true,
     },
   })
   if (!user) {

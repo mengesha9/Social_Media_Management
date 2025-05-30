@@ -1,16 +1,14 @@
 "use client"
 import Logo from "@/components/interface/logo"
-import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import React, { useState } from "react"
 import { BuildingIcon, CalendarIcon, SearchIcon } from "lucide-react"
 import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
-interface ResearchClientProps {
-  data: NonNullable<Awaited<ReturnType<typeof fetchOnboardingProcess>>["data"]>
-}
+import { UserInfo } from "@/types/user"
+import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 
-export default function ResearchClient({ data }: ResearchClientProps) {
+export default function ResearchClient({ user }: { user: UserInfo }) {
   const [currentView, setCurrentView] = useState<
     "social-media" | "business-goals" | "content-research" | "demo-registration"
   >("social-media")
@@ -53,6 +51,7 @@ export default function ResearchClient({ data }: ResearchClientProps) {
                 currentView={currentView}
                 setCurrentView={handleViewChange}
               />
+              <SignOutPendingAccess />
             </div>
           </div>
         </div>
@@ -61,28 +60,28 @@ export default function ResearchClient({ data }: ResearchClientProps) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm />
+              <AuthenticationForm user={user} />
             </div>
           )}
           {currentView === "business-goals" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <BusinessGoalsForm />
+              <BusinessGoalsForm user={user} />
             </div>
           )}
           {currentView === "content-research" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm />
+              <AuthenticationForm user={user} />
             </div>
           )}
           {currentView === "demo-registration" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm />
+              <AuthenticationForm user={user} />
             </div>
           )}
         </div>

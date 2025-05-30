@@ -10,37 +10,50 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { useOnboarding } from "@/context/onboarding/onboarding-provider"
-import { createCharacter } from "@/mutations/agent/createCharacter"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Check } from "lucide-react"
+import { CheckCircleIcon } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { UserInfo } from "@/types/user"
+import updateOnboardingCredentials from "@/mutations/onboarding/updateOnboardingCredentials"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
-export default function AuthenticationForm() {
+export default function AuthenticationForm({ user }: { user: UserInfo }) {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    user.onboardingProcess?.credentials.twitterUsername &&
+      user.onboardingProcess?.credentials.twitterPassword &&
+      user.onboardingProcess?.credentials.twitterEmail
+      ? true
+      : false
+  )
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: "",
-      password: "",
-      email: "",
+      username: user.onboardingProcess?.credentials.twitterUsername || "",
+      password: user.onboardingProcess?.credentials.twitterPassword || "",
+      email: user.onboardingProcess?.credentials.twitterEmail || "",
     },
   })
   const onSubmit = async (data: z.infer<typeof socialSchema>) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    // const { data: character, error } = await createCharacter(data)
+    const { error } = await updateOnboardingCredentials(data)
 
-    // if (error || !character) {
-    //   toast({
-    //     title: "Error",
-    //     description: "Failed to authenticate account. Please try again.",
-    //     variant: "destructive",
-    //   })
-    //   return
-    // }
+    if (error) {
+      console.log(error)
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account. Please try again.",
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: "Success",
+      description: "Account authenticated successfully.",
+    })
+    setIsAuthenticated(true)
   }
 
   return (
@@ -64,6 +77,7 @@ export default function AuthenticationForm() {
                 <FormField
                   control={form.control}
                   name="email"
+                  disabled={isAuthenticated}
                   render={({ field }) => (
                     <FormItem className="space-y-2">
                       <FormLabel>Email</FormLabel>
@@ -77,6 +91,7 @@ export default function AuthenticationForm() {
                 <FormField
                   control={form.control}
                   name="password"
+                  disabled={isAuthenticated}
                   render={({ field }) => (
                     <FormItem className="space-y-2">
                       <FormLabel>Password</FormLabel>
@@ -90,6 +105,7 @@ export default function AuthenticationForm() {
                 <FormField
                   control={form.control}
                   name="username"
+                  disabled={isAuthenticated}
                   render={({ field }) => (
                     <FormItem className="space-y-2">
                       <FormLabel>Username</FormLabel>
@@ -101,16 +117,37 @@ export default function AuthenticationForm() {
                   )}
                 />
 
-                <div className="flex">
+                <div className="flex gap-2">
                   <Button
                     type="submit"
                     form="formOne"
                     variant="primary"
+                    disabled={isAuthenticated}
                     loading={form.formState.isSubmitting}
                   >
                     Authenticate Account
                   </Button>
+                  {isAuthenticated && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setIsAuthenticated(false)
+                        form.reset()
+                      }}
+                    >
+                      Change Account
+                    </Button>
+                  )}
                 </div>
+                {isAuthenticated && (
+                  <Alert className="animate-content-up-1" variant="success">
+                    <CheckCircleIcon className="h-4 w-4" />
+                    <AlertTitle>Account Authenticated Successfully</AlertTitle>
+                    <AlertDescription>
+                      You can change your account by clicking the button above.
+                    </AlertDescription>
+                  </Alert>
+                )}
               </form>
             </Form>
           </SectionCard>

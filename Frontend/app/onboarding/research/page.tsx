@@ -1,14 +1,14 @@
 import ResearchClient from "@/features/agent-onboarding/research/research-client"
-import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import React from "react"
 
 export default async function page() {
-  const { data, error } = await fetchOnboardingProcess()
+  const { data: user, error } = await getUserInfo()
 
-  if (error || !data) {
+  if (error || !user) {
     console.error(error)
     return <div>Error</div>
   }
 
-  return <ResearchClient data={data} />
+  return <ResearchClient user={user} />
 }
