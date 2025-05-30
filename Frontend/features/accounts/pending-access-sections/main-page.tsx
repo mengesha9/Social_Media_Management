@@ -1,8 +1,15 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { toast } from "@/utils/toast"
 import { useBilling } from "@flowglad/nextjs"
-import { CreditCard, ExternalLink, Phone, Rocket } from "lucide-react"
+import {
+  ArrowLeft,
+  CreditCard,
+  ExternalLink,
+  Phone,
+  Rocket,
+} from "lucide-react"
 import { useState } from "react"
 import DemoAppointment from "./demo-appointment"
 
@@ -60,7 +67,22 @@ export default function MainPage() {
   let content = null
 
   if (displayDemo) {
-    content = <DemoAppointment />
+    content = (
+      <div className="flex h-fit flex-col">
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setDisplayDemo(false)}
+            className="w-fit"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Main Page
+          </Button>
+        </div>
+        <DemoAppointment />
+      </div>
+    )
   } else {
     content = (
       <div className="mx-auto grid max-w-3xl grid-cols-2 gap-4 px-4">

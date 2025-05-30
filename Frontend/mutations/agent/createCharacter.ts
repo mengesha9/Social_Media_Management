@@ -1,5 +1,6 @@
 "use server"
 
+import { createClient } from "@/lib/supabase/server"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { charactersTable, db } from "@squib/db"
 import { z } from "zod"
@@ -19,10 +20,24 @@ export async function createCharacter(
   }
 
   const { data } = result
+
   try {
+    const supabase = await createClient()
+
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser()
+
+    if (error) {
+      console.error("Error fetching user:", error)
+      return { data: null, error: "Failed to fetch user" }
+    }
+
     const [character] = await db
       .insert(charactersTable)
       .values({
+        userId: user?.id,
         name: "",
         username: "",
         websites: "",
@@ -31,7 +46,7 @@ export async function createCharacter(
             username: data.username,
             email: data.email,
             password: data.password,
-          },  
+          },
         },
         system: "",
         bio: [],

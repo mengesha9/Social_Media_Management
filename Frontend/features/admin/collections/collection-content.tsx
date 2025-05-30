@@ -16,7 +16,9 @@ export default function CollectionContent() {
             <Loader2 className="h-4 w-4 animate-spin" />
           </div>
         ) : (
-          <CollectionTable />
+          <div className="flex flex-col gap-2">
+            <CollectionTable />
+          </div>
         )}
       </div>
       <CollectionSheet />

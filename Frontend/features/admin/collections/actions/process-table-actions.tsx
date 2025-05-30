@@ -45,7 +45,7 @@ export default function ProcessTableActions({
   }, [item.userId])
 
   const startCuration = async () => {
-    const { success, error } = await updateUserPendingAccess(item.userId, 5)
+    const { success, error } = await updateUserPendingAccess(item.userId, 2)
 
     console.log(success, error)
 
@@ -123,7 +123,7 @@ export default function ProcessTableActions({
           View
           <EyeIcon className="h-4 w-4" />
         </DropdownMenuItem>
-        {pendingAccess !== 5 && (
+        {pendingAccess !== 2 && (
           <DropdownMenuItem
             onClick={startCuration}
             className="flex items-center justify-between gap-2"

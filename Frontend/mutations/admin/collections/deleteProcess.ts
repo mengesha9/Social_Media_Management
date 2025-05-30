@@ -34,21 +34,32 @@ export const deleteProcess = async (
         }
       )
 
-      const { data, error } = await adminClient.auth.admin.updateUserById(
-        userId,
-        {
-          user_metadata: {
-            pending_access: 2,
-          },
-        }
-      )
+      const { data: userData, error: userError } =
+        await adminClient.auth.admin.getUserById(userId)
 
-      if (error) {
-        return { success: false, error: error.message }
+      if (userError) {
+        return { success: false, error: userError.message }
       }
 
-      if (!data.user) {
-        return { success: false, error: "User not found" }
+      const currentPendingAccess = userData.user?.user_metadata.pending_access
+
+      if (currentPendingAccess === 2) {
+        const { data, error } = await adminClient.auth.admin.updateUserById(
+          userId,
+          {
+            user_metadata: {
+              pending_access: 1,
+            },
+          }
+        )
+
+        if (error) {
+          return { success: false, error: error.message }
+        }
+
+        if (!data.user) {
+          return { success: false, error: "User not found" }
+        }
       }
     }
 

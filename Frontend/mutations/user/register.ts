@@ -1,20 +1,3 @@
-/**
- * User Registration Server Action
- *
- * This file handles the complete user registration flow including:
- * - Form validation using Zod schema
- * - Stripe customer creation for billing
- * - Supabase user account creation with metadata
- * - Slack notification for new registrations
- * - Proper error handling and rollback mechanisms
- *
- * The registration process follows a transactional approach where failures
- * in later steps trigger rollback of earlier operations (e.g., Stripe customer deletion).
- *
- * @author Squib Labs
- * @since 1.0.0
- */
-
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
@@ -22,40 +5,12 @@ import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
 import { z } from "zod"
 
-/**
- * Type definition for registration form data
- */
 type RegistrationData = z.infer<typeof signUpSchema>
 
-/**
- * Type definition for registration response
- */
-type RegistrationResponse = {
-  data: boolean | null
-  error: string | null
-}
-
-const DEFAULT_USER_METADATA = {
-  pending_access: 0,
-  onboard_complete: false,
-} as const
-
-/**
- * User Registration Server Action
- *
- * Handles the complete user registration process including Stripe customer creation,
- * Supabase user account setup, and optional Slack notifications. Implements proper
- * error handling with rollback mechanisms to maintain data consistency.
- *
- * @param values - The registration form data (email, password, fullName)
- * @param isRegistered - Whether the user should be marked as registered (default: true)
- * @returns Promise containing success status and any error messages
- */
 export default async function registerUser(
   values: RegistrationData,
   isRegistered: boolean = true
-): Promise<RegistrationResponse> {
-  // Validate input data
+) {
   const validationResult = signUpSchema.safeParse(values)
   if (!validationResult.success) {
     return { data: null, error: "Invalid input data" }
@@ -65,7 +20,6 @@ export default async function registerUser(
 
   const userData = validationResult.data
 
-  // Step 2: Create Supabase user account
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   try {
@@ -77,7 +31,8 @@ export default async function registerUser(
           full_name: userData.fullName,
           email: userData.email,
           timezone,
-          ...DEFAULT_USER_METADATA,
+          pending_access: 0,
+          onboard_complete: false,
           isRegistered,
         },
       },

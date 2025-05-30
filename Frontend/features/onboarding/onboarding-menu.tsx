@@ -7,8 +7,12 @@ import {
 import { cn } from "@/utils/ui/utils"
 
 export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
-  const { activeStepSlug, setActiveStepSlug, displayBusinessInterest } =
-    useOnboarding()
+  const {
+    activeStepSlug,
+    setActiveStepSlug,
+    displayBusinessInterest,
+    displayGeneratedContent,
+  } = useOnboarding()
 
   return (
     <div className="flex h-full flex-1 flex-col justify-between">
@@ -18,6 +22,9 @@ export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
           const isBusinessInterest = item.slug === "business-goals"
           const shouldHideMenuItem =
             isBusinessInterest && !displayBusinessInterest
+          const isDisabled =
+            !displayGeneratedContent &&
+            (item.slug === "post-review" || item.slug === "reply-review")
 
           // Don't render the menu item if it should be hidden
           if (shouldHideMenuItem) {
@@ -28,17 +35,26 @@ export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
             <button
               key={index}
               type="button"
+              disabled={isDisabled}
               className={cn(
                 "flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300",
                 isActive
                   ? "border-gray-200 bg-gray-100 shadow-xs"
-                  : "group border-transparent bg-transparent opacity-90 hover:border-gray-200 hover:bg-gray-100 hover:opacity-100 hover:shadow-xs"
+                  : !isDisabled &&
+                      "group border-transparent bg-transparent opacity-90 hover:border-gray-200 hover:bg-gray-100 hover:opacity-100 hover:shadow-xs",
+                isDisabled &&
+                  "cursor-not-allowed border-transparent bg-transparent opacity-80"
               )}
-              onClick={() => setActiveStepSlug(item.slug ?? "")}
+              onClick={() => {
+                if (!isDisabled) {
+                  setActiveStepSlug(item.slug ?? "")
+                }
+              }}
             >
               <div
                 className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-md border border-gray-200 bg-white group-hover:shadow-xs",
+                  "flex h-12 w-12 items-center justify-center rounded-md border border-gray-200 bg-white",
+                  !isDisabled && "group-hover:shadow-xs",
                   isActive && "shadow-xs"
                 )}
               >

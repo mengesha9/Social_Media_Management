@@ -93,10 +93,14 @@ export function PublicInspirationForm() {
 
       handleStepOneCompleted("publicInspiration", true)
 
-      toast({
-        title: "Files updated successfully",
-        description: `${finalFileUrls.length} file(s) in your inspiration collection`,
-      })
+      if (finalFileUrls.length > 0) {
+        console.log("Final file urls: ", finalFileUrls)
+
+        toast({
+          title: "Files updated successfully",
+          description: `${finalFileUrls.length} file(s) in your inspiration collection`,
+        })
+      }
     } catch (error) {
       console.error("Submit error:", error)
       toast({

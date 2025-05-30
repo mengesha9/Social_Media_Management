@@ -1,4 +1,5 @@
 import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
 import { useCollection } from "@/context/admin/collection-provider"
 import { fetchSheetUser } from "@/mutations/admin/collections/fetchSheetUser"
 import { updateProcessSheet } from "@/mutations/admin/collections/updateProcessSheet"
@@ -24,6 +25,7 @@ interface ProcessSheetState {
   } | null
   step: number | null
   pendingAccess: number | null
+  displayGeneration: boolean
   isUpdating: boolean
   isPendingAccessUpdating: boolean
 }
@@ -36,6 +38,7 @@ type ProcessSheetAction =
         user: InferSelectModel<typeof usersTable> | null
         step: number | null
         pendingAccess: number | null
+        displayGeneration: boolean
       }
     }
   | {
@@ -54,11 +57,16 @@ type ProcessSheetAction =
       type: "UPDATE_PENDING_ACCESS_SUCCESS"
       payload: { pendingAccess: number }
     }
+  | {
+      type: "UPDATE_DISPLAY_GENERATION"
+      payload: { displayGeneration: boolean }
+    }
 
 const initialState: ProcessSheetState = {
   data: null,
   step: null,
   pendingAccess: null,
+  displayGeneration: false,
   isUpdating: false,
   isPendingAccessUpdating: false,
 }
@@ -77,6 +85,7 @@ function processSheetReducer(
         },
         step: action.payload.step,
         pendingAccess: action.payload.pendingAccess,
+        displayGeneration: action.payload.displayGeneration,
       }
     case "SET_UPDATING":
       return {
@@ -112,6 +121,22 @@ function processSheetReducer(
         pendingAccess: action.payload.pendingAccess,
         isPendingAccessUpdating: false,
       }
+    case "UPDATE_DISPLAY_GENERATION":
+      return {
+        ...state,
+        displayGeneration: action.payload.displayGeneration,
+        data: state.data
+          ? {
+              ...state.data,
+              process: state.data.process
+                ? {
+                    ...state.data.process,
+                    displayGeneration: action.payload.displayGeneration,
+                  }
+                : null,
+            }
+          : null,
+      }
     default:
       return state
   }
@@ -135,6 +160,8 @@ export default function ProcessSheet() {
         return
       }
 
+      console.log(data)
+
       dispatch({
         type: "SET_INITIAL_DATA",
         payload: {
@@ -142,6 +169,7 @@ export default function ProcessSheet() {
           user: data?.user || null,
           step: data?.process?.step ?? null,
           pendingAccess: data?.pendingAccess ?? null,
+          displayGeneration: data?.process?.displayGeneration ?? false,
         },
       })
     }
@@ -240,7 +268,36 @@ export default function ProcessSheet() {
     }
   }
 
+  const handleUpdateDisplayGeneration = async (checked: boolean) => {
+    if (!state.data?.process?.id) return
+
+    console.log(
+      "Updating display generation:",
+      checked,
+      "Current state:",
+      state.data.process?.displayGeneration
+    )
+
+    const result = await updateProcessSheet(
+      state.data.process.id,
+      undefined,
+      checked
+    )
+
+    if (!result.error) {
+      dispatch({
+        type: "UPDATE_DISPLAY_GENERATION",
+        payload: { displayGeneration: checked },
+      })
+    }
+  }
+
   if (!state.data) return null
+
+  console.log(
+    "Switch checked state:",
+    state.data.process?.displayGeneration ?? false
+  )
 
   return (
     <div className="flex flex-col gap-4 p-3">
@@ -348,6 +405,27 @@ export default function ProcessSheet() {
           onUpdate={(step) => handleUpdateStep(step)}
           isUpdating={state.isUpdating}
         />
+      )}
+      {state.pendingAccess === 2 && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h4 className="text-sm font-medium text-gray-900">
+              Display Generation
+            </h4>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={state.data.process?.displayGeneration ?? false}
+              onCheckedChange={(checked) =>
+                handleUpdateDisplayGeneration(checked)
+              }
+              className="[&[data-state=checked]]:bg-[var(--primary)] [&[data-state=unchecked]]:bg-[var(--input)]"
+            />
+            <label className="text-sm text-gray-600">
+              {state.data.process?.displayGeneration ? "Enabled" : "Disabled"}
+            </label>
+          </div>
+        </div>
       )}
     </div>
   )

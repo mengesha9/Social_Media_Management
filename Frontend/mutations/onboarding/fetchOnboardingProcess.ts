@@ -67,6 +67,13 @@ export const fetchOnboardingProcess = async (): Promise<{
         })
         .returning()
       businessGoals = newBusinessGoals
+
+      await db
+        .update(processTable)
+        .set({
+          businessId: newBusinessGoals.id,
+        })
+        .where(eq(processTable.userId, user.data.id))
     }
 
     return {
