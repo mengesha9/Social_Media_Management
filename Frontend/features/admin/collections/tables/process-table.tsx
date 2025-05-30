@@ -27,10 +27,7 @@ export function ProcessTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          {/* <TableHead className="w-[42px] flex-none" first>
-            <Checkbox disabled />
-          </TableHead> */}
-          <TableHead className="w-[100px] flex-none" first>
+          <TableHead width="100px" first>
             ID
           </TableHead>
           <TableHead>User ID</TableHead>
@@ -50,14 +47,7 @@ export function ProcessTable() {
 
             return (
               <TableRow key={index}>
-                {/* <TableCell
-                  first
-                  lastRow={isLastRow}
-                  className="w-[42px] flex-none"
-                >
-                  <Checkbox disabled />
-                </TableCell> */}
-                <TableCell className="w-[100px] flex-none" first>
+                <TableCell width="100px" lastRow={isLastRow} first>
                   {process.id}
                 </TableCell>
                 <TableCell>{process.userId}</TableCell>

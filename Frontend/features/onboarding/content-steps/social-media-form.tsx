@@ -23,7 +23,6 @@ import { SectionCard } from "./section-card"
 export function SocialMediaForm() {
   const [isLoading, setIsLoading] = useState(false)
   const {
-    handleStepOneCompleted,
     authenticated,
     setAuthenticated,
     setActiveStepSlug,
@@ -56,14 +55,11 @@ export function SocialMediaForm() {
 
     setIsLoading(false)
     setAuthenticated(true)
-
-    handleStepOneCompleted("socialMedia", true)
   }
 
   const handleReset = () => {
     setAuthenticated(false)
     form.reset()
-    handleStepOneCompleted("socialMedia", false)
   }
 
   const handleNext = () => {

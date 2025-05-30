@@ -1,4 +1,4 @@
-import { useCollection } from "@/context/admin/collection-provider"
+import { AgentCollectionItem } from "@/types/collection"
 import AgentTableActions from "../actions/agent-table-actions"
 import {
   Table,
@@ -9,9 +9,36 @@ import {
   TableRow,
 } from "./table"
 
+const dummyAgents = [
+  {
+    id: "agt_123456",
+    userId: "usr_789012",
+    name: "Sales Assistant",
+    createdAt: "2024-01-15T10:30:00Z",
+    updatedAt: "2024-01-20T15:45:00Z",
+  },
+  {
+    id: "agt_234567",
+    userId: "usr_890123",
+    name: "Customer Support Agent",
+    createdAt: "2024-01-10T09:15:00Z",
+    updatedAt: "2024-01-18T11:20:00Z",
+  },
+  {
+    id: "agt_345678",
+    userId: "usr_901234",
+    name: "Marketing Bot",
+    createdAt: "2024-01-05T14:20:00Z",
+    updatedAt: "2024-01-16T16:30:00Z",
+  },
+]
+
 export function AgentTable() {
-  const { collectionData } = useCollection()
-  const agentItems = collectionData.data["agent-collection"] || []
+  // const { collectionData } = useCollection()
+
+  // const agentItems = collectionData.data["agent-collection"] || []
+  // Use dummy data instead of collection data for testing
+  const agentItems = dummyAgents
 
   if (agentItems.length === 0) {
     return (
@@ -24,19 +51,18 @@ export function AgentTable() {
   return (
     <Table>
       <TableHeader>
-        {/* <TableHead className="w-[42px] flex-none" first>
-          <Checkbox disabled />
-        </TableHead> */}
-        <TableHead className="w-[100px] flex-none" first>
-          ID
-        </TableHead>
-        <TableHead>User ID</TableHead>
-        <TableHead>Name</TableHead>
-        <TableHead>Created At</TableHead>
-        <TableHead>Updated At</TableHead>
-        <TableHead width="100px" last className="justify-center">
-          Actions
-        </TableHead>
+        <TableRow>
+          <TableHead className="w-[100px] flex-none" first>
+            ID
+          </TableHead>
+          <TableHead>User ID</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>Created At</TableHead>
+          <TableHead>Updated At</TableHead>
+          <TableHead width="100px" last className="justify-center">
+            Actions
+          </TableHead>
+        </TableRow>
       </TableHeader>
       <TableBody>
         {agentItems?.map((agent, index) => {
@@ -44,13 +70,6 @@ export function AgentTable() {
 
           return (
             <TableRow key={index}>
-              {/* <TableCell
-                first
-                lastRow={isLastRow}
-                className="w-[42px] flex-none"
-              >
-                <Checkbox disabled />
-              </TableCell> */}
               <TableCell className="w-[100px] flex-none" first>
                 {agent.id}
               </TableCell>
@@ -76,7 +95,7 @@ export function AgentTable() {
                 lastRow={isLastRow}
                 className="justify-center"
               >
-                <AgentTableActions item={agent} />
+                <AgentTableActions item={agent as unknown as AgentCollectionItem} />
               </TableCell>
             </TableRow>
           )

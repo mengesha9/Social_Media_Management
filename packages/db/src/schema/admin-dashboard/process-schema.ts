@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { elizaAgentTable } from "../eliza/eliza-schema"
 import { businessesTable } from "../tracking/business-tracking-schema"
 import { usersTable } from "../user/user-schema"
@@ -21,4 +21,5 @@ export const processTable = pgTable("onboarding_process", {
   displayGeneration: boolean("display_generation").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  notes: text("notes").array().notNull().default([]),
 })
