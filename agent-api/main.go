@@ -14,6 +14,7 @@ import (
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
+	"agentapi/scheduler"
 	service "agentapi/services"
 	"agentapi/services/actions"
 	"agentapi/services/agents"
@@ -84,7 +85,7 @@ func main() {
 	actionsService := actions.NewActionsService(client)
 
 	// Initialize and start the scheduler service
-	schedulerService := agents.NewSchedulerService(agentService, scraperService, client)
+	schedulerService := scheduler.NewScheduler()
 	schedulerService.Start()
 	defer schedulerService.Stop()
 

@@ -288,7 +288,7 @@ export default async function createInitialCharacterFileFromTweets(
   console.log(`Created character file in ${Date.now() - startTime}ms`)
 
   return {
-    data: {
+    initialCharacterFileData: {
       characterFile,
       adjectivesMap,
     },

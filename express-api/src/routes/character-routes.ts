@@ -1,11 +1,7 @@
 import { Router } from "express"
-import { getTwitterClient } from "../utils/twitter-client"
-import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
-import { scrapeData } from "../character/scrapeData"
-import { exampleJson } from "./example_json"
-import { charactersTable, db } from "@squib/db"
 import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
 import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
+import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
 
 const router = Router()
 
@@ -16,24 +12,65 @@ router.post("/create", async (req, res) => {
     return res.status(400).json({ error: "Missing required fields" })
   }
 
-  // my id is 1696298593425010688
-  // matts username is themattgacek
-  // his id is 1455973527308341256
-  // jared palmer is 44936471
+  const { tweets, error, cursors } = await getUsersTimelineByUsername(username)
+  if (!tweets || error) {
+    return res.status(500).json({ error: `Error getting tweets: ${error}` })
+  }
 
-  // uncomment to get live data
-  // const { data, error } = await scrapeData({ id: "44936471" })
-  // if (!data || error) {
-  //   return res.status(500).json({ error: `Error scraping data: ${error}` })
-  // }
+  const contentStrings = tweets
+    .filter((tweet) => !tweet.retweetedTweet)
+    .filter((tweet) => !tweet.quoted)
+    .filter((tweet) => !tweet.replyTo)
+    .map((tweet) => {
+      return {
+        ...tweet,
+        fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
+      }
+    })
+    .map((tweet) => tweet.fullText.trim())
+    .filter((tweet) => tweet.trim() !== "")
+    .filter((tweet) => !tweet.includes("RT: "))
+    .filter((tweet) => tweet.length > 6)
 
-  console.log("starting creation routine")
-  // dont start this asynchronously, we dont want to block the request
-  creationRoutine(username, name, websites, userId)
+  const top10ContentStrings = tweets
+    .filter((tweet) => !tweet.retweetedTweet)
+    .filter((tweet) => !tweet.quoted)
+    .filter((tweet) => !tweet.replyTo)
+    .map((tweet) => {
+      return {
+        ...tweet,
+        fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
+      }
+    })
+    .sort((a, b) => b.likeCount - a.likeCount)
+    .slice(0, 10)
+    .map((tweet) => tweet.fullText)
 
-  // this has 541 tweets inside, we will use it to test training the char files
+  const { initialCharacterFileData, error: createInitialCharacterFileError } =
+    await createInitialCharacterFileFromTweets(
+      contentStrings,
+      top10ContentStrings
+    )
 
-  return res.status(200).json({ message: "Character file created" })
+  if (!initialCharacterFileData || createInitialCharacterFileError) {
+    return res.status(500).json({
+      error: `Error creating initial character file: ${createInitialCharacterFileError}`,
+    })
+  }
+
+  const refined = await refineCharacterFile(
+    initialCharacterFileData,
+    contentStrings,
+    {
+      name: "Jared Palmer",
+      twitterUsername: "jaredpalmer",
+    }
+  )
+
+  return res.status(200).json({
+    initialCharacterFileData,
+    refined,
+  })
 })
 
 const exampleInitialCharJson = {
@@ -365,60 +402,6 @@ const exampleInitialCharJson = {
   },
 }
 
-router.post("/test", async (req, res) => {
-  console.log("Test endpoint hit")
-
-  const noRetweets = exampleJson.filter((tweet) => !tweet.retweetedTweet)
-  const noQuotes = noRetweets.filter((tweet) => !tweet.quoted)
-
-  // we will handle these later as messageExamples, but now lets remove replies
-  const noReplies = noQuotes.filter((tweet) => !tweet.replyTo)
-  const noLinks = noReplies.map((tweet) => {
-    return {
-      ...tweet,
-      fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
-    }
-  })
-
-  // for now were going to just boil all data down to the content string.
-  const plainText = noLinks.map((tweet) => tweet.fullText.trim())
-  const noEmpty = plainText.filter((tweet) => tweet.trim() !== "")
-  const noRT = noEmpty.filter((tweet) => !tweet.includes("RT: "))
-  // remove when they have less than 6 characters
-  const noShort = noRT.filter((tweet) => tweet.length > 6)
-  const contentStrings = noShort
-  const top10ContentStrings = noLinks
-    .sort((a, b) => b.likeCount - a.likeCount)
-    .slice(0, 10)
-    .map((tweet) => tweet.fullText)
-
-  // const randomTweets = contentStrings
-  //   .sort(() => Math.random() - 0.5)
-  //   .slice(0, 60)
-
-  console.log(`Starting process with ${contentStrings.length} tweets`)
-
-  const { data, error } = await createInitialCharacterFileFromTweets(
-    contentStrings,
-    top10ContentStrings
-  )
-
-  // // before sending data back to client, we have to make the sets go back to arrays
-
-  if (!data || error) {
-    console.error("Failed to create initial character file", error)
-    return
-  }
-  console.log("Created initial character file")
-
-  const refined = await refineCharacterFile(data, contentStrings, {
-    name: "Jared Palmer",
-    twitterUsername: "jaredpalmer",
-  })
-
-  return res.status(200).json(refined)
-})
-
 const exampleCharacterReturn = {
   system: "",
   bio: [
@@ -678,64 +661,6 @@ const exampleCharacterReturn = {
       "Share insights and expertise on AI, software development, and technology trends.",
     ],
   },
-}
-
-const creationRoutine = async (
-  username: string,
-  name: string,
-  websites: string,
-  userId: string
-) => {
-  // console.log("starting creation routine with example data")
-
-  // const { data, error } =
-  //   await createInitialCharacterFileFromTweets(exampleJson)
-
-  // if (!data || error) {
-  //   console.error("Failed to create initial character file", error)
-  //   return
-  // }
-
-  // console.log("Skipping everything, we are just refining now")
-
-  // const data = await refineCharacterFile(exampleCharacterReturn, exampleJson)
-
-  // const { data: refinedData, error: refinedError } = await refineCharacterFile(
-  //   data,
-  //   exData
-  // )
-
-  // if (!refinedData || refinedError) {
-  //   console.error("Failed to refine character file", refinedError)
-  //   return
-  // }
-
-  try {
-    // console.log("We would insert this, but we are skipping it for now, ", data)
-    // await db.insert(charactersTable).values({
-    //   username,
-    //   name,
-    //   websites,
-    //   userId: userId ? userId : null,
-    //   error: error,
-    //   finishedAt: new Date(),
-    //   adjectives: data.adjectives || [],
-    //   bio: data.bio || [],
-    //   knowledge: data.knowledge || [],
-    //   lore: data.lore || [],
-    //   style: {
-    //     all: data.style?.all || [],
-    //     chat: data.style?.chat || [],
-    //     post: data.style?.post || [],
-    //   },
-    //   topics: data.topics || [],
-    //   postExamples: data.postExamples || [],
-    //   messageExamples: data.messageExamples || [],
-    //   system: data.system || "",
-    // })
-  } catch (error) {
-    console.error(error)
-  }
 }
 
 export default router

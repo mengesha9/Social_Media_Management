@@ -31,6 +31,7 @@ import {
   HeartIcon,
 } from "@heroicons/react/24/outline"
 import { PlusCircleIcon, QuoteIcon } from "lucide-react"
+import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
 
 const selectOptions = [
   {
@@ -48,7 +49,7 @@ const selectOptions = [
 ]
 export default function AgentSettings() {
   const { agentStatus } = useAgentStatus()
-  const { agentData, handleUpdateAgentApprovalSettings } = useAgentAnalytics()
+  const { agentData } = useAgentAnalytics()
 
   const form = useForm<z.infer<typeof agentSettingsSchema>>({
     // resolver: zodResolver(agentSettingsSchema),
@@ -67,7 +68,7 @@ export default function AgentSettings() {
   })
 
   const onSubmit = async (values: z.infer<typeof agentSettingsSchema>) => {
-    const { error } = await handleUpdateAgentApprovalSettings(values)
+    const { error } = await updateAgentBehaviorLimits(agentData.id, values)
     if (error) {
       console.error(error)
       toast({
