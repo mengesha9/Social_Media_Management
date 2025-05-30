@@ -1,5 +1,4 @@
 import { Toaster } from "@/components/ui/sonner"
-import "@/styles/globals.css"
 import "@/styles/tailwind.css"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"

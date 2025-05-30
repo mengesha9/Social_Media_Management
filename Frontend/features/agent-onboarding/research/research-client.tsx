@@ -3,10 +3,9 @@ import Logo from "@/components/interface/logo"
 import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import React, { useState } from "react"
-import { BuildingIcon, CalendarIcon, SearchIcon, UserIcon } from "lucide-react"
-import { OnboardingContent } from "@/features/onboarding/onboarding-content"
+import { BuildingIcon, CalendarIcon, SearchIcon } from "lucide-react"
 import AuthenticationForm from "./authentication-form"
-
+import BusinessGoalsForm from "./business-goals-form"
 interface ResearchClientProps {
   data: NonNullable<Awaited<ReturnType<typeof fetchOnboardingProcess>>["data"]>
 }
@@ -67,14 +66,23 @@ export default function ResearchClient({ data }: ResearchClientProps) {
           )}
           {currentView === "business-goals" && (
             <div
-              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"} flex flex-col gap-4`}
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              Business goals with some boxes to see
-              <div className="grid w-full grid-cols-3 gap-4">
-                <div className="rounded-lg border p-12" />
-                <div className="rounded-lg border p-12" />
-                <div className="rounded-lg border p-12" />
-              </div>
+              <BusinessGoalsForm />
+            </div>
+          )}
+          {currentView === "content-research" && (
+            <div
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
+            >
+              <AuthenticationForm />
+            </div>
+          )}
+          {currentView === "demo-registration" && (
+            <div
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
+            >
+              <AuthenticationForm />
             </div>
           )}
         </div>
