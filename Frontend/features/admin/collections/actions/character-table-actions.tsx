@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { CharacterCollectionItem } from "@/types/collection"
-import { EllipsisVertical } from "lucide-react"
+import { EllipsisVertical, HammerIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
@@ -32,8 +32,12 @@ export default function CharacterTableActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={openCurationRoute}>
-          Curate Content
+        <DropdownMenuItem
+          onClick={openCurationRoute}
+          className="flex items-center justify-between gap-2"
+        >
+          Curate
+          <HammerIcon className="h-4 w-4" />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
