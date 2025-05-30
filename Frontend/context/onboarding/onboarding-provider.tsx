@@ -172,15 +172,6 @@ interface OnboardingContextType {
   activeStepSlug: string | undefined
   setActiveStepSlug: (slug: string) => void
 
-  // Step one completion
-  handleStepOneCompleted: (slug: string, completed: boolean) => void
-  allStepsOneCompleted: boolean
-  stepOneCompletion: {
-    socialMedia: boolean
-    businessGoals: boolean
-    publicInspiration: boolean
-  }
-
   // Authentication
   authenticated: boolean
   setAuthenticated: (authenticated: boolean) => void
@@ -258,17 +249,6 @@ export function OnboardingProvider({
   // Authentication
   const [authenticated, setAuthenticated] = useState(false)
 
-  // Step one completion
-  const [stepOneCompletion, setStepOneCompletion] = useState({
-    socialMedia: false,
-    businessGoals: true,
-    publicInspiration: false,
-  })
-  const allStepsOneCompleted =
-    stepOneCompletion.socialMedia &&
-    stepOneCompletion.businessGoals &&
-    stepOneCompletion.publicInspiration
-
   // Post content
   const [isGeneratingContent, setIsGeneratingContent] = useState(false)
   const [postContentFeedback, setPostContentFeedback] = useState<
@@ -304,13 +284,6 @@ export function OnboardingProvider({
     }
   }, [userStep])
 
-  // Set active step slug to demo registration if all steps one are completed
-  useEffect(() => {
-    if (allStepsOneCompleted && userStep === 1) {
-      setActiveStepSlug("demo-registration")
-    }
-  }, [allStepsOneCompleted, userStep])
-
   useEffect(() => {
     if (activeStepSlug === "post-review" && postContentFeedback.length === 0) {
       generatePostContent()
@@ -323,14 +296,6 @@ export function OnboardingProvider({
       generateReplyContent()
     }
   }, [activeStepSlug, postContentFeedback, replyContentFeedback])
-
-  // Handle step one completion
-  const handleStepOneCompleted = (slug: string, completed: boolean) => {
-    setStepOneCompletion((prev) => ({
-      ...prev,
-      [slug]: completed,
-    }))
-  }
 
   // Update week one data
   const updateWeekOneData = (data: Partial<WeekOneData>) => {
@@ -514,11 +479,6 @@ export function OnboardingProvider({
         content,
         activeStepSlug,
         setActiveStepSlug,
-
-        // Step one completion
-        handleStepOneCompleted,
-        stepOneCompletion,
-        allStepsOneCompleted,
 
         // Authentication
         authenticated,
