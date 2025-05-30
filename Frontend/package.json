@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_OPTIONS='--max_old_space_size=8192' next build",
+    "build": "next build",
     "build:dev": "NODE_OPTIONS='--max_old_space_size=8192' NODE_ENV=development NEXT_PUBLIC_BACKEND_API_URL=https://dev.heysquib.com next build",
     "start": "next start",
     "lint": "next lint"
