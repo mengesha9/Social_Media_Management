@@ -1,7 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { elizaAgentTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
-import { SettingsIcon } from "lucide-react"
+import { ActivityIcon, CalendarIcon, SettingsIcon, TwitterIcon } from "lucide-react"
 
 export default function SettingsTab({
   agent,
@@ -9,24 +8,34 @@ export default function SettingsTab({
   agent: InferSelectModel<typeof elizaAgentTable>
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <SettingsIcon className="h-5 w-5" />
-          Configuration
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <h4 className="font-medium">Model Settings</h4>
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <SettingsIcon className="text-muted-foreground h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Model Settings</p>
+            </div>
+          </div>
+          <div>
             <div className="text-muted-foreground text-sm">
               <p>Model: {agent.settings?.model || "Not specified"}</p>
             </div>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">Twitter Settings</h4>
+        <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <TwitterIcon className="text-muted-foreground h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Twitter Settings</p>
+            </div>
+          </div>
+          <div>
             <div className="text-muted-foreground space-y-1 text-sm">
               <p>Username: {agent.settings?.TWITTER_USERNAME || "Not set"}</p>
               <p>
@@ -35,9 +44,18 @@ export default function SettingsTab({
               </p>
             </div>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">Daily Limits</h4>
+        <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <CalendarIcon className="text-muted-foreground h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Daily Limits</p>
+            </div>
+          </div>
+          <div>
             <div className="text-muted-foreground space-y-1 text-sm">
               <p>Max Posts: {agent.settings?.MAX_POSTS_PER_DAY || 0}</p>
               <p>Max Quotes: {agent.settings?.MAX_QUOTES_PER_DAY || 0}</p>
@@ -46,9 +64,18 @@ export default function SettingsTab({
               <p>Max Replies: {agent.settings?.MAX_REPLIES_PER_DAY || 0}</p>
             </div>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">Behavior Settings</h4>
+        <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <ActivityIcon className="text-muted-foreground h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Behavior Settings</p>
+            </div>
+          </div>
+          <div>
             <div className="text-muted-foreground space-y-1 text-sm">
               <p>Post: {agent.settings?.POST_BEHAVIOR || "Not set"}</p>
               <p>Quote: {agent.settings?.QUOTE_BEHAVIOR || "Not set"}</p>
@@ -58,7 +85,7 @@ export default function SettingsTab({
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

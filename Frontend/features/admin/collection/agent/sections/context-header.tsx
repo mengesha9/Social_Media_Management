@@ -1,14 +1,8 @@
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Badge } from "@/components/ui/badge"
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card"
 import { elizaAgentTable, usersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
-import { BotIcon, CalendarIcon, CheckCircle2, UserIcon, XCircle } from "lucide-react"
+import { CalendarIcon, CheckCircle2, UserIcon, XCircle } from "lucide-react"
 
 export default function ContextHeader({
   agent,
@@ -30,16 +24,16 @@ export default function ContextHeader({
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <div className="flex flex-col gap-4 rounded-lg border border-gray-200 p-4">
+      <div>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
             <div className="bg-background rounded-lg border p-3">
-              <BotIcon className="h-8 w-8" />
+              <TwitterIcon className="h-8 w-8" />
             </div>
             <div>
-              <CardTitle className="text-2xl">{agent.name}</CardTitle>
-              <CardDescription>@{agent.username}</CardDescription>
+              <h1 className="text-lg font-medium">{agent.name}</h1>
+              <p className="text-muted-foreground text-sm">@{agent.username}</p>
             </div>
           </div>
           <Badge variant={agent.enabled ? "default" : "secondary"}>
@@ -56,32 +50,38 @@ export default function ContextHeader({
             )}
           </Badge>
         </div>
-      </CardHeader>
-      <CardContent>
+      </div>
+      <div>
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="flex items-center gap-2">
-            <UserIcon className="text-muted-foreground h-4 w-4" />
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 p-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <UserIcon className="text-muted-foreground h-5 w-5" />
+            </div>
             <div className="text-sm">
-              <p className="text-muted-foreground">Owner</p>
+              <p className="text-muted-foreground text-xs">Owner</p>
               <p className="font-medium">{user?.fullName || "Demo User"}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="text-muted-foreground h-4 w-4" />
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 p-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <CalendarIcon className="text-muted-foreground h-5 w-5" />
+            </div>
             <div className="text-sm">
-              <p className="text-muted-foreground">Created</p>
+              <p className="text-muted-foreground text-xs">Created</p>
               <p className="font-medium">{formatDate(agent.createdAt)}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="text-muted-foreground h-4 w-4" />
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 p-2">
+            <div className="flex h-fit w-fit items-center justify-center rounded-lg border border-gray-200 p-2 shadow-sm">
+              <CalendarIcon className="text-muted-foreground h-5 w-5" />
+            </div>
             <div className="text-sm">
-              <p className="text-muted-foreground">Updated</p>
+              <p className="text-muted-foreground text-xs">Updated</p>
               <p className="font-medium">{formatDate(agent.updatedAt)}</p>
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

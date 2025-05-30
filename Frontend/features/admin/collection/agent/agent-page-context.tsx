@@ -31,7 +31,7 @@ export default function AgentPageContext({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="flex flex-col gap-4">
       <ContextHeader agent={agent} user={user} />
 
       <Tabs defaultValue="profile" className="w-full">
