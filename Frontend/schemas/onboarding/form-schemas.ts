@@ -8,37 +8,42 @@ export const socialSchema = z.object({
 
 export const brandPurpose = z.object({
   name: z.string(),
-  website: z.string().url().optional(),
-  brandType: z.string(),
-  brandVoice: z.string(),
+  website: z
+    .string()
+    .optional()
+    .refine((val) => !val || z.string().url().safeParse(val).success, {
+      message: "Invalid URL format",
+    }),
+  brandType: z.string().optional(),
+  brandVoice: z.string().optional(),
 })
 
 export const contentDirection = z.object({
-  vertical: z.string(),
-  postLength: z.string(),
-  perspective: z.string(),
+  vertical: z.string().optional(),
+  postLength: z.string().optional(),
+  perspective: z.string().optional(),
 })
 
 export const audienceFunnel = z.object({
-  targetAudience: z.string(),
-  conversionFunnel: z.string(),
-  productDescription: z.string(),
-  audienceInformation: z.string(),
-  pitchDirections: z.string(),
+  targetAudience: z.string().optional(),
+  conversionFunnel: z.string().optional(),
+  productDescription: z.string().optional(),
+  audienceInformation: z.string().optional(),
+  pitchDirections: z.string().optional(),
 })
 
 export const productDetails = z.object({
-  productExplanation: z.string(),
-  agentFocus: z.string(),
+  productExplanation: z.string().optional(),
+  agentFocus: z.string().optional(),
 })
 
 export const competitorAnalysis = z.object({
-  competitor: z.string(),
-  contactList: z.string(),
+  competitor: z.string().optional(),
+  contactList: z.string().optional(),
 })
 
 export const inspirationSchema = z.object({
-  inspirationWebsites: z.array(z.string()).min(1),
-  inspirationAccounts: z.array(z.string()).min(1),
-  inspirationFiles: z.array(z.string()),
+  inspirationWebsites: z.array(z.string()).optional(),
+  inspirationAccounts: z.array(z.string()).optional(),
+  inspirationFiles: z.array(z.string()).optional(),
 })

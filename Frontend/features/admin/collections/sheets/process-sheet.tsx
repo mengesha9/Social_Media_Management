@@ -135,6 +135,8 @@ export default function ProcessSheet() {
         return
       }
 
+      console.log(data)
+
       dispatch({
         type: "SET_INITIAL_DATA",
         payload: {

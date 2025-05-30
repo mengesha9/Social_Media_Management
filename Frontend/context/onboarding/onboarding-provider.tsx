@@ -2,12 +2,10 @@
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
-import { fetchOnboardingProcess } from "@/mutations/onboarding/fetchOnboardingProcess"
 import { toast } from "@/utils/toast"
 import { businessesTable, processTable } from "@squib/db"
 import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
-  BarChartIcon,
   BuildingIcon,
   CalendarIcon,
   FileEditIcon,
@@ -15,7 +13,7 @@ import {
   MessagesSquareIcon,
   SearchIcon,
   TrendingUpIcon,
-  UsersIcon,
+  UsersIcon
 } from "lucide-react"
 import { createContext, useContext, useEffect, useState } from "react"
 
@@ -42,6 +40,14 @@ const onboardingOutline: OnboardingItem[] = [
       "Let's understand your business better by connecting your social accounts and gathering key information to create your personalized AI agent.",
     content: [
       {
+        icon: CalendarIcon,
+        title: "Platform Overview",
+        description:
+          "Schedule a personalized walkthrough to see how we'll use this research to create your custom AI agent.",
+        slug: "demo-registration",
+        additionalDetails: ["digitaltwin"],
+      },
+      {
         icon: TwitterIcon,
         title: "Social Media Integration",
         description:
@@ -62,14 +68,6 @@ const onboardingOutline: OnboardingItem[] = [
           "Identify successful content examples and competitors that inspire you to help shape your AI agent's content strategy.",
         slug: "public-inspiration",
       },
-      {
-        icon: CalendarIcon,
-        title: "Platform Overview",
-        description:
-          "Schedule a personalized walkthrough to see how we'll use this research to create your custom AI agent.",
-        slug: "demo-registration",
-        additionalDetails: ["digitaltwin"],
-      },
     ],
   },
   {
@@ -78,6 +76,14 @@ const onboardingOutline: OnboardingItem[] = [
     description:
       "First phase of AI agent customization through analysis of your content preferences and engagement patterns.",
     content: [
+      {
+        icon: CalendarIcon,
+        title: "Customization Consultation",
+        description:
+          "Schedule a review of your AI agent's initial performance and make adjustments.",
+        slug: "demo-registration",
+        additionalDetails: ["customization1"],
+      },
       {
         icon: FileEditIcon,
         title: "Content Style Analysis",
@@ -92,21 +98,13 @@ const onboardingOutline: OnboardingItem[] = [
           "Analyze how your AI agent handles responses and engagement to ensure authentic interactions.",
         slug: "reply-review",
       },
-      {
-        icon: BarChartIcon,
-        title: "Social Metrics Review",
-        description:
-          "Analyze engagement metrics like likes, retweets, and click-through rates to optimize content performance.",
-        slug: "interaction-review",
-      },
-      {
-        icon: CalendarIcon,
-        title: "Customization Consultation",
-        description:
-          "Schedule a review of your AI agent's initial performance and make adjustments.",
-        slug: "demo-registration",
-        additionalDetails: ["customization1"],
-      },
+      // {
+      //   icon: BarChartIcon,
+      //   title: "Social Metrics Review",
+      //   description:
+      //     "Analyze engagement metrics like likes, retweets, and click-through rates to optimize content performance.",
+      //   slug: "interaction-review",
+      // },
     ],
   },
   {
@@ -121,6 +119,7 @@ const onboardingOutline: OnboardingItem[] = [
         description:
           "Analyze the effectiveness of your AI-generated content and make strategic improvements.",
         slug: "post-review",
+        additionalDetails: ["customization2"],
       },
       {
         icon: UsersIcon,
@@ -136,14 +135,14 @@ const onboardingOutline: OnboardingItem[] = [
           "Deep dive into social metrics including likes, retweets, and follower growth to measure impact.",
         slug: "interaction-review",
       },
-      {
-        icon: CalendarIcon,
-        title: "Strategy Consultation",
-        description:
-          "Review your AI agent's performance and plan future optimizations.",
-        slug: "demo-registration",
-        additionalDetails: ["customization2"],
-      },
+      // {
+      //   icon: CalendarIcon,
+      //   title: "Strategy Consultation",
+      //   description:
+      //     "Review your AI agent's performance and plan future optimizations.",
+      //   slug: "demo-registration",
+      //   additionalDetails: ["customization2"],
+      // },
     ],
   },
 ]
@@ -219,8 +218,12 @@ const OnboardingContext = createContext<OnboardingContextType | undefined>(
 
 export function OnboardingProvider({
   children,
+  process: initialProcess,
+  businessGoals: initialBusinessGoals,
 }: {
   children: React.ReactNode
+  process: InferSelectModel<typeof processTable> | null | undefined
+  businessGoals: InferSelectModel<typeof businessesTable> | null | undefined
 }) {
   // Process management
   const [userStep, setUserStep] = useState<number>(1)
@@ -248,7 +251,7 @@ export function OnboardingProvider({
 
   // Step one completion
   const [stepOneCompletion, setStepOneCompletion] = useState({
-    socialMedia: true,
+    socialMedia: false,
     businessGoals: true,
     publicInspiration: false,
   })
@@ -260,18 +263,13 @@ export function OnboardingProvider({
   // Fetch process and weekly data
   useEffect(() => {
     const fetchProcess = async () => {
-      const { data, error } = await fetchOnboardingProcess()
-      if (error) {
-        console.error(error)
-      }
+      setProcess(initialProcess)
+      setUserStep(initialProcess?.step ?? 1)
 
-      setProcess(data?.process)
-      setUserStep(data?.process?.step ?? 1)
-
-      if (data?.businessGoals) {
-        updateWeekOneData(data.businessGoals)
+      if (initialBusinessGoals) {
+        updateWeekOneData(initialBusinessGoals)
         setDisplayBusinessInterest(
-          data.process?.displayBusinessInterest ?? true
+          initialProcess?.displayBusinessInterest ?? true
         )
       }
     }
@@ -344,10 +342,7 @@ export function OnboardingProvider({
     }
 
     if (success) {
-      toast({
-        title: "Account Setup & Integration Complete",
-        description: "You can now start using the platform",
-      })
+      console.log("Updated business goals")
     }
   }
 
