@@ -398,9 +398,9 @@ export default function ProcessSheet() {
           label="Onboarding Step"
           activeStep={state.step ?? 1}
           options={[
-            { label: "Week One", value: 1 },
-            { label: "Week Two", value: 2 },
-            { label: "Week Three", value: 3 },
+            { label: "Digital Twin Interview", value: 1 },
+            { label: "Curation 1 / Onboarding", value: 2 },
+            { label: "Curation 2 / Onboarding", value: 3 },
           ]}
           onUpdate={(step) => handleUpdateStep(step)}
           isUpdating={state.isUpdating}
