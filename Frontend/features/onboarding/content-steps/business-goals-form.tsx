@@ -27,7 +27,12 @@ import { SectionCard } from "./section-card"
 
 export function BusinessGoalsForm() {
   const [formNumber, setFormNumber] = useState(1)
-  const { setActiveStepSlug, updateWeekOneData, weekOneData } = useOnboarding()
+  const {
+    setActiveStepSlug,
+    updateWeekOneData,
+    weekOneData,
+    submitWeekOneData,
+  } = useOnboarding()
 
   const formOne = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
@@ -82,11 +87,22 @@ export function BusinessGoalsForm() {
       brandType: data.brandType,
       brandVoice: data.brandVoice,
     })
+    submitWeekOneData({
+      name: data.name,
+      website: data.website,
+      brandType: data.brandType,
+      brandVoice: data.brandVoice,
+    })
     setFormNumber(2)
   }
 
   const onSubmitContentDirection = (data: z.infer<typeof contentDirection>) => {
     updateWeekOneData({
+      vertical: data.vertical,
+      postLength: data.postLength,
+      perspective: data.perspective,
+    })
+    submitWeekOneData({
       vertical: data.vertical,
       postLength: data.postLength,
       perspective: data.perspective,
@@ -102,11 +118,22 @@ export function BusinessGoalsForm() {
       audienceInformation: data.audienceInformation,
       pitchDirections: data.pitchDirections,
     })
+    submitWeekOneData({
+      targetAudience: data.targetAudience,
+      conversionFunnel: data.conversionFunnel,
+      productDescription: data.productDescription,
+      audienceInformation: data.audienceInformation,
+      pitchDirections: data.pitchDirections,
+    })
     setFormNumber(4)
   }
 
   const onSubmitProductDetails = (data: z.infer<typeof productDetails>) => {
     updateWeekOneData({
+      productExplanation: data.productExplanation,
+      agentFocus: data.agentFocus,
+    })
+    submitWeekOneData({
       productExplanation: data.productExplanation,
       agentFocus: data.agentFocus,
     })
@@ -120,7 +147,10 @@ export function BusinessGoalsForm() {
       competitor: data.competitor,
       contactList: data.contactList,
     })
-
+    submitWeekOneData({
+      competitor: data.competitor,
+      contactList: data.contactList,
+    })
     setActiveStepSlug("public-inspiration")
   }
 
@@ -517,7 +547,7 @@ function FormThree({
         <Button
           type="button"
           variant="outline"
-          onClick={() => setFormNumber(1)}
+          onClick={() => setFormNumber(2)}
         >
           Back
         </Button>
@@ -604,7 +634,7 @@ function FormFour({
         <Button
           type="button"
           variant="outline"
-          onClick={() => setFormNumber(1)}
+          onClick={() => setFormNumber(3)}
         >
           Back
         </Button>
@@ -698,7 +728,7 @@ function FormFive({
           Back
         </Button>
         <Button type="submit" form="formOne">
-          Next
+          Submit
         </Button>
       </div>
     </div>

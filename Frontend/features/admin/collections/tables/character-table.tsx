@@ -25,18 +25,11 @@ export function CharacterTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          {/* <TableHead className="w-[42px] flex-none" first>
-            <Checkbox disabled />
-          </TableHead> */}
           <TableHead className="max-w-[100px] flex-grow truncate" first>
             ID
           </TableHead>
-          <TableHead className="max-w-[200px] flex-grow truncate">
-            Name
-          </TableHead>
-          <TableHead className="max-w-[200px] flex-grow truncate">
-            User ID (nullable)
-          </TableHead>
+          <TableHead className="flex-grow truncate">User ID</TableHead>
+          <TableHead className="flex-grow truncate">Name</TableHead>
           <TableHead width="100px" last className="justify-center">
             Actions
           </TableHead>
@@ -48,21 +41,14 @@ export function CharacterTable() {
 
           return (
             <TableRow key={index}>
-              {/* <TableCell
-                first
-                lastRow={isLastRow}
-                className="w-[42px] flex-none"
-              >
-                <Checkbox disabled />
-              </TableCell> */}
               <TableCell className="max-w-[100px] flex-grow truncate" first>
                 {character.id}
               </TableCell>
-              <TableCell className="max-w-[200px] flex-grow truncate">
-                {character.name}
-              </TableCell>
-              <TableCell className="max-w-[200px] flex-grow truncate">
+              <TableCell className="flex-grow truncate">
                 {character.userId}
+              </TableCell>
+              <TableCell className="flex-grow truncate">
+                {character.name}
               </TableCell>
               <TableCell
                 width="100px"

@@ -1,7 +1,7 @@
 import { cn } from '@/utils/ui/utils';
 
 export function Table({ children }: { children: React.ReactNode }) {
-  return <table className="">{children}</table>;
+  return <table className="w-full">{children}</table>;
 }
 
 export function TableHeader({ children }: { children: React.ReactNode }) {
