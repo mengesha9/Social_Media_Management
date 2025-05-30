@@ -160,8 +160,6 @@ export default function ProcessSheet() {
         return
       }
 
-      console.log(data)
-
       dispatch({
         type: "SET_INITIAL_DATA",
         payload: {
@@ -293,11 +291,6 @@ export default function ProcessSheet() {
   }
 
   if (!state.data) return null
-
-  console.log(
-    "Switch checked state:",
-    state.data.process?.displayGeneration ?? false
-  )
 
   return (
     <div className="flex flex-col gap-4 p-3">

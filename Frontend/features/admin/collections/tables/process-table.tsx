@@ -30,7 +30,9 @@ export function ProcessTable() {
           <TableHead width="100px" first>
             ID
           </TableHead>
-          <TableHead>User ID</TableHead>
+          <TableHead width="100px">User ID</TableHead>
+          <TableHead>Full Name</TableHead>
+          <TableHead>Email</TableHead>
           <TableHead>Agent ID</TableHead>
           <TableHead>Step</TableHead>
           <TableHead>Created At</TableHead>
@@ -50,7 +52,9 @@ export function ProcessTable() {
                 <TableCell width="100px" lastRow={isLastRow} first>
                   {process.id}
                 </TableCell>
-                <TableCell>{process.userId}</TableCell>
+                <TableCell width="100px">{process.userId}</TableCell>
+                <TableCell>{process.user?.fullName}</TableCell>
+                <TableCell>{process.user?.email}</TableCell>
                 <TableCell>{process.agentId ? process.agentId : "—"}</TableCell>
                 <TableCell>{process.step}</TableCell>
                 <TableCell>

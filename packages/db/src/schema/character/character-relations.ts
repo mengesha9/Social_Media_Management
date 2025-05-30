@@ -1,0 +1,10 @@
+import { relations } from 'drizzle-orm';
+import { usersTable } from '../user/user-schema';
+import { charactersTable } from './character-schema';
+
+export const characterRelations = relations(charactersTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [charactersTable.userId],
+    references: [usersTable.id],
+  }),
+}));
