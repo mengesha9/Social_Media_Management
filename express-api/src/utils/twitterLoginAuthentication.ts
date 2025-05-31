@@ -133,7 +133,7 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Human-like delay - OPTIMIZED for speed while maintaining stealth
+   * Human-like delay - AGGRESSIVE OPTIMIZATION for speed while maintaining stealth
    */
   async function humanDelay(min: number, max: number): Promise<void> {
     const delay = Math.floor(Math.random() * (max - min + 1)) + min;
@@ -161,13 +161,13 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Create stealth browser instance with anti-detection measures
+   * Create stealth browser instance with anti-detection measures - HEADLESS OPTIMIZATION
    */
   async function createStealthBrowser(): Promise<Page> {
     const fingerprint = generateFingerprint();
     const proxyUrl = currentProxy || getNextProxy();
     
-    console.log(`🎭 Creating stealth browser (Session: ${sessionId})...`);
+    console.log(`🎭 Creating headless stealth browser (Session: ${sessionId})...`);
     if (proxyUrl) console.log(`🌐 Using proxy: ${proxyUrl.replace(/\/\/.*:.*@/, '//***:***@')}`);
 
     const browserArgs = [
@@ -213,7 +213,12 @@ export async function verifyTwitterCredentials(
       '--enable-tcp-fast-open',
       '--max-ssl-cert-verification-depth=0',
       '--disable-dev-shm-usage',
-      '--no-zygote'
+      '--no-zygote',
+      // Headless optimizations
+      '--disable-logging',
+      '--disable-dev-tools',
+      '--disable-crash-reporter',
+      '--disable-in-process-stack-traces'
     ];
 
     // Add proxy if available
@@ -228,11 +233,14 @@ export async function verifyTwitterCredentials(
     }
 
     browser = await puppeteer.launch({
-      headless: false, // Keep visible for debugging
+      headless: true, // CHANGED: Now headless for speed
       args: browserArgs,
       ignoreDefaultArgs: ['--enable-automation'],
-      defaultViewport: null,
-      timeout: 60000, // Increase timeout to 60 seconds
+      defaultViewport: { 
+        width: fingerprint.screen.width, 
+        height: fingerprint.screen.height 
+      },
+      timeout: 30000, // Reduced timeout
       executablePath: process.platform === 'darwin' ? 
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 
         undefined
@@ -240,9 +248,9 @@ export async function verifyTwitterCredentials(
 
     page = await browser.newPage();
 
-    // Set longer timeouts for network operations - OPTIMIZED
-    page.setDefaultTimeout(30000); // Reduced from 60000
-    page.setDefaultNavigationTimeout(30000); // Reduced from 60000
+    // Set faster timeouts for network operations
+    page.setDefaultTimeout(15000); // Further reduced from 20000
+    page.setDefaultNavigationTimeout(15000); // Further reduced from 20000
 
     // Set user agent
     await page.setUserAgent(fingerprint.userAgent);
@@ -345,18 +353,32 @@ export async function verifyTwitterCredentials(
       }
     }
 
+    // LAUNCH DIRECTLY TO TWITTER LOGIN - BIG TIME SAVER
+    console.log('🚀 Launching directly to Twitter login page...');
+    
+    // Minimal delay before navigation
+    await humanDelay(100, 300);
+    
+    await page.goto('https://x.com/i/flow/login', {
+      waitUntil: 'domcontentloaded',
+      timeout: 15000
+    });
+
+    // Quick check for successful navigation
+    await humanDelay(500, 1000);
+
     return page;
   }
 
   /**
-   * Wait for Cloudflare challenge completion - OPTIMIZED
+   * Wait for Cloudflare challenge completion - AGGRESSIVE OPTIMIZATION
    */
-  async function waitForCloudflareCompletion(timeout: number = 10000): Promise<boolean> {
+  async function waitForCloudflareCompletion(timeout: number = 8000): Promise<boolean> {
     const startTime = Date.now();
     
     while (Date.now() - startTime < timeout) {
       try {
-        await humanDelay(1000, 1500); // Reduced from 2000-3000
+        await humanDelay(500, 1000); // SIGNIFICANTLY reduced from 1000-1500
         
         if (!page) return false;
         
@@ -374,7 +396,7 @@ export async function verifyTwitterCredentials(
         if (verifyButton) {
           console.log('🔘 Found Cloudflare verify button, clicking...');
           await verifyButton.click();
-          await humanDelay(2000, 3000); // Reduced from 3000-5000
+          await humanDelay(1000, 1500); // Reduced from 2000-3000
         }
         
       } catch (error) {
@@ -387,170 +409,121 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Navigate with retry logic and Cloudflare detection - OPTIMIZED
+   * Wait for any of the provided selectors to appear - AGGRESSIVE OPTIMIZATION with parallel checking
    */
-  async function navigateWithRetry(url: string, maxRetries: number = 3): Promise<boolean> {
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        console.log(`🌐 Navigation attempt ${attempt}/${maxRetries} to ${url}...`);
-        
-        if (!page) return false;
-        
-        // Reduced delay before navigation
-        await humanDelay(800, 1500); // Reduced from 2000-4000
-        
-        await page.goto(url, {
-          waitUntil: 'domcontentloaded',
-          timeout: 30000 // Reduced from 60000
-        });
-
-        // Reduced wait for potential Cloudflare challenge
-        await humanDelay(1500, 2500); // Reduced from 3000-6000
-
-        const content = await page.content();
-        const title = await page.title();
-
-        // Check for Cloudflare
-        if (content.includes('Cloudflare') || 
-            content.includes('cf-browser-verification') ||
-            title.includes('Just a moment') ||
-            content.includes('checking your browser')) {
-          
-          console.log(`⚠️ Cloudflare detected on attempt ${attempt}`);
-          
-          if (attempt < maxRetries) {
-            console.log('🔄 Waiting for Cloudflare challenge to complete...');
-            
-            // Reduced Cloudflare wait time
-            await waitForCloudflareCompletion();
-            
-            const newContent = await page.content();
-            if (!newContent.includes('Cloudflare') && !newContent.includes('cf-browser-verification')) {
-              console.log('✅ Cloudflare challenge passed!');
-              return true;
-            }
-            
-            // If still blocked, try with new proxy/session
-            console.log('🔄 Still blocked, trying new session...');
-            await cleanup();
-            await createStealthBrowser();
-            continue;
-          }
-        } else {
-          console.log('✅ Navigation successful!');
-          return true;
-        }
-        
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        console.log(`❌ Navigation attempt ${attempt} failed: ${errorMessage}`);
-        
-        // Check for SSL/TLS errors specifically
-        if (errorMessage.includes('EPROTO') || 
-            errorMessage.includes('SSL') || 
-            errorMessage.includes('TLS') ||
-            errorMessage.includes('CERT') ||
-            errorMessage.includes('certificate') ||
-            errorMessage.includes('WRONG_VERSION_NUMBER')) {
-          console.log('🔒 SSL/TLS error detected - this may be due to proxy or network configuration');
-          
-          // If using proxy and SSL error occurs, try without proxy
-          if (currentProxy || getNextProxy()) {
-            console.log('🔄 Retrying without proxy due to SSL issues...');
-            await cleanup();
-            // Temporarily disable proxy for next attempt
-            const originalProxy = currentProxy;
-            currentProxy = undefined; 
-            await createStealthBrowser();
-            currentProxy = originalProxy; // Restore original proxy setting
-            continue;
-          }
-        }
-        
-        if (attempt < maxRetries) {
-          await humanDelay(2000, 4000); // Reduced from 5000-10000
-        }
-      }
-    }
-    
-    return false;
-  }
-
-  /**
-   * Wait for any of the provided selectors to appear - OPTIMIZED
-   */
-  async function waitForAnySelector(selectors: string[], timeout: number = 8000): Promise<ElementHandle | null> {
+  async function waitForAnySelector(selectors: string[], timeout: number = 6000): Promise<ElementHandle | null> {
     if (!page) return null;
     
-    for (const selector of selectors) {
+    const startTime = Date.now();
+    
+    // Try parallel approach first for speed
+    const selectorPromises = selectors.map(async (selector) => {
       try {
-        await page.waitForSelector(selector, { timeout: 1500 }); // Reduced from 2000
-        const element = await page.$(selector);
+        await page!.waitForSelector(selector, { timeout: 1000 });
+        const element = await page!.$(selector);
         if (element) {
           console.log(`Found element with selector: ${selector}`);
           return element;
         }
       } catch (error) {
-        // Continue to next selector
+        // Continue
+      }
+      return null;
+    });
+    
+    // Race all selectors
+    const results = await Promise.allSettled(selectorPromises);
+    for (const result of results) {
+      if (result.status === 'fulfilled' && result.value) {
+        return result.value;
       }
     }
+    
+    // Fallback to sequential approach if parallel failed
+    while (Date.now() - startTime < timeout) {
+      for (const selector of selectors) {
+        try {
+          const element = await page.$(selector);
+          if (element) {
+            console.log(`Found element with selector: ${selector}`);
+            return element;
+          }
+        } catch (error) {
+          // Continue to next selector
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 200)); // Quick poll interval
+    }
+    
     return null;
   }
 
   /**
-   * Type text in field with human-like delays - OPTIMIZED
+   * Type text in field with human-like delays - AGGRESSIVE OPTIMIZATION
    */
   async function humanTypeInField(element: ElementHandle, text: string): Promise<void> {
     // Click and select all first
     await element.click({ clickCount: 3 });
-    await humanDelay(100, 300); // Reduced from 200-500
+    await humanDelay(50, 150); // SIGNIFICANTLY reduced from 100-300
     
-    // Type with human-like delays but faster
+    // Type with faster human-like delays
     for (let char of text) {
       await element.type(char, { 
-        delay: Math.random() * 80 + 40 // Reduced from 80-200ms to 40-120ms
+        delay: Math.random() * 60 + 20 // Reduced from 40-120ms to 20-80ms
       });
       
-      // Occasional longer pauses - reduced frequency
-      if (Math.random() < 0.08) { // Reduced from 0.15
-        await humanDelay(100, 300); // Reduced from 200-600
+      // Reduced occasional pauses
+      if (Math.random() < 0.05) { // Further reduced from 0.08
+        await humanDelay(50, 150); // Reduced from 100-300
       }
     }
   }
 
   // Main verification logic
   try {
-    console.log('🔐 Starting advanced credential verification...');
+    console.log('🔐 Starting ultra-fast credential verification...');
     
-    // Create stealth browser
+    // Create stealth browser and navigate directly
     await createStealthBrowser();
     
-    // Navigate with retry logic
-    const navSuccess = await navigateWithRetry('https://x.com/i/flow/login');
-    if (!navSuccess) {
-      await cleanup();
-      return {
-        code: 1,
-        valid: null,
-        message: 'Failed to bypass Cloudflare protection',
-        error: 'CLOUDFLARE_BLOCK'
-      };
-    }
-
+    // No need for separate navigation since we launch directly to login
     if (!page) {
       await cleanup();
       return {
         code: 1,
         valid: null,
-        message: 'Browser page not available',
+        message: 'Browser page not available after direct navigation',
         error: 'PAGE_NOT_AVAILABLE'
       };
+    }
+
+    // Check if we need to handle Cloudflare after direct navigation
+    const initialContent = await (page as Page).content();
+    const initialTitle = await (page as Page).title();
+    
+    if (initialContent.includes('Cloudflare') || 
+        initialContent.includes('cf-browser-verification') ||
+        initialTitle.includes('Just a moment') ||
+        initialContent.includes('checking your browser')) {
+      
+      console.log('⚠️ Cloudflare detected on direct navigation');
+      const cloudflareSuccess = await waitForCloudflareCompletion();
+      
+      if (!cloudflareSuccess) {
+        await cleanup();
+        return {
+          code: 1,
+          valid: null,
+          message: 'Failed to bypass Cloudflare protection',
+          error: 'CLOUDFLARE_BLOCK'
+        };
+      }
     }
 
     // STEP 1: Enter email/username
     console.log('👤 Step 1: Entering email/username...');
     
-    await humanDelay(1000, 2000); // Reduced from 2000-4000
+    await humanDelay(300, 600); // Further reduced initial delay
     
     const usernameSelectors = [
       'input[autocomplete="username"]',
@@ -561,7 +534,7 @@ export async function verifyTwitterCredentials(
       'input[data-testid="ocfEnterTextTextInput"]'
     ];
     
-    const usernameField = await waitForAnySelector(usernameSelectors, 12000); // Reduced from 15000
+    const usernameField = await waitForAnySelector(usernameSelectors, 6000); // Further reduced from 8000
     if (!usernameField) {
       console.log('❌ Username field not found');
       await cleanup();
@@ -574,7 +547,7 @@ export async function verifyTwitterCredentials(
       };
 
     await humanTypeInField(usernameField, username);
-    await humanDelay(500, 1000); // Reduced from 1000-2000
+    await humanDelay(200, 500); // SIGNIFICANTLY reduced from 500-1000
     
     if (!page) {
       await cleanup();
@@ -587,7 +560,7 @@ export async function verifyTwitterCredentials(
     }
     
     await (page as Page).keyboard.press('Enter');
-    await humanDelay(1500, 2500); // Reduced from 3000-5000
+    await humanDelay(800, 1500); // Reduced from 1500-2500
 
     // STEP 2: Handle unusual activity if present
     if (!page) {
@@ -612,12 +585,12 @@ export async function verifyTwitterCredentials(
         'input[name="text"]'
       ];
       
-      const phoneField = await waitForAnySelector(phoneSelectors, 8000); // Reduced from 10000
+      const phoneField = await waitForAnySelector(phoneSelectors, 6000); // Reduced from 8000
       if (phoneField && page) {
         await humanTypeInField(phoneField, email);
-        await humanDelay(500, 1000); // Reduced from 1000-2000
+        await humanDelay(200, 500); // Reduced from 500-1000
         await (page as Page).keyboard.press('Enter');
-        await humanDelay(1500, 2500); // Reduced from 3000-5000
+        await humanDelay(800, 1500); // Reduced from 1500-2500
       }
     }
 
@@ -630,7 +603,7 @@ export async function verifyTwitterCredentials(
       'input[autocomplete="current-password"]'
     ];
     
-    const passwordField = await waitForAnySelector(passwordSelectors, 12000); // Reduced from 15000
+    const passwordField = await waitForAnySelector(passwordSelectors, 8000); // Reduced from 12000
     if (!passwordField) {
       console.log('❌ Password field not found');
       return {
@@ -642,7 +615,7 @@ export async function verifyTwitterCredentials(
     }
 
     await humanTypeInField(passwordField, password);
-    await humanDelay(500, 1000); // Reduced from 1000-2000
+    await humanDelay(200, 500); // SIGNIFICANTLY reduced from 500-1000
     
     if (!page) {
       await cleanup();
@@ -655,7 +628,7 @@ export async function verifyTwitterCredentials(
     }
     
     await (page as Page).keyboard.press('Enter');
-    await humanDelay(2000, 3500); // SIGNIFICANTLY reduced from 5000-8000
+    await humanDelay(1000, 2000); // MASSIVELY reduced from 2000-3500
 
     // STEP 4: Check result
     console.log('✅ Checking login result...');

@@ -1,7 +1,8 @@
 import { db, usersTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { Router } from "express"
-  import { verifyTwitterCredentials } from "../utils/twitterLoginAuthentication"
+import { verifyTwitterCredentials } from "../utils/twitterLoginAuthentication"
+import { parseSecureCredentialsFromRequest, secureTwitterCredentialsMiddleware } from "../utils/passwordHelper"
 
 const router = Router()
 
@@ -84,17 +85,105 @@ router.get("/get/:id", async (req, res) => {
   }
 })
 
-router.post("/verify", async (req, res) => {
-  const { username, password, email } = req.body
+/**
+ * @swagger
+ * /users/verify:
+ *   post:
+ *     summary: Verify Twitter credentials
+ *     description: Verifies Twitter login credentials with base64 encoded password for security
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - username
+ *               - password_base64
+ *               - email
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 description: Twitter username
+ *                 example: "john_doe"
+ *               password_base64:
+ *                 type: string
+ *                 description: Base64 encoded Twitter password
+ *                 example: "UGFzc3dvcmQxMjMh"
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Twitter email
+ *                 example: "john@example.com"
+ *               encoding:
+ *                 type: string
+ *                 enum: [base64]
+ *                 description: Password encoding type
+ *                 example: "base64"
+ *     responses:
+ *       200:
+ *         description: Twitter credentials verified successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 code:
+ *                   type: integer
+ *                   description: 0 for success, 1 for failure
+ *                   example: 0
+ *                 valid:
+ *                   type: boolean
+ *                   description: Whether credentials are valid
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   description: Verification result message
+ *                   example: "Credentials verified successfully"
+ *       400:
+ *         description: Missing required fields or invalid format
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Missing base64 encoded password. All passwords must be base64 encoded."
+ *       500:
+ *         description: Verification failed due to technical error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Twitter verification failed"
+ */
 
-  if (!username || !password) {
-    return res.status(400).json({ error: "Missing required fields" })
+// Method 1: Using secure middleware (recommended)
+router.post("/verify", 
+  secureTwitterCredentialsMiddleware,
+  async (req: any, res) => {
+    try {
+      // Credentials are automatically decoded by middleware
+      const { username, password, email } = req.twitterCredentials;
+      
+      
+      const verified = await verifyTwitterCredentials(username, password, email);
+      
+      res.json(verified);
+    } catch (error) {
+      console.error("Error verifying Twitter credentials:", error);
+      res.status(500).json({ 
+        error: "Twitter verification failed",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
   }
-
-  const verified = await verifyTwitterCredentials(username, password, email)
-
-  res.json(verified)
-})
+);
 
 
 
