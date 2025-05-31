@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   description:
     "We're Squib, we build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
   metadataBase: new URL("https://www.heysquib.com"),
+  alternates: {
+    canonical: "https://www.heysquib.com",
+  },
   keywords: [
     "AI Twitter automation",
     "digital twin social media",
