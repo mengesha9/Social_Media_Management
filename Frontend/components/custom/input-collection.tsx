@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 export default function InputCollection({
-  value,
+  value = [],
   onChange,
   placeholder,
   buttonText,
@@ -19,7 +19,7 @@ export default function InputCollection({
   const [activePage, setActivePage] = useState(0)
   const itemsPerPage = 3
 
-  const totalPages = Math.max(1, Math.ceil(value.length / itemsPerPage))
+  const totalPages = Math.max(1, Math.ceil((value?.length || 0) / itemsPerPage))
 
   useEffect(() => {
     if (activePage > totalPages - 1) {
