@@ -50,6 +50,13 @@
       "when": 1748642231055,
       "tag": "20250530215711_sour_preak",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1748726190497,
+      "tag": "20250531211630_burly_valkyrie",
+      "breakpoints": true
     }
   ]
 }

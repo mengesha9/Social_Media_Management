@@ -83,6 +83,7 @@ export const {
   elizaTaskTable,
   elizaWorldTable,
 
+  agentTweetDataDumpTable,
   agentMetricsTable,
   ongoingAgentRuntimeSessionsTable,
   agentRuntimeSessionsTable,
