@@ -5,6 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAgent } from "@/context/admin/agent-provider"
 import { AnimatePresence, motion } from "framer-motion"
 import { useState } from "react"
+import { ProcessAssign } from "../../curation/curation-actions/process-assign"
 import BehaviorTab from "./sections/behavior-tab"
 import ContextHeader from "./sections/context-header"
 import ProfileTab from "./sections/profile-tab"
@@ -42,7 +43,8 @@ export default function AgentPageContext({ id }: { id: string }) {
     profile: <ProfileTab agent={agent} />,
     behavior: <BehaviorTab agent={agent} />,
     settings: <SettingsTab agent={agent} />,
-    style: <StyleTab agent={agent} />
+    style: <StyleTab agent={agent} />,
+    process: <ProcessAssign agent={agent} />,
   }
 
   return (
@@ -55,11 +57,12 @@ export default function AgentPageContext({ id }: { id: string }) {
       <ContextHeader agent={agent} user={user} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="behavior">Behavior</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="style">Style</TabsTrigger>
+          <TabsTrigger value="process">Process Assignment</TabsTrigger>
         </TabsList>
 
         <div className="mt-4">
