@@ -142,19 +142,8 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Take debug screenshot
+   * Take debug 
    */
-  async function takeDebugScreenshot(name: string): Promise<void> {
-    try {
-      if (!page) return;
-      const filename = `debug-${name}-${Date.now()}.png` as const;
-      await page.screenshot({ path: filename, fullPage: true });
-      console.log(`📸 Debug screenshot: ${filename}`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.log(`Screenshot error: ${errorMessage}`);
-    }
-  }
 
   /**
    * Clean up browser resources
@@ -575,7 +564,6 @@ export async function verifyTwitterCredentials(
     const usernameField = await waitForAnySelector(usernameSelectors, 15000);
     if (!usernameField) {
       console.log('❌ Username field not found');
-      await takeDebugScreenshot('username-field-not-found');
       await cleanup();
       return {
         code: 1,
@@ -605,7 +593,7 @@ export async function verifyTwitterCredentials(
       
       const phoneField = await waitForAnySelector(phoneSelectors, 10000);
       if (phoneField) {
-        await humanTypeInField(phoneField, username);
+        await humanTypeInField(phoneField, email);
         await humanDelay(1000, 2000);
         await page!.keyboard.press('Enter');
         await humanDelay(3000, 5000);
@@ -624,8 +612,6 @@ export async function verifyTwitterCredentials(
     const passwordField = await waitForAnySelector(passwordSelectors, 15000);
     if (!passwordField) {
       console.log('❌ Password field not found');
-      await takeDebugScreenshot('password-field-not-found');
-      await cleanup();
       return {
         code: 1,
         valid: null,
@@ -705,8 +691,6 @@ export async function verifyTwitterCredentials(
     else {
       console.log('⚠️ Unknown login state - treating as failure');
       console.log(`Current URL: ${finalUrl}`);
-      await takeDebugScreenshot('unknown-state');
-      await cleanup();
       return {
         code: 1,
         valid: null,
