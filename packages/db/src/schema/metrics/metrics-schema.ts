@@ -92,7 +92,7 @@ export const agentTweetDataDumpTable = pgTable("agent_tweet_data_dump", {
   authorId: text("author_id"),
   type: text("type"),
   tweetCreatedAt: timestamp("tweet_created_at"),
-  tweetId: text("tweet_id").notNull(),
+  tweetId: text("tweet_id").notNull().unique(),
   tweetData: jsonb("tweet_data").$type<Tweet>().notNull(),
   createdAt: timestamp("scraped_at").notNull().defaultNow(),
 })

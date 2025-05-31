@@ -89,43 +89,24 @@ router.post("/daily-analytics", async (_, res) => {
       .insert(agentMetricsTable)
       .values(analytics.map((item) => item.analytics))
 
-    // Process and save tweets without duplicates
-    for (const item of analytics) {
-      if (!item.tweets.length) continue
+    const tweetsToInsert = analytics.map((item) => item.tweets.map((tweet) => {
+      return {
+        agentId: item.analytics.agentId,
+        userName: tweet.tweetBy?.userName || "",
+        authorId: tweet.tweetBy?.id || "",
+        type: tweet.retweetedTweet ? "retweet" : tweet.replyTo ? "reply" : "post",
+        tweetCreatedAt: tweet.createdAt ? new Date(tweet.createdAt) : null,
+        tweetId: tweet.id,
+        tweetData: tweet as any,
+      }
+    })).flat()
 
-      const agentId = item.analytics.agentId
-      
-      // Prepare tweets for insertion
-      const tweetsToInsert = []
-      
-      for (const tweet of item.tweets) {
-        if (!tweet.id) continue
-        
-        // Check if tweet already exists
-        const existingTweet = await db.query.agentTweetDataDumpTable.findFirst({
-          where: eq(agentTweetDataDumpTable.tweetId, tweet.id)
-        })
-        
-        if (!existingTweet) {
-          tweetsToInsert.push({
-            agentId,
-            userName: tweet.tweetBy?.userName || "",
-            authorId: tweet.tweetBy?.id || "",
-            type: tweet.retweetedTweet ? "retweet" : tweet.replyTo ? "reply" : "tweet",
-            tweetCreatedAt: tweet.createdAt ? new Date(tweet.createdAt) : null,
-            tweetId: tweet.id,
-            tweetData: tweet,
-          })
-        }
-      }
-      
-      // Insert new tweets in batches if any exist
-      if (tweetsToInsert.length > 0) {
-        // Type assertion to match the expected schema
-        await db.insert(agentTweetDataDumpTable).values(tweetsToInsert as any[])
-      }
-    }
+      await db.insert(agentTweetDataDumpTable).values(tweetsToInsert).onConflictDoNothing({
+        target: [agentTweetDataDumpTable.tweetId],
+      })
+    // Process and save tweets without duplicates
   }
+  
 
   getAnalytics()
 
