@@ -476,7 +476,7 @@ export const SectionBento = React.memo(function SectionBento() {
       },
       {
         Icon: UserCircleIcon,
-        name: "Your own digital twin",
+        name: "Your own digital persona",
         description:
           "We build 1 of 1 digital twins modeled by human behavior that grow your brand fully autonomously.",
         href: "/",

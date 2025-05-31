@@ -330,7 +330,7 @@ const SectionOnboarding = () => {
             The first AI social agent that sounds like a human
           </h2>
           <p className="mx-auto mt-3 mb-12 max-w-2xl text-lg text-gray-500">
-            Our human-in-the-loop process creates a custom digital twin that
+            Our human-in-the-loop process creates a custom digital persona that
             captures your unique voice, personality, and expertise. No more
             robotic posts.
           </p>
