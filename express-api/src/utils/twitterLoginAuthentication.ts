@@ -133,7 +133,7 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Human-like delay
+   * Human-like delay - OPTIMIZED for speed while maintaining stealth
    */
   async function humanDelay(min: number, max: number): Promise<void> {
     const delay = Math.floor(Math.random() * (max - min + 1)) + min;
@@ -240,9 +240,9 @@ export async function verifyTwitterCredentials(
 
     page = await browser.newPage();
 
-    // Set longer timeouts for network operations
-    page.setDefaultTimeout(60000);
-    page.setDefaultNavigationTimeout(60000);
+    // Set longer timeouts for network operations - OPTIMIZED
+    page.setDefaultTimeout(30000); // Reduced from 60000
+    page.setDefaultNavigationTimeout(30000); // Reduced from 60000
 
     // Set user agent
     await page.setUserAgent(fingerprint.userAgent);
@@ -349,14 +349,14 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Wait for Cloudflare challenge completion
+   * Wait for Cloudflare challenge completion - OPTIMIZED
    */
-  async function waitForCloudflareCompletion(timeout: number = 30000): Promise<boolean> {
+  async function waitForCloudflareCompletion(timeout: number = 10000): Promise<boolean> {
     const startTime = Date.now();
     
     while (Date.now() - startTime < timeout) {
       try {
-        await humanDelay(2000, 3000);
+        await humanDelay(1000, 1500); // Reduced from 2000-3000
         
         if (!page) return false;
         
@@ -374,7 +374,7 @@ export async function verifyTwitterCredentials(
         if (verifyButton) {
           console.log('🔘 Found Cloudflare verify button, clicking...');
           await verifyButton.click();
-          await humanDelay(3000, 5000);
+          await humanDelay(2000, 3000); // Reduced from 3000-5000
         }
         
       } catch (error) {
@@ -387,7 +387,7 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Navigate with retry logic and Cloudflare detection
+   * Navigate with retry logic and Cloudflare detection - OPTIMIZED
    */
   async function navigateWithRetry(url: string, maxRetries: number = 3): Promise<boolean> {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -396,16 +396,16 @@ export async function verifyTwitterCredentials(
         
         if (!page) return false;
         
-        // Random delay before navigation
-        await humanDelay(2000, 4000);
+        // Reduced delay before navigation
+        await humanDelay(800, 1500); // Reduced from 2000-4000
         
         await page.goto(url, {
           waitUntil: 'domcontentloaded',
-          timeout: 60000 // Increased timeout
+          timeout: 30000 // Reduced from 60000
         });
 
-        // Wait for potential Cloudflare challenge
-        await humanDelay(3000, 6000);
+        // Reduced wait for potential Cloudflare challenge
+        await humanDelay(1500, 2500); // Reduced from 3000-6000
 
         const content = await page.content();
         const title = await page.title();
@@ -421,7 +421,7 @@ export async function verifyTwitterCredentials(
           if (attempt < maxRetries) {
             console.log('🔄 Waiting for Cloudflare challenge to complete...');
             
-            // Wait longer for Cloudflare to complete
+            // Reduced Cloudflare wait time
             await waitForCloudflareCompletion();
             
             const newContent = await page.content();
@@ -468,7 +468,7 @@ export async function verifyTwitterCredentials(
         }
         
         if (attempt < maxRetries) {
-          await humanDelay(5000, 10000);
+          await humanDelay(2000, 4000); // Reduced from 5000-10000
         }
       }
     }
@@ -477,14 +477,14 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Wait for any of the provided selectors to appear
+   * Wait for any of the provided selectors to appear - OPTIMIZED
    */
-  async function waitForAnySelector(selectors: string[], timeout: number = 10000): Promise<ElementHandle | null> {
+  async function waitForAnySelector(selectors: string[], timeout: number = 8000): Promise<ElementHandle | null> {
     if (!page) return null;
     
     for (const selector of selectors) {
       try {
-        await page.waitForSelector(selector, { timeout: 2000 });
+        await page.waitForSelector(selector, { timeout: 1500 }); // Reduced from 2000
         const element = await page.$(selector);
         if (element) {
           console.log(`Found element with selector: ${selector}`);
@@ -498,22 +498,22 @@ export async function verifyTwitterCredentials(
   }
 
   /**
-   * Type text in field with human-like delays
+   * Type text in field with human-like delays - OPTIMIZED
    */
   async function humanTypeInField(element: ElementHandle, text: string): Promise<void> {
     // Click and select all first
     await element.click({ clickCount: 3 });
-    await humanDelay(200, 500);
+    await humanDelay(100, 300); // Reduced from 200-500
     
-    // Type with human-like delays
+    // Type with human-like delays but faster
     for (let char of text) {
       await element.type(char, { 
-        delay: Math.random() * 120 + 80 // 80-200ms between chars
+        delay: Math.random() * 80 + 40 // Reduced from 80-200ms to 40-120ms
       });
       
-      // Occasional longer pauses
-      if (Math.random() < 0.15) {
-        await humanDelay(200, 600);
+      // Occasional longer pauses - reduced frequency
+      if (Math.random() < 0.08) { // Reduced from 0.15
+        await humanDelay(100, 300); // Reduced from 200-600
       }
     }
   }
@@ -550,7 +550,7 @@ export async function verifyTwitterCredentials(
     // STEP 1: Enter email/username
     console.log('👤 Step 1: Entering email/username...');
     
-    await humanDelay(2000, 4000);
+    await humanDelay(1000, 2000); // Reduced from 2000-4000
     
     const usernameSelectors = [
       'input[autocomplete="username"]',
@@ -561,7 +561,7 @@ export async function verifyTwitterCredentials(
       'input[data-testid="ocfEnterTextTextInput"]'
     ];
     
-    const usernameField = await waitForAnySelector(usernameSelectors, 15000);
+    const usernameField = await waitForAnySelector(usernameSelectors, 12000); // Reduced from 15000
     if (!usernameField) {
       console.log('❌ Username field not found');
       await cleanup();
@@ -574,12 +574,33 @@ export async function verifyTwitterCredentials(
       };
 
     await humanTypeInField(usernameField, username);
-    await humanDelay(1000, 2000);
-    await page!.keyboard.press('Enter');
-    await humanDelay(3000, 5000);
+    await humanDelay(500, 1000); // Reduced from 1000-2000
+    
+    if (!page) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Page not available after username entry',
+        error: 'PAGE_NOT_AVAILABLE'
+      };
+    }
+    
+    await (page as Page).keyboard.press('Enter');
+    await humanDelay(1500, 2500); // Reduced from 3000-5000
 
     // STEP 2: Handle unusual activity if present
-    const currentContent = await page!.content();
+    if (!page) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Page not available for content check',
+        error: 'PAGE_NOT_AVAILABLE'
+      };
+    }
+    
+    const currentContent = await (page as Page).content();
     if (currentContent.includes('unusual login activity') || 
         currentContent.includes('Enter your phone number or username')) {
       
@@ -591,12 +612,12 @@ export async function verifyTwitterCredentials(
         'input[name="text"]'
       ];
       
-      const phoneField = await waitForAnySelector(phoneSelectors, 10000);
-      if (phoneField) {
+      const phoneField = await waitForAnySelector(phoneSelectors, 8000); // Reduced from 10000
+      if (phoneField && page) {
         await humanTypeInField(phoneField, email);
-        await humanDelay(1000, 2000);
-        await page!.keyboard.press('Enter');
-        await humanDelay(3000, 5000);
+        await humanDelay(500, 1000); // Reduced from 1000-2000
+        await (page as Page).keyboard.press('Enter');
+        await humanDelay(1500, 2500); // Reduced from 3000-5000
       }
     }
 
@@ -609,7 +630,7 @@ export async function verifyTwitterCredentials(
       'input[autocomplete="current-password"]'
     ];
     
-    const passwordField = await waitForAnySelector(passwordSelectors, 15000);
+    const passwordField = await waitForAnySelector(passwordSelectors, 12000); // Reduced from 15000
     if (!passwordField) {
       console.log('❌ Password field not found');
       return {
@@ -621,15 +642,36 @@ export async function verifyTwitterCredentials(
     }
 
     await humanTypeInField(passwordField, password);
-    await humanDelay(1000, 2000);
-    await page!.keyboard.press('Enter');
-    await humanDelay(5000, 8000);
+    await humanDelay(500, 1000); // Reduced from 1000-2000
+    
+    if (!page) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Page not available for password submission',
+        error: 'PAGE_NOT_AVAILABLE'
+      };
+    }
+    
+    await (page as Page).keyboard.press('Enter');
+    await humanDelay(2000, 3500); // SIGNIFICANTLY reduced from 5000-8000
 
     // STEP 4: Check result
     console.log('✅ Checking login result...');
     
-    const finalUrl = page!.url();
-    const finalContent = await page!.content();
+    if (!page) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Page not available for result check',
+        error: 'PAGE_NOT_AVAILABLE'
+      };
+    }
+    
+    const finalUrl = (page as Page).url();
+    const finalContent = await (page as Page).content();
     
     // Success indicator - specifically check for home URL
     if (finalUrl === 'https://x.com/home') {
