@@ -2,58 +2,15 @@
 
 import { Button } from "@/components/ui/button"
 import { BorderBeam } from "@/features/landing/components/border-beam"
-import { Marquee } from "@/features/landing/components/marquee"
 import WordListSwap from "@/features/landing/components/word-list-swap"
 import Header from "@/features/landing/header/header"
 import { TypingAnimation } from "@/features/landing/header/typing-animation"
 import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { LayoutGroup, motion } from "motion/react"
-import Image from "next/image"
 import { useRouter } from "next/navigation"
 import React from "react"
 import SectionValidation from "../section-validation"
-
-// Social media items for the marquee
-const socialItems = [
-  {
-    name: "X",
-    logo: "/branding/external/illustrations/x.svg",
-    text: "Twitter",
-  },
-  {
-    name: "Discord",
-    logo: "/branding/external/illustrations/discord.svg",
-    text: "Discord",
-  },
-  {
-    name: "Instagram",
-    logo: "/branding/external/illustrations/instagram.svg",
-    text: "Instagram",
-  },
-  {
-    name: "LinkedIn",
-    logo: "/branding/external/illustrations/linkedin.svg",
-    text: "LinkedIn",
-  },
-  {
-    name: "Facebook",
-    logo: "/branding/external/illustrations/facebook.svg",
-    text: "Facebook",
-  },
-  {
-    name: "Slack",
-    logo: "/branding/external/illustrations/Slack.svg",
-    text: "Slack",
-  },
-]
-
-const SocialMediaCard = ({ logo, text }: { logo: string; text: string }) => (
-  <div className="mx-2 flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2 dark:border-neutral-800 dark:bg-neutral-900">
-    <Image src={logo} alt={text} width={20} height={20} className="h-5 w-5" />
-    <span className="text-sm font-medium">{text}</span>
-  </div>
-)
 
 const SectionHeader: React.FC = () => {
   const router = useRouter()

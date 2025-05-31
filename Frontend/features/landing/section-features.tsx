@@ -68,6 +68,7 @@ const SectionFeatures = () => {
           subtitle="A deeper dive into Persona by Squib"
           size="xl"
           className="text-left sm:text-center"
+          headingLevel="h2"
         />
       </div>
       <FeaturesMobile />
@@ -89,9 +90,9 @@ const SectionFeatures = () => {
                 })}
               </div>
               <div className="flex flex-col gap-2">
-                <h6 className="text-md text-foreground font-medium">
+                <h3 className="text-md text-foreground font-medium">
                   {item.title}
-                </h6>
+                </h3>
                 <p className="text-muted-foreground text-sm">
                   {item.description}
                 </p>

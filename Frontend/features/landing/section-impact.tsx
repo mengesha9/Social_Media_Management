@@ -47,6 +47,7 @@ const SectionImpact = () => {
           size="xl"
           align="left"
           direction="row"
+          headingLevel="h2"
         >
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -95,9 +96,9 @@ const SectionImpact = () => {
                     {React.createElement(item.icon, {
                       className: "w-6 h-6 text-foreground",
                     })}
-                    <h4 className="text-md text-foreground font-medium">
+                    <h3 className="text-md text-foreground font-medium">
                       {item.title}
-                    </h4>
+                    </h3>
                   </div>
                   <p className="text-muted-foreground text-sm">
                     {item.description}

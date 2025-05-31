@@ -14,6 +14,7 @@ type HeaderProps = {
   children?: React.ReactNode
   direction?: "column" | "row"
   defaultView?: boolean
+  headingLevel?: "h1" | "h2" | "h3"
 }
 
 const Header = ({
@@ -28,6 +29,7 @@ const Header = ({
   children,
   direction = "column",
   defaultView = false,
+  headingLevel = "h1",
 }: HeaderProps) => {
   const sizeClasses = {
     "2xl": {
@@ -44,6 +46,23 @@ const Header = ({
 
   const titleClasses = sizeClasses[size].title
 
+  const HeadingComponent = motion[headingLevel]
+
+  const headingProps = {
+    className: cn(
+      titleClasses,
+      "text-foreground tracking-tight",
+      mode === "default" && "text-foreground",
+      mode === "white" && "text-white",
+      align === "left" && "text-left",
+      align === "center" && "text-start sm:text-center",
+      direction === "row" &&
+        "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
+      titleClassName
+    ),
+    children: title,
+  }
+
   return (
     <div
       className={cn(
@@ -56,43 +75,19 @@ const Header = ({
       )}
     >
       {defaultView ? (
-        <motion.h1
+        <HeadingComponent
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75 }}
-          className={cn(
-            titleClasses,
-            "text-foreground tracking-tight",
-            mode === "default" && "text-foreground",
-            mode === "white" && "text-white",
-            align === "left" && "text-left",
-            align === "center" && "text-start sm:text-center",
-            direction === "row" &&
-              "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
-            titleClassName
-          )}
-        >
-          {title}
-        </motion.h1>
+          {...headingProps}
+        />
       ) : (
-        <motion.h1
+        <HeadingComponent
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75 }}
-          className={cn(
-            titleClasses,
-            "text-foreground tracking-tight",
-            mode === "default" && "text-foreground",
-            mode === "white" && "text-white",
-            align === "left" && "text-left",
-            align === "center" && "text-start sm:text-center",
-            direction === "row" &&
-              "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
-            titleClassName
-          )}
-        >
-          {title}
-        </motion.h1>
+          {...headingProps}
+        />
       )}
       <div
         className={cn(
