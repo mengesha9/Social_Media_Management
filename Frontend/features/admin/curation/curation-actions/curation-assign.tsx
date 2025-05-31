@@ -1,0 +1,75 @@
+"use client"
+
+import { useState } from "react"
+import { AgentTable } from "../../collections/tables/agent-table"
+
+import { Button } from "@/components/ui/button"
+import { useCharacter } from "@/context/admin/character-provider"
+import { updateAgentWithCharacter } from "@/mutations/agent/updateAgent"
+import { toast } from "@/utils/toast"
+
+export function CurationAssign() {
+  const { characterData } = useCharacter()
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [isUpdating, setIsUpdating] = useState(false)
+
+  const handleAssignAgent = async () => {
+    if (!activeId) return
+
+    setIsUpdating(true)
+    
+    try {
+      const result = await updateAgentWithCharacter({
+        agentId: activeId,
+        characterData,
+      })
+
+      if (result.success) {
+        toast({
+          title: "Agent Updated Successfully",
+          description: "The agent has been updated with the character information.",
+          variant: "success",
+        })
+        // Optionally clear the selection after successful update
+        setActiveId(null)
+      } else {
+        toast({
+          title: "Failed to Update Agent",
+          description: result.error || "An error occurred while updating the agent.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error updating agent:", error)
+      toast({
+        title: "Failed to Update Agent",
+        description: "An unexpected error occurred while updating the agent.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {activeId && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={handleAssignAgent}
+          disabled={isUpdating}
+        >
+          {isUpdating ? "Assigning..." : "Assign Agent"}
+        </Button>
+      )}
+      <AgentTable
+        checkboxes
+        showActions={false}
+        activeId={activeId}
+        setActiveId={setActiveId}
+      />
+    </div>
+  )
+}

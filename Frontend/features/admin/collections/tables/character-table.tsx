@@ -28,7 +28,7 @@ export function CharacterTable() {
           <TableHead width="100px" first>
             ID
           </TableHead>
-          <TableHead width="300px">User ID</TableHead>
+          <TableHead width="200px">User ID</TableHead>
           <TableHead>Full Name</TableHead>
           <TableHead>Email</TableHead>
           <TableHead width="100px" last className="justify-center">
@@ -45,7 +45,7 @@ export function CharacterTable() {
               <TableCell width="100px" first>
                 {character.id}
               </TableCell>
-              <TableCell width="300px">{character.userId}</TableCell>
+              <TableCell width="200px">{character.userId}</TableCell>
               <TableCell>{character.user?.fullName}</TableCell>
               <TableCell>{character.user?.email}</TableCell>
               <TableCell

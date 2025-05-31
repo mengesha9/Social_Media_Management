@@ -1,15 +1,21 @@
 import { cn } from '@/utils/ui/utils';
 
 export function Table({ children }: { children: React.ReactNode }) {
-  return <table>{children}</table>;
+  return <table className="w-full">{children}</table>;
 }
 
 export function TableHeader({ children }: { children: React.ReactNode }) {
   return <thead>{children}</thead>;
 }
 
-export function TableRow({ children }: { children: React.ReactNode }) {
-  return <tr className="flex w-full">{children}</tr>;
+export function TableRow({ 
+  children, 
+  className 
+}: { 
+  children: React.ReactNode
+  className?: string
+}) {
+  return <tr className={cn("flex w-full h-12", className)}>{children}</tr>;
 }
 
 export function TableHead({
@@ -19,7 +25,7 @@ export function TableHead({
   first,
   last,
 }: {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   className?: string;
   width?: string;
   first?: boolean;

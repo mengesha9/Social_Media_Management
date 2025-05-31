@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox"
 import { AgentCollectionItem } from "@/types/collection"
 import AgentTableActions from "../actions/agent-table-actions"
 import {
@@ -33,12 +34,28 @@ const dummyAgents = [
   },
 ]
 
-export function AgentTable() {
+export function AgentTable({
+  checkboxes,
+  showActions = true,
+  activeId,
+  setActiveId,
+}: {
+  checkboxes?: boolean
+  showActions?: boolean
+  activeId?: string | null
+  setActiveId?: (id: string | null) => void
+}) {
   // const { collectionData } = useCollection()
 
   // const agentItems = collectionData.data["agent-collection"] || []
   // Use dummy data instead of collection data for testing
   const agentItems = dummyAgents
+
+  const handleCheckboxChange = (agentId: string, checked: boolean) => {
+    if (setActiveId) {
+      setActiveId(checked ? agentId : null)
+    }
+  }
 
   if (agentItems.length === 0) {
     return (
@@ -52,25 +69,47 @@ export function AgentTable() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-[100px] flex-none" first>
+          {checkboxes && <TableHead width="60px" first />}
+          <TableHead className="w-[100px]" first={!checkboxes}>
             ID
           </TableHead>
           <TableHead>User ID</TableHead>
           <TableHead>Name</TableHead>
           <TableHead>Created At</TableHead>
           <TableHead>Updated At</TableHead>
-          <TableHead width="100px" last className="justify-center">
-            Actions
-          </TableHead>
+          {showActions && (
+            <TableHead width="100px" last className="justify-center">
+              Actions
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {agentItems?.map((agent, index) => {
           const isLastRow = index === agentItems.length - 1
+          const isActive = checkboxes && activeId === agent.id
 
           return (
-            <TableRow key={index}>
-              <TableCell className="w-[100px] flex-none" first>
+            <TableRow key={index} className={isActive ? "bg-gray-50" : ""}>
+              {checkboxes && (
+                <TableCell
+                  width="60px"
+                  className="flex justify-center"
+                  first
+                  lastRow={isLastRow}
+                >
+                  <Checkbox 
+                    className="size-4" 
+                    checked={activeId === agent.id}
+                    onCheckedChange={(checked) => handleCheckboxChange(agent.id, checked as boolean)}
+                  />
+                </TableCell>
+              )}
+              <TableCell
+                className="w-[100px]"
+                first={!checkboxes}
+                lastRow={isLastRow}
+              >
                 {agent.id}
               </TableCell>
               <TableCell>{agent.userId}</TableCell>
@@ -89,14 +128,18 @@ export function AgentTable() {
                   year: "numeric",
                 })}
               </TableCell>
-              <TableCell
-                width="100px"
-                last
-                lastRow={isLastRow}
-                className="justify-center"
-              >
-                <AgentTableActions item={agent as unknown as AgentCollectionItem} />
-              </TableCell>
+              {showActions && (
+                <TableCell
+                  width="100px"
+                  last
+                  lastRow={isLastRow}
+                  className="justify-center"
+                >
+                  <AgentTableActions
+                    item={agent as unknown as AgentCollectionItem}
+                  />
+                </TableCell>
+              )}
             </TableRow>
           )
         })}
