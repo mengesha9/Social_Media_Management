@@ -33,14 +33,6 @@ export const metadata: Metadata = {
       "Automate your Twitter presence with AI digital twins. Custom agents that post, engage, and grow your social media automatically.",
     url: "https://www.heysquib.com",
     siteName: "Persona by Squib",
-    images: [
-      {
-        url: "/og-image.png", // TODO: Create this image
-        width: 1200,
-        height: 630,
-        alt: "Persona by Squib - AI Twitter Automation",
-      },
-    ],
     locale: "en_US",
     type: "website",
   },
@@ -49,7 +41,6 @@ export const metadata: Metadata = {
     title: "Persona by Squib - AI Twitter Automation",
     description:
       "Automate your Twitter presence with AI digital twins. Deploy in 60 seconds.",
-    images: ["/og-image.png"], // TODO: Create this image
     creator: "@heysquib",
   },
   robots: {
