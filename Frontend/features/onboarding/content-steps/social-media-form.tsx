@@ -23,7 +23,6 @@ import { SectionCard } from "./section-card"
 export function SocialMediaForm() {
   const [isLoading, setIsLoading] = useState(false)
   const {
-    handleStepOneCompleted,
     authenticated,
     setAuthenticated,
     setActiveStepSlug,
@@ -38,6 +37,63 @@ export function SocialMediaForm() {
       email: "",
     },
   })
+
+  const handleAuthenticate = async () => {
+    setIsLoading(true)
+    
+    try {
+      // Get form values
+      const formValues = form.getValues()
+      
+      console.log('🔐 Sending authentication request...')
+      
+      const response = await fetch("http://localhost:8080/users/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: formValues.username,
+          email: formValues.email,
+          password: formValues.password, // Send plain text password
+        }),
+      })
+
+      const data = await response.json()
+      
+      console.log('📊 Authentication response:', { code: data.code, valid: data.valid })
+      
+      if (data.code === 0 && data.valid === true) {
+        setAuthenticated(true)
+        toast({
+          title: "Success",
+          description: "Twitter account authenticated successfully!",
+          variant: "default",
+        })
+      } else if (data.code === 1) {
+        toast({
+          title: "Authentication Failed",
+          description: data.message || "Invalid credentials. Please check your username, email, and password.",
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: data.message || "Failed to authenticate account. Please try again.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error('❌ Authentication request failed:', error)
+      toast({
+        title: "Connection Error",
+        description: "Unable to connect to authentication service. Please check if the service is running.",
+        variant: "destructive",
+      })
+    }
+    
+    setIsLoading(false)
+  }
 
   const onSubmit = async (data: z.infer<typeof socialSchema>) => {
     setIsLoading(true)
@@ -56,14 +112,11 @@ export function SocialMediaForm() {
 
     setIsLoading(false)
     setAuthenticated(true)
-
-    handleStepOneCompleted("socialMedia", true)
   }
 
   const handleReset = () => {
     setAuthenticated(false)
     form.reset()
-    handleStepOneCompleted("socialMedia", false)
   }
 
   const handleNext = () => {
@@ -130,6 +183,7 @@ export function SocialMediaForm() {
                   form="formOne"
                   variant="outline-primary"
                   disabled={isLoading}
+                  onClick={handleAuthenticate}
                 >
                   {isLoading ? "Authenticating..." : "Authenticate Account"}
                 </Button>

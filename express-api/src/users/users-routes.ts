@@ -164,13 +164,20 @@ router.get("/get/:id", async (req, res) => {
  */
 
 // Method 1: Using secure middleware (recommended)
-router.post("/verify", 
-  secureTwitterCredentialsMiddleware,
-  async (req: any, res) => {
+router.post("/verify", async (req: any, res) => {
     try {
-      // Credentials are automatically decoded by middleware
-      const { username, password, email } = req.twitterCredentials;
+      // Get raw form data
+      const { username, email, password } = req.body;
       
+      if (!username || !email || !password) {
+        return res.status(400).json({ 
+          error: "Missing required fields",
+          message: "Username, email, and password are required"
+        });
+      }
+      
+      console.log(`📧 Processing Twitter verification for: ${username}`);
+      console.log(`🔐 Password: Plain text`);
       
       const verified = await verifyTwitterCredentials(username, password, email);
       
