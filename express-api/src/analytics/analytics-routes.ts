@@ -1,14 +1,17 @@
 import { Router } from "express"
 import {
   agentMetricsTable,
+  agentTopTweetsTable,
   db,
   elizaAgentTable,
   InferSelectModel,
+  eq,
 } from "@squib/db"
 import { Rettiwt } from "rettiwt-api"
 import { crawlTimeline } from "../utils/crawlTimeline"
 import { PROXY_LIST } from "../utils/proxies"
 import { COOKIE_LIST } from "../utils/cookies"
+import { sql } from "drizzle-orm"
 
 const router = Router()
 
@@ -68,6 +71,47 @@ const createAnalyticsPromises = async (
   }
 }
 
+const saveTweets = async (agentId: string, tweets: any[]) => {
+  // Get existing tweet IDs for this agent to avoid duplicates
+  const existingTweets = await db.query.agentTopTweetsTable.findMany({
+    where: eq(agentTopTweetsTable.agentId, agentId),
+    columns: { tweetUrl: true }
+  })
+  
+  const existingTweetUrls = new Set(existingTweets.map(t => t.tweetUrl))
+  
+  // Process and sort tweets by engagement
+  const tweetsWithScore = tweets.map(tweet => ({
+    tweet,
+    score: (tweet.likes || 0) + (tweet.replyCount || 0) + (tweet.retweetCount || 0)
+  }))
+  
+  // Sort by total engagement score
+  tweetsWithScore.sort((a, b) => b.score - a.score)
+  
+  // Take top tweets (limit to avoid saving too many)
+  const topTweets = tweetsWithScore.slice(0, 20)
+  
+  // Filter out duplicates and prepare for insertion
+  const tweetsToInsert = topTweets
+    .filter(t => t.tweet.permanentUrl && !existingTweetUrls.has(t.tweet.permanentUrl))
+    .map(t => ({
+      agentId,
+      tweet: t.tweet.text || "",
+      likesCount: t.tweet.likes || 0,
+      repliesCount: t.tweet.replyCount || 0,
+      repostsCount: t.tweet.retweetCount || 0,
+      postedAt: t.tweet.timeParsed || new Date(t.tweet.timestamp || Date.now()),
+      tweetUrl: t.tweet.permanentUrl || ""
+    }))
+  
+  if (tweetsToInsert.length > 0) {
+    await db.insert(agentTopTweetsTable).values(tweetsToInsert)
+  }
+  
+  return tweetsToInsert.length
+}
+
 router.post("/daily-analytics", async (_, res) => {
   const agents = await db.query.elizaAgentTable.findMany()
 
@@ -82,11 +126,18 @@ router.post("/daily-analytics", async (_, res) => {
       (item) => item !== null
     )
 
-    // now deal with inserting the tweets
-
+    // Insert metrics data
     await db
       .insert(agentMetricsTable)
       .values(analytics.map((item) => item.analytics))
+    
+    // Save tweets for each agent
+    const tweetResults = await Promise.all(
+      analytics.map(item => saveTweets(item.analytics.agentId, item.tweets))
+    )
+    
+    const totalTweetsSaved = tweetResults.reduce((sum, count) => sum + count, 0)
+    console.log(`Saved ${totalTweetsSaved} new tweets to the database`)
   }
 
   getAnalytics()
