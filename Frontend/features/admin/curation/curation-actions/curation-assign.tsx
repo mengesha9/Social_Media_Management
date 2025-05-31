@@ -5,6 +5,7 @@ import { AgentTable } from "../../collections/tables/agent-table"
 
 import { Button } from "@/components/ui/button"
 import { useCharacter } from "@/context/admin/character-provider"
+import { createCurationAgent } from "@/mutations/admin/collections/createCurationAgent"
 import { updateAgentWithCharacter } from "@/mutations/agent/updateAgent"
 import { toast } from "@/utils/toast"
 
@@ -54,13 +55,41 @@ export function CurationAssign() {
     }
   }
 
-  const handleCreateNewAgent = () => {
+  const handleCreateNewAgent = async () => {
     setIsCreating(true)
 
-    const promise = setTimeout(() => {}, 1000)
+    try {
+      const result = await createCurationAgent({
+        characterData,
+        userId: characterData.userId,
+      })
 
-    setIsCreating(false)
-    return () => clearTimeout(promise)
+      if (result.success) {
+        toast({
+          title: "Agent Created Successfully",
+          description: `New agent created with ID: ${result.agentId}`,
+          variant: "success",
+        })
+        // Refresh the agents list or redirect to the new agent
+        window.location.reload()
+      } else {
+        toast({
+          title: "Failed to Create Agent",
+          description:
+            result.error || "An error occurred while creating the agent.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error creating agent:", error)
+      toast({
+        title: "Failed to Create Agent",
+        description: "An unexpected error occurred while creating the agent.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsCreating(false)
+    }
   }
 
   return (
