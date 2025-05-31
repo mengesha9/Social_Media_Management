@@ -27,19 +27,19 @@ export async function sendWelcomeEmail(
         personalizations: [
           {
             to: [{ email: emailData.email, name: emailData.fullName }],
-            subject: "Welcome to Squib - Your Account Details",
+            subject: "Welcome to Persona by Squib - Your Account Details",
           },
         ],
         from: {
           email: "matt@heysquib.com",
-          name: "Agents by Squib",
+          name: "Persona by Squib",
         },
         content: [
           {
             type: "text/html",
             value: `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>Welcome to Squib!</h2>
+                <h2>Welcome to Persona by Squib!</h2>
                 <p>Hello ${emailData.fullName},</p>
                 <p>Your account has been created with the following credentials:</p>
                 <div style="background-color: #f3f4f6; padding: 20px; border-radius: 4px; margin: 20px 0;">
