@@ -30,7 +30,7 @@ const dummyAgents = [
   },
 ] as unknown as AgentCollectionItem[]
 
-export default async function AdminCurationPage({
+export default async function CharacterDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>
@@ -61,9 +61,10 @@ export default async function AdminCurationPage({
 
   const { data: agentData } = await fetchAgentCollection()
 
-  const filteredAgents = agentData.filter(
-    (agent) => agent.userId === characterData.character.userId
-  ) || []
+  const filteredAgents =
+    agentData.filter(
+      (agent) => agent.userId === characterData.character.userId
+    ) || []
 
   console.log(filteredAgents)
 

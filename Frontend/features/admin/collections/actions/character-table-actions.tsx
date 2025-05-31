@@ -21,7 +21,7 @@ export default function CharacterTableActions({
   const router = useRouter()
 
   const openCurationRoute = () => {
-    router.push(`/dashboard/admin/generate/${item.id}`)
+    router.push(`/dashboard/admin/collection/character/${item.id}`)
   }
 
   return (
