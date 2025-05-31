@@ -1,0 +1,8 @@
+ALTER TABLE "businesses" ALTER COLUMN "conversion_funnel" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "product_description" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "audience_information" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "pitch_directions" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "product_explanation" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "competitor" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ALTER COLUMN "contact_list" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "onboarding_process" DROP COLUMN "credentials";--> statement-breakpoint

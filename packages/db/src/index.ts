@@ -90,7 +90,6 @@ export const {
 
   businessesTable,
   businessFinancialsTable,
-  filesTable,
 
   inboundContactTable,
 
