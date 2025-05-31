@@ -14,6 +14,7 @@ export * from "./schema/metrics/metrics-relations"
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/tracking/business-tracking-schema"
+export * from "./schema/tracking/file-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
 export * from "./schema/tracking/user-tracking-schema"
 

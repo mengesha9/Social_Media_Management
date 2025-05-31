@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { useFiles } from "@/lib/hooks/useFiles"
 import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
 import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
@@ -27,8 +28,8 @@ import {
 } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { processTable, usersTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
+import { businessesTable, processTable, usersTable } from "@squib/db"
+import { InferInsertModel, InferSelectModel } from "drizzle-orm"
 import {
   Bot,
   BriefcaseIcon,
@@ -47,12 +48,10 @@ import {
   VideoIcon,
   X,
 } from "lucide-react"
-import Image from "next/image"
-import { forwardRef, useImperativeHandle, useRef, useState } from "react"
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { FormDisplayDropdown } from "../ui/form-display-dropdown"
-import { Textarea } from "@/components/ui/textarea"
 
 // Add type definition after imports
 type ProcessDisplayData = Awaited<
@@ -66,8 +65,8 @@ interface FormSixRef {
     newFiles: File[]
     filesToDelete: string[]
   }
-  uploadNewFiles: (files: File[]) => Promise<string[]>
-  deleteOldFiles: (fileUrls: string[]) => Promise<void>
+  uploadNewFiles: () => Promise<string[]>
+  deleteOldFiles: () => Promise<void>
 }
 
 export function ProcessDisplay({
@@ -149,28 +148,9 @@ export function ProcessDisplay({
     setIsLoading(true)
 
     try {
-      // Handle file uploads and deletes from FormSix
+      // Handle pending file uploads from FormSix
       if (formSixRef.current) {
-        const { newFiles, filesToDelete } = formSixRef.current.getFileState()
-
-        // Delete files marked for deletion
-        if (filesToDelete.length > 0) {
-          await formSixRef.current.deleteOldFiles(filesToDelete)
-        }
-
-        // Upload new files
-        let newFileUrls: string[] = []
-        if (newFiles.length > 0) {
-          newFileUrls = await formSixRef.current.uploadNewFiles(newFiles)
-        }
-
-        // Update form with final file URLs
-        const currentFiles = formSix.getValues("inspirationFiles") || []
-        const remainingFiles = currentFiles.filter(
-          (url) => !filesToDelete.includes(url)
-        )
-        const finalFileUrls = [...remainingFiles, ...newFileUrls]
-        formSix.setValue("inspirationFiles", finalFileUrls)
+        await formSixRef.current.uploadNewFiles()
       }
 
       // Get all form values
@@ -182,13 +162,26 @@ export function ProcessDisplay({
       const formSixValues = formSix.getValues()
 
       // Map form values to match the expected schema
-      const businessGoalsData = {
-        ...formOneValues,
-        ...formTwoValues,
-        ...formThreeValues,
-        ...formFourValues,
-        ...formFiveValues,
-        ...formSixValues,
+      const businessGoalsData: InferInsertModel<typeof businessesTable> = {
+        name: formOneValues.name || "",
+        brandType: formOneValues.brandType || "",
+        brandVoice: formOneValues.brandVoice || "",
+        website: formOneValues.website || "",
+        vertical: formTwoValues.vertical || "",
+        postLength: formTwoValues.postLength || "",
+        perspective: formTwoValues.perspective || "",
+        targetAudience: formThreeValues.targetAudience || "",
+        conversionFunnel: formThreeValues.conversionFunnel || "",
+        productDescription: formThreeValues.productDescription || "",
+        audienceInformation: formThreeValues.audienceInformation || "",
+        pitchDirections: formThreeValues.pitchDirections || "",
+        productExplanation: formFourValues.productExplanation || "",
+        agentFocus: formFourValues.agentFocus || "",
+        competitor: formFiveValues.competitor || "",
+        contactList: formFiveValues.contactList || "",
+        inspirationWebsites: formSixValues.inspirationWebsites || [],
+        inspirationAccounts: formSixValues.inspirationAccounts || [],
+        inspirationFiles: formSixValues.inspirationFiles || [], // This now contains file IDs
       }
 
       const result = await updateBusinessGoals(
@@ -272,7 +265,12 @@ export function ProcessDisplay({
           <FormThree formThree={formThree} />
           <FormFour formFour={formFour} />
           <FormFive formFive={formFive} />
-          <FormSix formSix={formSix} ref={formSixRef} />
+          <FormSix 
+            formSix={formSix} 
+            ref={formSixRef} 
+            businessId={displayData?.businessGoals?.id}
+            existingFileIds={displayData?.businessGoals?.inspirationFiles || []}
+          />
         </div>
       </div>
       <div className="col-span-4 flex flex-col gap-4">
@@ -878,42 +876,69 @@ const FormSix = forwardRef<
   FormSixRef,
   {
     formSix: UseFormReturn<z.infer<typeof inspirationSchema>>
+    businessId?: string
+    existingFileIds?: string[]
   }
->(({ formSix }, ref) => {
-  const {
-    existingFiles,
-    newFiles,
-    handleDeleteExistingFile,
-    handleNewFileUpload,
-    handleDeleteNewFile,
-    uploadNewFiles,
-    deleteOldFiles,
-    getFileName,
-    getFileIconType,
-    isImageFile,
-    getFileState,
-    getDisplayUrl,
-  } = useFiles({
-    initialFiles: formSix.getValues("inspirationFiles") || [],
+>(({ formSix, businessId, existingFileIds }, ref) => {
+  const [uploadQueue, setUploadQueue] = useState<File[]>([])
+  const { files, isLoading, uploadFiles, deleteFile, refreshFiles } = useFiles({
+    businessId,
+    category: "inspiration",
   })
 
-  const getFileIcon = (fileName: string) => {
-    const iconType = getFileIconType(fileName)
-    switch (iconType) {
-      case "image":
-        return <ImageIcon className="h-4 w-4" />
-      case "video":
-        return <VideoIcon className="h-4 w-4" />
-      default:
-        return <FileIcon className="h-4 w-4" />
+  // Load files on mount and when existingFileIds change
+  useEffect(() => {
+    if (existingFileIds && existingFileIds.length > 0) {
+      refreshFiles()
     }
+  }, [existingFileIds, refreshFiles])
+
+  // Update form when files change
+  useEffect(() => {
+    const fileIds = files.map((file) => file.id)
+    formSix.setValue("inspirationFiles", fileIds)
+  }, [files, formSix])
+
+  const handleFileSelect = (fileList: FileList | null) => {
+    if (!fileList) return
+    const newFiles = Array.from(fileList)
+    setUploadQueue((prev) => [...prev, ...newFiles])
   }
 
-  // Expose methods to parent component
+  const handleRemoveFromQueue = (index: number) => {
+    setUploadQueue((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const handleUpload = async () => {
+    if (uploadQueue.length === 0) return
+    await uploadFiles(uploadQueue)
+    setUploadQueue([])
+  }
+
+  const getFileIcon = (mimeType: string) => {
+    if (mimeType.startsWith("image/")) return <ImageIcon className="h-4 w-4" />
+    if (mimeType.startsWith("video/")) return <VideoIcon className="h-4 w-4" />
+    return <FileIcon className="h-4 w-4" />
+  }
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  // Remove ref implementation
   useImperativeHandle(ref, () => ({
-    getFileState,
-    uploadNewFiles,
-    deleteOldFiles,
+    getFileState: () => ({
+      existingFiles: files.map(f => f.id),
+      newFiles: uploadQueue,
+      filesToDelete: [],
+    }),
+    uploadNewFiles: async () => {
+      await handleUpload()
+      return files.map(f => f.id)
+    },
+    deleteOldFiles: async () => {},
   }))
 
   return (
@@ -934,7 +959,8 @@ const FormSix = forwardRef<
                 </FormLabel>
                 <FormControl>
                   <InputCollection
-                    field={field}
+                    value={field.value || []}
+                    onChange={field.onChange}
                     placeholder="Enter their public inspiration"
                     buttonText="Add Public Inspiration"
                   />
@@ -954,7 +980,8 @@ const FormSix = forwardRef<
                 </FormLabel>
                 <FormControl>
                   <InputCollection
-                    field={field}
+                    value={field.value || []}
+                    onChange={field.onChange}
                     placeholder="Enter their account (e.g. elonmusk)"
                     buttonText="Add Account Inspiration"
                   />
@@ -967,153 +994,94 @@ const FormSix = forwardRef<
             <FormLabel>Upload files with additional inspiration</FormLabel>
 
             {/* Existing Files */}
-            {existingFiles.length > 0 && (
+            {files.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-gray-700">
                   Current files:
                 </p>
                 <div className="grid gap-2">
-                  {existingFiles.map((fileUrl: string, index: number) => {
-                    const fileName = getFileName(fileUrl)
-                    const isImage = isImageFile(fileName)
-                    const displayUrl = getDisplayUrl(fileUrl, index)
-
-                    return (
-                      <div
-                        key={index}
-                        className="rounded-md border border-gray-200 p-3"
-                      >
-                        {isImage ? (
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                {getFileIcon(fileName)}
-                                <span className="truncate text-sm text-gray-700">
-                                  {fileName}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleDeleteExistingFile(fileUrl)
-                                }
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                            <div className="flex justify-center">
-                              {displayUrl ? (
-                                <div className="group relative flex h-48 w-full items-center justify-center overflow-hidden rounded-md bg-gray-100">
-                                  <Image
-                                    src={displayUrl}
-                                    alt={fileName}
-                                    className="h-full w-full rounded-md object-cover transition-transform duration-300 group-hover:scale-95"
-                                    width={800}
-                                    height={800}
-                                  />
-                                  <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black opacity-0 transition-opacity duration-300 group-hover:opacity-5" />
-                                </div>
-                              ) : (
-                                <div className="flex h-48 w-full animate-pulse items-center justify-center rounded-md bg-gray-100">
-                                  <p className="text-sm text-gray-400">
-                                    Loading image...
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              {getFileIcon(fileName)}
-                              <span className="truncate text-sm text-gray-700">
-                                {fileName}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteExistingFile(fileUrl)}
-                              className="text-red-500 hover:text-red-700"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        )}
+                  {files.map((file) => (
+                    <div
+                      key={file.id}
+                      className="flex items-center justify-between rounded-md border border-gray-200 p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {getFileIcon(file.mimeType)}
+                        <div className="flex flex-col">
+                          <span className="truncate text-sm text-gray-700">
+                            {file.name}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {formatFileSize(file.size)}
+                          </span>
+                        </div>
                       </div>
-                    )
-                  })}
+                      <button
+                        type="button"
+                        onClick={() => deleteFile(file.id)}
+                        className="text-red-500 hover:text-red-700"
+                        disabled={isLoading}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* New Files */}
-            {newFiles.length > 0 && (
+            {/* Upload Queue */}
+            {uploadQueue.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-gray-700">
                   Files to upload:
                 </p>
                 <div className="grid gap-2">
-                  {newFiles.map((file: File, index: number) => {
-                    const isImage = isImageFile(file.name)
-                    const fileUrl = isImage ? URL.createObjectURL(file) : null
-
-                    return (
-                      <div
-                        key={index}
-                        className="rounded-md border border-green-200 bg-green-50 p-3"
-                      >
-                        {isImage && fileUrl ? (
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                {getFileIcon(file.name)}
-                                <span className="truncate text-sm text-gray-700">
-                                  {file.name}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteNewFile(index)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                            <div className="flex justify-center">
-                              <div className="group relative flex h-48 w-full items-center justify-center overflow-hidden rounded-md bg-gray-100">
-                                <Image
-                                  src={fileUrl}
-                                  alt={file.name}
-                                  className="h-full w-full rounded-md object-cover transition-transform duration-300 group-hover:scale-95"
-                                  width={1000}
-                                  height={1000}
-                                />
-                                <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black opacity-0 transition-opacity duration-300 group-hover:opacity-5" />
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              {getFileIcon(file.name)}
-                              <span className="truncate text-sm text-gray-700">
-                                {file.name}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteNewFile(index)}
-                              className="text-red-500 hover:text-red-700"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        )}
+                  {uploadQueue.map((file, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between rounded-md border border-green-200 bg-green-50 p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {getFileIcon(file.type)}
+                        <div className="flex flex-col">
+                          <span className="truncate text-sm text-gray-700">
+                            {file.name}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {formatFileSize(file.size)}
+                          </span>
+                        </div>
                       </div>
-                    )
-                  })}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFromQueue(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
+                <Button
+                  type="button"
+                  onClick={handleUpload}
+                  disabled={isLoading}
+                  size="sm"
+                  className="w-full"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <UploadIcon className="mr-2 h-4 w-4" />
+                      Upload {uploadQueue.length} file(s)
+                    </>
+                  )}
+                </Button>
               </div>
             )}
 
@@ -1132,16 +1100,15 @@ const FormSix = forwardRef<
                       Upload more files
                     </div>
                     <p className="text-sm text-gray-500">
-                      Drag and drop your CSV, PNG, JPG or PDF files, or click to
-                      browse
+                      Drag and drop your files, or click to browse
                     </p>
                     <p className="text-xs text-gray-400">
-                      Maximum file size: 2MB
+                      Maximum file size: 10MB
                     </p>
                   </div>
-                  {existingFiles.length + newFiles.length > 0 && (
+                  {files.length > 0 && (
                     <div className="text-sm text-gray-500">
-                      {existingFiles.length + newFiles.length} file(s) total
+                      {files.length} file(s) uploaded
                     </div>
                   )}
                 </div>
@@ -1150,7 +1117,7 @@ const FormSix = forwardRef<
                   className="hidden"
                   multiple
                   accept=".png,.jpg,.jpeg,.pdf,.csv,.mp4,.mov,.quicktime,.x-msvideo,.webm"
-                  onChange={(e) => handleNewFileUpload(e.target.files)}
+                  onChange={(e) => handleFileSelect(e.target.files)}
                   id="fileUpload"
                 />
               </label>

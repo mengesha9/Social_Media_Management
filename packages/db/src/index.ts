@@ -59,7 +59,7 @@ export {
   not,
   notInArray,
   or,
-  type InferSelectModel,
+  type InferSelectModel
 } from 'drizzle-orm';
 
 // Export schema tables
@@ -90,6 +90,7 @@ export const {
 
   businessesTable,
   businessFinancialsTable,
+  filesTable,
 
   inboundContactTable,
 
