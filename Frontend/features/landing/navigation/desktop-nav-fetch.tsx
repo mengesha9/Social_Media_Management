@@ -23,7 +23,7 @@ async function DesktopNav() {
 
 function DesktopNavLoggedIn() {
   return (
-    <div className={cn("hidden w-fit justify-end gap-2 md:flex")}>
+    <div className={cn("ml-auto hidden w-fit justify-end gap-2 md:flex")}>
       <HeaderButton
         variant="primary"
         size="sm"

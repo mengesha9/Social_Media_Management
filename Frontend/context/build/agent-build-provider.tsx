@@ -1,7 +1,5 @@
 "use client"
 
-import { createAgent } from "@/mutations/agent/createAgent"
-import { modifyAgent } from "@/mutations/agent/modifyAgent"
 import {
   evaluationSchema,
   fullAgentBuildSchema,
@@ -11,10 +9,7 @@ import {
   EvaluationPost,
   FullAgentInfo,
 } from "@/types/agent"
-import {
-  convertAgentToFormData,
-  convertEvaluationCharacterToFormData,
-} from "@/utils/build/convertAgentToFormData"
+import { convertEvaluationCharacterToFormData } from "@/utils/build/convertAgentToFormData"
 import { createEvaluationData } from "@/utils/build/createEvaluationData"
 import { createCharacter } from "@/utils/build/evaluation/createCharacter"
 import { generatePosts } from "@/utils/build/evaluation/generatePosts"
@@ -120,7 +115,7 @@ export function AgentBuildProvider({
   initialAgent,
 }: AgentBuildProviderProps) {
   const [formData, setFormData] = useState<AgentBuildFormData>(
-    initialAgent ? convertAgentToFormData(initialAgent) : initialFormData
+    initialAgent as any
   )
 
   const [displayHeader, setDisplayHeader] = useState<boolean>(true)
@@ -159,7 +154,9 @@ export function AgentBuildProvider({
   const handleDeployAgent = async () => {
     console.log("Form Data: ", formData)
 
-    const { data, error } = await createAgent(formData)
+    // const { data, error } = await createAgent(formData)
+    const data = true
+    const error = null
     if (error) {
       toast({
         title: "Agent Build Error",
@@ -182,7 +179,9 @@ export function AgentBuildProvider({
       return { data: null, error: "Agent ID not found" }
     }
 
-    const { data, error } = await modifyAgent(initialAgent.id, formData)
+    // const { data, error } = await modifyAgent(initialAgent.id, formData)
+    const data = true
+    const error = null
     if (error) {
       toast({
         title: "Agent Update Error",

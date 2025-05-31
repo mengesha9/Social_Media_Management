@@ -13,28 +13,6 @@ const together = new Together({
   apiKey: togetherKey,
 })
 
-export const generateExamplePosts = async (
-  name: string,
-  twitterUsername: string,
-  characterFile: TargetCharacterAttributes
-) => {
-  // create 10 prompts
-  const prompts = []
-  for (let i = 0; i < 10; i++) {
-    prompts.push(
-      postPrompt({
-        name,
-        twitterUsername,
-        character: characterFile,
-      })
-    )
-  }
-
-  const posts = await getPostsFromTogether(prompts)
-
-  return posts
-}
-
 const config = {
   model: "meta-llama/Llama-4-Scout-17B-16E-Instruct",
   max_tokens: 5000,
@@ -43,25 +21,57 @@ const config = {
   frequency_penalty: 0.5,
 }
 
-const getPostsFromTogether = async (prompts: string[]) => {
-  const togetherPromises = prompts.map(async (prompt) => {
-    return together.chat.completions.create({
-      ...config,
-      messages: [{ role: "user", content: prompt }],
-    })
+const createTogetherPromise = async (prompt: string, adjective: string) => {
+  const response = await together.chat.completions.create({
+    ...config,
+    messages: [{ role: "user", content: prompt }],
+  })
+
+  return {
+    adjective,
+    response,
+  }
+}
+
+export const generateExamplePosts = async (
+  name: string,
+  twitterUsername: string,
+  characterFile: TargetCharacterAttributes
+) => {
+  // create 1 prompt for each topic
+  const prompts = []
+  for (let i = 0; i < characterFile.adjectives.length; i++) {
+    prompts.push(
+      postPrompt({
+        name,
+        twitterUsername,
+        character: characterFile,
+        adjective: characterFile.adjectives[i],
+      })
+    )
+  }
+
+  const togetherPromises = prompts.map((prompt) => {
+    return createTogetherPromise(prompt.prompt, prompt.adjective)
   })
 
   let posts = []
   const responses = await Promise.all(togetherPromises)
 
   for (const response of responses) {
-    if (response.choices[0].message && response.choices[0].message.content) {
+    if (
+      response.response.choices[0].message &&
+      response.response.choices[0].message.content
+    ) {
       try {
         const parsedPost = parsePostResponse(
-          response.choices[0].message.content
+          response.response.choices[0].message.content
         )
         if (parsedPost && parsedPost.post) {
-          posts.push(parsedPost.post)
+          posts.push({
+            adjective: response.adjective,
+            post: parsedPost.post,
+          })
         } else {
           console.error("No post in response", response)
         }

@@ -21,14 +21,15 @@ export const businessesTable = pgTable("businesses", {
   postLength: text("post_length").notNull(),
   perspective: text("perspective").notNull(),
   targetAudience: text("target_audience").notNull(),
-  conversionFunnel: text("conversion_funnel").notNull(),
-  productDescription: text("product_description").notNull(),
-  audienceInformation: text("audience_information").notNull(),
-  pitchDirections: text("pitch_directions").notNull(),
-  productExplanation: text("product_explanation").notNull(),
+  conversionFunnel: text("conversion_funnel"),
+  productDescription: text("product_description"),
+  audienceInformation: text("audience_information"),
+  pitchDirections: text("pitch_directions"),
+  productExplanation: text("product_explanation"),
   agentFocus: text("agent_focus").notNull(),
-  competitor: text("competitor").notNull(),
-  contactList: text("contact_list").notNull(),
+
+  competitor: text("competitor"),
+  contactList: text("contact_list"),
   inspirationWebsites: text("inspiration_websites")
     .array()
     .notNull()

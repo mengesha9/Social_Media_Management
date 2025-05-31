@@ -38,7 +38,7 @@ export default function MainPage() {
 
       await createCheckoutSession({
         priceId: catalog.products[0].defaultPrice.id,
-        successUrl: `${origin}/accounts/pending-access?checkout=success`,
+        successUrl: `${origin}/accounts/payment-success?checkout=success`,
         cancelUrl: `${origin}/accounts/pending-access?checkout=failed`,
         type: "product",
         quantity: 1,

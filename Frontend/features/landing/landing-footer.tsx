@@ -183,7 +183,7 @@ const LandingFooter = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 transition-colors disabled:opacity-70 cursor-pointer"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer rounded-md px-4 py-2 transition-colors disabled:opacity-70"
               >
                 {isSubmitting ? "Subscribing..." : "Subscribe"}
               </button>
@@ -194,7 +194,7 @@ const LandingFooter = () => {
         <div className="bg-border mt-8 h-px w-full" />
         <div className="flex w-full flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-end">
           <p className="text-muted-foreground text-sm">
-            © 2025 HeySquib is a product of HeySquib, Inc. All rights reserved.
+            Copyright © 2025 HeySquib, Inc. All Rights Reserved
           </p>
           <ul className="flex flex-row gap-4">
             {content.company.map((item, index) => (

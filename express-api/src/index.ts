@@ -6,7 +6,6 @@ import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
 import charactersRouter from "./routes/character-routes"
 import analyticsRouter from "./analytics/analytics-routes"
-import scraperRouter from "./routes/scrape-routes"
 import os from "os"
 import swaggerUi from "swagger-ui-express"
 import { swaggerSpec } from "./swagger"
@@ -50,7 +49,6 @@ app.use("/actions", actionsRouter)
 app.use("/agents", agentsRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
-app.use("/scrape", scraperRouter)
 
 // Health check route
 app.get("/health", (req, res) => {

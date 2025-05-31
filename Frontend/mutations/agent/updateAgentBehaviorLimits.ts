@@ -11,10 +11,9 @@ export const updateAgentBehaviorLimits = async (
   settings: z.infer<typeof agentSettingsSchema>
 ) => {
   try {
-    console.log("settings", settings)
     const parsed = agentSettingsSchema.safeParse(settings)
     if (!parsed.success) {
-      return { data: null, error: "Invalid settings" }
+      return { data: null, error: parsed.error.message }
     }
     const { data, error } = await getUserInfo()
     if (error || !data) {

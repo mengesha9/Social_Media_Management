@@ -32,10 +32,16 @@ export class TwitterTimelineClient {
   private state: any;
   private stopProcessingActions = false;
   private loopTimeoutId: ReturnType<typeof setTimeout> | null = null;
-  private quotesLeft: number;
-  private likesLeft: number;
-  private repostsLeft: number;
-  private repliesLeft: number;
+
+  private canLike: boolean;
+  private canRepost: boolean;
+  private canQuote: boolean;
+  private canReply: boolean;
+
+  private likeTimeout: ReturnType<typeof setTimeout> | null = null;
+  private repostTimeout: ReturnType<typeof setTimeout> | null = null;
+  private quoteTimeout: ReturnType<typeof setTimeout> | null = null;
+  private replyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(client: ClientBase, runtime: IAgentRuntime, state: any) {
     this.client = client;
@@ -45,10 +51,17 @@ export class TwitterTimelineClient {
     this.stopProcessingActions = false;
     this.loopTimeoutId = null;
 
-    this.quotesLeft = this.runtime.getSetting('MAX_QUOTES_PER_DAY');
-    this.likesLeft = this.runtime.getSetting('MAX_LIKES_PER_DAY');
-    this.repostsLeft = this.runtime.getSetting('MAX_REPOSTS_PER_DAY');
-    this.repliesLeft = this.runtime.getSetting('MAX_REPLIES_PER_DAY');
+    // so, to manage individual limits on how often we can like,repost,etc.
+    // we are going to keep booleans that will be checked at interaction time:
+    this.canLike = false;
+    this.canRepost = false;
+    this.canQuote = false;
+    this.canReply = false;
+    // Now, we are going to manage this with timeouts.
+    this.likeTimeout = null;
+    this.repostTimeout = null;
+    this.quoteTimeout = null;
+    this.replyTimeout = null;
 
     this.timelineType =
       this.state?.TWITTER_TIMELINE_MODE || this.runtime.getSetting('TWITTER_TIMELINE_MODE');
@@ -56,23 +69,58 @@ export class TwitterTimelineClient {
 
   async start() {
     const handleTwitterTimelineLoop = () => {
-      logger.info('Starting Twitter timeline loop');
-
       if (this.stopProcessingActions) {
         logger.info('Twitter timeline loop stopped');
         return;
       }
 
-      // in prod, action interval will be random between 30 mins and 1 hour
-      // const actionInterval = Math.floor(Math.random() * 1800000) + 1800000;
+      const likeTimeout = 86400000 / this.runtime.getSetting('MAX_LIKES_PER_DAY');
+      const repostTimeout = 86400000 / this.runtime.getSetting('MAX_REPOSTS_PER_DAY');
+      const quoteTimeout = 86400000 / this.runtime.getSetting('MAX_QUOTES_PER_DAY');
+      const replyTimeout = 86400000 / (this.runtime.getSetting('MAX_REPLIES_PER_DAY') * 1.2); // slightly boost replies since it doesn't like to do them as much
 
-      // we can also use this.runtime.getSetting('TWITTER_TIMELINE_POLL_INTERVAL')
+      // if it has used its like, and there isn't a timeout already set, set one
+      if (!this.likeTimeout && !this.canLike) {
+        this.likeTimeout = setTimeout(() => {
+          this.canLike = true;
+          this.likeTimeout = null;
+        }, likeTimeout);
+      }
 
-      // in dev, action interval will be 1 minute
-      const actionInterval = 60;
+      // if it has used its repost, and there isn't a timeout already set, set one
+      if (!this.repostTimeout && !this.canRepost) {
+        this.repostTimeout = setTimeout(() => {
+          this.canRepost = true;
+          this.repostTimeout = null;
+        }, repostTimeout);
+      }
 
-      this.handleTimeline();
-      this.loopTimeoutId = setTimeout(handleTwitterTimelineLoop, actionInterval * 1000);
+      // if it has used its quote, and there isn't a timeout already set, set one
+      if (!this.quoteTimeout && !this.canQuote) {
+        this.quoteTimeout = setTimeout(() => {
+          this.canQuote = true;
+          this.quoteTimeout = null;
+        }, quoteTimeout);
+      }
+
+      // if it has used its reply, and there isn't a timeout already set, set one
+      if (!this.replyTimeout && !this.canReply) {
+        this.replyTimeout = setTimeout(() => {
+          this.canReply = true;
+          this.replyTimeout = null;
+        }, replyTimeout);
+      }
+
+      // Only process timeline if it can do something.
+      if (this.canReply || this.canQuote || this.canRepost || this.canLike) {
+        this.handleTimeline();
+      }
+      // Run the check 2 minutes.
+      logger.info(
+        `We ${this.canLike ? 'can' : 'cannot'} like, ${this.canRepost ? 'can' : 'cannot'} repost, ${this.canQuote ? 'can' : 'cannot'} quote, ${this.canReply ? 'can' : 'cannot'} reply`
+      );
+      const interval = 2 * 60 * 1000;
+      this.loopTimeoutId = setTimeout(handleTwitterTimelineLoop, interval);
     };
     handleTwitterTimelineLoop();
   }
@@ -138,15 +186,12 @@ export class TwitterTimelineClient {
   }
 
   async handleTimeline() {
-    console.log('Start Hanldeling Twitter Timeline');
-
     if (this.stopProcessingActions) {
       logger.info('Twitter timeline loop stopped');
       return;
     }
 
-    const tweets = await this.getTimeline(50);
-    logger.info(`Found ${tweets.length} tweets to process`);
+    const tweets = await this.getTimeline(20);
     // const maxActionsPerCycle = 20;
 
     // adding this everywhere that wont break it if stopped part way through
@@ -208,6 +253,8 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
         }
 
         const { actions } = parseActionResponseFromText(actionResponse.trim());
+
+        logger.info('We got actions: ', actions);
 
         tweetDecisions.push({
           tweet: tweet,
@@ -289,19 +336,31 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
         // Execute actions
 
         if (actionResponse.like && this.runtime.getSetting('LIKE_BEHAVIOR') !== 'disabled') {
-          this.handleLikeAction(tweet);
+          if (this.canLike) {
+            this.handleLikeAction(tweet);
+            this.canLike = false;
+          }
         }
 
         if (actionResponse.retweet && this.runtime.getSetting('REPOST_BEHAVIOR') !== 'disabled') {
-          this.handleRetweetAction(tweet);
+          if (this.canRepost) {
+            this.handleRetweetAction(tweet);
+            this.canRepost = false;
+          }
         }
 
         if (actionResponse.quote && this.runtime.getSetting('QUOTE_BEHAVIOR') !== 'disabled') {
-          this.handleQuoteAction(tweet);
+          if (this.canQuote) {
+            this.handleQuoteAction(tweet);
+            this.canQuote = false;
+          }
         }
 
         if (actionResponse.reply && this.runtime.getSetting('REPLY_BEHAVIOR') !== 'disabled') {
-          this.handleReplyAction(tweet);
+          if (this.canReply) {
+            this.handleReplyAction(tweet);
+            this.canReply = false;
+          }
         }
       } catch (error) {
         logger.error(`Error processing tweet ${tweet.id}:`, error);

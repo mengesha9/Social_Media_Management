@@ -6,6 +6,7 @@ import {
 } from "../metrics/metrics-schema"
 import { elizaAgentTable } from ".."
 import { businessesTable } from "../tracking/business-tracking-schema"
+import { processTable } from "../admin-dashboard/process-schema"
 
 export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   agents: many(elizaAgentTable),
@@ -14,5 +15,9 @@ export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   business: one(businessesTable, {
     fields: [usersTable.id],
     references: [businessesTable.userId],
+  }),
+  onboardingProcess: one(processTable, {
+    fields: [usersTable.id],
+    references: [processTable.userId],
   }),
 }))

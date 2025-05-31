@@ -7,12 +7,14 @@ import SquibIcon from "@/components/interface/squib-icon"
 export default function DesktopNav() {
   return (
     <div className="fixed top-0 z-50 w-full border-b bg-white shadow-sm">
-      <nav className="relative mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 py-6">
-        <Link href="/#hero">
-          <SquibIcon className="w-25" />
-        </Link>
+      <nav className="relative mx-auto grid w-full max-w-screen-xl grid-cols-3 items-center px-4 py-6">
+        <div className="flex justify-start">
+          <Link href="/#hero">
+            <SquibIcon className="w-25" />
+          </Link>
+        </div>
 
-        <ul className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-6 md:flex">
+        <ul className="hidden items-center justify-center gap-6 md:flex">
           {links.map(({ label, href }, index) => (
             <li key={index}>
               <Link
