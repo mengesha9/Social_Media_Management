@@ -1,305 +1,134 @@
 "use client"
 
-import InputCollection from "@/components/custom/input-collection"
-import InputContent from "@/components/custom/input-content"
 import { Button } from "@/components/ui/button"
-import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { charactersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
+import { motion } from "framer-motion"
+import { useState } from "react"
+import CharacterCurationTabs from "./ui/character-curation-tabs"
 
-const messageExampleSchema = z.object({
-  user: z.string(),
-  content: z.object({
-    text: z.string(),
-  }),
-})
+type MessageExample = {
+  user: string
+  content: { text: string } | Record<string, unknown>
+}
 
-const characterAttributeSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  username: z.string().min(1, "Username is required"),
-  websites: z.string(),
-  bio: z.array(z.string()),
-  lore: z.array(z.string()),
-  adjectives: z.array(z.string()),
-  knowledge: z.array(z.string()),
-  postExamples: z.array(z.string()),
-  topics: z.array(z.string()),
-  messageExamples: z.array(z.array(messageExampleSchema)),
-  style: z.object({
-    all: z.array(z.string()),
-    chat: z.array(z.string()),
-    post: z.array(z.string()),
-  }),
-})
+type Character = InferSelectModel<typeof charactersTable>
 
-type CharacterFormData = z.infer<typeof characterAttributeSchema>
+interface CurationCharacterProps {
+  character: Character
+}
 
-export default function CurationCharacter({
-  character,
-}: {
-  character: InferSelectModel<typeof charactersTable>
-}) {
-  const form = useForm<CharacterFormData>({
-    resolver: zodResolver(characterAttributeSchema),
-    defaultValues: {
-      name: character.name,
-      username: character.username,
-      websites: character.websites,
-      bio: character.bio,
-      lore: character.lore,
-      adjectives: character.adjectives,
-      knowledge: character.knowledge,
-      postExamples: character.postExamples,
-      topics: character.topics,
-      messageExamples: character.messageExamples,
-      style: character.style,
-    },
-  })
+export default function CurationCharacter({ character }: CurationCharacterProps) {
+  const [characterData, setCharacterData] = useState<Character>(character)
+  const [hasChanges, setHasChanges] = useState(false)
 
-  const handleSubmit = (data: CharacterFormData) => {
-    console.log(data)
+  // Handle save functions for each field
+  const handleBioSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      bio: items
+    })
+    setHasChanges(true)
+  }
+
+  const handleTopicsSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      topics: items
+    })
+    setHasChanges(true)
+  }
+
+  const handleAdjectivesSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      adjectives: items
+    })
+    setHasChanges(true)
+  }
+
+  const handleLoreSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      lore: items
+    })
+    setHasChanges(true)
+  }
+
+  const handleKnowledgeSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      knowledge: items
+    })
+    setHasChanges(true)
+  }
+
+  const handlePostExamplesSave = (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      postExamples: items
+    })
+    setHasChanges(true)
+  }
+
+  const handleMessageExamplesSave = (conversations: MessageExample[][]) => {
+    setCharacterData({
+      ...characterData,
+      messageExamples: conversations as unknown as typeof characterData.messageExamples
+    })
+    setHasChanges(true)
+  }
+
+  const handleStyleSave = (type: string) => (items: string[]) => {
+    setCharacterData({
+      ...characterData,
+      style: {
+        ...(characterData.style || {}),
+        [type]: items
+      }
+    })
+    setHasChanges(true)
+  }
+
+  const handleSaveAll = async () => {
+    // TODO: Implement actual save to database
+    console.log("Saving character data:", characterData)
+    setHasChanges(false)
+    // You would call your API endpoint here to save the data
   }
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="flex flex-col gap-4"
+    <div className="w-full space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
       >
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+        <div className="flex items-center justify-between mb-6">
+          <div className="space-y-2">
+            <div className="text-xs text-gray-400 space-y-1">
+              <p><span className="font-medium">Character ID:</span> {characterData.id}</p>
+              <p><span className="font-medium">User ID:</span> {characterData.userId}</p>
+            </div>
+          </div>
+          {hasChanges && (
+            <Button onClick={handleSaveAll} className="bg-green-600 hover:bg-green-700">
+              Save Changes
+            </Button>
           )}
+        </div>
+        <CharacterCurationTabs
+          characterData={characterData}
+          onBioSave={handleBioSave}
+          onTopicsSave={handleTopicsSave}
+          onAdjectivesSave={handleAdjectivesSave}
+          onLoreSave={handleLoreSave}
+          onKnowledgeSave={handleKnowledgeSave}
+          onPostExamplesSave={handlePostExamplesSave}
+          onMessageExamplesSave={handleMessageExamplesSave}
+          onStyleSave={handleStyleSave}
         />
-        <FormField
-          control={form.control}
-          name="username"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="websites"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Websites</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="bio"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Bio</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a bio"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="lore"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Lore</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a lore"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="adjectives"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Adjectives</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add an adjective"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="knowledge"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Knowledge</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a knowledge"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="postExamples"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Post Examples</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a post example"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="topics"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Topics</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a topic"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="messageExamples"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Message Examples</FormLabel>
-              <FormControl>
-                <InputContent
-                  value={field.value[0] || []}
-                  onChange={(newValue) => {
-                    const newExamples = [...field.value]
-                    newExamples[0] = newValue
-                    field.onChange(newExamples)
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="style.all"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>General Style</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a general style"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="style.chat"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Chat Style</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a chat style"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="style.post"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Post Style</FormLabel>
-              <FormControl>
-                <InputCollection
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Add a post style"
-                  buttonText="Add"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button type="submit">Save</Button>
-      </form>
-    </Form>
+      </motion.div>
+    </div>
   )
 }

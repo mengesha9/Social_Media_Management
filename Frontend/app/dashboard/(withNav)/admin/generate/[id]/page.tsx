@@ -1,3 +1,4 @@
+import PageHeader from "@/components/interface/page-header"
 import CurationContent from "@/features/admin/curation/curation-content"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchSheetUser } from "@/mutations/admin/collections/fetchSheetUser"
@@ -33,9 +34,12 @@ export default async function AdminCurationPage({
   }
 
   return (
-    <CurationContent
-      character={characterData.character}
-      user={characterData.user}
-    />
+    <div className="relative flex min-h-screen flex-col">
+      <PageHeader>Character Curation</PageHeader>
+      <CurationContent
+        character={characterData.character}
+        user={characterData.user}
+      />
+    </div>
   )
 }
