@@ -1,48 +1,83 @@
-import dotenv from 'dotenv';
+import * as dotenv from 'dotenv';
 dotenv.config({path: '../../.env'});
 
 import puppeteer from 'puppeteer-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+import { Browser, Page, ElementHandle } from 'puppeteer';
 
+// Type definitions
+interface VerificationOptions {
+  cookies?: string | Cookie[];
+  proxy?: string;
+  userAgent?: string;
+  proxies?: string[];
+}
 
-// Configure advanced stealth
-puppeteer.use(StealthPlugin({
-  enabledEvasions: new Set([
-    'chrome.app',
-    'chrome.csi', 
-    'chrome.loadTimes',
-    'chrome.runtime',
-    'defaultArgs',
-    'iframe.contentWindow',
-    'media.codecs',
-    'navigator.hardwareConcurrency',
-    'navigator.languages', 
-    'navigator.permissions',
-    'navigator.plugins',
-    'navigator.webdriver',
-    'sourceurl',
-    'user-agent-override',
-    'webgl.vendor',
-    'window.outerdimensions'
-  ])
-}));
+interface VerificationResult {
+  code: number; // 0 = success, 1 = failure/error
+  valid: boolean | null;
+  message: string;
+  error?: string;
+}
 
-class CloudflareBypassCredentialVerifier {
-  constructor(options = {}) {
-    this.browser = null;  // @ts-ignore
-    this.page = null; // @ts-ignore 
-    this.cookies = options.cookies; // @ts-ignore
-    this.proxy = options.proxy; // @ts-ignore
-    this.userAgent = options.userAgent; // @ts-ignore
-    this.sessionId = Math.random().toString(36).substring(7); // @ts-ignore
-    
-    // Default residential proxy list (you can add your own)
-      this.proxies = options.proxies || []; // @ts-ignore
-    this.currentProxyIndex = 0; // @ts-ignore
+interface BrowserFingerprint {
+  screen: { width: number; height: number };
+  userAgent: string;
+}
+
+interface Cookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  httpOnly: boolean;
+  secure: boolean;
+  sameSite: string;
+}
+
+// Extend Window interface for browser modifications
+declare global {
+  interface Window {
+    chrome?: {
+      runtime: any;
+      app: any;
+      csi: any;
+      loadTimes: () => any;
+    };
+    cdc_adoQpoasnfa76pfcZLmcfl_Array?: any;
+    cdc_adoQpoasnfa76pfcZLmcfl_Promise?: any;
+    cdc_adoQpoasnfa76pfcZLmcfl_Symbol?: any;
   }
+}
 
-  // Generate realistic browser fingerprint
-  generateFingerprint() {
+/**
+ * Verify Twitter credentials with advanced Cloudflare bypass capabilities
+ * @param username - Twitter username
+ * @param password - Twitter password  
+ * @param email - Twitter email
+ * @param options - Optional configuration
+ * @returns Verification result with valid, message, and optional error properties
+ */
+export async function verifyTwitterCredentials(
+  username: string, 
+  password: string, 
+  email: string, 
+  options: VerificationOptions = {}
+): Promise<VerificationResult> {
+  
+  // Initialize state variables
+  let browser: Browser | null = null;
+  let page: Page | null = null;
+  const cookies = options.cookies;
+  let currentProxy = options.proxy;
+  const userAgent = options.userAgent;
+  const sessionId = Math.random().toString(36).substring(7);
+  const proxies = options.proxies || [];
+  let currentProxyIndex = 0;
+
+  /**
+   * Generate realistic browser fingerprint
+   */
+  function generateFingerprint(): BrowserFingerprint {
     const screens = [
       { width: 1920, height: 1080 },
       { width: 1366, height: 768 },
@@ -59,13 +94,15 @@ class CloudflareBypassCredentialVerifier {
     ];
 
     const screen = screens[Math.floor(Math.random() * screens.length)];
-    const userAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
+    const userAgentString = userAgents[Math.floor(Math.random() * userAgents.length)];
     
-    return { screen, userAgent };
+    return { screen, userAgent: userAgentString };
   }
 
-  // Parse cookies from string format
-  parseCookies(cookieString: string) {
+  /**
+   * Parse cookies from string format
+   */
+  function parseCookies(cookieString: string): Cookie[] {
     if (!cookieString) return [];
     
     return cookieString.split(';').map((cookie: string) => {
@@ -81,86 +118,148 @@ class CloudflareBypassCredentialVerifier {
         secure: true,
         sameSite: 'None'
       };
-    }).filter(Boolean);
+    }).filter(Boolean) as Cookie[];
   }
 
-  // Get next proxy in rotation
-  getNextProxy() {
-    if (!this.proxies.length) return null;
+  /**
+   * Get next proxy in rotation
+   */
+  function getNextProxy(): string | null {
+    if (!proxies.length) return null;
     
-    const proxy = this.proxies[this.currentProxyIndex];
-    this.currentProxyIndex = (this.currentProxyIndex + 1) % this.proxies.length;
-    return proxy;
+    const proxyUrl = proxies[currentProxyIndex];
+    currentProxyIndex = (currentProxyIndex + 1) % proxies.length;
+    return proxyUrl;
   }
 
-  async createStealthBrowser() {
-    const fingerprint = this.generateFingerprint();
-    const proxy = this.proxy || this.getNextProxy();
+  /**
+   * Human-like delay
+   */
+  async function humanDelay(min: number, max: number): Promise<void> {
+    const delay = Math.floor(Math.random() * (max - min + 1)) + min;
+    console.log(`⏱️ Human delay: ${delay}ms`);
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
+
+  /**
+   * Take debug screenshot
+   */
+  async function takeDebugScreenshot(name: string): Promise<void> {
+    try {
+      if (!page) return;
+      const filename = `debug-${name}-${Date.now()}.png` as const;
+      await page.screenshot({ path: filename, fullPage: true });
+      console.log(`📸 Debug screenshot: ${filename}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.log(`Screenshot error: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Clean up browser resources
+   */
+  async function cleanup(): Promise<void> {
+    try {
+      if (browser) {
+        await browser.close();
+        console.log('🧹 Browser cleaned up');
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.log(`Cleanup error: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Create stealth browser instance with anti-detection measures
+   */
+  async function createStealthBrowser(): Promise<Page> {
+    const fingerprint = generateFingerprint();
+    const proxyUrl = currentProxy || getNextProxy();
     
-    console.log(`🎭 Creating stealth browser (Session: ${this.sessionId})...`);
-    if (proxy) console.log(`🌐 Using proxy: ${proxy.replace(/\/\/.*:.*@/, '//***:***@')}`);
+    console.log(`🎭 Creating stealth browser (Session: ${sessionId})...`);
+    if (proxyUrl) console.log(`🌐 Using proxy: ${proxyUrl.replace(/\/\/.*:.*@/, '//***:***@')}`);
 
     const browserArgs = [
       '--no-sandbox',
       '--disable-setuid-sandbox', 
       '--disable-dev-shm-usage',
-      '--disable-accelerated-2d-canvas',
-      '--no-first-run',
-      '--no-zygote',
       '--disable-gpu',
       '--disable-web-security',
       '--disable-features=VizDisplayCompositor',
-      '--disable-features=site-per-process',
       '--disable-blink-features=AutomationControlled',
       '--disable-background-networking',
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows',
-      '--disable-client-side-phishing-detection',
-      '--disable-component-update',
-      '--disable-default-apps',
-      '--disable-domain-reliability',
       '--disable-extensions',
-      '--disable-features=TranslateUI',
       '--disable-hang-monitor',
       '--disable-ipc-flooding-protection',
       '--disable-popup-blocking',
-      '--disable-prompt-on-repost',
       '--disable-sync',
       '--disable-translate',
-      '--metrics-recording-only',
       '--no-default-browser-check',
-      '--no-pings',
-      '--password-store=basic',
-      '--use-mock-keychain',
       '--hide-scrollbars',
       '--mute-audio',
       `--window-size=${fingerprint.screen.width},${fingerprint.screen.height}`,
-      '--disable-features=VizDisplayCompositor'
+      // Comprehensive SSL/TLS fixes for EPROTO errors
+      '--ignore-ssl-errors=true',
+      '--ignore-certificate-errors',
+      '--ignore-certificate-errors-spki-list',
+      '--allow-running-insecure-content',
+      '--ssl-version-fallback-min=tls1',
+      '--ssl-key-log-file=/dev/null', // Disable SSL key logging
+      '--disable-web-security',
+      '--disable-features=VizDisplayCompositor',
+      '--ignore-urlfetcher-cert-requests',
+      '--disable-bundled-ppapi-flash',
+      '--disable-ipc-flooding-protection',
+      '--enable-features=NetworkService',
+      '--force-fieldtrials=NetworkService/Enabled',
+      // Additional SSL protocol handling
+      '--ssl-version-max=tls1.3',
+      '--ssl-version-min=tls1.0',
+      '--enable-quic',
+      '--enable-tcp-fast-open',
+      '--max-ssl-cert-verification-depth=0',
+      '--disable-dev-shm-usage',
+      '--no-zygote'
     ];
 
     // Add proxy if available
-    if (proxy) {
-      browserArgs.push(`--proxy-server=${proxy}`);
+    if (proxyUrl) {
+      console.log(`🌐 Adding proxy configuration: ${proxyUrl.replace(/\/\/.*:.*@/, '//***:***@')}`);
+      browserArgs.push(`--proxy-server=${proxyUrl}`);
+      // Additional proxy-related SSL handling
+      browserArgs.push('--proxy-bypass-list=<-loopback>');
+      browserArgs.push('--host-resolver-rules=MAP * 0.0.0.0 , EXCLUDE localhost');
+    } else {
+      console.log('🔄 No proxy configured - using direct connection');
     }
 
-    this.browser = await puppeteer.launch({
+    browser = await puppeteer.launch({
       headless: false, // Keep visible for debugging
       args: browserArgs,
       ignoreDefaultArgs: ['--enable-automation'],
       defaultViewport: null,
+      timeout: 60000, // Increase timeout to 60 seconds
       executablePath: process.platform === 'darwin' ? 
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 
         undefined
     });
 
-    this.page = await this.browser.newPage();
+    page = await browser.newPage();
+
+    // Set longer timeouts for network operations
+    page.setDefaultTimeout(60000);
+    page.setDefaultNavigationTimeout(60000);
 
     // Set user agent
-    await this.page.setUserAgent(fingerprint.userAgent);
+    await page.setUserAgent(fingerprint.userAgent);
 
     // Set realistic headers
-    await this.page.setExtraHTTPHeaders({
+    await page.setExtraHTTPHeaders({
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
       'Accept-Encoding': 'gzip, deflate, br',
       'Accept-Language': 'en-US,en;q=0.9',
@@ -178,7 +277,7 @@ class CloudflareBypassCredentialVerifier {
     });
 
     // Advanced anti-detection
-    await this.page.evaluateOnNewDocument(() => {
+    await page.evaluateOnNewDocument(() => {
       // Remove webdriver property
       Object.defineProperty(navigator, 'webdriver', {
         get: () => undefined,
@@ -206,26 +305,26 @@ class CloudflareBypassCredentialVerifier {
       });
 
       // Mock chrome runtime
-      window.chrome = {
+      (window as any).chrome = {
         runtime: {},
         app: {},
         csi: {},
         loadTimes: () => ({})
       };
 
-          // Remove automation traces
-          delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
-          delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
-          delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
+      // Remove automation traces
+      delete (window as any).cdc_adoQpoasnfa76pfcZLmcfl_Array;
+      delete (window as any).cdc_adoQpoasnfa76pfcZLmcfl_Promise;
+      delete (window as any).cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
 
-          // Override Date to appear more human
+      // Override Date to appear more human
       const originalDate = Date;
-      Date = new Proxy(Date, {
-        construct(target, args) {
+      (Date as any) = new Proxy(Date, {
+        construct(target: any, args: any[]) {
           if (args.length === 0) {
             return new originalDate();
           }
-          return new originalDate(...args);
+          return Reflect.construct(originalDate, args);
         }
       });
 
@@ -241,43 +340,86 @@ class CloudflareBypassCredentialVerifier {
     });
 
     // Set cookies if provided
-    if (this.cookies) {
+    if (cookies) {
       console.log('🍪 Setting session cookies...');
       try {
-        const cookieArray = typeof this.cookies === 'string' ? 
-          this.parseCookies(this.cookies) : this.cookies;
+        const cookieArray = typeof cookies === 'string' ? 
+          parseCookies(cookies) : cookies;
         
         if (cookieArray.length > 0) {
-          await this.page.setCookie(...cookieArray);
-            console.log(`✅ Set ${cookieArray.length} cookies`);
+          await page.setCookie(...(cookieArray as any));
+          console.log(`✅ Set ${cookieArray.length} cookies`);
         }
       } catch (error) {
-        console.log(`⚠️ Cookie error: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.log(`⚠️ Cookie error: ${errorMessage}`);
       }
     }
 
-    return this.page;
+    return page;
   }
 
-  async navigateWithRetry(url, maxRetries = 3) {
+  /**
+   * Wait for Cloudflare challenge completion
+   */
+  async function waitForCloudflareCompletion(timeout: number = 30000): Promise<boolean> {
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < timeout) {
+      try {
+        await humanDelay(2000, 3000);
+        
+        if (!page) return false;
+        
+        const content = await page.content();
+        const title = await page.title();
+        
+        if (!content.includes('Cloudflare') && 
+            !content.includes('cf-browser-verification') &&
+            !title.includes('Just a moment')) {
+          return true;
+        }
+        
+        // Look for and interact with Cloudflare elements if needed
+        const verifyButton = await page.$('#challenge-stage button, .cf-button, [data-testid="cf-chl-continue"]');
+        if (verifyButton) {
+          console.log('🔘 Found Cloudflare verify button, clicking...');
+          await verifyButton.click();
+          await humanDelay(3000, 5000);
+        }
+        
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.log(`Cloudflare wait error: ${errorMessage}`);
+      }
+    }
+    
+    return false;
+  }
+
+  /**
+   * Navigate with retry logic and Cloudflare detection
+   */
+  async function navigateWithRetry(url: string, maxRetries: number = 3): Promise<boolean> {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         console.log(`🌐 Navigation attempt ${attempt}/${maxRetries} to ${url}...`);
         
-        // Random delay before navigation
-        await this.humanDelay(2000, 4000);
+        if (!page) return false;
         
-        await this.page.goto(url, {
+        // Random delay before navigation
+        await humanDelay(2000, 4000);
+        
+        await page.goto(url, {
           waitUntil: 'domcontentloaded',
-          timeout: 45000
+          timeout: 60000 // Increased timeout
         });
 
         // Wait for potential Cloudflare challenge
-        await this.humanDelay(3000, 6000);
+        await humanDelay(3000, 6000);
 
-        const content = await this.page.content();
-        const title = await this.page.title();
-        const currentUrl = this.page.url();
+        const content = await page.content();
+        const title = await page.title();
 
         // Check for Cloudflare
         if (content.includes('Cloudflare') || 
@@ -291,9 +433,9 @@ class CloudflareBypassCredentialVerifier {
             console.log('🔄 Waiting for Cloudflare challenge to complete...');
             
             // Wait longer for Cloudflare to complete
-            await this.waitForCloudflareCompletion();
+            await waitForCloudflareCompletion();
             
-            const newContent = await this.page.content();
+            const newContent = await page.content();
             if (!newContent.includes('Cloudflare') && !newContent.includes('cf-browser-verification')) {
               console.log('✅ Cloudflare challenge passed!');
               return true;
@@ -301,8 +443,8 @@ class CloudflareBypassCredentialVerifier {
             
             // If still blocked, try with new proxy/session
             console.log('🔄 Still blocked, trying new session...');
-            await this.cleanup();
-            await this.createStealthBrowser();
+            await cleanup();
+            await createStealthBrowser();
             continue;
           }
         } else {
@@ -311,10 +453,33 @@ class CloudflareBypassCredentialVerifier {
         }
         
       } catch (error) {
-          console.log(`❌ Navigation attempt ${attempt} failed: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.log(`❌ Navigation attempt ${attempt} failed: ${errorMessage}`);
+        
+        // Check for SSL/TLS errors specifically
+        if (errorMessage.includes('EPROTO') || 
+            errorMessage.includes('SSL') || 
+            errorMessage.includes('TLS') ||
+            errorMessage.includes('CERT') ||
+            errorMessage.includes('certificate') ||
+            errorMessage.includes('WRONG_VERSION_NUMBER')) {
+          console.log('🔒 SSL/TLS error detected - this may be due to proxy or network configuration');
+          
+          // If using proxy and SSL error occurs, try without proxy
+          if (currentProxy || getNextProxy()) {
+            console.log('🔄 Retrying without proxy due to SSL issues...');
+            await cleanup();
+            // Temporarily disable proxy for next attempt
+            const originalProxy = currentProxy;
+            currentProxy = undefined; 
+            await createStealthBrowser();
+            currentProxy = originalProxy; // Restore original proxy setting
+            continue;
+          }
+        }
         
         if (attempt < maxRetries) {
-          await this.humanDelay(5000, 10000);
+          await humanDelay(5000, 10000);
         }
       }
     }
@@ -322,211 +487,16 @@ class CloudflareBypassCredentialVerifier {
     return false;
   }
 
-  async waitForCloudflareCompletion(timeout = 30000) {
-    const startTime = Date.now();
+  /**
+   * Wait for any of the provided selectors to appear
+   */
+  async function waitForAnySelector(selectors: string[], timeout: number = 10000): Promise<ElementHandle | null> {
+    if (!page) return null;
     
-    while (Date.now() - startTime < timeout) {
-      try {
-        await this.humanDelay(2000, 3000);
-        
-        const content = await this.page.content();
-        const title = await this.page.title();
-        
-        if (!content.includes('Cloudflare') && 
-            !content.includes('cf-browser-verification') &&
-            !title.includes('Just a moment')) {
-          return true;
-        }
-        
-        // Look for and interact with Cloudflare elements if needed
-        const verifyButton = await this.page.$('#challenge-stage button, .cf-button, [data-testid="cf-chl-continue"]');
-        if (verifyButton) {
-          console.log('🔘 Found Cloudflare verify button, clicking...');
-          await verifyButton.click();
-          await this.humanDelay(3000, 5000);
-        }
-        
-      } catch (error) {
-        console.log(`Cloudflare wait error: ${error.message}`);
-      }
-    }
-    
-    return false;
-  }
-
-  async verifyCredentials(username: string, password: string, email: string) {
-    try {
-      console.log('🔐 Starting advanced credential verification...');
-      
-      // Create stealth browser
-      await this.createStealthBrowser();
-      
-      // Navigate with retry logic
-      const navSuccess = await this.navigateWithRetry('https://x.com/i/flow/login');
-      if (!navSuccess) {
-        await this.cleanup();
-        return {
-          valid: null,
-          message: 'Failed to bypass Cloudflare protection',
-          error: 'CLOUDFLARE_BLOCK'
-        };
-      }
-
-      // STEP 1: Enter email/username
-      console.log('👤 Step 1: Entering email/username...');
-      
-      await this.humanDelay(2000, 4000);
-      
-      const usernameSelectors = [
-        'input[autocomplete="username"]',
-        'input[name="text"]', 
-        'input[placeholder*="phone"]',
-        'input[placeholder*="email"]',
-        'input[placeholder*="username"]',
-        'input[data-testid="ocfEnterTextTextInput"]'
-      ];
-      
-      const usernameField = await this.waitForAnySelector(usernameSelectors, 15000);
-      if (!usernameField) {
-        console.log('❌ Username field not found');
-        await this.takeDebugScreenshot('username-field-not-found');
-        await this.cleanup();
-        return {
-          valid: null,
-          message: 'Could not find username field',
-          error: 'USERNAME_FIELD_NOT_FOUND'
-        };
-      }
-
-      await this.humanTypeInField(usernameField, username);
-      await this.humanDelay(1000, 2000);
-      await this.page.keyboard.press('Enter');
-      await this.humanDelay(3000, 5000);
-
-      // STEP 2: Handle unusual activity if present
-      const currentContent = await this.page.content();
-      if (currentContent.includes('unusual login activity') || 
-          currentContent.includes('Enter your phone number or username')) {
-        
-        console.log('⚠️ Step 2: Unusual activity detected...');
-        
-        const phoneSelectors = [
-          'input[placeholder*="Phone"]',
-          'input[placeholder*="username"]',
-          'input[name="text"]'
-        ];
-        
-        const phoneField = await this.waitForAnySelector(phoneSelectors, 10000);
-        if (phoneField) {
-          await this.humanTypeInField(phoneField, username);
-          await this.humanDelay(1000, 2000);
-          await this.page.keyboard.press('Enter');
-          await this.humanDelay(3000, 5000);
-        }
-      }
-
-      // STEP 3: Enter password
-      console.log('🔑 Step 3: Entering password...');
-      
-      const passwordSelectors = [
-        'input[name="password"]',
-        'input[type="password"]',
-        'input[autocomplete="current-password"]'
-      ];
-      
-      const passwordField = await this.waitForAnySelector(passwordSelectors, 15000);
-      if (!passwordField) {
-        console.log('❌ Password field not found');
-        await this.takeDebugScreenshot('password-field-not-found');
-        await this.cleanup();
-        return {
-          valid: null,
-          message: 'Could not find password field',
-          error: 'PASSWORD_FIELD_NOT_FOUND'
-        };
-      }
-
-      await this.humanTypeInField(passwordField, password);
-      await this.humanDelay(1000, 2000);
-      await this.page.keyboard.press('Enter');
-      await this.humanDelay(5000, 8000);
-
-      // STEP 4: Check result
-      console.log('✅ Checking login result...');
-      
-      const finalUrl = this.page.url();
-      const finalContent = await this.page.content();
-      
-      // Success indicators
-      if (finalUrl.includes('/home') || 
-          finalUrl.includes('/following') ||
-          finalContent.includes('Home timeline') ||
-          finalContent.includes("What's happening")) {
-        
-        console.log('✅ Login successful!');
-        await this.cleanup();
-        return {
-          valid: true,
-          message: 'Credentials verified successfully'
-        };
-      }
-      
-      // Failure indicators
-      else if (finalContent.includes('Wrong password') ||
-               finalContent.includes('Sorry, we could not authenticate') ||
-               finalContent.includes('Enter a valid phone number') ||
-               finalContent.includes('did not match')) {
-        
-        console.log('❌ Invalid credentials');
-        await this.cleanup();
-        return {
-          valid: false,
-          message: 'Invalid username, password, or email'
-        };
-      }
-      
-      // Account issues
-      else if (finalContent.includes('suspended') ||
-               finalContent.includes('locked') ||
-               finalContent.includes('restricted')) {
-        
-        console.log('⚠️ Account suspended/locked');
-        await this.cleanup();
-        return {
-          valid: null,
-          message: 'Account appears to be suspended or locked',
-          error: 'ACCOUNT_SUSPENDED'
-        };
-      }
-      
-      // Unknown state
-      else {
-        console.log('⚠️ Unknown login state');
-        await this.takeDebugScreenshot('unknown-state');
-        await this.cleanup();
-        return {
-          valid: null,
-          message: 'Unable to determine login status',
-          error: 'UNCLEAR_RESPONSE'
-        };
-      }
-
-    } catch (error) {
-      console.log(`❌ Verification failed: ${error.message}`);
-      await this.cleanup();
-      return {
-        valid: null,
-        message: 'Verification failed due to technical error',
-        error: error.message
-      };
-    }
-  }
-
-  async waitForAnySelector(selectors, timeout = 10000) {
     for (const selector of selectors) {
       try {
-        await this.page.waitForSelector(selector, { timeout: 2000 });
-        const element = await this.page.$(selector);
+        await page.waitForSelector(selector, { timeout: 2000 });
+        const element = await page.$(selector);
         if (element) {
           console.log(`Found element with selector: ${selector}`);
           return element;
@@ -538,10 +508,13 @@ class CloudflareBypassCredentialVerifier {
     return null;
   }
 
-  async humanTypeInField(element, text) {
+  /**
+   * Type text in field with human-like delays
+   */
+  async function humanTypeInField(element: ElementHandle, text: string): Promise<void> {
     // Click and select all first
     await element.click({ clickCount: 3 });
-    await this.humanDelay(200, 500);
+    await humanDelay(200, 500);
     
     // Type with human-like delays
     for (let char of text) {
@@ -551,68 +524,323 @@ class CloudflareBypassCredentialVerifier {
       
       // Occasional longer pauses
       if (Math.random() < 0.15) {
-        await this.humanDelay(200, 600);
+        await humanDelay(200, 600);
       }
     }
   }
 
-  async humanDelay(min, max) {
-    const delay = Math.floor(Math.random() * (max - min + 1)) + min;
-    console.log(`⏱️ Human delay: ${delay}ms`);
-    await new Promise(resolve => setTimeout(resolve, delay));
-  }
-
-  async takeDebugScreenshot(name) {
-    try {
-      const filename = `debug-${name}-${Date.now()}.png`;
-      await this.page.screenshot({ path: filename, fullPage: true });
-      console.log(`📸 Debug screenshot: ${filename}`);
-    } catch (error) {
-      console.log(`Screenshot error: ${error.message}`);
+  // Main verification logic
+  try {
+    console.log('🔐 Starting advanced credential verification...');
+    
+    // Create stealth browser
+    await createStealthBrowser();
+    
+    // Navigate with retry logic
+    const navSuccess = await navigateWithRetry('https://x.com/i/flow/login');
+    if (!navSuccess) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Failed to bypass Cloudflare protection',
+        error: 'CLOUDFLARE_BLOCK'
+      };
     }
-  }
 
-  async cleanup() {
-    try {
-      if (this.browser) {
-        await this.browser.close();
-        console.log('🧹 Browser cleaned up');
+    if (!page) {
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Browser page not available',
+        error: 'PAGE_NOT_AVAILABLE'
+      };
+    }
+
+    // STEP 1: Enter email/username
+    console.log('👤 Step 1: Entering email/username...');
+    
+    await humanDelay(2000, 4000);
+    
+    const usernameSelectors = [
+      'input[autocomplete="username"]',
+      'input[name="text"]', 
+      'input[placeholder*="phone"]',
+      'input[placeholder*="email"]',
+      'input[placeholder*="username"]',
+      'input[data-testid="ocfEnterTextTextInput"]'
+    ];
+    
+    const usernameField = await waitForAnySelector(usernameSelectors, 15000);
+    if (!usernameField) {
+      console.log('❌ Username field not found');
+      await takeDebugScreenshot('username-field-not-found');
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Could not find username field',
+        error: 'USERNAME_FIELD_NOT_FOUND'
       }
-    } catch (error) {
-      console.log(`Cleanup error: ${error.message}`);
+      };
+
+    await humanTypeInField(usernameField, username);
+    await humanDelay(1000, 2000);
+    await page!.keyboard.press('Enter');
+    await humanDelay(3000, 5000);
+
+    // STEP 2: Handle unusual activity if present
+    const currentContent = await page!.content();
+    if (currentContent.includes('unusual login activity') || 
+        currentContent.includes('Enter your phone number or username')) {
+      
+      console.log('⚠️ Step 2: Unusual activity detected...');
+      
+      const phoneSelectors = [
+        'input[placeholder*="Phone"]',
+        'input[placeholder*="username"]',
+        'input[name="text"]'
+      ];
+      
+      const phoneField = await waitForAnySelector(phoneSelectors, 10000);
+      if (phoneField) {
+        await humanTypeInField(phoneField, username);
+        await humanDelay(1000, 2000);
+        await page!.keyboard.press('Enter');
+        await humanDelay(3000, 5000);
+      }
     }
+
+    // STEP 3: Enter password
+    console.log('🔑 Step 3: Entering password...');
+    
+    const passwordSelectors = [
+      'input[name="password"]',
+      'input[type="password"]',
+      'input[autocomplete="current-password"]'
+    ];
+    
+    const passwordField = await waitForAnySelector(passwordSelectors, 15000);
+    if (!passwordField) {
+      console.log('❌ Password field not found');
+      await takeDebugScreenshot('password-field-not-found');
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Could not find password field',
+        error: 'PASSWORD_FIELD_NOT_FOUND'
+      };
+    }
+
+    await humanTypeInField(passwordField, password);
+    await humanDelay(1000, 2000);
+    await page!.keyboard.press('Enter');
+    await humanDelay(5000, 8000);
+
+    // STEP 4: Check result
+    console.log('✅ Checking login result...');
+    
+    const finalUrl = page!.url();
+    const finalContent = await page!.content();
+    
+    // Success indicator - specifically check for home URL
+    if (finalUrl === 'https://x.com/home') {
+      console.log('✅ Login successful!');
+      await cleanup();
+      return {
+        code: 0,
+        valid: true,
+        message: 'Credentials verified successfully - logged into Twitter home page'
+      };
+    }
+    
+    // Additional success indicators as fallback
+    else if (finalUrl.includes('/home') || 
+        finalUrl.includes('/following') ||
+        finalContent.includes('Home timeline') ||
+        finalContent.includes("What's happening")) {
+      
+      console.log('✅ Login successful (fallback detection)!');
+      await cleanup();
+      return {
+        code: 0,
+        valid: true,
+        message: 'Credentials verified successfully'
+      };
+    }
+    
+    // Failure indicators
+    else if (finalContent.includes('Wrong password') ||
+             finalContent.includes('Sorry, we could not authenticate') ||
+             finalContent.includes('Enter a valid phone number') ||
+             finalContent.includes('did not match')) {
+      
+      console.log('❌ Invalid credentials');
+      await cleanup();
+      return {
+        code: 1,
+        valid: false,
+        message: 'Invalid username, password, or email'
+      };
+    }
+    
+    // Account issues
+    else if (finalContent.includes('suspended') ||
+             finalContent.includes('locked') ||
+             finalContent.includes('restricted')) {
+      
+      console.log('⚠️ Account suspended/locked');
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Account appears to be suspended or locked',
+        error: 'ACCOUNT_SUSPENDED'
+      };
+    }
+    
+    // Unknown state - treat as failure
+    else {
+      console.log('⚠️ Unknown login state - treating as failure');
+      console.log(`Current URL: ${finalUrl}`);
+      await takeDebugScreenshot('unknown-state');
+      await cleanup();
+      return {
+        code: 1,
+        valid: null,
+        message: 'Unable to determine login status',
+        error: 'UNCLEAR_RESPONSE'
+      };
+    }
+
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.log(`❌ Verification failed: ${errorMessage}`);
+    await cleanup();
+    return {
+      code: 1,
+      valid: null,
+      message: 'Verification failed due to technical error',
+      error: errorMessage
+    };
   }
 }
 
-// Test function
-async function testWithCloudflareBypass() {
-  // Example with cookies and proxy
-  const options = {
-    cookies: process.env.TWITTER_COOKIES,
-    proxy: process.env.PROXY_URL, // e.g., 'http://user:pass@proxy:port'
-    proxies: [
-      // Add your rotating proxies here
-    ]
-  };
-  
-  const verifier = new CloudflareBypassCredentialVerifier(options);
+// Test function to run when file is executed directly
+async function runTest(): Promise<void> {
+  console.log('🚀 Starting Twitter Login Authentication Test');
+  console.log('=====================================');
   
   const username = process.env.TWITTER_USERNAME;
   const password = process.env.TWITTER_PASSWORD;
   const email = process.env.TWITTER_EMAIL;
   
   if (!username || !password || !email) {
-    console.log('❌ Please set TWITTER_USERNAME, TWITTER_PASSWORD, and TWITTER_EMAIL in .env file');
+    console.log('❌ Missing required environment variables:');
+    console.log('   TWITTER_USERNAME, TWITTER_PASSWORD, TWITTER_EMAIL');
+    console.log('');
+    console.log('💡 To test with your credentials, set these environment variables:');
+    console.log('   export TWITTER_USERNAME="your_username"');
+    console.log('   export TWITTER_PASSWORD="your_password"');
+    console.log('   export TWITTER_EMAIL="your_email"');
+    console.log('');
+    console.log('🔧 Running demo mode with test configuration...');
+    
+    // Demo mode - just show the browser starting up
+    const options: VerificationOptions = {
+      cookies: process.env.TWITTER_COOKIES,
+      proxy: process.env.PROXY_URL,
+      proxies: []
+    };
+    
+    console.log('🎭 Testing browser creation...');
+    
+    try {
+      const result = await verifyTwitterCredentials('demo_user', 'demo_pass', 'demo@email.com', options);
+      console.log('📊 Demo result:', result);
+      console.log(`Exit code: ${result.code}`);
+      process.exit(result.code);
+    } catch (error) {
+      console.error('❌ Demo failed:', error instanceof Error ? error.message : 'Unknown error');
+      process.exit(1);
+    }
+    
     return;
   }
   
-  const result = await verifier.verifyCredentials(username, password, email);
-  console.log('Verification result:', result);
-  return result;
+  console.log('🔐 Running credential verification with provided credentials...');
+  console.log(`👤 Username: ${username}`);
+  console.log(`📧 Email: ${email}`);
+  console.log(`🔑 Password: ${'*'.repeat(password.length)}`);
+  console.log('');
+  
+  const options: VerificationOptions = {
+    cookies: process.env.TWITTER_COOKIES,
+    proxy: process.env.PROXY_URL,
+    proxies: process.env.PROXY_LIST ? process.env.PROXY_LIST.split(',') : []
+  };
+  
+  if (options.cookies) {
+    console.log('🍪 Using provided cookies for session');
+  }
+  
+  if (options.proxy) {
+    console.log('🌐 Using proxy:', options.proxy.replace(/\/\/.*:.*@/, '//***:***@'));
+  }
+  
+  if (options.proxies && options.proxies.length > 0) {
+    console.log(`🔄 Proxy rotation enabled with ${options.proxies.length} proxies`);
+  }
+  
+  console.log('');
+  console.log('🚀 Starting verification process...');
+  
+  try {
+    const result = await verifyTwitterCredentials(username, password, email, options);
+    
+    console.log('');
+    console.log('📊 VERIFICATION RESULT:');
+    console.log('======================');
+    console.log(`🔢 Code: ${result.code}`);
+    console.log(`✅ Valid: ${result.valid}`);
+    console.log(`💬 Message: ${result.message}`);
+    
+    if (result.error) {
+      console.log(`❌ Error: ${result.error}`);
+    }
+    
+    if (result.code === 0) {
+      console.log('🎉 SUCCESS: Credentials are valid!');
+      process.exit(0);
+    } else {
+      console.log('❌ FAILURE: Verification failed');
+      process.exit(1);
+    }
+    
+  } catch (error) {
+    console.error('');
+    console.error('💥 FATAL ERROR:');
+    console.error('===============');
+    console.error(error instanceof Error ? error.message : 'Unknown error');
+    console.error('');
+    if (error instanceof Error && error.stack) {
+      console.error('Stack trace:');
+      console.error(error.stack);
+    }
+    process.exit(1);
+  }
 }
 
-export { CloudflareBypassCredentialVerifier };
-
+// Check if this file is being run directly (ES module environment check)
 if (import.meta.url === `file://${process.argv[1]}`) {
-  testWithCloudflareBypass();
+  console.log('🎯 Twitter Login Authentication Tool');
+  console.log('===================================');
+  console.log('');
+  
+  runTest().catch(error => {
+    console.error('💥 Test execution failed:', error instanceof Error ? error.message : 'Unknown error');
+    process.exit(1);
+  });
 } 

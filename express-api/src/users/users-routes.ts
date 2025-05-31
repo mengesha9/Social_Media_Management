@@ -1,6 +1,7 @@
 import { db, usersTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { Router } from "express"
+  import { verifyTwitterCredentials } from "../utils/twitterLoginAuthentication"
 
 const router = Router()
 
@@ -82,5 +83,19 @@ router.get("/get/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to get user" })
   }
 })
+
+router.post("/verify", async (req, res) => {
+  const { username, password, email } = req.body
+
+  if (!username || !password) {
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  const verified = await verifyTwitterCredentials(username, password, email)
+
+  res.json(verified)
+})
+
+
 
 export default router
