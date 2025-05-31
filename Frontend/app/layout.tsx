@@ -10,7 +10,7 @@ import Script from "next/script"
 export const metadata: Metadata = {
   title: "Persona by Squib",
   description:
-    "Were Squib, we build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
+    "We're Squib, we build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
   metadataBase: new URL("https://www.heysquib.com"),
   keywords: [
     "AI Twitter automation",
