@@ -33,7 +33,7 @@ router.post("/create", async (req, res) => {
     .filter((tweet) => !tweet.includes("RT: "))
     .filter((tweet) => tweet.length > 6)
 
-  const top10ContentStrings = tweets
+  const topContentStrings = tweets
     .filter((tweet) => !tweet.retweetedTweet)
     .filter((tweet) => !tweet.quoted)
     .filter((tweet) => !tweet.replyTo)
@@ -44,15 +44,19 @@ router.post("/create", async (req, res) => {
       }
     })
     .sort((a, b) => b.likeCount - a.likeCount)
-    .slice(0, 10)
+    .slice(0, 250)
     .map((tweet) => tweet.fullText)
+
+  const random20TopStrings = topContentStrings
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 20)
 
   console.log("We got ", contentStrings.length, " tweets for user: ", username)
 
   const { initialCharacterFileData, error: createInitialCharacterFileError } =
     await createInitialCharacterFileFromTweets(
       contentStrings,
-      top10ContentStrings,
+      random20TopStrings,
       bio,
       username
     )
@@ -73,7 +77,8 @@ router.post("/create", async (req, res) => {
   )
 
   return res.status(200).json({
-    cursors,
+    contentStrings,
+    random20TopStrings,
     initialCharacterFileData,
     refined,
   })

@@ -78,13 +78,15 @@ router.post("/daily-analytics", async (_, res) => {
 
   const getAnalytics = async () => {
     const analyticsPromises = agents.map(createAnalyticsPromises)
-    const { tweets, analytics } = (await Promise.all(analyticsPromises)).filter(
+    const analytics = (await Promise.all(analyticsPromises)).filter(
       (item) => item !== null
     )
 
     // now deal with inserting the tweets
 
-    await db.insert(agentMetricsTable).values(analytics)
+    await db
+      .insert(agentMetricsTable)
+      .values(analytics.map((item) => item.analytics))
   }
 
   getAnalytics()

@@ -42,6 +42,17 @@ export default async function refineCharacterFile(
       )
     }
 
+    return {
+      characterFile: runningCharacterFile,
+      initialCharacterFile: data.characterFile,
+      initialGeneratedTweets,
+      refinedGeneratedTweets: runningGeneratedTweets,
+      cosineData: {
+        initCosine: 0,
+        refinedCosine: {},
+      },
+    }
+
     console.log("Getting cosine similarity metrics")
     const initCosine = await getCosineSimilarityMetrics(
       runningCharacterFile,
