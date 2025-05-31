@@ -1,7 +1,7 @@
 # Use Node.js official image
 FROM node:18-slim
 
-# Install Chrome dependencies
+# Install Chrome dependencies and Google Chrome
 RUN apt-get update && apt-get install -y \
     wget \
     gnupg \
@@ -32,6 +32,9 @@ RUN apt-get update && apt-get install -y \
     libdrm2 \
     libxkbcommon0 \
     libatspi2.0-0 \
+    fonts-liberation \
+    libu2f-udev \
+    libvulkan1 \
     --no-install-recommends
 
 # Install Google Chrome
@@ -42,11 +45,14 @@ RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# Install pnpm globally
-RUN npm install -g pnpm
+# Create non-root user early for better security
+RUN groupadd -r pptruser && useradd -r -g pptruser -G audio,video pptruser \
+    && mkdir -p /home/pptruser/Downloads \
+    && mkdir -p /home/pptruser/.cache \
+    && chown -R pptruser:pptruser /home/pptruser
 
-# Install TypeScript globally for building
-RUN npm install -g typescript
+# Install pnpm and TypeScript globally
+RUN npm install -g pnpm typescript
 
 # Set working directory
 WORKDIR /app
@@ -63,14 +69,6 @@ COPY packages/db/package.json ./packages/db/
 # Install all dependencies first (including dev)
 RUN pnpm install --frozen-lockfile
 
-# Install Puppeteer Chrome
-WORKDIR /app/express-api
-RUN npx puppeteer browsers install chrome
-
-# Clean install with production only (optional cleanup)
-WORKDIR /app
-RUN pnpm install --frozen-lockfile --prod
-
 # Copy source code to proper locations
 COPY express-api/src ./express-api/src
 COPY express-api/tsconfig.json ./express-api/tsconfig.json
@@ -85,14 +83,20 @@ RUN tsc || echo "No tsconfig found in packages/db, skipping build"
 WORKDIR /app/express-api  
 RUN tsc || pnpm run build || echo "Build failed, but continuing"
 
-# Create non-root user for security
-RUN groupadd -r pptruser && useradd -r -g pptruser -G audio,video pptruser \
-    && mkdir -p /home/pptruser/Downloads \
-    && chown -R pptruser:pptruser /home/pptruser \
-    && chown -R pptruser:pptruser /app
+# Give ownership of the entire app directory to pptruser BEFORE switching users
+RUN chown -R pptruser:pptruser /app
 
 # Switch to non-root user
 USER pptruser
+
+# Install Puppeteer Chrome as the non-root user with proper cache directory
+WORKDIR /app/express-api
+ENV PUPPETEER_CACHE_DIR=/home/pptruser/.cache/puppeteer
+RUN npx puppeteer browsers install chrome
+
+# Verify Chrome installation
+RUN ls -la /home/pptruser/.cache/puppeteer/ || echo "Puppeteer cache directory not found"
+RUN which google-chrome-stable || echo "Chrome executable not found in PATH"
 
 # Set final working directory
 WORKDIR /app/express-api

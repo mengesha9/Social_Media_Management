@@ -224,16 +224,74 @@ export async function verifyTwitterCredentials(
       console.log('🔄 No proxy configured - using direct connection');
     }
 
-    browser = await puppeteer.launch({
-      headless: false, // Keep visible for debugging
-      args: browserArgs,
-      ignoreDefaultArgs: ['--enable-automation'],
-      defaultViewport: null,
-      timeout: 60000, // Increase timeout to 60 seconds
-      executablePath: process.platform === 'darwin' ? 
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 
-        undefined
-    });
+    // Determine Chrome executable path for different environments
+    let executablePath: string | undefined;
+    
+    // Check if running in Docker/Linux environment
+    if (process.platform === 'linux') {
+      // Try common Chrome paths in Docker
+      const commonPaths = [
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/google-chrome',
+        '/usr/bin/chromium-browser',
+        '/usr/bin/chromium'
+      ];
+      
+      const fs = await import('fs');
+      for (const path of commonPaths) {
+        if (fs.existsSync(path)) {
+          executablePath = path;
+          console.log(`🔍 Found Chrome at: ${path}`);
+          break;
+        }
+      }
+      
+      if (!executablePath) {
+        console.log('⚠️ Chrome not found in common paths, letting Puppeteer handle it');
+      }
+    }
+
+    try {
+      browser = await puppeteer.launch({
+        headless: true, // Always headless for Docker
+        args: browserArgs,
+        ignoreDefaultArgs: ['--enable-automation'],
+        defaultViewport: { 
+          width: fingerprint.screen.width, 
+          height: fingerprint.screen.height 
+        },
+        timeout: 30000,
+        executablePath: executablePath
+      });
+
+      console.log('✅ Browser launched successfully');
+    } catch (error) {
+      console.error('❌ Browser launch failed:', error);
+      
+      // Try fallback without executable path
+      if (executablePath) {
+        console.log('🔄 Retrying without explicit executable path...');
+        try {
+          browser = await puppeteer.launch({
+            headless: true,
+            args: browserArgs,
+            ignoreDefaultArgs: ['--enable-automation'],
+            defaultViewport: { 
+              width: fingerprint.screen.width, 
+              height: fingerprint.screen.height 
+            },
+            timeout: 30000
+            // No executablePath - let Puppeteer find it
+          });
+          console.log('✅ Browser launched successfully on retry');
+        } catch (retryError) {
+          console.error('❌ Browser launch failed on retry:', retryError);
+          throw retryError;
+        }
+      } else {
+        throw error;
+      }
+    }
 
     page = await browser.newPage();
 
@@ -253,7 +311,7 @@ export async function verifyTwitterCredentials(
       'Pragma': 'no-cache',
       'sec-ch-ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
       'sec-ch-ua-mobile': '?0',
-      'sec-ch-ua-platform': '"macOS"',
+      'sec-ch-ua-platform': '"Linux"', // Updated for Docker
       'Sec-Fetch-Dest': 'document',
       'Sec-Fetch-Mode': 'navigate', 
       'Sec-Fetch-Site': 'none',

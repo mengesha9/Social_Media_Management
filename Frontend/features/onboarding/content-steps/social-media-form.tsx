@@ -47,7 +47,7 @@ export function SocialMediaForm() {
       
       console.log('🔐 Sending authentication request...')
       
-      const response = await fetch("http://localhost:8080/users/verify", {
+      const response = await fetch("http://localhost:8081/users/verify", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
