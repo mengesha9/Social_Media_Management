@@ -1,4 +1,4 @@
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 import HeaderButton from "./ui/header-button"
 import {
   ArrowRightIcon,
@@ -37,6 +37,26 @@ const content = [
 
 const SectionImpact = () => {
   const router = useRouter()
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [])
+
+  const buttonAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5, delay: 0.5 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
 
   return (
     <div className="bg-background-secondary relative z-10 w-full py-16">
@@ -48,11 +68,10 @@ const SectionImpact = () => {
           align="left"
           direction="row"
           headingLevel="h2"
+          defaultView={true}
         >
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
+            {...buttonAnimationProps}
             className="flex flex-row justify-start gap-4 sm:justify-center lg:justify-start"
           >
             <HeaderButton

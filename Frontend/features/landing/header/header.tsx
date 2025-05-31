@@ -1,6 +1,6 @@
 import { cn } from "@/utils/ui/utils"
 import { motion } from "motion/react"
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 
 type HeaderProps = {
   title: React.ReactNode
@@ -28,9 +28,19 @@ const Header = ({
   align = "center",
   children,
   direction = "column",
-  defaultView = false,
+  defaultView = true,
   headingLevel = "h1",
 }: HeaderProps) => {
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 16)
+
+    return () => clearTimeout(timer)
+  }, [])
+
   const sizeClasses = {
     "2xl": {
       title:
@@ -63,6 +73,28 @@ const Header = ({
     children: title,
   }
 
+  const titleAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.75 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
+
+  const subtitleAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5, delay: 0.25 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
+
   return (
     <div
       className={cn(
@@ -74,60 +106,25 @@ const Header = ({
         className
       )}
     >
-      {defaultView ? (
-        <HeadingComponent
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75 }}
-          {...headingProps}
-        />
-      ) : (
-        <HeadingComponent
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75 }}
-          {...headingProps}
-        />
-      )}
+      <HeadingComponent {...titleAnimationProps} {...headingProps} />
       <div
         className={cn(
           "flex max-w-full flex-col gap-4",
           direction === "row" && "mx-0 sm:mx-auto lg:mx-0"
         )}
       >
-        {defaultView ? (
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
-            className={cn(
-              "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
-              mode === "default" && "text-muted-foreground",
-              mode === "white" && "text-secondary-foreground",
-              align === "left" && "text-left",
-              align === "center" && "text-start sm:text-center",
-              subtitleClassName
-            )}
-          >
-            {subtitle}
-          </motion.p>
-        ) : (
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
-            className={cn(
-              "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
-              mode === "default" && "text-muted-foreground",
-              mode === "white" && "text-secondary-foreground",
-              align === "left" && "text-left",
-              align === "center" && "text-start sm:text-center",
-              subtitleClassName
-            )}
-          >
-            {subtitle}
-          </motion.p>
-        )}
+        <motion.p
+          className={cn(
+            "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
+            mode === "default" && "text-muted-foreground",
+            mode === "white" && "text-secondary-foreground",
+            align === "left" && "text-left",
+            align === "center" && "text-start sm:text-center",
+            subtitleClassName
+          )}
+        >
+          {subtitle}
+        </motion.p>
         {children}
       </div>
     </div>

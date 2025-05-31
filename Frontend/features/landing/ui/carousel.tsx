@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useEffect, useState, useRef } from "react"
-import { motion, PanInfo, useMotionValue, useTransform } from "framer-motion"
+import { motion, PanInfo, useMotionValue, useTransform } from "motion/react"
 
 import {
   BellIcon,
@@ -92,16 +92,16 @@ export default function Carousel({
   const x = useMotionValue(0)
   const [isHovered, setIsHovered] = useState<boolean>(false)
   const [isResetting, setIsResetting] = useState<boolean>(false)
-  
+
   // Add refs for improved performance
   const containerRef = useRef<HTMLDivElement>(null)
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null)
   const resetTimerRef = useRef<NodeJS.Timeout | null>(null)
-  
+
   // Memoize hover event handlers
-  const handleMouseEnter = React.useCallback(() => setIsHovered(true), []);
-  const handleMouseLeave = React.useCallback(() => setIsHovered(false), []);
-  
+  const handleMouseEnter = React.useCallback(() => setIsHovered(true), [])
+  const handleMouseLeave = React.useCallback(() => setIsHovered(false), [])
+
   useEffect(() => {
     if (pauseOnHover && containerRef.current) {
       const container = containerRef.current
@@ -121,10 +121,10 @@ export default function Carousel({
       clearInterval(autoplayTimerRef.current)
       autoplayTimerRef.current = null
     }
-    
+
     if (autoplay && (!pauseOnHover || !isHovered)) {
       const currentDelay = isCardHovered ? fastAutoplayDelay : autoplayDelay
-      
+
       autoplayTimerRef.current = setInterval(() => {
         setCurrentIndex((prev) => {
           if (prev === items.length - 1 && loop) {
@@ -137,7 +137,7 @@ export default function Carousel({
         })
       }, currentDelay)
     }
-    
+
     return () => {
       if (autoplayTimerRef.current) {
         clearInterval(autoplayTimerRef.current)
@@ -163,49 +163,55 @@ export default function Carousel({
       setIsResetting(true)
       x.set(0)
       setCurrentIndex(0)
-      
+
       // Clean up any existing timer
       if (resetTimerRef.current) {
         clearTimeout(resetTimerRef.current)
       }
-      
+
       resetTimerRef.current = setTimeout(() => {
         setIsResetting(false)
         resetTimerRef.current = null
       }, 50)
     }
-  }, [loop, currentIndex, carouselItems.length, x]);
+  }, [loop, currentIndex, carouselItems.length, x])
 
-  const handleDragEnd = React.useCallback((
-    _: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ): void => {
-    const offset = info.offset.x
-    const velocity = info.velocity.x
-    if (offset < -DRAG_BUFFER || velocity < -VELOCITY_THRESHOLD) {
-      if (loop && currentIndex === items.length - 1) {
-        setCurrentIndex(currentIndex + 1)
-      } else {
-        setCurrentIndex((prev) => Math.min(prev + 1, carouselItems.length - 1))
+  const handleDragEnd = React.useCallback(
+    (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo): void => {
+      const offset = info.offset.x
+      const velocity = info.velocity.x
+      if (offset < -DRAG_BUFFER || velocity < -VELOCITY_THRESHOLD) {
+        if (loop && currentIndex === items.length - 1) {
+          setCurrentIndex(currentIndex + 1)
+        } else {
+          setCurrentIndex((prev) =>
+            Math.min(prev + 1, carouselItems.length - 1)
+          )
+        }
+      } else if (offset > DRAG_BUFFER || velocity > VELOCITY_THRESHOLD) {
+        if (loop && currentIndex === 0) {
+          setCurrentIndex(items.length - 1)
+        } else {
+          setCurrentIndex((prev) => Math.max(prev - 1, 0))
+        }
       }
-    } else if (offset > DRAG_BUFFER || velocity > VELOCITY_THRESHOLD) {
-      if (loop && currentIndex === 0) {
-        setCurrentIndex(items.length - 1)
-      } else {
-        setCurrentIndex((prev) => Math.max(prev - 1, 0))
-      }
-    }
-  }, [loop, currentIndex, items.length, carouselItems.length]);
+    },
+    [loop, currentIndex, items.length, carouselItems.length]
+  )
 
   // Memoize drag constraints
-  const dragProps = React.useMemo(() => loop
-    ? {}
-    : {
-        dragConstraints: {
-          left: -trackItemOffset * (carouselItems.length - 1),
-          right: 0,
-        },
-      }, [loop, trackItemOffset, carouselItems.length]);
+  const dragProps = React.useMemo(
+    () =>
+      loop
+        ? {}
+        : {
+            dragConstraints: {
+              left: -trackItemOffset * (carouselItems.length - 1),
+              right: 0,
+            },
+          },
+    [loop, trackItemOffset, carouselItems.length]
+  )
 
   // Cleanup timers when component unmounts
   useEffect(() => {
@@ -216,8 +222,8 @@ export default function Carousel({
       if (resetTimerRef.current) {
         clearTimeout(resetTimerRef.current)
       }
-    };
-  }, []);
+    }
+  }, [])
 
   return (
     <div

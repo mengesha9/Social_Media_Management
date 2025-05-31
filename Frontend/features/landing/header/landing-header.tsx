@@ -9,11 +9,21 @@ import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { LayoutGroup, motion } from "motion/react"
 import { useRouter } from "next/navigation"
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 import SectionValidation from "../section-validation"
 
 const SectionHeader: React.FC = () => {
   const router = useRouter()
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 100)
+
+    return () => clearTimeout(timer)
+  }, [])
+
   const textContent = {
     shimmerButton: "Start Automating in 60 Seconds",
     heading1: "Your AI Twin for Twitter",
@@ -32,14 +42,35 @@ const SectionHeader: React.FC = () => {
     buttonText: "Deploy Your Agent Now",
   }
 
+  // Animation properties only applied after initial render
+  const shimmerButtonProps = shouldAnimate
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        transition: { duration: 0.5 },
+      }
+    : {
+        initial: { opacity: 1 },
+        animate: { opacity: 1 },
+      }
+
+  const ctaButtonProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, scale: 1 },
+        animate: { opacity: [0, 1], scale: [1, 1.1, 1] },
+        transition: { duration: 0.5 },
+      }
+    : {
+        initial: { opacity: 1, scale: 1 },
+        animate: { opacity: 1, scale: 1 },
+      }
+
   return (
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
         <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
+          {...shimmerButtonProps}
           className="flex w-full justify-start sm:justify-center"
         >
           <Button
@@ -66,39 +97,45 @@ const SectionHeader: React.FC = () => {
                   {textContent.heading1}
                 </div>
                 <div className="font-regular flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
-                  <WordListSwap
-                    texts={textContent.rotatingTexts}
-                    mainClassName="px-2 sm:px-2 md:px-3 bg-[#9153c5] text-white overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
-                    staggerFrom="last"
-                    loop
-                    auto
-                    splitBy="characters"
-                    animatePresenceInitial
-                    initial={{ y: "100%" }}
-                    animate={{ y: 0 }}
-                    exit={{ y: "-120%" }}
-                    staggerDuration={0.025}
-                    splitLevelClassName="overflow-hidden pb-0"
-                    elementLevelClassName="overflow-hidden pb-0"
-                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                    rotationInterval={2000}
-                  />
+                  {shouldAnimate ? (
+                    <WordListSwap
+                      texts={textContent.rotatingTexts}
+                      mainClassName="px-2 sm:px-2 md:px-3 bg-[#9153c5] text-white overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
+                      staggerFrom="last"
+                      loop
+                      auto
+                      splitBy="characters"
+                      animatePresenceInitial
+                      initial={{ y: "100%" }}
+                      animate={{ y: 0 }}
+                      exit={{ y: "-120%" }}
+                      staggerDuration={0.025}
+                      splitLevelClassName="overflow-hidden pb-0"
+                      elementLevelClassName="overflow-hidden pb-0"
+                      transition={{
+                        type: "spring",
+                        damping: 30,
+                        stiffness: 400,
+                      }}
+                      rotationInterval={2000}
+                    />
+                  ) : (
+                    <span className="z-10 justify-center overflow-hidden rounded-lg bg-[#9153c5] px-2 text-white sm:px-2 sm:py-1 md:px-3 md:py-2">
+                      {textContent.rotatingTexts[0]}
+                    </span>
+                  )}
                 </div>
               </div>
             </LayoutGroup>
           }
           subtitle={textContent.subtitle}
           subtitleClassName="pt-4 sm:pt-8 text-left sm:text-center"
-          defaultView
+          defaultView={true}
         />
 
         {/* CTA button */}
         <div className="flex w-full justify-start sm:justify-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 1 }}
-            animate={{ opacity: [0, 1], scale: [1, 1.1, 1] }}
-            transition={{ duration: 0.5 }}
-          >
+          <motion.div {...ctaButtonProps}>
             <div className="mt-6 grid max-w-sm grid-cols-5 gap-3 sm:mt-0 sm:flex">
               <Button
                 variant="primary"
@@ -106,12 +143,18 @@ const SectionHeader: React.FC = () => {
                 className="col-span-3"
                 onClick={() => router.push("/accounts/sign-up")}
               >
-                <TypingAnimation
-                  makeTypos={false}
-                  className="text-md font-normal text-white"
-                >
-                  {textContent.buttonText}
-                </TypingAnimation>
+                {shouldAnimate ? (
+                  <TypingAnimation
+                    makeTypos={false}
+                    className="text-md font-normal text-white"
+                  >
+                    {textContent.buttonText}
+                  </TypingAnimation>
+                ) : (
+                  <span className="text-md font-normal text-white">
+                    {textContent.buttonText}
+                  </span>
+                )}
                 <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
               </Button>
               <Button

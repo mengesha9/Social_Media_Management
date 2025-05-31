@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 
 interface AnimatedTextProps {
   texts: string[]
@@ -22,7 +22,7 @@ const AnimatedText: React.FC<AnimatedTextProps> = ({
 
   return (
     <div
-      className={`relative h-[clamp(2rem,min(14vw,calc(95vw/4)),8rem)] overflow-hidden flex items-center w-full ${className}`}
+      className={`relative flex h-[clamp(2rem,min(14vw,calc(95vw/4)),8rem)] w-full items-center overflow-hidden ${className}`}
     >
       <AnimatePresence initial={false}>
         <motion.div
@@ -34,7 +34,7 @@ const AnimatedText: React.FC<AnimatedTextProps> = ({
             duration: 0.5,
             ease: "easeInOut",
           }}
-          className="absolute w-full text-[clamp(1.5rem,min(12vw,calc(95vw/6)),5rem)] font-regular whitespace-nowrap text-left sm:text-center"
+          className="font-regular absolute w-full text-left text-[clamp(1.5rem,min(12vw,calc(95vw/6)),5rem)] whitespace-nowrap sm:text-center"
         >
           {texts[currentIndex]}
         </motion.div>
