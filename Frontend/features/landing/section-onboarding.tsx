@@ -138,7 +138,7 @@ const SectionOnboarding = () => {
     isLast: boolean
   }) => (
     <div
-      className={`group relative mt-2 mb-8 max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border border-gray-100 bg-white px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-[2px] hover:scale-102 hover:shadow-xl sm:min-w-[360px] ${
+      className={`group relative mt-2 mb-8 max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border-2 border-gray-100 bg-white/20 px-6 py-6 shadow-lg transition-all duration-300 ease-out hover:-translate-y-[2px] hover:scale-102 hover:shadow-xl sm:min-w-[360px] ${
         itemIndex === 0 ? "ml-8" : ""
       } ${isLast ? "mr-8" : ""}`}
     >
