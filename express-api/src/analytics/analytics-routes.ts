@@ -1,17 +1,16 @@
 import { Router } from "express"
 import {
   agentMetricsTable,
-  agentTopTweetsTable,
+  agentTweetDataDumpTable,
   db,
   elizaAgentTable,
-  InferSelectModel,
   eq,
+  InferSelectModel,
 } from "@squib/db"
-import { Rettiwt } from "rettiwt-api"
+import { Rettiwt, Tweet } from "rettiwt-api"
 import { crawlTimeline } from "../utils/crawlTimeline"
 import { PROXY_LIST } from "../utils/proxies"
 import { COOKIE_LIST } from "../utils/cookies"
-import { sql } from "drizzle-orm"
 
 const router = Router()
 
@@ -62,54 +61,13 @@ const createAnalyticsPromises = async (
       followingCount: userData.followingsCount,
       likesReceivedCount: userData.likeCount,
       repostsReceivedCount: tweets.reduce((acc, tweet) => {
-        return acc + tweet.retweetCount
+        return acc + (tweet.retweetCount || 0)
       }, 0),
       repliesReceivedCount: tweets.reduce((acc, tweet) => {
-        return acc + tweet.replyCount
+        return acc + (tweet.replyCount || 0)
       }, 0),
     },
   }
-}
-
-const saveTweets = async (agentId: string, tweets: any[]) => {
-  // Get existing tweet IDs for this agent to avoid duplicates
-  const existingTweets = await db.query.agentTopTweetsTable.findMany({
-    where: eq(agentTopTweetsTable.agentId, agentId),
-    columns: { tweetUrl: true }
-  })
-  
-  const existingTweetUrls = new Set(existingTweets.map(t => t.tweetUrl))
-  
-  // Process and sort tweets by engagement
-  const tweetsWithScore = tweets.map(tweet => ({
-    tweet,
-    score: (tweet.likes || 0) + (tweet.replyCount || 0) + (tweet.retweetCount || 0)
-  }))
-  
-  // Sort by total engagement score
-  tweetsWithScore.sort((a, b) => b.score - a.score)
-  
-  // Take top tweets (limit to avoid saving too many)
-  const topTweets = tweetsWithScore.slice(0, 20)
-  
-  // Filter out duplicates and prepare for insertion
-  const tweetsToInsert = topTweets
-    .filter(t => t.tweet.permanentUrl && !existingTweetUrls.has(t.tweet.permanentUrl))
-    .map(t => ({
-      agentId,
-      tweet: t.tweet.text || "",
-      likesCount: t.tweet.likes || 0,
-      repliesCount: t.tweet.replyCount || 0,
-      repostsCount: t.tweet.retweetCount || 0,
-      postedAt: t.tweet.timeParsed || new Date(t.tweet.timestamp || Date.now()),
-      tweetUrl: t.tweet.permanentUrl || ""
-    }))
-  
-  if (tweetsToInsert.length > 0) {
-    await db.insert(agentTopTweetsTable).values(tweetsToInsert)
-  }
-  
-  return tweetsToInsert.length
 }
 
 router.post("/daily-analytics", async (_, res) => {
@@ -126,18 +84,47 @@ router.post("/daily-analytics", async (_, res) => {
       (item) => item !== null
     )
 
-    // Insert metrics data
+    // Insert analytics data
     await db
       .insert(agentMetricsTable)
       .values(analytics.map((item) => item.analytics))
-    
-    // Save tweets for each agent
-    const tweetResults = await Promise.all(
-      analytics.map(item => saveTweets(item.analytics.agentId, item.tweets))
-    )
-    
-    const totalTweetsSaved = tweetResults.reduce((sum, count) => sum + count, 0)
-    console.log(`Saved ${totalTweetsSaved} new tweets to the database`)
+
+    // Process and save tweets without duplicates
+    for (const item of analytics) {
+      if (!item.tweets.length) continue
+
+      const agentId = item.analytics.agentId
+      
+      // Prepare tweets for insertion
+      const tweetsToInsert = []
+      
+      for (const tweet of item.tweets) {
+        if (!tweet.id) continue
+        
+        // Check if tweet already exists
+        const existingTweet = await db.query.agentTweetDataDumpTable.findFirst({
+          where: eq(agentTweetDataDumpTable.tweetId, tweet.id)
+        })
+        
+        if (!existingTweet) {
+          tweetsToInsert.push({
+            agentId,
+            userName: tweet.tweetBy?.userName || "",
+            authorId: tweet.tweetBy?.id || "",
+            type: tweet.retweetedTweet ? "retweet" : tweet.replyTo ? "reply" : "tweet",
+            tweetCreatedAt: tweet.createdAt ? new Date(tweet.createdAt) : null,
+            tweetId: tweet.id,
+            tweetData: tweet,
+          })
+        }
+      }
+      
+      // Insert new tweets in batches if any exist
+      if (tweetsToInsert.length > 0) {
+        // Type assertion to match the expected schema
+        await db.insert(agentTweetDataDumpTable).values(tweetsToInsert as any[])
+      }
+    }
   }
 
   getAnalytics()
