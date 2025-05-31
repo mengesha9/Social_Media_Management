@@ -21,7 +21,13 @@ import { UserInfo } from "@/types/user"
 import updateOnboardingCredentials from "@/mutations/onboarding/updateOnboardingCredentials"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
-export default function AuthenticationForm({ user }: { user: UserInfo }) {
+export default function AuthenticationForm({
+  user,
+  setIsBusinessDisabled,
+}: {
+  user: UserInfo
+  setIsBusinessDisabled: (disabled: boolean) => void
+}) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     user.onboardingProcess?.credentials.twitterUsername &&
       user.onboardingProcess?.credentials.twitterPassword &&
@@ -53,6 +59,7 @@ export default function AuthenticationForm({ user }: { user: UserInfo }) {
       title: "Success",
       description: "Account authenticated successfully.",
     })
+    setIsBusinessDisabled(false)
     setIsAuthenticated(true)
   }
 

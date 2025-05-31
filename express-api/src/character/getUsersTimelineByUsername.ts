@@ -48,6 +48,8 @@ export default async function getUsersTimelineByUsername(username: string) {
   return {
     tweets,
     cursors,
+    twitterName: userDetails.name,
+    bio: userDetails.description,
     error: null,
   }
 

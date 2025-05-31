@@ -31,7 +31,11 @@ export const processTable = pgTable("onboarding_process", {
     .notNull()
     .default(false),
   step: integer("step").notNull(),
-  credentials: jsonb("credentials").$type<Credentials>().notNull().default({}),
+  credentials: jsonb("credentials").$type<Credentials>().notNull().default({
+    twitterUsername: "",
+    twitterEmail: "",
+    twitterPassword: "",
+  }),
   displayGeneration: boolean("display_generation").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
