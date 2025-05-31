@@ -10,7 +10,9 @@ export const createAdjectivesPrompt = (
 ) => {
   return `You are a specialized agent focused on identifying precise personality traits and characteristics. Your task is to analyze a person's social media presence and extract 15-20 specific, evidence-based adjectives that accurately capture their personality, communication style, and professional demeanor. Each adjective should be clearly demonstrated in their content.
 
-Analyze this Twitter user's profile and tweets to identify 20-25 specific, demonstrable adjectives - that covers profesional and personal anectodes
+Analyze this Twitter user's profile and tweets to identify 15-20 specific, demonstrable adjectives that cover profesional and personal anectodes
+
+Adjectives should be specific and unique to ${accountName}. They should be so unique that you could pick out ${accountName} just from their adjectives. Use very specific, clear adjectives. Don't use broad, non-specific or overused adjecties. These should be unique descriptions of ${accountName}
 
 Twitter Account Name: ${accountName}
 Twitter Account Bio: ${accountBio}

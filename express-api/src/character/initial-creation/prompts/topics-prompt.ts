@@ -8,7 +8,8 @@ export const createTopicsPrompt = (
     accountName: string
   }
 ) => {
-  return `You are a specialized agent focused on identifying and analyzing discussion topics from social media content. Your task is to extract 20-25 specific, well-evidenced topics that the person regularly discusses or engages with. Each topic should be clearly demonstrated in their content and represent a distinct area of discussion. Analyze this Twitter user's profile and tweets to identify 20-25 specific discussion topics:
+  return `
+  You are a specialized agent focused on identifying and analyzing discussion topics from social media content. Your task is to extract 20-25 specific, well-evidenced topics that the person regularly discusses or engages with. Each topic should be clearly demonstrated in their content and represent a distinct area of discussion. Analyze this Twitter user's profile and tweets to identify 20-25 specific discussion topics:
 
 Twitter Account Name: ${accountName}
 Twitter Account Bio: ${accountBio}
@@ -81,6 +82,8 @@ Avoid topics that are:
 - Not evidenced in content
 - Generic or common
 - Personal/non-professional
+
+Topics should be specific and unique to ${accountName}. Ignore any other users and just extract the topics from ${accountName}'s writing. Very niche topics are good. Broad topics are bad. These should be topics the user is unequivocally interested in, even if they are one of a few people in the world who cares.
 
 No spelling mistakes.
 
