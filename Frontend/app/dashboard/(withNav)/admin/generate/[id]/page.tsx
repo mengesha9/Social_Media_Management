@@ -36,10 +36,7 @@ export default async function AdminCurationPage({
   return (
     <div className="relative flex min-h-screen flex-col">
       <PageHeader>Character Curation</PageHeader>
-      <CurationContent
-        character={characterData.character}
-        user={characterData.user}
-      />
+      <CurationContent character={characterData.character} />
     </div>
   )
 }

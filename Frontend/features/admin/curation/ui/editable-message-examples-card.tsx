@@ -281,12 +281,12 @@ export default function EditableMessageExamplesCard({
                           />
                         </div>
                       ) : (
-                        <>
-                          <div className="text-xs font-semibold text-gray-600 min-w-fit">{message.user}:</div>
-                          <div className="text-sm text-gray-700 leading-relaxed">
+                        <div className="flex items-start gap-2">
+                          <div className="text-sm font-medium text-gray-600 min-w-fit">{message.user}:</div>
+                          <div className="text-sm text-gray-700 leading-relaxed flex-1">
                             {getMessageContent(message.content)}
                           </div>
-                        </>
+                        </div>
                       )}
                       {isEditMode && (
                         <motion.button

@@ -9,7 +9,7 @@ import React, {
     useCallback,
     useContext,
     useMemo,
-    useState,
+    useState
 } from "react"
 
 type Character = InferSelectModel<typeof charactersTable>
@@ -118,7 +118,7 @@ export function CharacterProvider({
           description: error,
           variant: "destructive",
         })
-        throw new Error(error)
+        return
       }
 
       toast({
