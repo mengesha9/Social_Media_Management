@@ -1,9 +1,8 @@
 import { elizaAgentTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import { motion } from "framer-motion"
-import { HashIcon, SparklesIcon } from "lucide-react"
-import BiographyCard from "../ui/biography-card"
-import NumberedListCard from "../ui/numbered-list-card"
+import { HashIcon, SparklesIcon, UserIcon } from "lucide-react"
+import ColoredListCard from "../ui/colored-list-card"
 import SystemPromptCard from "../ui/system-prompt-card"
 
 export default function ProfileTab({
@@ -11,6 +10,14 @@ export default function ProfileTab({
 }: {
   agent: InferSelectModel<typeof elizaAgentTable>
 }) {
+  // Helper function to convert bio to string array
+  const getBioArray = (bio: string | string[] | null | undefined): string[] => {
+    if (!bio) return []
+    return Array.isArray(bio) ? bio : [bio]
+  }
+
+  const bioItems = getBioArray(agent.bio)
+
   return (
     <div className="space-y-4">
       <motion.div 
@@ -29,22 +36,34 @@ export default function ProfileTab({
       >
         <SystemPromptCard system={agent.system} />
         
-        <BiographyCard bio={agent.bio} />
+        <ColoredListCard 
+          title="Biography"
+          icon={UserIcon}
+          items={bioItems}
+          itemKeyPrefix="bio"
+          colorTheme="green"
+          animationDelay={0.1}
+          itemsPerPage={4}
+        />
 
-        <NumberedListCard 
+        <ColoredListCard 
           title="Topics"
           icon={HashIcon}
           items={agent.topics || []}
           itemKeyPrefix="topic"
+          colorTheme="blue"
           animationDelay={0.05}
+          itemsPerPage={4}
         />
 
-        <NumberedListCard 
+        <ColoredListCard 
           title="Adjectives"
           icon={SparklesIcon}
           items={agent.adjectives || []}
           itemKeyPrefix="adj"
+          colorTheme="purple"
           animationDelay={0.05}
+          itemsPerPage={4}
         />
       </motion.div>
     </div>
