@@ -179,7 +179,7 @@ export default function EditableMessageExamplesCard({
             <MessageSquareIcon className="text-muted-foreground h-5 w-5" />
           </motion.div>
           <div>
-            <p className="text-muted-foreground text-xs">Message Examples</p>
+            <p className="text-muted-foreground text-sm">Message Examples</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -344,50 +344,51 @@ export default function EditableMessageExamplesCard({
                 </div>
               </motion.div>
             )}
-
-            {isEditMode && currentPage === totalPages - 1 && (
-              <motion.div
-                className="mt-4 p-4 rounded-lg border border-dashed border-orange-300 bg-orange-50/30"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.2 }}
-              >
-                <div className="flex items-center gap-2 mb-3">
-                  <PlusIcon className="h-4 w-4 text-orange-600" />
-                  <span className="text-sm font-medium text-orange-700">Add New Conversation</span>
-                </div>
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={newConversationUser}
-                    onChange={(e) => setNewConversationUser(e.target.value)}
-                    className="w-full px-2 py-1 text-xs font-semibold rounded border border-orange-300 focus:border-orange-500 focus:outline-none"
-                    placeholder="First user name..."
-                  />
-                  <textarea
-                    value={newConversationContent}
-                    onChange={(e) => setNewConversationContent(e.target.value)}
-                    className="w-full p-2 text-sm leading-relaxed rounded-md border border-orange-300 focus:border-orange-500 focus:outline-none resize-none"
-                    rows={2}
-                    placeholder="First message content..."
-                  />
-                  <motion.button
-                    onClick={handleAddConversation}
-                    disabled={!newConversationUser.trim() || !newConversationContent.trim()}
-                    className={`w-full px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                      newConversationUser.trim() && newConversationContent.trim()
-                        ? 'bg-orange-600 text-white hover:bg-orange-700' 
-                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    }`}
-                    whileHover={newConversationUser.trim() && newConversationContent.trim() ? { scale: 1.02 } : {}}
-                    whileTap={newConversationUser.trim() && newConversationContent.trim() ? { scale: 0.98 } : {}}
-                  >
-                    Add Conversation
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
           </AnimatePresence>
+
+          {/* Add new conversation form - outside of AnimatePresence to avoid conflicts */}
+          {isEditMode && (
+            <motion.div
+              className="mt-4 p-4 rounded-lg border border-dashed border-orange-300 bg-orange-50/30"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <PlusIcon className="h-4 w-4 text-orange-600" />
+                <span className="text-sm font-medium text-orange-700">Add New Conversation</span>
+              </div>
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  value={newConversationUser}
+                  onChange={(e) => setNewConversationUser(e.target.value)}
+                  className="w-full px-2 py-1 text-xs font-semibold rounded border border-orange-300 focus:border-orange-500 focus:outline-none"
+                  placeholder="First user name..."
+                />
+                <textarea
+                  value={newConversationContent}
+                  onChange={(e) => setNewConversationContent(e.target.value)}
+                  className="w-full p-2 text-sm leading-relaxed rounded-md border border-orange-300 focus:border-orange-500 focus:outline-none resize-none"
+                  rows={2}
+                  placeholder="First message content..."
+                />
+                <motion.button
+                  onClick={handleAddConversation}
+                  disabled={!newConversationUser.trim() || !newConversationContent.trim()}
+                  className={`w-full px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    newConversationUser.trim() && newConversationContent.trim()
+                      ? 'bg-orange-600 text-white hover:bg-orange-700' 
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                  whileHover={newConversationUser.trim() && newConversationContent.trim() ? { scale: 1.02 } : {}}
+                  whileTap={newConversationUser.trim() && newConversationContent.trim() ? { scale: 0.98 } : {}}
+                >
+                  Add Conversation
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
         </div>
 
         {totalPages > 1 && (

@@ -116,7 +116,7 @@ export default function ColoredListCard({
             <Icon className="text-muted-foreground h-5 w-5" />
           </motion.div>
           <div>
-            <p className="text-muted-foreground text-xs">{title}</p>
+            <p className="text-muted-foreground text-sm">{title}</p>
           </div>
         </div>
         {totalPages > 1 && (

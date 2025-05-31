@@ -34,10 +34,17 @@ export async function createCharacter(
       return { data: null, error: "Failed to fetch user" }
     }
 
+    if (!user) {
+      console.error("User not authenticated during character creation")
+      return { data: null, error: "User not authenticated" }
+    }
+
+    console.log("Creating character for user:", user.id)
+
     const [character] = await db
       .insert(charactersTable)
       .values({
-        userId: user?.id,
+        userId: user.id,
         name: "",
         username: "",
         websites: "",
@@ -64,6 +71,7 @@ export async function createCharacter(
       })
       .returning()
 
+    console.log("Character created successfully:", character.id, "for user:", character.userId)
     return { data: character, error: null }
   } catch (error) {
     console.error("Error creating character:", error)

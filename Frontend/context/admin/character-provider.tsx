@@ -1,5 +1,6 @@
 "use client"
 
+import { updateCharacter } from "@/mutations/agent/updateCharacter"
 import { toast } from "@/utils/toast"
 import { charactersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
@@ -94,25 +95,47 @@ export function CharacterProvider({
 
   const saveAllChanges = useCallback(async () => {
     try {
-      // TODO: Implement actual API call to save character data
       console.log("Saving character data:", characterData)
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const { error } = await updateCharacter(characterData.id, {
+        name: characterData.name,
+        username: characterData.username,
+        websites: characterData.websites,
+        system: characterData.system,
+        bio: characterData.bio,
+        lore: characterData.lore,
+        adjectives: characterData.adjectives,
+        knowledge: characterData.knowledge,
+        postExamples: characterData.postExamples,
+        topics: characterData.topics,
+        messageExamples: characterData.messageExamples,
+        style: characterData.style,
+      })
+
+      if (error) {
+        toast({
+          title: "Failed to save changes",
+          description: error,
+          variant: "destructive",
+        })
+        throw new Error(error)
+      }
 
       toast({
         title: "Character data saved",
-        description: "Your changes have been saved",
+        description: "Your changes have been saved successfully",
         variant: "success",
       })
 
-      // After successful save, update the original data and reset hasChanges
+      // After successful save, reset hasChanges
       setHasChanges(false)
-      // In a real implementation, you might want to update originalData here
-      // setOriginalData(characterData)
     } catch (error) {
       console.error("Failed to save character data:", error)
-      throw error
+      toast({
+        title: "Failed to save changes",
+        description: "An error occurred while saving your changes",
+        variant: "destructive",
+      })
     }
   }, [characterData])
 
