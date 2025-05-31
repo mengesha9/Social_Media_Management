@@ -3,12 +3,11 @@
 import React, { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Dock, DockIcon } from "./ui/dock"
 import { motion } from "framer-motion"
 import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
 
 const content = {
-  main: [
+  navigation: [
     {
       label: "Features",
       href: "/#features",
@@ -22,48 +21,69 @@ const content = {
       href: "/contact",
     },
   ],
-  company: [
+  social: [
     {
-      label: "Terms",
-      href: "/terms",
+      label: "Twitter",
+      href: "https://x.com/heysquib",
     },
     {
-      label: "Privacy",
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/company/heysquib",
+    },
+    {
+      label: "Email",
+      href: "mailto:founders@heysquib.com",
+    },
+  ],
+  support: [
+    {
+      label: "Privacy Policy",
       href: "/privacy",
+    },
+    {
+      label: "Terms of Service",
+      href: "/terms",
     },
   ],
 }
 
-const socialIcons = [
+const socialLinks = [
   {
-    src: "/branding/external/landing/team/x.svg",
-    alt: "X",
+    icon: (
+      <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    ),
     href: "https://x.com/heysquib",
+    label: "Twitter",
   },
   {
-    src: "/branding/external/landing/team/linkedin.svg",
-    alt: "LinkedIn",
+    icon: (
+      <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+      </svg>
+    ),
     href: "https://www.linkedin.com/company/heysquib",
+    label: "LinkedIn",
   },
   {
     icon: (
       <svg
-        xmlns="http://www.w3.org/2000/svg"
+        className="h-5 w-5"
         fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth="1.5"
         stroke="currentColor"
-        className="h-full w-full"
+        viewBox="0 0 24 24"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
+          strokeWidth={2}
+          d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
         />
       </svg>
     ),
-    alt: "Email",
     href: "mailto:founders@heysquib.com",
+    label: "Email",
   },
 ]
 
@@ -88,124 +108,207 @@ const LandingFooter = () => {
     }
   }
 
+  const NewsletterSignup = ({ className = "" }: { className?: string }) => (
+    <div className={className}>
+      <h4 className="text-foreground mb-4 text-sm font-semibold">
+        Subscribe to our newsletter
+      </h4>
+      {isSubmitted ? (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3"
+        >
+          <svg
+            className="h-4 w-4 text-green-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+          <p className="text-xs font-medium text-green-500">
+            Thank you for subscribing!
+          </p>
+        </motion.div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex gap-2">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter email"
+            required
+            className="bg-background border-border focus:border-primary focus:ring-primary/20 placeholder:text-muted-foreground flex-1 rounded-md border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? "..." : "Subscribe"}
+          </button>
+        </form>
+      )}
+    </div>
+  )
+
   return (
     <div className="bg-background relative z-10 w-full border-t">
       <div id="resources" className="absolute -top-20 left-0 z-50 h-10 w-10" />
-      <footer className="mx-auto flex w-full max-w-screen-xl flex-col gap-6 px-4 pt-12 pb-6">
-        <div className="relative flex w-full flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex flex-col gap-6">
-            <Link href="/#hero">
-              <Image
-                src="/agent-logo.svg"
-                alt="Logo"
-                width={100}
-                height={24}
-                style={{ height: "auto" }}
-                priority
-              />
-            </Link>
-            <ul className="flex flex-col gap-4 sm:flex-row">
-              {content.main.map((item, index) => (
-                <li
-                  className="text-foreground-secondary hover:text-foreground cursor-pointer text-base font-medium"
-                  key={index}
-                >
-                  <Link href={item.href}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
+      <footer className="mx-auto w-full max-w-screen-xl px-4 pt-16 pb-8">
+        {/* Main footer content */}
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-5 lg:gap-16">
+          {/* Company Info - Left side */}
+          <div className="lg:col-span-2">
+            <div className="mb-8">
+              <Link href="/#hero">
+                <Image
+                  src="/agent-logo.svg"
+                  alt="Logo"
+                  width={120}
+                  height={30}
+                  style={{ height: "auto" }}
+                  priority
+                />
+              </Link>
+            </div>
 
-            <div className="absolute right-0 -translate-y-1/2">
-              <Dock
-                direction="middle"
-                iconMagnification={45}
-                iconDistance={70}
-                className="bg-background/10"
-              >
-                {socialIcons.map((icon, index) => (
-                  <DockIcon
-                    key={index}
-                    size={48}
-                    className="bg-secondary hover:bg-border rounded-lg"
-                  >
-                    <a
-                      href={icon.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-full w-full items-center justify-center"
+            {/* Company Contact Info */}
+            <div className="mb-8 space-y-4">
+              <div className="flex items-center gap-3">
+                <svg
+                  className="text-muted-foreground h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+                <p className="text-muted-foreground text-sm">New York, NY</p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <svg
+                  className="text-muted-foreground h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
+                </svg>
+                <a
+                  href="mailto:founders@heysquib.com"
+                  className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                >
+                  founders@heysquib.com
+                </a>
+              </div>
+            </div>
+
+            {/* Newsletter Signup - Hidden on small screens, shown on lg+ */}
+            <NewsletterSignup className="hidden lg:block" />
+          </div>
+
+          {/* Navigation Columns */}
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-3">
+            {/* Navigation Column */}
+            <div>
+              <h4 className="text-foreground mb-6 text-sm font-semibold">
+                Navigation
+              </h4>
+              <ul className="space-y-4">
+                {content.navigation.map((item, index) => (
+                  <li key={index}>
+                    <Link
+                      href={item.href}
+                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
                     >
-                      <motion.div
-                        style={{ width: "100%", height: "100%" }}
-                        className="flex items-center justify-center"
-                      >
-                        {icon.icon ? (
-                          icon.icon
-                        ) : (
-                          <Image
-                            src={icon.src}
-                            alt={icon.alt}
-                            width={24}
-                            height={24}
-                            className="h-full w-full object-contain"
-                          />
-                        )}
-                      </motion.div>
-                    </a>
-                  </DockIcon>
+                      {item.label}
+                    </Link>
+                  </li>
                 ))}
-              </Dock>
+              </ul>
+            </div>
+
+            {/* Social Column */}
+            <div>
+              <h4 className="text-foreground mb-6 text-sm font-semibold">
+                Connect
+              </h4>
+              <ul className="space-y-4">
+                {content.social.map((item, index) => (
+                  <li key={index}>
+                    <a
+                      href={item.href}
+                      target={
+                        item.href.startsWith("http") ? "_blank" : undefined
+                      }
+                      rel={
+                        item.href.startsWith("http")
+                          ? "noopener noreferrer"
+                          : undefined
+                      }
+                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Support Column */}
+            <div>
+              <h4 className="text-foreground mb-6 text-sm font-semibold">
+                Support
+              </h4>
+              <ul className="space-y-4">
+                {content.support.map((item, index) => (
+                  <li key={index}>
+                    <Link
+                      href={item.href}
+                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
 
-        {/* Email Collection Form */}
-        <div className="mx-auto mt-10 mb-4 w-full max-w-md sm:mx-0">
-          <h3 className="text-foreground mb-2 font-medium">
-            Subscribe to our newsletter
-          </h3>
-          {isSubmitted ? (
-            <p className="text-muted-foreground text-sm">
-              Thank you for subscribing!
-            </p>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="flex flex-col gap-2 sm:flex-row"
-            >
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                required
-                className="bg-secondary text-foreground border-border focus:ring-primary/50 flex-1 rounded-md border px-4 py-2 focus:ring-2 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer rounded-md px-4 py-2 transition-colors disabled:opacity-70"
-              >
-                {isSubmitting ? "Subscribing..." : "Subscribe"}
-              </button>
-            </form>
-          )}
-        </div>
+        {/* Newsletter Signup - Shown on small screens only */}
+        <NewsletterSignup className="mt-12 lg:hidden" />
 
-        <div className="bg-border mt-8 h-px w-full" />
-        <div className="flex w-full flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <p className="text-muted-foreground text-sm">
+        {/* Bottom section with copyright */}
+        <div className="bg-border mt-12 h-px w-full" />
+        <div className="mt-8 flex w-full flex-col items-center justify-center sm:flex-row sm:justify-between">
+          <p className="text-muted-foreground text-center text-sm">
             Copyright © 2025 HeySquib, Inc. All Rights Reserved
           </p>
-          <ul className="flex flex-row gap-4">
-            {content.company.map((item, index) => (
-              <li
-                className="text-muted-foreground hover:text-foreground text-sm"
-                key={index}
-              >
-                <Link href={item.href}>{item.label}</Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </footer>
     </div>
