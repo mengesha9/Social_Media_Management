@@ -84,6 +84,7 @@ router.post("/daily-analytics", async (_, res) => {
       (item) => item !== null
     )
 
+
     // Insert analytics data
     await db
       .insert(agentMetricsTable)
@@ -105,6 +106,7 @@ router.post("/daily-analytics", async (_, res) => {
         target: [agentTweetDataDumpTable.tweetId],
       })
     // Process and save tweets without duplicates
+
   }
   
 
