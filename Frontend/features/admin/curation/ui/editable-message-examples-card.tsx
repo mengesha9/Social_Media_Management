@@ -24,8 +24,11 @@ export default function EditableMessageExamplesCard({
   const [newConversationContent, setNewConversationContent] = useState('')
 
   useEffect(() => {
-    setEditedConversations(messageExamples ? [...messageExamples] : [])
-  }, [messageExamples])
+    // Only sync conversations when not in edit mode
+    if (!isEditMode) {
+      setEditedConversations(messageExamples ? [...messageExamples] : [])
+    }
+  }, [messageExamples, isEditMode])
 
   // Calculate pagination
   const conversations = isEditMode ? editedConversations : (messageExamples || [])
@@ -250,7 +253,7 @@ export default function EditableMessageExamplesCard({
                 <div className="space-y-3">
                   {currentConversation.map((message: MessageExample, msgIndex: number) => (
                     <motion.div 
-                      key={`msg-${currentPage}-${msgIndex}-${message.user}`} 
+                      key={`msg-${currentPage}-${msgIndex}`} 
                       className={`flex items-start gap-2 p-3 rounded-lg ${
                         !isEditMode && (message.user.toLowerCase().includes('customer') || message.user.toLowerCase().includes('user'))
                           ? 'bg-gray-100 border-l-4 border-l-gray-300' 
@@ -264,13 +267,13 @@ export default function EditableMessageExamplesCard({
                         <div className="flex-1 space-y-2">
                           <input
                             type="text"
-                            value={message.user}
+                            value={message.user || ''}
                             onChange={(e) => handleMessageChange(msgIndex, 'user', e.target.value)}
                             className="w-full px-2 py-1 text-xs font-semibold rounded border border-gray-300 focus:border-blue-500 focus:outline-none"
                             placeholder="User name..."
                           />
                           <textarea
-                            value={getMessageContent(message.content)}
+                            value={getMessageContent(message.content) || ''}
                             onChange={(e) => handleMessageChange(msgIndex, 'content', e.target.value)}
                             className="w-full p-2 text-sm leading-relaxed rounded-md border border-gray-300 focus:border-blue-500 focus:outline-none resize-none"
                             rows={2}

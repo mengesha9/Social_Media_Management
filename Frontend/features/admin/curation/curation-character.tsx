@@ -1,16 +1,11 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { CharacterProvider, useCharacter } from "@/context/admin/character-provider"
 import { charactersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import { motion } from "framer-motion"
-import { useState } from "react"
 import CharacterCurationTabs from "./ui/character-curation-tabs"
-
-type MessageExample = {
-  user: string
-  content: { text: string } | Record<string, unknown>
-}
 
 type Character = InferSelectModel<typeof charactersTable>
 
@@ -18,84 +13,13 @@ interface CurationCharacterProps {
   character: Character
 }
 
-export default function CurationCharacter({ character }: CurationCharacterProps) {
-  const [characterData, setCharacterData] = useState<Character>(character)
-  const [hasChanges, setHasChanges] = useState(false)
-
-  // Handle save functions for each field
-  const handleBioSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      bio: items
-    })
-    setHasChanges(true)
-  }
-
-  const handleTopicsSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      topics: items
-    })
-    setHasChanges(true)
-  }
-
-  const handleAdjectivesSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      adjectives: items
-    })
-    setHasChanges(true)
-  }
-
-  const handleLoreSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      lore: items
-    })
-    setHasChanges(true)
-  }
-
-  const handleKnowledgeSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      knowledge: items
-    })
-    setHasChanges(true)
-  }
-
-  const handlePostExamplesSave = (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      postExamples: items
-    })
-    setHasChanges(true)
-  }
-
-  const handleMessageExamplesSave = (conversations: MessageExample[][]) => {
-    setCharacterData({
-      ...characterData,
-      messageExamples: conversations as unknown as typeof characterData.messageExamples
-    })
-    setHasChanges(true)
-  }
-
-  const handleStyleSave = (type: string) => (items: string[]) => {
-    setCharacterData({
-      ...characterData,
-      style: {
-        ...(characterData.style || {}),
-        [type]: items
-      }
-    })
-    setHasChanges(true)
-  }
-
-  const handleSaveAll = async () => {
-    // TODO: Implement actual save to database
-    console.log("Saving character data:", characterData)
-    setHasChanges(false)
-    // You would call your API endpoint here to save the data
-  }
+// Inner component that uses the context
+function CurationCharacterContent() {
+  const {
+    characterData,
+    hasChanges,
+    saveAllChanges,
+  } = useCharacter()
 
   return (
     <div className="w-full space-y-6">
@@ -112,23 +36,25 @@ export default function CurationCharacter({ character }: CurationCharacterProps)
             </div>
           </div>
           {hasChanges && (
-            <Button onClick={handleSaveAll} className="bg-green-600 hover:bg-green-700">
+            <Button 
+              onClick={saveAllChanges} 
+              className="bg-green-600 hover:bg-green-700"
+            >
               Save Changes
             </Button>
           )}
         </div>
-        <CharacterCurationTabs
-          characterData={characterData}
-          onBioSave={handleBioSave}
-          onTopicsSave={handleTopicsSave}
-          onAdjectivesSave={handleAdjectivesSave}
-          onLoreSave={handleLoreSave}
-          onKnowledgeSave={handleKnowledgeSave}
-          onPostExamplesSave={handlePostExamplesSave}
-          onMessageExamplesSave={handleMessageExamplesSave}
-          onStyleSave={handleStyleSave}
-        />
+        <CharacterCurationTabs />
       </motion.div>
     </div>
+  )
+}
+
+// Main component that provides the context
+export default function CurationCharacter({ character }: CurationCharacterProps) {
+  return (
+    <CharacterProvider character={character}>
+      <CurationCharacterContent />
+    </CharacterProvider>
   )
 }

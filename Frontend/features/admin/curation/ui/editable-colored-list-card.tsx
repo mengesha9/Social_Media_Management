@@ -60,17 +60,21 @@ export default function EditableColoredListCard({
   const styles = colorStyles[colorTheme]
 
   useEffect(() => {
-    setEditedItems([...items])
-  }, [items])
+    // Only sync items when not in edit mode
+    if (!isEditMode) {
+      setEditedItems([...items])
+    }
+  }, [items, isEditMode])
 
+  // Use internal state when editing, props when viewing
+  const displayItems = isEditMode ? editedItems : items
+  
   // Calculate pagination
-  const totalItems = isEditMode ? editedItems.length : items.length
+  const totalItems = displayItems.length
   const totalPages = Math.ceil(totalItems / itemsPerPage)
   const startIndex = currentPage * itemsPerPage
   const endIndex = Math.min(startIndex + itemsPerPage, totalItems)
-  const currentItems = isEditMode 
-    ? editedItems.slice(startIndex, endIndex) 
-    : items.slice(startIndex, endIndex)
+  const currentItems = displayItems.slice(startIndex, endIndex)
 
   const goToNextPage = () => {
     if (currentPage < totalPages - 1) {
@@ -90,6 +94,7 @@ export default function EditableColoredListCard({
 
   const handleEdit = () => {
     setIsEditMode(true)
+    // Ensure we're using the latest items from props
     setEditedItems([...items])
   }
 
@@ -109,12 +114,14 @@ export default function EditableColoredListCard({
 
   const handleItemChange = (index: number, value: string) => {
     const updatedItems = [...editedItems]
-    updatedItems[startIndex + index] = value
+    const actualIndex = startIndex + index
+    updatedItems[actualIndex] = value
     setEditedItems(updatedItems)
   }
 
   const handleDeleteItem = (index: number) => {
-    const updatedItems = editedItems.filter((_, i) => i !== startIndex + index)
+    const actualIndex = startIndex + index
+    const updatedItems = editedItems.filter((_, i) => i !== actualIndex)
     setEditedItems(updatedItems)
     
     // Adjust current page if needed
@@ -219,7 +226,7 @@ export default function EditableColoredListCard({
               const originalIndex = startIndex + index
               return (
                 <motion.div 
-                  key={`${itemKeyPrefix}-${originalIndex}-${item?.substring(0, 10) || 'empty'}`} 
+                  key={`${itemKeyPrefix}-${originalIndex}`} 
                   className={`flex items-start gap-3 p-4 rounded-lg border border-gray-100 ${styles.background}`}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -232,10 +239,12 @@ export default function EditableColoredListCard({
                   {isEditMode ? (
                     <>
                       <textarea
-                        value={item}
+                        value={item || ''}
                         onChange={(e) => handleItemChange(index, e.target.value)}
                         className="flex-1 p-2 text-sm leading-relaxed rounded-md border border-gray-300 focus:border-blue-500 focus:outline-none resize-none"
                         rows={2}
+                        autoComplete="off"
+                        spellCheck="false"
                       />
                       <motion.button
                         onClick={() => handleDeleteItem(index)}
