@@ -60,11 +60,14 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
   >(null)
   const prevTransitionState = useRef<"next" | "prev" | null>(null)
   const [globalFormData, setGlobalFormData] = useState<GlobalFormData>({
+    // @ts-ignore
     brandType: user.business?.brandType || "",
     name: user.business?.name || "",
     website: user.business?.website || "",
     vertical: user.business?.vertical || "",
+    // @ts-ignore
     postLength: user.business?.postLength || "",
+    // @ts-ignore
     perspective: user.business?.perspective || "",
     brandVoice: user.business?.brandVoice || "",
     targetAudience: user.business?.targetAudience || "",
@@ -102,54 +105,52 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className={`flex flex-col gap-2 rounded-lg border p-4`}>
-        {formStep === 1 && (
-          <div
-            className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
-          >
-            <h2 className="text-md font-medium">Tell us about your brand</h2>
-            <p className="text-muted-foreground">
-              Let's start by understanding your brand identity and online
-              presence
-            </p>
-          </div>
-        )}
-        {formStep === 2 && (
-          <div
-            className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
-          >
-            <h2 className="text-md font-medium">Content Strategy & Voice</h2>
-            <p className="text-muted-foreground">
-              Help us understand how you want to communicate with your audience
-              and shape your social media presence.
-            </p>
-          </div>
-        )}
-        {formStep === 3 && (
-          <div
-            className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
-          >
-            <h3 className="text-md font-medium">
-              Target Audience & Conversion Goals
-            </h3>
-            <p className="text-muted-foreground text-sm">
-              Help us understand who you want to reach and how you want to
-              convert them into customers
-            </p>
-          </div>
-        )}
-        {formStep === 4 && (
-          <div
-            className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
-          >
-            <h3 className="text-md font-medium">Online Product Strategy</h3>
-            <p className="text-muted-foreground text-sm">
-              Tell us about your online product and how you want to balance
-              promoting it with your other services
-            </p>
-          </div>
-        )}
-      </div>
+      {formStep === 1 && (
+        <div
+          className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
+        >
+          <h2 className="text-lg font-medium">Tell us about your brand</h2>
+          <p className="text-muted-foreground">
+            Let's start by understanding your brand identity and online presence
+          </p>
+        </div>
+      )}
+      {formStep === 2 && (
+        <div
+          className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
+        >
+          <h2 className="text-lg font-medium">Content Strategy & Voice</h2>
+          <p className="text-muted-foreground">
+            Help us understand how you want to communicate with your audience
+            and shape your social media presence.
+          </p>
+        </div>
+      )}
+      {formStep === 3 && (
+        <div
+          className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
+        >
+          <h3 className="text-lg font-medium">
+            Target Audience & Conversion Goals
+          </h3>
+          <p className="text-muted-foreground text-sm">
+            Help us understand who you want to reach and how you want to convert
+            them into customers
+          </p>
+        </div>
+      )}
+      {formStep === 4 && (
+        <div
+          className={`${transitionState ? "animate-fade-out" : "animate-fade-in"}`}
+        >
+          <h3 className="text-lg font-medium">Online Product Strategy</h3>
+          <p className="text-muted-foreground text-sm">
+            Tell us about your online product and how you want to balance
+            promoting it with your other services
+          </p>
+        </div>
+      )}
+
       <div className="flex items-center gap-4">
         <Button
           disabled={formStep === 1}

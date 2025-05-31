@@ -7,12 +7,19 @@ import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
 import { UserInfo } from "@/types/user"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
+import ContentForm from "./content-form"
 
 export default function ResearchClient({ user }: { user: UserInfo }) {
   const [currentView, setCurrentView] = useState<
     "social-media" | "business-goals" | "content-research" | "demo-registration"
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
+  const [isBusinessDisabled, setIsBusinessDisabled] = useState(
+    user.onboardingProcess?.credentials.twitterPassword ? false : true
+  )
+  const [isDemoDisabled, setIsDemoDisabled] = useState(
+    user.business?.agentFocus ? false : true
+  )
 
   const handleViewChange = (
     view:
@@ -25,7 +32,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
     setTimeout(() => {
       setCurrentView(view)
       setIsAnimatingOut(false)
-    }, 75)
+    }, 50)
   }
 
   return (
@@ -48,6 +55,8 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                 </div>
               </div>
               <ResearchMenuItems
+                isBusinessDisabled={isBusinessDisabled}
+                isDemoDisabled={isDemoDisabled}
                 currentView={currentView}
                 setCurrentView={handleViewChange}
               />
@@ -60,7 +69,10 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm user={user} />
+              <AuthenticationForm
+                user={user}
+                setIsBusinessDisabled={setIsBusinessDisabled}
+              />
             </div>
           )}
           {currentView === "business-goals" && (
@@ -74,14 +86,14 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm user={user} />
+              <ContentForm user={user} />
             </div>
           )}
           {currentView === "demo-registration" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <AuthenticationForm user={user} />
+              {/* <DemoRegistrationForm user={user} /> */}
             </div>
           )}
         </div>
@@ -103,18 +115,25 @@ interface ResearchMenuItemsProps {
       | "content-research"
       | "demo-registration"
   ) => void
+  isBusinessDisabled: boolean
+  isDemoDisabled: boolean
 }
 
 export const ResearchMenuItems = ({
   currentView,
   setCurrentView,
+  isBusinessDisabled,
+  isDemoDisabled,
 }: ResearchMenuItemsProps) => {
   return (
     <div className="flex flex-col gap-4">
       <button
         type="button"
-        className={`animate-content-up-1 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        className={`${currentView === "social-media" ? "cursor-default" : "cursor-pointer"} animate-content-up-1 flex gap-4 rounded-md border p-3 transition-all duration-300`}
         onClick={() => {
+          if (currentView === "social-media") {
+            return
+          }
           setCurrentView("social-media")
         }}
       >
@@ -133,62 +152,80 @@ export const ResearchMenuItems = ({
       </button>
       <button
         type="button"
-        className={`animate-content-up-2 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        disabled={isBusinessDisabled}
+        className={`${currentView === "business-goals" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-2 group rounded-md border p-3 transition-all duration-300`}
         onClick={() => {
+          if (currentView === "business-goals") {
+            return
+          }
           setCurrentView("business-goals")
         }}
       >
-        <div
-          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "business-goals" ? "shadow-xs" : "shadow-none"} `}
-        >
-          <BuildingIcon className="h-5 w-5" />
-        </div>
-        <div className="flex flex-1 flex-col gap-1 text-left">
-          <h3 className="text-md font-medium">Business Goals</h3>
-          <p className="text-muted-foreground text-sm">
-            Share your business objectives, target audience, and brand voice to
-            help us tailor your AI agent's communication style.
-          </p>
+        <div className="flex gap-4 group-disabled:opacity-50">
+          <div
+            className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "business-goals" ? "shadow-xs" : "shadow-none"} `}
+          >
+            <BuildingIcon className="h-5 w-5" />
+          </div>
+          <div className="flex flex-1 flex-col gap-1 text-left">
+            <h3 className="text-md font-medium">Business Goals</h3>
+            <p className="text-muted-foreground text-sm">
+              Share your business objectives, target audience, and brand voice
+              to help us tailor your AI agent's communication style.
+            </p>
+          </div>
         </div>
       </button>
       <button
         type="button"
-        className={`animate-content-up-3 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        disabled={isBusinessDisabled}
+        className={`${currentView === "content-research" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-3 group rounded-md border p-3 transition-all duration-300`}
         onClick={() => {
+          if (currentView === "content-research") {
+            return
+          }
           setCurrentView("content-research")
         }}
       >
-        <div
-          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "content-research" ? "shadow-xs" : "shadow-none"} `}
-        >
-          <SearchIcon className="h-5 w-5" />
-        </div>
-        <div className="flex flex-1 flex-col gap-1 text-left">
-          <h3 className="text-md font-medium">Content Research</h3>
-          <p className="text-muted-foreground text-sm">
-            Identify successful content examples and competitors that inspire
-            you to help shape your AI agent's content strategy.
-          </p>
+        <div className="flex gap-4 group-disabled:opacity-50">
+          <div
+            className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "content-research" ? "shadow-xs" : "shadow-none"} `}
+          >
+            <SearchIcon className="h-5 w-5" />
+          </div>
+          <div className="flex flex-1 flex-col gap-1 text-left">
+            <h3 className="text-md font-medium">Content Research</h3>
+            <p className="text-muted-foreground text-sm">
+              Identify successful content examples and competitors that inspire
+              you to help shape your AI agent's content strategy.
+            </p>
+          </div>
         </div>
       </button>
       <button
         type="button"
-        className={`animate-content-up-4 flex cursor-pointer gap-4 rounded-md border p-3 transition-all duration-300`}
+        disabled={isDemoDisabled}
+        className={`${currentView === "demo-registration" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-4 group rounded-md border p-3 transition-all duration-300`}
         onClick={() => {
+          if (currentView === "demo-registration") {
+            return
+          }
           setCurrentView("demo-registration")
         }}
       >
-        <div
-          className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "demo-registration" ? "shadow-xs" : "shadow-none"} `}
-        >
-          <CalendarIcon className="h-5 w-5" />
-        </div>
-        <div className="flex flex-1 flex-col gap-1 text-left">
-          <h3 className="text-md font-medium">Demo Registration</h3>
-          <p className="text-muted-foreground text-sm">
-            Schedule a demo with our team to explore how our platform can
-            transform your business workflow and boost productivity.
-          </p>
+        <div className="flex gap-4 group-disabled:opacity-50">
+          <div
+            className={`bg-background flex h-12 w-12 items-center justify-center rounded-md border ${currentView === "demo-registration" ? "shadow-xs" : "shadow-none"} `}
+          >
+            <CalendarIcon className="h-5 w-5" />
+          </div>
+          <div className="flex flex-1 flex-col gap-1 text-left">
+            <h3 className="text-md font-medium">Demo Registration</h3>
+            <p className="text-muted-foreground text-sm">
+              Schedule a demo with our team to explore how our platform can
+              transform your business workflow and boost productivity.
+            </p>
+          </div>
         </div>
       </button>
     </div>
