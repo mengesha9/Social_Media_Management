@@ -80,7 +80,7 @@ export default function ContentForm({ user }: { user: UserInfo }) {
   })
 
   const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
-    const { error } = await updateContentFormStuff(data)
+    const { error } = await fetch("/api/")
     if (error) {
       toast({
         title: "Failed to update",
