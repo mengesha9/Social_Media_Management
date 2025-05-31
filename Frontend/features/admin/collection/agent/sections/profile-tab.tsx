@@ -108,7 +108,6 @@ export default function ProfileTab({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  whileHover={{ x: 2 }}
                 >
                   <span className="bg-primary mt-1 block h-1.5 w-1.5 rounded-full" />
                   <span className="text-sm">{item}</span>
@@ -162,8 +161,6 @@ export default function ProfileTab({
                     stiffness: 500,
                     damping: 25
                   }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <Badge variant="secondary">
                     {topic}
@@ -218,8 +215,6 @@ export default function ProfileTab({
                     stiffness: 500,
                     damping: 25
                   }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <Badge variant="outline">
                     {adj}

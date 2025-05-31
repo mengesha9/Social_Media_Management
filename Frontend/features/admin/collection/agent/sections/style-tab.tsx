@@ -65,7 +65,6 @@ export default function StyleTab({
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    whileHover={{ x: 2, color: "rgb(100 116 139)" }}
                   >
                     <motion.span 
                       className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"
@@ -122,7 +121,6 @@ export default function StyleTab({
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    whileHover={{ x: 2, color: "rgb(100 116 139)" }}
                   >
                     <motion.span 
                       className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"
@@ -179,7 +177,6 @@ export default function StyleTab({
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    whileHover={{ x: 2, color: "rgb(100 116 139)" }}
                   >
                     <motion.span 
                       className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"

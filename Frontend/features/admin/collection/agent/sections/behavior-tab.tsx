@@ -87,10 +87,6 @@ export default function BehaviorTab({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: convIndex * 0.1 }}
-                whileHover={{ 
-                  backgroundColor: "rgb(249 250 251)",
-                  borderColor: "rgb(209 213 219)"
-                }}
               >
                 {conversation.map((message: MessageExample, msgIndex: number) => (
                   <motion.div 
@@ -154,10 +150,6 @@ export default function BehaviorTab({
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.1 }}
-                  whileHover={{ 
-                    backgroundColor: "rgb(249 250 251)",
-                    borderColor: "rgb(209 213 219)"
-                  }}
                 >
                   <p className="text-sm">{post}</p>
                 </motion.div>
@@ -206,7 +198,6 @@ export default function BehaviorTab({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  whileHover={{ x: 2 }}
                 >
                   <motion.span 
                     className="bg-primary block h-1.5 w-1.5 rounded-full"

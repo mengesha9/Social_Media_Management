@@ -109,7 +109,6 @@ export default function SettingsTab({
                 initial={{ x: -10, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ delay: 0.3 }}
-                whileHover={{ color: "rgb(100 116 139)" }}
               >
                 Username: {agent.settings?.TWITTER_USERNAME || "Not set"}
               </motion.p>
@@ -117,7 +116,6 @@ export default function SettingsTab({
                 initial={{ x: -10, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ delay: 0.35 }}
-                whileHover={{ color: "rgb(100 116 139)" }}
               >
                 Post Interval: {agent.settings?.TWITTER_POST_INTERVAL_MIN || 0}{" "}
                 - {agent.settings?.TWITTER_POST_INTERVAL_MAX || 0} seconds
@@ -176,7 +174,6 @@ export default function SettingsTab({
                   initial={{ x: -10, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ delay: 0.3 + index * 0.05 }}
-                  whileHover={{ x: 2, color: "rgb(100 116 139)" }}
                 >
                   {item.label}: {item.value}
                 </motion.p>
@@ -235,7 +232,6 @@ export default function SettingsTab({
                   initial={{ x: -10, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ delay: 0.3 + index * 0.05 }}
-                  whileHover={{ x: 2, color: "rgb(100 116 139)" }}
                 >
                   {item.label}: {item.value}
                 </motion.p>

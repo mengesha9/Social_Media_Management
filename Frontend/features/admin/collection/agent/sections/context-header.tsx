@@ -43,20 +43,12 @@ export default function ContextHeader({
               <TwitterIcon className="h-8 w-8" />
             </motion.div>
             <div>
-              <motion.h1 
-                className="text-lg font-medium"
-                whileHover={{ color: "rgb(59 130 246)" }}
-                transition={{ duration: 0.2 }}
-              >
+              <h1 className="text-lg font-medium">
                 {agent.name}
-              </motion.h1>
-              <motion.p 
-                className="text-muted-foreground text-sm"
-                whileHover={{ color: "rgb(100 116 139)" }}
-                transition={{ duration: 0.2 }}
-              >
+              </h1>
+              <p className="text-muted-foreground text-sm">
                 @{agent.username}
-              </motion.p>
+              </p>
             </div>
           </div>
           <motion.div
@@ -116,13 +108,9 @@ export default function ContextHeader({
             </motion.div>
             <div className="text-sm">
               <p className="text-muted-foreground text-xs">Owner</p>
-              <motion.p 
-                className="font-medium"
-                whileHover={{ color: "rgb(59 130 246)" }}
-                transition={{ duration: 0.2 }}
-              >
+              <p className="font-medium">
                 {user?.fullName || "Demo User"}
-              </motion.p>
+              </p>
             </div>
           </motion.div>
           <motion.div 
@@ -146,13 +134,9 @@ export default function ContextHeader({
             </motion.div>
             <div className="text-sm">
               <p className="text-muted-foreground text-xs">Created</p>
-              <motion.p 
-                className="font-medium"
-                whileHover={{ color: "rgb(59 130 246)" }}
-                transition={{ duration: 0.2 }}
-              >
+              <p className="font-medium">
                 {formatDate(agent.createdAt)}
-              </motion.p>
+              </p>
             </div>
           </motion.div>
           <motion.div 
@@ -176,13 +160,9 @@ export default function ContextHeader({
             </motion.div>
             <div className="text-sm">
               <p className="text-muted-foreground text-xs">Updated</p>
-              <motion.p 
-                className="font-medium"
-                whileHover={{ color: "rgb(59 130 246)" }}
-                transition={{ duration: 0.2 }}
-              >
+              <p className="font-medium">
                 {formatDate(agent.updatedAt)}
-              </motion.p>
+              </p>
             </div>
           </motion.div>
         </motion.div>
