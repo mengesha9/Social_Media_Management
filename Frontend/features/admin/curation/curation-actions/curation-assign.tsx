@@ -9,15 +9,16 @@ import { updateAgentWithCharacter } from "@/mutations/agent/updateAgent"
 import { toast } from "@/utils/toast"
 
 export function CurationAssign() {
-  const { characterData } = useCharacter()
+  const { characterData, agents } = useCharacter()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isUpdating, setIsUpdating] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
 
   const handleAssignAgent = async () => {
     if (!activeId) return
 
     setIsUpdating(true)
-    
+
     try {
       const result = await updateAgentWithCharacter({
         agentId: activeId,
@@ -27,7 +28,8 @@ export function CurationAssign() {
       if (result.success) {
         toast({
           title: "Agent Updated Successfully",
-          description: "The agent has been updated with the character information.",
+          description:
+            "The agent has been updated with the character information.",
           variant: "success",
         })
         // Optionally clear the selection after successful update
@@ -35,7 +37,8 @@ export function CurationAssign() {
       } else {
         toast({
           title: "Failed to Update Agent",
-          description: result.error || "An error occurred while updating the agent.",
+          description:
+            result.error || "An error occurred while updating the agent.",
           variant: "destructive",
         })
       }
@@ -51,24 +54,45 @@ export function CurationAssign() {
     }
   }
 
+  const handleCreateNewAgent = () => {
+    setIsCreating(true)
+
+    const promise = setTimeout(() => {}, 1000)
+
+    setIsCreating(false)
+    return () => clearTimeout(promise)
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      {activeId && (
+      <div className="flex items-center gap-2">
         <Button
           variant="outline"
           size="sm"
           className="w-fit"
-          onClick={handleAssignAgent}
-          disabled={isUpdating}
+          onClick={handleCreateNewAgent}
+          disabled={isCreating}
         >
-          {isUpdating ? "Assigning..." : "Assign Agent"}
+          {isCreating ? "Creating..." : "Create New Agent"}
         </Button>
-      )}
+        {activeId && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            onClick={handleAssignAgent}
+            disabled={isUpdating}
+          >
+            {isUpdating ? "Assigning..." : "Assign Agent"}
+          </Button>
+        )}
+      </div>
       <AgentTable
         checkboxes
         showActions={false}
         activeId={activeId}
         setActiveId={setActiveId}
+        data={agents}
       />
     </div>
   )

@@ -1,15 +1,16 @@
 "use client"
 
 import { updateCharacter } from "@/mutations/agent/updateCharacter"
+import { AgentCollectionItem } from "@/types/collection"
 import { toast } from "@/utils/toast"
 import { charactersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import React, {
-    createContext,
-    useCallback,
-    useContext,
-    useMemo,
-    useState
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
 } from "react"
 
 type Character = InferSelectModel<typeof charactersTable>
@@ -26,6 +27,7 @@ interface CharacterContextType {
   ) => void
   saveAllChanges: () => Promise<void>
   resetChanges: () => void
+  agents: AgentCollectionItem[]
 }
 
 const CharacterContext = createContext<CharacterContextType | undefined>(
@@ -43,12 +45,15 @@ export function useCharacter() {
 interface CharacterProviderProps {
   character: Character
   children: React.ReactNode
+  agents: AgentCollectionItem[]
 }
 
 export function CharacterProvider({
   character,
   children,
+  agents: initialAgents,
 }: CharacterProviderProps) {
+  const [agents] = useState<AgentCollectionItem[]>(initialAgents || [])
   const [characterData, setCharacterData] = useState<Character>(character)
   const [originalData] = useState<Character>(character)
   const [hasChanges, setHasChanges] = useState(false)
@@ -153,6 +158,7 @@ export function CharacterProvider({
       updateStyleField,
       saveAllChanges,
       resetChanges,
+      agents,
     }),
     [
       characterData,
@@ -161,6 +167,7 @@ export function CharacterProvider({
       updateStyleField,
       saveAllChanges,
       resetChanges,
+      agents,
     ]
   )
 

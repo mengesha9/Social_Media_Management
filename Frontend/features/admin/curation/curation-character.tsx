@@ -5,6 +5,7 @@ import {
   CharacterProvider,
   useCharacter,
 } from "@/context/admin/character-provider"
+import { AgentCollectionItem } from "@/types/collection"
 import { charactersTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import { motion } from "framer-motion"
@@ -15,6 +16,7 @@ type Character = InferSelectModel<typeof charactersTable>
 
 interface CurationCharacterProps {
   character: Character
+  agents: AgentCollectionItem[]
 }
 
 // Inner component that uses the context
@@ -57,9 +59,10 @@ function CurationCharacterContent() {
 // Main component that provides the context
 export default function CurationCharacter({
   character,
+  agents,
 }: CurationCharacterProps) {
   return (
-    <CharacterProvider character={character}>
+    <CharacterProvider character={character} agents={agents}>
       <CurationCharacterContent />
     </CharacterProvider>
   )
