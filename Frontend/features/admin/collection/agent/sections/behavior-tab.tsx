@@ -83,28 +83,40 @@ export default function BehaviorTab({
             {agent.messageExamples?.map((conversation, convIndex) => (
               <motion.div
                 key={`msg-example-${convIndex}`}
-                className="mb-6 space-y-3 rounded-lg border p-4"
+                className="mb-6 rounded-lg border border-orange-200 bg-orange-50/30 p-4"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: convIndex * 0.1 }}
               >
-                {conversation.map((message: MessageExample, msgIndex: number) => (
-                  <motion.div 
-                    key={`msg-${convIndex}-${msgIndex}-${message.user}`} 
-                    className="flex items-start gap-3"
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: (convIndex * 0.1) + (msgIndex * 0.05) }}
-                  >
-                    <div className="text-sm font-medium">{message.user}:</div>
-                    <div className="text-muted-foreground flex-1 text-sm">
-                      {typeof message.content === "object" &&
-                      "text" in message.content
-                        ? (message.content as { text: string }).text
-                        : JSON.stringify(message.content)}
-                    </div>
-                  </motion.div>
-                ))}
+                <div className="mb-3 flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-white text-xs font-medium">
+                    {convIndex + 1}
+                  </div>
+                  <span className="text-xs font-medium text-orange-700">Conversation Example</span>
+                </div>
+                <div className="space-y-3">
+                  {conversation.map((message: MessageExample, msgIndex: number) => (
+                    <motion.div 
+                      key={`msg-${convIndex}-${msgIndex}-${message.user}`} 
+                      className={`flex items-start gap-3 p-3 rounded-lg ${
+                        message.user.toLowerCase().includes('customer') || message.user.toLowerCase().includes('user')
+                          ? 'bg-gray-100 border-l-4 border-l-gray-400' 
+                          : 'bg-blue-100 border-l-4 border-l-blue-400'
+                      }`}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: (convIndex * 0.1) + (msgIndex * 0.05) }}
+                    >
+                      <div className="text-xs font-semibold text-gray-600 min-w-fit">{message.user}:</div>
+                      <div className="text-sm text-gray-700 leading-relaxed">
+                        {typeof message.content === "object" &&
+                        "text" in message.content
+                          ? (message.content as { text: string }).text
+                          : JSON.stringify(message.content)}
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
               </motion.div>
             ))}
           </div>
@@ -142,16 +154,19 @@ export default function BehaviorTab({
             </div>
           </div>
           <div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {agent.postExamples?.map((post, index) => (
                 <motion.div 
                   key={`post-${index}-${post?.substring(0, 10) || 'empty'}`} 
-                  className="rounded-lg border p-3 transition-colors"
+                  className="flex items-start gap-3 p-4 rounded-lg border border-gray-100 bg-green-50/30"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.1 }}
                 >
-                  <p className="text-sm">{post}</p>
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white text-xs font-medium mt-0.5">
+                    {index + 1}
+                  </div>
+                  <p className="text-sm leading-relaxed text-gray-700">{post}</p>
                 </motion.div>
               ))}
             </div>
@@ -190,25 +205,24 @@ export default function BehaviorTab({
             </div>
           </div>
           <div>
-            <ul className="space-y-2">
+            <div className="space-y-3">
               {agent.knowledge?.map((item, index) => (
-                <motion.li 
+                <motion.div 
                   key={`knowledge-${index}-${typeof item === 'string' ? item.substring(0, 10) : item.path?.substring(0, 10) || 'empty'}`} 
-                  className="flex items-center gap-2 text-sm"
+                  className="flex items-start gap-3 p-4 rounded-lg border border-gray-100 bg-blue-50/30"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <motion.span 
-                    className="bg-primary block h-1.5 w-1.5 rounded-full"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: index * 0.05 + 0.1 }}
-                  />
-                  {renderKnowledgeItem(item)}
-                </motion.li>
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 text-white text-xs font-medium mt-0.5">
+                    K{index + 1}
+                  </div>
+                  <div className="text-sm leading-relaxed text-gray-700">
+                    {renderKnowledgeItem(item)}
+                  </div>
+                </motion.div>
               ))}
-            </ul>
+            </div>
           </div>
         </motion.div>
       </motion.div>

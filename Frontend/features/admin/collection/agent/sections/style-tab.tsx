@@ -57,25 +57,22 @@ export default function StyleTab({
               </div>
             </div>
             <div>
-              <ul className="space-y-1">
+              <div className="space-y-2">
                 {agent.style.all.map((item, index) => (
-                  <motion.li
+                  <motion.div
                     key={`style-all-${index}-${item?.substring(0, 10) || 'empty'}`}
-                    className="text-muted-foreground flex items-start gap-2 text-sm"
+                    className="flex items-start gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50/50"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <motion.span 
-                      className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: index * 0.05 + 0.1 }}
-                    />
-                    {item}
-                  </motion.li>
+                    <div className="flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-blue-600 text-xs font-medium mt-0.5">
+                      {index + 1}
+                    </div>
+                    <span className="text-sm text-muted-foreground leading-relaxed">{item}</span>
+                  </motion.div>
                 ))}
-              </ul>
+              </div>
             </div>
           </motion.div>
         )}
@@ -113,25 +110,22 @@ export default function StyleTab({
               </div>
             </div>
             <div>
-              <ul className="space-y-1">
+              <div className="space-y-2">
                 {agent.style.chat.map((item, index) => (
-                  <motion.li
+                  <motion.div
                     key={`style-chat-${index}-${item?.substring(0, 10) || 'empty'}`}
-                    className="text-muted-foreground flex items-start gap-2 text-sm"
+                    className="flex items-start gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50/50"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <motion.span 
-                      className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: index * 0.05 + 0.1 }}
-                    />
-                    {item}
-                  </motion.li>
+                    <div className="flex h-5 w-5 items-center justify-center rounded bg-green-100 text-green-600 text-xs font-medium mt-0.5">
+                      {index + 1}
+                    </div>
+                    <span className="text-sm text-muted-foreground leading-relaxed">{item}</span>
+                  </motion.div>
                 ))}
-              </ul>
+              </div>
             </div>
           </motion.div>
         )}
@@ -169,25 +163,22 @@ export default function StyleTab({
               </div>
             </div>
             <div>
-              <ul className="space-y-1">
+              <div className="space-y-2">
                 {agent.style.post.map((item, index) => (
-                  <motion.li
+                  <motion.div
                     key={`style-post-${index}-${item?.substring(0, 10) || 'empty'}`}
-                    className="text-muted-foreground flex items-start gap-2 text-sm"
+                    className="flex items-start gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50/50"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <motion.span 
-                      className="bg-primary mt-1.5 block h-1.5 w-1.5 rounded-full"
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: index * 0.05 + 0.1 }}
-                    />
-                    {item}
-                  </motion.li>
+                    <div className="flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-purple-600 text-xs font-medium mt-0.5">
+                      {index + 1}
+                    </div>
+                    <span className="text-sm text-muted-foreground leading-relaxed">{item}</span>
+                  </motion.div>
                 ))}
-              </ul>
+              </div>
             </div>
           </motion.div>
         )}
