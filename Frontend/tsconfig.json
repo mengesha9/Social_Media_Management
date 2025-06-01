@@ -18,9 +18,9 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
+    "baseUrl": "",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["*"],
       "@squib/db": ["../packages/db/src"]
     },
     "preserveWatchOutput": true,

@@ -245,25 +245,22 @@ export default function UserSheet() {
           </div>
         </div>
       </div>
-      {state.pendingAccess !== null &&
-        state.pendingAccess < 5 &&
-        state.pendingAccess >= 0 && (
-          <>
-            <Separator />
-            <StepManagement
-              label="Pending Access Step"
-              activeStep={state.pendingAccess ?? 0}
-              options={[
-                { label: "Onboarding Process", value: 0 },
-                { label: "Payment Successful", value: 1 },
-                { label: "Curation Process", value: 2 },
-                { label: "Dashboard", value: 3 },
-              ]}
-              onUpdate={(step) => handleUpdatePendingAccess(step)}
-              isUpdating={state.isPendingAccessUpdating}
-            />
-          </>
-        )}
+
+      <>
+        <Separator />
+        <StepManagement
+          label="Pending Access Step"
+          activeStep={state.pendingAccess ?? 0}
+          options={[
+            { label: "Onboarding Process", value: 0 },
+            { label: "Payment Successful", value: 1 },
+            { label: "Curation Process", value: 2 },
+            { label: "Dashboard", value: 3 },
+          ]}
+          onUpdate={(step) => handleUpdatePendingAccess(step)}
+          isUpdating={state.isPendingAccessUpdating}
+        />
+      </>
     </div>
   )
 }

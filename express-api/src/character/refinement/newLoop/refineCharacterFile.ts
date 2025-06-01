@@ -31,7 +31,7 @@ export default async function refineCharacterFile(
   let runningCharacterFile = { ...data.characterFile }
   let runningGeneratedTweets: Record<string, string[]> = {}
 
-  while (loopCount < 10) {
+  while (loopCount < 5) {
     console.log("Generating example posts")
     if (Object.keys(runningGeneratedTweets).length === 0) {
       runningGeneratedTweets = await generatePostsByAdjective(
@@ -40,6 +40,17 @@ export default async function refineCharacterFile(
         runningCharacterFile,
         data.adjectivesMap
       )
+    }
+
+    return {
+      characterFile: runningCharacterFile,
+      initialCharacterFile: data.characterFile,
+      initialGeneratedTweets,
+      refinedGeneratedTweets: runningGeneratedTweets,
+      cosineData: {
+        initCosine: 0,
+        refinedCosine: {},
+      },
     }
 
     console.log("Getting cosine similarity metrics")

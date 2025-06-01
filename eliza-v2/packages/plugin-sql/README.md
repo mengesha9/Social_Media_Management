@@ -110,7 +110,7 @@ The adapter implements the following error handling configurations:
 
 The plugin uses the following environment variables:
 
-- `POSTGRES_URL`: Connection string for PostgreSQL database (e.g., `postgresql://user:password@localhost:5432/dbname`)
+- `DATABASE_URL`: Connection string for PostgreSQL database (e.g., `postgresql://user:password@localhost:5432/dbname`)
   - If not provided, the plugin will use PGlite as a fallback
 - `PGLITE_DATA_DIR`: (Optional) Directory for PGlite data storage (default: `../../pglite`)
 
@@ -208,7 +208,7 @@ d. Using drizzle-kit migrate command:
 npx drizzle-kit migrate
 ```
 
-This command will read the configuration from `drizzle.config.ts` and pull the PostgreSQL URI from the `.env` file. Make sure your `.env` file contains the `POSTGRES_URL` variable with the correct connection string.
+This command will read the configuration from `drizzle.config.ts` and pull the PostgreSQL URI from the `.env` file. Make sure your `.env` file contains the `DATABASE_URL` variable with the correct connection string.
 
 ### Migration Configuration
 
@@ -225,7 +225,7 @@ export default defineConfig({
   schema: './src/schema/index.ts',
   out: './drizzle/migrations',
   dbCredentials: {
-    url: process.env.POSTGRES_URL || 'file://../../pglite',
+    url: process.env.DATABASE_URL || 'file://../../pglite',
   },
   breakpoints: true,
 });
@@ -235,7 +235,7 @@ export default defineConfig({
 
 The plugin supports two database backends:
 
-1. **PostgreSQL**: Used when `POSTGRES_URL` environment variable is provided
+1. **PostgreSQL**: Used when `DATABASE_URL` environment variable is provided
 2. **PGlite**: Used as a fallback when no PostgreSQL URL is provided
 
 Both backends use the same migration files, ensuring consistent schema across environments.

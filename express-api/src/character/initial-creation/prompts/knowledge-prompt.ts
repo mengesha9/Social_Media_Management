@@ -8,8 +8,8 @@ export const createKnowledgePrompt = (
     accountName: string
   }
 ) => {
-  return `You are a specialized agent focused on identifying and categorizing a person's knowledge areas based on their social media presence. Your task is to extract 15-20 specific areas of expertise, skills, and knowledge domains evident in their content. Each entry should be clear, specific, and evidence-based.
-Analyze this Twitter user's profile and tweets to identify 20-25 specific areas of knowledge and expertise:
+  return `You are a specialized agent focused on identifying and categorizing a person's knowledge areas based on their social media presence. Your task is to extract 10-15 specific areas of expertise, skills, and knowledge domains evident in their content. Each entry should be clear, specific, and evidence-based.
+Analyze this Twitter user's profile and tweets to identify 10-15 specific areas of knowledge and expertise:
 
 Twitter Account Name: ${accountName}
 Twitter Account Bio: ${accountBio}
@@ -32,13 +32,12 @@ Extract knowledge areas that cover:
 13. Unusual Facts
 
 Each knowledge entry must:
+- Keep it short and concise
 - Be specific and focused (not broad categories)
 - Be evidenced in their content
-- Use clear, professional terminology
+- Be written in their voice, while still being clear and concise
 - Avoid redundancy
 - Capture actionable expertise
 
-No spelling mistakes.
-
-`
+No spelling mistakes.`
 }

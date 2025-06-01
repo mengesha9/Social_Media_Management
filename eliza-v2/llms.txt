@@ -2336,7 +2336,7 @@ DISCORD_APPLICATION_ID=
 DISCORD_API_TOKEN=
 
 # Fill these out if you want to use Postgres
-POSTGRES_URL=
+DATABASE_URL=
 
 # Fill these out if you want to use Telegram
 TELEGRAM_BOT_TOKEN=
