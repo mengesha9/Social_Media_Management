@@ -1,4 +1,4 @@
 packages:
-  - "Frontend"
+  - "frontend"
   - "packages/*"
   - "express-api"

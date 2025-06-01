@@ -1,3 +1,5 @@
+"use client"
+
 import { useCollection } from "@/context/admin/collection-provider"
 import CharacterTableActions from "../actions/character-table-actions"
 import {
