@@ -10,7 +10,6 @@ import (
 	"agentapi/api/agent"
 	"agentapi/api/client"
 	"agentapi/api/scrapper"
-	stripeApi "agentapi/api/stripe"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
@@ -93,7 +92,6 @@ func main() {
 	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
-	stripeWebhookHandler := stripeApi.NewWebhookHandler()
 
 	// ! New creation of handlers and services
 
@@ -170,11 +168,6 @@ func main() {
 
 	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
 	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
-
-	// Stripe webhook route - this should NOT be protected as it's called by Stripe
-	// if some hacker gets past the built in stripe protection, were fucked anyways
-	// not fully removing yet incase we need to rollback, just commenting out for now
-	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
 
 	log.Println("Starting agent API server on :8080...")
 
