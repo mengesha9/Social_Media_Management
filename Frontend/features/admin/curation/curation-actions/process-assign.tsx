@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useAgent } from "@/context/admin/agent-provider"
 import { updateProcessAgent } from "@/mutations/admin/collections/updateProcessAgent"
 import { toast } from "@/utils/toast"
-import { elizaAgentTable } from "@squib/db/src/schema/eliza/eliza-schema"
+import { elizaAgentTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 
 export function ProcessAssign({

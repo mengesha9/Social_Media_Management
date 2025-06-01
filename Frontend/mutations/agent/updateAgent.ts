@@ -1,8 +1,6 @@
 "use server"
 
-import { db } from "@squib/db"
-import { charactersTable } from "@squib/db/src/schema/character/character-schema"
-import { elizaAgentTable } from "@squib/db/src/schema/eliza/eliza-schema"
+import { charactersTable, db, elizaAgentTable } from "@squib/db"
 import { eq, InferSelectModel } from "drizzle-orm"
 
 type Character = InferSelectModel<typeof charactersTable>
