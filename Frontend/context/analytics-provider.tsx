@@ -311,7 +311,7 @@ export function AgentAnalyticsProvider({
         title: "Success",
         description: "Item approved",
       })
-      return
+
       let postAtTime = new Date()
       if (postAt === "instant") {
         postAtTime = new Date()

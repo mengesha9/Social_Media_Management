@@ -394,6 +394,7 @@ export default function TempReqBtn() {
       <Input
         value={credentialData?.username}
         placeholder="Username"
+        className="bg-background"
         onChange={(e) =>
           setCredentialData({ ...credentialData, username: e.target.value })
         }
@@ -401,6 +402,7 @@ export default function TempReqBtn() {
       <Input
         value={credentialData?.password}
         placeholder="Password"
+        className="bg-background"
         onChange={(e) =>
           setCredentialData({ ...credentialData, password: e.target.value })
         }
@@ -408,6 +410,7 @@ export default function TempReqBtn() {
       <Input
         value={credentialData?.email}
         placeholder="Email"
+        className="bg-background"
         onChange={(e) =>
           setCredentialData({ ...credentialData, email: e.target.value })
         }
