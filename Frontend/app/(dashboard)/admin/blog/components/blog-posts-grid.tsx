@@ -185,7 +185,8 @@ export function BlogPostsGrid({ posts }: { posts: BlogPostListItem[] }) {
           {searchQuery && (
             <p className="text-muted-foreground mt-2 text-sm">
               Found {filteredPosts.length} post
-              {filteredPosts.length !== 1 ? "s" : ""} matching "{searchQuery}"
+              {filteredPosts.length !== 1 ? "s" : ""} matching &ldquo;
+              {searchQuery}&rdquo;
             </p>
           )}
         </CardContent>

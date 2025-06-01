@@ -96,7 +96,6 @@ export default function NewBlogPostPage() {
   const watchedTitle = watch("title")
   const watchedContent = watch("content")
   const watchedExcerpt = watch("excerpt")
-  const watchedMetaDescription = watch("metaDescription")
 
   // Auto-generate slug from title
   const generateSlug = () => {
@@ -136,7 +135,7 @@ export default function NewBlogPostPage() {
       } else {
         router.push("/admin/blog")
       }
-    } catch (error) {
+    } catch {
       form.setError("root", { message: "An unexpected error occurred" })
     }
 

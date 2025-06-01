@@ -96,7 +96,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
       featuredImageAlt: post.featuredImageAlt || "",
       category: post.category || "",
       tags: post.tags || "",
-      isPublished: post.isPublished,
+      isPublished: post.isPublished ?? false,
     },
   })
 
@@ -145,7 +145,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
       } else {
         router.push("/admin/blog")
       }
-    } catch (error) {
+    } catch {
       form.setError("root", { message: "An unexpected error occurred" })
     }
 

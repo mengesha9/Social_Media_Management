@@ -5,10 +5,6 @@ import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { EditBlogPostForm } from "./components/edit-blog-post-form"
 
-type BlogPost = NonNullable<
-  Awaited<ReturnType<typeof getBlogPostForEdit>>["data"]
->
-
 function EditBlogPostSkeleton() {
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
@@ -47,14 +43,16 @@ async function EditBlogPostContent({ id }: { id: string }) {
   return <EditBlogPostForm post={post} />
 }
 
-export default function EditBlogPostPage({
+export default async function EditBlogPostPage({
   params,
 }: {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }) {
+  const { id } = await params
+
   return (
     <Suspense fallback={<EditBlogPostSkeleton />}>
-      <EditBlogPostContent id={params.id} />
+      <EditBlogPostContent id={id} />
     </Suspense>
   )
 }

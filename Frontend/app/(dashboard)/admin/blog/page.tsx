@@ -10,10 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Plus, Edit3 } from "lucide-react"
 import { BlogPostsGrid } from "./components/blog-posts-grid"
 
-type BlogPostListItem = NonNullable<
-  Awaited<ReturnType<typeof getAllBlogPosts>>["data"]
->[0]
-
 function BlogPostSkeleton() {
   return (
     <Card>
