@@ -3,19 +3,18 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import Logo from "@/components/interface/logo"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { UserInfo } from "@/types/user"
-import { businessesTable, InferSelectModel } from "@squib/db"
 import { BuildingIcon, CalendarIcon, SearchIcon } from "lucide-react"
 import { useState } from "react"
 import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
 import ContentForm from "./content-form"
-export default function ResearchClient({
-  user,
-  business,
-}: {
-  user: UserInfo
-  business: InferSelectModel<typeof businessesTable>
-}) {
+
+export default function ResearchClient({ user }: { user: UserInfo }) {
+  const { business, onboardingProcess: process } = user
+
+  console.log("business: ", business)
+  console.log("process: ", process)
+
   const [currentView, setCurrentView] = useState<
     "social-media" | "business-goals" | "content-research" | "demo-registration"
   >("social-media")

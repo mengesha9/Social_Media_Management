@@ -280,6 +280,7 @@ export default function ContentForm({
   const onSubmit = useCallback(
     async (data: InspirationFormData) => {
       console.log("Form data: ", data)
+      console.log("Business object: ", business)
 
       if (!business?.id) {
         toast({
@@ -287,6 +288,18 @@ export default function ContentForm({
           description: "No business ID found",
           variant: "destructive",
         })
+        return
+      }
+
+      // Validate business ID format
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (!uuidRegex.test(business.id)) {
+        toast({
+          title: "Error",
+          description: "Invalid business ID format",
+          variant: "destructive",
+        })
+        console.error("Invalid business ID:", business.id)
         return
       }
 
@@ -303,14 +316,35 @@ export default function ContentForm({
         return
       }
 
+      // Validate URLs
+      const validWebsites = data.inspirationWebsites.filter(url => {
+        try {
+          new URL(url)
+          return true
+        } catch {
+          return false
+        }
+      })
+
+      if (validWebsites.length !== data.inspirationWebsites.length) {
+        toast({
+          title: "Invalid URLs",
+          description: "Please ensure all website URLs are valid and include http:// or https://",
+          variant: "destructive",
+        })
+        return
+      }
+
       try {
         // Prepare request body (files are already handled by upload API)
         const requestBody = {
           businessId: business.id,
-          inspirationWebsites: data.inspirationWebsites,
-          inspirationAccounts: data.inspirationAccounts,
+          inspirationWebsites: validWebsites,
+          inspirationAccounts: data.inspirationAccounts.filter(account => account.trim() !== ""),
           // Don't include files - they're already saved by the upload API
         }
+
+        console.log("Request body: ", requestBody)
 
         const response = await fetch("/api/business", {
           method: "PATCH",
@@ -321,10 +355,21 @@ export default function ContentForm({
         })
 
         if (!response.ok) {
-          const errorData = await response
-            .json()
-            .catch(() => ({ error: "Update failed" }))
-          throw new Error(errorData.error || `HTTP ${response.status}`)
+          const errorText = await response.text()
+          console.error("API Error Response:", {
+            status: response.status,
+            statusText: response.statusText,
+            body: errorText
+          })
+          
+          let errorData
+          try {
+            errorData = JSON.parse(errorText)
+          } catch {
+            errorData = { error: errorText || "Update failed" }
+          }
+          
+          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
         }
 
         const result = await response.json()
@@ -346,7 +391,7 @@ export default function ContentForm({
         })
       }
     },
-    [business?.id]
+    [business]
   )
 
   return (

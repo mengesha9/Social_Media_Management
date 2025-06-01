@@ -17,7 +17,7 @@ import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckCircleIcon } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -28,13 +28,17 @@ export default function AuthenticationForm({
   user: UserInfo
   setIsBusinessDisabled: (disabled: boolean) => void
 }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    user.onboardingProcess?.credentials.twitterUsername &&
+  const initialAuthState = useMemo(
+    () => Boolean(
+      user.onboardingProcess?.credentials.twitterUsername &&
       user.onboardingProcess?.credentials.twitterPassword &&
       user.onboardingProcess?.credentials.twitterEmail
-      ? true
-      : false
+    ),
+    [user.onboardingProcess?.credentials]
   )
+  
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(initialAuthState)
+  
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
@@ -43,7 +47,8 @@ export default function AuthenticationForm({
       email: user.onboardingProcess?.credentials.twitterEmail || "",
     },
   })
-  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
+  
+  const onSubmit = useCallback(async (data: z.infer<typeof socialSchema>) => {
     const { error } = await updateOnboardingCredentials(data)
 
     if (error) {
@@ -61,7 +66,12 @@ export default function AuthenticationForm({
     })
     setIsBusinessDisabled(false)
     setIsAuthenticated(true)
-  }
+  }, [setIsBusinessDisabled])
+
+  const handleChangeAccount = useCallback(() => {
+    setIsAuthenticated(false)
+    form.reset()
+  }, [form])
 
   return (
     <div className="h-fit">
@@ -137,10 +147,7 @@ export default function AuthenticationForm({
                   {isAuthenticated && (
                     <Button
                       variant="secondary"
-                      onClick={() => {
-                        setIsAuthenticated(false)
-                        form.reset()
-                      }}
+                      onClick={handleChangeAccount}
                     >
                       Change Account
                     </Button>

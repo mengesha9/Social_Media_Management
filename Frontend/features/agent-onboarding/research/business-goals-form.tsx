@@ -1,25 +1,14 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import {
+  Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-  Form,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  audienceFunnel,
-  brandPurpose,
-  contentDirection,
-  productDetails,
-  fullBusinessGoalsSchema,
-} from "@/schemas/onboarding/form-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import React, { useRef, useState } from "react"
-import { useForm } from "react-hook-form"
-import { z } from "zod"
 import {
   Select,
   SelectContent,
@@ -27,11 +16,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { UserIcon, BuildingIcon } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea"
-import { toast } from "@/utils/toast"
 import saveBusinessGoals from "@/mutations/onboarding/saveBusinessGoals"
+import {
+  audienceFunnel,
+  brandPurpose,
+  contentDirection,
+  fullBusinessGoalsSchema,
+  productDetails,
+} from "@/schemas/onboarding/form-schemas"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { BuildingIcon, UserIcon } from "lucide-react"
+import { useCallback, useMemo, useRef, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 type GlobalFormData = {
   brandType: "personal" | "business" | ""
@@ -60,15 +60,12 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
   >(null)
   const prevTransitionState = useRef<"next" | "prev" | null>(null)
   const [globalFormData, setGlobalFormData] = useState<GlobalFormData>({
-    // @ts-ignore
-    brandType: user.business?.brandType || "",
+    brandType: (user.business?.brandType as GlobalFormData["brandType"]) || "",
     name: user.business?.name || "",
     website: user.business?.website || "",
     vertical: user.business?.vertical || "",
-    // @ts-ignore
-    postLength: user.business?.postLength || "",
-    // @ts-ignore
-    perspective: user.business?.perspective || "",
+    postLength: (user.business?.postLength as GlobalFormData["postLength"]) || "",
+    perspective: (user.business?.perspective as GlobalFormData["perspective"]) || "",
     brandVoice: user.business?.brandVoice || "",
     targetAudience: user.business?.targetAudience || "",
     conversionFunnel: user.business?.conversionFunnel || "",
@@ -79,29 +76,41 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
     agentFocus: user.business?.agentFocus || "",
   })
 
-  const handleSetGlobalFormData = (data: any) => {
-    // local storage side effect here
-    setGlobalFormData({ ...globalFormData, ...data })
-  }
+  const handleSetGlobalFormData = useCallback((data: Partial<GlobalFormData>) => {
+    setGlobalFormData(prevData => ({ ...prevData, ...data }))
+  }, [])
 
-  const handleSetStep = (step: number) => {
+  const handleSetStep = useCallback((step: number) => {
     setTransitionState(step > formStep ? "next" : "prev")
     setTimeout(() => {
       prevTransitionState.current = step > formStep ? "next" : "prev"
       setFormStep(step)
       setTransitionState(null)
     }, 50)
-  }
+  }, [formStep])
 
-  const stepOneDone = globalFormData.brandType && globalFormData.name
-  const stepTwoDone =
+  const stepOneDone = useMemo(() => 
+    globalFormData.brandType && globalFormData.name, 
+    [globalFormData.brandType, globalFormData.name]
+  )
+  
+  const stepTwoDone = useMemo(() =>
     globalFormData.vertical &&
     globalFormData.postLength &&
     globalFormData.perspective &&
-    globalFormData.brandVoice
+    globalFormData.brandVoice,
+    [globalFormData.vertical, globalFormData.postLength, globalFormData.perspective, globalFormData.brandVoice]
+  )
 
-  const stepThreeDone = globalFormData.targetAudience
-  const stepFourDone = globalFormData.agentFocus
+  const stepThreeDone = useMemo(() => 
+    globalFormData.targetAudience,
+    [globalFormData.targetAudience]
+  )
+  
+  const stepFourDone = useMemo(() => 
+    globalFormData.agentFocus,
+    [globalFormData.agentFocus]
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,7 +120,7 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
         >
           <h2 className="text-lg font-medium">Tell us about your brand</h2>
           <p className="text-muted-foreground">
-            Let's start by understanding your brand identity and online presence
+            Let&apos;s start by understanding your brand identity and online presence
           </p>
         </div>
       )}
@@ -296,7 +305,7 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
 }
 
 interface BrandBackgroundProps {
-  setGlobalFormData: (data: any) => void
+  setGlobalFormData: (data: Partial<GlobalFormData>) => void
   setStep: (step: number) => void
   initialValues: {
     brandType: "personal" | "business" | ""
@@ -399,7 +408,7 @@ const BrandBackground = ({
 }
 
 interface BrandVoiceProps {
-  setGlobalFormData: (data: any) => void
+  setGlobalFormData: (data: Partial<GlobalFormData>) => void
   setStep: (step: number) => void
   initialValues: {
     vertical: string
@@ -535,7 +544,7 @@ const BrandVoice = ({
 }
 
 interface TargetAudienceProps {
-  setGlobalFormData: (data: any) => void
+  setGlobalFormData: (data: Partial<GlobalFormData>) => void
   setStep: (step: number) => void
   initialValues: {
     targetAudience: string
@@ -682,7 +691,7 @@ const TargetAudience = ({
 }
 
 interface OnlineProductStrategyProps {
-  setGlobalFormData: (data: any) => void
+  setGlobalFormData: (data: Partial<GlobalFormData>) => void
   setStep: (step: number) => void
   globalFormData: GlobalFormData
   initialValues: {
@@ -692,9 +701,8 @@ interface OnlineProductStrategyProps {
 }
 const OnlineProductStrategy = ({
   setGlobalFormData,
-  setStep,
-  initialValues,
   globalFormData,
+  initialValues,
 }: OnlineProductStrategyProps) => {
   const form = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
