@@ -15,7 +15,8 @@ export default async function AdminCollectionsPage() {
 
   if (
     data.email !== "dj@heysquib.com" &&
-    data.email !== "dclerici77@gmail.com"
+    data.email !== "dclerici77@gmail.com" &&
+    data.email !== "skriloff.a@gmail.com"
   ) {
     notFound()
   }

@@ -8,6 +8,7 @@ import * as inboundContactSchema from "./tracking/inbound-contact-schema";
 import * as userTrackingSchema from "./tracking/user-tracking-schema";
 import * as businessTrackingSchema from "./tracking/business-tracking-schema";
 import * as newsletterSchema from "./tracking/newsletter-schema";
+import * as blogSchema from "./tracking/blog-schema";
 
 export {
   actionSchema,
@@ -20,9 +21,9 @@ export {
   newsletterSchema,
   userTrackingSchema,
   businessTrackingSchema,
-};
+  blogSchema,
+}
 
-// organized by alphabetical (how it is in my file tree)
 export const actionsTable = actionSchema.actionsTable;
 
 export const processTable = processSchema.processTable;
@@ -45,7 +46,8 @@ export const elizaWorldTable = elizaSchema.elizaWorldTable
 export const agentMetricsTable = metricsSchema.agentMetricsTable
 export const ongoingAgentRuntimeSessionsTable =
   metricsSchema.ongoingAgentRuntimeSessionsTable
-export const agentRuntimeSessionsTable = metricsSchema.agentRuntimeSessionsTable
+export const agentRuntimeSessionsTable =
+  metricsSchema.agentRuntimeSessionsTable
 export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
 
 export const businessesTable = businessTrackingSchema.businessesTable
@@ -55,6 +57,8 @@ export const businessFinancialsTable =
 export const inboundContactTable = inboundContactSchema.inboundContactTable
 
 export const newsletterTable = newsletterSchema.newsletterTable
+export const blogTable = blogSchema.blogTable
+export const blogRedirectsTable = blogSchema.blogRedirectsTable
 
 export const userTrackingTable = userTrackingSchema.userTrackingTable
 
