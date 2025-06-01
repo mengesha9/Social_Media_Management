@@ -15,13 +15,11 @@ import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Check } from "lucide-react"
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
 
 export function SocialMediaForm() {
-  const [isLoading, setIsLoading] = useState(false)
   const {
     authenticated,
     setAuthenticated,
@@ -38,79 +36,34 @@ export function SocialMediaForm() {
     },
   })
 
-  const handleAuthenticate = async () => {
-    setIsLoading(true)
-    
-    try {
-      // Get form values
-      const formValues = form.getValues()
-      
-      console.log('🔐 Sending authentication request...')
-      
-      const response = await fetch("http://localhost:8081/users/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: formValues.username,
-          email: formValues.email,
-          password: formValues.password, // Send plain text password
-        }),
-      })
-
-      const data = await response.json()
-      
-      console.log('📊 Authentication response:', { code: data.code, valid: data.valid })
-      
-      if (data.code === 0 && data.valid === true) {
-        setAuthenticated(true)
-        toast({
-          title: "Success",
-          description: "Twitter account authenticated successfully!",
-          variant: "default",
-        })
-      } else if (data.code === 1) {
-        toast({
-          title: "Authentication Failed",
-          description: data.message || "Invalid credentials. Please check your username, email, and password.",
-          variant: "destructive",
-        })
-      } else {
-        toast({
-          title: "Error",
-          description: data.message || "Failed to authenticate account. Please try again.",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      console.error('❌ Authentication request failed:', error)
-      toast({
-        title: "Connection Error",
-        description: "Unable to connect to authentication service. Please check if the service is running.",
-        variant: "destructive",
-      })
-    }
-    
-    setIsLoading(false)
-  }
-
   const onSubmit = async (data: z.infer<typeof socialSchema>) => {
-    setIsLoading(true)
-
     const { data: character, error } = await createCharacter(data)
 
     if (error || !character) {
+      if (error === 1) {
+        toast({
+          title: "Incorrect Credentials",
+          description: "Please check your credentials and try again.",
+          variant: "destructive",
+        })
+
+        return
+      }
+
       toast({
         title: "Error",
         description: "Failed to authenticate account. Please try again.",
         variant: "destructive",
       })
-      setIsLoading(false)
+
       return
     }
 
-    setIsLoading(false)
+    toast({
+      title: "Success",
+      description: "Twitter account authenticated successfully!",
+    })
+
     setAuthenticated(true)
   }
 
@@ -131,11 +84,7 @@ export function SocialMediaForm() {
     <div className="flex flex-col gap-4">
       <SectionCard>
         <Form {...form}>
-          <form
-            id="formOne"
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-6"
-          >
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="email"
@@ -178,14 +127,8 @@ export function SocialMediaForm() {
             {authenticated && <AuthenticatedSuccess />}
             {!authenticated && (
               <div className="flex">
-                <Button
-                  type="submit"
-                  form="formOne"
-                  variant="outline-primary"
-                  disabled={isLoading}
-                  onClick={handleAuthenticate}
-                >
-                  {isLoading ? "Authenticating..." : "Authenticate Account"}
+                <Button type="submit" disabled={form.formState.isSubmitting}>
+                  Authenticate Account
                 </Button>
               </div>
             )}
