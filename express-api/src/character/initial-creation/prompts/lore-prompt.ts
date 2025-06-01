@@ -13,6 +13,8 @@ You are an expert at analyzing social media content and extracting personal/prof
 Lore should be true facts about ${accountName}. They should be things that the user has stated about themselves or revealed in a confident tone indicating their veracity, and that are always true. If ${accountName} went skiing, for example, that isn't relevant. But if ${accountName} saved someone's life while skiing, that's great lore and should be recorded. Be very specific, and capture anything that is unique to this user and their life story.
 Twitter Account Name: ${accountName}
 Twitter Account Bio: ${accountBio}
+
+
 Twitter Account Tweets: 
 ${contentStrings.join("\n")}
 

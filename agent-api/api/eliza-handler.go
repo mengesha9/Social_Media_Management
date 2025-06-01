@@ -186,3 +186,22 @@ func (h *ElizaHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	err := h.elizaService.ApproveAction(actionID)
+	if err != nil {
+		fmt.Println("Failed to approve action with eliza: ", err)
+		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
