@@ -1,9 +1,7 @@
 import { getBlogPosts } from "@/fetches/blog/blog-fetches"
-import { BlogPostListItem } from "@/types/blog"
 import { Metadata } from "next"
-import Link from "next/link"
-import Image from "next/image"
 import { Suspense } from "react"
+import { BlogFilterView } from "@/app/(landing)/blog/blog-filter-view"
 
 export const metadata: Metadata = {
   title: "Blog | Squib",
@@ -17,22 +15,8 @@ export const metadata: Metadata = {
   },
 }
 
-function BlogPostSkeleton() {
-  return (
-    <div className="animate-pulse overflow-hidden rounded-lg bg-white shadow-md">
-      <div className="h-48 bg-gray-200"></div>
-      <div className="p-6">
-        <div className="mb-2 h-4 w-20 rounded bg-gray-200"></div>
-        <div className="mb-3 h-6 w-3/4 rounded bg-gray-200"></div>
-        <div className="mb-2 h-4 w-full rounded bg-gray-200"></div>
-        <div className="h-4 w-2/3 rounded bg-gray-200"></div>
-      </div>
-    </div>
-  )
-}
-
-async function BlogList() {
-  const { data: posts, error } = await getBlogPosts(20)
+async function BlogPageContent() {
+  const { data: posts, error } = await getBlogPosts(30)
 
   if (error || !posts) {
     return (
@@ -44,75 +28,17 @@ async function BlogList() {
     )
   }
 
-  return (
-    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-      {posts.map((post: BlogPostListItem) => (
-        <Link
-          key={post.id}
-          href={`/blog/${post.slug}`}
-          className="overflow-hidden rounded-lg bg-white shadow-md transition-shadow duration-300 hover:shadow-lg"
-        >
-          {post.featuredImage ? (
-            <div className="relative h-48">
-              <Image
-                src={post.featuredImage}
-                alt={post.featuredImageAlt || post.title}
-                fill
-                className="object-cover"
-              />
-            </div>
-          ) : (
-            <div className="flex h-48 items-center justify-center bg-gradient-to-br from-blue-100 to-purple-100">
-              <div className="text-2xl font-bold text-gray-400">Squib</div>
-            </div>
-          )}
-
-          <div className="p-6">
-            {post.category && (
-              <span className="mb-3 inline-block rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800">
-                {post.category}
-              </span>
-            )}
-
-            <h2 className="mb-3 line-clamp-2 text-xl font-semibold text-gray-900">
-              {post.title}
-            </h2>
-
-            {post.excerpt && (
-              <p className="text-muted-foreground mb-4 line-clamp-3">
-                {post.excerpt}
-              </p>
-            )}
-
-            <div className="text-muted-foreground flex items-center justify-between text-sm">
-              <time dateTime={post.publishedAt?.toISOString()}>
-                {post.publishedAt?.toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
-
-              {post.tags && (
-                <span className="text-xs">
-                  {post.tags.split(",").slice(0, 2).join(", ")}
-                </span>
-              )}
-            </div>
-          </div>
-        </Link>
-      ))}
-    </div>
-  )
+  return <BlogFilterView initialPosts={posts} />
 }
 
 export default function BlogPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="bg-background min-h-screen">
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
         <div className="mb-12 text-center">
-          <h1 className="mb-4 text-4xl font-bold text-gray-900">
+          <p className="mb-2 font-medium text-[#9153C5]">Insights & Updates</p>
+          <h1 className="text-foreground mb-4 text-4xl font-bold">
             Latest from Squib
           </h1>
           <p className="text-muted-foreground mx-auto max-w-2xl text-xl">
@@ -121,17 +47,43 @@ export default function BlogPage() {
           </p>
         </div>
 
-        {/* Blog Posts */}
+        {/* Blog Content with Filters */}
         <Suspense
           fallback={
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <BlogPostSkeleton key={i} />
-              ))}
+            <div className="flex gap-8">
+              <div className="flex-1">
+                <div className="space-y-6">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="hidden animate-pulse rounded-lg bg-white/20 p-6 md:block"
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex-1">
+                          <div className="mb-2 h-4 w-24 rounded bg-neutral-200"></div>
+                          <div className="mb-3 h-8 w-3/4 rounded bg-neutral-200"></div>
+                          <div className="mb-4 h-4 w-full rounded bg-neutral-200"></div>
+                          <div className="mb-2 h-4 w-2/3 rounded bg-neutral-200"></div>
+                        </div>
+                        <div className="h-40 w-60 rounded bg-neutral-200"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="hidden w-80 md:block">
+                <div className="animate-pulse space-y-4 rounded-lg bg-white/20 p-6">
+                  <div className="h-6 w-20 rounded bg-neutral-200"></div>
+                  <div className="space-y-2">
+                    <div className="h-4 w-full rounded bg-neutral-200"></div>
+                    <div className="h-4 w-3/4 rounded bg-neutral-200"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           }
         >
-          <BlogList />
+          <BlogPageContent />
         </Suspense>
       </div>
     </div>
