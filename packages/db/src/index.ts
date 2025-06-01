@@ -11,11 +11,11 @@ declare global {
 }
 
 let dbUrl = process.env.DATABASE_URL
-let feDbUrl = process.env.FE_DATABASE_URL
+let transDbUrl = process.env.TRANSACTION_DATABASE_URL
 
 let usingDbUrl: string | undefined = ""
-if (feDbUrl) {
-  usingDbUrl = feDbUrl
+if (transDbUrl) {
+  usingDbUrl = transDbUrl
 } else {
   usingDbUrl = dbUrl
 }
