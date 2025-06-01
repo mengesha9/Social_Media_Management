@@ -143,7 +143,7 @@ ElizaOS commonly uses these environment variables:
 | `ANTHROPIC_API_KEY`  | Anthropic API key for Claude models          |
 | `TELEGRAM_BOT_TOKEN` | Token for Telegram bot integration           |
 | `DISCORD_BOT_TOKEN`  | Token for Discord bot integration            |
-| `POSTGRES_URL`       | PostgreSQL database connection string        |
+| `DATABASE_URL`       | PostgreSQL database connection string        |
 | `MODEL_PROVIDER`     | Default model provider to use                |
 | `LOG_LEVEL`          | Logging verbosity (debug, info, warn, error) |
 | `PORT`               | HTTP API port number                         |

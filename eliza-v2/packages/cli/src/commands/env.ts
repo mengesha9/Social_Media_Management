@@ -532,8 +532,8 @@ async function resetEnv(yes = false): Promise<void> {
     const globalEnvVars = await parseEnvFile(globalEnvPath);
     const localEnvVars = await parseEnvFile(localEnvPath);
     usingExternalPostgres =
-      (globalEnvVars.POSTGRES_URL && globalEnvVars.POSTGRES_URL.trim() !== '') ||
-      (localEnvVars.POSTGRES_URL && localEnvVars.POSTGRES_URL.trim() !== '');
+      (globalEnvVars.DATABASE_URL && globalEnvVars.DATABASE_URL.trim() !== '') ||
+      (localEnvVars.DATABASE_URL && localEnvVars.DATABASE_URL.trim() !== '');
   } catch (error) {
     // Ignore errors
   }

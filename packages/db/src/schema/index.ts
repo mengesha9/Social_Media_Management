@@ -38,6 +38,7 @@ export const ongoingAgentRuntimeSessionsTable =
   metricsSchema.ongoingAgentRuntimeSessionsTable
 export const agentRuntimeSessionsTable = metricsSchema.agentRuntimeSessionsTable
 export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
+export const agentTweetDataDumpTable = metricsSchema.agentTweetDataDumpTable
 
 export const businessesTable = businessTrackingSchema.businessesTable
 export const businessFinancialsTable =

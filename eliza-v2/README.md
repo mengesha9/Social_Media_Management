@@ -157,7 +157,7 @@ You will also need to configure the connection URL via the following environment
 
 ```bash
 INSTRUMENTATION_ENABLED=true
-POSTGRES_URL_INSTRUMENTATION="postgresql://postgres:postgres@localhost:5432/eliza_tracing"
+DATABASE_URL_INSTRUMENTATION="postgresql://postgres:postgres@localhost:5432/eliza_tracing"
 ```
 
 ---

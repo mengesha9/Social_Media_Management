@@ -1626,7 +1626,7 @@ Configure the database adapter using environment variables or settings:
 
 ```typescript
 // For PostgreSQL
-process.env.POSTGRES_URL = 'postgresql://username:password@localhost:5432/elizaos';
+process.env.DATABASE_URL = 'postgresql://username:password@localhost:5432/elizaos';
 
 // For PGLite (default)
 process.env.PGLITE_DATA_DIR = './elizadb'; // Optional, defaults to './pglite'
@@ -1782,10 +1782,10 @@ await adapter.ensureEmbeddingDimension(1536); // For OpenAI embeddings
 
 ### How do I configure the database connection?
 
-For PostgreSQL, set the `POSTGRES_URL` environment variable:
+For PostgreSQL, set the `DATABASE_URL` environment variable:
 
 ```
-POSTGRES_URL=postgresql://username:password@localhost:5432/elizaos
+DATABASE_URL=postgresql://username:password@localhost:5432/elizaos
 ```
 
 For PGLite, set the data directory (optional):
@@ -7710,7 +7710,7 @@ DISCORD_APPLICATION_ID=
 DISCORD_API_TOKEN=
 
 # Fill these out if you want to use Postgres
-POSTGRES_URL=
+DATABASE_URL=
 
 # Fill these out if you want to use Telegram
 TELEGRAM_BOT_TOKEN=

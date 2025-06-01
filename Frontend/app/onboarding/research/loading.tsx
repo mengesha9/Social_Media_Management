@@ -18,9 +18,9 @@ export default function loading() {
                     Research & Integration Setup
                   </h2>
                   <p className="text-muted-foreground text-sm">
-                    Let's understand your business better by connecting your
-                    social accounts and gathering key information to create your
-                    personalized AI agent.
+                    Let&apos;s understand your business better by connecting
+                    your social accounts and gathering key information to create
+                    your personalized AI agent.
                   </p>
                 </div>
               </div>
@@ -58,7 +58,7 @@ export default function loading() {
                     <h3 className="text-md font-medium">Business Goals</h3>
                     <p className="text-muted-foreground text-sm">
                       Share your business objectives, target audience, and brand
-                      voice to help us tailor your AI agent's communication
+                      voice to help us tailor your AI agent&apos;s communication
                       style.
                     </p>
                   </div>
@@ -76,7 +76,7 @@ export default function loading() {
                     <h3 className="text-md font-medium">Content Research</h3>
                     <p className="text-muted-foreground text-sm">
                       Identify successful content examples and competitors that
-                      inspire you to help shape your AI agent's content
+                      inspire you to help shape your AI agent&apos;s content
                       strategy.
                     </p>
                   </div>

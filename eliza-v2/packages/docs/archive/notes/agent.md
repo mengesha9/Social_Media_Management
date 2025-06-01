@@ -187,9 +187,9 @@ The system will check for tokens in the following order:
 
 ```typescript
 function initializeDatabase() {
-  if (process.env.POSTGRES_URL) {
+  if (process.env.DATABASE_URL) {
     return new PostgresDatabaseAdapter({
-      connectionString: process.env.POSTGRES_URL,
+      connectionString: process.env.DATABASE_URL,
     });
   }
   return new SqliteDatabaseAdapter(new Database('./db.sqlite'));

@@ -355,11 +355,11 @@ export class InstrumentationService extends Service implements IInstrumentationS
 
     this.tracerProvider = new NodeTracerProvider({ resource: this.resource });
 
-    const postgresConnectionString = process.env.POSTGRES_URL_INSTRUMENTATION;
+    const postgresConnectionString = process.env.DATABASE_URL_INSTRUMENTATION;
 
     if (!postgresConnectionString) {
       elizaLogger.error(
-        'Cannot initialize PostgreSQL Span Processor: POSTGRES_URL_INSTRUMENTATION is not set.'
+        'Cannot initialize PostgreSQL Span Processor: DATABASE_URL_INSTRUMENTATION is not set.'
       );
     } else {
       try {
