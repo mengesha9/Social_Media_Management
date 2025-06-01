@@ -77,7 +77,8 @@ const SectionHeader: React.FC = () => {
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 sm:min-h-[80vh] sm:items-center sm:justify-start sm:px-6 sm:pt-[20vh] md:pt-[25vh] lg:justify-center lg:px-8 lg:pt-0">
+      <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
+        {/* <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 sm:min-h-[80vh] sm:items-center sm:justify-start sm:px-6 sm:pt-[20vh] md:pt-[25vh] lg:justify-center lg:px-8 lg:pt-0"> */}
         {/* shimmer button */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -131,7 +132,7 @@ const SectionHeader: React.FC = () => {
             </LayoutGroup>
           }
           subtitle={textContent.subtitle}
-          subtitleClassName="pt-8 text-left sm:text-center"
+          subtitleClassName="pt-4 sm:pt-8 text-left sm:text-center"
           defaultView
         />
 
@@ -142,19 +143,30 @@ const SectionHeader: React.FC = () => {
             animate={{ opacity: [0, 1], scale: [1, 1.1, 1] }}
             transition={{ duration: 0.5 }}
           >
-            <Button
-              variant="primary"
-              size="default"
-              onClick={() => router.push("/accounts/sign-up")}
-            >
-              <TypingAnimation
-                makeTypos={false}
-                className="text-md font-normal text-white"
+            <div className="mt-6 grid max-w-sm grid-cols-5 gap-3 sm:mt-0 sm:flex">
+              <Button
+                variant="primary"
+                size="default"
+                className="col-span-3"
+                onClick={() => router.push("/accounts/sign-up")}
               >
-                {textContent.buttonText}
-              </TypingAnimation>
-              <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
-            </Button>
+                <TypingAnimation
+                  makeTypos={false}
+                  className="text-md font-normal text-white"
+                >
+                  {textContent.buttonText}
+                </TypingAnimation>
+                <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
+              </Button>
+              <Button
+                variant="outline"
+                size="default"
+                className="col-span-2"
+                onClick={() => router.push("/contact")}
+              >
+                Get in touch <ArrowRightIcon />
+              </Button>
+            </div>
           </motion.div>
         </div>
 
@@ -176,7 +188,7 @@ const SectionHeader: React.FC = () => {
           </div>
         </div> */}
       </div>
-      <div className="-mt-16 -mt-32 pb-16 sm:-mt-16">
+      <div className="pt-20 pb-16 lg:pt-32">
         <SectionValidation />
       </div>
     </div>

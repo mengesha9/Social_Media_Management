@@ -192,3 +192,37 @@ func (s *ElizaService) StopAgent(agentID string) error {
 
 	return nil
 }
+
+func (s *ElizaService) ApproveAction(actionID string) error {
+	url := fmt.Sprintf("%s%s", string(models.ApproveAction), actionID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return err
+	}
+
+	var elizaApproveActionResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaApproveActionResponse)
+	if err != nil {
+		return err
+	}
+
+	if !elizaApproveActionResponse.Success {
+		return errors.New(elizaApproveActionResponse.Error.Message)
+	}
+
+	return nil
+}

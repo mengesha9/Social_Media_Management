@@ -12,6 +12,7 @@ export function OnboardingMenu({ items }: { items: OnboardingContent[] }) {
     setActiveStepSlug,
     displayBusinessInterest,
     displayGeneratedContent,
+    authenticated,
   } = useOnboarding()
 
   return (

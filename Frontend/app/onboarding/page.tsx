@@ -21,7 +21,7 @@ export default async function OnboardingPage() {
       <div className="flex h-fit flex-col bg-gray-50">
         <div className="grid h-fit min-h-screen grid-cols-12 p-8">
           <div className="col-span-3 flex flex-col gap-8 pr-6">
-            <div className="h-fit sticky top-6">
+            <div className="sticky top-6 h-fit">
               <OnboardingHeader />
             </div>
           </div>
