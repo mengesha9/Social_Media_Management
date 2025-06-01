@@ -151,10 +151,10 @@ export async function storePostgresUrl(url: string, envFilePath: string): Promis
     await ensureFile(envFilePath);
 
     // Store the URL in the .env file
-    await fs.writeFile(envFilePath, `POSTGRES_URL=${url}\n`, { flag: 'a' });
+    await fs.writeFile(envFilePath, `DATABASE_URL=${url}\n`, { flag: 'a' });
 
     // Also set in process.env for the current session
-    process.env.POSTGRES_URL = url;
+    process.env.DATABASE_URL = url;
 
     logger.success('Postgres URL saved to configuration');
   } catch (error) {
@@ -209,18 +209,18 @@ export async function configureDatabaseSettings(reconfigure = false): Promise<st
   await loadEnvironment(elizaDbDir);
 
   // Check if we already have database configuration in env
-  let postgresUrl = process.env.POSTGRES_URL;
+  let postgresUrl = process.env.DATABASE_URL;
   const pgliteDataDir = process.env.PGLITE_DATA_DIR || path.join(elizaDbDir, 'pglite');
 
   // Add debug logging
-  logger.debug(`Configuration check - POSTGRES_URL: ${postgresUrl ? 'SET' : 'NOT SET'}`);
+  logger.debug(`Configuration check - DATABASE_URL: ${postgresUrl ? 'SET' : 'NOT SET'}`);
   logger.debug(`Configuration check - PGLITE_DATA_DIR: ${pgliteDataDir ? 'SET' : 'NOT SET'}`);
   logger.debug(`Configuration check - reconfigure: ${reconfigure}`);
 
   // BYPASS ADDED: Skip prompts and always use postgres if URL is provided
-  if (process.env.POSTGRES_URL) {
+  if (process.env.DATABASE_URL) {
     console.log('BYPASS: Using postgres URL from environment variable');
-    return process.env.POSTGRES_URL;
+    return process.env.DATABASE_URL;
   }
 
   // If we already have PGLITE_DATA_DIR set in env and not reconfiguring, use PGLite

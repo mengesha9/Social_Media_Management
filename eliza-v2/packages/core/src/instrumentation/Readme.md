@@ -25,7 +25,7 @@ Set the following environment variables:
 INSTRUMENTATION_ENABLED=true
 
 # PostgreSQL connection string for instrumentation data
-POSTGRES_URL_INSTRUMENTATION="postgresql://postgres:postgres@localhost:5432/eliza_tracing"
+DATABASE_URL_INSTRUMENTATION="postgresql://postgres:postgres@localhost:5432/eliza_tracing"
 ```
 
 ## Implementation
