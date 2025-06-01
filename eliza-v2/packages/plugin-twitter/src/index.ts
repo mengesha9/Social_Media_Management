@@ -348,7 +348,7 @@ export class TwitterService extends Service {
           .set({
             status: 'approved',
             data: {
-              ...action.data
+              ...action.data,
               posted: { ...post },
             },
           })
