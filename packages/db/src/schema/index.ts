@@ -1,12 +1,13 @@
-import * as actionSchema from "./actions/action-schema"
-import * as userSchema from "./user/user-schema"
-import * as metricsSchema from "./metrics/metrics-schema"
-import * as characterSchema from "./character/character-schema"
-import * as elizaSchema from "./eliza/eliza-schema"
-import * as processSchema from "./admin-dashboard/process-schema"
-import * as inboundContactSchema from "./tracking/inbound-contact-schema"
-import * as userTrackingSchema from "./tracking/user-tracking-schema"
-import * as businessTrackingSchema from "./tracking/business-tracking-schema"
+import * as actionSchema from "./actions/action-schema";
+import * as userSchema from "./user/user-schema";
+import * as metricsSchema from "./metrics/metrics-schema";
+import * as characterSchema from "./character/character-schema";
+import * as elizaSchema from "./eliza/eliza-schema";
+import * as processSchema from "./admin-dashboard/process-schema";
+import * as inboundContactSchema from "./tracking/inbound-contact-schema";
+import * as userTrackingSchema from "./tracking/user-tracking-schema";
+import * as businessTrackingSchema from "./tracking/business-tracking-schema";
+import * as newsletterSchema from "./tracking/newsletter-schema";
 
 export {
   actionSchema,
@@ -16,25 +17,26 @@ export {
   elizaSchema,
   processSchema,
   inboundContactSchema,
+  newsletterSchema,
   userTrackingSchema,
   businessTrackingSchema,
-}
+};
 
 // organized by alphabetical (how it is in my file tree)
-export const actionsTable = actionSchema.actionsTable
+export const actionsTable = actionSchema.actionsTable;
 
-export const processTable = processSchema.processTable
+export const processTable = processSchema.processTable;
 
-export const charactersTable = characterSchema.charactersTable
+export const charactersTable = characterSchema.charactersTable;
 
-export const elizaAgentTable = elizaSchema.elizaAgentTable
-export const elizaCacheTable = elizaSchema.elizaCacheTable
-export const elizaComponentTable = elizaSchema.elizaComponentTable
-export const elizaEmbeddingTable = elizaSchema.elizaEmbeddingTable
-export const elizaEntityTable = elizaSchema.elizaEntityTable
-export const elizaLogTable = elizaSchema.elizaLogTable
-export const elizaMemoryTable = elizaSchema.elizaMemoryTable
-export const elizaParticipantTable = elizaSchema.elizaParticipantTable
+export const elizaAgentTable = elizaSchema.elizaAgentTable;
+export const elizaCacheTable = elizaSchema.elizaCacheTable;
+export const elizaComponentTable = elizaSchema.elizaComponentTable;
+export const elizaEmbeddingTable = elizaSchema.elizaEmbeddingTable;
+export const elizaEntityTable = elizaSchema.elizaEntityTable;
+export const elizaLogTable = elizaSchema.elizaLogTable;
+export const elizaMemoryTable = elizaSchema.elizaMemoryTable;
+export const elizaParticipantTable = elizaSchema.elizaParticipantTable;
 export const elizaRelationshipTable = elizaSchema.elizaRelationshipTable
 export const elizaRoomTable = elizaSchema.elizaRoomTable
 export const elizaTaskTable = elizaSchema.elizaTaskTable
@@ -51,6 +53,8 @@ export const businessFinancialsTable =
   businessTrackingSchema.businessFinancialsTable
 
 export const inboundContactTable = inboundContactSchema.inboundContactTable
+
+export const newsletterTable = newsletterSchema.newsletterTable
 
 export const userTrackingTable = userTrackingSchema.userTrackingTable
 

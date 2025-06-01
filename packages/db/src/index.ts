@@ -93,6 +93,8 @@ export const {
 
   inboundContactTable,
 
+  newsletterTable,
+
   userTrackingTable,
 
   usersTable,

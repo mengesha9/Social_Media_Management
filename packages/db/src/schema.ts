@@ -13,6 +13,7 @@ export * from "./schema/metrics/metrics-relations"
 
 export * from "./schema/tracking/business-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
+export * from "./schema/tracking/newsletter-schema"
 export * from "./schema/tracking/user-tracking-schema"
 
 export * from "./schema/user/user-schema"
