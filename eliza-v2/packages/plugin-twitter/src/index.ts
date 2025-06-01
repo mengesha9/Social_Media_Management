@@ -348,20 +348,8 @@ export class TwitterService extends Service {
           .set({
             status: 'approved',
             data: {
-              tweet: {
-                conversationId: post.legacy.conversation_id_str,
-                id: post.legacy.id_str,
-                hashtags: [],
-                mentions: [],
-                photos: [],
-                thread: [],
-                urls: [],
-                userId: post.legacy.user_id_str,
-                videos: [],
-                views: 0,
-                sensitiveContent: false,
-                poll: null,
-              },
+              ...action.data
+              posted: { ...post },
             },
           })
           .where(eq(actionsTable.id, action.id));

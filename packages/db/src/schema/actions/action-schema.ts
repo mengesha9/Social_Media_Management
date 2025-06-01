@@ -27,6 +27,7 @@ export type ActionData = {
   postContent?: string
   replyContent?: string
   quoteContent?: string
+  posted?: any
   tweet: Tweet
 }
 
