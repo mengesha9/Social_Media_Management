@@ -26,15 +26,22 @@ interface UseFilesReturn {
   refreshFiles: () => Promise<void>
 }
 
-export function useFiles({ businessId, category = "inspiration" }: UseFilesOptions = {}): UseFilesReturn {
+export function useFiles({ businessId, category = "onboarding-context" }: UseFilesOptions = {}): UseFilesReturn {
   const [files, setFiles] = useState<FileRecord[]>([])
   const [isLoading, setIsLoading] = useState(false)
 
   // Fetch files from API
   const fetchFiles = useCallback(async () => {
     try {
+      // Don't fetch if no businessId is provided
+      if (!businessId) {
+        console.log("No businessId provided")
+        setFiles([])
+        return
+      }
+
       const params = new URLSearchParams()
-      if (businessId) params.append("businessId", businessId)
+      params.append("businessId", businessId)
       if (category) params.append("category", category)
 
       const response = await fetch(`/api/files?${params}`)
@@ -60,6 +67,11 @@ export function useFiles({ businessId, category = "inspiration" }: UseFilesOptio
     setIsLoading(true)
     
     try {
+      // Check if businessId is provided
+      if (!businessId) {
+        throw new Error("Business ID is required for file upload")
+      }
+
       const formData = new FormData()
       filesToUpload.forEach((file) => formData.append("files", file))
       

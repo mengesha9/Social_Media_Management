@@ -1,25 +1,29 @@
 "use client"
-import Logo from "@/components/interface/logo"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import React, { useState } from "react"
+import Logo from "@/components/interface/logo"
+import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
+import { UserInfo } from "@/types/user"
+import { businessesTable, InferSelectModel } from "@squib/db"
 import { BuildingIcon, CalendarIcon, SearchIcon } from "lucide-react"
+import { useState } from "react"
 import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
-import { UserInfo } from "@/types/user"
-import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import ContentForm from "./content-form"
-
-export default function ResearchClient({ user }: { user: UserInfo }) {
+export default function ResearchClient({
+  user,
+  business,
+}: {
+  user: UserInfo
+  business: InferSelectModel<typeof businessesTable>
+}) {
   const [currentView, setCurrentView] = useState<
     "social-media" | "business-goals" | "content-research" | "demo-registration"
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [isBusinessDisabled, setIsBusinessDisabled] = useState(
-    user.onboardingProcess?.credentials.twitterPassword ? false : true
+    user.onboardingProcess?.credentials.twitterPassword ? false : false
   )
-  const [isDemoDisabled, setIsDemoDisabled] = useState(
-    user.business?.agentFocus ? false : true
-  )
+  const [isDemoDisabled] = useState(user.business?.agentFocus ? false : true)
 
   const handleViewChange = (
     view:
@@ -48,9 +52,9 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                     Research & Integration Setup
                   </h2>
                   <p className="text-muted-foreground text-sm">
-                    Let's understand your business better by connecting your
-                    social accounts and gathering key information to create your
-                    personalized AI agent.
+                    Let&apos;s understand your business better by connecting
+                    your social accounts and gathering key information to create
+                    your personalized AI agent.
                   </p>
                 </div>
               </div>
@@ -86,7 +90,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <ContentForm user={user} />
+              <ContentForm business={business} />
             </div>
           )}
           {currentView === "demo-registration" && (
@@ -171,7 +175,7 @@ export const ResearchMenuItems = ({
             <h3 className="text-md font-medium">Business Goals</h3>
             <p className="text-muted-foreground text-sm">
               Share your business objectives, target audience, and brand voice
-              to help us tailor your AI agent's communication style.
+              to help us tailor your AI agent&apos;s communication style.
             </p>
           </div>
         </div>
@@ -197,7 +201,7 @@ export const ResearchMenuItems = ({
             <h3 className="text-md font-medium">Content Research</h3>
             <p className="text-muted-foreground text-sm">
               Identify successful content examples and competitors that inspire
-              you to help shape your AI agent's content strategy.
+              you to help shape your AI agent&apos;s content strategy.
             </p>
           </div>
         </div>

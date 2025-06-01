@@ -131,7 +131,10 @@ export function ProcessDisplay({
         displayData?.businessGoals?.inspirationWebsites || [],
       inspirationAccounts:
         displayData?.businessGoals?.inspirationAccounts || [],
-      inspirationFiles: displayData?.businessGoals?.inspirationFiles || [],
+      inspirationFiles: 
+        displayData?.businessGoals?.inspirationFiles?.map((_, index) => 
+          `${displayData?.businessGoals?.id}-${index}`
+        ) || [],
     },
   })
 
@@ -181,7 +184,7 @@ export function ProcessDisplay({
         contactList: formFiveValues.contactList || "",
         inspirationWebsites: formSixValues.inspirationWebsites || [],
         inspirationAccounts: formSixValues.inspirationAccounts || [],
-        inspirationFiles: formSixValues.inspirationFiles || [], // This now contains file IDs
+        // inspirationFiles managed separately via files API
       }
 
       const result = await updateBusinessGoals(
@@ -269,7 +272,11 @@ export function ProcessDisplay({
             formSix={formSix} 
             ref={formSixRef} 
             businessId={displayData?.businessGoals?.id}
-            existingFileIds={displayData?.businessGoals?.inspirationFiles || []}
+            existingFileIds={
+              displayData?.businessGoals?.inspirationFiles?.map((_, index) => 
+                `${displayData?.businessGoals?.id}-${index}`
+              ) || []
+            }
           />
         </div>
       </div>
@@ -993,135 +1000,149 @@ const FormSix = forwardRef<
           <div className="space-y-2">
             <FormLabel>Upload files with additional inspiration</FormLabel>
 
-            {/* Existing Files */}
-            {files.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">
-                  Current files:
+            {/* Show message when no business ID */}
+            {!businessId && (
+              <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3">
+                <p className="text-sm text-yellow-800">
+                  No business associated with this process. File upload is not available.
                 </p>
-                <div className="grid gap-2">
-                  {files.map((file) => (
-                    <div
-                      key={file.id}
-                      className="flex items-center justify-between rounded-md border border-gray-200 p-3"
-                    >
-                      <div className="flex items-center gap-2">
-                        {getFileIcon(file.mimeType)}
-                        <div className="flex flex-col">
-                          <span className="truncate text-sm text-gray-700">
-                            {file.name}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {formatFileSize(file.size)}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteFile(file.id)}
-                        className="text-red-500 hover:text-red-700"
-                        disabled={isLoading}
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
 
-            {/* Upload Queue */}
-            {uploadQueue.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">
-                  Files to upload:
-                </p>
-                <div className="grid gap-2">
-                  {uploadQueue.map((file, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between rounded-md border border-green-200 bg-green-50 p-3"
-                    >
-                      <div className="flex items-center gap-2">
-                        {getFileIcon(file.type)}
-                        <div className="flex flex-col">
-                          <span className="truncate text-sm text-gray-700">
-                            {file.name}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {formatFileSize(file.size)}
-                          </span>
+            {/* Show file interface only when business ID is available */}
+            {businessId && (
+              <>
+                {/* Existing Files */}
+                {files.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-gray-700">
+                      Current files:
+                    </p>
+                    <div className="grid gap-2">
+                      {files.map((file) => (
+                        <div
+                          key={file.id}
+                          className="flex items-center justify-between rounded-md border border-gray-200 p-3"
+                        >
+                          <div className="flex items-center gap-2">
+                            {getFileIcon(file.mimeType)}
+                            <div className="flex flex-col">
+                              <span className="truncate text-sm text-gray-700">
+                                {file.name}
+                              </span>
+                              <span className="text-xs text-gray-500">
+                                {formatFileSize(file.size)}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteFile(file.id)}
+                            className="text-red-500 hover:text-red-700"
+                            disabled={isLoading}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFromQueue(index)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <Button
-                  type="button"
-                  onClick={handleUpload}
-                  disabled={isLoading}
-                  size="sm"
-                  className="w-full"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <UploadIcon className="mr-2 h-4 w-4" />
-                      Upload {uploadQueue.length} file(s)
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+                  </div>
+                )}
 
-            {/* Upload Area */}
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="fileUpload"
-                className="flex h-fit cursor-pointer items-center justify-center gap-2 rounded-md border border-gray-200 p-2 py-4 transition-all duration-300 hover:bg-gray-50/50 hover:shadow-xs"
-              >
-                <div className="flex flex-col items-center justify-center gap-4">
-                  <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 p-4">
-                    <UploadIcon className="h-6 w-6 text-gray-800" />
-                  </div>
-                  <div className="flex flex-col items-center gap-2">
-                    <div className="text-base font-semibold text-gray-900">
-                      Upload more files
-                    </div>
-                    <p className="text-sm text-gray-500">
-                      Drag and drop your files, or click to browse
+                {/* Upload Queue */}
+                {uploadQueue.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-gray-700">
+                      Files to upload:
                     </p>
-                    <p className="text-xs text-gray-400">
-                      Maximum file size: 10MB
-                    </p>
-                  </div>
-                  {files.length > 0 && (
-                    <div className="text-sm text-gray-500">
-                      {files.length} file(s) uploaded
+                    <div className="grid gap-2">
+                      {uploadQueue.map((file, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between rounded-md border border-green-200 bg-green-50 p-3"
+                        >
+                          <div className="flex items-center gap-2">
+                            {getFileIcon(file.type)}
+                            <div className="flex flex-col">
+                              <span className="truncate text-sm text-gray-700">
+                                {file.name}
+                              </span>
+                              <span className="text-xs text-gray-500">
+                                {formatFileSize(file.size)}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFromQueue(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  )}
+                    <Button
+                      type="button"
+                      onClick={handleUpload}
+                      disabled={isLoading}
+                      size="sm"
+                      className="w-full"
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <UploadIcon className="mr-2 h-4 w-4" />
+                          Upload {uploadQueue.length} file(s)
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Upload Area */}
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="fileUpload"
+                    className="flex h-fit cursor-pointer items-center justify-center gap-2 rounded-md border border-gray-200 p-2 py-4 transition-all duration-300 hover:bg-gray-50/50 hover:shadow-xs"
+                  >
+                    <div className="flex flex-col items-center justify-center gap-4">
+                      <div className="flex h-fit w-fit items-center justify-center rounded-md border border-gray-200 p-4">
+                        <UploadIcon className="h-6 w-6 text-gray-800" />
+                      </div>
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="text-base font-semibold text-gray-900">
+                          Upload more files
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          Drag and drop your files, or click to browse
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          Maximum file size: 10MB
+                        </p>
+                      </div>
+                      {files.length > 0 && (
+                        <div className="text-sm text-gray-500">
+                          {files.length} file(s) uploaded
+                        </div>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      multiple
+                      accept=".png,.jpg,.jpeg,.pdf,.csv,.mp4,.mov,.quicktime,.x-msvideo,.webm"
+                      onChange={(e) => handleFileSelect(e.target.files)}
+                      id="fileUpload"
+                    />
+                  </label>
                 </div>
-                <input
-                  type="file"
-                  className="hidden"
-                  multiple
-                  accept=".png,.jpg,.jpeg,.pdf,.csv,.mp4,.mov,.quicktime,.x-msvideo,.webm"
-                  onChange={(e) => handleFileSelect(e.target.files)}
-                  id="fileUpload"
-                />
-              </label>
-            </div>
+              </>
+            )}
           </div>
         </form>
       </Form>

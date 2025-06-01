@@ -1,6 +1,8 @@
 import ResearchClient from "@/features/agent-onboarding/research/research-client"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import React from "react"
+import { ensureBusiness } from "@/mutations/business/ensureBusiness"
+import { businessesTable } from "@squib/db"
+import { InferSelectModel } from "drizzle-orm"
 
 export default async function page() {
   const { data: user, error } = await getUserInfo()
@@ -10,5 +12,16 @@ export default async function page() {
     return <div>Error</div>
   }
 
-  return <ResearchClient user={user} />
+  const { data: business } = await ensureBusiness()
+
+  if (!business) {
+    return <div>Error</div>
+  }
+
+  return (
+    <ResearchClient
+      user={user}
+      business={business as InferSelectModel<typeof businessesTable>}
+    />
+  )
 }

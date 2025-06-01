@@ -98,6 +98,9 @@ export const {
   usersTable,
 } = schema;
 
+// Export types
+export type { BusinessFile } from './schema/tracking/business-tracking-schema';
+
 // Add cleanup handler for proper connection closing
 if (process.env.NODE_ENV !== 'production') {
   // Handle Next.js fast refresh and server restarts

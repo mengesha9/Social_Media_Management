@@ -13,7 +13,7 @@ export const arrEnum = pgEnum('annual_rec_rev_enum', ['monthly', 'yearly']);
 export const acvEnum = pgEnum('avg_cont_val_enum', ['monthly', 'yearly']);
 export const ltvEnum = pgEnum('lifetime_val_enum', ['monthly', 'yearly']);
 
-type File = {
+export type BusinessFile = {
   name: string;
   path: string;
   size: number;
@@ -53,7 +53,7 @@ export const businessesTable = pgTable('businesses', {
     .default([]),
   inspirationFiles: jsonb('inspiration_files')
     .array()
-    .$type<File[]>()
+    .$type<BusinessFile[]>()
     .notNull()
     .default([]),
 
