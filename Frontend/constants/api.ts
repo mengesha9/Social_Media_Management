@@ -6,6 +6,8 @@ export const AGENT_API_START_URL = (agentId: string) =>
 export const AGENT_API_STOP_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/stop/${agentId}`
 
+export const AGENT_API_VERIFY_URL = `${GO_API_URL}/users/verify`
+
 export const AGENT_API_DELETE_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/delete/${agentId}`
 
