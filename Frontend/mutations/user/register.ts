@@ -13,6 +13,7 @@ export default async function registerUser(
 ) {
   const validationResult = signUpSchema.safeParse(values)
   if (!validationResult.success) {
+    console.error("Invalid input data:", validationResult.error)
     return { data: null, error: "Invalid input data" }
   }
 
@@ -39,6 +40,7 @@ export default async function registerUser(
     })
 
     if (response.error) {
+      console.error("Supabase create user error:", response.error)
       return {
         data: null,
         error: `Supabase create user error: ${response.error.code}, Message: ${response.error.message}, Reason: ${response.error.cause}`,
@@ -46,6 +48,7 @@ export default async function registerUser(
     }
 
     if (!response.data.user) {
+      console.error("User not created")
       return { data: null, error: "User not created" }
     }
 

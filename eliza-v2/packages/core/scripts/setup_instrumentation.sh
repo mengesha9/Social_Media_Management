@@ -36,7 +36,7 @@ if [ $? -eq 0 ]; then
     echo
     echo "Add these lines to your .env file (if not already present):"
     echo "----------------------------------------------------------------"
-    echo "POSTGRES_URL_INSTRUMENTATION=postgresql://$DB_USER:$DB_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME"
+    echo "DATABASE_URL_INSTRUMENTATION=postgresql://$DB_USER:$DB_PASSWORD@$DB_HOST:$DB_PORT/$DB_NAME"
     echo "INSTRUMENTATION_ENABLED=true"
     echo "OTEL_SERVICE_NAME=eliza-agent"
     echo "----------------------------------------------------------------"

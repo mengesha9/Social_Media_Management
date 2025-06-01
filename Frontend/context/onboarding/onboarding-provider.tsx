@@ -126,13 +126,6 @@ const onboardingOutline: OnboardingItem[] = [
           "Evaluate and refine how your AI agent handles audience interactions and conversations.",
         slug: "reply-review",
       },
-      {
-        icon: TrendingUpIcon,
-        title: "Engagement Metrics Analysis",
-        description:
-          "Deep dive into social metrics including likes, retweets, and follower growth to measure impact.",
-        slug: "interaction-review",
-      },
     ],
   },
 ]

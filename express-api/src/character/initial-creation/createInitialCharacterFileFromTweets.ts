@@ -1,5 +1,4 @@
 import Together from "together-ai"
-import { ExampleJson } from "../../routes/example_json"
 import { createPromptsForInitialCharacterFile } from "./createPromptsForInitialCharacterFile"
 
 export type TargetCharacterAttributes = {
@@ -75,11 +74,15 @@ const generateCharacterFileProperty = async ({
   return { response, path }
 }
 
-const createPromises = (paths: string[], contentStrings: string[]) => {
+const createPromises = (
+  paths: string[],
+  contentStrings: string[],
+  bio: string,
+  accountName: string
+) => {
   const prompts = createPromptsForInitialCharacterFile(contentStrings, {
-    accountBio:
-      "VP of AI @Vercel • Creator of @v0 @aisdk • Founder @Turborepo (acquired by @Vercel ) • Angel Investor ",
-    accountName: "Jared Palmer",
+    accountBio: bio,
+    accountName: accountName,
   })
 
   let returnedPromises: Promise<{
@@ -204,7 +207,9 @@ const assignPathsToCharacterFile = (
 }
 export default async function createInitialCharacterFileFromTweets(
   tweets: string[],
-  topTweets: string[]
+  topTweets: string[],
+  bio: string,
+  accountName: string
 ) {
   const startTime = Date.now()
 
@@ -243,7 +248,7 @@ export default async function createInitialCharacterFileFromTweets(
     "style.chat",
     "messageExamples",
   ]
-  const initialPromises = createPromises(initialPaths, tweets)
+  const initialPromises = createPromises(initialPaths, tweets, bio, accountName)
   const initialResponses = await Promise.all(initialPromises)
 
   type AdjectivesMap = Record<string, string[]>

@@ -195,7 +195,11 @@ export function BusinessGoalsForm() {
     }
   }
 
-  return renderForm()
+  return (
+    <>
+      <div className="flex flex-col gap-4">{renderForm()}</div>
+    </>
+  )
 }
 
 function FormOne({

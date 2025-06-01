@@ -19,6 +19,8 @@ export async function getUserInfo() {
       agents: true,
       agentRuntimeSessions: true,
       ongoingAgentRuntimeSessions: true,
+      business: true,
+      onboardingProcess: true,
     },
   })
   if (!user) {

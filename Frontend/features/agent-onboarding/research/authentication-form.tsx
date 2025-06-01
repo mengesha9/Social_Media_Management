@@ -1,0 +1,165 @@
+import { SectionCard } from "@/features/onboarding/content-steps/section-card"
+import { PasswordInput } from "@/components/custom/password-input"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { socialSchema } from "@/schemas/onboarding/form-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { CheckCircleIcon } from "lucide-react"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { UserInfo } from "@/types/user"
+import updateOnboardingCredentials from "@/mutations/onboarding/updateOnboardingCredentials"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+
+export default function AuthenticationForm({
+  user,
+  setIsBusinessDisabled,
+}: {
+  user: UserInfo
+  setIsBusinessDisabled: (disabled: boolean) => void
+}) {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    user.onboardingProcess?.credentials.twitterUsername &&
+      user.onboardingProcess?.credentials.twitterPassword &&
+      user.onboardingProcess?.credentials.twitterEmail
+      ? true
+      : false
+  )
+  const form = useForm<z.infer<typeof socialSchema>>({
+    resolver: zodResolver(socialSchema),
+    defaultValues: {
+      username: user.onboardingProcess?.credentials.twitterUsername || "",
+      password: user.onboardingProcess?.credentials.twitterPassword || "",
+      email: user.onboardingProcess?.credentials.twitterEmail || "",
+    },
+  })
+  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
+    const { error } = await updateOnboardingCredentials(data)
+
+    if (error) {
+      console.log(error)
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account. Please try again.",
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: "Success",
+      description: "Account authenticated successfully.",
+    })
+    setIsBusinessDisabled(false)
+    setIsAuthenticated(true)
+  }
+
+  return (
+    <div className="h-fit">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-medium">Social Media Integration</h3>
+        <p className="text-muted-foreground text-sm">
+          Connect your Twitter account to help us analyze your current social
+          media presence and engagement patterns.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="mt-6 flex flex-1 flex-col gap-4">
+          <SectionCard className="max-w-screen-md">
+            <Form {...form}>
+              <form
+                id="formOne"
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-6"
+              >
+                <FormField
+                  control={form.control}
+                  name="email"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Password</FormLabel>
+                      <FormControl>
+                        <PasswordInput {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="username"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex gap-2">
+                  <Button
+                    type="submit"
+                    form="formOne"
+                    variant="primary"
+                    disabled={isAuthenticated}
+                    loading={form.formState.isSubmitting}
+                  >
+                    Authenticate Account
+                  </Button>
+                  {isAuthenticated && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setIsAuthenticated(false)
+                        form.reset()
+                      }}
+                    >
+                      Change Account
+                    </Button>
+                  )}
+                </div>
+                {isAuthenticated && (
+                  <Alert className="animate-content-up-1" variant="success">
+                    <CheckCircleIcon className="h-4 w-4" />
+                    <AlertTitle>Account Authenticated Successfully</AlertTitle>
+                    <AlertDescription>
+                      You can change your account by clicking the button above.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </form>
+            </Form>
+          </SectionCard>
+        </div>
+      </div>
+    </div>
+  )
+}

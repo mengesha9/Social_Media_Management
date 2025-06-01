@@ -117,7 +117,7 @@ const ENV_VAR_CONFIGS: Record<string, EnvVarConfig[]> = {
   postgresql: [
     {
       name: 'PostgreSQL URL',
-      key: 'POSTGRES_URL',
+      key: 'DATABASE_URL',
       required: false,
       description: 'URL for connecting to your PostgreSQL database.',
       url: 'https://neon.tech/docs/connect/connect-from-any-app',
@@ -532,7 +532,7 @@ export async function validatePluginEnvVars(pluginName: string): Promise<{
       };
 
     case 'postgres':
-      if (envVars.POSTGRES_URL && envVars.POSTGRES_URL.trim() !== '') {
+      if (envVars.DATABASE_URL && envVars.DATABASE_URL.trim() !== '') {
         return {
           valid: true,
           message: 'PostgreSQL configuration is valid',
