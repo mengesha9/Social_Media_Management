@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 }
 
 async function BlogPageContent() {
-  const { data: posts, error } = await getBlogPosts(30)
+  const { data: posts, error } = await getBlogPosts(20)
 
   if (error || !posts) {
     return (
@@ -28,6 +28,7 @@ async function BlogPageContent() {
     )
   }
 
+  // BlogFilterView now includes intelligent prefetching for optimal performance
   return <BlogFilterView initialPosts={posts} />
 }
 
