@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding_process" ADD COLUMN "notes" text[] DEFAULT '{}' NOT NULL;

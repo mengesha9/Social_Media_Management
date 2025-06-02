@@ -67,7 +67,7 @@ export {
   not,
   notInArray,
   or,
-  type InferSelectModel,
+  type InferSelectModel
 } from "drizzle-orm"
 
 // Export schema tables
@@ -105,7 +105,10 @@ export const {
   userTrackingTable,
 
   usersTable,
-} = schema
+} = schema;
+
+// Export types
+export type { BusinessFile } from './schema/tracking/business-tracking-schema'
 
 // Add cleanup handler for proper connection closing
 if (process.env.NODE_ENV !== "production") {

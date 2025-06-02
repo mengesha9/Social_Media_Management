@@ -1,10 +1,10 @@
 "use server"
 
+import { AGENT_API_VERIFY_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { charactersTable, db, eq } from "@squib/db"
-import { AGENT_API_VERIFY_URL } from "@/constants/api"
 import { z } from "zod"
 
 type Character = typeof charactersTable.$inferSelect

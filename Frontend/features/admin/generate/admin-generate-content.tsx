@@ -7,7 +7,13 @@ import { ScrapeDisplay } from "./displays/scrape-display"
 import { PromptActionForm } from "./forms/prompt-action"
 import { ScrapeActionForm } from "./forms/scrape-action"
 
-export default function AdminGenerateContext() {
+export default function AdminGenerateContext({
+  characterId,
+}: {
+  characterId: string | undefined
+}) {
+  console.log("Character ID: ", characterId)
+
   return (
     <ResizablePanelGroup direction="horizontal">
       <ResizablePanel defaultSize={50}>

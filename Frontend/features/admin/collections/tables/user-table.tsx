@@ -1,6 +1,5 @@
-import { Checkbox } from '@/components/ui/checkbox';
-import { useCollection } from '@/context/admin/collection-provider';
-import UserTableActions from '../actions/user-table-actions';
+import { useCollection } from "@/context/admin/collection-provider"
+import UserTableActions from "../actions/user-table-actions"
 import {
   Table,
   TableBody,
@@ -8,28 +7,27 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from './table';
+} from "./table"
 
 export function UserTable() {
-  const { collectionData } = useCollection();
-  const userItems = collectionData.data['user-collection'] || [];
+  const { collectionData } = useCollection()
+  const userItems = collectionData.data["user-collection"] || []
 
   if (userItems.length === 0) {
     return (
       <div className="flex h-[200px] items-center justify-center rounded-md border border-gray-200 p-2 px-3">
         No users found
       </div>
-    );
+    )
   }
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="flex-none w-[42px]" first>
-            <Checkbox disabled />
+          <TableHead width="100px" first>
+            ID
           </TableHead>
-          <TableHead className="flex-none w-[100px]">ID</TableHead>
           <TableHead>Full Name</TableHead>
           <TableHead>Email</TableHead>
           <TableHead>Plan</TableHead>
@@ -42,29 +40,22 @@ export function UserTable() {
       </TableHeader>
       <TableBody>
         {userItems?.map((user, index) => {
-          const isLastRow = index === userItems.length - 1;
+          const isLastRow = index === userItems.length - 1
 
           return (
             <TableRow key={index}>
-              <TableCell
-                first
-                lastRow={isLastRow}
-                className="flex-none w-[42px]"
-              >
-                <Checkbox disabled />
-              </TableCell>
-              <TableCell lastRow={isLastRow} className="flex-none w-[100px]">
+              <TableCell lastRow={isLastRow} width="100px" first>
                 {user.id}
               </TableCell>
-              <TableCell lastRow={isLastRow}>{user.fullName}</TableCell>
-              <TableCell lastRow={isLastRow}>{user.email}</TableCell>
-              <TableCell lastRow={isLastRow}>{user.plan}</TableCell>
-              <TableCell lastRow={isLastRow}>{user.timezone}</TableCell>
-              <TableCell lastRow={isLastRow}>
+              <TableCell>{user.fullName}</TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>{user.plan}</TableCell>
+              <TableCell>{user.timezone}</TableCell>
+              <TableCell>
                 {user.createdAt.toLocaleDateString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
                 })}
               </TableCell>
               <TableCell
@@ -76,9 +67,9 @@ export function UserTable() {
                 <UserTableActions item={user} />
               </TableCell>
             </TableRow>
-          );
+          )
         })}
       </TableBody>
     </Table>
-  );
+  )
 }

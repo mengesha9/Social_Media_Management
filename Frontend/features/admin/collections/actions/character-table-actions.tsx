@@ -7,9 +7,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useCollection } from "@/context/admin/collection-provider"
 import { CharacterCollectionItem } from "@/types/collection"
-import { EllipsisVertical } from "lucide-react"
+import { EllipsisVertical, EyeIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function CharacterTableActions({
@@ -18,14 +18,10 @@ export default function CharacterTableActions({
   item: CharacterCollectionItem
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const { openSheet } = useCollection()
+  const router = useRouter()
 
-  const openCharacterSheet = () => {
-    openSheet({
-      data: item,
-      open: true,
-      slug: "character-collection",
-    })
+  const openCurationRoute = () => {
+    router.push(`/dashboard/admin/collection/character/${item.id}`)
   }
 
   return (
@@ -36,7 +32,13 @@ export default function CharacterTableActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={openCharacterSheet}>View</DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={openCurationRoute}
+          className="flex items-center justify-between gap-2"
+        >
+          View
+          <EyeIcon className="h-4 w-4" />
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

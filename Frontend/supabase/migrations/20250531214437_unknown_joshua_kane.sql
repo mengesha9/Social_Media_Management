@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding_process" ALTER COLUMN "credentials" SET DEFAULT '{"twitterUsername":"","twitterEmail":"","twitterPassword":""}'::jsonb;--> statement-breakpoint

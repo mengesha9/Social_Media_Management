@@ -1,23 +1,16 @@
 import * as actionSchema from "./actions/action-schema"
-import * as userSchema from "./user/user-schema"
-import * as metricsSchema from "./metrics/metrics-schema"
+import * as processSchema from "./admin-dashboard/process-schema"
 import * as characterSchema from "./character/character-schema"
 import * as elizaSchema from "./eliza/eliza-schema"
-import * as processSchema from "./admin-dashboard/process-schema"
+import * as metricsSchema from "./metrics/metrics-schema"
+import * as businessTrackingSchema from "./tracking/business-tracking-schema"
 import * as inboundContactSchema from "./tracking/inbound-contact-schema"
 import * as userTrackingSchema from "./tracking/user-tracking-schema"
-import * as businessTrackingSchema from "./tracking/business-tracking-schema"
+import * as userSchema from "./user/user-schema"
 
 export {
-  actionSchema,
-  userSchema,
-  metricsSchema,
-  characterSchema,
-  elizaSchema,
-  processSchema,
-  inboundContactSchema,
-  userTrackingSchema,
-  businessTrackingSchema,
+  actionSchema, businessTrackingSchema, characterSchema,
+  elizaSchema, inboundContactSchema, metricsSchema, processSchema, userSchema, userTrackingSchema
 }
 
 // organized by alphabetical (how it is in my file tree)
