@@ -61,19 +61,18 @@ export function TableOfContents({ content }: TableOfContentsProps) {
     const observer = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) => {
         // Find the entry that's most in view
-        let mostVisibleEntry: IntersectionObserverEntry | null = null
-        let maxRatio = 0
+        const visibleEntries = entries.filter((entry) => entry.isIntersecting)
 
-        entries.forEach((entry) => {
-          if (entry.intersectionRatio > maxRatio) {
-            maxRatio = entry.intersectionRatio
-            mostVisibleEntry = entry
-          }
+        if (visibleEntries.length === 0) return
+
+        // Find the most visible among intersecting entries - extremely vibe coded
+        const mostVisibleEntry = visibleEntries.reduce((prev, current) => {
+          return current.intersectionRatio > prev.intersectionRatio
+            ? current
+            : prev
         })
 
-        if (mostVisibleEntry && mostVisibleEntry.isIntersecting) {
-          setActiveId(mostVisibleEntry.target.id)
-        }
+        setActiveId(mostVisibleEntry.target.id)
       },
       {
         rootMargin: "-100px 0px -66% 0px",
