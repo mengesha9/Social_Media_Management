@@ -8,6 +8,7 @@ import { useState } from "react"
 import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
 import ContentForm from "./content-form"
+import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 
 export default function ResearchClient({ user }: { user: UserInfo }) {
   const { business, onboardingProcess: process } = user
@@ -96,7 +97,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              {/* <DemoRegistrationForm user={user} /> */}
+              <DemoRegistrationForm link={"team/squib/digitaltwin"} />
             </div>
           )}
         </div>
