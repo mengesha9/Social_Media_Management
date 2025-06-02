@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
           .replace(/[^a-zA-Z0-9\.\-_]/g, '_')
           .replace(/_+/g, '_')
           .replace(/^_|_$/g, '')
-        const fileName = `${user.id}/${category}/${uuidv4()}_${sanitizedName}`
+        const fileName = `${businessId}/${category}/${uuidv4()}_${sanitizedName}`
 
         // Upload to Supabase storage
         const { data, error } = await supabase.storage
