@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { businessesTable, db, type BusinessFile } from "@squib/db"
 import { and, eq } from "drizzle-orm"
@@ -163,7 +164,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Business not found" }, { status: 404 })
     }
 
-    const supabase = await createClient()
+    // Use admin client for storage operations
+    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
+    if (adminError || !adminSupabase) {
+      console.error("Admin client error:", adminError)
+      return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 })
+    }
+
     const uploadedFiles: FileResponse[] = []
     const currentFiles = business.inspirationFiles || []
 
@@ -179,7 +186,7 @@ export async function POST(request: NextRequest) {
         const fileName = `${businessId}/${category}/${uuidv4()}_${sanitizedName}`
 
         // Upload to Supabase storage
-        const { data, error } = await supabase.storage
+        const { data, error } = await adminSupabase.storage
           .from("onboarding-context")
           .upload(fileName, file, {
             contentType: file.type,
@@ -212,7 +219,7 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         // Clean up any uploaded files on error
         for (const uploadedFile of uploadedFiles) {
-          await supabase.storage.from("onboarding-context").remove([uploadedFile.path])
+          await adminSupabase.storage.from("onboarding-context").remove([uploadedFile.path])
         }
         throw error
       }
@@ -299,9 +306,15 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "File not found" }, { status: 404 })
     }
 
+    // Use admin client for storage operations
+    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
+    if (adminError || !adminSupabase) {
+      console.error("Admin client error:", adminError)
+      return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 })
+    }
+
     // Delete from Supabase storage
-    const supabase = await createClient()
-    const { error: storageError } = await supabase.storage
+    const { error: storageError } = await adminSupabase.storage
       .from("onboarding-context")
       .remove([fileToDelete.path])
 
