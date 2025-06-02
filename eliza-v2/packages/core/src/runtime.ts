@@ -51,7 +51,7 @@ import type {
 import { EventType, type MessagePayload } from './types';
 import { stringToUuid } from './utils';
 import { PGlite } from '@electric-sql/pglite';
-import { Pool } from 'pg';
+import { type Sql } from 'postgres';
 
 /**
  * Represents a collection of settings grouped by namespace.
@@ -681,7 +681,7 @@ export class AgentRuntime implements IAgentRuntime {
     });
   }
 
-  async getConnection(): Promise<PGlite | Pool> {
+  async getConnection(): Promise<PGlite | Sql<{}>> {
     if (!this.adapter) {
       throw new Error('Database adapter not registered');
     }
