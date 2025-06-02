@@ -1,10 +1,10 @@
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 /**
  * Represents a type that can be either a NodePgDatabase or a PgliteDatabase.
  */
-export type DrizzleDatabase = NodePgDatabase | PgliteDatabase;
+export type DrizzleDatabase = PostgresJsDatabase | PgliteDatabase;
 
 /**
  * Interface for managing a database client.
