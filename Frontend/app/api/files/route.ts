@@ -1,4 +1,3 @@
-import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { businessesTable, db, type BusinessFile } from "@squib/db"
 import { and, eq } from "drizzle-orm"
@@ -164,31 +163,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Business not found" }, { status: 404 })
     }
 
-    // Use admin client for storage operations
-    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
-    if (adminError || !adminSupabase) {
-      console.error("Admin client error:", adminError)
-      return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 })
-    }
+    // Use standard client for storage operations (following Supabase docs)
+    const supabase = await createClient()
 
     const uploadedFiles: FileResponse[] = []
-    const currentFiles = business.inspirationFiles || []
+    const currentFiles = (business.inspirationFiles || []) as BusinessFile[]
 
     // Upload files and create records
     for (const file of files) {
       try {
         // Generate unique file path with sanitized filename
-        // Sanitize filename to remove special characters and spaces
         const sanitizedName = file.name
           .replace(/[^a-zA-Z0-9\.\-_]/g, '_')
           .replace(/_+/g, '_')
           .replace(/^_|_$/g, '')
         const fileName = `${businessId}/${category}/${uuidv4()}_${sanitizedName}`
 
-        // Upload to Supabase storage
-        const { data, error } = await adminSupabase.storage
+        // Convert File to ArrayBuffer
+        const arrayBuffer = await file.arrayBuffer()
+        const buffer = new Uint8Array(arrayBuffer)
+
+        // Upload to Supabase storage using standard upload method
+        const { data, error } = await supabase.storage
           .from("onboarding-context")
-          .upload(fileName, file, {
+          .upload(fileName, buffer, {
             contentType: file.type,
             upsert: false,
           })
@@ -201,10 +199,10 @@ export async function POST(request: NextRequest) {
             fileType: file.type,
             originalFileName: file.name
           })
-          throw new Error(`Failed to upload ${file.name}: ${error.message || error}`)
+          throw new Error(`Failed to upload ${file.name}: ${error.message}`)
         }
 
-        // Create file record using BusinessFile structure
+        // Create file record for API response
         const fileRecord: FileResponse = {
           id: uuidv4(),
           name: file.name,
@@ -219,19 +217,20 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         // Clean up any uploaded files on error
         for (const uploadedFile of uploadedFiles) {
-          await adminSupabase.storage.from("onboarding-context").remove([uploadedFile.path])
+          await supabase.storage.from("onboarding-context").remove([uploadedFile.path])
         }
         throw error
       }
     }
 
-    // Update business with new files (using exact BusinessFile structure)
+    // Update business with new files (only BusinessFile fields: name, path, size)
     const businessFiles: BusinessFile[] = uploadedFiles.map(file => ({
       name: file.name,
       path: file.path,
       size: file.size
     }))
     const updatedFiles = [...currentFiles, ...businessFiles]
+    
     await db
       .update(businessesTable)
       .set({
@@ -306,15 +305,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "File not found" }, { status: 404 })
     }
 
-    // Use admin client for storage operations
-    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
-    if (adminError || !adminSupabase) {
-      console.error("Admin client error:", adminError)
-      return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 })
-    }
+    // Use standard client for storage operations
+    const supabase = await createClient()
 
     // Delete from Supabase storage
-    const { error: storageError } = await adminSupabase.storage
+    const { error: storageError } = await supabase.storage
       .from("onboarding-context")
       .remove([fileToDelete.path])
 
