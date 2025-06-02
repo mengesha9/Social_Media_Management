@@ -72,7 +72,6 @@ RUN pnpm install --frozen-lockfile
 # Copy source code to proper locations
 COPY express-api/src ./express-api/src
 COPY express-api/tsconfig.json ./express-api/tsconfig.json
-COPY express-api/.env ./express-api/.env
 COPY packages/db/src ./packages/db/src  
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 
