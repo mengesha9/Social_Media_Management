@@ -20,7 +20,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [isBusinessDisabled, setIsBusinessDisabled] = useState(
-    user.onboardingProcess?.credentials.twitterPassword ? false : false
+    user.onboardingProcess?.credentials.twitterPassword ? false : true
   )
   const [isDemoDisabled] = useState(user.business?.agentFocus ? false : true)
 
