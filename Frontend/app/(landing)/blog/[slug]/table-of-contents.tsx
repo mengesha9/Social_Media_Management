@@ -103,10 +103,26 @@ export function TableOfContents({ content }: TableOfContentsProps) {
   const handleClick = (id: string) => {
     const element = document.getElementById(id)
     if (element) {
-      element.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      })
+      // Check if we're on a large screen (768px and above)
+      const isLargeScreen = window.innerWidth >= 768
+
+      if (isLargeScreen) {
+        // Calculate position with 20px offset for large screens
+        const elementPosition =
+          element.getBoundingClientRect().top + window.scrollY
+        const offsetPosition = elementPosition - 100
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        })
+      } else {
+        // Use default behavior for smaller screens
+        element.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        })
+      }
     }
   }
 
