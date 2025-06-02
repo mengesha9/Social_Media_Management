@@ -55,7 +55,7 @@ const PaymentSuccessAsync = async () => {
   }
 
   if (billing.currentSubscriptions && billing.currentSubscriptions.length > 0) {
-    const result = await updateUserPendingAccess(user.id, 2)
+    const result = await updateUserPendingAccess(user.id, 1)
     if (result.success) {
       return <PaymentSuccessClient />
     }

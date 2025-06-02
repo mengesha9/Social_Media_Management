@@ -44,20 +44,48 @@ export default function PendingAccessCheckout() {
     }
   }
 
+  if (!catalog) {
+    return (
+      <button
+        type="button"
+        disabled={true}
+        className="group animate-content-up-2 bg-background col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border p-4 text-left transition-all duration-100 hover:shadow-sm disabled:pointer-events-none disabled:opacity-50 sm:col-span-1"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex w-fit items-center justify-center gap-2 rounded-md border p-3">
+            <Rocket className="stroke-[1.5]" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h4 className="text-md font-semibold">Get Started Now</h4>
+            <p className="text-muted-foreground text-sm">
+              Complete your checkout process to get instant access to our
+              platform and start optimizing your business today.
+            </p>
+          </div>
+        </div>
+        <div
+          className={`text-muted-foreground group-hover:text-foreground flex items-center gap-2 group-hover:font-medium`}
+        >
+          <Loader2 className="h-5 w-5 animate-spin stroke-[1.5]" />
+        </div>
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
       disabled={isLoading}
       onClick={handleCheckoutComplete}
-      className="group animate-content-up-2 col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border border-gray-200 bg-white p-4 text-left transition-all duration-100 hover:shadow-sm disabled:pointer-events-none disabled:opacity-50 sm:col-span-1"
+      className="group animate-content-up-2 bg-background col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border p-4 text-left transition-all duration-100 hover:shadow-sm disabled:pointer-events-none disabled:opacity-50 sm:col-span-1"
     >
       <div className="flex flex-col gap-4">
-        <div className="flex w-fit items-center justify-center gap-2 rounded-md border border-gray-200 p-3">
+        <div className="flex w-fit items-center justify-center gap-2 rounded-md border p-3">
           <Rocket className="stroke-[1.5]" />
         </div>
         <div className="flex flex-col gap-1">
           <h4 className="text-md font-semibold">Get Started Now</h4>
-          <p className="text-sm text-gray-500">
+          <p className="text-muted-foreground text-sm">
             Complete your checkout process to get instant access to our platform
             and start optimizing your business today.
           </p>

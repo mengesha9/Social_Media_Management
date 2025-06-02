@@ -37,96 +37,42 @@ export async function middleware(request: NextRequest) {
 
   const user = await supabase.auth.getUser()
 
-  // // public routes that don't require authentication
-  // const publicRoutes = [
-  //   "/",
-  //   "/contact",
-  //   "/terms",
-  //   "/privacy",
-  //   "/accounts/sign-in",
-  //   "/accounts/sign-up",
-  //   "/accounts/forgot-password",
-  // ]
+  // signed in and out can access no matter what
+  const publicRoutes = ["/", "/contact", "/terms", "/privacy"]
 
-  // // routes that can't be accessed while logged in
-  // const cantAccessWhileLoggedIn = [
-  //   "/accounts/sign-in",
-  //   "/accounts/sign-up",
-  //   "/accounts/forgot-password",
-  // ]
+  // only signed out can access these routes
+  const signedOutRoutes = [
+    "/accounts/sign-in",
+    "/accounts/sign-up",
+    "/accounts/forgot-password",
+  ]
 
-  // const isPublicRoute = publicRoutes.some((route) => {
-  //   const regex = new RegExp(`^${route.replace("*", ".*")}$`)
-  //   return regex.test(request.nextUrl.pathname)
-  // })
+  if (publicRoutes.includes(request.nextUrl.pathname)) {
+    return response
+  }
 
-  // const isCantAccessWhileLoggedIn = cantAccessWhileLoggedIn.some((route) => {
-  //   const regex = new RegExp(`^${route.replace("*", ".*")}$`)
-  //   return regex.test(request.nextUrl.pathname)
-  // })
+  if (signedOutRoutes.includes(request.nextUrl.pathname)) {
+    if (user.data.user) {
+      return NextResponse.redirect(new URL("/dashboard/agents", request.url))
+    }
+    return response
+  }
 
-  // // Basic authentication check: redirect to login if trying to access protected route
-  // if (!isPublicRoute && !user.data.user) {
-  //   return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
-  // }
-
-  // // Paths
-  // const isOnPendingAccess =
-  //   request.nextUrl.pathname === "/accounts/pending-access"
-
-  // const isOnUpdatePassword =
-  //   request.nextUrl.pathname === "/accounts/update-password"
-  // const isOnCurationPage = request.nextUrl.pathname === "/onboarding"
-  // const isOnDashboardPage = request.nextUrl.pathname.startsWith("/dashboard")
-
-  // // Handle authenticated users
-  // if (user.data.user) {
-  //   const pendingAccessStep = user.data.user?.user_metadata?.pending_access
-  //   const needsUpdatePassword =
-  //     user.data.user?.user_metadata?.isRegistered === false
-  //   const needsCuration = pendingAccessStep === 2
-  //   const needsDashboard = pendingAccessStep === 3
-  //   const isPendingUser =
-  //     user.data.user?.user_metadata?.pending_access < 2 &&
-  //     user.data.user?.user_metadata?.pending_access >= 0
-
-  //   try {
-  //     // Handle redirects for authenticated users on non-public routes
-  //     if (!isPublicRoute || isCantAccessWhileLoggedIn) {
-  //       // Define redirect rules in order of priority
-  //       const redirectRules = [
-  //         {
-  //           condition: needsUpdatePassword && !isOnUpdatePassword,
-  //           destination: "/accounts/update-password",
-  //         },
-  //         {
-  //           condition:
-  //             isPendingUser && !isOnPendingAccess && !needsUpdatePassword,
-  //           destination: "/accounts/pending-access",
-  //         },
-  //         {
-  //           condition:
-  //             needsCuration && !isOnCurationPage && !needsUpdatePassword,
-  //           destination: "/onboarding",
-  //         },
-  //         {
-  //           condition: needsDashboard && !isOnDashboardPage,
-  //           destination: "/dashboard/agents",
-  //         },
-  //       ]
-
-  //       // Find first matching rule and redirect
-  //       const redirectRule = redirectRules.find((rule) => rule.condition)
-  //       if (redirectRule) {
-  //         return NextResponse.redirect(
-  //           new URL(redirectRule.destination, request.url)
-  //         )
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error("Error in middleware:", error)
-  //   }
-  // }
+  // dashboard route:
+  if (request.nextUrl.pathname.startsWith("/dashboard")) {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+    }
+    if (user.data.user.user_metadata.pending_access === 0) {
+      return NextResponse.redirect(
+        new URL("/accounts/pending-access", request.url)
+      )
+    }
+    if (user.data.user.user_metadata.pending_access === 1) {
+      return NextResponse.redirect(new URL("/onboarding/research", request.url))
+    }
+    return response
+  }
 
   return response
 }
