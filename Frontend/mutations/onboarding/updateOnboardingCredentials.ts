@@ -1,6 +1,8 @@
 "use server"
 
+import { AGENT_API_VERIFY_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { db, eq, processTable } from "@squib/db"
 import { z } from "zod"
@@ -17,6 +19,26 @@ export default async function updateOnboardingCredentials(
 
   if (error || !user) {
     return { error: "User not found" }
+  }
+
+  const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      username: data.username,
+      email: data.email,
+      password: data.password,
+    }),
+  })
+
+  if (!res.ok) {
+    console.error("Error verifying account:", res.statusText)
+    return { error: "Failed to verify account" }
+  }
+
+  const verifyData = await res.json()
+
+  if (verifyData.code !== 0) {
+    return { error: verifyData.code }
   }
 
   try {

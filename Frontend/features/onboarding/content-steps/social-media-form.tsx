@@ -15,13 +15,11 @@ import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Check } from "lucide-react"
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { SectionCard } from "./section-card"
 
 export function SocialMediaForm() {
-  const [isLoading, setIsLoading] = useState(false)
   const {
     authenticated,
     setAuthenticated,
@@ -39,21 +37,33 @@ export function SocialMediaForm() {
   })
 
   const onSubmit = async (data: z.infer<typeof socialSchema>) => {
-    setIsLoading(true)
-
     const { data: character, error } = await createCharacter(data)
 
     if (error || !character) {
+      if (error === 1) {
+        toast({
+          title: "Incorrect Credentials",
+          description: "Please check your credentials and try again.",
+          variant: "destructive",
+        })
+
+        return
+      }
+
       toast({
         title: "Error",
         description: "Failed to authenticate account. Please try again.",
         variant: "destructive",
       })
-      setIsLoading(false)
+
       return
     }
 
-    setIsLoading(false)
+    toast({
+      title: "Success",
+      description: "Twitter account authenticated successfully!",
+    })
+
     setAuthenticated(true)
   }
 
@@ -74,11 +84,7 @@ export function SocialMediaForm() {
     <div className="flex flex-col gap-4">
       <SectionCard>
         <Form {...form}>
-          <form
-            id="formOne"
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-6"
-          >
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="email"
@@ -121,13 +127,8 @@ export function SocialMediaForm() {
             {authenticated && <AuthenticatedSuccess />}
             {!authenticated && (
               <div className="flex">
-                <Button
-                  type="submit"
-                  form="formOne"
-                  variant="outline-primary"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Authenticating..." : "Authenticate Account"}
+                <Button type="submit" disabled={form.formState.isSubmitting}>
+                  Authenticate Account
                 </Button>
               </div>
             )}

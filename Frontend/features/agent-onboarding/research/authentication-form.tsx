@@ -52,7 +52,15 @@ export default function AuthenticationForm({
     const { error } = await updateOnboardingCredentials(data)
 
     if (error) {
-      console.log(error)
+      if (error === 1) {
+        toast({
+          title: "Incorrect Credentials",
+          description: "Please check your credentials and try again.",
+          variant: "destructive",
+        })
+
+        return
+      }
       toast({
         title: "Error",
         description: "Failed to authenticate account. Please try again.",

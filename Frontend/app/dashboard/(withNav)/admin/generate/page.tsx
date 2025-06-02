@@ -14,6 +14,7 @@ export default async function AdminPage() {
   if (
     data.email !== "dj@heysquib.com" &&
     data.email !== "dclerici77@gmail.com" &&
+    data.email !== "stacbolt2@gmail.com" &&
     data.email !== "admin@heysquib.com"
   ) {
     notFound()
