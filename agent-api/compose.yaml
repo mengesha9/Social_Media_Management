@@ -285,7 +285,12 @@ services:
       - POSTGRES_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       # - DATABASE_URL=postgresql://postgres.tezaztdljxfroutxoejr:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      # - DATABASE_URL=postgresql://postgres.tezaztdljxfroutxoejr:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:5432/postgres
+
+      # postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:5432/postgres
+
       # - DATABASE_URL=postgres://postgres:N6BXdXcDItsydkPb@db.tezaztdljxfroutxoejr.supabase.co:6543/postgres
+      # - DATABASE_URL=postgresql://postgres:N6BXdXcDItsydkPb@db.tezaztdljxfroutxoejr.supabase.co:5432/postgres
       - TWITTER_DRY_RUN=true
       - TWITTER_ENABLE_POST_GENERATION=true
       - MODELS_DIR=./eliza/models
