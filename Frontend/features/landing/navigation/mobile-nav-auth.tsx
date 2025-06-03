@@ -27,7 +27,6 @@ function MobileNavAuthLoggedIn() {
         variant="primary"
         size="md"
         action="link"
-        disabled
         href="/dashboard/overview"
         hoverEffect={false}
         shadowEffect={false}
@@ -46,7 +45,6 @@ function MobileNavAuthLoggedOut() {
         variant="outline"
         size="sm"
         hoverEffect={false}
-        disabled
         shadowEffect={false}
         className="py-2 shadow-sm hover:shadow-md"
         action="link"
@@ -58,7 +56,6 @@ function MobileNavAuthLoggedOut() {
         variant="primary"
         size="sm"
         hoverEffect={false}
-        disabled
         shadowEffect={false}
         className="py-2 shadow-sm hover:shadow-md"
         action="link"

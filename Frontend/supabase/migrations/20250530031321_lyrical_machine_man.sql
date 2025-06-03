@@ -1,1 +1,0 @@
-ALTER TABLE "onboarding_process" ADD COLUMN "display_generation" boolean DEFAULT false NOT NULL;

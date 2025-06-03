@@ -20,20 +20,6 @@ const SCHEMA_ROUTES = [
   "./src/schema/user/user-schema.ts",
 ]
 
-let dbUrl = process.env.DATABASE_URL
-let feDbUrl = process.env.FE_DATABASE_URL
-
-if (!dbUrl || !feDbUrl) {
-  throw new Error("DATABASE_URL or FE_DATABASE_URL is not set")
-}
-
-let usingDbUrl = ""
-if (feDbUrl) {
-  usingDbUrl = feDbUrl
-} else {
-  usingDbUrl = dbUrl
-}
-
 export default defineConfig({
   schema: SCHEMA_ROUTES,
   // out: "./supabase/migrations",
@@ -45,9 +31,5 @@ export default defineConfig({
     prefix: "timestamp",
     table: "__drizzle_migrations__",
     schema: "public",
-  },
-
-  dbCredentials: {
-    url: usingDbUrl,
   },
 })

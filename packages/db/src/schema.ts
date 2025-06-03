@@ -22,4 +22,3 @@ export * from "./schema/tracking/blog-relations"
 
 export * from "./schema/user/user-relations"
 export * from "./schema/user/user-schema"
-

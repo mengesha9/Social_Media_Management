@@ -1,7 +1,7 @@
 # Use Node.js official image
 FROM node:18-slim
 
-# Install Chrome dependencies and Google Chrome
+# Install Chromium dependencies and Chromium
 RUN apt-get update && apt-get install -y \
     wget \
     gnupg \
@@ -35,13 +35,7 @@ RUN apt-get update && apt-get install -y \
     fonts-liberation \
     libu2f-udev \
     libvulkan1 \
-    --no-install-recommends
-
-# Install Google Chrome
-RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add - \
-    && sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google.list' \
-    && apt-get update \
-    && apt-get install -y google-chrome-stable \
+    chromium \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
@@ -88,14 +82,13 @@ RUN chown -R pptruser:pptruser /app
 # Switch to non-root user
 USER pptruser
 
-# Install Puppeteer Chrome as the non-root user with proper cache directory
+# Configure Puppeteer to use the installed Chromium
 WORKDIR /app/express-api
-ENV PUPPETEER_CACHE_DIR=/home/pptruser/.cache/puppeteer
-RUN npx puppeteer browsers install chrome
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 
-# Verify Chrome installation
-RUN ls -la /home/pptruser/.cache/puppeteer/ || echo "Puppeteer cache directory not found"
-RUN which google-chrome-stable || echo "Chrome executable not found in PATH"
+# Verify Chromium installation
+RUN which chromium || echo "Chromium executable not found in PATH"
 
 # Set final working directory
 WORKDIR /app/express-api

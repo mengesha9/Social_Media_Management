@@ -1,7 +1,0 @@
-ALTER TABLE "agent_metrics" DROP COLUMN "following_count";
-ALTER TABLE "agent_metrics" DROP COLUMN "follower_count";
-
-DROP TABLE "newsletter";
-
-DROP TYPE "public"."newsletter_status";
-DROP TYPE "public"."newsletter_source";
