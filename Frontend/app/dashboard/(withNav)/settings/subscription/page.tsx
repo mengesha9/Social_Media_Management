@@ -1,6 +1,6 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { BillingPage } from "@flowglad/nextjs"
+import BillingPageWrapper from "@/components/custom/billing-page-wrapper"
 
 export default async function page() {
   const { data, error } = await getUserInfo()
@@ -17,7 +17,7 @@ export default async function page() {
           Manage your subscription plan, billing details, and agent allocation
         </p>
       </div>
-      <BillingPage />
+      <BillingPageWrapper />
     </div>
   )
 }
