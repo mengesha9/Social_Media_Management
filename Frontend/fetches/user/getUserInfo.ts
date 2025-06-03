@@ -17,8 +17,6 @@ export async function getUserInfo() {
     where: eq(usersTable.id, data.user.id),
     with: {
       agents: true,
-      agentRuntimeSessions: true,
-      ongoingAgentRuntimeSessions: true,
       business: true,
       onboardingProcess: true,
     },

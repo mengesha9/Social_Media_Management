@@ -44,9 +44,6 @@ export const elizaTaskTable = elizaSchema.elizaTaskTable
 export const elizaWorldTable = elizaSchema.elizaWorldTable
 
 export const agentMetricsTable = metricsSchema.agentMetricsTable
-export const ongoingAgentRuntimeSessionsTable =
-  metricsSchema.ongoingAgentRuntimeSessionsTable
-export const agentRuntimeSessionsTable = metricsSchema.agentRuntimeSessionsTable
 export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
 export const agentTweetDataDumpTable = metricsSchema.agentTweetDataDumpTable
 

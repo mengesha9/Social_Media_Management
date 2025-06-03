@@ -94,8 +94,6 @@ export const {
 
   agentTweetDataDumpTable,
   agentMetricsTable,
-  ongoingAgentRuntimeSessionsTable,
-  agentRuntimeSessionsTable,
   agentTopTweetsTable,
 
   businessesTable,

@@ -1,5 +1,11 @@
-import { integer, uuid, timestamp, pgTable, text, jsonb } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
+import {
+  integer,
+  uuid,
+  timestamp,
+  pgTable,
+  text,
+  jsonb,
+} from "drizzle-orm/pg-core"
 import { elizaAgentTable } from "../eliza/eliza-schema"
 import { Tweet } from "../../types/agent"
 
@@ -22,41 +28,6 @@ export const agentMetricsTable = pgTable("agent_metrics", {
   repostsReceivedCount: integer("reposts_received_count").notNull().default(0),
 })
 
-// this table is used for ongoing sessions
-export const ongoingAgentRuntimeSessionsTable = pgTable(
-  "ongoing_agent_runtime_sessions",
-  {
-    id: uuid("id").primaryKey().defaultRandom().notNull(),
-    agentId: uuid("agent_id")
-      .references(() => elizaAgentTable.id, { onDelete: "cascade" })
-      .notNull(),
-    userId: uuid("user_id")
-      .references(() => usersTable.id, { onDelete: "cascade" })
-      .notNull(),
-    userTimeZone: text("user_time_zone").notNull(),
-    startTime: timestamp("start_time").notNull(),
-    lastHealthCheck: timestamp("last_health_check").notNull(),
-    healthCheckFailures: integer("health_check_failures").notNull().default(0),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  }
-)
-
-// this is where we actually store the records of the runtime sessions
-export const agentRuntimeSessionsTable = pgTable("agent_runtime_sessions", {
-  id: uuid("id").primaryKey().defaultRandom().notNull(),
-  agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
-    .notNull(),
-  userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
-  startTime: timestamp("start_time").notNull(),
-  endTime: timestamp("end_time").notNull(),
-  loggedMinutes: integer("logged_minutes").notNull().default(0),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-})
-
 export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
@@ -69,18 +40,6 @@ export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   postedAt: timestamp("posted_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   tweetUrl: text("tweet_url").notNull(),
-})
-
-export const agentShutdownEventsTable = pgTable("agent_shutdown_events", {
-  id: uuid("id").primaryKey().defaultRandom().notNull(),
-  agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
-    .notNull(),
-  userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
-  shutdownTime: timestamp("shutdown_time").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 
 export const agentTweetDataDumpTable = pgTable("agent_tweet_data_dump", {
