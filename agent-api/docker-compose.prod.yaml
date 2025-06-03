@@ -16,6 +16,7 @@ services:
     env_file:
       - .env
     environment:
+      - SCRAPER_SECRET=DKJBVKBERFDJB
       - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
       - FIREBASE_ADMIN_PROJECT_ID
       - FIREBASE_ADMIN_CLIENT_EMAIL
@@ -55,7 +56,7 @@ services:
       - POSTGRES_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
       - DATABASE_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
       - MODELS_DIR=./eliza/models
-      - CACHE_DIR=./eliza/cache 
+      - CACHE_DIR=./eliza/cache
     networks:
       - backend
     deploy:
@@ -83,12 +84,6 @@ services:
       - backend
     environment:
       - PORT=8081
-      # uncomment below for local dev
-      # - SUPABASE_URL=http://127.0.0.1:54321
-      # - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
-      # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
-      # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
-      # uncomment below for deploymnet
       - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
       - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
@@ -98,6 +93,7 @@ services:
       - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
       - MONTHLY_PRICE_ID=price_1QpI9kFfI2kt71w5oQnT28Gp
       - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
+      - TOGETHER_API_KEY=b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
     depends_on:
       - manager
     logging:
@@ -116,5 +112,3 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
-    name: backend
-                          
