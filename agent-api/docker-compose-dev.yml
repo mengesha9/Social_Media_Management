@@ -11,7 +11,6 @@ services:
       - "host.docker.internal:host-gateway"
     depends_on:
       - eliza-v2
-      - db
     networks:
       - backend
     env_file:
@@ -60,8 +59,6 @@ services:
       - TWITTER_ENABLE_POST_GENERATION=true
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache
-    depends_on:
-      - db
     networks:
       - backend
     deploy:
