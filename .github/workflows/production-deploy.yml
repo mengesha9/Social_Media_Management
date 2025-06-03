@@ -96,25 +96,11 @@ jobs:
           echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD || 'default-redis-password' }}" >> ./agent-api/.env
           echo "DATABASE_URL=${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres' }}" >> ./agent-api/.env
 
-      # Build and push Vector image
-      - name: Build and push Vector image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./agent-api
-          file: ./agent-api/config/vector.Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: |
-            magacek/prod-vector:latest
-            magacek/prod-vector:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-vector:buildcache
-          cache-to: type=registry,ref=magacek/prod-vector:buildcache,mode=max
-
       # Build and push Eliza-v2 image
       - name: Build and push Eliza-v2 image
         uses: docker/build-push-action@v5
         with:
-          context: ./eliza-v2
+          context: .
           file: ./eliza-v2/Dockerfile
           push: true
           platforms: linux/amd64
@@ -183,7 +169,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Download deployment files
         uses: actions/download-artifact@v4
         with:
@@ -204,24 +190,24 @@ jobs:
         run: |
           # Copy the production compose file to a temporary file
           cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
-          
+
           # Comment out build contexts
           sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
           sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
-          
+
           # Debug output
           echo "Contents of current directory:"
           ls -la
           echo "Contents of docker-compose.yml.new (first 20 lines):"
           head -n 20 ./docker-compose.yml.new
-          
+
       - name: Deploy to production server
         run: |
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
           echo "Deploying version $VERSION to production server"
-          
+
           # Clean up existing deployment
           ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
@@ -230,12 +216,12 @@ jobs:
             docker network prune -f
             rm -f docker-compose.yml
           "
-          
+
           # Deploy new version
           # Copy version file and docker-compose to the server
           scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
           scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
-          
+
           # Run deployment commands
           ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
             cd ~/app/deployment
@@ -260,5 +246,5 @@ jobs:
               docker ps
             fi
           "
-          
+
           echo "Deployment completed successfully!"
