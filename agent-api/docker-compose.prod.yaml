@@ -50,38 +50,12 @@ services:
     stdin_open: true
     tty: true
     environment:
-      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
-      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
-      POSTGRES_URL: "postgres://user:SnZAgRbBEkMK17FDxOTT47uUHOqXsOIciz%2B2ha7%2FMFI%3D@db:5432/dbname"
-      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
-      USE_OPENAI_EMBEDDING: "true"
-      OPENAI_API_KEY: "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"
-      REDPILL_API_KEY: "<redpill-api-key>"
-      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
-      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
-      ELEVENLABS_VOICE_STABILITY: "0.5"
-      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
-      ELEVENLABS_VOICE_STYLE: "0.66"
-      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
-      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
-      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
-      TWITTER_DRY_RUN: "false"
-      X_SERVER_URL: "https://api.red-pill.ai/v1"
-      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
-      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
-      SLIPPAGE: "1"
-      RPC_URL: "https://api.mainnet-beta.solana.com"
-      HELIUS_API_KEY: "<helius-api-key>"
-      SERVER_PORT: "3000"
-      WALLET_SECRET_SALT: "secret_salt"
-      POST_INTERVAL_MIN: "10"
-      POST_INTERVAL_MAX: "20"
-      ENFORCE_POST_INTERVAL: "true"
-      IQSOlRPC: ""
-      ENABLE_ACTION_PROCESSING: "true"
-      IQ_WALLET_ADDRESS: ""
-      AGENT_API_URL: "http://manager:8080"
-      TURBO_TELEMETRY_DISABLED: "1"
+      - LOG_LEVEL=info
+      - OPENAI_API_KEY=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
+      - POSTGRES_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - DATABASE_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - MODELS_DIR=./eliza/models
+      - CACHE_DIR=./eliza/cache 
     networks:
       - backend
     deploy:
