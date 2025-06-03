@@ -74,6 +74,12 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  if (!user.data.user) {
+    if (request.nextUrl.pathname.startsWith("/accounts/pending-access")) {
+      return NextResponse.redirect(new URL("/", request.url))
+    }
+  }
+
   return response
 }
 

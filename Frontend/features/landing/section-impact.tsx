@@ -60,6 +60,7 @@ const SectionImpact = () => {
               icon={ArrowRightIcon}
               className="mt-4 w-fit lg:mt-0"
               hoverEffect={false}
+              disabled
               onClick={() => {
                 router.push("/signup")
               }}

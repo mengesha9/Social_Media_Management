@@ -9,7 +9,9 @@ import { useState } from "react"
 
 export default function PendingAccessCheckout() {
   const { catalog, createCheckoutSession } = useBilling()
+
   const [isLoading, setIsLoading] = useState(false)
+
   const handleCheckoutComplete = async () => {
     try {
       setIsLoading(true)
