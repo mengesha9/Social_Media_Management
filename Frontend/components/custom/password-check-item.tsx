@@ -1,6 +1,5 @@
 import { CheckIcon } from "lucide-react"
-
-import { XIcon } from "lucide-react"
+import { X } from "lucide-react"
 
 interface PasswordCheckItemProps {
   label: string
@@ -21,7 +20,7 @@ export const PasswordCheckItem = ({
         {condition ? (
           <CheckIcon className={`size-3 stroke-[3px] text-green-700`} />
         ) : (
-          <XIcon className={`size-3 stroke-[3px] text-gray-400`} />
+          <X className={`size-3 stroke-[3px] text-gray-400`} />
         )}
       </div>
       <p className="text-muted-foreground text-sm">{label}</p>

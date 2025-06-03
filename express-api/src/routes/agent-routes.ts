@@ -1,4 +1,4 @@
-import { agentsTable, db } from "@squib/db"
+import { db, elizaAgentTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { Router } from "express"
 
@@ -51,14 +51,8 @@ router.get("/get/:id", async (req, res) => {
   const { id } = req.params
 
   try {
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, id),
-      with: {
-        character: true,
-        auth: true,
-        backgroundData: true,
-        agentBehaviorLimits: true,
-      },
+    const agent = await db.query.elizaAgentTable.findFirst({
+      where: eq(elizaAgentTable.id, id),
     })
     if (!agent) {
       return res.status(404).json({ error: "Agent not found" })
@@ -100,17 +94,13 @@ router.get("/get/:id", async (req, res) => {
 router.get("/get/usernames", async (req, res) => {
   // this gets all of the agents stored in the db, and includes their usernames
   try {
-    const agents = await db.query.agentsTable.findMany({
-      with: {
-        auth: true,
-      },
-    })
+    const agents = await db.query.elizaAgentTable.findMany()
     let response: { id: string; username: string }[] = []
     agents.forEach((agent) => {
-      if (agent.auth?.twitter?.username) {
+      if (agent.username) {
         response.push({
           id: agent.id,
-          username: agent.auth.twitter.username,
+          username: agent.username,
         })
       }
     })

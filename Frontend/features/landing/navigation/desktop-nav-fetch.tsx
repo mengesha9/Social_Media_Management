@@ -23,11 +23,12 @@ async function DesktopNav() {
 
 function DesktopNavLoggedIn() {
   return (
-    <div className={cn("hidden w-fit justify-end gap-2 md:flex")}>
+    <div className={cn("ml-auto hidden w-fit justify-end gap-2 md:flex")}>
       <HeaderButton
         variant="primary"
         size="sm"
         hoverEffect={false}
+        disabled
         shadowEffect={false}
         className="shadow-sm hover:shadow-md"
         action="link"
@@ -46,6 +47,7 @@ function DesktopNavLoggedOut() {
         variant="outline"
         size="sm"
         hoverEffect={false}
+        disabled
         shadowEffect={false}
         className="shadow-sm hover:shadow-md"
         action="link"
@@ -58,6 +60,7 @@ function DesktopNavLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
+        disabled
         className="shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"

@@ -16,3 +16,8 @@ export const signUpSchema = z.object({
   email: z.string().email({ message: "Email address required" }),
   password: passwordSchema,
 })
+
+export const updatePasswordSchema = z.object({
+  password: passwordSchema,
+  confirmPassword: z.string().min(1, { message: "Confirm password required" }),
+})

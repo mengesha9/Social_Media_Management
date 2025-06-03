@@ -37,90 +37,48 @@ export async function middleware(request: NextRequest) {
 
   const user = await supabase.auth.getUser()
 
-  // public routes that don't require authentication
-  const publicRoutes = [
-    "/",
-    "/contact",
-    "/terms",
-    "/privacy",
-    "/docs",
-    "/docs/*",
+  // signed in and out can access no matter what
+  const publicRoutes = ["/", "/contact", "/terms", "/privacy"]
+
+  // only signed out can access these routes
+  const signedOutRoutes = [
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/blog",
+    "/blog/*",
   ]
 
-  // routes that can't be accessed while logged in
-  const cantAccessWhileLoggedIn = [
-    "/accounts/sign-in",
-    "/accounts/sign-up",
-    "/accounts/forgot-password",
-  ]
-
-  const isPublicRoute = publicRoutes.some((route) => {
-    const regex = new RegExp(`^${route.replace("*", ".*")}$`)
-    return regex.test(request.nextUrl.pathname)
-  })
-
-  const isCantAccessWhileLoggedIn = cantAccessWhileLoggedIn.some((route) => {
-    const regex = new RegExp(`^${route.replace("*", ".*")}$`)
-    return regex.test(request.nextUrl.pathname)
-  })
-
-  // Basic authentication check: redirect to login if trying to access protected route
-  if (!isPublicRoute && !user.data.user) {
-    return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+  if (publicRoutes.includes(request.nextUrl.pathname)) {
+    return response
   }
 
-  // Special paths
-  const isOnPendingAccess =
-    request.nextUrl.pathname === "/accounts/pending-access"
-  const isOnOnboarding = request.nextUrl.pathname === "/accounts/onboarding"
+  if (signedOutRoutes.includes(request.nextUrl.pathname)) {
+    if (user.data.user) {
+      return NextResponse.redirect(new URL("/dashboard/agents", request.url))
+    }
+    return response
+  }
 
-  // Handle authenticated users
-  if (user.data.user) {
-    try {
-      const needsOnboarding =
-        user.data.user?.user_metadata?.onboard_complete === false
-      const isPendingUser = user.data.user?.user_metadata?.pending_access !== 4
+  // dashboard route:
+  if (request.nextUrl.pathname.startsWith("/dashboard")) {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+    }
+    if (user.data.user.user_metadata.pending_access === 0) {
+      return NextResponse.redirect(
+        new URL("/accounts/pending-access", request.url)
+      )
+    }
+    if (user.data.user.user_metadata.pending_access === 1) {
+      return NextResponse.redirect(new URL("/onboarding/research", request.url))
+    }
+    return response
+  }
 
-      if (isPendingUser) {
-        // If the user is pending and is not on a public route, redirect to pending-access page
-        if (!isPublicRoute && !isOnPendingAccess) {
-          return NextResponse.redirect(
-            new URL("/accounts/pending-access", request.url)
-          )
-        }
-
-        // If the user is pending and is on a page that they can't access while logged in or on onboarding page, redirect to pending-access page
-        if (isCantAccessWhileLoggedIn || isOnOnboarding) {
-          return NextResponse.redirect(
-            new URL("/accounts/pending-access", request.url)
-          )
-        }
-      } else if (!isPendingUser) {
-        if (needsOnboarding) {
-          // If the user is not pending and is not finished onboarding, redirect to onboarding page
-          if (!isOnOnboarding) {
-            return NextResponse.redirect(
-              new URL("/accounts/onboarding", request.url)
-            )
-          }
-        } else if (!needsOnboarding) {
-          // If the user is not pending and is on a page that they can't access while logged in, on onboarding page, or on pending-access page, redirect to dashboard
-          if (
-            isOnOnboarding ||
-            isOnPendingAccess ||
-            isCantAccessWhileLoggedIn
-          ) {
-            return NextResponse.redirect(
-              new URL("/dashboard/agents", request.url)
-            )
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Error in middleware:", error)
+  if (!user.data.user) {
+    if (request.nextUrl.pathname.startsWith("/accounts/pending-access")) {
+      return NextResponse.redirect(new URL("/", request.url))
     }
   }
 
@@ -137,7 +95,8 @@ export const config = {
      * - public files (public directory)
      * - Authentication pages
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
+     * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|api/flowglad|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
-import { CheckIcon, XIcon } from "lucide-react"
+import { CheckIcon, X } from "lucide-react"
 import Link from "next/link"
 
 export default async function page({
@@ -76,7 +76,7 @@ function VerifyEmailFailed() {
         </h1>
         <div className="text-center">
           <div className="bg-destructive-background border-destructive-border mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
-            <XIcon className="text-destructive h-6 w-6" />
+            <X className="text-destructive h-6 w-6" />
           </div>
           <p className="text-muted-foreground mb-4">Failed to verify email</p>
         </div>

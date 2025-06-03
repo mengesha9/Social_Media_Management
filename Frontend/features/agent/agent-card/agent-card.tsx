@@ -9,23 +9,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { AGENT_API_DELETE_URL } from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { toast } from "@/utils/toast"
-import { deleteAgent } from "@/mutations/agent/deleteAgent"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
 import {
   ChartBarIcon,
   EllipsisVerticalIcon,
   Loader2,
-  PencilLineIcon,
   TrashIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import StatusBadge from "./status-badge"
 import StartStopDialog from "../start-stop-dialog"
+import StatusBadge from "./status-badge"
 
 export default function AgentCard({
   agent,
@@ -46,14 +46,12 @@ export default function AgentCard({
   const statusLoading = isLoading === "all" || isLoading.includes(agent.id)
   const isRunning = !!agentStatus.find((status) => status === agent.id)
 
-  // is local time is between 9am and 5pm
-  const isWithinTimeWindow =
-    new Date().getHours() >= 9 && new Date().getHours() <= 17
-  const isUnderAgentLimit = agentStatus.length < user.agentLimit
-
   const handleDelete = async () => {
-    const { error } = await deleteAgent(agent.id)
-    if (error) {
+    const res = await fetchWithAuthClient(AGENT_API_DELETE_URL(agent.id), {
+      method: "DELETE",
+    })
+    if (res.status !== 204 && res.status !== 200) {
+      const error = await res.text()
       toast({
         title: "Error deleting agent",
         description: error,
@@ -71,11 +69,13 @@ export default function AgentCard({
     }, 1000)
   }
 
+  const isTwitterClient = agent.plugins.includes("@elizaos/plugin-twitter")
+
   return (
     <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
       <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
         <span className="animate-fade-in text-sm font-medium">
-          {`${agent.clients[0].charAt(0).toUpperCase()}${agent.clients[0].slice(1)} `}
+          {isTwitterClient && "Twitter"}
           Agent
         </span>
       </div>
@@ -83,7 +83,7 @@ export default function AgentCard({
         <div className="flex flex-row items-start justify-between">
           <div className="flex flex-col gap-1.5 xl:gap-2">
             <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
-              {agent.clients[0] === "twitter" && (
+              {isTwitterClient && (
                 <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
               )}
             </div>
@@ -106,22 +106,6 @@ export default function AgentCard({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
               {user.plan === "free" && <DisabledDropdownStartButton />}
-              {user.plan === "hourly" &&
-                isWithinTimeWindow &&
-                isUnderAgentLimit && (
-                  <FunctionalDropdownStartStopButtons
-                    statusLoading={statusLoading}
-                    isRunning={isRunning}
-                    handleStartAgent={() => handleStartAgent(agent.id)}
-                    handleStopAgent={() => handleStopAgent(agent.id)}
-                  />
-                )}
-              {user.plan === "hourly" && !isWithinTimeWindow && (
-                <DisabledDropdownStartButton />
-              )}
-              {user.plan === "hourly" && !isUnderAgentLimit && (
-                <DisabledDropdownStartButton />
-              )}
               {user.plan === "monthly" &&
                 agentStatus.length >= user.agentLimit && (
                   <DisabledDropdownStartButton />
@@ -135,14 +119,6 @@ export default function AgentCard({
                     handleStopAgent={() => handleStopAgent(agent.id)}
                   />
                 )}
-              <DropdownMenuItem asChild>
-                <Link
-                  href={`/dashboard/agents/build?agentId=${agent.id}`}
-                  className="flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
-                >
-                  Modify agent <PencilLineIcon className="h-4 w-4" />
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <button

@@ -1,8 +1,7 @@
-import { Skeleton } from "@/components/ui/skeleton"
-import { OverviewDataViewSkeleton } from "./overview-data-view"
 import PageHeader from "@/components/interface/page-header"
+import { Skeleton } from "@/components/ui/skeleton"
 import { OverviewAgentListSkeleton } from "./overview-agent-list"
-import BuildAgentDropdown from "../navigation/right-side-menu/build-agent-dropdown"
+import { OverviewDataViewSkeleton } from "./overview-data-view"
 
 export default function OverviewPageSkeleton() {
   return (
@@ -15,9 +14,9 @@ export default function OverviewPageSkeleton() {
           <OverviewDataViewSkeleton />
           <OverviewAgentListSkeleton />
         </div>
-        <div className="sticky top-2 flex h-[calc(100vh_-_16px)] w-46 flex-shrink-0 flex-col gap-3 max-md:hidden lg:w-56 xl:w-75">
+        {/* <div className="sticky top-2 flex h-[calc(100vh_-_16px)] w-46 flex-shrink-0 flex-col gap-3 max-md:hidden lg:w-56 xl:w-75">
           <BuildAgentDropdown />
-        </div>
+        </div> */}
       </div>
     </div>
   )

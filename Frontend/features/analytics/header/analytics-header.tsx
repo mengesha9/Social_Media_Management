@@ -1,10 +1,8 @@
 "use client"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
-import { PencilLineIcon } from "lucide-react"
 import React from "react"
-import { Button, buttonVariants } from "@/components/ui/button"
-import Link from "next/link"
+import { Button } from "@/components/ui/button"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import StartStopDialog from "@/features/agent/start-stop-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -29,14 +27,6 @@ export default function AnalyticsHeader() {
         </div>
         <div className="grid grid-cols-1 items-center gap-2 sm:flex">
           <StartStopDialog user={user} agent={agentData} />
-          <Link
-            href={`/dashboard/agents/build?agentId=${agentData.id}`}
-            className={buttonVariants({
-              variant: "outline",
-            })}
-          >
-            Modify agent <PencilLineIcon className="h-4 w-4" />
-          </Link>
         </div>
       </div>
     </div>
@@ -56,9 +46,6 @@ export function AnalyticsHeaderSkeleton() {
         <div className="grid grid-cols-1 items-center gap-2 sm:flex">
           <Button variant="outline" loading={true}>
             <div className="h-4 w-4" /> Start agent
-          </Button>
-          <Button variant="outline" loading={true}>
-            <div className="h-4 w-4" /> Modify agent
           </Button>
         </div>
       </div>

@@ -1,7 +1,6 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
-import SubscriptionSettings from "@/features/settings/subscription/subscription-settings"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import React from "react"
+import { BillingPage } from "@flowglad/nextjs"
 
 export default async function page() {
   const { data, error } = await getUserInfo()
@@ -12,7 +11,13 @@ export default async function page() {
   return (
     <div className="flex flex-grow flex-col gap-3">
       <EmailVerifyAlert />
-      <SubscriptionSettings user={data} />
+      <div className="flex flex-col mb-6">
+        <h2 className="text-2xl font-medium">Subscription</h2>
+        <p className="text-muted-foreground text-sm">
+          Manage your subscription plan, billing details, and agent allocation
+        </p>
+      </div>
+      <BillingPage />
     </div>
   )
 }

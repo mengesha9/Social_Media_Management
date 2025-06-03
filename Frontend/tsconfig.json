@@ -18,12 +18,25 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
+    "baseUrl": "",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["*"],
       "@squib/db": ["../packages/db/src"]
-    }
+    },
+    "preserveWatchOutput": true,
+    "assumeChangesOnlyAffectDirectDependencies": true
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    "app/dashboard/(noNav)/agents/build/page.tsx.old"
+  ],
+  "exclude": ["node_modules"],
+  "ts-node": {
+    "compilerOptions": {
+      "module": "commonjs"
+    }
+  }
 }

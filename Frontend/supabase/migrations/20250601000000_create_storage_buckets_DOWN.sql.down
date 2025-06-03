@@ -1,0 +1,8 @@
+-- Drop RLS policies for the bucket
+DROP POLICY IF EXISTS "Users can upload their own files" ON storage.objects;
+DROP POLICY IF EXISTS "Users can view their own files" ON storage.objects;
+DROP POLICY IF EXISTS "Users can delete their own files" ON storage.objects;
+DROP POLICY IF EXISTS "Users can update their own files" ON storage.objects;
+
+-- Delete the bucket (this will also delete all files in the bucket)
+DELETE FROM storage.buckets WHERE id = 'onboarding-context'; 

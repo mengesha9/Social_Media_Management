@@ -43,9 +43,7 @@ interface AgentAnalyticsContextType {
   setActiveTab: (tab: Tabs) => void
   agentData: FullAgentInfo
   agentActions: AgentActionsType
-  handleUpdateAgentApprovalSettings: (
-    settings: z.infer<typeof agentSettingsSchema>
-  ) => Promise<{ data: boolean | null; error: string | null }>
+
   handleApproveItem: (
     actionId: string,
     postAt: Date | "instant" | "auto"
@@ -313,6 +311,7 @@ export function AgentAnalyticsProvider({
         title: "Success",
         description: "Item approved",
       })
+
       let postAtTime = new Date()
       if (postAt === "instant") {
         postAtTime = new Date()
@@ -474,24 +473,6 @@ export function AgentAnalyticsProvider({
     setIsMoreLoading(false)
   }
 
-  const handleUpdateAgentApprovalSettings = async (
-    settings: z.infer<typeof agentSettingsSchema>
-  ) => {
-    const { error } = await updateAgentBehaviorLimits(id, settings)
-    if (error) {
-      return { data: null, error }
-    }
-    setAgentData((prev) => ({
-      ...prev,
-      agentBehaviorLimits: {
-        id: prev.agentBehaviorLimits.id,
-        agentId: prev.agentBehaviorLimits.agentId,
-        ...settings,
-      },
-    }))
-    return { data: true, error: null }
-  }
-
   useEffect(() => {
     const channel = supabase
       .channel(`agent-actions-${id}`)
@@ -528,7 +509,7 @@ export function AgentAnalyticsProvider({
       value={{
         activeTab,
         setActiveTab,
-        handleUpdateAgentApprovalSettings,
+
         agentData,
         agentActions,
 

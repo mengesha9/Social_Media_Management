@@ -1,11 +1,10 @@
-import { actionsTable, agentsTable, db } from "@squib/db"
-import { asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
-import { and } from "drizzle-orm"
 import {
   AgentActivityFiltersType,
   SortType,
 } from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
+import { actionsTable, db, elizaAgentTable } from "@squib/db"
+import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm"
 import { getUserInfo } from "../user/getUserInfo"
 
 interface GetAgentActionsProps {
@@ -157,8 +156,8 @@ export async function getAgentActionsWithFilters(
       actionsReplies,
       actionsInteractions,
     ] = await Promise.all([
-      db.query.agentsTable.findFirst({
-        where: eq(agentsTable.id, agentId),
+      db.query.elizaAgentTable.findFirst({
+        where: eq(elizaAgentTable.id, agentId),
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions),

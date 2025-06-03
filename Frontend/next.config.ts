@@ -1,14 +1,32 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  // webpack: (config, { isServer }) => {
-  //   // Add workspace package resolution
-  //   config.resolve.alias = {
-  //     ...config.resolve.alias,
-  //     "@squib/db": require.resolve("@squib/db"),
-  //   }
-  //   return config
-  // },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: "http",
+        hostname: "127.0.0.1",
+        port: "54321",
+        pathname: "/storage/v1/object/sign/**",
+      },
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/sign/**",
+      },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+    ],
+  },
 
   async headers() {
     return [

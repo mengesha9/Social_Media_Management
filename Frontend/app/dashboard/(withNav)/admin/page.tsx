@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 export default async function AdminPage() {
   const { data, error } = await getUserInfo()
@@ -8,9 +8,15 @@ export default async function AdminPage() {
     notFound()
   }
 
-  if (data.email !== "admin@heysquib.com") {
+  if (
+    data.email !== "dj@heysquib.com" &&
+    data.email !== "dclerici77@gmail.com" &&
+    data.email !== "skriloff.a@gmail.com" &&
+    data.email !== "stacbolt2@gmail.com" &&
+    data.email !== "admin@heysquib.com"
+  ) {
     notFound()
   }
 
-  return <div>AdminPage</div>
+  redirect("/dashboard/admin/generate")
 }

@@ -9,23 +9,21 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
-import Link from "next/link"
-import React, { useEffect, useRef, useState } from "react"
-import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
-import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import {
-  BookOpenIcon,
   BotIcon,
   ChevronDown,
   CreditCardIcon,
-  HelpCircleIcon,
   LayoutGridIcon,
   LockIcon,
   SettingsIcon,
   UserIcon,
 } from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
+import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -43,7 +41,7 @@ export default function MobileDashboardNav({
 
   useEffect(() => {
     const handleScroll = () => {
-      if (pathname.includes("analytics")) {
+      if (pathname?.includes("analytics")) {
         const el = document.getElementById("analytics-mobile-header")
         if (!el) return
         const rect = el.getBoundingClientRect()
@@ -104,15 +102,6 @@ export default function MobileDashboardNav({
         <DrawerFooter className="flex flex-col gap-2 pt-0">
           <div className="flex gap-2">
             <DarkModeToggle />
-            <Link
-              style={{
-                animationDelay: "0.34s",
-              }}
-              className="animate-pop-up-in rounded-md border p-2"
-              href="/docs/get-started"
-            >
-              <HelpCircleIcon className="h-4 w-4" />
-            </Link>
           </div>
           {children}
         </DrawerFooter>
@@ -127,10 +116,10 @@ const MobileDrawerLinks = ({
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const pathname = usePathname()
-  const splitPath = pathname.split("/")[2]
+  const splitPath = pathname?.split("/")[2]
   let tab: string
   if (splitPath === "settings") {
-    tab = pathname.split("/")[3] || "account"
+    tab = pathname?.split("/")[3] || "account"
   }
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
@@ -154,18 +143,23 @@ const MobileDrawerLinks = ({
         onClick={() => setIsOpen(false)}
         className={`animate-pop-up-in ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
-          animationDelay: "0.22s",
+          animationDelay: "0.21s",
         }}
       >
         <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
       </Link>
-      <Separator />
+      <Separator
+        className="animate-pop-up-in"
+        style={{
+          animationDelay: "0.225s",
+        }}
+      />
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
-          animationDelay: "0.26s",
+          animationDelay: "0.24s",
         }}
       >
         <SettingsIcon className="h-5 w-5 flex-shrink-0" />
@@ -178,7 +172,7 @@ const MobileDrawerLinks = ({
         ref={settingsRef}
         className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
         style={{
-          animationDelay: "0.28s",
+          animationDelay: "0.27s",
           height: isSettingsOpen ? settingsRef.current?.scrollHeight : "0px",
         }}
       >
@@ -208,17 +202,6 @@ const MobileDrawerLinks = ({
         </Link>
         <Separator className="mt-2" />
       </div>
-      <Link
-        href="/docs/get-started"
-        onClick={() => setIsOpen(false)}
-        className={`animate-pop-up-in ${splitPath === "docs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
-        style={{
-          animationDelay: "0.3s",
-        }}
-      >
-        <BookOpenIcon className="h-5 w-5 flex-shrink-0" />
-        Docs
-      </Link>
     </div>
   )
 }

@@ -34,7 +34,7 @@ export async function sendVerificationEmail(email: string) {
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`,
+        Authorization: `Bearer ${SENDGRID_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -46,7 +46,7 @@ export async function sendVerificationEmail(email: string) {
         ],
         from: {
           email: "matt@heysquib.com",
-          name: "Agents by Squib",
+          name: "HeySquib",
         },
         content: [
           {

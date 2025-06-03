@@ -6,14 +6,16 @@ import (
 	"os"
 	"time"
 
+	"agentapi/api"
 	"agentapi/api/action"
 	"agentapi/api/agent"
 	"agentapi/api/client"
 	"agentapi/api/scrapper"
-	stripeApi "agentapi/api/stripe"
 	"agentapi/api/twitter_scraper"
 	"agentapi/config"
 	"agentapi/middleware"
+	"agentapi/scheduler"
+	service "agentapi/services"
 	"agentapi/services/actions"
 	"agentapi/services/agents"
 	"agentapi/services/scraper"
@@ -29,10 +31,36 @@ func main() {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
 
+	jwt := os.Getenv("SUPABASE_JWT_SECRET")
+	if jwt == "" {
+		log.Fatalf("SUPABASE_JWT_SECRET is not set")
+	} else {
+		log.Printf("SUPABASE_JWT_SECRET is set to %s", jwt)
+	}
+
+	eliza := os.Getenv("ELIZA_SECRET")
+	if eliza == "" {
+		log.Fatalf("ELIZA_SECRET is not set")
+	} else {
+		log.Printf("ELIZA_SECRET is set to %s", eliza)
+	}
+
+	scraperSecret := os.Getenv("SCRAPER_SECRET")
+	if scraperSecret == "" {
+		log.Fatalf("SCRAPER_SECRET is not set")
+	} else {
+		log.Printf("SCRAPER_SECRET is set to %s", scraperSecret)
+	}
+
 	stripeKey := os.Getenv("STRIPE_SK")
 	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
 	if stripeKey == "" {
 		log.Fatalf("STRIPE_SK is not set")
+	}
+
+	elizaSecret := os.Getenv("ELIZA_SECRET")
+	if elizaSecret == "" {
+		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
 	// Initialize Stripe client
@@ -57,7 +85,7 @@ func main() {
 	actionsService := actions.NewActionsService(client)
 
 	// Initialize and start the scheduler service
-	schedulerService := agents.NewSchedulerService(agentService, scraperService, client)
+	schedulerService := scheduler.NewScheduler()
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
@@ -65,7 +93,19 @@ func main() {
 	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
-	stripeWebhookHandler := stripeApi.NewWebhookHandler()
+
+	// ! New creation of handlers and services
+
+	elizaService := service.NewElizaService(elizaSecret)
+	elizaHandler := api.NewElizaHandler(elizaService, client)
+
+	characterService := service.NewCharacterService(client, elizaService)
+	characterHandler := api.NewCharacterHandler(characterService)
+
+	authService := service.NewAuthService()
+	authHandler := api.NewAuthHandler(authService)
+
+	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
 
@@ -86,6 +126,27 @@ func main() {
 		w.Write([]byte("OK"))
 	}).Methods("GET")
 
+	// enigma means character creation stuff
+	// sigma is eliza stuff
+	// delta is internal character optimization and modifictaion
+
+	// starting all new ig fml
+	// ! start new routes
+	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
+
+	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
+
+	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
+
+	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
+
+	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
+
+	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
+
+	// ! end new routes
 	// Protected routes
 	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
 
@@ -114,11 +175,6 @@ func main() {
 	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
 	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
 
-	// Stripe webhook route - this should NOT be protected as it's called by Stripe
-	// if some hacker gets past the built in stripe protection, were fucked anyways
-	// not fully removing yet incase we need to rollback, just commenting out for now
-	m.HandleFunc("/stripe/webhook", stripeWebhookHandler.HandleWebhook).Methods("POST")
-
 	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
@@ -138,9 +194,11 @@ func main() {
 		"http://localhost:3000",
 		"http://localhost:3001",
 		"http://localhost:3002",
+		"http://localhost:3005",
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",
+		"http://eliza-v2:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
 		"https://preview.heysquib.com",
@@ -184,6 +242,35 @@ func main() {
 			}
 
 			log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			retryCount++
+			time.Sleep(10 * time.Second)
+		}
+	}()
+	go func() {
+		log.Println("Starting health check for eliza-v2...")
+		maxRetries := 30
+		retryCount := 0
+
+		for {
+			if retryCount >= maxRetries {
+				log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
+				return
+			}
+
+			r, err := http.Get("http://eliza-v2:3000/")
+			if err != nil {
+				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+
+			if r.StatusCode == 200 {
+				log.Println("Eliza-v2 is healthy!")
+				return
+			}
+
+			log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
 			retryCount++
 			time.Sleep(10 * time.Second)
 		}

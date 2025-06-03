@@ -9,7 +9,7 @@ const SectionCta = () => {
   const router = useRouter()
 
   return (
-    <div className="bg-background-secondary relative overflow-hidden px-4 pt-8 pb-20 sm:pt-12 sm:pb-32">
+    <div className="bg-background-secondary relative overflow-hidden px-4 pt-8 pb-20 sm:pb-8">
       <div className="mx-auto max-w-screen-xl">
         {/* Container with border and gradient */}
         <div className="border-background/50 relative mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-gradient-to-br from-[rgb(12,3,42)] to-[rgb(40,20,80)] backdrop-blur-sm">
@@ -38,31 +38,17 @@ const SectionCta = () => {
                 subtitle="Launch agents in minutes and start growing your brand"
                 size="xl"
                 mode="white"
+                titleClassName="text-center"
               />
 
               <div className="mx-auto mt-6 flex flex-col justify-center gap-4 sm:flex-row">
-                <div className="hidden justify-center sm:flex">
-                  <Link href="/contact">
-                    <HeaderButton
-                      variant="outline"
-                      size="md"
-                      className="bg-background/10 text-background w-fit"
-                      insetBorder={true}
-                      onClick={() => {
-                        router.push("/contact")
-                      }}
-                    >
-                      Contact Us
-                    </HeaderButton>
-                  </Link>
-                </div>
                 <div className="flex justify-center">
                   <HeaderButton
                     variant="primary"
                     size="md"
                     icon={ArrowRightIcon}
                     hoverEffect={true}
-                    className="w-fit"
+                    className="items-left w-fit sm:items-center"
                     onClick={() => {
                       router.push("/accounts/sign-up")
                     }}

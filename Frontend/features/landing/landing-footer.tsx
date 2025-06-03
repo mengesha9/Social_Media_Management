@@ -1,10 +1,12 @@
 "use client"
 
-import React from "react"
+import React, { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Dock, DockIcon } from "./ui/dock"
 import { motion } from "framer-motion"
+import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
+import { sendEmailNewsletterWelcomeEmail } from "@/mutations/admin/collections/email-service"
 
 const content = {
   main: [
@@ -17,11 +19,7 @@ const content = {
       href: "/#about",
     },
     {
-      label: "Pricing",
-      href: "/#pricing",
-    },
-    {
-      label: "Contact Us",
+      label: "Contact",
       href: "/contact",
     },
   ],
@@ -71,6 +69,43 @@ const socialIcons = [
 ]
 
 const LandingFooter = () => {
+  const [email, setEmail] = useState("")
+  const [isSubmitted, setIsSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email || isSubmitting) return
+
+    setIsSubmitting(true)
+    setError(null)
+
+    try {
+      // Save email to Supabase
+      const saveResult = await saveEmailCollectionData({ email })
+      if (saveResult.error) {
+        setError("Failed to save email. Please try again.")
+        return
+      }
+
+      // Send welcome email
+      const emailResult = await sendEmailNewsletterWelcomeEmail({ email })
+      if (!emailResult.success) {
+        setError(
+          "Email saved but welcome email failed to send. We'll contact you soon!"
+        )
+      }
+
+      setIsSubmitted(true)
+    } catch (error) {
+      console.error("Failed to submit email", error)
+      setError("Something went wrong. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <div className="bg-background relative z-10 w-full border-t">
       <div id="resources" className="absolute -top-20 left-0 z-50 h-10 w-10" />
@@ -140,11 +175,47 @@ const LandingFooter = () => {
             </div>
           </div>
         </div>
+
+        {/* Email Collection Form */}
+        <div className="mx-auto mt-10 mb-4 w-full max-w-md sm:mx-0">
+          <h3 className="text-foreground mb-2 font-medium">
+            Subscribe to our newsletter
+          </h3>
+          {isSubmitted ? (
+            <p className="text-muted-foreground text-sm">
+              Thank you for subscribing!
+            </p>
+          ) : (
+            <div>
+              <form
+                onSubmit={handleSubmit}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  required
+                  className="bg-secondary text-foreground border-border focus:ring-primary/50 flex-1 rounded-md border px-4 py-2 focus:ring-2 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer rounded-md px-4 py-2 transition-colors disabled:opacity-70"
+                >
+                  {isSubmitting ? "Subscribing..." : "Subscribe"}
+                </button>
+              </form>
+              {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+            </div>
+          )}
+        </div>
+
         <div className="bg-border mt-8 h-px w-full" />
         <div className="flex w-full flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-end">
           <p className="text-muted-foreground text-sm">
-            © 2025 Agents by Squib is a product of HeySquib, Inc. All rights
-            reserved.
+            Copyright © 2025 HeySquib, Inc. All Rights Reserved
           </p>
           <ul className="flex flex-row gap-4">
             {content.company.map((item, index) => (

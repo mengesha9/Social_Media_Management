@@ -1,160 +1,161 @@
 services:
-  vector:
-    image: magacek/vector:latest
-    build:
-      context: .
-      dockerfile: config/vector.Dockerfile
-      cache_from:
-        - magacek/vector:latest
-    environment:
-      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
-      - VECTOR_LOG=off
-    networks:
-      - backend
-    depends_on:
-      - manager
-      - eliza
-      - db
-    restart: unless-stopped
-    platform: linux/amd64
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-  scrapper:
-    image: magacek/scrapper:latest
-    platform: linux/amd64
-    build:
-      context: ../scrapper
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
-      cache_from:
-        - magacek/scrapper:latest
-    environment:
-      PORT: 5055
-      OPENAI_API_KEY: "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"
-    ports:
-      - "5055:5055"
-    networks:
-      - backend
-    deploy:
-      resources:
-        limits:
-          cpus: "2"
-          memory: 4G
-        reservations:
-          cpus: "1"
-          memory: 2G
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-  twitter-scraper:
-    image: magacek/twitter-scraper:latest
-    build:
-      context: ../twitter-scraper-finetune
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
-      cache_from:
-        - magacek/twitter-scraper:latest
-    volumes:
-      - ../twitter-scraper-finetune:/app
-      - /app/node_modules
-    environment:
-      PORT: 3000
-      SCRAPER_SECRET: "YHJscD0Kqj4PLNWqg74Ri1YyjVdC7CtXcNDPDfhzd84="
-      NODE_ENV: ${NODE_ENV:-development}
-      TWITTER_USERNAME: wbiufeuofbwe
-      TWITTER_PASSWORD: cUjmif-roqwi6-xemhon
-      TWITTER_EMAIL: squib-wbiufeuofbwe@keshavbabu.com
-      TWITTER_COOKIES: |
-        [{"name":"night_mode","value":"2","domain":null,"path":null,"expires":null,"size":11,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"_ga","value":"GA1.1.923163040.1740622820","domain":null,"path":null,"expires":null,"size":29,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"dnt","value":"1","domain":null,"path":null,"expires":null,"size":4,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"g_state","value":"{\\"i_l\\":0}","domain":null,"path":null,"expires":null,"size":16,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":29,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id_marketing","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":39,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id_ads","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":33,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"personalization_id","value":"\\"v1_Y3UXabuTQ//4udf883Agqg==\\"","domain":null,"path":null,"expires":null,"size":47,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"ct0","value":"896cf2dbc3007c4b7abb6d3867d00ee8915f9feff988022c8eff8d989b53234b8b3c36a056a3bf0ed0a62c0012a7a652bf77c75ffa80991e8c75fe9aff91ba36854613d8f0f52b6969e9756a5348835e","domain":null,"path":null,"expires":null,"size":163,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"twid","value":"u=1886187466086039552","domain":null,"path":null,"expires":null,"size":25,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"lang","value":"en","domain":null,"path":null,"expires":null,"size":6,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"_ga_RJGMY4G45L","value":"GS1.1.1746479247.4.0.1746479247.60.0.0","domain":null,"path":null,"expires":null,"size":52,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"ph_phc_TXdpocbGVeZVm5VJmAsHTMrCofBQu3e0kN8HGMNGTVW_posthog","value":"{\\"distinct_id\\":\\"01954569-d064-7825-a187-80e14a65936d\\",\\"$sesid\\":[1746479387452,\\"0196a21c-0124-745e-a644-60f65d37d4de\\",1746476466468]}","domain":null,"path":null,"expires":null,"size":190,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null}]
-      OPENAI_API_KEY: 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
-      TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      MAX_TWEETS: 100
-      MIN_DELAY: 1000
-      MAX_DELAY: 3000
-      MAX_RETRIES: 5
-      RETRY_DELAY: 5000
-    ports:
-      - "3000:3000"
-    networks:
-      - backend
-    depends_on:
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: "2"
-          memory: 6G
-        reservations:
-          cpus: "1"
-          memory: 2G
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    networks:
-      - backend
-    volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
-    user: redis
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
-      - NET_BIND_SERVICE
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+  # vector:
+  #   image: magacek/vector:latest
+  #   build:
+  #     context: .
+  #     dockerfile: config/vector.Dockerfile
+  #     cache_from:
+  #       - magacek/vector:latest
+  #   environment:
+  #     - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
+  #     - VECTOR_LOG=off
+  #   networks:
+  #     - backend
+  #   depends_on:
+  #     - manager
+  #     - eliza
+  #     - db
+  #   restart: unless-stopped
+  #   platform: linux/amd64
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - NET_BIND_SERVICE
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  # scrapper:
+  #   image: magacek/scrapper:latest
+  #   platform: linux/amd64
+  #   build:
+  #     # Comment out the context to avoid the "scrapper directory not found" error
+  #     # context: ../scrapper
+  #     dockerfile: Dockerfile
+  #     target: ${BUILD_TARGET:-dev}
+  #     cache_from:
+  #       - magacek/scrapper:latest
+  #   environment:
+  #     PORT: 5055
+  #     OPENAI_API_KEY: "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"
+  #   ports:
+  #     - "5055:5055"
+  #   networks:
+  #     - backend
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "2"
+  #         memory: 4G
+  #       reservations:
+  #         cpus: "1"
+  #         memory: 2G
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - NET_BIND_SERVICE
+  # twitter-scraper:
+  #   image: magacek/twitter-scraper:latest
+  #   build:
+  #     context: ../twitter-scraper-finetune
+  #     dockerfile: Dockerfile
+  #     target: ${BUILD_TARGET:-dev}
+  #     cache_from:
+  #       - magacek/twitter-scraper:latest
+  #   volumes:
+  #     - ../twitter-scraper-finetune:/app
+  #     - /app/node_modules
+  #   environment:
+  #     PORT: 3000
+  #     SCRAPER_SECRET: "YHJscD0Kqj4PLNWqg74Ri1YyjVdC7CtXcNDPDfhzd84="
+  #     NODE_ENV: ${NODE_ENV:-development}
+  #     TWITTER_USERNAME: wbiufeuofbwe
+  #     TWITTER_PASSWORD: cUjmif-roqwi6-xemhon
+  #     TWITTER_EMAIL: squib-wbiufeuofbwe@keshavbabu.com
+  #     TWITTER_COOKIES: |
+  #       [{"name":"night_mode","value":"2","domain":null,"path":null,"expires":null,"size":11,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"_ga","value":"GA1.1.923163040.1740622820","domain":null,"path":null,"expires":null,"size":29,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"dnt","value":"1","domain":null,"path":null,"expires":null,"size":4,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"g_state","value":"{\\"i_l\\":0}","domain":null,"path":null,"expires":null,"size":16,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":29,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id_marketing","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":39,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"guest_id_ads","value":"v1:174644624089145232","domain":null,"path":null,"expires":null,"size":33,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"personalization_id","value":"\\"v1_Y3UXabuTQ//4udf883Agqg==\\"","domain":null,"path":null,"expires":null,"size":47,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"ct0","value":"896cf2dbc3007c4b7abb6d3867d00ee8915f9feff988022c8eff8d989b53234b8b3c36a056a3bf0ed0a62c0012a7a652bf77c75ffa80991e8c75fe9aff91ba36854613d8f0f52b6969e9756a5348835e","domain":null,"path":null,"expires":null,"size":163,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"twid","value":"u=1886187466086039552","domain":null,"path":null,"expires":null,"size":25,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"lang","value":"en","domain":null,"path":null,"expires":null,"size":6,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"_ga_RJGMY4G45L","value":"GS1.1.1746479247.4.0.1746479247.60.0.0","domain":null,"path":null,"expires":null,"size":52,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null},{"name":"ph_phc_TXdpocbGVeZVm5VJmAsHTMrCofBQu3e0kN8HGMNGTVW_posthog","value":"{\\"distinct_id\\":\\"01954569-d064-7825-a187-80e14a65936d\\",\\"$sesid\\":[1746479387452,\\"0196a21c-0124-745e-a644-60f65d37d4de\\",1746476466468]}","domain":null,"path":null,"expires":null,"size":190,"httpOnly":null,"secure":null,"session":null,"sameSite":null,"priority":"Medium","sameParty":false,"sourceScheme":null}]
+  #     OPENAI_API_KEY: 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
+  #     TOGETHER_API_KEY: b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #     MAX_TWEETS: 100
+  #     MIN_DELAY: 1000
+  #     MAX_DELAY: 3000
+  #     MAX_RETRIES: 5
+  #     RETRY_DELAY: 5000
+  #   ports:
+  #     - "3000:3000"
+  #   networks:
+  #     - backend
+  #   depends_on:
+  #     redis:
+  #       condition: service_healthy
+  #   restart: unless-stopped
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "2"
+  #         memory: 6G
+  #       reservations:
+  #         cpus: "1"
+  #         memory: 2G
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #     start_period: 20s
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - NET_BIND_SERVICE
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - backend
+  #   volumes:
+  #     - redis_data:/data
+  #   command: redis-server --appendonly yes --appendfilename "appendonly.aof" --dir /data
+  #   user: redis
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - CHOWN
+  #     - SETGID
+  #     - SETUID
+  #     - NET_BIND_SERVICE
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
+  #   restart: unless-stopped
   manager:
     image: magacek/squib:latest
     build:
@@ -167,8 +168,8 @@ services:
       - "8080:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on:
-      - eliza
+    # depends_on:
+    #   - eliza
     networks:
       - backend
     env_file:
@@ -202,52 +203,96 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
-  eliza:
-    image: magacek/eliza:latest
+  # eliza:
+  #   image: magacek/eliza:latest
+  #   build:
+  #     context: ../eliza
+  #     dockerfile: Dockerfile
+  #     target: ${BUILD_TARGET:-dev}
+  #     cache_from:
+  #       - magacek/eliza:latest
+  #   platform: linux/amd64
+  #   stdin_open: true
+  #   tty: true
+  #   environment:
+  #     ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
+  #     ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
+  #     POSTGRES_URL: "postgres://user:password@db:5432/dbname"
+  #     TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
+  #     USE_OPENAI_EMBEDDING: "true"
+  #     OPENAI_API_KEY: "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"
+  #     REDPILL_API_KEY: "<redpill-api-key>"
+  #     ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
+  #     ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
+  #     ELEVENLABS_VOICE_STABILITY: "0.5"
+  #     ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
+  #     ELEVENLABS_VOICE_STYLE: "0.66"
+  #     ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
+  #     ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
+  #     ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
+  #     TWITTER_DRY_RUN: "false"
+  #     X_SERVER_URL: "https://api.red-pill.ai/v1"
+  #     BIRDPEYE_API_KEY: "<birdpeye-api-key>"
+  #     SOL_ADDRESS: "So11111111111111111111111111111111111111112"
+  #     SLIPPAGE: "1"
+  #     RPC_URL: "https://api.mainnet-beta.solana.com"
+  #     HELIUS_API_KEY: "<helius-api-key>"
+  #     SERVER_PORT: "3000"
+  #     WALLET_SECRET_SALT: "secret_salt"
+  #     POST_INTERVAL_MIN: "10"
+  #     POST_INTERVAL_MAX: "20"
+  #     ENFORCE_POST_INTERVAL: "true"
+  #     IQSOlRPC: ""
+  #     ENABLE_ACTION_PROCESSING: "true"
+  #     IQ_WALLET_ADDRESS: ""
+  #     AGENT_API_URL: "http://manager:8080"
+  #     TURBO_TELEMETRY_DISABLED: "1"
+  #   depends_on:
+  #     - db
+  #   networks:
+  #     - backend
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "4"
+  #         memory: 16G
+  #       reservations:
+  #         cpus: "2"
+  #         memory: 8G
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - NET_BIND_SERVICE
+  eliza-v2:
+    image: magacek/eliza-v2:latest
     build:
-      context: ../eliza
-      dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-dev}
+      context: ../
+      dockerfile: eliza-v2/Dockerfile
       cache_from:
-        - magacek/eliza:latest
+        - magacek/eliza-v2:latest
     platform: linux/amd64
     stdin_open: true
-    tty: true
     environment:
-      ELIZA_SECRET: "TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8="
-      ENCRYPTION_KEY: "8f19509ce2fa9507038b463f36de8962"
-      POSTGRES_URL: "postgres://user:password@db:5432/dbname"
-      TOGETHER_API_KEY: "b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1"
-      USE_OPENAI_EMBEDDING: "true"
-      OPENAI_API_KEY: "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"
-      REDPILL_API_KEY: "<redpill-api-key>"
-      ELEVENLABS_MODEL_ID: "eleven_multilingual_v2"
-      ELEVENLABS_VOICE_ID: "21m00Tcm4TlvDq8ikWAM"
-      ELEVENLABS_VOICE_STABILITY: "0.5"
-      ELEVENLABS_VOICE_SIMILARITY_BOOST: "0.9"
-      ELEVENLABS_VOICE_STYLE: "0.66"
-      ELEVENLABS_VOICE_USE_SPEAKER_BOOST: "false"
-      ELEVENLABS_OPTIMIZE_STREAMING_LATENCY: "4"
-      ELEVENLABS_OUTPUT_FORMAT: "pcm_16000"
-      TWITTER_DRY_RUN: "false"
-      X_SERVER_URL: "https://api.red-pill.ai/v1"
-      BIRDPEYE_API_KEY: "<birdpeye-api-key>"
-      SOL_ADDRESS: "So11111111111111111111111111111111111111112"
-      SLIPPAGE: "1"
-      RPC_URL: "https://api.mainnet-beta.solana.com"
-      HELIUS_API_KEY: "<helius-api-key>"
-      SERVER_PORT: "3000"
-      WALLET_SECRET_SALT: "secret_salt"
-      POST_INTERVAL_MIN: "10"
-      POST_INTERVAL_MAX: "20"
-      ENFORCE_POST_INTERVAL: "true"
-      IQSOlRPC: ""
-      ENABLE_ACTION_PROCESSING: "true"
-      IQ_WALLET_ADDRESS: ""
-      AGENT_API_URL: "http://manager:8080"
-      TURBO_TELEMETRY_DISABLED: "1"
-    depends_on:
-      - db
+      - LOG_LEVEL=info
+      - OPENAI_API_KEY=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
+      - POSTGRES_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
+      # - DATABASE_URL=postgresql://postgres.tezaztdljxfroutxoejr:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      # - DATABASE_URL=postgres://postgres:N6BXdXcDItsydkPb@db.tezaztdljxfroutxoejr.supabase.co:6543/postgres
+      - TWITTER_DRY_RUN=true
+      - TWITTER_ENABLE_POST_GENERATION=true
+      - MODELS_DIR=./eliza/models
+      - CACHE_DIR=./eliza/cache
+    tty: true
+    ports:
+      - "3000:3000"
     networks:
       - backend
     deploy:
@@ -269,43 +314,43 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
-  db:
-    image: pgvector/pgvector:pg17
-    platform: linux/amd64
-    shm_size: 128mb
-    networks:
-      - backend
-    ports:
-      - "5433:5432"
-    environment:
-      POSTGRES_PASSWORD: "password"
-      POSTGRES_USER: "user"
-      POSTGRES_DB: "dbname"
-      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
-      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-      POSTGRES_PORT: "5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
-      - FOWNER
-      - DAC_OVERRIDE
+  # db:
+  #   image: pgvector/pgvector:pg17
+  #   platform: linux/amd64
+  #   shm_size: 128mb
+  #   networks:
+  #     - backend
+  #   ports:
+  #     - "5433:5432"
+  #   environment:
+  #     POSTGRES_PASSWORD: "password"
+  #     POSTGRES_USER: "user"
+  #     POSTGRES_DB: "dbname"
+  #     POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+  #     POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+  #     POSTGRES_PORT: "5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U user -d dbname -p 5432"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   cap_drop:
+  #     - ALL
+  #   cap_add:
+  #     - CHOWN
+  #     - SETGID
+  #     - SETUID
+  #     - FOWNER
+  #     - DAC_OVERRIDE
   express-api:
     image: magacek/express-api:latest
     build:
@@ -322,6 +367,7 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
+      - TOGETHER_API_KEY=b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
       # uncomment below for deploymnet
       # - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       # - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
