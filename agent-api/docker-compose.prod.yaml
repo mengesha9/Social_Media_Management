@@ -82,8 +82,6 @@ services:
       IQ_WALLET_ADDRESS: ""
       AGENT_API_URL: "http://manager:8080"
       TURBO_TELEMETRY_DISABLED: "1"
-    depends_on:
-      - db
     networks:
       - backend
     deploy:
