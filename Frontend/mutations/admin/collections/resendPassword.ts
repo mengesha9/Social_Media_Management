@@ -4,8 +4,8 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { db, usersTable } from "@squib/db"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { eq } from "drizzle-orm"
-import { sendPasswordResetEmail } from "./email-service"
 import { generateSecurePassword } from "./password-generator"
+import { sendPasswordResetEmail } from "@/mutations/user/sendPasswordResetEmail"
 
 interface ResendPasswordResponse {
   success: boolean
@@ -15,7 +15,9 @@ interface ResendPasswordResponse {
 /**
  * Resends password to a user by generating a new one and emailing it
  */
-export async function resendPassword(userId: string): Promise<ResendPasswordResponse> {
+export async function resendPassword(
+  userId: string
+): Promise<ResendPasswordResponse> {
   try {
     // Validate environment variables
     const SENDGRID_KEY = getPrivateEnv("SENDGRID_API_KEY")
@@ -52,12 +54,16 @@ export async function resendPassword(userId: string): Promise<ResendPasswordResp
     const newPassword = generateSecurePassword()
 
     // Update password using Supabase admin client
-    const adminClient = createSupabaseClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
+    const adminClient = createSupabaseClient(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      }
+    )
 
     const { error: updateError } = await adminClient.auth.admin.updateUserById(
       userId,
@@ -73,16 +79,9 @@ export async function resendPassword(userId: string): Promise<ResendPasswordResp
     }
 
     // Send email with new credentials
-    const emailResult = await sendPasswordResetEmail(
-      {
-        email: user.email,
-        fullName: user.fullName,
-        tempPassword: newPassword,
-      },
-      SENDGRID_KEY
-    )
+    const emailResult = await sendPasswordResetEmail(user.email)
 
-    if (!emailResult.success) {
+    if (!emailResult.data || emailResult.error) {
       return {
         success: false,
         error: `Password updated but failed to send email: ${emailResult.error}`,
@@ -96,7 +95,8 @@ export async function resendPassword(userId: string): Promise<ResendPasswordResp
     console.error("Resend password error:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to resend password",
+      error:
+        error instanceof Error ? error.message : "Failed to resend password",
     }
   }
-} 
+}
