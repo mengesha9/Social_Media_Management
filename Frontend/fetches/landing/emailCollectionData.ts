@@ -3,7 +3,7 @@
 import { z } from "zod"
 import { emailCollectionSchema } from "@/schemas/landing/email-collection-schema"
 import { db } from "@squib/db"
-import { newsletterTable } from "@squib/db/src/schema/tracking/newsletter-schema"
+import { newsletterTable } from "@squib/db"
 
 export type EmailCollectionDataInput = z.infer<typeof emailCollectionSchema>
 
