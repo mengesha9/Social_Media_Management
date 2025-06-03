@@ -28,7 +28,6 @@ function DesktopNavLoggedIn() {
         variant="primary"
         size="sm"
         hoverEffect={false}
-        disabled
         shadowEffect={false}
         className="shadow-sm hover:shadow-md"
         action="link"
@@ -47,7 +46,6 @@ function DesktopNavLoggedOut() {
         variant="outline"
         size="sm"
         hoverEffect={false}
-        disabled
         shadowEffect={false}
         className="shadow-sm hover:shadow-md"
         action="link"
@@ -60,7 +58,6 @@ function DesktopNavLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        disabled
         className="shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"

@@ -1,4 +1,4 @@
--- Create storage buckets for file uploads
+-- Storage stuff
 DO $$
 BEGIN
   -- Check if bucket exists, if not create it
@@ -16,8 +16,6 @@ BEGIN
   END IF;
 END $$;
 
--- Create RLS policies for the bucket
--- Allow all authenticated users to upload files
 CREATE POLICY "Authenticated users can upload files" ON storage.objects
   FOR INSERT
   TO authenticated

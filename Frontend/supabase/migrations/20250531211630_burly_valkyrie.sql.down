@@ -1,5 +1,0 @@
-ALTER TABLE "agent_tweet_data_dump" DROP CONSTRAINT "agent_tweet_data_dump_agent_id_agents_id_fk";
---> statement-breakpoint
-ALTER TABLE "onboarding_process" ALTER COLUMN "credentials" DROP DEFAULT;
---> statement-breakpoint
-DROP TABLE "agent_tweet_data_dump";

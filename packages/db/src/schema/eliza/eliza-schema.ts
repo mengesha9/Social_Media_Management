@@ -41,8 +41,6 @@ export type ElizaAgentSettings = {
   TWITTER_USERNAME: string
   TWITTER_PASSWORD: string
   TWITTER_EMAIL: string
-  TWITTER_POST_INTERVAL_MIN: number
-  TWITTER_POST_INTERVAL_MAX: number
 
   MAX_QUOTES_PER_DAY: number
   MAX_LIKES_PER_DAY: number
