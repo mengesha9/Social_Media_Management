@@ -37,6 +37,7 @@ export default function DemoAppointment({
           },
         },
       })
+      // use cal("on", ...) to eventually save to db to not let users book multiple times
     })()
   }, [])
 
@@ -73,13 +74,6 @@ export default function DemoAppointment({
     }
   }
 
-  const sizeClasses = {
-    xs: "md:w-1/2 lg:w-1/3",
-    sm: "md:w-2/3 lg:w-1/2",
-    md: "md:w-4/5 lg:w-2/3",
-    lg: "md:w-11/12 lg:w-4/5",
-  }
-
   return (
     <div className={cn("flex w-fit flex-col gap-4", className)}>
       <div className="z-50 mx-auto flex w-fit justify-end px-4">
@@ -93,10 +87,8 @@ export default function DemoAppointment({
           </Button>
         )}
       </div>
-      <div className="w-screen px-4">
-        <div
-          className={`mx-auto mt-4 flex w-full flex-col gap-4 rounded-md border border-gray-200 bg-white ${sizeClasses[size]}`}
-        >
+      <div className="w-screen px-0 md:px-4">
+        <div className={`mx-auto`}>
           <Cal
             namespace="demo"
             calLink={calLink}

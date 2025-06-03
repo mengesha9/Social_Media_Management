@@ -2,8 +2,8 @@ import type { AgentServer } from '@/src/server';
 import { upload } from '@/src/server/loader';
 
 // import twitterPlugin, { postAction } from '@elizaos/plugin-twitter';
-import twitterPlugin from '@elizaos/plugin-twitter';
-import { db as dbSquib, usersTable, eq } from '@squib/db';
+import twitterPlugin, { TwitterService } from '@elizaos/plugin-twitter';
+import { db as dbSquib, usersTable, eq, actionsTable } from '@squib/db';
 
 import { convertToAudioBuffer } from '@/src/utils';
 import type {
@@ -465,6 +465,87 @@ export function agentRouter(
         error: {
           code: 'CREATE_ERROR',
           message: 'Error creating agent',
+          details: error.message,
+        },
+      });
+    }
+  });
+
+  // approve an action
+  router.post('/approve-action/:id', async (req, res) => {
+    const actionID = validateUuid(req.params.id);
+    if (!actionID) {
+      logger.error('[APPROVE ACTION] Invalid action ID format');
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_ID',
+          message: 'Invalid action ID format',
+        },
+      });
+      return;
+    }
+
+    try {
+      const action = await dbSquib.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionID),
+      });
+
+      if (!action) {
+        logger.error('[APPROVE ACTION] Action not found');
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Action not found',
+          },
+        });
+        return;
+      }
+
+      // get the runtime for the agent
+      const agentId = validateUuid(action.agentId);
+      const runtime = agents.get(agentId);
+      const twitterService = runtime?.getService('twitter') as TwitterService;
+
+      if (!twitterService) {
+        logger.error('[APPROVE ACTION] Twitter service not found');
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Twitter service not found',
+          },
+        });
+        return;
+      }
+
+      const { success, error } = await twitterService.approveAction(action);
+
+      if (!success) {
+        logger.error('[APPROVE ACTION] Error approving action:', error);
+        res.status(500).json({
+          success: false,
+          error: {
+            code: 'APPROVE_ACTION_ERROR',
+            message: 'Error approving action',
+            details: error,
+          },
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Action approved successfully',
+      });
+    } catch (error) {
+      logger.error('[APPROVE ACTION] Error approving action:', error);
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'APPROVE_ACTION_ERROR',
+          message: 'Error approving action',
           details: error.message,
         },
       });

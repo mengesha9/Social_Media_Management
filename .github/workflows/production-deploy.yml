@@ -6,9 +6,7 @@ on:
       - main
     paths:
       - "agent-api/**"
-      - "eliza/**"
-      - "scrapper/**"
-      - "twitter-scraper-finetune/**"
+      - "eliza-v2/**"
       - "express-api/**"
       - ".github/workflows/production-deploy.yml"
 
@@ -112,12 +110,12 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-vector:buildcache
           cache-to: type=registry,ref=magacek/prod-vector:buildcache,mode=max
 
-      # Build and push Eliza image
-      - name: Build and push Eliza image
+      # Build and push Eliza-v2 image
+      - name: Build and push Eliza-v2 image
         uses: docker/build-push-action@v5
         with:
-          context: ./eliza
-          file: ./eliza/Dockerfile
+          context: ./eliza-v2
+          file: ./eliza-v2/Dockerfile
           push: true
           platforms: linux/amd64
           build-args: |
@@ -145,22 +143,6 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
-      # Build and push Twitter Scraper image
-      - name: Build and push Twitter Scraper image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./twitter-scraper-finetune
-          file: ./twitter-scraper-finetune/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=prod
-          tags: |
-            magacek/prod-twitter-scraper:latest
-            magacek/prod-twitter-scraper:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-twitter-scraper:buildcache
-          cache-to: type=registry,ref=magacek/prod-twitter-scraper:buildcache,mode=max
-
       # Build and push Express API image
       - name: Build and push Express API image
         uses: docker/build-push-action@v5
@@ -174,22 +156,6 @@ jobs:
             magacek/express-api:${{ env.VERSION_TAG }}
           cache-from: type=registry,ref=magacek/express-api:buildcache
           cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
-
-      # Build and push Scrapper image
-      - name: Build and push Scrapper image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./scrapper
-          file: ./scrapper/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=prod
-          tags: |
-            magacek/prod-scrapper:latest
-            magacek/prod-scrapper:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-scrapper:buildcache
-          cache-to: type=registry,ref=magacek/prod-scrapper:buildcache,mode=max
 
       # Create version file for deployment
       - name: Create version file

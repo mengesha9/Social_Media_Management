@@ -6,7 +6,7 @@ import TempReqBtn from "./TempReqBtn"
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex max-md:flex-col max-md:pt-18">
-      <TempReqBtn />
+      {/* <TempReqBtn /> */}
       <div className="max-md:hidden">
         <DashboardNav />
       </div>

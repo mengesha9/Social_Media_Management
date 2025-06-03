@@ -1,4 +1,5 @@
 import {
+  businessesTable,
   charactersTable,
   elizaAgentTable,
   processTable,
@@ -7,10 +8,16 @@ import {
 import { InferSelectModel } from "drizzle-orm"
 
 // Collection Items
-export type CharacterCollectionItem = InferSelectModel<typeof charactersTable>
+export type CharacterCollectionItem = InferSelectModel<typeof charactersTable> & {
+  user: InferSelectModel<typeof usersTable>
+}
 export type AgentCollectionItem = InferSelectModel<typeof elizaAgentTable>
 export type UserCollectionItem = InferSelectModel<typeof usersTable>
-export type ProcessCollectionItem = InferSelectModel<typeof processTable>
+export type ProcessCollectionItem = InferSelectModel<typeof processTable> & {
+  user: InferSelectModel<typeof usersTable>
+  agent: InferSelectModel<typeof elizaAgentTable>
+  business: InferSelectModel<typeof businessesTable>
+}
 
 // Collection Slugs
 export type CollectionSlug =

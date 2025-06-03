@@ -4,6 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-display: var(--font-inter-display);
+
   --breakpoint-3xl: 2200px;
 
   --breakpoint-2xs: 400px;
@@ -66,9 +68,73 @@
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
 
-  --animate-fade-in: fadeIn 0.3s ease-out;
+  --animate-fade-in: fadeIn 0.2s ease-out;
   --animate-pop-up-in: popUpIn 0.35s ease-out backwards;
   --animate-ping: ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+
+  --animate-content-up-1: contentUp 0.15s ease-out backwards;
+  --animate-content-up-2: contentUp 0.15s 0.04s ease-out backwards;
+  --animate-content-up-3: contentUp 0.15s 0.08s ease-out backwards;
+  --animate-content-up-4: contentUp 0.15s 0.12s ease-out backwards;
+  --animate-content-up-5: contentUp 0.15s 0.16s ease-out backwards;
+  --animate-content-up-6: contentUp 0.15s 0.2s ease-out backwards;
+
+  --animate-content-down-1: contentDown 0.15s ease-out backwards;
+  --animate-content-down-2: contentDown 0.15s 0.04s ease-out backwards;
+  --animate-content-down-3: contentDown 0.15s 0.08s ease-out backwards;
+  --animate-content-down-4: contentDown 0.15s 0.12s ease-out backwards;
+  --animate-content-down-5: contentDown 0.15s 0.16s ease-out backwards;
+  --animate-content-down-6: contentDown 0.15s 0.2s ease-out backwards;
+
+  --animate-in-left: inLeft 0.1s ease-out backwards;
+  --animate-in-right: inRight 0.1s ease-out backwards;
+
+  @keyframes inLeft {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes inRight {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  --animate-fade-out: fadeOut 0.1s ease-out forwards;
+
+  @keyframes contentUp {
+    from {
+      opacity: 0.1;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0rem);
+    }
+  }
+
+  @keyframes contentDown {
+    from {
+      opacity: 0.1;
+      transform: translateY(-0.75rem);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0rem);
+    }
+  }
 
   @keyframes ping {
     0% {
@@ -95,6 +161,14 @@
       opacity: 1;
     }
   }
+  @keyframes fadeOut {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
   @keyframes popUpIn {
     from {
       opacity: 0.05;
@@ -105,6 +179,10 @@
       transform: translateY(0);
     }
   }
+}
+
+.font-display {
+  font-family: "InterDisplay", "Inter", Helvetica, sans-serif;
 }
 
 :root {
@@ -216,6 +294,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: "Inter", Helvetica, sans-serif;
   }
 }
 

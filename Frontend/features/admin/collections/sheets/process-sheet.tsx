@@ -160,8 +160,6 @@ export default function ProcessSheet() {
         return
       }
 
-      console.log(data)
-
       dispatch({
         type: "SET_INITIAL_DATA",
         payload: {
@@ -294,11 +292,6 @@ export default function ProcessSheet() {
 
   if (!state.data) return null
 
-  console.log(
-    "Switch checked state:",
-    state.data.process?.displayGeneration ?? false
-  )
-
   return (
     <div className="flex flex-col gap-4 p-3">
       <div className="flex items-center gap-3 rounded-md border border-gray-200 p-2">
@@ -398,9 +391,9 @@ export default function ProcessSheet() {
           label="Onboarding Step"
           activeStep={state.step ?? 1}
           options={[
-            { label: "Week One", value: 1 },
-            { label: "Week Two", value: 2 },
-            { label: "Week Three", value: 3 },
+            { label: "Digital Twin Interview", value: 1 },
+            { label: "Curation 1 / Onboarding", value: 2 },
+            { label: "Curation 2 / Onboarding", value: 3 },
           ]}
           onUpdate={(step) => handleUpdateStep(step)}
           isUpdating={state.isUpdating}

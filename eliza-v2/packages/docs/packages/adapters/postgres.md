@@ -42,14 +42,14 @@ export default {
   adapters: ['postgres'],
   // PostgreSQL connection environment variables
   settings: {
-    POSTGRES_URL: 'postgresql://username:password@localhost:5432/elizaos',
+    DATABASE_URL: 'postgresql://username:password@localhost:5432/elizaos',
   },
 };
 ```
 
 ### Environment Variables
 
-- `POSTGRES_URL` - Required PostgreSQL connection string
+- `DATABASE_URL` - Required PostgreSQL connection string
 
 ## Database Schema
 

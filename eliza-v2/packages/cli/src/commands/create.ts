@@ -218,7 +218,7 @@ export const create = new Command()
         if (existsSync(currentPath)) {
           const env = readFileSync(currentPath, 'utf8');
           const envVars = env.split('\n').filter((line) => line.trim() !== '');
-          const postgresUrlLine = envVars.find((line) => line.startsWith('POSTGRES_URL='));
+          const postgresUrlLine = envVars.find((line) => line.startsWith('DATABASE_URL='));
           if (postgresUrlLine) {
             postgresUrl = postgresUrlLine.split('=')[1].trim();
             break;

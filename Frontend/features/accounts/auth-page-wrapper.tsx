@@ -22,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import "@/styles/auth-styles.css"
 import { cn } from "@/utils/ui/utils"
+import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
 import React from "react"
 
@@ -44,6 +45,8 @@ interface AuthPageWrapperProps {
   currentRoute: AuthRoute
   /** Child components to render within the wrapper */
   children: React.ReactNode
+  /** The href to navigate back to */
+  backHref?: string
 }
 
 /**
@@ -116,6 +119,7 @@ const ROUTES_HIDING_HEADER: AuthRoute[] = ["forgot-password", "pending-access"]
 export default function AuthPageWrapper({
   currentRoute,
   children,
+  backHref,
 }: AuthPageWrapperProps) {
   const pageContent = PAGE_CONTENT[currentRoute]
   const showSignupLink = ROUTES_SHOWING_SIGNUP_LINK.includes(currentRoute)
@@ -214,7 +218,18 @@ export default function AuthPageWrapper({
     <div className="relative mx-auto flex min-h-screen max-w-screen-xl flex-col overflow-hidden px-4 py-6">
       {/* Navigation Header */}
       <nav className="flex items-center justify-between">
-        <Logo href="/" />
+        <div className={`flex flex-col ${backHref ? "-mb-14" : ""}`}>
+          <Logo href="/" />
+          {backHref && (
+            <Link
+              href={backHref}
+              className="animate-content-down-1 text-muted-foreground hover:text-foreground mt-8 flex items-center gap-2 transition-colors duration-100"
+            >
+              <ArrowLeftIcon className="h-4 w-4" />
+              Back
+            </Link>
+          )}
+        </div>
         <div className="hidden items-center gap-2 sm:flex">
           {renderNavigationLinks()}
         </div>

@@ -299,7 +299,7 @@ CREATE TABLE "businesses" (
 	"contact_list" text NOT NULL,
 	"inspiration_websites" text[] DEFAULT '{}' NOT NULL,
 	"inspiration_accounts" text[] DEFAULT '{}' NOT NULL,
-	"inspiration_files" text[] DEFAULT '{}' NOT NULL,
+	"inspiration_files" jsonb[] DEFAULT '{}' NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );

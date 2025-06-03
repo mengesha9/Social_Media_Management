@@ -6,6 +6,8 @@ export const AGENT_API_START_URL = (agentId: string) =>
 export const AGENT_API_STOP_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/stop/${agentId}`
 
+export const AGENT_API_VERIFY_URL = `${GO_API_URL}/users/verify`
+
 export const AGENT_API_DELETE_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/delete/${agentId}`
 
@@ -13,7 +15,7 @@ export const PAYMENT_SUCCESS_STATUS_URL = (plan: "free" | "basic" | "growth") =>
   `/api/payment-success-status?plan=${plan}`
 
 export const AGENT_ACTION_APPROVE_URL = (actionId: string) =>
-  `${GO_API_URL}/actions/${actionId}/approve`
+  `${GO_API_URL}/sigma/approve/${actionId}`
 
 export const AGENT_ACTION_CANCEL_URL = (actionId: string) =>
   `${GO_API_URL}/actions/${actionId}/cancel`

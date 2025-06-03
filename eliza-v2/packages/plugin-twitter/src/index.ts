@@ -23,6 +23,7 @@ import { TwitterSpaceClient } from './spaces';
 import { TwitterTimelineClient } from './timeline';
 import { ClientBaseTestSuite } from './tests';
 import { type ITwitterClient, TwitterEventTypes } from './types';
+import { actionsTable, db, eq, InferSelectModel } from '@squib/db';
 
 /**
  * A manager that orchestrates all specialized Twitter logic:
@@ -338,6 +339,32 @@ export class TwitterService extends Service {
     await this.stopAllClients();
   }
 
+  async approveAction(action: InferSelectModel<typeof actionsTable>) {
+    for (const [key, client] of this.clients.entries()) {
+      if (client.post) {
+        const post = await client.post.createPost(action.data.postContent);
+        await db
+          .update(actionsTable)
+          .set({
+            status: 'approved',
+            data: {
+              ...action.data,
+              posted: { ...post },
+            },
+          })
+          .where(eq(actionsTable.id, action.id));
+        return {
+          success: true,
+          error: null,
+        };
+      }
+    }
+    return {
+      success: false,
+      error: 'No client found',
+    };
+  }
+
   async stopAllClients(): Promise<void> {
     for (const [key, client] of this.clients.entries()) {
       try {
@@ -360,6 +387,8 @@ export class TwitterService extends Service {
       }
     }
   }
+
+  async;
 
   private getClientKey(clientId: string, agentId: UUID): string {
     return `${clientId}-${agentId}`;

@@ -18,6 +18,7 @@ import {
   UserIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
+import CurationCharacter from "../../curation/curation-character"
 
 // Mock character data for testing
 const MOCK_CHARACTER_DATA: {
@@ -326,6 +327,10 @@ export default function CharacterSheet() {
           </div>
         </div>
       )}
+
+      <div className="flex flex-col gap-4">
+        <CurationCharacter character={data.character as InferSelectModel<typeof charactersTable>} />
+      </div>
     </div>
   )
 }

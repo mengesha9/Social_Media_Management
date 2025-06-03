@@ -37,7 +37,7 @@ Add to ElizaOS configuration:
 export default {
   adapters: ['postgres'],
   settings: {
-    POSTGRES_URL: 'postgresql://username:password@localhost:5432/elizaos',
+    DATABASE_URL: 'postgresql://username:password@localhost:5432/elizaos',
   },
 };
 ```

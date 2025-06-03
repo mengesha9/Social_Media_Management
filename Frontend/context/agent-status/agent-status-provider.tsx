@@ -56,6 +56,17 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         return
       }
       const data = (await res.json()) as AgentStatusReturn
+      console.log("data", data)
+
+      // @ts-ignore
+      if (data.success === false) {
+        toast({
+          title: "Error fetching agent status",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        return
+      }
 
       setAgentStatus(data)
     } catch (error) {
