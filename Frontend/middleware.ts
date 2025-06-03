@@ -45,6 +45,8 @@ export async function middleware(request: NextRequest) {
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
+    "/blog",
+    "/blog/*",
   ]
 
   if (publicRoutes.includes(request.nextUrl.pathname)) {

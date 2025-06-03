@@ -6,6 +6,7 @@ import Image from "next/image"
 import { Dock, DockIcon } from "./ui/dock"
 import { motion } from "framer-motion"
 import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
+import { sendEmailNewsletterWelcomeEmail } from "@/mutations/admin/collections/email-service"
 
 const content = {
   main: [
@@ -71,18 +72,35 @@ const LandingFooter = () => {
   const [email, setEmail] = useState("")
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email || isSubmitting) return
 
     setIsSubmitting(true)
+    setError(null)
 
     try {
-      await saveEmailCollectionData({ email })
+      // Save email to Supabase
+      const saveResult = await saveEmailCollectionData({ email })
+      if (saveResult.error) {
+        setError("Failed to save email. Please try again.")
+        return
+      }
+
+      // Send welcome email
+      const emailResult = await sendEmailNewsletterWelcomeEmail({ email })
+      if (!emailResult.success) {
+        setError(
+          "Email saved but welcome email failed to send. We'll contact you soon!"
+        )
+      }
+
       setIsSubmitted(true)
     } catch (error) {
       console.error("Failed to submit email", error)
+      setError("Something went wrong. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
@@ -168,26 +186,29 @@ const LandingFooter = () => {
               Thank you for subscribing!
             </p>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="flex flex-col gap-2 sm:flex-row"
-            >
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                required
-                className="bg-secondary text-foreground border-border focus:ring-primary/50 flex-1 rounded-md border px-4 py-2 focus:ring-2 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer rounded-md px-4 py-2 transition-colors disabled:opacity-70"
+            <div>
+              <form
+                onSubmit={handleSubmit}
+                className="flex flex-col gap-2 sm:flex-row"
               >
-                {isSubmitting ? "Subscribing..." : "Subscribe"}
-              </button>
-            </form>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  required
+                  className="bg-secondary text-foreground border-border focus:ring-primary/50 flex-1 rounded-md border px-4 py-2 focus:ring-2 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer rounded-md px-4 py-2 transition-colors disabled:opacity-70"
+                >
+                  {isSubmitting ? "Subscribing..." : "Subscribe"}
+                </button>
+              </form>
+              {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+            </div>
           )}
         </div>
 

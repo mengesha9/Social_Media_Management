@@ -1,19 +1,29 @@
 import * as actionSchema from "./actions/action-schema"
-import * as processSchema from "./admin-dashboard/process-schema"
+import * as userSchema from "./user/user-schema"
+import * as metricsSchema from "./metrics/metrics-schema"
 import * as characterSchema from "./character/character-schema"
 import * as elizaSchema from "./eliza/eliza-schema"
-import * as metricsSchema from "./metrics/metrics-schema"
-import * as businessTrackingSchema from "./tracking/business-tracking-schema"
+import * as processSchema from "./admin-dashboard/process-schema"
 import * as inboundContactSchema from "./tracking/inbound-contact-schema"
 import * as userTrackingSchema from "./tracking/user-tracking-schema"
-import * as userSchema from "./user/user-schema"
+import * as businessTrackingSchema from "./tracking/business-tracking-schema"
+import * as newsletterSchema from "./tracking/newsletter-schema"
+import * as blogSchema from "./tracking/blog-schema"
 
 export {
-  actionSchema, businessTrackingSchema, characterSchema,
-  elizaSchema, inboundContactSchema, metricsSchema, processSchema, userSchema, userTrackingSchema
+  actionSchema,
+  userSchema,
+  metricsSchema,
+  characterSchema,
+  elizaSchema,
+  processSchema,
+  inboundContactSchema,
+  newsletterSchema,
+  userTrackingSchema,
+  businessTrackingSchema,
+  blogSchema,
 }
 
-// organized by alphabetical (how it is in my file tree)
 export const actionsTable = actionSchema.actionsTable
 
 export const processTable = processSchema.processTable
@@ -45,6 +55,10 @@ export const businessFinancialsTable =
   businessTrackingSchema.businessFinancialsTable
 
 export const inboundContactTable = inboundContactSchema.inboundContactTable
+
+export const newsletterTable = newsletterSchema.newsletterTable
+export const blogTable = blogSchema.blogTable
+export const blogRedirectsTable = blogSchema.blogRedirectsTable
 
 export const userTrackingTable = userTrackingSchema.userTrackingTable
 
