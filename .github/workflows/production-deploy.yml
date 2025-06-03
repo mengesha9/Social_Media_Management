@@ -247,4 +247,4 @@ jobs:
             fi
           "
 
-          echo "Deployment completed successfully!"
+          echo "Deployment finished successfully!"
