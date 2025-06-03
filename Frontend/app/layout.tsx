@@ -72,33 +72,33 @@ export default async function RootLayout({
       <body
         className={`${inter.variable} ${interDisplay.variable} antialiased`}
       >
-        <FlowgladProvider>
-          <noscript>
-            <iframe
-              src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
-              height="0"
-              width="0"
-              style={{ display: "none", visibility: "hidden" }}
-            />
-          </noscript>
-          <div className="hidden md:block">
-            <Toaster
-              position="bottom-right"
-              toastOptions={{
-                duration: 5000,
-              }}
-            />
-          </div>
-          <div className="md:hidden">
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 5000,
-              }}
-            />
-          </div>
-          {children}
-        </FlowgladProvider>
+        {/* <FlowgladProvider> */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
+        <div className="hidden md:block">
+          <Toaster
+            position="bottom-right"
+            toastOptions={{
+              duration: 5000,
+            }}
+          />
+        </div>
+        <div className="md:hidden">
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 5000,
+            }}
+          />
+        </div>
+        {children}
+        {/* </FlowgladProvider> */}
       </body>
     </html>
   )

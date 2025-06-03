@@ -9,6 +9,7 @@ const HeaderButton = ({
   icon,
   action = "button",
   href,
+  disabled,
   onClick,
   hoverEffect = true,
   shadowEffect = true,
@@ -22,6 +23,7 @@ const HeaderButton = ({
   href?: string
   icon?: React.ElementType
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>
+  disabled?: boolean
   hoverEffect?: boolean
   shadowEffect?: boolean
   insetBorder?: boolean
@@ -72,7 +74,10 @@ const HeaderButton = ({
 
   if (action === "link") {
     return (
-      <Link href={href || "/"} className={buttonClasses}>
+      <Link
+        href={href || "/"}
+        className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
+      >
         <span className={fontSizeClasses[size]}>{children}</span>
         {icon &&
           React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
@@ -81,7 +86,11 @@ const HeaderButton = ({
   }
 
   return (
-    <button className={buttonClasses} onClick={onClick}>
+    <button
+      className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
+      onClick={onClick}
+      disabled={disabled}
+    >
       <span className={fontSizeClasses[size]}>{children}</span>
       {icon && React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
     </button>
