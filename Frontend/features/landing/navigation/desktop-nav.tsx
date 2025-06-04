@@ -27,7 +27,7 @@ export default function DesktopNav() {
           ))}
         </ul>
 
-        <div className="hidden md:inline-block">
+        <div className="hidden justify-end md:flex">
           <DesktopNavFetch />
         </div>
       </nav>
