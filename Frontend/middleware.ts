@@ -96,7 +96,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (request.nextUrl.pathname === "/admin/blog") {
+  if (request.nextUrl.pathname.startsWith("/admin")) {
     if (!user.data.user) {
       return NextResponse.redirect(new URL("/", request.url))
     } else {
