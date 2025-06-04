@@ -5,7 +5,6 @@ import {
   NewspaperIcon,
   EnvelopeIcon,
   SparklesIcon,
-  CreditCardIcon,
 } from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
 
