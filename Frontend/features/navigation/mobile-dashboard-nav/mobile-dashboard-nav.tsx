@@ -71,7 +71,9 @@ export default function MobileDashboardNav({
         }}
         className={`bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg`}
       >
-        <SquibIcon className="w-22" isOpen={false} />
+        <Link href="/">
+          <SquibIcon className="w-22" isOpen={false} />
+        </Link>
 
         <DrawerTrigger
           className={`border-border rounded-md border p-2 shadow-sm`}
@@ -91,7 +93,7 @@ export default function MobileDashboardNav({
             className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
           >
             <DrawerTitle>
-              <Link href="/dashboard/overview">
+              <Link href="/">
                 <SquibIcon className="w-22" isOpen={isOpen} />
               </Link>
             </DrawerTitle>
