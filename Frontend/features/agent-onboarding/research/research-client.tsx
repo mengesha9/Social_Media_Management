@@ -46,7 +46,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
           <div className="sticky top-6 h-fit">
             <div className="flex flex-1 flex-col gap-6">
               <div className="flex flex-col gap-12">
-                <Logo />
+                <Logo href="/" />
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">
                     Research & Integration Setup

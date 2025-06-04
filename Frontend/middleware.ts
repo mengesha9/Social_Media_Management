@@ -74,6 +74,24 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  if (request.nextUrl.pathname.startsWith("/onboarding")) {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+    }
+    if (user.data.user.user_metadata.pending_access === 0) {
+      return NextResponse.redirect(
+        new URL("/accounts/pending-access", request.url)
+      )
+    }
+    if (
+      user.data.user.user_metadata.pending_access === 1 &&
+      request.nextUrl.pathname !== "/onboarding/research"
+    ) {
+      return NextResponse.redirect(new URL("/onboarding/research", request.url))
+    }
+    return response
+  }
+
   if (request.nextUrl.pathname == "/accounts/pending-access") {
     if (!user.data.user) {
       return NextResponse.redirect(new URL("/accounts/sign-in", request.url))

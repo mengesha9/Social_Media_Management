@@ -8,7 +8,6 @@ import (
 
 	"agentapi/api"
 	"agentapi/api/action"
-	"agentapi/api/agent"
 	"agentapi/api/client"
 	"agentapi/api/scrapper"
 	"agentapi/api/twitter_scraper"
@@ -17,7 +16,6 @@ import (
 	"agentapi/scheduler"
 	service "agentapi/services"
 	"agentapi/services/actions"
-	"agentapi/services/agents"
 	"agentapi/services/scraper"
 
 	"github.com/gorilla/handlers"
@@ -53,7 +51,6 @@ func main() {
 	}
 
 	stripeKey := os.Getenv("STRIPE_SK")
-	hourlyMeterID := os.Getenv("STRIPE_HOURLY_METER")
 	if stripeKey == "" {
 		log.Fatalf("STRIPE_SK is not set")
 	}
@@ -73,10 +70,6 @@ func main() {
 	defer db.Close()
 
 	// Initialize services
-	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
-	if err != nil {
-		log.Fatalf("Failed to initialize supabase service: %v", err)
-	}
 	scraperService := scraper.NewScraperService()
 	client, err := client.NewClient()
 	if err != nil {
@@ -89,7 +82,6 @@ func main() {
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
-	userAgentHandler := agent.NewUserAgentHandler(agentService, client)
 	actionsHandler := action.NewActionsHandler(actionsService)
 	scrapperHandler := scrapper.NewHandler()
 	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
@@ -104,6 +96,8 @@ func main() {
 
 	authService := service.NewAuthService()
 	authHandler := api.NewAuthHandler(authService)
+
+	stripeHandler := api.NewStripeHandler()
 
 	// ! End new creation of handlers and services
 
@@ -146,13 +140,10 @@ func main() {
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
-	// ! end new routes
-	// Protected routes
-	userAuth.HandleFunc("/user/agents/status", userAgentHandler.GetUserAgentStatus).Methods("GET")
+	// stripe endpoint fml
+	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 
-	// agent start/stop routes
-	userAuth.HandleFunc("/user/agent/{id}/start", userAgentHandler.StartUserAgent).Methods("POST")
-	userAuth.HandleFunc("/user/agent/{id}/stop", userAgentHandler.StopUserAgent).Methods("POST")
+	// ! end new routes
 
 	// New action routes
 	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
