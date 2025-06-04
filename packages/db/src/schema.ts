@@ -10,7 +10,7 @@ export * from "./schema/character/character-schema"
 
 export * from "./schema/eliza/eliza-schema"
 
-export * from "./schema/metrics/metrics-relations"
+// export * from "./schema/metrics/metrics-relations"
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/tracking/business-tracking-schema"

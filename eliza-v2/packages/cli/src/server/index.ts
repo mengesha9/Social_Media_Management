@@ -174,55 +174,6 @@ export class AgentServer {
       this.app.use('/media/uploads', express.static(uploadsPath));
       this.app.use('/media/generated', express.static(generatedPath));
 
-      // Add specific middleware to handle portal assets
-      // This needs to be before the static middleware
-      this.app.use((req, res, next) => {
-        // Automatically detect and handle static assets based on file extension
-        const ext = path.extname(req.path).toLowerCase();
-
-        // Set correct content type based on file extension
-        if (ext === '.js' || ext === '.mjs') {
-          res.setHeader('Content-Type', 'application/javascript');
-        } else if (ext === '.css') {
-          res.setHeader('Content-Type', 'text/css');
-        } else if (ext === '.svg') {
-          res.setHeader('Content-Type', 'image/svg+xml');
-        } else if (ext === '.png') {
-          res.setHeader('Content-Type', 'image/png');
-        } else if (ext === '.jpg' || ext === '.jpeg') {
-          res.setHeader('Content-Type', 'image/jpeg');
-        }
-
-        // Continue processing
-        next();
-      });
-
-      // Setup static file serving with proper MIME types
-      const staticOptions = {
-        etag: true,
-        lastModified: true,
-        setHeaders: (res: express.Response, filePath: string) => {
-          // Set the correct content type for different file extensions
-          const ext = path.extname(filePath).toLowerCase();
-          if (ext === '.css') {
-            res.setHeader('Content-Type', 'text/css');
-          } else if (ext === '.js') {
-            res.setHeader('Content-Type', 'application/javascript');
-          } else if (ext === '.html') {
-            res.setHeader('Content-Type', 'text/html');
-          } else if (ext === '.png') {
-            res.setHeader('Content-Type', 'image/png');
-          } else if (ext === '.jpg' || ext === '.jpeg') {
-            res.setHeader('Content-Type', 'image/jpeg');
-          } else if (ext === '.svg') {
-            res.setHeader('Content-Type', 'image/svg+xml');
-          }
-        },
-      };
-
-      // Serve static assets from the client dist path
-      const clientPath = path.join(__dirname, '..', 'dist');
-
       // *** NEW: Mount the plugin route handler BEFORE static serving ***
       const pluginRouteHandler = createPluginRouteHandler(this.agents);
       this.app.use(pluginRouteHandler);
@@ -249,9 +200,6 @@ export class AgentServer {
         }
       );
 
-      // *** Mount client static serving AFTER plugin routes and /api ***
-      this.app.use('/', express.static(clientPath, staticOptions));
-
       // Add a catch-all route for API 404s
       this.app.use('/api/*', (req, res) => {
         logger.warn(`API 404: ${req.method} ${req.path}`);
@@ -264,28 +212,14 @@ export class AgentServer {
         });
       });
 
-      // Main fallback for the SPA - must be registered after all other routes
-      // For Express 4, we need to use the correct method for fallback routes
-      // @ts-ignore - Express 4 type definitions are incorrect for .all()
-      this.app.all('*' /* Removed check for /api here, should be caught earlier */, (req, res) => {
-        // Skip media routes handled by static middleware earlier
-        if (req.path.startsWith('/media')) {
-          return res.status(404).send('Not found');
-        }
-
-        // For JavaScript requests that weren't handled by static middleware,
-        // return a JavaScript response instead of HTML
-        if (
-          req.path.endsWith('.js') ||
-          req.path.includes('.js?') ||
-          req.path.match(/\/[a-zA-Z0-9_-]+-[A-Za-z0-9]{8}\.js/)
-        ) {
-          res.setHeader('Content-Type', 'application/javascript');
-          return res.status(404).send(`// JavaScript module not found: ${req.path}`);
-        }
-
-        // For all other routes, serve the SPA's index.html
-        res.sendFile(path.join(clientPath, 'index.html'));
+      // Health check endpoint for root path
+      this.app.get('/', (req, res) => {
+        res.json({
+          status: 'ok',
+          message: 'Eliza Agent Server is running',
+          timestamp: new Date().toISOString(),
+          agents: this.agents.size
+        });
       });
 
       // Create HTTP server for Socket.io
@@ -448,9 +382,9 @@ export class AgentServer {
 
       // Use http server instead of app.listen
       this.server.listen(port, () => {
-        // Display the dashboard URL with the correct port after the server is actually listening
+        // Display server startup message without dashboard reference
         console.log(
-          `\x1b[32mStartup successful!\nGo to the dashboard at \x1b[1mhttp://localhost:${port}\x1b[22m\x1b[0m`
+          `\x1b[32mStartup successful!\nEliza Agent Server is running at \x1b[1mhttp://localhost:${port}\x1b[22m\x1b[0m`
         );
         // Add log for test readiness
         console.log(`AgentServer is listening on port ${port}`);
