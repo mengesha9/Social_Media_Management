@@ -96,6 +96,18 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  if (request.nextUrl.pathname === "/admin/blog") {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/", request.url))
+    } else {
+      if (user.data.user.email !== "alec@heysquib.com") {
+        return NextResponse.redirect(
+          new URL("/dashboard/overview", request.url)
+        )
+      }
+    }
+  }
+
   return response
 }
 
