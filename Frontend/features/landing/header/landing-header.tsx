@@ -147,7 +147,6 @@ const SectionHeader: React.FC = () => {
               <Button
                 variant="primary"
                 size="default"
-                disabled
                 className="col-span-3"
                 onClick={() => router.push("/accounts/sign-up")}
               >
