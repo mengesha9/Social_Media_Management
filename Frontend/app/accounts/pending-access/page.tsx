@@ -2,7 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import PendingAccessCheckout from "@/features/accounts/pending-access/pending-access-checkout"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
-import { ExternalLink, Phone, Triangle, TriangleAlertIcon } from "lucide-react"
+import { ExternalLink, Phone, TriangleAlertIcon } from "lucide-react"
 import Link from "next/link"
 
 export default async function AccountsPendingAccessPage({
