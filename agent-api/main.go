@@ -31,11 +31,7 @@ func main() {
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
-	expressSecret := os.Getenv("EXPRESS_SECRET")
-	if expressSecret == "" {
-		log.Fatalf("EXPRESS_SECRET is not set")
 	} else {
-		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 	}
 
@@ -44,7 +40,6 @@ func main() {
 		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
->>>>>>> 857b1ccc (Removed db vector from eliza)
 	// Initialize and start the scheduler service
 	schedulerService := scheduler.NewScheduler()
 	schedulerService.Start()
@@ -54,9 +49,7 @@ func main() {
 
 	elizaService := service.NewElizaService(elizaSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
-	elizaHandler := api.NewElizaHandler(elizaService)
 
-	characterService := service.NewCharacterService(elizaService)
 	characterService := service.NewCharacterService(elizaService)
 	characterHandler := api.NewCharacterHandler(characterService)
 
@@ -193,17 +186,6 @@ func main() {
 
 			client := &http.Client{}
 			r, err := client.Do(req)
-			req, err := http.NewRequest("GET", "http://express-api:8081/health", nil)
-			if err != nil {
-				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-				retryCount++
-				time.Sleep(10 * time.Second)
-				continue
-			}
-			req.Header.Set("X-Express-Secret", expressSecret)
-
-			client := &http.Client{}
-			r, err := client.Do(req)
 			if err != nil {
 				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
@@ -223,7 +205,6 @@ func main() {
 	}()
 
 	log.Printf("Starting HTTP server on :8080")
-	err := http.ListenAndServe(":8080", handlers.CORS(
 	err := http.ListenAndServe(":8080", handlers.CORS(
 		originsOk,
 		headersOk,
