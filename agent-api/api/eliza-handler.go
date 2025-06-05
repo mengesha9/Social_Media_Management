@@ -1,7 +1,6 @@
 package api
 
 import (
-	"agentapi/api/client"
 	"agentapi/middleware"
 	"agentapi/models"
 	service "agentapi/services"
@@ -17,13 +16,11 @@ import (
 
 type ElizaHandler struct {
 	elizaService *service.ElizaService
-	apiClient    *client.Client
 }
 
-func NewElizaHandler(elizaService *service.ElizaService, apiClient *client.Client) *ElizaHandler {
+func NewElizaHandler(elizaService *service.ElizaService) *ElizaHandler {
 	return &ElizaHandler{
 		elizaService: elizaService,
-		apiClient:    apiClient,
 	}
 }
 

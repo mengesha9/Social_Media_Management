@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 )
 
 type AuthService struct {
@@ -31,6 +32,7 @@ func (s *AuthService) VerifyUser(username, email, password string) (int, error) 
 	}
 
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
