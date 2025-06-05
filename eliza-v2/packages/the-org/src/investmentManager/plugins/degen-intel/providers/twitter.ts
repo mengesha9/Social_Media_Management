@@ -41,12 +41,21 @@ export default class Twitter {
     }
 
     try {
-      const list = twitterClient.getTweets(username as string, 200);
+      // Ensure username is a string
+      const usernameStr = String(username);
+      const list = twitterClient.getTweets(usernameStr, 200);
       let syncCount = 0;
 
       for await (const item of list) {
         if (item?.text && !item?.isRetweet) {
-          const tweetId = createUniqueUuid(this.runtime, item.id);
+          // Ensure id is a string
+          const itemId = item.id ? String(item.id) : "";
+          if (!itemId) {
+            logger.warn('Tweet missing id, skipping');
+            continue;
+          }
+          
+          const tweetId = createUniqueUuid(this.runtime, itemId);
 
           // Check if we already have this tweet
           const existingTweet = await this.runtime.getMemoryById(tweetId);
@@ -54,24 +63,31 @@ export default class Twitter {
             continue;
           }
 
-          // Create memory for the tweet
+          // Ensure all metadata values are properly typed
+          const timestamp = typeof item.timestamp === 'number' 
+            ? item.timestamp 
+            : typeof item.timestamp === 'string'
+              ? parseInt(item.timestamp, 10)
+              : Date.now() / 1000;
+          
+          // Create memory for the tweet with properly typed values
           await this.runtime.createMemory(
             {
               id: tweetId,
               entityId: this.runtime.agentId,
               agentId: this.runtime.agentId,
               content: {
-                text: item.text,
+                text: String(item.text),
                 source: 'twitter',
                 metadata: {
-                  likes: item.likes ?? 0,
-                  retweets: item.retweets ?? 0,
-                  username: item.username,
-                  timestamp: new Date(item.timestamp * 1000).toISOString(),
+                  likes: typeof item.likes === 'number' ? item.likes : 0,
+                  retweets: typeof item.retweets === 'number' ? item.retweets : 0,
+                  username: item.username ? String(item.username) : '',
+                  timestamp: new Date(timestamp * 1000).toISOString(),
                 },
               },
               roomId: this.feedRoomId,
-              createdAt: item.timestamp * 1000,
+              createdAt: timestamp * 1000,
             },
             'messages'
           );
@@ -80,7 +96,7 @@ export default class Twitter {
         }
       }
 
-      logger.info(`Raw tweet sync [username: ${username}] synced ${syncCount} new tweets`);
+      logger.info(`Raw tweet sync [username: ${usernameStr}] synced ${syncCount} new tweets`);
 
       /** Sleep 10 seconds */
       await new Promise((resolve) => setTimeout(resolve, 10_000));

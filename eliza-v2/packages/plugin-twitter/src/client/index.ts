@@ -7,7 +7,7 @@ export type { Tweet } from './tweets';
 export { Space } from './spaces/core/Space';
 export { SpaceParticipant } from './spaces/core/SpaceParticipant';
 export { JanusClient } from './spaces/core/JanusClient';
-export { JanusAudioSink, JanusAudioSource } from './spaces/core/JanusAudio';
+export { JanusAudioSink, JanusAudioSource } from './spaces/core/JanusAudio'; 
 export { ChatClient } from './spaces/core/ChatClient';
 export { Logger } from './spaces/logger';
 export { SttTtsPlugin } from './spaces/plugins/SttTtsPlugin';

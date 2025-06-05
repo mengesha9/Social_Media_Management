@@ -287,24 +287,20 @@ export class TwitterService extends Service {
   static async start(runtime: IAgentRuntime) {
     const twitterClientManager = TwitterService.getInstance();
 
-    // Check for character-level Twitter credentials
+    // Check for character-level Twitter credentials and ensure all values are strings or undefined
     const twitterConfig: Partial<TwitterConfig> = {
-      TWITTER_USERNAME:
-        (runtime.getSetting('TWITTER_USERNAME') as string) ||
-        runtime.character.settings?.TWITTER_USERNAME ||
-        runtime.character.secrets?.TWITTER_USERNAME,
-      TWITTER_PASSWORD:
-        (runtime.getSetting('TWITTER_PASSWORD') as string) ||
-        runtime.character.settings?.TWITTER_PASSWORD ||
-        runtime.character.secrets?.TWITTER_PASSWORD,
-      TWITTER_EMAIL:
-        (runtime.getSetting('TWITTER_EMAIL') as string) ||
-        runtime.character.settings?.TWITTER_EMAIL ||
-        runtime.character.secrets?.TWITTER_EMAIL,
-      TWITTER_2FA_SECRET:
-        (runtime.getSetting('TWITTER_2FA_SECRET') as string) ||
-        runtime.character.settings?.TWITTER_2FA_SECRET ||
-        runtime.character.secrets?.TWITTER_2FA_SECRET,
+      TWITTER_USERNAME: runtime.getSetting('TWITTER_USERNAME') !== null
+        ? String(runtime.getSetting('TWITTER_USERNAME') || '')
+        : undefined,
+      TWITTER_PASSWORD: runtime.getSetting('TWITTER_PASSWORD') !== null
+        ? String(runtime.getSetting('TWITTER_PASSWORD') || '')
+        : undefined,
+      TWITTER_EMAIL: runtime.getSetting('TWITTER_EMAIL') !== null
+        ? String(runtime.getSetting('TWITTER_EMAIL') || '')
+        : undefined,
+      TWITTER_2FA_SECRET: runtime.getSetting('TWITTER_2FA_SECRET') !== null
+        ? String(runtime.getSetting('TWITTER_2FA_SECRET') || '')
+        : undefined,
     };
 
     // Filter out undefined values
@@ -312,24 +308,16 @@ export class TwitterService extends Service {
       Object.entries(twitterConfig).filter(([_, v]) => v !== undefined)
     ) as TwitterConfig;
 
-    // If we have enough settings to create a client, do so
-    try {
-      if (
-        config.TWITTER_USERNAME &&
-        // Basic auth
-        config.TWITTER_PASSWORD &&
-        config.TWITTER_EMAIL
-        // ||
-        // // API auth
-        // (config.TWITTER_API_KEY && config.TWITTER_API_SECRET &&
-        //  config.TWITTER_ACCESS_TOKEN && config.TWITTER_ACCESS_TOKEN_SECRET)
-      ) {
+    // Validate credentials before proceeding
+    if (config.TWITTER_USERNAME && config.TWITTER_PASSWORD && config.TWITTER_EMAIL) {
+      try {
         logger.info('Creating default Twitter client from character settings');
         await twitterClientManager.createClient(runtime, runtime.agentId, config);
+      } catch (error) {
+        logger.error('Failed to create default Twitter client:', error);
+        // Don't throw, gracefully degrade instead of crashing
+        // Just log the error and continue without Twitter functionality
       }
-    } catch (error) {
-      logger.error('Failed to create default Twitter client:', error);
-      throw error;
     }
 
     return twitterClientManager;
