@@ -148,12 +148,37 @@ export class ClientBase {
    * @returns {Promise<void>} A promise that resolves once the tweet is cached.
    */
   async cacheTweet(tweet: Tweet): Promise<void> {
-    if (!tweet) {
-      console.warn('Tweet is undefined, skipping cache');
-      return;
+    try {
+      // Safety check to ensure tweet is valid
+      if (!tweet || !tweet.id) {
+        logger.warn('Invalid tweet object provided to cacheTweet');
+        return;
+      }
+      
+      // Create a sanitized version of the tweet with guaranteed string values
+      const safeTweet: Tweet = {
+        ...tweet,
+        id: String(tweet.id),
+        text: tweet.text ? String(tweet.text) : '',
+        conversationId: tweet.conversationId ? String(tweet.conversationId) : String(tweet.id),
+        userId: tweet.userId ? String(tweet.userId) : '',
+        username: tweet.username ? String(tweet.username) : '',
+      };
+      
+      // Set the cache with the cleaned tweet
+      if (this.profile && this.profile.username) {
+        await this.runtime.setCache<Tweet>(
+          `twitter/${String(this.profile.username)}/tweet/${safeTweet.id}`, 
+          safeTweet
+        );
+      } else {
+        logger.warn('Cannot cache tweet: profile or username is undefined');
+      }
+    } catch (error) {
+      logger.error('Error caching tweet:', error);
+      logger.error('Tweet data:', tweet ? { id: tweet.id, type: typeof tweet } : 'undefined');
+      // Don't throw, just log and continue
     }
-
-    this.runtime.setCache<Tweet>(`twitter/tweets/${tweet.id}`, tweet);
   }
 
   /**
@@ -232,7 +257,7 @@ export class ClientBase {
       conversationId: raw.conversationId ?? raw.legacy?.conversation_id_str,
       hashtags: raw.hashtags ?? raw.legacy?.entities?.hashtags ?? [],
       html: raw.html,
-      id: raw.id ?? raw.rest_id ?? raw.legacy.id_str ?? raw.id_str ?? undefined,
+      id: raw.id ?? raw.rest_id ?? raw.legacy?.id_str ?? raw.id_str ?? undefined,
       inReplyToStatus: raw.inReplyToStatus,
       inReplyToStatusId:
         raw.inReplyToStatusId ?? raw.legacy?.in_reply_to_status_id_str ?? undefined,
@@ -512,222 +537,287 @@ export class ClientBase {
   }
 
   private async populateTimeline() {
-    logger.debug('populating timeline...');
+    try {
+      logger.debug('populating timeline...');
 
-    const cachedTimeline = await this.getCachedTimeline();
+      const cachedTimeline = await this.getCachedTimeline();
 
-    // Check if the cache file exists
-    if (cachedTimeline) {
-      // Read the cached search results from the file
+      // Check if the cache file exists
+      if (cachedTimeline) {
+        // Read the cached search results from the file
 
-      // Get the existing memories from the database
-      const existingMemories = await this.runtime.getMemoriesByRoomIds({
-        tableName: 'messages',
-        roomIds: cachedTimeline.map((tweet) =>
-          createUniqueUuid(this.runtime, tweet.conversationId)
-        ),
-      });
+        // Get the existing memories from the database
+        // Ensure all roomIds are properly converted to strings first
+        const safeRoomIds = cachedTimeline.map((tweet) => {
+          const conversationId = typeof tweet.conversationId === 'string' 
+            ? tweet.conversationId 
+            : tweet.conversationId ? String(tweet.conversationId) : String(tweet.id || '');
+          return createUniqueUuid(this.runtime, conversationId);
+        }).filter(Boolean); // Remove any invalid IDs
+        
+        const existingMemories = await this.runtime.getMemoriesByRoomIds({
+          tableName: 'messages',
+          roomIds: safeRoomIds,
+        });
 
-      //TODO: load tweets not in cache?
+        //TODO: load tweets not in cache?
 
-      // Create a Set to store the IDs of existing memories
-      const existingMemoryIds = new Set(existingMemories.map((memory) => memory.id.toString()));
+        // Create a Set to store the IDs of existing memories
+        const existingMemoryIds = new Set(existingMemories.map((memory) => memory.id.toString()));
 
-      // Check if any of the cached tweets exist in the existing memories
-      const someCachedTweetsExist = cachedTimeline.some((tweet) =>
-        existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id))
-      );
-
-      if (someCachedTweetsExist) {
-        // Filter out the cached tweets that already exist in the database
-        const tweetsToSave = cachedTimeline.filter(
-          (tweet) =>
-            tweet.userId !== this.profile.id &&
-            !existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id))
+        // Check if any of the cached tweets exist in the existing memories
+        const someCachedTweetsExist = cachedTimeline.some((tweet) =>
+          existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id || ''))
         );
 
-        // Save the missing tweets as memories
-        for (const tweet of tweetsToSave) {
-          logger.log('Saving Tweet', tweet.id);
-
-          if (tweet.userId === this.profile.id) {
-            continue;
-          }
-
-          // Create a world for this Twitter user if it doesn't exist
-          const worldId = createUniqueUuid(this.runtime, tweet.userId) as UUID;
-          await this.runtime.ensureWorldExists({
-            id: worldId,
-            name: `${tweet.username}'s Twitter`,
-            agentId: this.runtime.agentId,
-            serverId: tweet.userId,
-            metadata: {
-              ownership: { ownerId: tweet.userId },
-              twitter: {
-                username: tweet.username,
-                id: tweet.userId,
-              },
-            },
-          });
-
-          const roomId = createUniqueUuid(this.runtime, tweet.conversationId);
-          const entityId =
-            tweet.userId === this.profile.id
-              ? this.runtime.agentId
-              : createUniqueUuid(this.runtime, tweet.userId);
-
-          // Ensure the entity exists with proper world association
-          await this.runtime.ensureConnection({
-            entityId,
-            roomId,
-            userName: tweet.username,
-            name: tweet.name,
-            source: 'twitter',
-            type: ChannelType.FEED,
-            worldId: worldId,
-          });
-
-          const content = {
-            text: tweet.text,
-            url: tweet.permanentUrl,
-            source: 'twitter',
-            inReplyTo: tweet.inReplyToStatusId
-              ? createUniqueUuid(this.runtime, tweet.inReplyToStatusId)
-              : undefined,
-          } as Content;
-
-          await this.runtime.createMemory(
-            {
-              id: createUniqueUuid(this.runtime, tweet.id),
-              entityId,
-              content: content,
-              agentId: this.runtime.agentId,
-              roomId,
-              createdAt: tweet.timestamp * 1000,
-            },
-            'messages'
+        if (someCachedTweetsExist) {
+          // Filter out the cached tweets that already exist in the database
+          const tweetsToSave = cachedTimeline.filter(
+            (tweet) =>
+              tweet.userId !== this.profile.id &&
+              !existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id || ''))
           );
 
-          await this.cacheTweet(tweet);
+          // Save the missing tweets as memories
+          for (const tweet of tweetsToSave) {
+            try {
+              logger.log('Saving Tweet', tweet.id);
+
+              if (tweet.userId === this.profile.id) {
+                continue;
+              }
+
+              // Create a world for this Twitter user if it doesn't exist
+              const worldId = createUniqueUuid(this.runtime, tweet.userId || '') as UUID;
+              await this.runtime.ensureWorldExists({
+                id: worldId,
+                name: `${tweet.username || 'Unknown'}'s Twitter`,
+                agentId: this.runtime.agentId,
+                serverId: tweet.userId || '',
+                metadata: {
+                  ownership: { ownerId: tweet.userId || '' },
+                  twitter: {
+                    username: tweet.username || 'unknown',
+                    id: tweet.userId || '',
+                  },
+                },
+              });
+
+              const roomId = createUniqueUuid(this.runtime, tweet.conversationId || '');
+              const entityId =
+                tweet.userId === this.profile.id
+                  ? this.runtime.agentId
+                  : createUniqueUuid(this.runtime, tweet.userId || '');
+
+              // Ensure the entity exists with proper world association
+              await this.runtime.ensureConnection({
+                entityId,
+                roomId,
+                userName: tweet.username || 'Unknown',
+                name: tweet.name || tweet.username || 'Unknown',
+                source: 'twitter',
+                type: ChannelType.FEED,
+                worldId: worldId,
+              });
+
+              const content = {
+                text: tweet.text || '',
+                url: tweet.permanentUrl || '',
+                source: 'twitter',
+                inReplyTo: tweet.inReplyToStatusId
+                  ? createUniqueUuid(this.runtime, tweet.inReplyToStatusId)
+                  : undefined,
+              } as Content;
+
+              await this.runtime.createMemory(
+                {
+                  id: createUniqueUuid(this.runtime, tweet.id || ''),
+                  entityId,
+                  content: content,
+                  agentId: this.runtime.agentId,
+                  roomId,
+                  createdAt: tweet.timestamp ? tweet.timestamp * 1000 : Date.now(),
+                },
+                'messages'
+              );
+
+              await this.cacheTweet(tweet);
+            } catch (tweetError) {
+              logger.error(`Error saving tweet ${tweet.id}:`, tweetError);
+              // Continue with other tweets
+            }
+          }
+
+          logger.log(`Populated ${tweetsToSave.length} missing tweets from the cache.`);
+          return;
         }
-
-        logger.log(`Populated ${tweetsToSave.length} missing tweets from the cache.`);
-        return;
-      }
-    }
-
-    const timeline = await this.fetchHomeTimeline(cachedTimeline ? 10 : 50);
-    const username = this.runtime.getSetting('TWITTER_USERNAME');
-
-    // Get the most recent 20 mentions and interactions
-    const mentionsAndInteractions = await this.fetchSearchTweets(
-      `@${username}`,
-      20,
-      SearchMode.Latest
-    );
-
-    // Combine the timeline tweets and mentions/interactions
-    const allTweets = [...timeline, ...mentionsAndInteractions.tweets];
-
-    // Create a Set to store unique tweet IDs
-    const tweetIdsToCheck = new Set<string>();
-    const roomIds = new Set<UUID>();
-
-    // Add tweet IDs to the Set
-    for (const tweet of allTweets) {
-      tweetIdsToCheck.add(tweet.id);
-      roomIds.add(createUniqueUuid(this.runtime, tweet.conversationId));
-    }
-
-    // Check the existing memories in the database
-    const existingMemories = await this.runtime.getMemoriesByRoomIds({
-      tableName: 'messages',
-      roomIds: Array.from(roomIds),
-    });
-
-    // Create a Set to store the existing memory IDs
-    const existingMemoryIds = new Set<UUID>(existingMemories.map((memory) => memory.id));
-
-    // Filter out the tweets that already exist in the database
-    const tweetsToSave = allTweets.filter(
-      (tweet) =>
-        tweet.userId !== this.profile.id &&
-        !existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id))
-    );
-
-    logger.debug({
-      processingTweets: tweetsToSave.map((tweet) => tweet.id).join(','),
-    });
-
-    // Save the new tweets as memories
-    for (const tweet of tweetsToSave) {
-      logger.log('Saving Tweet', tweet.id);
-
-      if (tweet.userId === this.profile.id) {
-        continue;
       }
 
-      // Create a world for this Twitter user if it doesn't exist
-      const worldId = createUniqueUuid(this.runtime, tweet.userId) as UUID;
-      await this.runtime.ensureWorldExists({
-        id: worldId,
-        name: `${tweet.username}'s Twitter`,
-        agentId: this.runtime.agentId,
-        serverId: tweet.userId,
-        metadata: {
-          ownership: { ownerId: tweet.userId },
-          twitter: {
-            username: tweet.username,
-            id: tweet.userId,
-          },
-        },
-      });
+      const timeline = await this.fetchHomeTimeline(cachedTimeline ? 10 : 50);
+      const username = this.runtime.getSetting('TWITTER_USERNAME');
 
-      const roomId = createUniqueUuid(this.runtime, tweet.conversationId);
-
-      const entityId =
-        tweet.userId === this.profile.id
-          ? this.runtime.agentId
-          : createUniqueUuid(this.runtime, tweet.userId);
-
-      // Ensure the entity exists with proper world association
-      await this.runtime.ensureConnection({
-        entityId,
-        roomId,
-        userName: tweet.username,
-        name: tweet.name,
-        source: 'twitter',
-        type: ChannelType.FEED,
-        worldId: worldId,
-      });
-
-      const content = {
-        text: tweet.text,
-        url: tweet.permanentUrl,
-        source: 'twitter',
-        inReplyTo: tweet.inReplyToStatusId
-          ? createUniqueUuid(this.runtime, tweet.inReplyToStatusId)
-          : undefined,
-      } as Content;
-
-      await this.runtime.createMemory(
-        {
-          id: createUniqueUuid(this.runtime, tweet.id),
-          entityId,
-          content: content,
-          agentId: this.runtime.agentId,
-          roomId,
-          createdAt: tweet.timestamp * 1000,
-        },
-        'messages'
+      // Get the most recent 20 mentions and interactions
+      const mentionsAndInteractions = await this.fetchSearchTweets(
+        `@${username}`,
+        20,
+        SearchMode.Latest
       );
 
-      await this.cacheTweet(tweet);
-    }
+      // Combine the timeline tweets and mentions/interactions
+      const allTweets = [...timeline, ...mentionsAndInteractions.tweets];
 
-    // Cache
-    await this.cacheTimeline(timeline);
-    await this.cacheMentions(mentionsAndInteractions.tweets);
+      // Create a Set to store unique tweet IDs
+      const tweetIdsToCheck = new Set<string>();
+      const roomIds = new Set<string>(); // Explicitly use string type for UUIDs
+      
+      logger.debug('Processing tweets for timeline');
+      
+      // Add sanitized tweet IDs to the Sets
+      for (const tweet of allTweets) {
+        try {
+          // Ensure we have string IDs
+          const tweetIdStr = typeof tweet.id === 'string' ? tweet.id : String(tweet.id || '');
+          tweetIdsToCheck.add(tweetIdStr);
+          
+          // Get conversationId as string, falling back to tweet ID if needed
+          let conversationIdStr = '';
+          if (tweet.conversationId) {
+            conversationIdStr = typeof tweet.conversationId === 'string'
+              ? tweet.conversationId
+              : String(tweet.conversationId);
+          } else if (tweetIdStr) {
+            conversationIdStr = tweetIdStr;
+          }
+          
+          // Only create UUID if we have a valid string
+          if (conversationIdStr) {
+            const roomId = createUniqueUuid(this.runtime, conversationIdStr);
+            if (roomId && typeof roomId === 'string') {
+              roomIds.add(roomId);
+            }
+          }
+        } catch (error) {
+          logger.error('Error processing tweet for ID sets:', error);
+          // Continue with next tweet
+        }
+      }
+      
+      logger.debug(`Processed ${tweetIdsToCheck.size} tweet IDs and ${roomIds.size} room IDs`);
+
+      // Check the existing memories in the database
+      // Convert Set to Array and ensure all elements are valid UUID strings
+      const validRoomIds = Array.from(roomIds).filter(id => 
+        id && typeof id === 'string' && id.length > 0
+      ) as UUID[];
+      
+      if (validRoomIds.length === 0) {
+        logger.warn('No valid room IDs found for memory lookup');
+        return; // Early return if we have no valid IDs
+      }
+      
+      const existingMemories = await this.runtime.getMemoriesByRoomIds({
+        tableName: 'messages',
+        roomIds: validRoomIds,
+      });
+
+      // Create a Set to store the existing memory IDs
+      const existingMemoryIds = new Set<UUID>(existingMemories.map((memory) => memory.id));
+
+      // Filter out the tweets that already exist in the database
+      const tweetsToSave = allTweets.filter(
+        (tweet) =>
+          tweet.userId !== this.profile.id &&
+          !existingMemoryIds.has(createUniqueUuid(this.runtime, tweet.id))
+      );
+
+      logger.debug({
+        processingTweets: tweetsToSave.map((tweet) => tweet.id).join(','),
+      });
+
+      // Save the new tweets as memories
+      for (const tweet of tweetsToSave) {
+        logger.log('Saving Tweet', tweet.id);
+
+        if (tweet.userId === this.profile.id) {
+          continue;
+        }
+
+        // Ensure userId is a string
+        const userIdStr = typeof tweet.userId === 'string' ? tweet.userId : String(tweet.userId || '');
+        
+        // Create a world for this Twitter user if it doesn't exist
+        const worldId = createUniqueUuid(this.runtime, userIdStr) as UUID;
+        await this.runtime.ensureWorldExists({
+          id: worldId,
+          name: `${tweet.username || 'Unknown'}'s Twitter`,
+          agentId: this.runtime.agentId,
+          serverId: userIdStr,
+          metadata: {
+            ownership: { ownerId: userIdStr },
+            twitter: {
+              username: tweet.username || 'unknown',
+              id: userIdStr,
+            },
+          },
+        });
+
+        // Ensure conversationId is a string
+        const conversationIdStr = typeof tweet.conversationId === 'string' 
+          ? tweet.conversationId 
+          : String(tweet.conversationId || tweet.id || '');
+        const roomId = createUniqueUuid(this.runtime, conversationIdStr);
+
+        const entityId =
+          tweet.userId === this.profile.id
+            ? this.runtime.agentId
+            : createUniqueUuid(this.runtime, userIdStr);
+
+        // Ensure the entity exists with proper world association
+        await this.runtime.ensureConnection({
+          entityId,
+          roomId,
+          userName: tweet.username,
+          name: tweet.name,
+          source: 'twitter',
+          type: ChannelType.FEED,
+          worldId: worldId,
+        });
+
+        // Ensure all text fields are strings and IDs are properly formatted
+        const content = {
+          text: typeof tweet.text === 'string' ? tweet.text : String(tweet.text || ''),
+          url: typeof tweet.permanentUrl === 'string' ? tweet.permanentUrl : String(tweet.permanentUrl || ''),
+          source: 'twitter',
+          inReplyTo: tweet.inReplyToStatusId
+            ? createUniqueUuid(this.runtime, String(tweet.inReplyToStatusId))
+            : undefined,
+        } as Content;
+
+        const tweetIdStr = typeof tweet.id === 'string' ? tweet.id : String(tweet.id || '');
+        const timestamp = tweet.timestamp ? Number(tweet.timestamp) * 1000 : Date.now();
+
+        await this.runtime.createMemory(
+          {
+            id: createUniqueUuid(this.runtime, tweetIdStr),
+            entityId,
+            content: content,
+            agentId: this.runtime.agentId,
+            roomId,
+            createdAt: timestamp,
+          },
+          'messages'
+        );
+
+        await this.cacheTweet(tweet);
+      }
+
+      // Cache
+      await this.cacheTimeline(timeline);
+      await this.cacheMentions(mentionsAndInteractions.tweets);
+    } catch (error) {
+      logger.error('Error in populateTimeline:', error);
+      // Log but don't throw since this is a background task
+    }
   }
 
   async setCookiesFromArray(cookiesArray: any[]) {
@@ -741,24 +831,71 @@ export class ClientBase {
   }
 
   async saveRequestMessage(message: Memory, state: State) {
-    if (message.content.text) {
-      const recentMessage = await this.runtime.getMemories({
-        tableName: 'messages',
-        roomId: message.roomId,
-        count: 1,
-        unique: false,
-      });
-
-      if (recentMessage.length > 0 && recentMessage[0].content === message.content) {
-        logger.debug('Message already saved', recentMessage[0].id);
-      } else {
-        await this.runtime.createMemory(message, 'messages');
+    // Make sure message contains proper data types
+    try {
+      if (!message.content) {
+        logger.warn('Message has no content, cannot save');
+        return;
+      }
+      
+      // Ensure content.text is a string
+      if (message.content.text && typeof message.content.text !== 'string') {
+        logger.warn(`Converting non-string message text to string: ${typeof message.content.text}`);
+        message.content.text = String(message.content.text);
+      }
+      
+      // UUID fields need special handling - log warning but don't try to convert 
+      // as they need to maintain the specific UUID format
+      if (message.id && typeof message.id !== 'string') {
+        logger.warn(`Warning: message.id is not a string: ${typeof message.id}`);
+      }
+      
+      if (message.roomId && typeof message.roomId !== 'string') {
+        logger.warn(`Warning: message.roomId is not a string: ${typeof message.roomId}`);
+      }
+      
+      if (message.entityId && typeof message.entityId !== 'string') {
+        logger.warn(`Warning: message.entityId is not a string: ${typeof message.entityId}`);
+      }
+      
+      if (message.agentId && typeof message.agentId !== 'string') {
+        logger.warn(`Warning: message.agentId is not a string: ${typeof message.agentId}`);
       }
 
-      await this.runtime.evaluate(message, {
-        ...state,
-        twitterClient: this.twitterClient,
+      if (message.content.text) {
+        const recentMessage = await this.runtime.getMemories({
+          tableName: 'messages',
+          roomId: message.roomId,
+          count: 1,
+          unique: false,
+        });
+
+        if (recentMessage.length > 0 && recentMessage[0].content === message.content) {
+          logger.debug('Message already saved', recentMessage[0].id);
+        } else {
+          await this.runtime.createMemory(message, 'messages');
+        }
+
+        // Ensure state is properly structured
+        const safeState = { ...state };
+        if (safeState.twitterClient === undefined) {
+          safeState.twitterClient = this.twitterClient;
+        }
+
+        await this.runtime.evaluate(message, safeState);
+      }
+    } catch (error) {
+      logger.error('Error in saveRequestMessage:', error);
+      
+      // Log detailed information to help with debugging
+      logger.error('Message details:', {
+        id: message.id ? typeof message.id : 'undefined',
+        roomId: message.roomId ? typeof message.roomId : 'undefined',
+        contentType: message.content ? typeof message.content : 'undefined',
+        textType: message.content?.text ? typeof message.content.text : 'undefined'
       });
+      
+      throw error;
     }
   }
 
