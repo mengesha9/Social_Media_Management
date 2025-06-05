@@ -12,7 +12,6 @@ import (
 	"agentapi/api/client"
 	"agentapi/api/scrapper"
 	"agentapi/api/twitter_scraper"
-	"agentapi/config"
 	"agentapi/middleware"
 	"agentapi/scheduler"
 	service "agentapi/services"
@@ -66,17 +65,9 @@ func main() {
 	// Initialize Stripe client
 	stripe.Key = stripeKey
 
-	db, err := config.InitializeDatabase()
-	if err != nil {
-		log.Fatalf("Failed to initialize database: %v", err)
-	}
-	defer db.Close()
-
 	// Initialize services
-	agentService := agents.NewAgentService(db, stripeKey, hourlyMeterID)
-	if err != nil {
-		log.Fatalf("Failed to initialize supabase service: %v", err)
-	}
+	agentService := agents.NewAgentService(stripeKey, hourlyMeterID)
+
 	scraperService := scraper.NewScraperService()
 	client, err := client.NewClient()
 	if err != nil {
