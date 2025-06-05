@@ -1,52 +1,45 @@
 import express from "express"
 import cors from "cors"
 import dotenv from "dotenv"
-import agentsRouter from "./routes/agent-routes"
 import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
 import charactersRouter from "./routes/character-routes"
 import analyticsRouter from "./analytics/analytics-routes"
 import os from "os"
-import swaggerUi from "swagger-ui-express"
-import { swaggerSpec } from "./swagger"
 
 dotenv.config()
 
 const app = express()
-const port = parseInt(process.env.PORT || "8080", 10)
+const port = parseInt(process.env.PORT || "8081", 10)
 
-// Enhanced CORS configuration
 app.use(
   cors({
     origin: "*", // Allow all origins for development
     methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-USER-ID",
+      "X-Express-Secret",
+    ],
   })
 )
 
-// Body parser middleware with increased limit
-app.use(express.json({ limit: "50mb" }))
+// middleware to check express secret
+app.use((req, res, next) => {
+  const apiKey = req.get("X-Express-Secret")
 
-// Swagger UI setup
-app.get("/api-docs/swagger.json", (req, res) => {
-  res.setHeader("Content-Type", "application/json")
-  res.json(swaggerSpec)
+  if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
+    console.warn("Forbidden attempt to access internal API from IP:", req.ip)
+    return res.status(403).json({ message: "Forbidden" })
+  }
+
+  next()
 })
-
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    swaggerOptions: {
-      url: "/api-docs/swagger.json",
-    },
-  })
-)
 
 // Routes
 app.use("/character", charactersRouter)
 app.use("/actions", actionsRouter)
-app.use("/agents", agentsRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
 
