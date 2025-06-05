@@ -3,6 +3,7 @@ import React from "react"
 import { links } from "./landing-navigation"
 import DesktopNavFetch from "./desktop-nav-fetch"
 import SquibIcon from "@/components/interface/squib-icon"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 
 export default function DesktopNav() {
   return (
@@ -28,6 +29,9 @@ export default function DesktopNav() {
         </ul>
 
         <div className="hidden justify-end md:flex">
+          <div className="mr-6">
+            <DarkModeToggle />
+          </div>
           <DesktopNavFetch />
         </div>
       </nav>
