@@ -7,14 +7,6 @@ import (
 	"time"
 
 	"agentapi/api"
-<<<<<<< HEAD
-=======
-	"agentapi/api/action"
-	"agentapi/api/agent"
-	"agentapi/api/client"
-	"agentapi/api/scrapper"
-	"agentapi/api/twitter_scraper"
->>>>>>> 857b1ccc (Removed db vector from eliza)
 	"agentapi/middleware"
 	"agentapi/scheduler"
 	service "agentapi/services"
@@ -39,7 +31,11 @@ func main() {
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
+	expressSecret := os.Getenv("EXPRESS_SECRET")
+	if expressSecret == "" {
+		log.Fatalf("EXPRESS_SECRET is not set")
 	} else {
+		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 	}
 
@@ -47,21 +43,6 @@ func main() {
 	if elizaSecret == "" {
 		log.Fatalf("ELIZA_SECRET is not set")
 	}
-
-<<<<<<< HEAD
-=======
-	// Initialize Stripe client
-	stripe.Key = stripeKey
-
-	// Initialize services
-	agentService := agents.NewAgentService(stripeKey, hourlyMeterID)
-
-	scraperService := scraper.NewScraperService()
-	client, err := client.NewClient()
-	if err != nil {
-		log.Fatalf("Failed to initialize client: %v", err)
-	}
-	actionsService := actions.NewActionsService(client)
 
 >>>>>>> 857b1ccc (Removed db vector from eliza)
 	// Initialize and start the scheduler service
@@ -73,7 +54,9 @@ func main() {
 
 	elizaService := service.NewElizaService(elizaSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
+	elizaHandler := api.NewElizaHandler(elizaService)
 
+	characterService := service.NewCharacterService(elizaService)
 	characterService := service.NewCharacterService(elizaService)
 	characterHandler := api.NewCharacterHandler(characterService)
 
@@ -210,6 +193,17 @@ func main() {
 
 			client := &http.Client{}
 			r, err := client.Do(req)
+			req, err := http.NewRequest("GET", "http://express-api:8081/health", nil)
+			if err != nil {
+				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+			req.Header.Set("X-Express-Secret", expressSecret)
+
+			client := &http.Client{}
+			r, err := client.Do(req)
 			if err != nil {
 				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
@@ -229,6 +223,7 @@ func main() {
 	}()
 
 	log.Printf("Starting HTTP server on :8080")
+	err := http.ListenAndServe(":8080", handlers.CORS(
 	err := http.ListenAndServe(":8080", handlers.CORS(
 		originsOk,
 		headersOk,
