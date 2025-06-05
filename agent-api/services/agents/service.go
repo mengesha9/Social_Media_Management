@@ -3,7 +3,6 @@ package agents
 import (
 	"agentapi/api/types"
 	"agentapi/models"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -20,7 +19,7 @@ type AgentService interface {
 type agentService struct {
 }
 
-func NewAgentService(db *sql.DB, stripeKey string, hourlyMeterID string) AgentService {
+func NewAgentService(stripeKey string, hourlyMeterID string) AgentService {
 	return &agentService{}
 }
 
