@@ -7,6 +7,14 @@ import (
 	"time"
 
 	"agentapi/api"
+<<<<<<< HEAD
+=======
+	"agentapi/api/action"
+	"agentapi/api/agent"
+	"agentapi/api/client"
+	"agentapi/api/scrapper"
+	"agentapi/api/twitter_scraper"
+>>>>>>> 857b1ccc (Removed db vector from eliza)
 	"agentapi/middleware"
 	"agentapi/scheduler"
 	service "agentapi/services"
@@ -40,6 +48,22 @@ func main() {
 		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
+<<<<<<< HEAD
+=======
+	// Initialize Stripe client
+	stripe.Key = stripeKey
+
+	// Initialize services
+	agentService := agents.NewAgentService(stripeKey, hourlyMeterID)
+
+	scraperService := scraper.NewScraperService()
+	client, err := client.NewClient()
+	if err != nil {
+		log.Fatalf("Failed to initialize client: %v", err)
+	}
+	actionsService := actions.NewActionsService(client)
+
+>>>>>>> 857b1ccc (Removed db vector from eliza)
 	// Initialize and start the scheduler service
 	schedulerService := scheduler.NewScheduler()
 	schedulerService.Start()
