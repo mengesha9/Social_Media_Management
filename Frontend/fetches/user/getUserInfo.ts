@@ -20,6 +20,7 @@ export async function getUserInfo() {
       onboardingProcess: true,
     },
   })
+
   if (!user) {
     return { data: null, error: "User not found" }
   }

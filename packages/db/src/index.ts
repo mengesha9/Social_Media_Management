@@ -6,9 +6,9 @@ import * as schema from "./schema"
 config()
 
 // Global declaration to maintain a singleton connection
-declare global {
-  var postgresClient: ReturnType<typeof postgres> | undefined
-}
+// declare global {
+//   var postgresClient: ReturnType<typeof postgres> | undefined
+// }
 
 let dbUrl = process.env.DATABASE_URL
 let transDbUrl = process.env.TRANSACTION_DATABASE_URL
@@ -113,11 +113,11 @@ export const {
 export type { BusinessFile } from "./schema/tracking/business-tracking-schema"
 
 // Add cleanup handler for proper connection closing
-if (process.env.NODE_ENV !== "production") {
-  // Handle Next.js fast refresh and server restarts
-  process.on("beforeExit", () => {
-    if (global.postgresClient) {
-      global.postgresClient.end()
-    }
-  })
-}
+// if (process.env.NODE_ENV !== "production") {
+//   // Handle Next.js fast refresh and server restarts
+//   process.on("beforeExit", () => {
+//     if (global.postgresClient) {
+//       global.postgresClient.end()
+//     }
+//   })
+// }

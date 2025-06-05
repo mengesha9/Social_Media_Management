@@ -1,4 +1,3 @@
-import { relations } from "drizzle-orm"
 import {
   boolean,
   integer,
@@ -9,9 +8,6 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { elizaAgentTable } from "../eliza/eliza-schema"
-import { businessesTable } from "../tracking/business-tracking-schema"
-import { processTable } from "../admin-dashboard/process-schema"
 
 const authSchema = pgSchema("auth")
 export const users = authSchema.table("users", {
