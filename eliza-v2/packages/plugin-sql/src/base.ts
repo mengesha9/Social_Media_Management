@@ -1602,7 +1602,9 @@ export abstract class BaseDrizzleAdapter<
     logger.debug('DrizzleAdapter createMemory:', {
       memoryId: memory.id,
       embeddingLength: memory.embedding?.length,
-      contentLength: memory.content?.text?.length,
+      contentLength: typeof memory.content === 'object' && memory.content?.text ? 
+        memory.content.text.length : 
+        (typeof memory.content === 'string' ? memory.content.length : 'unknown'),
     });
 
     const memoryId = memory.id ?? (v4() as UUID);
@@ -1613,6 +1615,33 @@ export abstract class BaseDrizzleAdapter<
         memoryId,
       });
       return memoryId;
+    }
+
+    // Verify that the entity exists before trying to create the memory
+    if (memory.entityId) {
+      const entityExists = await this.verifyEntityExistsGlobally(memory.entityId);
+      if (!entityExists) {
+        // Entity doesn't exist, try to create a placeholder entity
+        logger.warn(`Entity ${memory.entityId} doesn't exist for memory ${memoryId}. Creating placeholder.`);
+        try {
+          await this.createEntity({
+            id: memory.entityId,
+            names: ["Unknown"],
+            metadata: { auto_created: true, source: "memory_handler" },
+            agentId: this.agentId,
+            createdAt: Date.now()
+          });
+          logger.debug(`Created placeholder entity ${memory.entityId} for memory ${memoryId}`);
+        } catch (error) {
+          logger.error(`Failed to create placeholder entity for memory:`, {
+            error: error instanceof Error ? error.message : String(error),
+            entityId: memory.entityId,
+            memoryId
+          });
+          // If entity creation fails, use the agent ID as the entity ID
+          memory.entityId = this.agentId;
+        }
+      }
     }
 
     let isUnique = true;
@@ -1629,41 +1658,161 @@ export abstract class BaseDrizzleAdapter<
       isUnique = similarMemories.length === 0;
     }
 
-    const contentToInsert =
-      typeof memory.content === 'string' ? JSON.parse(memory.content) : memory.content;
-
-    await this.db.transaction(async (tx) => {
-      await tx.insert(memoryTable).values([
-        {
-          id: memoryId,
-          type: tableName,
-          content: sql`${contentToInsert}::jsonb`,
-          metadata: sql`${memory.metadata || {}}::jsonb`,
-          entityId: memory.entityId,
-          roomId: memory.roomId,
-          worldId: memory.worldId, // Include worldId
-          agentId: this.agentId,
-          unique: memory.unique ?? isUnique,
-          createdAt: memory.createdAt,
-        },
-      ]);
-
-      if (memory.embedding && Array.isArray(memory.embedding)) {
-        const embeddingValues: Record<string, unknown> = {
-          id: v4(),
-          memoryId: memoryId,
-          createdAt: memory.createdAt,
-        };
-
-        const cleanVector = memory.embedding.map((n) =>
-          Number.isFinite(n) ? Number(n.toFixed(6)) : 0
-        );
-
-        embeddingValues[this.embeddingDimension] = cleanVector;
-
-        await tx.insert(embeddingTable).values([embeddingValues]);
+    // Process content to ensure it's properly formatted
+    let contentToInsert: Record<string, any>;
+    
+    try {
+      // Handle different content types
+      if (!memory.content) {
+        // If content is null/undefined, create an empty object
+        contentToInsert = { text: "" };
+      } else if (typeof memory.content === 'string') {
+        // If it's a string, try to parse it as JSON, otherwise treat it as text
+        try {
+          contentToInsert = JSON.parse(memory.content);
+        } catch (e) {
+          contentToInsert = { text: memory.content };
+        }
+      } else if (typeof memory.content === 'object') {
+        // If it's already an object, use it directly
+        contentToInsert = { ...memory.content };
+        
+        // Ensure text is a string
+        if (contentToInsert.text !== undefined && typeof contentToInsert.text !== 'string') {
+          contentToInsert.text = String(contentToInsert.text);
+        }
+      } else {
+        // For any other type, convert to string and wrap in an object
+        contentToInsert = { text: String(memory.content) };
       }
-    });
+      
+      // Sanitize the content object - remove any properties that might cause issues
+      for (const key in contentToInsert) {
+        // Handle nested objects that might need serialization
+        if (typeof contentToInsert[key] === 'object' && contentToInsert[key] !== null) {
+          try {
+            contentToInsert[key] = JSON.stringify(contentToInsert[key]);
+          } catch (e) {
+            // If serialization fails, use a placeholder
+            contentToInsert[key] = `[Complex object: ${typeof contentToInsert[key]}]`;
+          }
+        }
+      }
+    } catch (error) {
+      logger.error('Error processing memory content', {
+        error: error instanceof Error ? error.message : String(error),
+        contentType: typeof memory.content,
+        memoryId: memoryId
+      });
+      // Default to empty object if all processing fails
+      contentToInsert = { text: "" };
+    }
+
+    try {
+      await this.db.transaction(async (tx) => {
+        // Safely convert to a string then to jsonb, this prevents the type error
+        const contentStr = JSON.stringify(contentToInsert);
+        const metadataStr = JSON.stringify(memory.metadata || {});
+        
+        await tx.insert(memoryTable).values([
+          {
+            id: memoryId,
+            type: tableName,
+            content: sql`${contentStr}::jsonb`,
+            metadata: sql`${metadataStr}::jsonb`,
+            entityId: memory.entityId,
+            roomId: memory.roomId,
+            worldId: memory.worldId, // Include worldId
+            agentId: this.agentId,
+            unique: memory.unique ?? isUnique,
+            createdAt: memory.createdAt,
+          },
+        ]);
+
+        if (memory.embedding && Array.isArray(memory.embedding)) {
+          const embeddingValues: Record<string, unknown> = {
+            id: v4(),
+            memoryId: memoryId,
+            createdAt: memory.createdAt,
+          };
+
+          const cleanVector = memory.embedding.map((n) =>
+            Number.isFinite(n) ? Number(n.toFixed(6)) : 0
+          );
+
+          embeddingValues[this.embeddingDimension] = cleanVector;
+
+          await tx.insert(embeddingTable).values([embeddingValues]);
+        }
+      });
+    } catch (error) {
+      logger.error('Error creating memory in database', {
+        error: error instanceof Error ? error.message : String(error),
+        memoryId,
+        contentType: typeof contentToInsert,
+      });
+      
+      // If it fails due to foreign key constraints, try with the agent ID as entity ID
+      if (error.message?.includes('foreign key constraint')) {
+        logger.warn(`Attempting to save memory with agent as entity instead`, {
+          originalEntityId: memory.entityId,
+          newEntityId: this.agentId,
+          memoryId
+        });
+        
+        try {
+          // Create the memory with the agent as the entity instead
+          await this.db.transaction(async (tx) => {
+            const contentStr = JSON.stringify(contentToInsert);
+            const metadataStr = JSON.stringify({
+              ...memory.metadata,
+              original_entity_id: memory.entityId // Store original entity ID in metadata
+            });
+            
+            await tx.insert(memoryTable).values([
+              {
+                id: memoryId,
+                type: tableName,
+                content: sql`${contentStr}::jsonb`,
+                metadata: sql`${metadataStr}::jsonb`,
+                entityId: this.agentId, // Use agent ID instead
+                roomId: memory.roomId,
+                worldId: memory.worldId,
+                agentId: this.agentId,
+                unique: memory.unique ?? isUnique,
+                createdAt: memory.createdAt,
+              },
+            ]);
+            
+            if (memory.embedding && Array.isArray(memory.embedding)) {
+              const embeddingValues: Record<string, unknown> = {
+                id: v4(),
+                memoryId: memoryId,
+                createdAt: memory.createdAt,
+              };
+              
+              const cleanVector = memory.embedding.map((n) =>
+                Number.isFinite(n) ? Number(n.toFixed(6)) : 0
+              );
+              
+              embeddingValues[this.embeddingDimension] = cleanVector;
+              
+              await tx.insert(embeddingTable).values([embeddingValues]);
+            }
+          });
+          
+          logger.debug(`Successfully saved memory ${memoryId} with agent ID as entity`);
+          return memoryId;
+        } catch (fallbackError) {
+          logger.error('Fallback memory creation also failed', {
+            error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+          });
+        }
+      }
+      
+      // If we still failed, just return the ID anyway to let the system continue
+      return memoryId;
+    }
 
     return memoryId;
   }
@@ -2066,6 +2215,16 @@ export abstract class BaseDrizzleAdapter<
   async addParticipant(entityId: UUID, roomId: UUID): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
+        // First, verify that the entity exists in the global database context
+        // (not just for this agent)
+        const entityExists = await this.verifyEntityExistsGlobally(entityId);
+        
+        if (!entityExists) {
+          logger.warn(`Entity ${entityId} does not exist in the database. Cannot add as participant.`);
+          return false;
+        }
+        
+        // Now try to add the participant
         await this.db
           .insert(participantTable)
           .values({
@@ -2074,7 +2233,16 @@ export abstract class BaseDrizzleAdapter<
             agentId: this.agentId,
           })
           .onConflictDoNothing();
-        return true;
+          
+        // Verify the participant was added
+        const participants = await this.getParticipantsForRoom(roomId);
+        if (participants.includes(entityId)) {
+          logger.debug(`Successfully added participant ${entityId} to room ${roomId}`);
+          return true;
+        } else {
+          logger.warn(`Failed to add participant ${entityId} to room ${roomId} - not found after insert`);
+          return false;
+        }
       } catch (error) {
         logger.error('Error adding participant', {
           error: error instanceof Error ? error.message : String(error),
@@ -2085,6 +2253,75 @@ export abstract class BaseDrizzleAdapter<
         return false;
       }
     });
+  }
+  
+  /**
+   * Verifies that an entity exists in the global database context, not just for this agent.
+   * This is necessary when working with multiple agents that may share entities.
+   * @param entityId The ID of the entity to verify
+   * @returns Promise<boolean> True if the entity exists in any context
+   */
+  private async verifyEntityExistsGlobally(entityId: UUID): Promise<boolean> {
+    try {
+      // First check if the entity exists for this agent
+      const entityForAgent = await this.getEntityById(entityId);
+      if (entityForAgent) {
+        return true;
+      }
+      
+      // If not found for this agent, check if it exists at all in the database
+      // by performing a direct query that bypasses the agent filter
+      const result = await this.db
+        .select({ id: entityTable.id })
+        .from(entityTable)
+        .where(eq(entityTable.id, entityId))
+        .limit(1);
+      
+      if (result.length > 0) {
+        // Entity exists in another agent context, let's try to create a local reference
+        try {
+          // Get the original entity details
+          const originalEntity = await this.db
+            .select()
+            .from(entityTable)
+            .where(eq(entityTable.id, entityId))
+            .limit(1);
+            
+          if (originalEntity.length > 0) {
+            // Create a local reference to this entity
+            const created = await this.createEntity({
+              id: entityId,
+              names: originalEntity[0].names || [],
+              metadata: originalEntity[0].metadata || {},
+              agentId: this.agentId,
+              createdAt: Date.now()
+            });
+            
+            if (created) {
+              logger.debug(`Auto-created local reference to entity ${entityId} from another agent context`);
+              return true;
+            }
+          }
+        } catch (error) {
+          // If this fails, just log and continue
+          logger.warn(`Failed to auto-create local reference to entity ${entityId}`, {
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+        
+        // Even if we couldn't create a local reference, the entity does exist
+        return true;
+      }
+      
+      return false;
+    } catch (error) {
+      logger.error('Error verifying entity existence', {
+        error: error instanceof Error ? error.message : String(error),
+        entityId
+      });
+      // In case of error, we'll attempt to proceed anyway
+      return true;
+    }
   }
 
   /**

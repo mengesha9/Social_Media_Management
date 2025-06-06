@@ -155,25 +155,20 @@ export class ClientBase {
         return;
       }
       
-      // Create a sanitized version of the tweet with guaranteed string values
-      const safeTweet: Tweet = {
-        ...tweet,
-        id: String(tweet.id),
-        text: tweet.text ? String(tweet.text) : '',
-        conversationId: tweet.conversationId ? String(tweet.conversationId) : String(tweet.id),
-        userId: tweet.userId ? String(tweet.userId) : '',
-        username: tweet.username ? String(tweet.username) : '',
-      };
+      // Deep clone to ensure proper JSON serialization
+      const safeTweet = JSON.parse(JSON.stringify(tweet));
+      
+      // Ensure all properties that should be strings are strings
+      if (safeTweet.id && typeof safeTweet.id !== 'string') {
+        safeTweet.id = String(safeTweet.id);
+      }
+      
+      if (safeTweet.text && typeof safeTweet.text !== 'string') {
+        safeTweet.text = String(safeTweet.text);
+      }
       
       // Set the cache with the cleaned tweet
-      if (this.profile && this.profile.username) {
-        await this.runtime.setCache<Tweet>(
-          `twitter/${String(this.profile.username)}/tweet/${safeTweet.id}`, 
-          safeTweet
-        );
-      } else {
-        logger.warn('Cannot cache tweet: profile or username is undefined');
-      }
+      await this.runtime.setCache<Tweet>(`twitter/${this.profile.username}/tweet/${safeTweet.id}`, safeTweet);
     } catch (error) {
       logger.error('Error caching tweet:', error);
       logger.error('Tweet data:', tweet ? { id: tweet.id, type: typeof tweet } : 'undefined');
@@ -547,17 +542,11 @@ export class ClientBase {
         // Read the cached search results from the file
 
         // Get the existing memories from the database
-        // Ensure all roomIds are properly converted to strings first
-        const safeRoomIds = cachedTimeline.map((tweet) => {
-          const conversationId = typeof tweet.conversationId === 'string' 
-            ? tweet.conversationId 
-            : tweet.conversationId ? String(tweet.conversationId) : String(tweet.id || '');
-          return createUniqueUuid(this.runtime, conversationId);
-        }).filter(Boolean); // Remove any invalid IDs
-        
         const existingMemories = await this.runtime.getMemoriesByRoomIds({
           tableName: 'messages',
-          roomIds: safeRoomIds,
+          roomIds: cachedTimeline.map((tweet) =>
+            createUniqueUuid(this.runtime, tweet.conversationId || '')
+          ),
         });
 
         //TODO: load tweets not in cache?
@@ -668,56 +657,18 @@ export class ClientBase {
 
       // Create a Set to store unique tweet IDs
       const tweetIdsToCheck = new Set<string>();
-      const roomIds = new Set<string>(); // Explicitly use string type for UUIDs
-      
-      logger.debug('Processing tweets for timeline');
-      
-      // Add sanitized tweet IDs to the Sets
+      const roomIds = new Set<UUID>();
+
+      // Add tweet IDs to the Set
       for (const tweet of allTweets) {
-        try {
-          // Ensure we have string IDs
-          const tweetIdStr = typeof tweet.id === 'string' ? tweet.id : String(tweet.id || '');
-          tweetIdsToCheck.add(tweetIdStr);
-          
-          // Get conversationId as string, falling back to tweet ID if needed
-          let conversationIdStr = '';
-          if (tweet.conversationId) {
-            conversationIdStr = typeof tweet.conversationId === 'string'
-              ? tweet.conversationId
-              : String(tweet.conversationId);
-          } else if (tweetIdStr) {
-            conversationIdStr = tweetIdStr;
-          }
-          
-          // Only create UUID if we have a valid string
-          if (conversationIdStr) {
-            const roomId = createUniqueUuid(this.runtime, conversationIdStr);
-            if (roomId && typeof roomId === 'string') {
-              roomIds.add(roomId);
-            }
-          }
-        } catch (error) {
-          logger.error('Error processing tweet for ID sets:', error);
-          // Continue with next tweet
-        }
+        tweetIdsToCheck.add(tweet.id);
+        roomIds.add(createUniqueUuid(this.runtime, tweet.conversationId));
       }
-      
-      logger.debug(`Processed ${tweetIdsToCheck.size} tweet IDs and ${roomIds.size} room IDs`);
 
       // Check the existing memories in the database
-      // Convert Set to Array and ensure all elements are valid UUID strings
-      const validRoomIds = Array.from(roomIds).filter(id => 
-        id && typeof id === 'string' && id.length > 0
-      ) as UUID[];
-      
-      if (validRoomIds.length === 0) {
-        logger.warn('No valid room IDs found for memory lookup');
-        return; // Early return if we have no valid IDs
-      }
-      
       const existingMemories = await this.runtime.getMemoriesByRoomIds({
         tableName: 'messages',
-        roomIds: validRoomIds,
+        roomIds: Array.from(roomIds),
       });
 
       // Create a Set to store the existing memory IDs
@@ -742,35 +693,28 @@ export class ClientBase {
           continue;
         }
 
-        // Ensure userId is a string
-        const userIdStr = typeof tweet.userId === 'string' ? tweet.userId : String(tweet.userId || '');
-        
         // Create a world for this Twitter user if it doesn't exist
-        const worldId = createUniqueUuid(this.runtime, userIdStr) as UUID;
+        const worldId = createUniqueUuid(this.runtime, tweet.userId) as UUID;
         await this.runtime.ensureWorldExists({
           id: worldId,
-          name: `${tweet.username || 'Unknown'}'s Twitter`,
+          name: `${tweet.username}'s Twitter`,
           agentId: this.runtime.agentId,
-          serverId: userIdStr,
+          serverId: tweet.userId,
           metadata: {
-            ownership: { ownerId: userIdStr },
+            ownership: { ownerId: tweet.userId },
             twitter: {
-              username: tweet.username || 'unknown',
-              id: userIdStr,
+              username: tweet.username,
+              id: tweet.userId,
             },
           },
         });
 
-        // Ensure conversationId is a string
-        const conversationIdStr = typeof tweet.conversationId === 'string' 
-          ? tweet.conversationId 
-          : String(tweet.conversationId || tweet.id || '');
-        const roomId = createUniqueUuid(this.runtime, conversationIdStr);
+        const roomId = createUniqueUuid(this.runtime, tweet.conversationId);
 
         const entityId =
           tweet.userId === this.profile.id
             ? this.runtime.agentId
-            : createUniqueUuid(this.runtime, userIdStr);
+            : createUniqueUuid(this.runtime, tweet.userId);
 
         // Ensure the entity exists with proper world association
         await this.runtime.ensureConnection({
@@ -783,27 +727,23 @@ export class ClientBase {
           worldId: worldId,
         });
 
-        // Ensure all text fields are strings and IDs are properly formatted
         const content = {
-          text: typeof tweet.text === 'string' ? tweet.text : String(tweet.text || ''),
-          url: typeof tweet.permanentUrl === 'string' ? tweet.permanentUrl : String(tweet.permanentUrl || ''),
+          text: tweet.text,
+          url: tweet.permanentUrl,
           source: 'twitter',
           inReplyTo: tweet.inReplyToStatusId
-            ? createUniqueUuid(this.runtime, String(tweet.inReplyToStatusId))
+            ? createUniqueUuid(this.runtime, tweet.inReplyToStatusId)
             : undefined,
         } as Content;
 
-        const tweetIdStr = typeof tweet.id === 'string' ? tweet.id : String(tweet.id || '');
-        const timestamp = tweet.timestamp ? Number(tweet.timestamp) * 1000 : Date.now();
-
         await this.runtime.createMemory(
           {
-            id: createUniqueUuid(this.runtime, tweetIdStr),
+            id: createUniqueUuid(this.runtime, tweet.id),
             entityId,
             content: content,
             agentId: this.runtime.agentId,
             roomId,
-            createdAt: timestamp,
+            createdAt: tweet.timestamp ? tweet.timestamp * 1000 : Date.now(),
           },
           'messages'
         );
@@ -1016,4 +956,3 @@ export class ClientBase {
     };
   }
 }
-//test comment
