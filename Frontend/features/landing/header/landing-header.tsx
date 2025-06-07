@@ -49,7 +49,7 @@ const socialItems = [
 ]
 
 const SocialMediaCard = ({ logo, text }: { logo: string; text: string }) => (
-  <div className="mx-2 flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2 dark:border-neutral-800 dark:bg-neutral-900">
+  <div className="bg-card mx-2 flex items-center gap-3 rounded-lg border px-4 py-2">
     <Image src={logo} alt={text} width={20} height={20} className="h-5 w-5" />
     <span className="text-sm font-medium">{text}</span>
   </div>
@@ -78,7 +78,6 @@ const SectionHeader: React.FC = () => {
   return (
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
-        {/* <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 sm:min-h-[80vh] sm:items-center sm:justify-start sm:px-6 sm:pt-[20vh] md:pt-[25vh] lg:justify-center lg:px-8 lg:pt-0"> */}
         {/* shimmer button */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -106,13 +105,13 @@ const SectionHeader: React.FC = () => {
           title={
             <LayoutGroup>
               <div className="flex w-full flex-col">
-                <div className="font-regular mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.25rem,6vw,3rem)] leading-tight tracking-tight whitespace-nowrap text-neutral-900 sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)] dark:text-neutral-100">
+                <div className="font-regular text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.25rem,6vw,3rem)] leading-tight tracking-tight whitespace-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)]">
                   {textContent.heading1}
                 </div>
                 <div className="font-regular flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
                   <WordListSwap
                     texts={textContent.rotatingTexts}
-                    mainClassName="px-2 sm:px-2 md:px-3 bg-[#9153c5] text-white overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
+                    mainClassName="px-2 sm:px-2 md:px-3 bg-primary text-primary-foreground overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
                     staggerFrom="last"
                     loop
                     auto
@@ -159,9 +158,9 @@ const SectionHeader: React.FC = () => {
                 <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="default"
-                className="col-span-2"
+                className="bg-accent-background hover:bg-accent col-span-2 border"
                 onClick={() => router.push("/contact")}
               >
                 Get in touch <ArrowRightIcon />
