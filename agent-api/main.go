@@ -7,21 +7,13 @@ import (
 	"time"
 
 	"agentapi/api"
-	"agentapi/api/action"
-	"agentapi/api/client"
-	"agentapi/api/scrapper"
-	"agentapi/api/twitter_scraper"
-	"agentapi/config"
 	"agentapi/middleware"
 	"agentapi/scheduler"
 	service "agentapi/services"
-	"agentapi/services/actions"
-	"agentapi/services/scraper"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
-	"github.com/stripe/stripe-go/v81"
 )
 
 func main() {
@@ -36,23 +28,11 @@ func main() {
 		log.Printf("SUPABASE_JWT_SECRET is set to %s", jwt)
 	}
 
-	eliza := os.Getenv("ELIZA_SECRET")
-	if eliza == "" {
-		log.Fatalf("ELIZA_SECRET is not set")
+	expressSecret := os.Getenv("EXPRESS_SECRET")
+	if expressSecret == "" {
+		log.Fatalf("EXPRESS_SECRET is not set")
 	} else {
-		log.Printf("ELIZA_SECRET is set to %s", eliza)
-	}
-
-	scraperSecret := os.Getenv("SCRAPER_SECRET")
-	if scraperSecret == "" {
-		log.Fatalf("SCRAPER_SECRET is not set")
-	} else {
-		log.Printf("SCRAPER_SECRET is set to %s", scraperSecret)
-	}
-
-	stripeKey := os.Getenv("STRIPE_SK")
-	if stripeKey == "" {
-		log.Fatalf("STRIPE_SK is not set")
+		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 	}
 
 	elizaSecret := os.Getenv("ELIZA_SECRET")
@@ -60,44 +40,21 @@ func main() {
 		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
-	// Initialize Stripe client
-	stripe.Key = stripeKey
-
-	db, err := config.InitializeDatabase()
-	if err != nil {
-		log.Fatalf("Failed to initialize database: %v", err)
-	}
-	defer db.Close()
-
-	// Initialize services
-	scraperService := scraper.NewScraperService()
-	client, err := client.NewClient()
-	if err != nil {
-		log.Fatalf("Failed to initialize client: %v", err)
-	}
-	actionsService := actions.NewActionsService(client)
-
 	// Initialize and start the scheduler service
 	schedulerService := scheduler.NewScheduler()
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
-	actionsHandler := action.NewActionsHandler(actionsService)
-	scrapperHandler := scrapper.NewHandler()
-	twitterScraperHandler := twitter_scraper.NewHandler(scraperService, client)
-
 	// ! New creation of handlers and services
 
 	elizaService := service.NewElizaService(elizaSecret)
-	elizaHandler := api.NewElizaHandler(elizaService, client)
+	elizaHandler := api.NewElizaHandler(elizaService)
 
-	characterService := service.NewCharacterService(client, elizaService)
+	characterService := service.NewCharacterService(elizaService)
 	characterHandler := api.NewCharacterHandler(characterService)
 
 	authService := service.NewAuthService()
 	authHandler := api.NewAuthHandler(authService)
-
-	stripeHandler := api.NewStripeHandler()
 
 	// ! End new creation of handlers and services
 
@@ -124,8 +81,6 @@ func main() {
 	// sigma is eliza stuff
 	// delta is internal character optimization and modifictaion
 
-	// starting all new ig fml
-	// ! start new routes
 	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
@@ -139,34 +94,6 @@ func main() {
 	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
-
-	// stripe endpoint fml
-	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
-
-	// ! end new routes
-
-	// New action routes
-	elizaAuth.HandleFunc("/actions/register", actionsHandler.RegisterAction).Methods("POST")
-	userAuth.HandleFunc("/actions/{id}/approve", actionsHandler.ApprovePendingAction).Methods("POST")
-	userAuth.HandleFunc("/actions/{id}/cancel", actionsHandler.CancelPendingAction).Methods("POST")
-	// hit when an action is created without need for approval
-
-	// Add scrapper endpoint
-	userAuth.HandleFunc("/scrapper/start", scrapperHandler.HandleStart).Methods("POST")
-
-	// create analytics job
-	userAuth.HandleFunc("/analytics/submit-raw-job", twitterScraperHandler.SubmitRawAnalyticsJob).Methods("POST")
-
-	// Twitter scraper routes
-	userAuth.HandleFunc("/twitter-scraper/jobs", twitterScraperHandler.SubmitScrapingJob).Methods("POST")
-	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.GetJobStatus).Methods("GET")
-	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}/results", twitterScraperHandler.GetJobResults).Methods("GET")
-	userAuth.HandleFunc("/twitter-scraper/jobs/{jobId}", twitterScraperHandler.CancelJob).Methods("DELETE")
-
-	// this is the callback for the agent analytics job, it updates the timeseries data, and then updates the agents top tweets
-	scraperAuth.HandleFunc("/twitter-scraper/agent/analytics/{agentId}/update-table", twitterScraperHandler.UpdateAnalyticsTable).Methods("POST")
-
-	log.Println("Starting agent API server on :8080...")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",
@@ -209,35 +136,6 @@ func main() {
 	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
 	go func() {
-		log.Println("Starting health check for agent runner...")
-		maxRetries := 30
-		retryCount := 0
-
-		for {
-			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to agent runner after %d attempts. Continuing anyway...", maxRetries)
-				return
-			}
-
-			r, err := http.Get("http://eliza:3000/")
-			if err != nil {
-				log.Printf("Agent runner not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-				retryCount++
-				time.Sleep(10 * time.Second)
-				continue
-			}
-
-			if r.StatusCode == 200 {
-				log.Println("Agent runner is healthy!")
-				return
-			}
-
-			log.Printf("Agent runner returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
-			retryCount++
-			time.Sleep(10 * time.Second)
-		}
-	}()
-	go func() {
 		log.Println("Starting health check for eliza-v2...")
 		maxRetries := 30
 		retryCount := 0
@@ -277,7 +175,17 @@ func main() {
 				return
 			}
 
-			r, err := http.Get("http://express-api:8081/health")
+			req, err := http.NewRequest("GET", "http://express-api:8081/health", nil)
+			if err != nil {
+				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+			req.Header.Set("X-Express-Secret", expressSecret)
+
+			client := &http.Client{}
+			r, err := client.Do(req)
 			if err != nil {
 				log.Printf("Express API not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
@@ -297,7 +205,7 @@ func main() {
 	}()
 
 	log.Printf("Starting HTTP server on :8080")
-	err = http.ListenAndServe(":8080", handlers.CORS(
+	err := http.ListenAndServe(":8080", handlers.CORS(
 		originsOk,
 		headersOk,
 		methodsOk,

@@ -82,6 +82,7 @@ export class TwitterTimelineClient {
       // if it has used its like, and there isn't a timeout already set, set one
       if (!this.likeTimeout && !this.canLike) {
         this.likeTimeout = setTimeout(() => {
+          logger.info("We can now like!")
           this.canLike = true;
           this.likeTimeout = null;
         }, likeTimeout);
@@ -90,6 +91,7 @@ export class TwitterTimelineClient {
       // if it has used its repost, and there isn't a timeout already set, set one
       if (!this.repostTimeout && !this.canRepost) {
         this.repostTimeout = setTimeout(() => {
+          logger.info("We can now repost!")
           this.canRepost = true;
           this.repostTimeout = null;
         }, repostTimeout);
@@ -98,6 +100,7 @@ export class TwitterTimelineClient {
       // if it has used its quote, and there isn't a timeout already set, set one
       if (!this.quoteTimeout && !this.canQuote) {
         this.quoteTimeout = setTimeout(() => {
+          logger.info("We can now quote!")
           this.canQuote = true;
           this.quoteTimeout = null;
         }, quoteTimeout);
@@ -106,6 +109,7 @@ export class TwitterTimelineClient {
       // if it has used its reply, and there isn't a timeout already set, set one
       if (!this.replyTimeout && !this.canReply) {
         this.replyTimeout = setTimeout(() => {
+          logger.info("We can now reply!")
           this.canReply = true;
           this.replyTimeout = null;
         }, replyTimeout);
@@ -263,7 +267,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
           roomId: roomId,
         });
       } catch (error) {
-        logger.error(`Error processing tweet ${tweet.id}:`, error);
+        logger.error(`Error processing tweet on line 270: ${tweet.id}:`, error);
         continue;
       }
     }
@@ -338,32 +342,44 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
         if (actionResponse.like && this.runtime.getSetting('LIKE_BEHAVIOR') !== 'disabled') {
           if (this.canLike) {
             this.handleLikeAction(tweet);
+            logger.info("Setting canLike to false")
             this.canLike = false;
+          } else {
+            logger.log(`Cannot like tweet ${tweet.id} because it has been used recently`);
           }
         }
 
         if (actionResponse.retweet && this.runtime.getSetting('REPOST_BEHAVIOR') !== 'disabled') {
           if (this.canRepost) {
             this.handleRetweetAction(tweet);
+            logger.info("Setting canRepost to false")
             this.canRepost = false;
+          } else {
+            logger.log(`Cannot repost tweet ${tweet.id} because it has been used recently`);
           }
         }
 
         if (actionResponse.quote && this.runtime.getSetting('QUOTE_BEHAVIOR') !== 'disabled') {
           if (this.canQuote) {
             this.handleQuoteAction(tweet);
+            logger.info("Setting canQuote to false")
             this.canQuote = false;
+          } else {
+            logger.log(`Cannot quote tweet ${tweet.id} because it has been used recently`);
           }
         }
 
         if (actionResponse.reply && this.runtime.getSetting('REPLY_BEHAVIOR') !== 'disabled') {
           if (this.canReply) {
             this.handleReplyAction(tweet);
+            logger.info("Setting canReply to false")
             this.canReply = false;
+          } else {
+            logger.log(`Cannot reply to tweet ${tweet.id} because it has been used recently`);
           }
         }
       } catch (error) {
-        logger.error(`Error processing tweet ${tweet.id}:`, error);
+        logger.error(`Error processing tweet on line 382: ${tweet.id}:`, error);
         continue;
       }
     }
@@ -397,6 +413,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
   async handleLikeAction(tweet: Tweet) {
     try {
       if (this.runtime.getSetting('LIKE_BEHAVIOR') === 'approval') {
+        logger.log(`Adding like action to database for tweet ${tweet.id}`);
         db.insert(actionsTable).values({
           agentId: this.runtime.agentId as string,
           type: 'like',
@@ -406,6 +423,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
         });
         return;
       } else {
+        logger.log(`Liking tweet ${tweet.id}`);
         await this.twitterClient.likeTweet(tweet.id);
         db.insert(actionsTable).values({
           agentId: this.runtime.agentId as string,
@@ -424,6 +442,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
   async handleRetweetAction(tweet: Tweet) {
     try {
       if (this.runtime.getSetting('REPOST_BEHAVIOR') === 'approval') {
+        logger.log(`Adding repost action to database for tweet ${tweet.id}`);
         db.insert(actionsTable).values({
           agentId: this.runtime.agentId as string,
           type: 'repost',
@@ -432,6 +451,7 @@ Choose any combination of [LIKE], [RETWEET], [QUOTE], and [REPLY] that are appro
           data: { tweet },
         });
       } else {
+        logger.log(`Reposting tweet ${tweet.id}`);
         await this.twitterClient.retweet(tweet.id);
         db.insert(actionsTable).values({
           agentId: this.runtime.agentId as string,
@@ -469,6 +489,7 @@ ${tweet.text}`;
 
       if (responseObject.post) {
         if (this.runtime.getSetting('QUOTE_BEHAVIOR') === 'approval') {
+          logger.log(`Adding quote action to database for tweet ${tweet.id}`);
           db.insert(actionsTable).values({
             agentId: this.runtime.agentId as string,
             type: 'quote',
@@ -478,6 +499,7 @@ ${tweet.text}`;
           });
           return;
         }
+        logger.log(`Quoting tweet ${tweet.id}`);
         const result = await this.client.requestQueue.add(
           async () => await this.twitterClient.sendQuoteTweet(responseObject.post, tweet.id)
         );
@@ -541,6 +563,7 @@ ${tweet.text}`;
 
       if (responseObject.post) {
         if (this.runtime.getSetting('REPLY_BEHAVIOR') === 'approval') {
+          logger.log(`Adding reply action to database for tweet ${tweet.id}`);
           db.insert(actionsTable).values({
             agentId: this.runtime.agentId as string,
             type: 'reply',
@@ -550,7 +573,8 @@ ${tweet.text}`;
           });
           return;
         }
-        const tweetResult = await sendTweet(this.client, responseObject.post, [], tweet.id);
+        logger.log(`Replying to tweet ${tweet.id}`);
+          const tweetResult = await sendTweet(this.client, responseObject.post, [], tweet.id);
 
         if (!tweetResult) {
           throw new Error('Failed to get tweet result from response');
