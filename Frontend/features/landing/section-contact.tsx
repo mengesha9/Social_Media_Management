@@ -133,6 +133,7 @@ const PartnershipsCalendar = ({ isActive }: { isActive: boolean }) => {
 
 const ContactForm = () => {
   const [didSubmit, setDidSubmit] = useState<boolean | null>(null)
+  const { theme } = useTheme()
 
   useEffect(() => {
     const didSubmit = localStorage.getItem("did_submit_contact") === "true"
@@ -159,30 +160,71 @@ const ContactForm = () => {
           </p>
         </div>
 
-        {/* Go High Level form - can't touch or mess with this */}
-        <iframe
-          src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
-          style={{
-            width: "100%",
-            height: "500px",
-            overflow: "hidden",
-            border: "none",
-            borderRadius: "3px",
-          }}
-          id="inline-477aek7QMyrAPnJpEmFO"
-          data-layout="{'id':'INLINE'}"
-          data-trigger-type="alwaysShow"
-          data-trigger-value=""
-          data-activation-type="alwaysActivated"
-          data-activation-value=""
-          data-deactivation-type="neverDeactivate"
-          data-deactivation-value=""
-          data-form-name="Contact form"
-          data-layout-iframe-id="inline-477aek7QMyrAPnJpEmFO"
-          data-form-id="477aek7QMyrAPnJpEmFO"
-          title="Contact form"
-        ></iframe>
-        <script src="https://link.msgsndr.com/js/form_embed.js"></script>
+        {/* Go High Level form with dark mode support */}
+        <div
+          className={cn("ghl-form-container", theme === "dark" && "dark-theme")}
+        >
+          <iframe
+            src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
+            style={{
+              width: "100%",
+              height: "500px",
+              overflow: "hidden",
+              border: "none",
+              borderRadius: "3px",
+            }}
+            id="inline-477aek7QMyrAPnJpEmFO"
+            data-layout="{'id':'INLINE'}"
+            data-trigger-type="alwaysShow"
+            data-trigger-value=""
+            data-activation-type="alwaysActivated"
+            data-activation-value=""
+            data-deactivation-type="neverDeactivate"
+            data-deactivation-value=""
+            data-form-name="Contact form"
+            data-layout-iframe-id="inline-477aek7QMyrAPnJpEmFO"
+            data-form-id="477aek7QMyrAPnJpEmFO"
+            title="Contact form"
+          />
+          <script src="https://link.msgsndr.com/js/form_embed.js"></script>
+
+          {/* Bullshit dark mode CSS injection that we need to do because GHL is a piece of shit */}
+          <style jsx global>{`
+            .ghl-form-container {
+              transition: all 0.3s ease;
+            }
+
+            ${theme === "dark"
+              ? `
+              .dark-theme iframe {
+                filter: invert(0.92) hue-rotate(150deg) brightness(1.2) contrast(0.8) saturate(1.3);
+                background: hsl(var(--background)) !important;
+                border-radius: 6px;
+              }
+              
+              .dark-theme iframe img,
+              .dark-theme iframe video,
+              .dark-theme iframe [style*="background-image"] {
+                filter: invert(1) hue-rotate(150deg);
+              }
+              
+              /* Ensure the iframe blends well with dark theme */
+              .dark-theme iframe::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: hsl(var(--background));
+                opacity: 0.1;
+                pointer-events: none;
+                z-index: 1;
+              }
+            `
+              : ""}
+          `}</style>
+        </div>
       </div>
     </div>
   )
