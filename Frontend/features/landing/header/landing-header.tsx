@@ -2,14 +2,12 @@
 
 import { Button } from "@/components/ui/button"
 import { BorderBeam } from "@/features/landing/components/border-beam"
-import { Marquee } from "@/features/landing/components/marquee"
 import WordListSwap from "@/features/landing/components/word-list-swap"
 import Header from "@/features/landing/header/header"
 import { TypingAnimation } from "@/features/landing/header/typing-animation"
 import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { LayoutGroup, motion } from "motion/react"
-import Image from "next/image"
 import { useRouter } from "next/navigation"
 import React from "react"
 import SectionValidation from "../section-validation"
@@ -127,24 +125,6 @@ const SectionHeader: React.FC = () => {
             </div>
           </motion.div>
         </div>
-
-        {/* social strip: hidden on xs, appears from sm up and centered */}
-        {/* <div className="mt-8 hidden w-full justify-center sm:flex">
-          <div className="relative w-full max-w-[600px] overflow-hidden">
-            <Marquee className="mb-4 [--duration:40s]">
-              {socialItems.slice(0, socialItems.length / 2).map((item, i) => (
-                <SocialMediaCard key={i} {...item} />
-              ))}
-            </Marquee>
-            <Marquee reverse className="w-fit [--duration:40s]">
-              {socialItems.slice(socialItems.length / 2).map((item, i) => (
-                <SocialMediaCard key={i} {...item} />
-              ))}
-            </Marquee>
-            <div className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l" />
-          </div>
-        </div> */}
       </div>
       <div className="pt-20 pb-16 lg:pt-32">
         <SectionValidation />
