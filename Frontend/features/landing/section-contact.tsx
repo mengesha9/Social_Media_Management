@@ -238,6 +238,7 @@ const SectionContact = () => {
     founders: false,
     demo: false,
   })
+  const { theme } = useTheme()
 
   const copyToClipboard = async (value: string, key: string) => {
     if (!navigator.clipboard) {
@@ -266,6 +267,29 @@ const SectionContact = () => {
     return () => clearTimeout(timer)
   }, [copied])
 
+  // Dynamic dot pattern color based on theme - using CSS custom properties
+  const getDotPatternColor = () => {
+    if (typeof window === "undefined") return "rgba(100, 100, 100, 0.6)"
+    const element = document.documentElement
+    const patternColor = getComputedStyle(element)
+      .getPropertyValue("--color-pattern-dots")
+      .trim()
+    return (
+      patternColor ||
+      (theme === "dark"
+        ? "rgba(200, 200, 200, 0.4)"
+        : "rgba(100, 100, 100, 0.6)")
+    )
+  }
+
+  const [dotPatternColor, setDotPatternColor] = useState(() =>
+    getDotPatternColor()
+  )
+
+  useEffect(() => {
+    setDotPatternColor(getDotPatternColor())
+  }, [theme])
+
   return (
     <div
       id="contact"
@@ -283,7 +307,7 @@ const SectionContact = () => {
       <div
         className="pointer-events-none absolute top-0 left-0 h-[60%] w-full opacity-20"
         style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='2' fill='rgba(100, 100, 100, 0.6)'/%3E%3C/svg%3E")`,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='2' fill='${encodeURIComponent(dotPatternColor)}'/%3E%3C/svg%3E")`,
           backgroundSize: "24px 24px",
           maskImage:
             "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
