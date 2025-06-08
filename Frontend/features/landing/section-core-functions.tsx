@@ -3,9 +3,15 @@ import Image from "next/image"
 import { motion } from "motion/react"
 import { TextRevealSize } from "./ui/text-reveal-size"
 
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
+import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
+import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+import FacebookIcon from "@/components/interface/brand-icons/facebook-icon"
+
 const platforms = [
   {
-    src: "/branding/external/landing/team/x.svg",
+    IconComponent: TwitterIcon,
     alt: "Twitter",
     title: "Twitter Automation",
     description:
@@ -13,7 +19,7 @@ const platforms = [
     comingSoon: false,
   },
   {
-    src: "/branding/external/landing/team/linkedin.svg",
+    IconComponent: LinkedInIcon,
     alt: "LinkedIn",
     title: "LinkedIn Outreach",
     description:
@@ -21,7 +27,7 @@ const platforms = [
     comingSoon: true,
   },
   {
-    src: "/branding/external/landing/team/facebook.svg",
+    IconComponent: FacebookIcon,
     alt: "Facebook",
     title: "Facebook Community Engagement",
     description:
@@ -29,7 +35,7 @@ const platforms = [
     comingSoon: true,
   },
   {
-    src: "/branding/external/landing/team/instagram.svg",
+    IconComponent: InstagramIcon,
     alt: "Instagram",
     title: "Instagram Consistency",
     description:
@@ -37,7 +43,7 @@ const platforms = [
     comingSoon: true,
   },
   {
-    src: "/branding/external/landing/team/discord.svg",
+    IconComponent: DiscordIcon,
     alt: "Discord",
     title: "Discord Moderation",
     description:
@@ -81,7 +87,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
         <div className="flex flex-col items-center justify-center gap-6 sm:gap-8">
           {/* Header */}
           <div className="mx-auto w-full max-w-2xl px-4 text-center sm:px-6">
-            <h3 className="mt-2 pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
+            <h3 className="text-foreground mt-2 pb-3 text-3xl font-bold tracking-tight sm:text-4xl">
               Core Functions
             </h3>
             <p className="text-muted-foreground mx-auto mt-2 max-w-lg">
@@ -151,20 +157,12 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
                           transform="rotate(-90 30 30)"
                         />
                       </svg>
-
-                      {/* Icon itself - dulled when not Twitter */}
                       <div
-                        className={`z-10 flex items-center justify-center rounded-full ${
+                        className={`text-muted-foreground z-10 flex items-center justify-center rounded-full ${
                           idx !== 0 ? "opacity-50" : "opacity-100"
                         }`}
                       >
-                        <Image
-                          src={platform.src}
-                          alt={platform.alt}
-                          width={20}
-                          height={20}
-                          className="h-[18px] w-[18px] sm:h-[20px] sm:w-[20px]"
-                        />
+                        <platform.IconComponent className="h-5 w-5 sm:h-6 sm:w-6" />
                       </div>
                     </motion.div>
 
