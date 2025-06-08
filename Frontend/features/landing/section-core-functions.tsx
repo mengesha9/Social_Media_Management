@@ -101,8 +101,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
             {platforms.map((platform, idx) => {
               const isActive = idx === activeIndex
               const isDone = idx < activeIndex
-              const ringColor =
-                idx === platforms.length - 1 ? "#a855f7" : "#7e22ce"
+              const ringColor = "hsl(var(--primary))"
 
               return (
                 <React.Fragment key={idx}>
@@ -128,7 +127,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
                           cx="30"
                           cy="30"
                           r={radius}
-                          stroke="#e5e7eb"
+                          stroke="hsl(var(--border))"
                           strokeWidth={baseStroke}
                           fill="none"
                         />
@@ -171,7 +170,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
                         {platform.alt}
                       </span>
                       {platform.comingSoon && (
-                        <span className="text-[8px] font-medium text-gray-500 sm:text-[9px]">
+                        <span className="text-muted-foreground text-[8px] font-medium sm:text-[9px]">
                           Coming Soon
                         </span>
                       )}
@@ -184,7 +183,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
                       initial={{ scaleX: 0 }}
                       animate={isDone ? { scaleX: 1 } : { scaleX: 0 }}
                       transition={{ duration: 0.4, ease: "easeInOut" }}
-                      className="hidden h-1 w-10 -translate-y-2 rounded-full bg-gray-200 sm:block"
+                      className="bg-border hidden h-1 w-10 -translate-y-2 rounded-full sm:block"
                     />
                   )}
                 </React.Fragment>
