@@ -17,7 +17,6 @@
  * @since 1.0.0
  */
 
-import Logo from "@/components/interface/logo"
 import { buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import "@/styles/auth-styles.css"
