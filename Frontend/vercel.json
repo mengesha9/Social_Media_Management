@@ -1,3 +1,4 @@
 {
-  "installCommand": "if [ -f ../pnpm-workspace.yaml ]; then cd .. && pnpm install; else pnpm install; fi"
+  "installCommand": "cd .. && pnpm install",
+  "buildCommand": "pnpm build"
 }
