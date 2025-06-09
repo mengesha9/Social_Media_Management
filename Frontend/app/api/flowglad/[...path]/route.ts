@@ -1,5 +1,4 @@
 "use server"
-
 import { flowgladServer } from "@/flowglad"
 import { createAppRouterRouteHandler } from "@flowglad/nextjs/server"
 

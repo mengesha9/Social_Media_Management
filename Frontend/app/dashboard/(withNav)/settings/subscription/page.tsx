@@ -1,11 +1,31 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import BillingPageWrapper from "@/components/custom/billing-page-wrapper"
+import { createClient } from "@/lib/supabase/server"
+import { redirect } from "next/navigation"
+import SubscriptionView from "./subscription-view"
+import { db } from "@squib/db"
+import { usersTable } from "@squib/db/src/schema"
+import { eq } from "drizzle-orm"
+import { toast } from "@/utils/toast"
+export default async function SubscriptionPage() {
 
-export default async function page() {
-  const { data, error } = await getUserInfo()
-  if (error || !data) {
-    return <div>Error: {error || "Unknown error"}</div>
+  const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  
+  if (authError || !user) {
+    redirect("/accounts/sign-in")
+  }
+
+
+  const [userData] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, user.id))
+    .limit(1)
+
+  if (!userData) {
+    return (
+      toast({title: "Error", description: "User profile not found. Please contact support."})
+    )
   }
 
   return (
@@ -17,7 +37,9 @@ export default async function page() {
           Manage your subscription plan, billing details, and agent allocation
         </p>
       </div>
-      <BillingPageWrapper />
+      
+      {/* Pass user data to client component */}
+      <SubscriptionView user={userData} />
     </div>
   )
 }

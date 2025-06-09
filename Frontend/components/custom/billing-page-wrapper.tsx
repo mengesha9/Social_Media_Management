@@ -20,10 +20,11 @@ export default function BillingPageWrapper() {
     mediaQuery.addEventListener("change", handleChange)
     return () => mediaQuery.removeEventListener("change", handleChange)
   }, [])
-  
+    
   return (
     <FlowgladProvider loadBilling={true} theme={{ mode: themeMode }}>
       <BillingPage />
+      {/* <StripeCheckout /> */}
     </FlowgladProvider>
   )
 } 
