@@ -1,4 +1,4 @@
-import Router from "next/router"
+import { useRouter } from "next/navigation"
 import React, { useRef, useState, useEffect } from "react"
 
 // Define the Step interface for type safety
@@ -10,6 +10,7 @@ interface Step {
 }
 
 const SectionOnboarding = () => {
+  const router = useRouter()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
@@ -138,44 +139,54 @@ const SectionOnboarding = () => {
     isLast: boolean
   }) => (
     <div
-      className={`group relative mt-2 mb-8 max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border border-gray-100 bg-white px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-[2px] hover:scale-102 hover:shadow-xl sm:min-w-[360px] ${
+      className={`group border-border bg-card relative mt-2 mb-8 max-w-[400px] min-w-[320px] flex-shrink-0 overflow-hidden rounded-3xl border px-6 py-6 shadow-md transition-all duration-300 ease-out hover:-translate-y-[2px] hover:scale-102 hover:shadow-xl sm:min-w-[360px] ${
         itemIndex === 0 ? "ml-8" : ""
       } ${isLast ? "mr-8" : ""}`}
     >
       {/* Step Number Badge */}
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 shadow-sm">
-        <span className="text-lg font-bold text-black">{step.number}</span>
+      <div className="bg-muted mb-4 flex h-12 w-12 items-center justify-center rounded-xl shadow-sm">
+        <span className="text-card-foreground text-lg font-bold">
+          {step.number}
+        </span>
       </div>
 
       {/* Title */}
-      <h3 className="mb-3 text-xl font-bold text-gray-900">{step.title}</h3>
+      <h3 className="text-card-foreground mb-3 text-xl font-bold">
+        {step.title}
+      </h3>
 
       {/* Mock Interface Elements */}
       <div className="mb-4 space-y-4">
         {step.number === "01" && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-foreground-secondary text-sm font-medium">
                 Select Demo Time
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-[#9153C5] bg-[#9153C5]/5 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-[#9153C5]">
-                    Today
+                <div className="border-primary bg-primary/5 rounded-lg border px-3 py-2 text-center">
+                  <div className="text-primary text-xs font-medium">Today</div>
+                  <div className="text-foreground-secondary text-sm">
+                    2:00 PM
                   </div>
-                  <div className="text-sm text-gray-700">2:00 PM</div>
                 </div>
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-gray-500">Wed</div>
-                  <div className="text-sm text-gray-500">4:00 PM</div>
+                <div className="border-border bg-accent-background rounded-lg border px-3 py-2 text-center">
+                  <div className="text-muted-foreground text-xs font-medium">
+                    Wed
+                  </div>
+                  <div className="text-muted-foreground text-sm">4:00 PM</div>
                 </div>
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-gray-500">Thurs</div>
-                  <div className="text-sm text-gray-500">10:00 AM</div>
+                <div className="border-border bg-accent-background rounded-lg border px-3 py-2 text-center">
+                  <div className="text-muted-foreground text-xs font-medium">
+                    Thurs
+                  </div>
+                  <div className="text-muted-foreground text-sm">10:00 AM</div>
                 </div>
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-gray-500">Fri</div>
-                  <div className="text-sm text-gray-500">3:00 PM</div>
+                <div className="border-border bg-accent-background rounded-lg border px-3 py-2 text-center">
+                  <div className="text-muted-foreground text-xs font-medium">
+                    Fri
+                  </div>
+                  <div className="text-muted-foreground text-sm">3:00 PM</div>
                 </div>
               </div>
             </div>
@@ -185,10 +196,10 @@ const SectionOnboarding = () => {
         {step.number === "02" && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-foreground-secondary text-sm font-medium">
                 Brand Voice
               </label>
-              <div className="justify-left flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+              <div className="justify-left border-border bg-accent-background flex flex-wrap gap-2 rounded-lg border px-4 py-3">
                 <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
                   Professional
                 </span>
@@ -198,10 +209,10 @@ const SectionOnboarding = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-foreground-secondary text-sm font-medium">
                 Tone Preference
               </label>
-              <div className="justify-left flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+              <div className="justify-left border-border bg-accent-background flex flex-wrap gap-2 rounded-lg border px-4 py-3">
                 <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
                   Genuine
                 </span>
@@ -218,14 +229,14 @@ const SectionOnboarding = () => {
 
         {step.number === "03" && (
           <div className="space-y-3">
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <div className="border-border bg-accent-background rounded-lg border p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700">
+                <span className="text-foreground-secondary text-sm font-medium">
                   Curation Progress
                 </span>
-                <span className="text-sm text-gray-500">85%</span>
+                <span className="text-muted-foreground text-sm">85%</span>
               </div>
-              <div className="h-2 rounded-full bg-gray-200">
+              <div className="bg-muted h-2 rounded-full">
                 <div className="h-2 w-4/5 rounded-full bg-gradient-to-r from-[#9153C5] to-[#7C3AED]"></div>
               </div>
             </div>
@@ -235,12 +246,12 @@ const SectionOnboarding = () => {
         {step.number === "04" && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-foreground-secondary text-sm font-medium">
                 Activation Checklist
               </label>
               <div className="space-y-2">
-                <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2">
-                  <div className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-400">
+                <div className="bg-accent-background flex items-center gap-3 rounded-lg px-3 py-2">
+                  <div className="bg-muted-less flex h-4 w-4 items-center justify-center rounded-full">
                     <svg
                       className="h-2.5 w-2.5 text-white"
                       fill="currentColor"
@@ -253,10 +264,12 @@ const SectionOnboarding = () => {
                       />
                     </svg>
                   </div>
-                  <span className="text-sm text-gray-700">Agent Creation</span>
+                  <span className="text-foreground-secondary text-sm">
+                    Agent Creation
+                  </span>
                 </div>
-                <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2">
-                  <div className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-400">
+                <div className="bg-accent-background flex items-center gap-3 rounded-lg px-3 py-2">
+                  <div className="bg-muted-less flex h-4 w-4 items-center justify-center rounded-full">
                     <svg
                       className="h-2.5 w-2.5 text-white"
                       fill="currentColor"
@@ -269,13 +282,13 @@ const SectionOnboarding = () => {
                       />
                     </svg>
                   </div>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-foreground-secondary text-sm">
                     Agent Finetuning + Customization
                   </span>
                 </div>
 
                 <div className="flex items-center gap-3 rounded-lg bg-[#9153C5]/5 px-3 py-2">
-                  <div className="h-4 w-4 rounded-full border-2 border-gray-300"></div>
+                  <div className="border-border-hover h-4 w-4 rounded-full border-2"></div>
                   <span className="text-sm text-[#9153C5]">
                     Platform Onboarding
                   </span>
@@ -287,7 +300,7 @@ const SectionOnboarding = () => {
       </div>
 
       {/* Description */}
-      <p className="mb-4 text-sm leading-relaxed text-gray-600">
+      <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
         {step.description}
       </p>
 
@@ -296,7 +309,7 @@ const SectionOnboarding = () => {
         {step.features.map((feature, featureIndex) => (
           <div key={featureIndex} className="flex items-center gap-3">
             <div className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#9153C5]" />
-            <span className="text-sm text-gray-600">{feature}</span>
+            <span className="text-muted-foreground text-sm">{feature}</span>
           </div>
         ))}
       </div>
@@ -305,7 +318,7 @@ const SectionOnboarding = () => {
       <div className="absolute right-8 bottom-8 left-8 translate-y-4 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
         <button
           onClick={() => {
-            Router.push("/schedule-demo")
+            router.push("/contact")
           }}
           className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl"
         >
@@ -319,17 +332,17 @@ const SectionOnboarding = () => {
   )
 
   return (
-    <section className="bg-white py-16">
+    <section className="bg-background py-16">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         {/* Header */}
         <div className="mb-16 text-center">
           <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">
             4-Week White-Glove Process
           </p>
-          <h2 className="pb-3 text-3xl font-bold tracking-tight text-black sm:pb-2 sm:text-4xl">
+          <h2 className="text-foreground pb-3 text-3xl font-bold tracking-tight sm:pb-2 sm:text-4xl">
             The first AI social agent that sounds like a human
           </h2>
-          <p className="mx-auto mt-3 mb-12 max-w-2xl text-lg text-gray-500">
+          <p className="text-muted-foreground mx-auto mt-3 mb-12 max-w-2xl text-lg">
             Our human-in-the-loop process creates a custom digital twin that
             captures your unique voice, personality, and expertise. No more
             robotic posts.
@@ -343,10 +356,10 @@ const SectionOnboarding = () => {
             {/* Left Arrow */}
             <button
               onClick={scrollLeft}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-lg transition-all duration-200 ${
+              className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollLeft
                   ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
-                  : "border-gray-200 text-gray-300"
+                  : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll left"
             >
@@ -368,10 +381,10 @@ const SectionOnboarding = () => {
             {/* Right Arrow */}
             <button
               onClick={scrollRight}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-lg transition-all duration-200 ${
+              className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollRight
                   ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
-                  : "border-gray-200 text-gray-300"
+                  : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll right"
             >
@@ -411,7 +424,7 @@ const SectionOnboarding = () => {
           <div className="mt-6 flex justify-center md:hidden">
             <div className="relative w-[70%]">
               {/* Static background line */}
-              <div className="h-1 w-full rounded-full bg-gray-200"></div>
+              <div className="bg-muted h-1 w-full rounded-full"></div>
 
               {/* Moving position indicator */}
               <div

@@ -3,10 +3,11 @@ import React from "react"
 import { links } from "./landing-navigation"
 import DesktopNavFetch from "./desktop-nav-fetch"
 import SquibIcon from "@/components/interface/squib-icon"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 
 export default function DesktopNav() {
   return (
-    <div className="fixed top-0 z-50 w-full border-b bg-white shadow-sm">
+    <div className="bg-background fixed top-0 z-50 w-full border-b shadow-sm">
       <nav className="relative mx-auto grid w-full max-w-screen-xl grid-cols-3 items-center px-4 py-6">
         <div className="flex justify-start">
           <Link href="/#hero">
@@ -19,7 +20,7 @@ export default function DesktopNav() {
             <li key={index}>
               <Link
                 href={href}
-                className="group text-foreground-secondary text-sm font-medium hover:font-semibold"
+                className="group text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors hover:font-semibold"
               >
                 {label}
               </Link>
@@ -28,6 +29,9 @@ export default function DesktopNav() {
         </ul>
 
         <div className="hidden justify-end md:flex">
+          <div className="mr-6">
+            <DarkModeToggle />
+          </div>
           <DesktopNavFetch />
         </div>
       </nav>
