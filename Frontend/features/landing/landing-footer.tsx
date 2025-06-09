@@ -29,11 +29,11 @@ const content = {
   social: [
     {
       label: "Twitter",
-      href: "https://x.com/heysquib",
+      href: "https://x.com/PersonaBySquib",
     },
     {
       label: "LinkedIn",
-      href: "https://www.linkedin.com/company/heysquib",
+      href: "https://www.linkedin.com/company/squiblabs",
     },
     {
       label: "Email",
