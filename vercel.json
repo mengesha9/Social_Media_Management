@@ -1,5 +1,0 @@
-{
-  "buildCommand": "cd Frontend && pnpm build",
-  "outputDirectory": "Frontend/.next",
-  "installCommand": "pnpm install"
-}
