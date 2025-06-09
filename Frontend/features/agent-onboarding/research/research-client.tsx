@@ -248,7 +248,7 @@ export const ResearchMenuItems = ({
             <CalendarIcon className="h-5 w-5" />
           </div>
           <div className="flex flex-1 flex-col gap-1 text-left">
-            <h3 className="text-md font-medium">First curation</h3>
+            <h3 className="text-md font-medium">First Curation</h3>
             <p className="text-muted-foreground text-sm">
               Schedule a call with our team to take a quick look at how your
               agent thinks, talks, and behaves.
