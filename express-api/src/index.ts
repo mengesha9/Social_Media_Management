@@ -25,6 +25,8 @@ app.use(
   })
 )
 
+app.use(express.json())
+
 // middleware to check express secret
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")

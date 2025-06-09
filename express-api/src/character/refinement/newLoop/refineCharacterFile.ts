@@ -25,7 +25,7 @@ export default async function refineCharacterFile(
   let initialCharacterFile: TargetCharacterAttributes = {
     ...data.characterFile,
   }
-  let cosineData = []
+  let cosineData: { initCosine: any; refinedCosine: any }[] = []
   // loop data
   let loopCount = 0
   let runningCharacterFile = { ...data.characterFile }

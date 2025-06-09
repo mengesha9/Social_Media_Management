@@ -74,6 +74,12 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  if (request.nextUrl.pathname.startsWith("/onboarding")) {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+    }
+  }
+
   if (request.nextUrl.pathname == "/accounts/pending-access") {
     if (!user.data.user) {
       return NextResponse.redirect(new URL("/accounts/sign-in", request.url))

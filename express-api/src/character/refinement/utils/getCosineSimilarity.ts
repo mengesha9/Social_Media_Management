@@ -49,18 +49,18 @@ export async function getCosineSimilarity(
 ) {
   return await getCosineSimilarityInLoop(realTweets, generatedTweets)
   // for now
-  let cosinePromises: Promise<number>[] = []
-  realTweets.forEach((tweets) => {
-    if (tweets.length !== generatedTweets.length) {
-      console.log(
-        `[WARN] (getCosineSimilarity): real and generated tweets are differing lengths, this will skew results. Got real: ${tweets.length} and generated: ${generatedTweets.length}`
-      )
-    }
-    cosinePromises.push(getCosineSimilarityInLoop(tweets, generatedTweets))
-  })
-  const resolvedCosineSim = await Promise.all(cosinePromises)
-  return (
-    resolvedCosineSim.reduce((acc, curr) => acc + curr, 0) /
-    resolvedCosineSim.length
-  )
+  // let cosinePromises: Promise<number>[] = []
+  // realTweets.forEach((tweets) => {
+  //   if (tweets.length !== generatedTweets.length) {
+  //     console.log(
+  //       `[WARN] (getCosineSimilarity): real and generated tweets are differing lengths, this will skew results. Got real: ${tweets.length} and generated: ${generatedTweets.length}`
+  //     )
+  //   }
+  //   cosinePromises.push(getCosineSimilarityInLoop(tweets, generatedTweets))
+  // })
+  // const resolvedCosineSim = await Promise.all(cosinePromises)
+  // return (
+  //   resolvedCosineSim.reduce((acc, curr) => acc + curr, 0) /
+  //   resolvedCosineSim.length
+  // )
 }

@@ -18,10 +18,10 @@ export default async function refineCharacterFile(
     twitterUsername: string
   }
 ) {
-  let firstLoopGeneratedTweets: string[] = []
+  let firstLoopGeneratedTweets: { adjective: string; post: string }[] = []
   const initialCharacterFile = { ...characterFile }
   let currentCharacterFile = { ...characterFile }
-  let currentGeneratedTweets: string[] = []
+  let currentGeneratedTweets: { adjective: string; post: string }[] = []
 
   let similarityScores = []
   let loopCount = 0
@@ -51,20 +51,20 @@ export default async function refineCharacterFile(
 
     const initialCosineSimilarity = await getCosineSimilarity(
       realTweets,
-      initialGeneratedTweets
+      initialGeneratedTweets.map((t) => t.post)
     )
 
     const similarityResult = getTweetSimilarity(
       realTweets,
       initialCosineSimilarity,
-      initialGeneratedTweets
+      initialGeneratedTweets.map((t) => t.post)
     )
 
     const suggestions = await createRefinementSuggestions(
       currentCharacterFile,
       similarityResult,
       realTweets.slice(0, initialGeneratedTweets.length),
-      initialGeneratedTweets
+      initialGeneratedTweets.map((t) => t.post)
     )
 
     if ("code" in suggestions) {
@@ -98,7 +98,7 @@ export default async function refineCharacterFile(
 
     const finalCosineSimilarity = await getCosineSimilarity(
       realTweets,
-      finalGeneratedTweets
+      finalGeneratedTweets.map((t) => t.post)
     )
 
     similarityScores.push({

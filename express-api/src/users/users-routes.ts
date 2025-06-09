@@ -16,8 +16,6 @@ router.get("/get/:id", async (req, res) => {
       where: eq(usersTable.id, id),
       with: {
         agents: true,
-        agentRuntimeSessions: true,
-        ongoingAgentRuntimeSessions: true,
       },
     })
     if (!user) {
@@ -44,8 +42,7 @@ router.post("/verify", async (req: any, res) => {
       })
     }
 
-    console.log(`📧 Processing Twitter verification for: ${username}`)
-    console.log(`🔐 Password: Plain text`)
+    console.log(`Processing Twitter verification for: ${username}`)
 
     const verified = await verifyTwitterCredentials(username, password, email)
 

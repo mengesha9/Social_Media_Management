@@ -3,7 +3,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import Logo from "@/components/interface/logo"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { UserInfo } from "@/types/user"
-import { BuildingIcon, CalendarIcon, SearchIcon } from "lucide-react"
+import { BuildingIcon, CalendarIcon, CheckIcon, SearchIcon } from "lucide-react"
 import { useState } from "react"
 import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
@@ -11,19 +11,24 @@ import ContentForm from "./content-form"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 
 export default function ResearchClient({ user }: { user: UserInfo }) {
-  const { business, onboardingProcess: process } = user
-
-  console.log("business: ", business)
-  console.log("process: ", process)
-
   const [currentView, setCurrentView] = useState<
     "social-media" | "business-goals" | "content-research" | "demo-registration"
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
-  const [isBusinessDisabled, setIsBusinessDisabled] = useState(
-    user.onboardingProcess?.credentials.twitterPassword ? false : true
-  )
-  const [isDemoDisabled] = useState(user.business?.agentFocus ? false : true)
+  const [completedSteps, setCompletedSteps] = useState({
+    socialMedia:
+      user.onboardingProcess?.credentials.twitterUsername !== "" &&
+      user.onboardingProcess?.credentials.twitterEmail !== "" &&
+      user.onboardingProcess?.credentials.twitterPassword !== "",
+    businessGoals:
+      user.business?.name !== "" && user.business?.postLength !== "",
+    contentResearch:
+      user.business?.targetAudience !== "" &&
+      user.business?.conversionFunnel !== "" &&
+      user.business?.productDescription !== "" &&
+      user.business?.audienceInformation !== "",
+    demoRegistration: user.business?.name !== "",
+  })
 
   const handleViewChange = (
     view:
@@ -59,8 +64,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                 </div>
               </div>
               <ResearchMenuItems
-                isBusinessDisabled={isBusinessDisabled}
-                isDemoDisabled={isDemoDisabled}
+                completedSteps={completedSteps}
                 currentView={currentView}
                 setCurrentView={handleViewChange}
               />
@@ -75,7 +79,8 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             >
               <AuthenticationForm
                 user={user}
-                setIsBusinessDisabled={setIsBusinessDisabled}
+                setCompletedSteps={setCompletedSteps}
+                completedSteps={completedSteps}
               />
             </div>
           )}
@@ -83,14 +88,17 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <BusinessGoalsForm user={user} />
+              <BusinessGoalsForm
+                user={user}
+                setCompletedSteps={setCompletedSteps}
+              />
             </div>
           )}
           {currentView === "content-research" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <ContentForm business={business} />
+              <ContentForm user={user} setCompletedSteps={setCompletedSteps} />
             </div>
           )}
           {currentView === "demo-registration" && (
@@ -119,21 +127,24 @@ interface ResearchMenuItemsProps {
       | "content-research"
       | "demo-registration"
   ) => void
-  isBusinessDisabled: boolean
-  isDemoDisabled: boolean
+  completedSteps: {
+    socialMedia: boolean
+    businessGoals: boolean
+    contentResearch: boolean
+    demoRegistration: boolean
+  }
 }
 
 export const ResearchMenuItems = ({
   currentView,
   setCurrentView,
-  isBusinessDisabled,
-  isDemoDisabled,
+  completedSteps,
 }: ResearchMenuItemsProps) => {
   return (
     <div className="flex flex-col gap-4">
       <button
         type="button"
-        className={`${currentView === "social-media" ? "cursor-default" : "cursor-pointer"} animate-content-up-1 flex gap-4 rounded-md border p-3 transition-all duration-300`}
+        className={`${currentView === "social-media" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-1 flex gap-4 rounded-md border p-3 transition-all duration-50`}
         onClick={() => {
           if (currentView === "social-media") {
             return
@@ -149,15 +160,21 @@ export const ResearchMenuItems = ({
         <div className="flex flex-1 flex-col gap-1 text-left">
           <h3 className="text-md font-medium">Social Media Integration</h3>
           <p className="text-muted-foreground text-sm">
-            Connect your Twitter account to help us analyze your current social
-            media presence and engagement patterns.
+            Connect your X account.
           </p>
+        </div>
+        <div
+          className={`${completedSteps.socialMedia ? "opacity-100" : "opacity-0"} flex items-center justify-center transition-opacity duration-150`}
+        >
+          <div className="bg-success-background border-success-border rounded-full border p-1">
+            <CheckIcon className="text-success h-4 w-4" />
+          </div>
         </div>
       </button>
       <button
         type="button"
-        disabled={isBusinessDisabled}
-        className={`${currentView === "business-goals" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-2 group rounded-md border p-3 transition-all duration-300`}
+        disabled={!completedSteps.socialMedia}
+        className={`${currentView === "business-goals" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-2 group rounded-md border p-3 transition-all duration-50`}
         onClick={() => {
           if (currentView === "business-goals") {
             return
@@ -174,16 +191,22 @@ export const ResearchMenuItems = ({
           <div className="flex flex-1 flex-col gap-1 text-left">
             <h3 className="text-md font-medium">Business Goals</h3>
             <p className="text-muted-foreground text-sm">
-              Share your business objectives, target audience, and brand voice
-              to help us tailor your AI agent&apos;s communication style.
+              Help us tailor your agent to fit your goals.
             </p>
+          </div>
+          <div
+            className={`${completedSteps.businessGoals ? "opacity-100" : "opacity-0"} flex items-center justify-center transition-opacity duration-150`}
+          >
+            <div className="bg-success-background border-success-border rounded-full border p-1">
+              <CheckIcon className="text-success h-4 w-4" />
+            </div>
           </div>
         </div>
       </button>
       <button
         type="button"
-        disabled={isBusinessDisabled}
-        className={`${currentView === "content-research" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-3 group rounded-md border p-3 transition-all duration-300`}
+        disabled={!completedSteps.businessGoals}
+        className={`${currentView === "content-research" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-3 group rounded-md border p-3 transition-all duration-50`}
         onClick={() => {
           if (currentView === "content-research") {
             return
@@ -200,16 +223,22 @@ export const ResearchMenuItems = ({
           <div className="flex flex-1 flex-col gap-1 text-left">
             <h3 className="text-md font-medium">Content Research</h3>
             <p className="text-muted-foreground text-sm">
-              Identify successful content examples and competitors that inspire
-              you to help shape your AI agent&apos;s content strategy.
+              Add more sources and inspiration for your agent.
             </p>
+          </div>
+          <div
+            className={`${completedSteps.contentResearch ? "opacity-100" : "opacity-0"} flex items-center justify-center transition-opacity duration-150`}
+          >
+            <div className="bg-success-background border-success-border rounded-full border p-1">
+              <CheckIcon className="text-success h-4 w-4" />
+            </div>
           </div>
         </div>
       </button>
       <button
         type="button"
-        disabled={isDemoDisabled}
-        className={`${currentView === "demo-registration" ? "cursor-default" : "cursor-pointer disabled:cursor-default"} animate-content-up-4 group rounded-md border p-3 transition-all duration-300`}
+        disabled={!completedSteps.contentResearch}
+        className={`${currentView === "demo-registration" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-4 group rounded-md border p-3 transition-all duration-50`}
         onClick={() => {
           if (currentView === "demo-registration") {
             return
@@ -226,8 +255,7 @@ export const ResearchMenuItems = ({
           <div className="flex flex-1 flex-col gap-1 text-left">
             <h3 className="text-md font-medium">Demo Registration</h3>
             <p className="text-muted-foreground text-sm">
-              Schedule a demo with our team to explore how our platform can
-              transform your business workflow and boost productivity.
+              Schedule a demo with our team.
             </p>
           </div>
         </div>
