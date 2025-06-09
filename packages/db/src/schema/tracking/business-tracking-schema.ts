@@ -69,6 +69,10 @@ export const businessesTable = pgTable("businesses", {
 })
 
 export const businessRelations = relations(businessesTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [businessesTable.userId],
+    references: [usersTable.id],
+  }),
   financials: one(businessFinancialsTable, {
     fields: [businessesTable.id],
     references: [businessFinancialsTable.businessId],

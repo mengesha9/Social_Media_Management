@@ -266,7 +266,6 @@ export abstract class BaseDrizzleAdapter<
         logger.error('Error creating agent:', {
           error: error instanceof Error ? error.message : String(error),
           agentId: agent.id,
-          agent,
         });
         return false;
       }

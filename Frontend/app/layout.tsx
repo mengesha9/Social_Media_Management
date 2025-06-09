@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
 import localFont from "next/font/local"
-import FlowgladProvider from "@/providers/flowglad-provider"
+// import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
   title: "HeySquib by Squib Labs",
