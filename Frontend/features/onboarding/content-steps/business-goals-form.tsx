@@ -39,8 +39,7 @@ export function BusinessGoalsForm() {
     defaultValues: {
       name: weekOneData?.name || "",
       website: weekOneData?.website || "",
-      brandType: weekOneData?.brandType || "",
-      brandVoice: weekOneData?.brandVoice || "",
+      brandType: (weekOneData?.brandType || "") as "" | "business" | "personal",
     },
   })
 
@@ -48,8 +47,8 @@ export function BusinessGoalsForm() {
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: weekOneData?.vertical || "",
-      postLength: weekOneData?.postLength || "",
-      perspective: weekOneData?.perspective || "",
+      postLength: (weekOneData?.postLength || "") as "short" | "medium" | "long" | "no-preference",
+      perspective: (weekOneData?.perspective || "") as "first-person" | "third-person" | "no-preference",
     },
   })
 
@@ -67,8 +66,8 @@ export function BusinessGoalsForm() {
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: weekOneData?.productExplanation || "",
-      agentFocus: weekOneData?.agentFocus || "",
+      productExplanation: "",
+      agentFocus: "",
     },
   })
 
@@ -85,13 +84,11 @@ export function BusinessGoalsForm() {
       name: data.name,
       website: data.website,
       brandType: data.brandType,
-      brandVoice: data.brandVoice,
     })
     submitWeekOneData({
       name: data.name,
       website: data.website,
       brandType: data.brandType,
-      brandVoice: data.brandVoice,
     })
     setFormNumber(2)
   }
@@ -129,14 +126,6 @@ export function BusinessGoalsForm() {
   }
 
   const onSubmitProductDetails = (data: z.infer<typeof productDetails>) => {
-    updateWeekOneData({
-      productExplanation: data.productExplanation,
-      agentFocus: data.agentFocus,
-    })
-    submitWeekOneData({
-      productExplanation: data.productExplanation,
-      agentFocus: data.agentFocus,
-    })
     setFormNumber(5)
   }
 
@@ -269,26 +258,6 @@ function FormOne({
                     <Input
                       {...field}
                       placeholder="Enter your business website"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={formOne.control}
-              name="brandVoice"
-              render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel>
-                    Would you say your brand voice is more casual and Gen Z,
-                    more professional and traditional, or somewhere in between?
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      className="h-24 border border-gray-200 shadow-xs"
-                      placeholder="Enter your brand voice"
                     />
                   </FormControl>
                   <FormMessage />

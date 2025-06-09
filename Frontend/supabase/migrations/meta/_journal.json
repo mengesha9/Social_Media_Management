@@ -96,12 +96,26 @@
     {
       "idx": 13,
       "version": "7",
+      "when": 1749385368000,
+      "tag": "20250608202248_sequential_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1749385429000,
+      "tag": "20250608202349_sequential_migration_next",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
       "when": 1749444655555,
       "tag": "20250609045055_brown_juggernaut",
       "breakpoints": true
     },
     {
-      "idx": 14,
+      "idx": 16,
       "version": "7",
       "when": 1749445782940,
       "tag": "20250609050942_brief_blonde_phantom",

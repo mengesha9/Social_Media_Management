@@ -46,17 +46,29 @@ export const fetchProcessInformation = async (
       businessGoals?.inspirationFiles &&
       businessGoals.inspirationFiles.length > 0
     ) {
+      const filePaths = businessGoals.inspirationFiles.map(file => 
+        typeof file === 'string' ? file : file.path
+      );
+      
       const { signedUrls, errors } = await getSignedUrlsForFiles(
-        businessGoals.inspirationFiles
+        filePaths
       )
 
       if (errors.length > 0) {
         console.warn("Some signed URLs failed to generate:", errors)
       }
 
+      // Create new BusinessFile objects with updated paths
+      const updatedFiles = businessGoals.inspirationFiles.map((file, index) => {
+        if (typeof file === 'string') {
+          return { name: 'unknown', path: signedUrls[index], size: 0 };
+        }
+        return { ...file, path: signedUrls[index] || file.path };
+      });
+
       updatedBusinessGoals = {
         ...businessGoals,
-        inspirationFiles: signedUrls,
+        inspirationFiles: updatedFiles,
       }
     }
 

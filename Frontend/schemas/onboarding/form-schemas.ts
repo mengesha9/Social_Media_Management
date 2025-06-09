@@ -34,15 +34,9 @@ export const brandPurpose = z.object({
     .refine((val) => !val || z.string().url().safeParse(val).success, {
       message: "Invalid URL format",
     }),
-  brandType: brandTypeEnum.refine(
-    (val) => val !== "",
-    "Brand type is required"
-  ),
-  industry: industryEnum.refine((val) => val !== "", "Industry is required"),
-  ageRangeTarget: ageRangeTargetEnum.refine(
-    (val) => val !== "",
-    "Age range target is required"
-  ),
+  brandType: brandTypeEnum.optional(),
+  industry: industryEnum.optional(),
+  ageRangeTarget: ageRangeTargetEnum.optional(),
 })
 
 const postLengthEnum = z.enum(["short", "medium", "long", "no-preference", ""])
@@ -69,6 +63,14 @@ export const contentDirection = z.object({
   audienceInformation: z.string().optional(),
 })
 
+export const audienceFunnel = z.object({
+  targetAudience: z.string().optional(),
+  conversionFunnel: z.string().optional(),
+  productDescription: z.string().optional(),
+  audienceInformation: z.string().optional(),
+  pitchDirections: z.string().optional(),
+})
+
 export const behaviorSliders = z.object({
   formality: z.number().min(0).max(100), // 0 = very casual, 100 = very formal
   creativity: z.number().min(0).max(100), // 0 = very literal, 100 = very creative
@@ -91,31 +93,17 @@ export const competitorAnalysis = z.object({
 export const inspirationSchema = z.object({
   inspirationWebsites: z.array(z.string()).optional(),
   inspirationAccounts: z.array(z.string()).optional(),
-  inspirationFiles: z
-    .array(
-      z.union([
-        z
-          .instanceof(File)
-          .refine(
-            (file) => file.size <= 500 * 1024 * 1024,
-            "File must be 500MB or less"
-          )
-          .refine(
-            (file) =>
-              [".pdf", ".txt", ".docx"].some((ext) =>
-                file.name.toLowerCase().endsWith(ext)
-              ),
-            "File must be PDF, TXT, or DOCX"
-          ),
-        z.object({
-          name: z.string(),
-          path: z.string(),
-          size: z.number(),
-        }),
-      ])
-    )
-    .max(10, "You can only upload up to 10 files")
-    .optional(),
+  inspirationFiles: z.union([
+    z.array(z.string()),
+    z.array(
+      z.object({
+        name: z.string(),
+        path: z.string(),
+        size: z.number(),
+      })
+    ),
+    z.array(z.instanceof(File)),
+  ]).optional(),
 })
 
 export const fullBusinessGoalsSchema = z.object({
@@ -155,4 +143,10 @@ export const fullBusinessGoalsSchema = z.object({
   productDescription: z.string().optional(),
   audienceInformation: z.string().optional(),
   pitchDirections: z.string().optional(),
+  productExplanation: z.string().optional(),
+  agentFocus: z.string().optional(),
+  competitor: z.string().optional(),
+  contactList: z.string().optional(),
+  inspirationWebsites: z.array(z.string()).optional(),
+  inspirationAccounts: z.array(z.string()).optional(),
 })

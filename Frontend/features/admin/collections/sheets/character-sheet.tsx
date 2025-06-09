@@ -329,7 +329,10 @@ export default function CharacterSheet() {
       )}
 
       <div className="flex flex-col gap-4">
-        <CurationCharacter character={data.character as InferSelectModel<typeof charactersTable>} />
+        <CurationCharacter 
+          character={data.character as InferSelectModel<typeof charactersTable>} 
+          agents={[]} 
+        />
       </div>
     </div>
   )
