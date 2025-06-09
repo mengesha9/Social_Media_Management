@@ -1,21 +1,19 @@
 package service
 
 import (
-	"agentapi/api/client"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 )
 
 type CharacterService struct {
-	apiClient    *client.Client
 	elizaService *ElizaService
 }
 
-func NewCharacterService(apiClient *client.Client, elizaService *ElizaService) *CharacterService {
+func NewCharacterService(elizaService *ElizaService) *CharacterService {
 	return &CharacterService{
-		apiClient:    apiClient,
 		elizaService: elizaService,
 	}
 }
@@ -38,12 +36,18 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 
 	fmt.Println("sending request to express-api")
 
-	resp, err := http.Post("http://express-api:8081/character/create", "application/json", bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", "http://express-api:8081/character/create", bytes.NewBuffer(body))
 	if err != nil {
 		return err
 	}
 
-	fmt.Println("response from express-api")
+	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
 
 	defer resp.Body.Close()
 

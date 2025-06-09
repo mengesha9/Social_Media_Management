@@ -26,6 +26,7 @@ services:
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
+      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
     deploy:
       resources:
         limits:
@@ -80,7 +81,7 @@ services:
     # context: ../
     # dockerfile: express-api/Dockerfile
     ports:
-      - "8081:8081"
+      - "8082:8081"
     networks:
       - backend
     env_file:
@@ -98,6 +99,7 @@ services:
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       # end here
+      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
       - STRIPE_SK=${STRIPE_SK}
       - HOURLY_PRICE_ID=${HOURLY_PRICE_ID}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
