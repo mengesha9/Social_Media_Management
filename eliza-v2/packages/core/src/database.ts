@@ -63,9 +63,9 @@ export abstract class DatabaseAdapter<DB = unknown> implements IDatabaseAdapter 
   /**
    * Creates a new entity in the database.
    * @param entity The entity object to create.
-   * @returns A Promise that resolves when the account creation is complete.
+   * @returns A Promise that resolves to the created entity object or null if creation failed.
    */
-  abstract createEntity(entity: Entity): Promise<boolean>;
+  abstract createEntity(entity: Entity): Promise<Entity | null>;
 
   /**
    * Updates an existing entity in the database.

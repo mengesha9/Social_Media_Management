@@ -22,13 +22,10 @@ export default defineConfig({
   ],
   // Improve source map configuration
   esbuildOptions(options) {
-    const isDocker = process.env.DOCKER_BUILD === 'true';
     options.sourceRoot = './'; // Set source root to help with source mapping
     options.sourcesContent = true;
     options.outbase = './src'; // Makes output paths match input structure
-    options.alias = {
-      '@squib/db': isDocker ? './../db/dist/index.js' : './../../../packages/db/dist/index.js',
-    };
+    // Remove alias since we're using proper workspace dependencies
   },
   keepNames: true, // Preserve names for better debugging
 });

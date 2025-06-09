@@ -150,7 +150,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
               {/* Line for each section */}
               <div
                 className={`absolute left-0 h-full w-0.5 rounded-full transition-all duration-200 ${
-                  debouncedActiveId === id ? "bg-black" : "bg-gray-300"
+                  debouncedActiveId === id ? "bg-primary" : "bg-muted"
                 }`}
                 style={{
                   top: 0,
@@ -162,8 +162,8 @@ export function TableOfContents({ content }: TableOfContentsProps) {
                 onClick={() => handleClick(id)}
                 className={`group relative z-10 block w-full cursor-pointer rounded px-3 py-1.5 text-left text-sm transition-all duration-200 ${
                   debouncedActiveId === id
-                    ? "font-medium text-black"
-                    : "text-gray-600 hover:text-black"
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
                 style={{
                   paddingLeft: `${0.75 + (level - 1) * 0.75}rem`,

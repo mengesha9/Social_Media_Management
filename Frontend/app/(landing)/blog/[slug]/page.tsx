@@ -245,7 +245,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {/* Header */}
           <Link
             href="/blog"
-            className="mb-4 inline-flex items-center text-gray-500 hover:text-black lg:mb-8"
+            className="mb-4 inline-flex items-center text-muted-foreground hover:text-muted-less lg:mb-8"
           >
             <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
             Back to Blogs
@@ -287,7 +287,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     .map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm transition-colors"
+                        className="rounded-md border border-gray-300 bg-muted text-muted-foreground px-3 py-2 text-sm transition-colors"
                       >
                         {tag.trim()}
                       </span>

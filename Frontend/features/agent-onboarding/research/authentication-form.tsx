@@ -1,3 +1,4 @@
+"use client"
 import { PasswordInput } from "@/components/custom/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -17,28 +18,32 @@ import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckCircleIcon } from "lucide-react"
-import { useCallback, useMemo, useState } from "react"
+import { SetStateAction, Dispatch } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 export default function AuthenticationForm({
   user,
-  setIsBusinessDisabled,
+  setCompletedSteps,
+  completedSteps,
 }: {
   user: UserInfo
-  setIsBusinessDisabled: (disabled: boolean) => void
+  completedSteps: {
+    socialMedia: boolean
+    businessGoals: boolean
+    contentResearch: boolean
+    demoRegistration: boolean
+  }
+  setCompletedSteps: Dispatch<
+    SetStateAction<{
+      socialMedia: boolean
+      businessGoals: boolean
+      contentResearch: boolean
+      demoRegistration: boolean
+    }>
+  >
 }) {
-  const initialAuthState = useMemo(
-    () => Boolean(
-      user.onboardingProcess?.credentials.twitterUsername &&
-      user.onboardingProcess?.credentials.twitterPassword &&
-      user.onboardingProcess?.credentials.twitterEmail
-    ),
-    [user.onboardingProcess?.credentials]
-  )
-  
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(initialAuthState)
-  
+  const isAuthenticated = completedSteps.socialMedia
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
@@ -47,39 +52,36 @@ export default function AuthenticationForm({
       email: user.onboardingProcess?.credentials.twitterEmail || "",
     },
   })
-  
-  const onSubmit = useCallback(async (data: z.infer<typeof socialSchema>) => {
+
+  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
     const { error } = await updateOnboardingCredentials(data)
 
     if (error) {
-      if (error === 1) {
+      if (error === "1") {
         toast({
           title: "Incorrect Credentials",
           description: "Please check your credentials and try again.",
           variant: "destructive",
         })
-
+        return
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to authenticate account. Please try again.",
+          variant: "destructive",
+        })
         return
       }
-      toast({
-        title: "Error",
-        description: "Failed to authenticate account. Please try again.",
-        variant: "destructive",
-      })
-      return
     }
+    setCompletedSteps((prev) => ({
+      ...prev,
+      socialMedia: true,
+    }))
     toast({
       title: "Success",
       description: "Account authenticated successfully.",
     })
-    setIsBusinessDisabled(false)
-    setIsAuthenticated(true)
-  }, [setIsBusinessDisabled])
-
-  const handleChangeAccount = useCallback(() => {
-    setIsAuthenticated(false)
-    form.reset()
-  }, [form])
+  }
 
   return (
     <div className="h-fit">
@@ -95,10 +97,24 @@ export default function AuthenticationForm({
           <SectionCard className="max-w-screen-md">
             <Form {...form}>
               <form
-                id="formOne"
+                id="target-form"
                 onSubmit={form.handleSubmit(onSubmit)}
                 className="space-y-6"
               >
+                <FormField
+                  control={form.control}
+                  name="username"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="SquibLabs" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="email"
@@ -107,7 +123,7 @@ export default function AuthenticationForm({
                     <FormItem className="space-y-2">
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input placeholder="contact@squiblabs.ai" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -121,21 +137,7 @@ export default function AuthenticationForm({
                     <FormItem className="space-y-2">
                       <FormLabel>Password</FormLabel>
                       <FormControl>
-                        <PasswordInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="username"
-                  disabled={isAuthenticated}
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel>Username</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
+                        <PasswordInput placeholder="" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -145,7 +147,7 @@ export default function AuthenticationForm({
                 <div className="flex gap-2">
                   <Button
                     type="submit"
-                    form="formOne"
+                    form="target-form"
                     variant="primary"
                     disabled={isAuthenticated}
                     loading={form.formState.isSubmitting}
@@ -155,7 +157,13 @@ export default function AuthenticationForm({
                   {isAuthenticated && (
                     <Button
                       variant="secondary"
-                      onClick={handleChangeAccount}
+                      onClick={() => {
+                        setCompletedSteps((prev) => ({
+                          ...prev,
+                          socialMedia: false,
+                        }))
+                        form.reset()
+                      }}
                     >
                       Change Account
                     </Button>

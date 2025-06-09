@@ -16,20 +16,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import saveBusinessGoals from "@/mutations/onboarding/saveBusinessGoals"
 import {
-  audienceFunnel,
+  behaviorSliders,
   brandPurpose,
   contentDirection,
   fullBusinessGoalsSchema,
-  productDetails,
 } from "@/schemas/onboarding/form-schemas"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { BuildingIcon, UserIcon } from "lucide-react"
-import { useCallback, useMemo, useRef, useState } from "react"
+import { BuildingIcon, InfoIcon, UserIcon } from "lucide-react"
+import { SetStateAction, Dispatch, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -37,23 +37,40 @@ type GlobalFormData = {
   brandType: "personal" | "business" | ""
   name: string
   website: string
+  industry: string
+  ageRangeTarget: string
 
   vertical: string
   postLength: "short" | "medium" | "long" | "no-preference" | ""
   perspective: "first-person" | "third-person" | "no-preference" | ""
-  brandVoice: string
+  formality: number
+  creativity: number
+  educative: number
+  conversational: number
+  friendly: number
+  humorous: number
 
   targetAudience: string
   conversionFunnel: string
   productDescription: string
   audienceInformation: string
   pitchDirections: string
-
-  productExplanation: string
-  agentFocus: string
 }
 
-export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
+export default function BusinessGoalsForm({
+  user,
+  setCompletedSteps,
+}: {
+  user: UserInfo
+  setCompletedSteps: Dispatch<
+    SetStateAction<{
+      socialMedia: boolean
+      businessGoals: boolean
+      contentResearch: boolean
+      demoRegistration: boolean
+    }>
+  >
+}) {
   const [formStep, setFormStep] = useState(1)
   const [transitionState, setTransitionState] = useState<
     "next" | "prev" | null
@@ -63,54 +80,52 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
     brandType: (user.business?.brandType as GlobalFormData["brandType"]) || "",
     name: user.business?.name || "",
     website: user.business?.website || "",
+    industry: user.business?.industry || "",
+    ageRangeTarget: user.business?.ageRangeTarget || "",
+
     vertical: user.business?.vertical || "",
-    postLength: (user.business?.postLength as GlobalFormData["postLength"]) || "",
-    perspective: (user.business?.perspective as GlobalFormData["perspective"]) || "",
-    brandVoice: user.business?.brandVoice || "",
+    postLength:
+      (user.business?.postLength as GlobalFormData["postLength"]) || "",
+    perspective:
+      (user.business?.perspective as GlobalFormData["perspective"]) || "",
+
+    formality: user.business?.formality || 50,
+    creativity: user.business?.creativity || 50,
+    educative: user.business?.educative || 50,
+    conversational: user.business?.conversational || 50,
+    friendly: user.business?.friendly || 50,
+    humorous: user.business?.humorous || 50,
+
     targetAudience: user.business?.targetAudience || "",
     conversionFunnel: user.business?.conversionFunnel || "",
     productDescription: user.business?.productDescription || "",
     audienceInformation: user.business?.audienceInformation || "",
     pitchDirections: user.business?.pitchDirections || "",
-    productExplanation: user.business?.productExplanation || "",
-    agentFocus: user.business?.agentFocus || "",
   })
 
-  const handleSetGlobalFormData = useCallback((data: Partial<GlobalFormData>) => {
-    setGlobalFormData(prevData => ({ ...prevData, ...data }))
-  }, [])
+  const handleSetGlobalFormData = (data: Partial<GlobalFormData>) => {
+    setGlobalFormData((prevData) => ({ ...prevData, ...data }))
+  }
 
-  const handleSetStep = useCallback((step: number) => {
+  const handleSetStep = (step: number) => {
     setTransitionState(step > formStep ? "next" : "prev")
     setTimeout(() => {
       prevTransitionState.current = step > formStep ? "next" : "prev"
       setFormStep(step)
       setTransitionState(null)
     }, 50)
-  }, [formStep])
+  }
 
-  const stepOneDone = useMemo(() => 
-    globalFormData.brandType && globalFormData.name, 
-    [globalFormData.brandType, globalFormData.name]
-  )
-  
-  const stepTwoDone = useMemo(() =>
-    globalFormData.vertical &&
-    globalFormData.postLength &&
-    globalFormData.perspective &&
-    globalFormData.brandVoice,
-    [globalFormData.vertical, globalFormData.postLength, globalFormData.perspective, globalFormData.brandVoice]
-  )
+  const stepOneDone =
+    globalFormData.brandType &&
+    globalFormData.name &&
+    globalFormData.industry &&
+    globalFormData.ageRangeTarget
 
-  const stepThreeDone = useMemo(() => 
-    globalFormData.targetAudience,
-    [globalFormData.targetAudience]
-  )
-  
-  const stepFourDone = useMemo(() => 
-    globalFormData.agentFocus,
-    [globalFormData.agentFocus]
-  )
+  // todo: make this only the required fields
+  const stepTwoDone = globalFormData.postLength && globalFormData.perspective
+
+  const stepThreeDone = stepTwoDone
 
   return (
     <div className="flex flex-col gap-4">
@@ -120,7 +135,8 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
         >
           <h2 className="text-lg font-medium">Tell us about your brand</h2>
           <p className="text-muted-foreground">
-            Let&apos;s start by understanding your brand identity and online presence
+            Let&apos;s start by understanding your brand identity and online
+            presence
           </p>
         </div>
       )}
@@ -174,24 +190,17 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
           form="target-form"
           // onClick={() => handleSetStep(formStep + 1)}
         >
-          {formStep === 4 ? "Submit" : "Next"}
+          {formStep === 3 ? "Submit" : "Next"}
         </Button>
         <div className="flex items-center gap-1">
           <div
-            onClick={() => handleSetStep(1)}
-            className={`h-3 rounded-full transition-all duration-200 ${formStep === 1 ? "bg-primary w-9" : stepOneDone ? "bg-primary/50 w-3 cursor-pointer" : "bg-muted-foreground/50 pointer-events-none w-3"}`}
+            className={`h-3 rounded-full transition-all duration-200 ${formStep === 1 ? "bg-primary w-9" : stepOneDone ? "bg-primary/50 w-3" : "bg-muted-foreground/50 w-3"}`}
           />
           <div
-            onClick={() => handleSetStep(2)}
-            className={`h-3 rounded-full transition-all duration-200 ${formStep === 2 ? "bg-primary w-9" : stepTwoDone ? "bg-primary/50 w-3 cursor-pointer" : "bg-muted-foreground/50 pointer-events-none w-3"}`}
+            className={`h-3 rounded-full transition-all duration-200 ${formStep === 2 ? "bg-primary w-9" : stepTwoDone ? "bg-primary/50 w-3" : "bg-muted-foreground/50 w-3"}`}
           />
           <div
-            onClick={() => handleSetStep(3)}
-            className={`h-3 rounded-full transition-all duration-200 ${formStep === 3 ? "bg-primary w-9" : stepThreeDone ? "bg-primary/50 w-3 cursor-pointer" : "bg-muted-foreground/50 pointer-events-none w-3"}`}
-          />
-          <div
-            onClick={() => handleSetStep(4)}
-            className={`h-3 rounded-full transition-all duration-200 ${formStep === 4 ? "bg-primary w-9" : stepFourDone ? "bg-primary/50 w-3 cursor-pointer" : "bg-muted-foreground/50 pointer-events-none w-3"}`}
+            className={`h-3 rounded-full transition-all duration-200 ${formStep === 3 ? "bg-primary w-9" : stepThreeDone ? "bg-primary/50 w-3" : "bg-muted-foreground/50 w-3"}`}
           />
         </div>
       </div>
@@ -204,9 +213,9 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
               opacity: transitionState ? 0 : 1,
               transform:
                 transitionState === "next"
-                  ? "translateX(-12px)"
+                  ? "translateX(-6px)"
                   : transitionState === "prev"
-                    ? "translateX(12px)"
+                    ? "translateX(6px)"
                     : "translateX(0)",
             }}
           >
@@ -217,6 +226,8 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
                 brandType: globalFormData.brandType,
                 name: globalFormData.name,
                 website: globalFormData.website,
+                industry: globalFormData.industry,
+                ageRangeTarget: globalFormData.ageRangeTarget,
               }}
             />
           </div>
@@ -242,7 +253,10 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
                 vertical: globalFormData.vertical,
                 postLength: globalFormData.postLength,
                 perspective: globalFormData.perspective,
-                brandVoice: globalFormData.brandVoice,
+                targetAudience: globalFormData.targetAudience,
+                conversionFunnel: globalFormData.conversionFunnel,
+                productDescription: globalFormData.productDescription,
+                audienceInformation: globalFormData.audienceInformation,
               }}
             />
           </div>
@@ -261,40 +275,18 @@ export default function BusinessGoalsForm({ user }: { user: UserInfo }) {
                     : "translateX(0)",
             }}
           >
-            <TargetAudience
+            <BehaviorSliders
               setGlobalFormData={handleSetGlobalFormData}
-              setStep={handleSetStep}
-              initialValues={{
-                targetAudience: globalFormData.targetAudience,
-                conversionFunnel: globalFormData.conversionFunnel,
-                productDescription: globalFormData.productDescription,
-                audienceInformation: globalFormData.audienceInformation,
-                pitchDirections: globalFormData.pitchDirections,
-              }}
-            />
-          </div>
-        )}
-        {formStep === 4 && (
-          <div
-            // className={`${prevTransitionState.current === "next" ? "animate-fade-in" : prevTransitionState.current === "prev" ? "animate-fade-in" : ""} transition-all duration-100`}
-            className={`${prevTransitionState.current === "next" ? "animate-in-right" : prevTransitionState.current === "prev" ? "animate-in-left" : ""} transition-all duration-75`}
-            style={{
-              opacity: transitionState ? 0 : 1,
-              transform:
-                transitionState === "next"
-                  ? "translateX(-6px)"
-                  : transitionState === "prev"
-                    ? "translateX(6px)"
-                    : "translateX(0)",
-            }}
-          >
-            <OnlineProductStrategy
-              setGlobalFormData={handleSetGlobalFormData}
+              setCompletedSteps={setCompletedSteps}
               globalFormData={globalFormData}
               setStep={handleSetStep}
               initialValues={{
-                productExplanation: globalFormData.productExplanation,
-                agentFocus: globalFormData.agentFocus,
+                formality: globalFormData.formality,
+                creativity: globalFormData.creativity,
+                educative: globalFormData.educative,
+                conversational: globalFormData.conversational,
+                friendly: globalFormData.friendly,
+                humorous: globalFormData.humorous,
               }}
             />
           </div>
@@ -311,6 +303,8 @@ interface BrandBackgroundProps {
     brandType: "personal" | "business" | ""
     name: string
     website?: string
+    industry: string
+    ageRangeTarget: string
   }
 }
 
@@ -322,9 +316,14 @@ const BrandBackground = ({
   const form = useForm<z.infer<typeof brandPurpose>>({
     resolver: zodResolver(brandPurpose),
     defaultValues: {
-      name: initialValues.name,
-      website: initialValues.website,
-      brandType: initialValues.brandType,
+      name: initialValues.name || "",
+      website: initialValues.website || "",
+      // @ts-ignore
+      industry: initialValues.industry || "",
+      // @ts-ignore
+      ageRangeTarget: initialValues.ageRangeTarget || "",
+      // @ts-ignore
+      brandType: initialValues.brandType || "",
     },
   })
 
@@ -347,8 +346,7 @@ const BrandBackground = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  Are you building this agent for your personal brand or
-                  business?
+                  Is this agent for your personal brand, or your business?
                 </FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
@@ -402,6 +400,59 @@ const BrandBackground = ({
             </FormItem>
           )}
         />
+        <div className="grid grid-cols-2 items-start gap-6">
+          <FormField
+            control={form.control}
+            name="industry"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>What industry is your brand in?</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select an industry" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="health">Health</SelectItem>
+                    <SelectItem value="finance">Finance</SelectItem>
+                    <SelectItem value="technology">Technology</SelectItem>
+                    <SelectItem value="education">Education</SelectItem>
+                    <SelectItem value="entertainment">Entertainment</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="ageRangeTarget"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>What age range are you targeting?</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select an industry" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="any">Any</SelectItem>
+                    <SelectItem value="18-24">18-24</SelectItem>
+                    <SelectItem value="25-34">25-34</SelectItem>
+                    <SelectItem value="35-44">35-44</SelectItem>
+                    <SelectItem value="45-54">45-54</SelectItem>
+                    <SelectItem value="55-64">55-64</SelectItem>
+                    <SelectItem value="65+">65+</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
       </form>
     </Form>
   )
@@ -411,10 +462,13 @@ interface BrandVoiceProps {
   setGlobalFormData: (data: Partial<GlobalFormData>) => void
   setStep: (step: number) => void
   initialValues: {
-    vertical: string
     postLength: "short" | "medium" | "long" | "no-preference" | ""
     perspective: "first-person" | "third-person" | "no-preference" | ""
-    brandVoice: string
+    vertical: string
+    targetAudience: string
+    conversionFunnel: string
+    productDescription: string
+    audienceInformation: string
   }
 }
 
@@ -426,10 +480,15 @@ const BrandVoice = ({
   const form = useForm<z.infer<typeof contentDirection>>({
     resolver: zodResolver(contentDirection),
     defaultValues: {
-      vertical: initialValues.vertical,
-      postLength: initialValues.postLength,
-      perspective: initialValues.perspective,
-      brandVoice: initialValues.brandVoice,
+      vertical: initialValues.vertical || "",
+      // @ts-ignore
+      postLength: initialValues.postLength || "",
+      // @ts-ignore
+      perspective: initialValues.perspective || "",
+      targetAudience: initialValues.targetAudience || "",
+      conversionFunnel: initialValues.conversionFunnel || "",
+      productDescription: initialValues.productDescription || "",
+      audienceInformation: initialValues.audienceInformation || "",
     },
   })
 
@@ -452,8 +511,7 @@ const BrandVoice = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  Would you prefer short posts, longer story-style posts, or a
-                  mix of both?
+                  How long should the agent&apos;s posts be?
                 </FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
@@ -478,8 +536,8 @@ const BrandVoice = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  Should the posts use a first-person voice (&quot;I&quot; /
-                  &quot;we&quot;) or keep it third-person and more neutral?
+                  Should the agent&apos;s posts use a first-person voice
+                  (&quot;I&quot; / &quot;we&quot;) or a third-person voice?
                 </FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
@@ -505,119 +563,32 @@ const BrandVoice = ({
             <FormItem>
               <FormLabel>
                 What specific topics or verticals do you want the agent to talk
-                about on social media?
+                about?
               </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your vertical"
+                  className="h-20 border shadow-xs"
+                  placeholder="Enter your response..."
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="brandVoice"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                Would you say your brand voice is more casual and Gen Z, more
-                professional and traditional, or somewhere in between?
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your brand voice"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </form>
-    </Form>
-  )
-}
-
-interface TargetAudienceProps {
-  setGlobalFormData: (data: Partial<GlobalFormData>) => void
-  setStep: (step: number) => void
-  initialValues: {
-    targetAudience: string
-    conversionFunnel: string
-    productDescription: string
-    audienceInformation: string
-    pitchDirections: string
-  }
-}
-
-const TargetAudience = ({
-  setGlobalFormData,
-  setStep,
-  initialValues,
-}: TargetAudienceProps) => {
-  const form = useForm<z.infer<typeof audienceFunnel>>({
-    resolver: zodResolver(audienceFunnel),
-    defaultValues: {
-      targetAudience: initialValues.targetAudience,
-      conversionFunnel: initialValues.conversionFunnel,
-      productDescription: initialValues.productDescription,
-      audienceInformation: initialValues.audienceInformation,
-      pitchDirections: initialValues.pitchDirections,
-    },
-  })
-
-  const onSubmit = (data: z.infer<typeof audienceFunnel>) => {
-    setGlobalFormData(data)
-    setStep(4)
-  }
-
-  return (
-    <Form {...form}>
-      <form
-        id="target-form"
-        className="flex flex-col gap-6"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
         <FormField
           control={form.control}
           name="targetAudience"
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Who exactly are you trying to reach on social media? What&apos;s
-                your target audience?
+                What&apos;s your target audience on social media?
               </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your target audience"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="conversionFunnel"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                What is the ideal conversion funnel for this agent? Should
-                people go to your website, book an appointment, or buy a
-                product?
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your conversion funnel"
+                  className="h-20 border shadow-xs"
+                  placeholder="Enter your response..."
                 />
               </FormControl>
               <FormMessage />
@@ -630,14 +601,34 @@ const TargetAudience = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                If you have a product or service you are selling, describe it
-                here.
+                If you are selling a product or service, describe it here.
               </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your product description"
+                  className="h-20 border shadow-xs"
+                  placeholder="Enter your response..."
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="conversionFunnel"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                If you are selling a product or service, should the agent try to
+                convert the audience, and how? (e.g. book an appointment, buy a
+                product, etc.)
+              </FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  className="h-20 border shadow-xs"
+                  placeholder="Enter your response..."
                 />
               </FormControl>
               <FormMessage />
@@ -650,35 +641,14 @@ const TargetAudience = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Is the audience for your online product the same as the audience
-                you&apos;re targeting in-person at your clinic?
+                Is there any other information you want to share about your
+                audience?
               </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your audience information"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="pitchDirections"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                Do you want the content to lean more toward educating the
-                audience or selling your services (or a balance of both)? If
-                balanced, what&apos;s the split?
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your pitch directions"
+                  className="h-20 border shadow-xs"
+                  placeholder="Enter your response..."
                 />
               </FormControl>
               <FormMessage />
@@ -690,31 +660,53 @@ const TargetAudience = ({
   )
 }
 
-interface OnlineProductStrategyProps {
+interface BehaviorSlidersProps {
   setGlobalFormData: (data: Partial<GlobalFormData>) => void
-  setStep: (step: number) => void
+  setCompletedSteps: Dispatch<
+    SetStateAction<{
+      socialMedia: boolean
+      businessGoals: boolean
+      contentResearch: boolean
+      demoRegistration: boolean
+    }>
+  >
   globalFormData: GlobalFormData
+  setStep: (step: number) => void
   initialValues: {
-    productExplanation: string
-    agentFocus: string
+    formality: number
+    creativity: number
+    educative: number
+    conversational: number
+    friendly: number
+    humorous: number
   }
 }
-const OnlineProductStrategy = ({
+
+const BehaviorSliders = ({
   setGlobalFormData,
+  setCompletedSteps,
   globalFormData,
+  setStep,
   initialValues,
-}: OnlineProductStrategyProps) => {
-  const form = useForm<z.infer<typeof productDetails>>({
-    resolver: zodResolver(productDetails),
+}: BehaviorSlidersProps) => {
+  const form = useForm<z.infer<typeof behaviorSliders>>({
+    resolver: zodResolver(behaviorSliders),
     defaultValues: {
-      productExplanation: initialValues.productExplanation,
-      agentFocus: initialValues.agentFocus,
+      formality: initialValues.formality,
+      creativity: initialValues.creativity,
+      educative: initialValues.educative,
+      conversational: initialValues.conversational,
+      friendly: initialValues.friendly,
+      humorous: initialValues.humorous,
     },
   })
 
-  const onSubmit = async (data: z.infer<typeof productDetails>) => {
-    // this is the one where we save to db
+  const onSubmit = async (data: z.infer<typeof behaviorSliders>) => {
     setGlobalFormData(data)
+    setCompletedSteps((prev) => ({
+      ...prev,
+      businessGoals: true,
+    }))
 
     const { error } = await saveBusinessGoals({
       ...globalFormData,
@@ -737,51 +729,164 @@ const OnlineProductStrategy = ({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-6"
         id="target-form"
+        className="flex flex-col gap-12"
+        onSubmit={form.handleSubmit(onSubmit)}
       >
-        <FormField
-          control={form.control}
-          name="productExplanation"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                What&apos;s the product you&apos;re planning to sell online? Can
-                you walk me through how it works?
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your product explanation"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="agentFocus"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>
-                Would you like the agent to focus more on promoting in-person
-                services or this new online product? What&apos;s the rough
-                ratio? Or do you want it to be strictly casual?
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  className="h-24 border shadow-xs"
-                  placeholder="Enter your agent focus"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="flex items-center gap-2 rounded-lg border p-2">
+          <div className="rounded-md border p-1.5">
+            <InfoIcon className="h-4 w-4" />
+          </div>
+          <p className="text-muted-foreground text-sm">
+            These sliders are used to determine the tone and style of the
+            agent&apos;s language.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 items-start gap-12">
+          <FormField
+            control={form.control}
+            name="formality"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Casual</span>
+                  <span>Formal</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    min={0}
+                    midpointMarker
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="creativity"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Literal</span>
+                  <span>Creative</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    midpointMarker
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid grid-cols-2 items-start gap-12">
+          <FormField
+            control={form.control}
+            name="educative"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Not educative</span>
+                  <span>Very educative</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    midpointMarker
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="conversational"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Standalone thoughts</span>
+                  <span>Very conversational</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    midpointMarker
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid grid-cols-2 items-start gap-12">
+          <FormField
+            control={form.control}
+            name="friendly"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Neutral</span>
+                  <span>Very friendly</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    midpointMarker
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="humorous"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Serious</span>
+                  <span>Very humorous</span>
+                </FormLabel>
+                <FormControl>
+                  <Slider
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={[field.value]}
+                    onValueChange={(value) => {
+                      field.onChange(value[0])
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
       </form>
     </Form>
   )

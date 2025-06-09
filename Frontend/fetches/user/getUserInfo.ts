@@ -24,9 +24,19 @@ export async function getUserInfo() {
   if (!user) {
     return { data: null, error: "User not found" }
   }
-  const returnedUser = {
+  let returnedUser = {
     ...user,
     metadata: data.user.user_metadata,
   }
+  if (user.onboardingProcess) {
+    returnedUser.onboardingProcess = {
+      ...user.onboardingProcess,
+      credentials: {
+        ...user.onboardingProcess?.credentials,
+        twitterPassword: "********",
+      },
+    }
+  }
+
   return { data: returnedUser, error: null }
 }

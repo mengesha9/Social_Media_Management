@@ -9,7 +9,7 @@ export default function PaymentSuccessClient() {
   const router = useRouter()
   const [successState, setSuccessState] = useState<
     "loading" | "success" | "error"
-  >("success")
+  >("loading")
   useEffect(() => {
     let timer: NodeJS.Timeout
     const getPlan = async () => {

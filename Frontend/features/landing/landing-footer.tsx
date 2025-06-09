@@ -3,6 +3,7 @@
 import React, { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
+import SquibIcon from "@/components/interface/squib-icon"
 import { motion } from "framer-motion"
 import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
 
@@ -110,10 +111,10 @@ const NewsletterSignup = ({
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3"
+          className="border-success-border bg-success-background flex items-center gap-2 rounded-lg border p-3"
         >
           <svg
-            className="h-4 w-4 text-green-500"
+            className="text-success h-4 w-4"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -125,7 +126,7 @@ const NewsletterSignup = ({
               d="M5 13l4 4L19 7"
             />
           </svg>
-          <p className="text-xs font-medium text-green-500">
+          <p className="text-success text-xs font-medium">
             Thank you for subscribing!
           </p>
         </motion.div>
@@ -140,7 +141,7 @@ const NewsletterSignup = ({
                 placeholder="Enter your email"
                 className={`bg-background border-border focus:border-primary focus:ring-primary/20 placeholder:text-muted-foreground w-full rounded-md border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none ${
                   emailError
-                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    ? "border-destructive focus:border-destructive focus:ring-destructive/20"
                     : ""
                 }`}
               />
@@ -148,12 +149,14 @@ const NewsletterSignup = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+              className="bg-primary cursor-pointer hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isSubmitting ? "..." : "Subscribe"}
             </button>
           </form>
-          {emailError && <p className="text-xs text-red-500">{emailError}</p>}
+          {emailError && (
+            <p className="text-destructive text-xs">{emailError}</p>
+          )}
         </div>
       )}
     </div>
@@ -192,14 +195,7 @@ const LandingFooter = () => {
           <div className="lg:col-span-2">
             <div className="mb-8">
               <Link href="/#hero">
-                <Image
-                  src="/agent-logo.svg"
-                  alt="Logo"
-                  width={120}
-                  height={30}
-                  style={{ height: "auto" }}
-                  priority
-                />
+                <SquibIcon className="w-25" />
               </Link>
             </div>
 

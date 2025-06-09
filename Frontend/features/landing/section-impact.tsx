@@ -11,6 +11,7 @@ import Header from "./header/header"
 import { motion } from "motion/react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
 
 const content = [
   {
@@ -54,19 +55,14 @@ const SectionImpact = () => {
             transition={{ duration: 0.5, delay: 0.5 }}
             className="flex flex-row justify-start gap-4 sm:justify-center lg:justify-start"
           >
-            <HeaderButton
-              variant="outline"
-              size="sm"
-              icon={ArrowRightIcon}
-              className="mt-4 w-fit lg:mt-0"
-              hoverEffect={false}
-              disabled
-              onClick={() => {
-                router.push("/signup")
-              }}
+            <Button
+              variant="secondary"
+              size="default"
+              className="bg-accent-background hover:bg-accent col-span-2 border"
+              onClick={() => router.push("/contact")}
             >
-              Sign up
-            </HeaderButton>
+              Get in touch <ArrowRightIcon />
+            </Button>
           </motion.div>
         </Header>
         <div className="bg-secondary/80 hidden h-fit w-full rounded-xl p-3 shadow-lg transition-all duration-300 sm:block">

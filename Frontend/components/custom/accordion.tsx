@@ -31,7 +31,7 @@ const Accordion = ({
       </div>
       {isOpen && (
         <div className="flex flex-col gap-2">
-          <p className="text-foreground-secondary text-sm">{content}</p>
+          <p className="text-secondary-foreground text-sm">{content}</p>
         </div>
       )}
     </div>

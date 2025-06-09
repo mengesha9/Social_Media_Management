@@ -19,10 +19,10 @@ func NewStripeHandler() *StripeHandler {
 }
 
 func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
-	endpointSecret := os.Getenv("STRIPE_WEBHOOK_SECRET")
+	endpointSecret := os.Getenv("STRIPE_ENDPOINT_SECRET")
 	if endpointSecret == "" {
-		log.Fatalf("STRIPE_WEBHOOK_SECRET is not set")
-		http.Error(w, "STRIPE_WEBHOOK_SECRET is not set", http.StatusInternalServerError)
+		log.Fatalf("STRIPE_ENDPOINT_SECRET is not set")
+		http.Error(w, "STRIPE_ENDPOINT_SECRET is not set", http.StatusInternalServerError)
 		return
 	}
 

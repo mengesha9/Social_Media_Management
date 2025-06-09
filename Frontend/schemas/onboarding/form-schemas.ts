@@ -7,7 +7,25 @@ export const socialSchema = z.object({
 })
 
 const brandTypeEnum = z.enum(["personal", "business", ""])
-
+const industryEnum = z.enum([
+  "health",
+  "finance",
+  "technology",
+  "education",
+  "entertainment",
+  "other",
+  "",
+])
+const ageRangeTargetEnum = z.enum([
+  "any",
+  "18-24",
+  "25-34",
+  "35-44",
+  "45-54",
+  "55-64",
+  "65+",
+  "",
+])
 export const brandPurpose = z.object({
   name: z.string().min(1, "Name is required"),
   website: z
@@ -20,6 +38,11 @@ export const brandPurpose = z.object({
     (val) => val !== "",
     "Brand type is required"
   ),
+  industry: industryEnum.refine((val) => val !== "", "Industry is required"),
+  ageRangeTarget: ageRangeTargetEnum.refine(
+    (val) => val !== "",
+    "Age range target is required"
+  ),
 })
 
 const postLengthEnum = z.enum(["short", "medium", "long", "no-preference", ""])
@@ -31,7 +54,6 @@ const perspectiveEnum = z.enum([
 ])
 
 export const contentDirection = z.object({
-  vertical: z.string().min(1, "Vertical is required"),
   postLength: postLengthEnum.refine(
     (val) => val !== "",
     "Post length is required"
@@ -40,15 +62,20 @@ export const contentDirection = z.object({
     (val) => val !== "",
     "Perspective is required"
   ),
-  brandVoice: z.string().min(1, "Brand voice is required"),
-})
-
-export const audienceFunnel = z.object({
-  targetAudience: z.string().min(1, "Target audience is required"),
+  vertical: z.string().optional(),
+  targetAudience: z.string().optional(),
   conversionFunnel: z.string().optional(),
   productDescription: z.string().optional(),
   audienceInformation: z.string().optional(),
-  pitchDirections: z.string().optional(),
+})
+
+export const behaviorSliders = z.object({
+  formality: z.number().min(0).max(100), // 0 = very casual, 100 = very formal
+  creativity: z.number().min(0).max(100), // 0 = very literal, 100 = very creative
+  educative: z.number().min(0).max(100), // 0 = not educative, 100 = very educative
+  conversational: z.number().min(0).max(100), // 0 = standalone thoughts, 100 = very conversational
+  friendly: z.number().min(0).max(100), // 0 = neutral, 100 = very friendly
+  humorous: z.number().min(0).max(100), // 0 = serious, 100 = very humorous
 })
 
 export const productDetails = z.object({
@@ -64,7 +91,31 @@ export const competitorAnalysis = z.object({
 export const inspirationSchema = z.object({
   inspirationWebsites: z.array(z.string()).optional(),
   inspirationAccounts: z.array(z.string()).optional(),
-  inspirationFiles: z.array(z.string()).optional(),
+  inspirationFiles: z
+    .array(
+      z.union([
+        z
+          .instanceof(File)
+          .refine(
+            (file) => file.size <= 500 * 1024 * 1024,
+            "File must be 500MB or less"
+          )
+          .refine(
+            (file) =>
+              [".pdf", ".txt", ".docx"].some((ext) =>
+                file.name.toLowerCase().endsWith(ext)
+              ),
+            "File must be PDF, TXT, or DOCX"
+          ),
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        }),
+      ])
+    )
+    .max(10, "You can only upload up to 10 files")
+    .optional(),
 })
 
 export const fullBusinessGoalsSchema = z.object({
@@ -79,7 +130,12 @@ export const fullBusinessGoalsSchema = z.object({
     (val) => val !== "",
     "Brand type is required"
   ),
-  vertical: z.string().min(1, "Vertical is required"),
+  industry: industryEnum.refine((val) => val !== "", "Industry is required"),
+  ageRangeTarget: ageRangeTargetEnum.refine(
+    (val) => val !== "",
+    "Age range target is required"
+  ),
+  vertical: z.string().optional(),
   postLength: postLengthEnum.refine(
     (val) => val !== "",
     "Post length is required"
@@ -88,12 +144,15 @@ export const fullBusinessGoalsSchema = z.object({
     (val) => val !== "",
     "Perspective is required"
   ),
-  brandVoice: z.string().min(1, "Brand voice is required"),
-  targetAudience: z.string().min(1, "Target audience is required"),
+  formality: z.number().min(0).max(100),
+  creativity: z.number().min(0).max(100),
+  educative: z.number().min(0).max(100),
+  conversational: z.number().min(0).max(100),
+  friendly: z.number().min(0).max(100),
+  humorous: z.number().min(0).max(100),
+  targetAudience: z.string().optional(),
   conversionFunnel: z.string().optional(),
   productDescription: z.string().optional(),
   audienceInformation: z.string().optional(),
   pitchDirections: z.string().optional(),
-  productExplanation: z.string().optional(),
-  agentFocus: z.string().min(1, "Agent focus is required"),
 })
