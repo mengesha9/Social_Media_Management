@@ -101,7 +101,8 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
             {platforms.map((platform, idx) => {
               const isActive = idx === activeIndex
               const isDone = idx < activeIndex
-              const ringColor = "hsl(var(--primary))"
+              const ringColor = "var(--primary)"
+              const secondaryRingColor = "var(--border)"
 
               return (
                 <React.Fragment key={idx}>
@@ -127,7 +128,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
                           cx="30"
                           cy="30"
                           r={radius}
-                          stroke="hsl(var(--border))"
+                          stroke={secondaryRingColor}
                           strokeWidth={baseStroke}
                           fill="none"
                         />
