@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd Frontend && pnpm build",
-  "outputDirectory": "Frontend/.next",
+  "buildCommand": "cd frontend && pnpm build",
+  "outputDirectory": "frontend/.next",
   "installCommand": "pnpm install --no-frozen-lockfile"
 }
