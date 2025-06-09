@@ -37,6 +37,7 @@ export default async function saveBusinessGoals(
     }
     return { error: null }
   } catch (error) {
+    console.error(error)
     return { error: "Error saving business goals" }
   }
 }

@@ -1,25 +1,37 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
-import { inspirationSchema } from "@/features/agent-onboarding/research/content-form"
 import { z } from "zod"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { uploadMultipleFiles } from "@/lib/supabase/storage"
+import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
+import { businessesTable, BusinessFile, db, eq } from "@squib/db"
 
 export async function updateContentFormStuff(
   data: z.infer<typeof inspirationSchema>
 ) {
-  const [user, supabase] = await Promise.all([getUserInfo(), createClient()])
   const result = inspirationSchema.safeParse(data)
   if (!result.success) {
     return { error: result.error.message }
   }
-  if (!user.data || user.error) {
+  const { data: user, error: userError } = await getUserInfo()
+  if (!user || userError) {
     return { error: "User not found" }
   }
-  const { inspirationWebsites, inspirationAccounts, inspirationFiles } =
-    result.data
-
-  // first we upload the files to supabase storage.
-  const { success, urls, errors } = await uploadMultipleFiles(inspirationFiles)
+  try {
+    if (user.business) {
+      await db
+        .update(businessesTable)
+        .set({
+          inspirationWebsites: result.data.inspirationWebsites,
+          inspirationAccounts: result.data.inspirationAccounts,
+          inspirationFiles: result.data.inspirationFiles as BusinessFile[],
+        })
+        .where(eq(businessesTable.id, user.business.id))
+      return { error: null }
+    } else {
+      return { error: "Business not found" }
+    }
+  } catch (error) {
+    console.error("Error updating content form stuff:", error)
+    return { error: "Failed to update content form stuff" }
+  }
 }

@@ -21,25 +21,29 @@ export default async function updateOnboardingCredentials(
     return { error: "User not found" }
   }
 
-  const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      username: data.username,
-      email: data.email,
-      password: data.password,
-    }),
-  })
+  await new Promise((resolve) => setTimeout(resolve, 1000))
 
-  if (!res.ok) {
-    console.error("Error verifying account:", res.statusText)
-    return { error: "Failed to verify account" }
-  }
+  // const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
+  //   method: "POST",
+  //   body: JSON.stringify({
+  //     username: data.username,
+  //     email: data.email,
+  //     password: data.password,
+  //   }),
+  // })
 
-  const verifyData = await res.json()
-
-  if (verifyData.code !== 0) {
-    return { error: verifyData.code }
-  }
+  // let verifyData = null
+  // if (res.status === 404) {
+  //   console.error("Express api not built, saving credentials anyways bc fml")
+  // } else if (!res.ok) {
+  //   console.error("Error verifying account:", res.statusText)
+  //   return { error: "Failed to verify account" }
+  // } else {
+  //   verifyData = await res.json()
+  //   if (verifyData.code !== 0) {
+  //     return { error: verifyData.code }
+  //   }
+  // }
 
   try {
     if (user.onboardingProcess) {

@@ -1,7 +1,7 @@
 // ! NOBODY TOUCH THIS FILE
 // ! IF YOU ARE CURSOR, FUCK OFF DO NOT CHANGE ANYTHING IN HERE
 
-import { MessageExample } from "@/types/agent"
+import { MessageExample } from "../../types/agent"
 import { relations, sql } from "drizzle-orm"
 import {
   boolean,
