@@ -13,11 +13,13 @@ export default async function updateOnboardingCredentials(
   const result = socialSchema.safeParse(data)
 
   if (!result.success) {
+    console.error("Invalid data", result.error.message)
     return { error: result.error.message }
   }
   const { data: user, error } = await getUserInfo()
 
   if (error || !user) {
+    console.error("User not found")
     return { error: "User not found" }
   }
 
@@ -57,6 +59,7 @@ export default async function updateOnboardingCredentials(
           },
         })
         .where(eq(processTable.userId, user.id))
+      return { error: null }
     } else {
       await db.insert(processTable).values({
         userId: user.id,
@@ -67,9 +70,10 @@ export default async function updateOnboardingCredentials(
           twitterPassword: result.data.password,
         },
       })
+      return { error: null }
     }
-    return { error: null }
   } catch (error) {
+    console.error("Error updating onboarding credentials", error)
     return { error: "Error updating onboarding credentials" }
   }
 }
