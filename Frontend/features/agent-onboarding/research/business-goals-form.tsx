@@ -342,7 +342,7 @@ const BrandBackground = ({
         className="flex flex-col gap-6"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="brandType"
@@ -403,7 +403,7 @@ const BrandBackground = ({
             </FormItem>
           )}
         />
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="industry"
@@ -507,7 +507,7 @@ const BrandVoice = ({
         className="flex flex-col gap-6"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="postLength"
@@ -745,7 +745,7 @@ const BehaviorSliders = ({
             agent&apos;s language.
           </p>
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="formality"
@@ -793,7 +793,7 @@ const BehaviorSliders = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="educative"
@@ -841,7 +841,7 @@ const BehaviorSliders = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="friendly"
