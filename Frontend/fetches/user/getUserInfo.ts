@@ -29,11 +29,10 @@ export async function getUserInfo() {
     onboardingProcess: {
       ...user.onboardingProcess,
       credentials: {
-        twitterUsername: user.onboardingProcess?.credentials.twitterUsername,
-        twitterEmail: user.onboardingProcess?.credentials.twitterEmail,
-        twitterPassword: user.onboardingProcess?.credentials.twitterPassword
-          ? "hidden password"
-          : "",
+        ...user.onboardingProcess?.credentials,
+        twitterPassword:
+          user.onboardingProcess?.credentials.twitterPassword.slice(0, 10) +
+          "...",
       },
     },
     metadata: data.user.user_metadata,

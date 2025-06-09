@@ -2,6 +2,7 @@
 
 import { AGENT_API_VERIFY_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { encryptPassword } from "@/lib/encryptPassword"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { db, eq, processTable } from "@squib/db"
@@ -24,6 +25,13 @@ export default async function updateOnboardingCredentials(
   }
 
   await new Promise((resolve) => setTimeout(resolve, 1000))
+
+  const { data: encryptedPassword, error: encryptError } =
+    await encryptPassword(data.password)
+  if (encryptError || !encryptedPassword) {
+    console.error("Error encrypting password", encryptError)
+    return { error: "Error encrypting password" }
+  }
 
   // const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
   //   method: "POST",
@@ -58,7 +66,7 @@ export default async function updateOnboardingCredentials(
           credentials: {
             twitterUsername: result.data.username,
             twitterEmail: result.data.email,
-            twitterPassword: result.data.password,
+            twitterPassword: encryptedPassword,
           },
         })
         .where(eq(processTable.userId, user.id))
