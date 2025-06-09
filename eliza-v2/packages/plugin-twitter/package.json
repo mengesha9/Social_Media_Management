@@ -19,6 +19,7 @@
   ],
   "dependencies": {
     "@elizaos/core": "^1.0.0-beta.52",
+    "@squib/db": "file:../../../packages/db",
     "@roamhq/wrtc": "^0.8.0",
     "@sinclair/typebox": "^0.32.20",
     "glob": "11.0.0",

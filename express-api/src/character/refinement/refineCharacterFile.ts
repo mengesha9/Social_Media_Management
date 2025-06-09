@@ -35,19 +35,20 @@ export default async function refineCharacterFile(
       twitterUsername,
       currentCharacterFile
     )
-    if (initialGeneratedTweets.length !== characterFile.topics.length) {
+    const initialTweetStrings = initialGeneratedTweets.map((item) =>
+      typeof item === "string" ? item : item.post
+    )
+
+    if (initialTweetStrings.length !== characterFile.topics.length) {
       console.log(
         "[WARN] (refineCharacterFile): Length of generated tweets isnt equal to topics, something went wrong with generation"
       )
     }
     if (loopCount === 0) {
-      firstLoopGeneratedTweets = initialGeneratedTweets
+      firstLoopGeneratedTweets = initialTweetStrings
     }
 
-    let randomTweets = getRandomTweets(
-      realTweets,
-      initialGeneratedTweets.length
-    )
+    let randomTweets = getRandomTweets(realTweets, initialTweetStrings.length)
 
     const initialCosineSimilarity = await getCosineSimilarity(
       realTweets,
@@ -88,11 +89,15 @@ export default async function refineCharacterFile(
       refinedCharacterFile
     )
 
-    // if (finalGeneratedTweets.length !== initialGeneratedTweets.length) {
+    const finalTweetStrings = finalGeneratedTweets.map((item) =>
+      typeof item === "string" ? item : item.post
+    )
+
+    // if (finalTweetStrings.length !== initialTweetStrings.length) {
     //   randomTweets = adjustRandomTweets(
     //     realTweets,
     //     randomTweets,
-    //     finalGeneratedTweets.length - initialGeneratedTweets.length
+    //     finalTweetStrings.length - initialTweetStrings.length
     //   )
     // }
 
@@ -113,7 +118,7 @@ export default async function refineCharacterFile(
       console.log(
         `Final cosine (${finalCosineSimilarity.toFixed(3)}) is higher than initial (${initialCosineSimilarity.toFixed(3)}), saving changes`
       )
-      currentGeneratedTweets = finalGeneratedTweets
+      currentGeneratedTweets = finalTweetStrings
       currentCharacterFile = { ...refinedCharacterFile }
     } else {
       console.log(

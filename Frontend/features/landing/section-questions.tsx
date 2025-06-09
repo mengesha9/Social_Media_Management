@@ -33,7 +33,7 @@ const content = [
   {
     header: "What kind of support do you offer?",
     content:
-      "We provide priority support via slack, and email. Reach out to us at hi@heysquib.com or send us a DM on X or LinkedIn."
+      "We provide priority support via slack, and email. Reach out to us at hi@heysquib.com or send us a DM on X or LinkedIn.",
   },
 ]
 

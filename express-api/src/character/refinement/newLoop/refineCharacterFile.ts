@@ -6,6 +6,12 @@ import { getCosineSimilarityMetrics } from "./getCosineSimilarity"
 import createSuggestions from "./createSuggestions"
 import applySuggestions from "./applySuggestions"
 
+// Add type for cosine data structure
+type CosineDataEntry = {
+  initCosine: Awaited<ReturnType<typeof getCosineSimilarityMetrics>>
+  refinedCosine: Awaited<ReturnType<typeof getCosineSimilarityMetrics>>
+}
+
 export default async function refineCharacterFile(
   data: {
     characterFile: TargetCharacterAttributes
@@ -25,7 +31,7 @@ export default async function refineCharacterFile(
   let initialCharacterFile: TargetCharacterAttributes = {
     ...data.characterFile,
   }
-  let cosineData: { initCosine: any; refinedCosine: any }[] = []
+  let cosineData: CosineDataEntry[] = []
   // loop data
   let loopCount = 0
   let runningCharacterFile = { ...data.characterFile }

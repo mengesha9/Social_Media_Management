@@ -30,6 +30,8 @@
   --color-border: var(--border);
   --color-border-hover: var(--border-hover);
 
+  --color-pattern-dots: oklch(0.446 0.03 256.802);
+
   --color-destructive: var(--destructive);
   --color-destructive-border: var(--destructive-border);
   --color-destructive-background: var(--destructive-background);
@@ -286,6 +288,8 @@
   --border-hover: oklch(0.4 0.01 258.338); /* slightly lighter on hover */
   --input: oklch(0.25 0.003 264.542); /* dark input background */
   --ring: oklch(0.6 0.02 261.325); /* lighter focus ring */
+
+  --color-pattern-dots: oklch(0.75 0.02 256.802);
 }
 
 @layer base {

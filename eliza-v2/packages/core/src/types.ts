@@ -805,7 +805,7 @@ export interface IDatabaseAdapter {
   getEntitiesForRoom(roomId: UUID, includeComponents?: boolean): Promise<Entity[]>;
 
   /** Create new entity */
-  createEntity(entity: Entity): Promise<boolean>;
+  createEntity(entity: Entity): Promise<Entity | null>;
 
   /** Update entity */
   updateEntity(entity: Entity): Promise<void>;

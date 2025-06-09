@@ -80,7 +80,10 @@ describe('Entity Integration Tests', () => {
 
       const result = await adapter.createEntity(entity);
 
-      expect(result).toBe(true);
+      expect(result).not.toBeNull();
+      expect(result?.id).toBe(entity.id);
+      expect(result?.names).toEqual(entity.names);
+      expect(result?.metadata).toEqual(entity.metadata);
 
       // Verify the entity was created in the database
       const retrievedEntity = await adapter.getEntityById(entity.id);
@@ -95,7 +98,9 @@ describe('Entity Integration Tests', () => {
 
       const result = await adapter.createEntity(entity);
 
-      expect(result).toBe(true);
+      expect(result).not.toBeNull();
+      expect(result?.id).toBe(entity.id);
+      expect(result?.metadata).toEqual(entity.metadata);
 
       // Verify the entity was created with complex metadata
       const retrievedEntity = await adapter.getEntityById(entity.id);
@@ -120,7 +125,8 @@ describe('Entity Integration Tests', () => {
 
       const result = await adapter.createEntity(entity);
 
-      expect(result).toBe(true);
+      expect(result).not.toBeNull();
+      expect(result?.names).toEqual([]);
 
       const retrievedEntity = await adapter.getEntityById(entity.id);
       expect(retrievedEntity).not.toBeNull();
@@ -136,7 +142,8 @@ describe('Entity Integration Tests', () => {
 
       const result = await adapter.createEntity(entity);
 
-      expect(result).toBe(true);
+      expect(result).not.toBeNull();
+      expect(result?.metadata).toEqual({});
 
       const retrievedEntity = await adapter.getEntityById(entity.id);
       expect(retrievedEntity).not.toBeNull();
@@ -224,8 +231,8 @@ describe('Entity Integration Tests', () => {
       const entity = testEntities.basicEntity;
       await adapter.createEntity(entity);
 
-      // Try to create the entity again with the same ID - should return false, not throw
-      expect(await adapter.createEntity(entity)).toBe(false);
+      // Try to create the entity again with the same ID - should return null, not throw
+      expect(await adapter.createEntity(entity)).toBeNull();
     });
 
     it('should handle errors when creating entity with invalid data', async () => {
@@ -236,8 +243,8 @@ describe('Entity Integration Tests', () => {
         // Missing agentId which is required
       } as Entity;
 
-      // This should not throw but return false
-      expect(await adapter.createEntity(invalidEntity)).toBe(false);
+      // This should not throw but return null
+      expect(await adapter.createEntity(invalidEntity)).toBeNull();
     });
   });
 });

@@ -56,19 +56,19 @@ const Slider = React.forwardRef<
           {...props}
         >
           <SliderPrimitive.Track className="bg-primary/20 relative h-2.5 w-full grow overflow-hidden rounded-full">
-            <SliderPrimitive.Range className="absolute h-full bg-purple-900" />
+            <SliderPrimitive.Range className="bg-primary absolute h-full" />
           </SliderPrimitive.Track>
           {midpointMarker && (
             <div className="bg-primary/40 absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2" />
           )}
 
           <SliderPrimitive.Thumb
-            className={`group bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
+            className={`group bg-background focus-visible:ring-ring border-primary relative block h-6 w-6 rounded-full border shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
           >
             {previewValues && (
               <div
                 className={cn(
-                  "absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:opacity-100",
+                  "bg-popover text-popover-foreground absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:opacity-100",
                   hoverPreview ? "block" : "hidden group-hover:block"
                 )}
               >
@@ -78,12 +78,12 @@ const Slider = React.forwardRef<
           </SliderPrimitive.Thumb>
           {twoThumbs && (
             <SliderPrimitive.Thumb
-              className={`group bg-background focus-visible:ring-ring relative block h-6 w-6 rounded-full border border-purple-950 shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
+              className={`group bg-background focus-visible:ring-ring border-primary relative block h-6 w-6 rounded-full border shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}
             >
               {previewValues && (
                 <div
                   className={cn(
-                    "absolute -top-8 left-1/2 hidden w-8 -translate-x-1/2 rounded-md border bg-white py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:block group-hover:opacity-100",
+                    "bg-popover text-popover-foreground absolute -top-8 left-1/2 hidden w-8 -translate-x-1/2 rounded-md border py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:block group-hover:opacity-100",
                     hoverPreview ? "block" : "hidden group-hover:block"
                   )}
                 >
