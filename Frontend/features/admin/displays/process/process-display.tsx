@@ -16,7 +16,6 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useFiles } from "@/lib/hooks/useFiles"
 import { fetchProcessInformation } from "@/mutations/admin/collections/fetchProcessInformation"
-import { updateBusinessGoals } from "@/mutations/admin/collections/updateBusinessGoals"
 import { updateProcessBusinessInterest } from "@/mutations/admin/collections/updateProcessBusinessInterest"
 import {
   audienceFunnel,
@@ -48,7 +47,13 @@ import {
   VideoIcon,
   X,
 } from "lucide-react"
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react"
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 import { FormDisplayDropdown } from "../ui/form-display-dropdown"
@@ -82,9 +87,27 @@ export function ProcessDisplay({
     defaultValues: {
       name: displayData?.businessGoals?.name || "",
       website: displayData?.businessGoals?.website || "",
-      brandType: (displayData?.businessGoals?.brandType || "") as "" | "business" | "personal",
-      industry: (displayData?.businessGoals?.industry || "") as "" | "health" | "finance" | "technology" | "education" | "entertainment" | "other",
-      ageRangeTarget: (displayData?.businessGoals?.ageRangeTarget || "") as "" | "any" | "18-24" | "25-34" | "35-44" | "45-54" | "55-64" | "65+",
+      brandType: (displayData?.businessGoals?.brandType || "") as
+        | ""
+        | "business"
+        | "personal",
+      industry: (displayData?.businessGoals?.industry || "") as
+        | ""
+        | "health"
+        | "finance"
+        | "technology"
+        | "education"
+        | "entertainment"
+        | "other",
+      ageRangeTarget: (displayData?.businessGoals?.ageRangeTarget || "") as
+        | ""
+        | "any"
+        | "18-24"
+        | "25-34"
+        | "35-44"
+        | "45-54"
+        | "55-64"
+        | "65+",
     },
   })
 
@@ -92,8 +115,17 @@ export function ProcessDisplay({
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: displayData?.businessGoals?.vertical || "",
-      postLength: (displayData?.businessGoals?.postLength || "") as "short" | "medium" | "long" | "no-preference" | undefined,
-      perspective: (displayData?.businessGoals?.perspective || "") as "first-person" | "third-person" | "no-preference" | undefined,
+      postLength: (displayData?.businessGoals?.postLength || "") as
+        | "short"
+        | "medium"
+        | "long"
+        | "no-preference"
+        | undefined,
+      perspective: (displayData?.businessGoals?.perspective || "") as
+        | "first-person"
+        | "third-person"
+        | "no-preference"
+        | undefined,
     },
   })
 
@@ -112,7 +144,8 @@ export function ProcessDisplay({
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: (displayData?.businessGoals as any)?.productExplanation || "",
+      productExplanation:
+        (displayData?.businessGoals as any)?.productExplanation || "",
       agentFocus: (displayData?.businessGoals as any)?.agentFocus || "",
     },
   })
@@ -132,9 +165,9 @@ export function ProcessDisplay({
         displayData?.businessGoals?.inspirationWebsites || [],
       inspirationAccounts:
         displayData?.businessGoals?.inspirationAccounts || [],
-      inspirationFiles: 
-        displayData?.businessGoals?.inspirationFiles?.map((_, index) => 
-          `${displayData?.businessGoals?.id}-${index}`
+      inspirationFiles:
+        displayData?.businessGoals?.inspirationFiles?.map(
+          (_, index) => `${displayData?.businessGoals?.id}-${index}`
         ) || [],
     },
   })
@@ -183,20 +216,6 @@ export function ProcessDisplay({
         inspirationWebsites: formSixValues.inspirationWebsites || [],
         inspirationAccounts: formSixValues.inspirationAccounts || [],
         // inspirationFiles managed separately via files API
-      }
-
-      const result = await updateBusinessGoals(
-        displayData?.process?.id || "",
-        businessGoalsData
-      )
-
-      if (!result.success) {
-        toast({
-          title: "Failed to save changes",
-          description: result.error || "Please try again later",
-          variant: "destructive",
-        })
-        return
       }
 
       toast({
@@ -266,13 +285,13 @@ export function ProcessDisplay({
           <FormThree formThree={formThree} />
           <FormFour formFour={formFour} />
           <FormFive formFive={formFive} />
-          <FormSix 
-            formSix={formSix} 
-            ref={formSixRef} 
+          <FormSix
+            formSix={formSix}
+            ref={formSixRef}
             businessId={displayData?.businessGoals?.id}
             existingFileIds={
-              displayData?.businessGoals?.inspirationFiles?.map((_, index) => 
-                `${displayData?.businessGoals?.id}-${index}`
+              displayData?.businessGoals?.inspirationFiles?.map(
+                (_, index) => `${displayData?.businessGoals?.id}-${index}`
               ) || []
             }
           />
@@ -915,13 +934,13 @@ const FormSix = forwardRef<
   // Remove ref implementation
   useImperativeHandle(ref, () => ({
     getFileState: () => ({
-      existingFiles: files.map(f => f.id),
+      existingFiles: files.map((f) => f.id),
       newFiles: uploadQueue,
       filesToDelete: [],
     }),
     uploadNewFiles: async () => {
       await handleUpload()
-      return files.map(f => f.id)
+      return files.map((f) => f.id)
     },
     deleteOldFiles: async () => {},
   }))
@@ -982,7 +1001,8 @@ const FormSix = forwardRef<
             {!businessId && (
               <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3">
                 <p className="text-sm text-yellow-800">
-                  No business associated with this process. File upload is not available.
+                  No business associated with this process. File upload is not
+                  available.
                 </p>
               </div>
             )}
