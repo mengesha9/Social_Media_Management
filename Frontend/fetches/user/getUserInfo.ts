@@ -33,9 +33,7 @@ export async function getUserInfo() {
       ...user.onboardingProcess,
       credentials: {
         ...user.onboardingProcess?.credentials,
-        twitterPassword:
-          user.onboardingProcess?.credentials.twitterPassword.slice(0, 10) +
-          "...",
+        twitterPassword: "********",
       },
     }
   }
