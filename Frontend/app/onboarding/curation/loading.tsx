@@ -16,7 +16,7 @@ export default function loading() {
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">Curation</h2>
                   <p className="text-muted-foreground text-sm">
-                    Let's create your first curation.
+                    Let&apos;s create your first curation.
                   </p>
                 </div>
               </div>
