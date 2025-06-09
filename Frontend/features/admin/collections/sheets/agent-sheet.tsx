@@ -68,6 +68,7 @@ export default function AgentSheet() {
         email: "john.smith@example.com",
         createdAt: new Date("2024-01-10T09:00:00Z"), // regular timestamp
         emailVerified: true,
+        stripeCustomerId: "cus_12345",
         plan: "free" as const,
         timezone: "America/New_York",
         agentLimit: 3

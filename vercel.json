@@ -1,5 +1,10 @@
 {
-  "buildCommand": "cd Frontend && pnpm build",
-  "outputDirectory": "Frontend/.next",
+  "version": 2,
+  "builds": [
+    {
+      "src": "frontend/package.json",
+      "use": "@vercel/next"
+    }
+  ],
   "installCommand": "pnpm install --no-frozen-lockfile"
 }

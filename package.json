@@ -3,7 +3,7 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "Frontend",
+    "frontend",
     "eliza-v2/packages/*"
   ]
 }

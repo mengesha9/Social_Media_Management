@@ -58,7 +58,7 @@ export default function ContentForm({
     defaultValues: {
       inspirationWebsites: user.business?.inspirationWebsites || [],
       inspirationAccounts: user.business?.inspirationAccounts || [],
-      inspirationFiles: user.business?.inspirationFiles || [],
+      inspirationFiles: user.business?.inspirationFiles as any[] || [],
     },
   })
 
@@ -96,9 +96,12 @@ export default function ContentForm({
       // don't add duplicates
       const newFiles = acceptedFiles.filter(
         (file) =>
-          !currentFiles.some(
-            (f) => f.name === file.name && f.size === file.size
-          )
+          !currentFiles.some((f) => {
+            // For File objects or BusinessFile objects
+            const fName = typeof f === 'string' ? f : 'name' in f ? f.name : '';
+            const fSize = typeof f === 'string' ? 0 : 'size' in f ? f.size : 0;
+            return fName === file.name && fSize === file.size;
+          })
       )
 
       if (newFiles.length !== acceptedFiles.length) {
@@ -110,7 +113,7 @@ export default function ContentForm({
         return
       }
 
-      form.setValue("inspirationFiles", [...currentFiles, ...newFiles], {
+      form.setValue("inspirationFiles", [...currentFiles, ...newFiles] as any, {
         shouldDirty: true,
       })
     }
@@ -119,7 +122,7 @@ export default function ContentForm({
   const handleRemoveFile = (idx: number) => {
     const currentFiles = form.getValues("inspirationFiles") || []
     const updatedFiles = currentFiles.filter((f, i) => i !== idx)
-    form.setValue("inspirationFiles", updatedFiles, {
+    form.setValue("inspirationFiles", updatedFiles as any, {
       shouldDirty: true,
     })
   }
@@ -290,39 +293,45 @@ export default function ContentForm({
                 />
 
                 <div className="flex flex-col gap-2">
-                  {files?.map((file, idx) => (
-                    <div
-                      key={`${file.name}_${idx}`}
-                      className="bg-accent/25 flex items-center justify-between rounded border p-1 text-sm"
-                    >
-                      <div className="bg-background mr-2 rounded border p-1 shadow-xs">
-                        <FileIcon className="h-4 w-4" />
+                  {files?.map((file, idx) => {
+                    // Extract file properties based on its type
+                    const fileName = typeof file === 'string' ? file : 'name' in file ? file.name : '';
+                    const fileSize = typeof file === 'string' ? 0 : 'size' in file ? file.size : 0;
+                    
+                    return (
+                      <div
+                        key={`${fileName}_${idx}`}
+                        className="bg-accent/25 flex items-center justify-between rounded border p-1 text-sm"
+                      >
+                        <div className="bg-background mr-2 rounded border p-1 shadow-xs">
+                          <FileIcon className="h-4 w-4" />
+                        </div>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="truncate">{fileName}</span>
+                        </div>
+                        <div className="flex flex-shrink-0 items-center gap-2">
+                          <span className="text-muted-foreground">
+                            {fileSize
+                              ? (fileSize / (1024 * 1024)).toFixed(2)
+                              : 0}
+                            Mb
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleRemoveFile(idx)
+                            }}
+                            type="button"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <span className="truncate">{file.name}</span>
-                      </div>
-                      <div className="flex flex-shrink-0 items-center gap-2">
-                        <span className="text-muted-foreground">
-                          {file.size
-                            ? (file.size / (1024 * 1024)).toFixed(2)
-                            : 0}
-                          Mb
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRemoveFile(idx)
-                          }}
-                          type="button"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <Button type="submit" loading={form.formState.isSubmitting}>

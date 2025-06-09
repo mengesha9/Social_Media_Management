@@ -328,7 +328,10 @@ const BrandBackground = ({
   })
 
   const onSubmit = (data: z.infer<typeof brandPurpose>) => {
-    setGlobalFormData(data)
+    setGlobalFormData({
+      ...data,
+      brandType: data.brandType as "personal" | "business" | ""
+    })
     setStep(2)
   }
 

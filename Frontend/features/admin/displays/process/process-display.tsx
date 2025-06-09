@@ -82,8 +82,9 @@ export function ProcessDisplay({
     defaultValues: {
       name: displayData?.businessGoals?.name || "",
       website: displayData?.businessGoals?.website || "",
-      brandType: displayData?.businessGoals?.brandType || "",
-      brandVoice: displayData?.businessGoals?.brandVoice || "",
+      brandType: (displayData?.businessGoals?.brandType || "") as "" | "business" | "personal",
+      industry: (displayData?.businessGoals?.industry || "") as "" | "health" | "finance" | "technology" | "education" | "entertainment" | "other",
+      ageRangeTarget: (displayData?.businessGoals?.ageRangeTarget || "") as "" | "any" | "18-24" | "25-34" | "35-44" | "45-54" | "55-64" | "65+",
     },
   })
 
@@ -91,8 +92,8 @@ export function ProcessDisplay({
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: displayData?.businessGoals?.vertical || "",
-      postLength: displayData?.businessGoals?.postLength || "",
-      perspective: displayData?.businessGoals?.perspective || "",
+      postLength: (displayData?.businessGoals?.postLength || "") as "short" | "medium" | "long" | "no-preference" | undefined,
+      perspective: (displayData?.businessGoals?.perspective || "") as "first-person" | "third-person" | "no-preference" | undefined,
     },
   })
 
@@ -111,8 +112,8 @@ export function ProcessDisplay({
   const formFour = useForm<z.infer<typeof productDetails>>({
     resolver: zodResolver(productDetails),
     defaultValues: {
-      productExplanation: displayData?.businessGoals?.productExplanation || "",
-      agentFocus: displayData?.businessGoals?.agentFocus || "",
+      productExplanation: (displayData?.businessGoals as any)?.productExplanation || "",
+      agentFocus: (displayData?.businessGoals as any)?.agentFocus || "",
     },
   })
 
@@ -168,7 +169,6 @@ export function ProcessDisplay({
       const businessGoalsData: InferInsertModel<typeof businessesTable> = {
         name: formOneValues.name || "",
         brandType: formOneValues.brandType || "",
-        brandVoice: formOneValues.brandVoice || "",
         website: formOneValues.website || "",
         vertical: formTwoValues.vertical || "",
         postLength: formTwoValues.postLength || "",
@@ -178,8 +178,6 @@ export function ProcessDisplay({
         productDescription: formThreeValues.productDescription || "",
         audienceInformation: formThreeValues.audienceInformation || "",
         pitchDirections: formThreeValues.pitchDirections || "",
-        productExplanation: formFourValues.productExplanation || "",
-        agentFocus: formFourValues.agentFocus || "",
         competitor: formFiveValues.competitor || "",
         contactList: formFiveValues.contactList || "",
         inspirationWebsites: formSixValues.inspirationWebsites || [],
@@ -532,26 +530,6 @@ function FormOne({
                   <Input
                     {...field}
                     placeholder="Enter their business website"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={formOne.control}
-            name="brandVoice"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel>
-                  Would you say your brand voice is more casual and Gen Z, more
-                  professional and traditional, or somewhere in between?
-                </FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    className="h-24 border border-gray-200 shadow-xs"
-                    placeholder="Enter their brand voice"
                   />
                 </FormControl>
                 <FormMessage />

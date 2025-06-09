@@ -60,8 +60,8 @@ export default function SettingsTab({
               animate={{ x: 0, opacity: 1 }}
               transition={{ delay: 0.35 }}
             >
-              Post Interval: {agent.settings?.TWITTER_POST_INTERVAL_MIN || 0}{" "}
-              - {agent.settings?.TWITTER_POST_INTERVAL_MAX || 0} seconds
+              Post Interval: {(agent.settings as any)?.TWITTER_POST_INTERVAL_MIN || 0}{" "}
+              - {(agent.settings as any)?.TWITTER_POST_INTERVAL_MAX || 0} seconds
             </motion.p>
           </div>
         </SimpleSettingsCard>
