@@ -11,6 +11,7 @@ const Slider = React.forwardRef<
     previewValues?: boolean
     displayBoundaries?: boolean
     hoverPreview?: boolean
+    midpointMarker?: boolean
   }
 >(
   (
@@ -24,6 +25,7 @@ const Slider = React.forwardRef<
       min,
       max,
       hoverPreview = false,
+      midpointMarker = false,
       ...props
     },
     ref
@@ -56,6 +58,9 @@ const Slider = React.forwardRef<
           <SliderPrimitive.Track className="bg-primary/20 relative h-2.5 w-full grow overflow-hidden rounded-full">
             <SliderPrimitive.Range className="bg-primary absolute h-full" />
           </SliderPrimitive.Track>
+          {midpointMarker && (
+            <div className="bg-primary/40 absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2" />
+          )}
 
           <SliderPrimitive.Thumb
             className={`group bg-background focus-visible:ring-ring border-primary relative block h-6 w-6 rounded-full border shadow transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50`}

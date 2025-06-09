@@ -28,7 +28,7 @@ export default function SignOutPendingAccess() {
       size="sm"
       onClick={handleSignOut}
       loading={isSigningOut}
-      className="animate-content-up-3 flex items-center gap-2"
+      className="flex items-center gap-2"
     >
       <LogOut className="h-4 w-4" />
       Sign out
