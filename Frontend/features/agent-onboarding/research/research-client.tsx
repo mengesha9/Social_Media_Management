@@ -16,10 +16,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [completedSteps, setCompletedSteps] = useState({
-    socialMedia:
-      !!user.onboardingProcess?.credentials.twitterUsername &&
-      !!user.onboardingProcess?.credentials.twitterEmail &&
-      !!user.onboardingProcess?.credentials.twitterPassword,
+    socialMedia: !!user.onboardingProcess?.credentials.twitterUsername,
     businessGoals: !!user.business?.name && !!user.business?.postLength,
     contentResearch:
       !!user.business?.inspirationFiles?.length ||

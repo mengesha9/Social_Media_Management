@@ -6,9 +6,9 @@ import * as schema from "./schema"
 config()
 
 // Global declaration to maintain a singleton connection
-// declare global {
-//   var postgresClient: ReturnType<typeof postgres> | undefined
-// }
+declare global {
+  var postgresClient: ReturnType<typeof postgres> | undefined
+}
 
 let dbUrl = process.env.DATABASE_URL
 let transDbUrl = process.env.TRANSACTION_DATABASE_URL

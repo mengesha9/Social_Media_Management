@@ -48,9 +48,7 @@ export default function AuthenticationForm({
     resolver: zodResolver(socialSchema),
     defaultValues: {
       username: user.onboardingProcess?.credentials.twitterUsername || "",
-      password: !!user.onboardingProcess?.credentials.twitterPassword
-        ? "hidden password"
-        : "",
+      password: user.onboardingProcess?.credentials.twitterPassword || "",
       email: user.onboardingProcess?.credentials.twitterEmail || "",
     },
   })
