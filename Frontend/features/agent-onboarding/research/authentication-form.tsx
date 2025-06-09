@@ -65,13 +65,14 @@ export default function AuthenticationForm({
         })
 
         return
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to authenticate account. Please try again.",
+          variant: "destructive",
+        })
+        return
       }
-      toast({
-        title: "Error",
-        description: "Failed to authenticate account. Please try again.",
-        variant: "destructive",
-      })
-      return
     }
     setCompletedSteps((prev) => ({
       ...prev,

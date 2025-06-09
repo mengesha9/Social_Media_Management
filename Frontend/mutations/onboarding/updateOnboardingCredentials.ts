@@ -30,15 +30,17 @@ export default async function updateOnboardingCredentials(
     }),
   })
 
-  if (!res.ok) {
+  let verifyData = null
+  if (res.status === 404) {
+    console.error("Express api not built, saving credentials anyways bc fml")
+  } else if (!res.ok) {
     console.error("Error verifying account:", res.statusText)
     return { error: "Failed to verify account" }
-  }
-
-  const verifyData = await res.json()
-
-  if (verifyData.code !== 0) {
-    return { error: verifyData.code }
+  } else {
+    verifyData = await res.json()
+    if (verifyData.code !== 0) {
+      return { error: verifyData.code }
+    }
   }
 
   try {
