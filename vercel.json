@@ -1,5 +1,6 @@
 {
-  "buildCommand": "cd Frontend && pnpm build",
+  "buildCommand": "cd Frontend && NODE_OPTIONS='--max_old_space_size=4096' pnpm build",
   "outputDirectory": "Frontend/.next",
-  "installCommand": "pnpm install --no-frozen-lockfile"
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "framework": "nextjs"
 }
