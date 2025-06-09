@@ -1,4 +1,4 @@
-import Router from "next/router"
+import { useRouter } from "next/navigation"
 import React, { useRef, useState, useEffect } from "react"
 
 // Define the Step interface for type safety
@@ -10,6 +10,7 @@ interface Step {
 }
 
 const SectionOnboarding = () => {
+  const router = useRouter()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
@@ -317,7 +318,7 @@ const SectionOnboarding = () => {
       <div className="absolute right-8 bottom-8 left-8 translate-y-4 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
         <button
           onClick={() => {
-            Router.push("/schedule-demo")
+            router.push("/contact")
           }}
           className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl"
         >
