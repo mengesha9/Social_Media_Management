@@ -63,7 +63,6 @@ export default function AuthenticationForm({
           description: "Please check your credentials and try again.",
           variant: "destructive",
         })
-
         return
       } else {
         toast({
