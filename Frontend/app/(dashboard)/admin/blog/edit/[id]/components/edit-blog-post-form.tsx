@@ -106,30 +106,6 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
   const watchedExcerpt = watch("excerpt")
   const watchedIsPublished = watch("isPublished")
 
-  // Auto-generate slug from title
-  const generateSlug = () => {
-    const slug = watchedTitle
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "") // Remove special characters
-      .replace(/\s+/g, "-") // Replace spaces with hyphens
-      .replace(/-+/g, "-") // Replace multiple hyphens with single
-      .trim()
-    setValue("slug", slug)
-  }
-
-  // Auto-generate meta title and description
-  const generateMetaData = () => {
-    if (watchedTitle && !form.getValues("metaTitle")) {
-      setValue("metaTitle", watchedTitle.slice(0, 60))
-    }
-    if (watchedExcerpt && !form.getValues("metaDescription")) {
-      setValue("metaDescription", watchedExcerpt.slice(0, 160))
-    } else if (watchedContent && !form.getValues("metaDescription")) {
-      const plainText = watchedContent.replace(/<[^>]*>/g, "").slice(0, 160)
-      setValue("metaDescription", plainText)
-    }
-  }
-
   const onSubmit = async (data: BlogPostFormData, publishNow = false) => {
     setIsSubmitting(true)
 
@@ -275,16 +251,6 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                         <FormItem>
                           <FormLabel className="flex items-center gap-2">
                             Slug *
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={generateSlug}
-                              disabled={!watchedTitle}
-                            >
-                              <Wand2 className="mr-1 h-3 w-3" />
-                              Generate
-                            </Button>
                           </FormLabel>
                           <FormControl>
                             <Input
@@ -293,7 +259,8 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                             />
                           </FormControl>
                           <FormDescription>
-                            URL-friendly version of your title
+                            URL-friendly version of your title (NO SPACES - use
+                            hyphens) (e.g. my-first-blog-post)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -362,15 +329,6 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                         media
                       </CardDescription>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={generateMetaData}
-                    >
-                      <Wand2 className="mr-1 h-3 w-3" />
-                      Auto-generate
-                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -517,7 +475,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                             />
                           </FormControl>
                           <FormDescription>
-                            Primary category for this post
+                            Primary category for this post (ideally one category)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -529,7 +487,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                       name="tags"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Tags</FormLabel>
+                          <FormLabel>Choose Topics</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="react, javascript, tutorial"
@@ -537,7 +495,8 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                             />
                           </FormControl>
                           <FormDescription>
-                            Comma-separated tags
+                            Comma-separated tags. Must have 1, can do 2 and max
+                            is 3.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

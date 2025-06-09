@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm"
 type Character = typeof charactersTable.$inferSelect
 type CharacterUpdate = Partial<Omit<Character, "id" | "userId" | "finishedAt">>
 
-const ADMIN_EMAILS = ["dj@heysquib.com", "dclerici77@gmail.com"]
+const ADMIN_EMAILS = ["dj@heysquib.com", "dclerici77@gmail.com", "admin@heysquib.com"]
 
 export async function updateCharacterAsAdmin(
   characterId: string,
