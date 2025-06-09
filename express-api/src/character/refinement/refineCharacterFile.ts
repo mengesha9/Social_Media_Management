@@ -45,7 +45,7 @@ export default async function refineCharacterFile(
       )
     }
     if (loopCount === 0) {
-      firstLoopGeneratedTweets = initialTweetStrings
+      firstLoopGeneratedTweets = initialGeneratedTweets
     }
 
     let randomTweets = getRandomTweets(realTweets, initialTweetStrings.length)
@@ -118,7 +118,7 @@ export default async function refineCharacterFile(
       console.log(
         `Final cosine (${finalCosineSimilarity.toFixed(3)}) is higher than initial (${initialCosineSimilarity.toFixed(3)}), saving changes`
       )
-      currentGeneratedTweets = finalTweetStrings
+      currentGeneratedTweets = finalGeneratedTweets
       currentCharacterFile = { ...refinedCharacterFile }
     } else {
       console.log(
