@@ -26,6 +26,13 @@ export async function getUserInfo() {
   }
   const returnedUser = {
     ...user,
+    onboardingProcess: {
+      ...user.onboardingProcess,
+      credentials: {
+        ...user.onboardingProcess?.credentials,
+        twitterPassword: "hidden password",
+      },
+    },
     metadata: data.user.user_metadata,
   }
   return { data: returnedUser, error: null }

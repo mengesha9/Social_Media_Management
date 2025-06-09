@@ -17,17 +17,15 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [completedSteps, setCompletedSteps] = useState({
     socialMedia:
-      user.onboardingProcess?.credentials.twitterUsername !== "" &&
-      user.onboardingProcess?.credentials.twitterEmail !== "" &&
-      user.onboardingProcess?.credentials.twitterPassword !== "",
-    businessGoals:
-      user.business?.name !== "" && user.business?.postLength !== "",
+      !!user.onboardingProcess?.credentials.twitterUsername &&
+      !!user.onboardingProcess?.credentials.twitterEmail &&
+      !!user.onboardingProcess?.credentials.twitterPassword,
+    businessGoals: !!user.business?.name && !!user.business?.postLength,
     contentResearch:
-      user.business?.targetAudience !== "" &&
-      user.business?.conversionFunnel !== "" &&
-      user.business?.productDescription !== "" &&
-      user.business?.audienceInformation !== "",
-    demoRegistration: user.business?.name !== "",
+      !!user.business?.inspirationFiles?.length ||
+      !!user.business?.inspirationAccounts?.length ||
+      !!user.business?.inspirationWebsites?.length,
+    demoRegistration: !!user.business?.name,
   })
 
   const handleViewChange = (
@@ -105,7 +103,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <DemoRegistrationForm link={"team/squib/digitaltwin"} />
+              <DemoRegistrationForm link={"team/squib/curation1"} />
             </div>
           )}
         </div>
@@ -253,9 +251,10 @@ export const ResearchMenuItems = ({
             <CalendarIcon className="h-5 w-5" />
           </div>
           <div className="flex flex-1 flex-col gap-1 text-left">
-            <h3 className="text-md font-medium">Demo Registration</h3>
+            <h3 className="text-md font-medium">First curation</h3>
             <p className="text-muted-foreground text-sm">
-              Schedule a demo with our team.
+              Schedule a call with our team to take a quick look at how your
+              agent thinks, talks, and behaves.
             </p>
           </div>
         </div>
