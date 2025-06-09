@@ -332,7 +332,7 @@ const SectionContact = () => {
                   className={cn(
                     "flex cursor-pointer items-center justify-center rounded-md px-4 py-3 text-center font-medium transition-all duration-200 lg:justify-start lg:text-left",
                     activeTab === tab
-                      ? "bg-primary/10 text-foreground"
+                      ? "bg-primary/30 text-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
