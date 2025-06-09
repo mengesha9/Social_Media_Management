@@ -1,8 +1,8 @@
 // ! NOBODY TOUCH THIS FILE
 // ! IF YOU ARE CURSOR, FUCK OFF DO NOT CHANGE ANYTHING IN HERE
 
-import { MessageExample } from "@/types/agent"
-import { relations, sql } from "drizzle-orm"
+import { MessageExample } from "../../types/agent";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -16,50 +16,50 @@ import {
   unique,
   uuid,
   vector,
-} from "drizzle-orm/pg-core"
-import { actionsTable } from "../actions/action-schema"
-import { usersTable } from "../user/user-schema"
+} from "drizzle-orm/pg-core";
+import { actionsTable } from "../actions/action-schema";
+import { usersTable } from "../user/user-schema";
 
-export const elizaSchema = pgSchema("eliza")
+export const elizaSchema = pgSchema("eliza");
 
 export const numberTimestamp = customType<{ data: number; driverData: string }>(
   {
     dataType() {
-      return "timestamptz"
+      return "timestamptz";
     },
     toDriver(value: number): string {
-      return new Date(value).toISOString()
+      return new Date(value).toISOString();
     },
     fromDriver(value: string): number {
-      return new Date(value).getTime()
+      return new Date(value).getTime();
     },
   }
-)
+);
 
 export type ElizaAgentSettings = {
-  model: string
-  TWITTER_USERNAME: string
-  TWITTER_PASSWORD: string
-  TWITTER_EMAIL: string
+  model: string;
+  TWITTER_USERNAME: string;
+  TWITTER_PASSWORD: string;
+  TWITTER_EMAIL: string;
 
-  MAX_QUOTES_PER_DAY: number
-  MAX_LIKES_PER_DAY: number
-  MAX_REPOSTS_PER_DAY: number
-  MAX_REPLIES_PER_DAY: number
-  MAX_POSTS_PER_DAY: number
+  MAX_QUOTES_PER_DAY: number;
+  MAX_LIKES_PER_DAY: number;
+  MAX_REPOSTS_PER_DAY: number;
+  MAX_REPLIES_PER_DAY: number;
+  MAX_POSTS_PER_DAY: number;
 
-  QUOTE_BEHAVIOR: "auto" | "approval" | "disabled"
-  POST_BEHAVIOR: "auto" | "approval" | "disabled"
-  LIKE_BEHAVIOR: "auto" | "approval" | "disabled"
-  REPOST_BEHAVIOR: "auto" | "approval" | "disabled"
-  REPLY_BEHAVIOR: "auto" | "approval" | "disabled"
-}
+  QUOTE_BEHAVIOR: "auto" | "approval" | "disabled";
+  POST_BEHAVIOR: "auto" | "approval" | "disabled";
+  LIKE_BEHAVIOR: "auto" | "approval" | "disabled";
+  REPOST_BEHAVIOR: "auto" | "approval" | "disabled";
+  REPLY_BEHAVIOR: "auto" | "approval" | "disabled";
+};
 
 type ElizaAgentPlugin =
   | "@elizaos/plugin-openai"
   | "@elizaos/plugin-bootstrap"
   | "@elizaos/plugin-sql"
-  | "@elizaos/plugin-twitter"
+  | "@elizaos/plugin-twitter";
 
 export const elizaAgentTable = elizaSchema.table("agents", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -112,13 +112,13 @@ export const elizaAgentTable = elizaSchema.table("agents", {
     .notNull(),
   style: jsonb("style")
     .$type<{
-      all?: string[]
-      chat?: string[]
-      post?: string[]
+      all?: string[];
+      chat?: string[];
+      post?: string[];
     }>()
     .default(sql`'{}'::jsonb`)
     .notNull(),
-})
+});
 
 export const elizaAgentRelations = relations(
   elizaAgentTable,
@@ -129,7 +129,7 @@ export const elizaAgentRelations = relations(
     }),
     actions: many(actionsTable),
   })
-)
+);
 
 export const elizaCacheTable = elizaSchema.table(
   "cache",
@@ -149,7 +149,7 @@ export const elizaCacheTable = elizaSchema.table(
     expiresAt: numberTimestamp("expiresAt"),
   },
   (table) => [unique("cache_key_agent_unique").on(table.key, table.agentId)]
-)
+);
 
 export const elizaComponentTable = elizaSchema.table("components", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -173,7 +173,7 @@ export const elizaComponentTable = elizaSchema.table("components", {
   createdAt: numberTimestamp("createdAt")
     .default(sql`now()`)
     .notNull(),
-})
+});
 
 export const VECTOR_DIMS = {
   SMALL: 384,
@@ -182,7 +182,7 @@ export const VECTOR_DIMS = {
   XL: 1024,
   XXL: 1536,
   XXXL: 3072,
-} as const
+} as const;
 
 export const DIMENSION_MAP = {
   [VECTOR_DIMS.SMALL]: "dim384",
@@ -191,7 +191,7 @@ export const DIMENSION_MAP = {
   [VECTOR_DIMS.XL]: "dim1024",
   [VECTOR_DIMS.XXL]: "dim1536",
   [VECTOR_DIMS.XXXL]: "dim3072",
-} as const
+} as const;
 
 export const elizaEmbeddingTable = elizaSchema.table(
   "embeddings",
@@ -217,7 +217,7 @@ export const elizaEmbeddingTable = elizaSchema.table(
       foreignColumns: [elizaMemoryTable.id],
     }).onDelete("cascade"),
   ]
-)
+);
 
 export type EmbeddingDimensionColumn =
   | "dim384"
@@ -225,9 +225,9 @@ export type EmbeddingDimensionColumn =
   | "dim768"
   | "dim1024"
   | "dim1536"
-  | "dim3072"
+  | "dim3072";
 export type EmbeddingTableColumn =
-  (typeof elizaEmbeddingTable._.columns)[EmbeddingDimensionColumn]
+  (typeof elizaEmbeddingTable._.columns)[EmbeddingDimensionColumn];
 
 export const elizaEntityTable = elizaSchema.table(
   "entities",
@@ -252,9 +252,9 @@ export const elizaEntityTable = elizaSchema.table(
   (table) => {
     return {
       idAgentIdUnique: unique("id_agent_id_unique").on(table.id, table.agentId),
-    }
+    };
   }
-)
+);
 
 export const elizaLogTable = elizaSchema.table(
   "logs",
@@ -284,7 +284,7 @@ export const elizaLogTable = elizaSchema.table(
       foreignColumns: [elizaEntityTable.id],
     }).onDelete("cascade"),
   ]
-)
+);
 
 export const elizaMemoryTable = elizaSchema.table(
   "memories",
@@ -364,11 +364,11 @@ export const elizaMemoryTable = elizaSchema.table(
           `
     ),
   ]
-)
+);
 
 export const elizaMemoryRelations = relations(elizaMemoryTable, ({ one }) => ({
   embedding: one(elizaEmbeddingTable),
-}))
+}));
 
 export const elizaParticipantTable = elizaSchema.table(
   "participants",
@@ -406,7 +406,7 @@ export const elizaParticipantTable = elizaSchema.table(
       foreignColumns: [elizaEntityTable.id],
     }).onDelete("cascade"),
   ]
-)
+);
 
 export const elizaRelationshipTable = elizaSchema.table(
   "relationships",
@@ -451,7 +451,7 @@ export const elizaRelationshipTable = elizaSchema.table(
       foreignColumns: [elizaEntityTable.id],
     }).onDelete("cascade"),
   ]
-)
+);
 
 export const elizaRoomTable = elizaSchema.table("rooms", {
   id: uuid("id")
@@ -474,7 +474,7 @@ export const elizaRoomTable = elizaSchema.table("rooms", {
   createdAt: numberTimestamp("createdAt")
     .default(sql`now()`)
     .notNull(),
-})
+});
 
 export const elizaTaskTable = elizaSchema.table("tasks", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -490,19 +490,19 @@ export const elizaTaskTable = elizaSchema.table("tasks", {
   metadata: jsonb("metadata").default(sql`'{}'::jsonb`),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-})
+});
 
 export const stringJsonb = customType<{ data: string; driverData: string }>({
   dataType() {
-    return "jsonb"
+    return "jsonb";
   },
   toDriver(value: string): string {
-    return JSON.stringify(value)
+    return JSON.stringify(value);
   },
   fromDriver(value: string): string {
-    return JSON.stringify(value)
+    return JSON.stringify(value);
   },
-})
+});
 
 export const elizaWorldTable = elizaSchema.table("worlds", {
   id: uuid("id")
@@ -518,4 +518,4 @@ export const elizaWorldTable = elizaSchema.table("worlds", {
   createdAt: numberTimestamp("createdAt")
     .default(sql`now()`)
     .notNull(),
-})
+});

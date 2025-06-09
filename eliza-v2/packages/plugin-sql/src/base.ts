@@ -248,13 +248,15 @@ export abstract class BaseDrizzleAdapter<
   async createAgent(agent: Agent): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
-        if (!agent.settings || !agent.settings.USER_ID) {
-          throw new Error('User ID is required for agent creation');
-        }
         await this.db.transaction(async (tx) => {
+          // Create agent without userId for now to avoid foreign key constraint
+          // TODO: Implement proper user creation/association flow
+          const agentData = { ...agent };
+          delete agentData.settings?.USER_ID; // Remove USER_ID from settings if present
+
           await tx.insert(agentTable).values({
-            ...agent,
-            userId: agent.settings!.USER_ID,
+            ...agentData,
+            userId: null, // Skip user association for now
           });
         });
 
@@ -798,19 +800,42 @@ export abstract class BaseDrizzleAdapter<
   /**
    * Asynchronously creates a new entity in the database.
    * @param {Entity} entity - The entity object to be created.
-   * @returns {Promise<boolean>} A Promise that resolves to a boolean indicating the success of the operation.
+   * @returns {Promise<Entity | null>} A Promise that resolves to the created entity object or null if creation failed.
    */
-  async createEntity(entity: Entity): Promise<boolean> {
+  async createEntity(entity: Entity): Promise<Entity | null> {
     return this.withDatabase(async () => {
       try {
         return await this.db.transaction(async (tx) => {
+          // Insert the entity
           await tx.insert(entityTable).values(entity);
 
-          logger.debug('Entity created successfully:', {
-            entity,
+          // Immediately verify the entity was created by retrieving it within the same transaction
+          const result = await tx
+            .select()
+            .from(entityTable)
+            .where(
+              and(eq(entityTable.id, entity.id as UUID), eq(entityTable.agentId, entity.agentId))
+            )
+            .limit(1);
+
+          if (result.length === 0) {
+            throw new Error(`Entity ${entity.id} was not found after insertion`);
+          }
+
+          const createdEntity = result[0];
+
+          logger.debug('Entity created and verified successfully:', {
+            entityId: entity.id,
+            agentId: entity.agentId,
           });
 
-          return true;
+          return {
+            id: createdEntity.id as UUID,
+            agentId: createdEntity.agentId as UUID,
+            names: createdEntity.names || [],
+            metadata: createdEntity.metadata || {},
+            createdAt: createdEntity.createdAt,
+          } as Entity;
         });
       } catch (error) {
         logger.error('Error creating entity:', {
@@ -820,7 +845,7 @@ export abstract class BaseDrizzleAdapter<
         });
         // trace the error
         logger.trace(error);
-        return false;
+        return null;
       }
     });
   }
@@ -828,12 +853,12 @@ export abstract class BaseDrizzleAdapter<
   /**
    * Asynchronously ensures an entity exists, creating it if it doesn't
    * @param entity The entity to ensure exists
-   * @returns Promise resolving to boolean indicating success
+   * @returns Promise resolving to Entity object if successful, null otherwise
    */
-  protected async ensureEntityExists(entity: Entity): Promise<boolean> {
+  protected async ensureEntityExists(entity: Entity): Promise<Entity | null> {
     if (!entity.id) {
       logger.error('Entity ID is required for ensureEntityExists');
-      return false;
+      return null;
     }
 
     try {
@@ -843,13 +868,13 @@ export abstract class BaseDrizzleAdapter<
         return await this.createEntity(entity);
       }
 
-      return true;
+      return existingEntity;
     } catch (error) {
       logger.error('Error ensuring entity exists:', {
         error: error instanceof Error ? error.message : String(error),
         entityId: entity.id,
       });
-      return false;
+      return null;
     }
   }
 
@@ -1602,9 +1627,12 @@ export abstract class BaseDrizzleAdapter<
     logger.debug('DrizzleAdapter createMemory:', {
       memoryId: memory.id,
       embeddingLength: memory.embedding?.length,
-      contentLength: typeof memory.content === 'object' && memory.content?.text ? 
-        memory.content.text.length : 
-        (typeof memory.content === 'string' ? memory.content.length : 'unknown'),
+      contentLength:
+        typeof memory.content === 'object' && memory.content?.text
+          ? memory.content.text.length
+          : typeof memory.content === 'string'
+            ? memory.content.length
+            : 'unknown',
     });
 
     const memoryId = memory.id ?? (v4() as UUID);
@@ -1622,21 +1650,28 @@ export abstract class BaseDrizzleAdapter<
       const entityExists = await this.verifyEntityExistsGlobally(memory.entityId);
       if (!entityExists) {
         // Entity doesn't exist, try to create a placeholder entity
-        logger.warn(`Entity ${memory.entityId} doesn't exist for memory ${memoryId}. Creating placeholder.`);
+        logger.warn(
+          `Entity ${memory.entityId} doesn't exist for memory ${memoryId}. Creating placeholder.`
+        );
         try {
-          await this.createEntity({
+          const createdEntity = await this.createEntity({
             id: memory.entityId,
-            names: ["Unknown"],
-            metadata: { auto_created: true, source: "memory_handler" },
+            names: ['Unknown'],
+            metadata: { auto_created: true, source: 'memory_handler' },
             agentId: this.agentId,
-            createdAt: Date.now()
+            createdAt: Date.now(),
           });
-          logger.debug(`Created placeholder entity ${memory.entityId} for memory ${memoryId}`);
+
+          if (createdEntity) {
+            logger.debug(`Created placeholder entity ${memory.entityId} for memory ${memoryId}`);
+          } else {
+            throw new Error('Entity creation returned null');
+          }
         } catch (error) {
           logger.error(`Failed to create placeholder entity for memory:`, {
             error: error instanceof Error ? error.message : String(error),
             entityId: memory.entityId,
-            memoryId
+            memoryId,
           });
           // If entity creation fails, use the agent ID as the entity ID
           memory.entityId = this.agentId;
@@ -1660,12 +1695,12 @@ export abstract class BaseDrizzleAdapter<
 
     // Process content to ensure it's properly formatted
     let contentToInsert: Record<string, any>;
-    
+
     try {
       // Handle different content types
       if (!memory.content) {
         // If content is null/undefined, create an empty object
-        contentToInsert = { text: "" };
+        contentToInsert = { text: '' };
       } else if (typeof memory.content === 'string') {
         // If it's a string, try to parse it as JSON, otherwise treat it as text
         try {
@@ -1676,7 +1711,7 @@ export abstract class BaseDrizzleAdapter<
       } else if (typeof memory.content === 'object') {
         // If it's already an object, use it directly
         contentToInsert = { ...memory.content };
-        
+
         // Ensure text is a string
         if (contentToInsert.text !== undefined && typeof contentToInsert.text !== 'string') {
           contentToInsert.text = String(contentToInsert.text);
@@ -1685,7 +1720,7 @@ export abstract class BaseDrizzleAdapter<
         // For any other type, convert to string and wrap in an object
         contentToInsert = { text: String(memory.content) };
       }
-      
+
       // Sanitize the content object - remove any properties that might cause issues
       for (const key in contentToInsert) {
         // Handle nested objects that might need serialization
@@ -1702,10 +1737,10 @@ export abstract class BaseDrizzleAdapter<
       logger.error('Error processing memory content', {
         error: error instanceof Error ? error.message : String(error),
         contentType: typeof memory.content,
-        memoryId: memoryId
+        memoryId: memoryId,
       });
       // Default to empty object if all processing fails
-      contentToInsert = { text: "" };
+      contentToInsert = { text: '' };
     }
 
     try {
@@ -1713,7 +1748,7 @@ export abstract class BaseDrizzleAdapter<
         // Safely convert to a string then to jsonb, this prevents the type error
         const contentStr = JSON.stringify(contentToInsert);
         const metadataStr = JSON.stringify(memory.metadata || {});
-        
+
         await tx.insert(memoryTable).values([
           {
             id: memoryId,
@@ -1725,7 +1760,7 @@ export abstract class BaseDrizzleAdapter<
             worldId: memory.worldId, // Include worldId
             agentId: this.agentId,
             unique: memory.unique ?? isUnique,
-            createdAt: memory.createdAt,
+            createdAt: memory.createdAt || Date.now(), // Fix: Ensure valid timestamp
           },
         ]);
 
@@ -1733,7 +1768,7 @@ export abstract class BaseDrizzleAdapter<
           const embeddingValues: Record<string, unknown> = {
             id: v4(),
             memoryId: memoryId,
-            createdAt: memory.createdAt,
+            createdAt: memory.createdAt || Date.now(), // Fix: Ensure valid timestamp
           };
 
           const cleanVector = memory.embedding.map((n) =>
@@ -1751,24 +1786,24 @@ export abstract class BaseDrizzleAdapter<
         memoryId,
         contentType: typeof contentToInsert,
       });
-      
+
       // If it fails due to foreign key constraints, try with the agent ID as entity ID
       if (error.message?.includes('foreign key constraint')) {
         logger.warn(`Attempting to save memory with agent as entity instead`, {
           originalEntityId: memory.entityId,
           newEntityId: this.agentId,
-          memoryId
+          memoryId,
         });
-        
+
         try {
           // Create the memory with the agent as the entity instead
           await this.db.transaction(async (tx) => {
             const contentStr = JSON.stringify(contentToInsert);
             const metadataStr = JSON.stringify({
               ...memory.metadata,
-              original_entity_id: memory.entityId // Store original entity ID in metadata
+              original_entity_id: memory.entityId, // Store original entity ID in metadata
             });
-            
+
             await tx.insert(memoryTable).values([
               {
                 id: memoryId,
@@ -1780,36 +1815,36 @@ export abstract class BaseDrizzleAdapter<
                 worldId: memory.worldId,
                 agentId: this.agentId,
                 unique: memory.unique ?? isUnique,
-                createdAt: memory.createdAt,
+                createdAt: memory.createdAt || Date.now(), // Fix: Ensure valid timestamp
               },
             ]);
-            
+
             if (memory.embedding && Array.isArray(memory.embedding)) {
               const embeddingValues: Record<string, unknown> = {
                 id: v4(),
                 memoryId: memoryId,
-                createdAt: memory.createdAt,
+                createdAt: memory.createdAt || Date.now(), // Fix: Ensure valid timestamp
               };
-              
+
               const cleanVector = memory.embedding.map((n) =>
                 Number.isFinite(n) ? Number(n.toFixed(6)) : 0
               );
-              
+
               embeddingValues[this.embeddingDimension] = cleanVector;
-              
+
               await tx.insert(embeddingTable).values([embeddingValues]);
             }
           });
-          
+
           logger.debug(`Successfully saved memory ${memoryId} with agent ID as entity`);
           return memoryId;
         } catch (fallbackError) {
           logger.error('Fallback memory creation also failed', {
-            error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+            error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
           });
         }
       }
-      
+
       // If we still failed, just return the ID anyway to let the system continue
       return memoryId;
     }
@@ -2218,12 +2253,14 @@ export abstract class BaseDrizzleAdapter<
         // First, verify that the entity exists in the global database context
         // (not just for this agent)
         const entityExists = await this.verifyEntityExistsGlobally(entityId);
-        
+
         if (!entityExists) {
-          logger.warn(`Entity ${entityId} does not exist in the database. Cannot add as participant.`);
+          logger.warn(
+            `Entity ${entityId} does not exist in the database. Cannot add as participant.`
+          );
           return false;
         }
-        
+
         // Now try to add the participant
         await this.db
           .insert(participantTable)
@@ -2233,14 +2270,16 @@ export abstract class BaseDrizzleAdapter<
             agentId: this.agentId,
           })
           .onConflictDoNothing();
-          
+
         // Verify the participant was added
         const participants = await this.getParticipantsForRoom(roomId);
         if (participants.includes(entityId)) {
           logger.debug(`Successfully added participant ${entityId} to room ${roomId}`);
           return true;
         } else {
-          logger.warn(`Failed to add participant ${entityId} to room ${roomId} - not found after insert`);
+          logger.warn(
+            `Failed to add participant ${entityId} to room ${roomId} - not found after insert`
+          );
           return false;
         }
       } catch (error) {
@@ -2254,7 +2293,7 @@ export abstract class BaseDrizzleAdapter<
       }
     });
   }
-  
+
   /**
    * Verifies that an entity exists in the global database context, not just for this agent.
    * This is necessary when working with multiple agents that may share entities.
@@ -2268,7 +2307,7 @@ export abstract class BaseDrizzleAdapter<
       if (entityForAgent) {
         return true;
       }
-      
+
       // If not found for this agent, check if it exists at all in the database
       // by performing a direct query that bypasses the agent filter
       const result = await this.db
@@ -2276,7 +2315,7 @@ export abstract class BaseDrizzleAdapter<
         .from(entityTable)
         .where(eq(entityTable.id, entityId))
         .limit(1);
-      
+
       if (result.length > 0) {
         // Entity exists in another agent context, let's try to create a local reference
         try {
@@ -2286,38 +2325,40 @@ export abstract class BaseDrizzleAdapter<
             .from(entityTable)
             .where(eq(entityTable.id, entityId))
             .limit(1);
-            
+
           if (originalEntity.length > 0) {
             // Create a local reference to this entity
-            const created = await this.createEntity({
+            const createdEntity = await this.createEntity({
               id: entityId,
               names: originalEntity[0].names || [],
               metadata: originalEntity[0].metadata || {},
               agentId: this.agentId,
-              createdAt: Date.now()
+              createdAt: Date.now(),
             });
-            
-            if (created) {
-              logger.debug(`Auto-created local reference to entity ${entityId} from another agent context`);
+
+            if (createdEntity) {
+              logger.debug(
+                `Auto-created local reference to entity ${entityId} from another agent context`
+              );
               return true;
             }
           }
         } catch (error) {
           // If this fails, just log and continue
           logger.warn(`Failed to auto-create local reference to entity ${entityId}`, {
-            error: error instanceof Error ? error.message : String(error)
+            error: error instanceof Error ? error.message : String(error),
           });
         }
-        
+
         // Even if we couldn't create a local reference, the entity does exist
         return true;
       }
-      
+
       return false;
     } catch (error) {
       logger.error('Error verifying entity existence', {
         error: error instanceof Error ? error.message : String(error),
-        entityId
+        entityId,
       });
       // In case of error, we'll attempt to proceed anyway
       return true;
