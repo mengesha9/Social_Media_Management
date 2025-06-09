@@ -1,7 +1,6 @@
 #!/bin/bash
 
 # Verification Script for Database Architecture Consolidation Fixes
-# Tests that the Drizzle ORM version conflicts and missing methods are resolved
 
 set -e
 
