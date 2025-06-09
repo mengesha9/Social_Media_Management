@@ -1,61 +1,68 @@
 "use client"
 
 import { useState } from "react"
-import { usersTable } from "@squib/db/src/schema"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { toast } from "@/utils/toast"
-import { useRouter } from "next/navigation"
-
-type User = typeof usersTable.$inferSelect
+import { UserInfo } from "@/types/user"
+import { createMonthlyCheckout } from "@/mutations/stripe/stripe-client"
+import { suspendUserPlan } from "@/mutations/stripe/suspendUserPlan"
 
 interface SubscriptionViewProps {
-  user: User
+  user: UserInfo
 }
 
 export default function SubscriptionView({ user }: SubscriptionViewProps) {
-  const router = useRouter()
-  const [isCancellingSubscription, setIsCancellingSubscription] = useState(false)
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false)
+  const [isCancellingSubscription, setIsCancellingSubscription] =
+    useState(false)
 
-  const handleCreateSubscription = async () => {
-    // Simply redirect to payment page - no API call here
-    router.push("/dashboard/settings/subscription/pay")
+  const handleStripeCheckout = async () => {
+    try {
+      setIsCheckoutLoading(true)
+      const res = await createMonthlyCheckout(
+        "/dashboard/settings/subscription/success"
+      )
+    } catch (error) {
+      console.error(error)
+      toast({
+        title: "Failed to checkout",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+    } finally {
+      setIsCheckoutLoading(false)
+    }
   }
 
   const handleCancelSubscription = async () => {
     setIsCancellingSubscription(true)
-    try {
-      const response = await fetch("/api/stripe/cancel-subscription", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to cancel subscription")
-      }
-
+    const { error } = await suspendUserPlan()
+    if (error) {
       toast({
-        title: "Subscription Cancelled",
-        description: data.message,
-        variant: "default",
-      })
-
-      // Refresh the page to show updated plan
-      window.location.reload()
-    } catch (error) {
-      console.error("Subscription cancellation failed:", error)
-      toast({
-        title: "Cancellation Failed",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        title: "Failed to cancel subscription",
+        description: error,
         variant: "destructive",
       })
-    } finally {
-      setIsCancellingSubscription(false)
+      return
     }
+
+    toast({
+      title: "Subscription Cancelled",
+      description:
+        "You will retain access until the end of your current billing period.",
+      variant: "default",
+    })
+    window.location.reload()
+
+    setIsCancellingSubscription(false)
   }
 
   if (user.plan === "free") {
@@ -64,15 +71,17 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         <CardHeader>
           <CardTitle>Free Plan</CardTitle>
           <CardDescription>
-            You&apos;re currently on the free plan with access to {user.agentLimit} agent(s).
+            You&apos;re currently on the free plan with access to{" "}
+            {user.agentLimit} agent(s).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="text-sm text-muted-foreground">
+          <div className="text-muted-foreground text-sm">
             Upgrade to monthly plan to unlock additional features and agents.
           </div>
-          <Button 
-            onClick={handleCreateSubscription}
+          <Button
+            loading={isCheckoutLoading}
+            onClick={handleStripeCheckout}
             className="w-full"
           >
             Upgrade to Monthly Plan
@@ -91,39 +100,40 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Plan Details</h4>
-            <div className="text-sm text-muted-foreground">
+            <div className="text-muted-foreground text-sm">
               <div>Plan: Monthly Subscription</div>
               <div>Agent Limit: {user.agentLimit}</div>
               <div>Status: Active</div>
             </div>
           </div>
-          
+
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Account Info</h4>
-            <div className="text-sm text-muted-foreground">
+            <div className="text-muted-foreground text-sm">
               <div>Email: {user.email}</div>
               <div>Customer ID: {user.stripeCustomerId}</div>
             </div>
           </div>
         </div>
 
-        <div className="pt-4 border-t">
-          <Button 
+        <div className="border-t pt-4">
+          <Button
             onClick={handleCancelSubscription}
-            disabled={isCancellingSubscription}
+            loading={isCancellingSubscription}
             variant="destructive"
             className="w-full"
           >
-            {isCancellingSubscription ? "Cancelling..." : "Cancel Subscription"}
+            Cancel Subscription
           </Button>
-          <p className="text-xs text-muted-foreground mt-2">
-            You&apos;ll retain access until the end of your current billing period.
+          <p className="text-muted-foreground mt-2 text-xs">
+            You&apos;ll retain access until the end of your current billing
+            period.
           </p>
         </div>
       </CardContent>
     </Card>
   )
-} 
+}

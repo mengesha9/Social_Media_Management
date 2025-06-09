@@ -4,10 +4,12 @@ import { toast } from "@/utils/toast"
 import { createSubscriptionCheckout } from "./stripe-server"
 import { loadStripe } from "@stripe/stripe-js"
 
-export const createMonthlyCheckout = async () => {
+export const createMonthlyCheckout = async (
+  redirectBase = "/accounts/payment-success"
+) => {
   try {
     const { data, error } = JSON.parse(
-      await createSubscriptionCheckout("MONTHLY")
+      await createSubscriptionCheckout("MONTHLY", redirectBase)
     )
     if (error || !data) {
       console.error("Failed to create stripe checkout session: ", error)

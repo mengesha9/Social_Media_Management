@@ -1,37 +1,25 @@
-'use server'
+"use server"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
-import { db, usersTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
 
 export async function POST() {
   try {
-    const {data, error} = await getUserInfo()
+    const { data: user, error } = await getUserInfo()
 
-    if (error || !data) {
+    if (error || !user) {
       return NextResponse.json(
-        { error: "Authentication required. Please log in to cancel subscription." },
+        {
+          error:
+            "Authentication required. Please log in to cancel subscription.",
+        },
         { status: 401 }
       )
     }
 
-    // Get user data from our database
-    const [userData] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, data.id))
-      .limit(1)
-
-    if (!userData) {
-      return NextResponse.json(
-        { error: "User profile not found. Please contact support." },
-        { status: 404 }
-      )
-    }
-
-    if (userData.plan === "free") {
+    if (user.plan === "free") {
       return NextResponse.json(
         { error: "User does not have an active subscription to cancel." },
         { status: 400 }
@@ -40,7 +28,7 @@ export async function POST() {
 
     // Get active subscriptions for this customer
     const subscriptions = await stripe.subscriptions.list({
-      customer: userData.stripeCustomerId,
+      customer: user.stripeCustomerId,
       status: "active",
       limit: 10,
     })
@@ -63,32 +51,31 @@ export async function POST() {
       }
     )
 
-    // Update user plan to free immediately (they'll still have access until period ends)
-    await db
-      .update(usersTable)
-      .set({ plan: "free" })
-      .where(eq(usersTable.id, data.id))
-
     return NextResponse.json({
       subscriptionId: cancelledSubscription.id,
       cancelAt: cancelledSubscription.cancel_at,
       currentPeriodEnd: cancelledSubscription.current_period_end,
-      message: "Subscription cancelled successfully. You'll retain access until the end of your billing period."
+      message:
+        "Subscription cancelled successfully. You'll retain access until the end of your billing period.",
     })
-
   } catch (error) {
     console.error("Stripe subscription cancellation failed:", error)
-    
+
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(
-        { error: `Stripe error: ${error.message}. Please try again or contact support.` },
+        {
+          error: `Stripe error: ${error.message}. Please try again or contact support.`,
+        },
         { status: 400 }
       )
     }
-    
+
     return NextResponse.json(
-      { error: "Failed to cancel subscription. Please try again or contact support." },
+      {
+        error:
+          "Failed to cancel subscription. Please try again or contact support.",
+      },
       { status: 500 }
     )
   }
-} 
+}
