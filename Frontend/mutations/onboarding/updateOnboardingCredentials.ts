@@ -56,10 +56,7 @@ export default async function updateOnboardingCredentials(
   // }
 
   try {
-    if (
-      user.onboardingProcess !== undefined &&
-      user.onboardingProcess.credentials.twitterUsername !== ""
-    ) {
+    if (!!user.onboardingProcess) {
       await db
         .update(processTable)
         .set({
@@ -78,7 +75,7 @@ export default async function updateOnboardingCredentials(
         credentials: {
           twitterUsername: result.data.username,
           twitterEmail: result.data.email,
-          twitterPassword: result.data.password,
+          twitterPassword: encryptedPassword,
         },
       })
       return { error: null }
