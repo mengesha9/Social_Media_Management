@@ -9,6 +9,7 @@ import * as userTrackingSchema from "./tracking/user-tracking-schema"
 import * as businessTrackingSchema from "./tracking/business-tracking-schema"
 import * as newsletterSchema from "./tracking/newsletter-schema"
 import * as blogSchema from "./tracking/blog-schema"
+import * as tweetDumpSchema from "./dumps/tweet-dump-schema"
 
 export {
   actionSchema,
@@ -22,6 +23,7 @@ export {
   userTrackingSchema,
   businessTrackingSchema,
   blogSchema,
+  tweetDumpSchema,
 }
 
 export const actionsTable = actionSchema.actionsTable
@@ -45,7 +47,6 @@ export const elizaWorldTable = elizaSchema.elizaWorldTable
 
 export const agentMetricsTable = metricsSchema.agentMetricsTable
 export const agentTopTweetsTable = metricsSchema.agentTopTweetsTable
-export const agentTweetDataDumpTable = metricsSchema.agentTweetDataDumpTable
 
 export const businessesTable = businessTrackingSchema.businessesTable
 export const businessFinancialsTable =
@@ -60,3 +61,5 @@ export const blogRedirectsTable = blogSchema.blogRedirectsTable
 export const userTrackingTable = userTrackingSchema.userTrackingTable
 
 export const usersTable = userSchema.usersTable
+
+export const tweetDumpTable = tweetDumpSchema.tweetDumpTable

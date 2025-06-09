@@ -41,17 +41,3 @@ export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   tweetUrl: text("tweet_url").notNull(),
 })
-
-export const agentTweetDataDumpTable = pgTable("agent_tweet_data_dump", {
-  id: uuid("id").primaryKey().defaultRandom().notNull(),
-  agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
-    .notNull(),
-  userName: text("user_name"),
-  authorId: text("author_id"),
-  type: text("type"),
-  tweetCreatedAt: timestamp("tweet_created_at"),
-  tweetId: text("tweet_id").notNull().unique(),
-  tweetData: jsonb("tweet_data").$type<Tweet>().notNull(),
-  createdAt: timestamp("scraped_at").notNull().defaultNow(),
-})
