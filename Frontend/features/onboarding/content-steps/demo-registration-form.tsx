@@ -28,7 +28,7 @@ export function DemoRegistrationForm({ link }: { link: string }) {
         </p>
       </div>
 
-      <div className="flex w-3/4 flex-col gap-4 rounded-md border border-gray-200 p-4">
+      <div className="flex w-full max-w-4xl flex-col gap-4 rounded-md border">
         <Cal
           namespace="demo"
           calLink={link}
