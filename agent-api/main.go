@@ -56,6 +56,8 @@ func main() {
 	authService := service.NewAuthService()
 	authHandler := api.NewAuthHandler(authService)
 
+	stripeHandler := api.NewStripeHandler()
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -94,6 +96,8 @@ func main() {
 	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
+
+	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",

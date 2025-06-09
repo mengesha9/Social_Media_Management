@@ -21,10 +21,10 @@ export function DemoRegistrationForm({ link }: { link: string }) {
   return (
     <div className="flex h-fit flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-medium">Schedule a Demo</h3>
+        <h3 className="text-lg font-medium">Schedule your first curation</h3>
         <p className="text-muted-foreground text-sm">
-          Schedule a demo with our team to learn more about our product and how
-          it can help your business.
+          Schedule a call with our team to take a quick look at how your agent
+          thinks, talks, and behaves.
         </p>
       </div>
 

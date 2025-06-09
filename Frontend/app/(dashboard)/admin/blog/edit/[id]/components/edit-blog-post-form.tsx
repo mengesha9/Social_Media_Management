@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/form"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { FileText, Eye, Save, Send, ArrowLeft, Wand2 } from "lucide-react"
+import { FileText, Eye, Save, Send, ArrowLeft } from "lucide-react"
 import { getBlogPostForEdit } from "@/fetches/blog/blog-fetches"
 
 const blogPostSchema = z.object({
@@ -100,7 +100,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
     },
   })
 
-  const { watch, setValue } = form
+  const { watch } = form
   const watchedTitle = watch("title")
   const watchedContent = watch("content")
   const watchedExcerpt = watch("excerpt")
@@ -475,7 +475,8 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
                             />
                           </FormControl>
                           <FormDescription>
-                            Primary category for this post (ideally one category)
+                            Primary category for this post (ideally one
+                            category)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

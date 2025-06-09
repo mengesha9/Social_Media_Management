@@ -1,0 +1,90 @@
+package api
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/stripe/stripe-go/v81/webhook"
+)
+
+type StripeHandler struct {
+}
+
+func NewStripeHandler() *StripeHandler {
+	return &StripeHandler{}
+}
+
+func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
+	endpointSecret := os.Getenv("STRIPE_ENDPOINT_SECRET")
+	if endpointSecret == "" {
+		log.Fatalf("STRIPE_ENDPOINT_SECRET is not set")
+		http.Error(w, "STRIPE_ENDPOINT_SECRET is not set", http.StatusInternalServerError)
+		return
+	}
+
+	payload, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Error reading request body: %v", err)
+		http.Error(w, "Error reading request body", http.StatusBadRequest)
+		return
+	}
+
+	signature := r.Header.Get("Stripe-Signature")
+	if signature == "" {
+		log.Printf("Stripe-Signature header is not set")
+		http.Error(w, "Stripe-Signature header is not set", http.StatusBadRequest)
+		return
+	}
+
+	event, err := webhook.ConstructEvent(payload, signature, endpointSecret)
+	if err != nil {
+		log.Printf("Error constructing event: %v", err)
+		http.Error(w, "Error constructing event", http.StatusBadRequest)
+		return
+	}
+
+	url := ""
+
+	switch event.Type {
+	case "customer.subscription.created":
+		url = "http://express-api:8081/stripe/create"
+	case "customer.subscription.updated":
+		url = "http://express-api:8081/stripe/update"
+	case "customer.subscription.deleted":
+		url = "http://express-api:8081/stripe/delete"
+	default:
+		// we ignore all other events, but uncomment this to see what is happening
+		// log.Printf("Unhandled event type: %s", event.Type)
+	}
+
+	if url == "" {
+		// this is the default case
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// send a post request with body {subscription: event.Data.Object} to the url
+	body := map[string]interface{}{
+		"subscription": event.Data.Raw,
+	}
+
+	jsonBody, err := json.Marshal(body)
+	if err != nil {
+		log.Printf("Error marshalling body: %v", err)
+		http.Error(w, "Error marshalling body", http.StatusInternalServerError)
+		return
+	}
+
+	_, err = http.Post(url, "application/json", bytes.NewBuffer(jsonBody))
+	if err != nil {
+		log.Printf("Error sending request: %v", err)
+		http.Error(w, "Error sending request", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
