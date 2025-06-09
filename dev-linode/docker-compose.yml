@@ -1,135 +1,25 @@
 services:
-  vector:
-    image: magacek/staging-vector:latest
-    # build:
-    # context: .
-    # dockerfile: config/vector.Dockerfile
-    env_file:
-      - .env.preview
-    environment:
-      - BETTER_STACK_SOURCE_TOKEN=${BETTER_STACK_SOURCE_TOKEN}
-    networks:
-      - backend
-    depends_on:
-      - manager
-      - eliza
-      - db
-    restart: unless-stopped
-    platform: linux/amd64
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-  scrapper:
-    image: magacek/staging-scrapper:latest
-    platform: linux/amd64
-    # build:
-    # context: ../scrapper
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
-    env_file:
-      - .env.preview
-    environment:
-      - PORT=5055
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-    ports:
-      - "5055:5055"
-    networks:
-      - backend
-    deploy:
-      resources:
-        limits:
-          cpus: "2"
-          memory: 2G
-        reservations:
-          cpus: "1"
-          memory: 1G
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-  twitter-scraper:
-    image: magacek/staging-twitter-scraper:latest
-    # # build:
-    #   # context: ../twitter-scraper-finetune
-    #   # dockerfile: Dockerfile
-    #   # target: ${BUILD_TARGET:-dev}
-    #volumes:
-    #  - ../twitter-scraper-finetune:/app
-    #  - /app/node_modules
-    env_file:
-      - .env.preview
-    environment:
-      - PORT=3000
-      - NODE_ENV=${NODE_ENV:-development}
-      - TWITTER_USERNAME=${TWITTER_USERNAME}
-      - TWITTER_PASSWORD=${TWITTER_PASSWORD}
-      - TWITTER_EMAIL=${TWITTER_EMAIL}
-      - TWITTER_COOKIES= |
-       [{\"name\":\"twid\",\"value\":\"u%3D1876757509157093376\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1779677323.893707,\"size\":27,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"lang\",\"value\":\"en\",\"domain\":\"x.com\",\"path\":\"/\",\"expires\":-1,\"size\":6,\"httpOnly\":false,\"secure\":false,\"session\":true,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"ct0\",\"value\":\"508037254157747eebe3d708d1bb767b603302d42a89cc541fc70a60a8f764bbad8ec8f52150bc54e0c1a2d98bee337fb94336a068846305c12fb1fe64d43095752b0f7fc6906d6b330ccf00cb246f81\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701322.858037,\"size\":163,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"Lax\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"att\",\"value\":\"1-NfJjgWw5csRJ9DoVh6fwcFDXEVuOomNQAA68DjZU\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748227723.041981,\"size\":45,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"auth_token\",\"value\":\"3cd15fce8e7cc50893982a5275aeb5ddd3d41fec\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701322.517479,\"size\":50,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"personalization_id\",\"value\":\"\\"v1_NTa4/qWMRNpBNcS6Apnr6w==\\"\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701312.709453,\"size\":47,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"kdt\",\"value\":\"HHnrXkakXW7aCURZbcH2Hb11dzEOCz62LDMJL0oR\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701322.517292,\"size\":43,\"httpOnly\":true,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_ads\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701323.89366,\"size\":35,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"gt\",\"value\":\"1926470410809360736\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748150312.709476,\"size\":21,\"httpOnly\":false,\"secure\":true,\"session\":false,\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id_marketing\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701323.893693,\"size\":41,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"__cf_bm\",\"value\":\"pmamaRavJe0NHxL0vtxpa3vcUIHH4yjm_vmw2H_GISQ-1748141312-1.0.1.1-mu529AMeV1hbExCsiyFN.VPxEv4AliDMgdMeDHDZkHx4kocxxt8lwS9e8LV2wmyLijhwq2Ga9b9mBX1jQwZDLJ3XKDHpKm.aoAaUnVOkOM0\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1748143112.644045,\"size\":177,\"httpOnly\":true,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"},{\"name\":\"guest_id\",\"value\":\"v1%3A174814131265339658\",\"domain\":\".x.com\",\"path\":\"/\",\"expires\":1782701312.644032,\"size\":31,\"httpOnly\":false,\"secure\":true,\"session\":false,\"sameSite\":\"None\",\"priority\":\"Medium\",\"sameParty\":false,\"sourceScheme\":\"Secure\"}]      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
-      - REDIS_ENABLE_CLUSTER=true
-      - REDIS_CLUSTER_NODES=[{"host":"redis-node-1","port":6379},{"host":"redis-node-2","port":6379},{"host":"redis-node-3","port":6379}]
-      - REDIS_CLUSTER_MAX_REDIRECTIONS=128
-      - REDIS_CLUSTER_SCALE_READS=all
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
-      - MAX_TWEETS=100
-      - MIN_DELAY=1000
-      - MAX_DELAY=3000
-      - MAX_RETRIES=5
-      - RETRY_DELAY=5000
-      - MAX_JOBS_PER_USER=5
-      - MAX_CONCURRENT_JOBS_PER_USER=1
-      - JOB_COOLDOWN_MS=60000
-    ports:
-      - "3000:3000"
-    networks:
-      - backend
-    depends_on:
-      redis-cluster-init:
-        condition: service_completed_successfully
-      redis-node-1:
-        condition: service_healthy
-      redis-node-2:
-        condition: service_healthy
-      redis-node-3:
-        condition: service_healthy
   manager:
     image: magacek/staging-squib:latest
-    # build:
-    # context: .
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
     ports:
       - "8080:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - eliza
+      - eliza-v2
     networks:
       - backend
     env_file:
-      - .env.preview
+      - .env
     environment:
-      - FIREBASE_ADMIN_PROJECT_ID
-      - FIREBASE_ADMIN_CLIENT_EMAIL
-      - FIREBASE_ADMIN_PRIVATE_KEY
-      - CLIENT_CERT_URL
+      - SCRAPER_SECRET=DKJBVKBERFDJB
       - DATABASE_URL=${DATABASE_URL}
       - SERVICE_KEY=${SERVICE_KEY}
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
+      - EXPRESS_SECRET=${EXPRESS_SECRET}
     deploy:
       resources:
         limits:
@@ -143,52 +33,19 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-  eliza:
-    image: magacek/staging-eliza:latest
-    # build:
-    # context: ../eliza
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
+  eliza-v2:
+    image: magacek/staging-eliza-v2:latest
     platform: linux/amd64
     stdin_open: true
     tty: true
     env_file:
-        - .env.preview
+      - .env
     environment:
-      - ELIZA_SECRET=${ELIZA_SECRET}
-      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - POSTGRES_URL=${POSTGRES_URL}
-      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
-      - USE_OPENAI_EMBEDDING=true
+      - LOG_LEVEL=info
       - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - REDPILL_API_KEY=${REDPILL_API_KEY}
-      - ELEVENLABS_MODEL_ID=eleven_multilingual_v2
-      - ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
-      - ELEVENLABS_VOICE_STABILITY=0.5
-      - ELEVENLABS_VOICE_SIMILARITY_BOOST=0.9
-      - ELEVENLABS_VOICE_STYLE=0.66
-      - ELEVENLABS_VOICE_USE_SPEAKER_BOOST=false
-      - ELEVENLABS_OPTIMIZE_STREAMING_LATENCY=4
-      - ELEVENLABS_OUTPUT_FORMAT=pcm_16000
-      - TWITTER_DRY_RUN=false
-      - X_SERVER_URL=https://api.red-pill.ai/v1
-      - BIRDPEYE_API_KEY=${BIRDPEYE_API_KEY}
-      - SOL_ADDRESS=${SOL_ADDRESS}
-      - SLIPPAGE=1
-      - RPC_URL=https://api.mainnet-beta.solana.com
-      - HELIUS_API_KEY=${HELIUS_API_KEY}
-      - SERVER_PORT=3000
-      - WALLET_SECRET_SALT=secret_salt
-      - POST_INTERVAL_MIN=10
-      - POST_INTERVAL_MAX=20
-      - ENFORCE_POST_INTERVAL=true
-      - IQSOlRPC=
-      - ENABLE_ACTION_PROCESSING=true
-      - IQ_WALLET_ADDRESS=
-      - AGENT_API_URL=http://manager:8080
-      - TURBO_TELEMETRY_DISABLED=1
-    depends_on:
-      - db
+      - DATABASE_URL=${DATABASE_URL}
+      - MODELS_DIR=./eliza/models
+      - CACHE_DIR=./eliza/cache
     networks:
       - backend
     deploy:
@@ -204,183 +61,23 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-  db:
-    image: pgvector/pgvector:pg17
-    platform: linux/amd64
-    shm_size: 128mb
-    networks:
-      - backend
-    ports:
-      - "127.0.0.1:5433:5432"
-    env_file:
-      - .env.preview
-    environment:
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_HOST_AUTH_METH=scram-sha-256
-      - POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=scram-sha-256
-      - POSTGRES_PORT=5432
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -p 5432"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
-      - FOWNER
-      - DAC_OVERRIDE
-
-  redis-node-1:
-    image: redis:7-alpine
-    env_file:
-      - .env.preview
-    volumes:
-      - ./redis/node-1.conf:/usr/local/etc/redis/redis.conf
-      - redis_data_1:/data
-    networks:
-      - backend
-    ports:
-      - "6380:6379"
-      - "16380:16379"
-    entrypoint:
-      - sh
-      - -c
-      - |
-        # fix ownership so Redis can write /data
-        chown -R redis:redis /data
-        # start Redis, overriding the auth flags
-        exec redis-server /usr/local/etc/redis/redis.conf \
-          --requirepass "$REDIS_PASSWORD" \
-          --masterauth "$REDIS_PASSWORD"
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  redis-node-2:
-    image: redis:7-alpine
-    env_file:
-      - .env.preview
-    volumes:
-      - ./redis/node-2.conf:/usr/local/etc/redis/redis.conf
-      - redis_data_2:/data
-    networks:
-      - backend
-    ports:
-      - "6381:6379"
-      - "16381:16379"
-    entrypoint:
-      - sh
-      - -c
-      - |
-        chown -R redis:redis /data
-        exec redis-server /usr/local/etc/redis/redis.conf \
-          --requirepass "$REDIS_PASSWORD" \
-          --masterauth "$REDIS_PASSWORD"
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  redis-node-3:
-    image: redis:7-alpine
-    env_file:
-      - .env.preview
-    volumes:
-      - ./redis/node-3.conf:/usr/local/etc/redis/redis.conf
-      - redis_data_3:/data
-    networks:
-      - backend
-    ports:
-      - "6382:6379"
-      - "16382:16379"
-    entrypoint:
-      - sh
-      - -c
-      - |
-        chown -R redis:redis /data
-        exec redis-server /usr/local/etc/redis/redis.conf \
-          --requirepass "$REDIS_PASSWORD" \
-          --masterauth "$REDIS_PASSWORD"
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-  redis-cluster-init:
-    image: redis:7-alpine
-    depends_on:
-      redis-node-1:
-        condition: service_healthy
-      redis-node-2:
-        condition: service_healthy
-      redis-node-3:
-        condition: service_healthy
-    networks:
-      - backend
-    command: >
-      sh -c "redis-cli --cluster create
-      redis-node-1:6379
-      redis-node-2:6379
-      redis-node-3:6379
-      --cluster-replicas 0
-      --cluster-yes
-      -a ${REDIS_PASSWORD}"
-    restart: "no"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-
   express-api:
     image: magacek/staging-express-api:latest
-    # build:
-    # context: ../
-    # dockerfile: express-api/Dockerfile
     ports:
-      - "8081:8081"
+      - "8082:8081"
     networks:
       - backend
     env_file:
-      - .env.preview
+      - .env
     environment:
       - PORT=8081
-      # uncomment below for local dev
-      # - SUPABASE_URL=http://127.0.0.1:54321
-      # - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
-      # - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
-      # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
-      # uncomment below for deploymnet
       - SUPABASE_URL=${SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
-      # end here
+      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
       - STRIPE_SK=${STRIPE_SK}
-      - HOURLY_PRICE_ID=${HOURLY_PRICE_ID}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
-      - ADDITIONAL_AGENT_PRICE_ID=${ADDITIONAL_AGENT_PRICE_ID}
     depends_on:
       - manager
     logging:
@@ -395,17 +92,6 @@ services:
     cap_add:
       - NET_BIND_SERVICE
 volumes:
-  postgres_data:
-    name: postgres17_data_squib
-  redis_data_1:
-    name: redis_data_1_squib
-  redis_data_2:
-    name: redis_data_2_squib
-  redis_data_3:
-    name: redis_data_3_squib
-  go-mod-cache:
-  go-build-cache:
-  vector-data:
   pnpm-store:
     name: pnpm-store-cache
 networks:
