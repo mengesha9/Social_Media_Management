@@ -1,5 +1,11 @@
 {
   "buildCommand": "cd Frontend && pnpm build",
   "outputDirectory": "Frontend/.next",
-  "installCommand": "pnpm install --no-frozen-lockfile"
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "framework": "nextjs",
+  "functions": {
+    "app/api/**/*": {
+      "maxDuration": 30
+    }
+  }
 }
