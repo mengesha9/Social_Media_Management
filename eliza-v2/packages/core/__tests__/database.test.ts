@@ -137,8 +137,15 @@ class MockDatabaseAdapter extends DatabaseAdapter {
   deleteAgent(agentId: UUID): Promise<boolean> {
     throw new Error('Method not implemented.');
   }
-  ensureAgentExists(agent: Partial<Agent>): Promise<void> {
-    throw new Error('Method not implemented.');
+  ensureAgentExists(agent: Partial<Agent>): Promise<Agent> {
+    return Promise.resolve({
+      id: agent.id || ('test-agent-id' as UUID),
+      name: agent.name || 'Test Agent',
+      bio: agent.bio || 'Test agent bio',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      ...agent,
+    } as Agent);
   }
   ensureEmbeddingDimension(dimension: number): Promise<void> {
     throw new Error('Method not implemented.');
@@ -430,6 +437,33 @@ class MockDatabaseAdapter extends DatabaseAdapter {
   getRelationships(_params: { entityId: UUID }): Promise<Relationship[]> {
     throw new Error('Method not implemented.');
   }
+
+  /**
+   * Retrieves a connection to the database.
+   * @returns A Promise that resolves to the database connection.
+   */
+  getConnection(): Promise<any> {
+    return Promise.resolve({});
+  }
+
+  /**
+   * Updates an existing memory in the database.
+   * @param memory The memory object with updated content and optional embedding
+   * @returns Promise resolving to boolean indicating success
+   */
+  updateMemory(_memory: Partial<Memory> & { id: UUID; metadata?: any }): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  /**
+   * Deletes all rooms associated with a specific server ID.
+   * @param serverId The ID of the server whose rooms should be deleted.
+   * @returns A Promise that resolves when all rooms have been deleted.
+   */
+  deleteRoomsByServerId(_serverId: UUID): Promise<void> {
+    return Promise.resolve();
+  }
+
   db: Record<string, unknown> = {};
 
   // Mock method for getting memories by room IDs
@@ -549,11 +583,11 @@ class MockDatabaseAdapter extends DatabaseAdapter {
   /**
    * Asynchronously creates a new entity for a given account.
    *
-   * @param {Entity} _account - The account for which the entity is being created.
-   * @returns {Promise<boolean>} A Promise that resolves to true if entity creation is successful.
+   * @param {Entity} account - The account for which the entity is being created.
+   * @returns {Promise<Entity | null>} A Promise that resolves to the created entity or null if creation failed.
    */
-  async createEntity(_account: Entity): Promise<boolean> {
-    return true;
+  async createEntity(account: Entity): Promise<Entity | null> {
+    return account; // Return the created entity
   }
 
   /**
@@ -661,7 +695,9 @@ describe('DatabaseAdapter Tests', () => {
       agentId: 'agent-id' as UUID,
     };
     const result = await adapter.createEntity(newEntity);
-    expect(result).toBe(true);
+    expect(result).not.toBeNull();
+    expect(result?.id).toBe(newEntity.id);
+    expect(result?.names).toEqual(newEntity.names);
   });
 
   it('should return entities by room ID', async () => {

@@ -2,3 +2,4 @@ packages:
   - "frontend"
   - "packages/*"
   - "express-api"
+  - "eliza-v2/packages/*"
