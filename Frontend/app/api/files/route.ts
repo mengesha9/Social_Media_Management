@@ -34,7 +34,7 @@ const deleteFileFromSupabase = async (
   files: z.infer<typeof fileSchema>,
   user: UserInfo
 ) => {
-  let filesToDelete: BusinessFile[] = []
+  const filesToDelete: BusinessFile[] = []
 
   // and file that is stored on user... but isn't in files as a BusinessFile needs to be deleted
   for (const file of user.business.inspirationFiles) {
@@ -144,8 +144,8 @@ export async function POST(request: NextRequest) {
     }
 
     // now lets upload any new files
-    let filesToUpload: File[] = []
-    let existingFiles: BusinessFile[] = []
+    const filesToUpload: File[] = []
+    const existingFiles: BusinessFile[] = []
     for (const file of filesToKeep || []) {
       if (file instanceof File) {
         filesToUpload.push(file)
