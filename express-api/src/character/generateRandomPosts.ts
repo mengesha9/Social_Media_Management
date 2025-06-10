@@ -131,7 +131,7 @@ const createPrompt = (characterFile: CharacterFile) => {
   }
 }
 
-function parsePostResponse(xmlResponse: string): {
+export function parsePostResponse(xmlResponse: string): {
   thought?: string
   post?: string
   imagePrompt?: string
