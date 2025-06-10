@@ -10,11 +10,5 @@
     "packages/*",
     "frontend",
     "eliza-v2/packages/*"
-  ],
-  "dependencies": {
-    "mammoth": "^1.9.1",
-    "officeparser": "^5.1.1",
-    "pdf-parse": "^1.1.1",
-    "pdfjs-dist": "^5.3.31"
-  }
+  ]
 }
