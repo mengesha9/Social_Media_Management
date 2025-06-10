@@ -1,6 +1,7 @@
 package api
 
 import (
+	"agentapi/middleware"
 	service "agentapi/services"
 	"encoding/json"
 	"fmt"
@@ -58,4 +59,22 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	posts, err := h.characterService.GeneratePosts(user.ID)
+	if err != nil {
+		http.Error(w, "Failed to generate posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(posts)
 }
