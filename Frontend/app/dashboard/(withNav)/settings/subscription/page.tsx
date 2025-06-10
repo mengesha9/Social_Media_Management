@@ -1,10 +1,5 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
-import { createClient } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
 import SubscriptionView from "./subscription-view"
-import { db } from "@squib/db"
-import { usersTable } from "@squib/db/src/schema"
-import { eq } from "drizzle-orm"
 import { toast } from "@/utils/toast"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 export default async function SubscriptionPage() {

@@ -27,19 +27,23 @@ export const suspendUserPlan = async () => {
     const subscriptions = await stripe.subscriptions.list({
       customer: user.stripeCustomerId,
       status: "active",
-      limit: 10,
+      limit: 1,
     })
+
     if (subscriptions.data.length === 0) {
-      return { error: "No active subscription found for this customer." }
+      return { error: "No active subscription found to cancel." }
     }
+
     const activeSubscription = subscriptions.data[0]
+
     const cancelledSubscription = await stripe.subscriptions.update(
       activeSubscription.id,
       {
         cancel_at_period_end: true,
       }
     )
-    return { error: null }
+
+    return { data: cancelledSubscription, error: null }
   } catch (error) {
     console.error("Stripe subscription cancellation failed:", error)
     return {
