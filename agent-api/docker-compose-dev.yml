@@ -14,7 +14,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env.preview
+      - .env
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - SERVICE_KEY=${SERVICE_KEY}
@@ -46,7 +46,7 @@ services:
     stdin_open: true
     tty: true
     env_file:
-        - .env.preview
+      - .env
     environment:
       - LOG_LEVEL=info
       - OPENAI_API_KEY=${OPENAI_API_KEY}
@@ -78,7 +78,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env.preview
+      - .env
     environment:
       - PORT=8081
       - SUPABASE_URL=${SUPABASE_URL}
@@ -87,6 +87,7 @@ services:
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
       - STRIPE_SK=${STRIPE_SK}
+      - TOGETHER_API_KEY=b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
     depends_on:
       - manager
