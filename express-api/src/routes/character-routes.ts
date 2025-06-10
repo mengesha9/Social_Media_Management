@@ -12,6 +12,7 @@ const router = Router()
 router.post("/generate-posts", async (req, res) => {
   const { userId } = req.body
   if (!userId) {
+    console.log("Missing userId")
     return res.status(400).json({ error: "Missing userId" })
   }
   const characterFile = await db.query.charactersTable.findFirst({
@@ -19,6 +20,7 @@ router.post("/generate-posts", async (req, res) => {
   })
 
   if (!characterFile) {
+    console.log("Character file not found")
     return res.status(400).json({ error: "Character file not found" })
   }
 

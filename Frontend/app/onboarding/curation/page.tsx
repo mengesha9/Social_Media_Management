@@ -3,8 +3,8 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getUserCharacter } from "@/fetches/user/getUserCharacter"
 
 export default async function page() {
-  const { data: user, error } = await getUserInfo()
-  const { data: character, error: characterError } = await getUserCharacter()
+  const [{ data: user, error }, { data: character, error: characterError }] =
+    await Promise.all([getUserInfo(), getUserCharacter()])
 
   if (error || !user) {
     console.error(error)

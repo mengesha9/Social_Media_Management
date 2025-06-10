@@ -3,6 +3,7 @@ import Together from "together-ai"
 import { parsePostResponse } from "./generateRandomPosts"
 import z from "zod"
 import zodToJsonSchema from "zod-to-json-schema"
+import crypto from "crypto"
 
 type CharacterFile = InferSelectModel<typeof charactersTable>
 
@@ -131,6 +132,7 @@ export const generateRandomReplies = async (characterFile: CharacterFile) => {
 
   const togetherPromises = Array.from({ length: 10 }, async () => {
     const prompt = createRandomUserPrompts(randomTopic, randomAdjective)
+
     const response = await together.chat.completions.create({
       ...togetherConfig,
       messages: [
@@ -172,6 +174,7 @@ export const generateRandomReplies = async (characterFile: CharacterFile) => {
         characterFile,
         reply
       )
+      const randomUUID = crypto.randomUUID()
       const response = await together.chat.completions.create({
         ...togetherConfig,
         messages: [{ role: "user", content: prompt }],
@@ -186,6 +189,7 @@ export const generateRandomReplies = async (characterFile: CharacterFile) => {
           initialPost: reply,
           generatedReply: parsedResponse?.post,
           thought: parsedResponse?.thought,
+          randomUUID: randomUUID,
         }
       } else {
         console.error("No message in response", response)
