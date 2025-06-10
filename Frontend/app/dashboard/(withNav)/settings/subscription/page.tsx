@@ -1,5 +1,30 @@
-import BillingPageWrapper from "@/components/custom/billing-page-wrapper"
+import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
+import SubscriptionView from "./subscription-view"
+import { toast } from "@/utils/toast"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 
-export default function SubscriptionPage() {
-  return <BillingPageWrapper />
+export default async function SubscriptionPage() {
+  const { data, error } = await getUserInfo()
+
+  if (error || !data) {
+    return toast({
+      title: "Error",
+      description: "User profile not found. Please contact support.",
+    })
+  }
+
+  return (
+    <div className="flex flex-grow flex-col gap-3">
+      <EmailVerifyAlert />
+      <div className="mb-6 flex flex-col">
+        <h2 className="text-2xl font-medium">Subscription</h2>
+        <p className="text-muted-foreground text-sm">
+          Manage your subscription plan, billing details, and agent allocation
+        </p>
+      </div>
+
+      {/* Pass user data to client component */}
+      <SubscriptionView user={data} />
+    </div>
+  )
 }
