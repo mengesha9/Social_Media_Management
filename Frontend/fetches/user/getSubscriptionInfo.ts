@@ -45,8 +45,7 @@ export const getSubscriptionInfo = async () => {
       },
       error: null,
     }
-  } catch (error) {
-    console.error("Stripe subscription fetch failed:", error)
+  } catch {
     return {
       error:
         "Failed to fetch subscription info. Please try again or contact support.",

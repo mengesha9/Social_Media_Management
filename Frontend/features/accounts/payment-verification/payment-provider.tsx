@@ -46,12 +46,11 @@ setTimeout(() => {
 }
 
 export const PaymentFailed = async ({ error }: { error?: string }) => {
-  redirect("/dashboard/settings/subscription")
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
         <h1 className="mb-6 text-center text-2xl font-bold">
-          Payment Verification
+          Payment Verification Failed
         </h1>
         <div className="text-center">
           <div className="bg-destructive-background border-destructive-border mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
@@ -62,9 +61,9 @@ export const PaymentFailed = async ({ error }: { error?: string }) => {
           </p>
           <Link
             className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
-            href="/login"
+            href="/dashboard/settings/subscription"
           >
-            Go to Login
+            Go to Subscription
           </Link>
         </div>
       </div>
