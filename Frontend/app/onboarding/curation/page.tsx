@@ -6,7 +6,7 @@ export default async function page() {
   const [{ data: user, error }, { data: character, error: characterError }] =
     await Promise.all([getUserInfo(), getUserCharacter()])
 
-  if (error || !user) {
+  if (error || !user || !character || characterError) {
     console.error(error)
     return <div>Error</div>
   }
