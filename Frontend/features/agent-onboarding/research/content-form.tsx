@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/form"
 import { SectionCard } from "@/features/onboarding/content-steps/section-card"
 import { updateContentFormStuff } from "@/mutations/onboarding/updateContentFormStuff"
+import { createCharacterFromOnboarding } from "@/mutations/onboarding/createCharacterFromOnboarding"
 import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -68,7 +69,7 @@ export default function ContentForm({
     defaultValues: {
       inspirationWebsites: user.business?.inspirationWebsites || [],
       inspirationAccounts: user.business?.inspirationAccounts || [],
-      inspirationFiles: user.business?.inspirationFiles as any[] || [],
+      inspirationFiles: (user.business?.inspirationFiles as any[]) || [],
     },
   })
 
@@ -108,9 +109,9 @@ export default function ContentForm({
         (file) =>
           !currentFiles.some((f) => {
             // For File objects or BusinessFile objects
-            const fName = typeof f === 'string' ? f : 'name' in f ? f.name : '';
-            const fSize = typeof f === 'string' ? 0 : 'size' in f ? f.size : 0;
-            return fName === file.name && fSize === file.size;
+            const fName = typeof f === "string" ? f : "name" in f ? f.name : ""
+            const fSize = typeof f === "string" ? 0 : "size" in f ? f.size : 0
+            return fName === file.name && fSize === file.size
           })
       )
 
@@ -310,6 +311,14 @@ export default function ContentForm({
     // Only show success toast if there were actual changes
     const hasOnlyDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
     
+    // Start character creation in the background
+    const { error: characterError } = await createCharacterFromOnboarding()
+    if (characterError) {
+      console.error("Failed to start character creation:", characterError)
+      // Don't block the user flow, just log the error
+      // The character creation can be retried later
+    }
+
     setCompletedSteps((prev) => ({
       ...prev,
       contentResearch: true,
@@ -424,10 +433,18 @@ export default function ContentForm({
                 <div className="flex flex-col gap-2">
                   {files?.map((file, idx) => {
                     // Extract file properties based on its type
-                    const fileName = typeof file === 'string' ? file : 'name' in file ? file.name : '';
-                    const fileSize = typeof file === 'string' ? 0 : 'size' in file ? file.size : 0;
-                    const filePath = typeof file === 'string' ? '' : 'path' in file ? file.path : '';
-                    
+                    const fileName =
+                      typeof file === "string"
+                        ? file
+                        : "name" in file
+                          ? file.name
+                          : ""
+                    const fileSize =
+                      typeof file === "string"
+                        ? 0
+                        : "size" in file
+                          ? file.size
+                          : 0
                     return (
                       <FilePreview
                         key={`${fileName}_${idx}`}
@@ -436,7 +453,7 @@ export default function ContentForm({
                         fileSize={fileSize}
                         onRemove={() => handleRemoveFile(idx)}
                       />
-                    );
+                    );38 (storing character)
                   })}
                 </div>
 
