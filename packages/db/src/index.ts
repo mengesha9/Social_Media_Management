@@ -54,6 +54,7 @@ export const db = drizzle({ client: getClient(), schema })
 export {
   and,
   between,
+  desc,
   eq,
   gt,
   gte,
@@ -108,9 +109,10 @@ export const {
   usersTable,
 
   tweetDumpTable,
+
+  postFeedbackTable,
 } = schema
 
-// Export types
 export type { BusinessFile } from "./schema/tracking/business-tracking-schema"
 
 // Add cleanup handler for proper connection closing

@@ -83,6 +83,9 @@ func main() {
 	// sigma is eliza stuff
 	// delta is internal character optimization and modifictaion
 
+	userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")
+
 	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")

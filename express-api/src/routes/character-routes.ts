@@ -2,9 +2,61 @@ import { Router } from "express"
 import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
 import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
 import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
+import { charactersTable, db, eq } from "@squib/db"
+import { generateRandomPosts } from "../character/generateRandomPosts"
+import { generateRandomReplies } from "../character/generateRandomReplies"
 
 const router = Router()
 
+// generates posts based on a character file
+// we choose 5 topics at random, and then generate 10 posts for each topic
+router.post("/generate-posts", async (req, res) => {
+  try {
+    const { userId } = req.body
+    if (!userId) {
+      console.log("Missing userId in request body")
+      return res.status(400).json({ error: "Missing userId" })
+    }
+
+    const characterFile = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.userId, userId),
+    })
+
+    if (!characterFile) {
+      console.log("Character file not found for userId:", userId)
+      return res.status(400).json({ error: "Character file not found" })
+    }
+
+    const posts = await generateRandomPosts(characterFile)
+
+    return res.status(200).json({ posts })
+  } catch (error) {
+    console.error("Error in generate-posts:", error)
+    return res.status(500).json({
+      error: "Failed to generate posts",
+      details: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+router.post("/generate-replies", async (req, res) => {
+  const { userId } = req.body
+  if (!userId) {
+    return res.status(400).json({ error: "Missing userId" })
+  }
+  const characterFile = await db.query.charactersTable.findFirst({
+    where: eq(charactersTable.userId, userId),
+  })
+
+  if (!characterFile) {
+    return res.status(400).json({ error: "Character file not found" })
+  }
+
+  const replies = await generateRandomReplies(characterFile)
+  return res.status(200).json({ replies })
+})
+
+// creates a character file
 router.post("/create", async (req, res) => {
   const { username, name, websites, userId } = req.body
 
@@ -76,12 +128,49 @@ router.post("/create", async (req, res) => {
     }
   )
 
-  return res.status(200).json({
-    contentStrings,
-    random20TopStrings,
-    initialCharacterFileData,
-    refined,
-  })
+  try {
+    // Map messageExamples to the correct format
+    const messageExamples = refined.characterFile.messageExamples.map(
+      (conversation) =>
+        conversation.map((msg) => ({
+          user: msg.name,
+          content: msg.content,
+        }))
+    )
+
+    // Save character to database
+    const [character] = await db
+      .insert(charactersTable)
+      .values({
+        userId,
+        name,
+        username,
+        websites: Array.isArray(websites) ? websites.join(",") : websites || "",
+        system: refined.characterFile.system || "",
+        bio: refined.characterFile.bio,
+        lore: refined.characterFile.lore,
+        adjectives: refined.characterFile.adjectives,
+        knowledge: refined.characterFile.knowledge,
+        postExamples: refined.characterFile.postExamples,
+        topics: refined.characterFile.topics,
+        messageExamples: messageExamples,
+        style: refined.characterFile.style,
+        finishedAt: new Date(),
+      })
+      .returning()
+
+    return res.status(200).json({
+      success: true,
+      characterId: character.id,
+      character: character,
+    })
+  } catch (dbError) {
+    console.error("Database error:", dbError)
+    return res.status(500).json({
+      error: "Failed to save character to database",
+      details: dbError instanceof Error ? dbError.message : "Unknown error",
+    })
+  }
 })
 
 export default router

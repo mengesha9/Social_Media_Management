@@ -12,6 +12,7 @@ dotenv.config()
 const app = express()
 const port = parseInt(process.env.PORT || "8081", 10)
 
+// Apply CORS first
 app.use(
   cors({
     origin: "*", // Allow all origins for development
@@ -25,6 +26,17 @@ app.use(
   })
 )
 
+app.use(express.json({ limit: "100mb" }))
+app.use(express.urlencoded({ extended: true, limit: "100mb" }))
+
+// Add debugging middleware to log requests
+// app.use((req, res, next) => {
+//   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+//   console.log("Headers:", req.headers);
+//   console.log("Body:", req.body);
+//   next();
+// });
+
 // Health check route (BEFORE auth middleware)
 app.get("/health", (req, res) => {
   res.json({
@@ -33,8 +45,6 @@ app.get("/health", (req, res) => {
     networkInterfaces: os.networkInterfaces(),
   })
 })
-
-app.use(express.json())
 
 // middleware to check express secret
 app.use((req, res, next) => {

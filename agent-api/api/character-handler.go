@@ -1,6 +1,7 @@
 package api
 
 import (
+	"agentapi/middleware"
 	service "agentapi/services"
 	"encoding/json"
 	"fmt"
@@ -28,10 +29,10 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	fmt.Println("body creating agent")
 
 	var requestBody struct {
-		Username string `json:"username"`
-		Name     string `json:"name"`
-		UserId   string `json:"user_id,omitempty"`
-		Websites string `json:"websites,omitempty"`
+		Username string   `json:"username"`
+		Name     string   `json:"name"`
+		UserId   string   `json:"userId,omitempty"`
+		Websites []string `json:"websites,omitempty"`
 	}
 
 	err = json.Unmarshal(body, &requestBody)
@@ -58,4 +59,41 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	posts, err := h.characterService.GeneratePosts(user.ID)
+	if err != nil {
+		fmt.Println("Failed to generate posts: ", err)
+		http.Error(w, "Failed to generate posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(posts)
+}
+
+func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	replies, err := h.characterService.GenerateReplies(user.ID)
+	if err != nil {
+		http.Error(w, "Failed to generate replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(replies)
 }
