@@ -318,19 +318,24 @@ const BrandBackground = ({
     defaultValues: {
       name: initialValues.name || "",
       website: initialValues.website || "",
-      // @ts-ignore
-      industry: initialValues.industry || "",
-      // @ts-ignore
-      ageRangeTarget: initialValues.ageRangeTarget || "",
-      // @ts-ignore
-      brandType: initialValues.brandType || "",
+      industry:
+        (initialValues.industry as z.infer<typeof brandPurpose>["industry"]) ||
+        "",
+      ageRangeTarget:
+        (initialValues.ageRangeTarget as z.infer<
+          typeof brandPurpose
+        >["ageRangeTarget"]) || "",
+      brandType:
+        (initialValues.brandType as z.infer<
+          typeof brandPurpose
+        >["brandType"]) || "",
     },
   })
 
   const onSubmit = (data: z.infer<typeof brandPurpose>) => {
     setGlobalFormData({
       ...data,
-      brandType: data.brandType as "personal" | "business" | ""
+      brandType: data.brandType as "personal" | "business" | "",
     })
     setStep(2)
   }
@@ -484,10 +489,14 @@ const BrandVoice = ({
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: initialValues.vertical || "",
-      // @ts-ignore
-      postLength: initialValues.postLength || "",
-      // @ts-ignore
-      perspective: initialValues.perspective || "",
+      postLength:
+        (initialValues.postLength as z.infer<
+          typeof contentDirection
+        >["postLength"]) || "no-preference",
+      perspective:
+        (initialValues.perspective as z.infer<
+          typeof contentDirection
+        >["perspective"]) || "no-preference",
       targetAudience: initialValues.targetAudience || "",
       conversionFunnel: initialValues.conversionFunnel || "",
       productDescription: initialValues.productDescription || "",

@@ -139,6 +139,6 @@ export const config = {
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
      * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|api/flowglad|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

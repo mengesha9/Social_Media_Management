@@ -93,17 +93,19 @@ export const competitorAnalysis = z.object({
 export const inspirationSchema = z.object({
   inspirationWebsites: z.array(z.string()).optional(),
   inspirationAccounts: z.array(z.string()).optional(),
-  inspirationFiles: z.union([
-    z.array(z.string()),
-    z.array(
-      z.object({
-        name: z.string(),
-        path: z.string(),
-        size: z.number(),
-      })
-    ),
-    z.array(z.instanceof(File)),
-  ]).optional(),
+  inspirationFiles: z
+    .union([
+      z.array(z.string()),
+      z.array(
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        })
+      ),
+      z.array(z.instanceof(File)),
+    ])
+    .optional(),
 })
 
 export const fullBusinessGoalsSchema = z.object({
