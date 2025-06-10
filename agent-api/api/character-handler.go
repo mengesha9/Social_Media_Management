@@ -78,3 +78,21 @@ func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusOK)
 	w.Write(posts)
 }
+
+func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	replies, err := h.characterService.GenerateReplies(user.ID)
+	if err != nil {
+		http.Error(w, "Failed to generate replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(replies)
+}
