@@ -454,6 +454,7 @@ export default function ContentForm({
                         onRemove={() => handleRemoveFile(idx)}
                       />
                     );38 (storing character)
+
                   })}
                 </div>
 
