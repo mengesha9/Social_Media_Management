@@ -63,15 +63,14 @@ const nextConfig: NextConfig = {
 
   // ===== TYPESCRIPT OPTIMIZATIONS =====
   typescript: {
-    // Skip type checking during build to avoid memory issues
-    // Type checking will be handled separately
-    ignoreBuildErrors: process.env.NODE_ENV === "production",
+    // Enable type checking during build for better type safety
+    ignoreBuildErrors: false,
   },
 
   // ===== ESLINT OPTIMIZATIONS =====
   eslint: {
-    // Skip ESLint during builds to save memory
-    ignoreDuringBuilds: process.env.NODE_ENV === "production",
+    // Enable ESLint during builds for code quality
+    ignoreDuringBuilds: false,
   },
 
   // ===== BUILD OPTIMIZATIONS =====
