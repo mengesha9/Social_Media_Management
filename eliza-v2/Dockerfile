@@ -49,8 +49,9 @@ RUN sed -i 's|"@squib/db": "file:../packages/db"|"@squib/db": "file:./packages/d
 RUN rm -rf ./packages/db
 RUN cp -r ./built-db ./packages/db
 
-# Install eliza-v2 dependencies
-RUN bun install --no-cache
+RUN rm -f bun.lock
+RUN bun pm cache rm || true
+RUN bun install
 
 # Build eliza-v2
 RUN bun run build
