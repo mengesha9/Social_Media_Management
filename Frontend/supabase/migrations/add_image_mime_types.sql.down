@@ -1,0 +1,8 @@
+-- Revert image MIME types from onboarding-context bucket
+UPDATE storage.buckets 
+SET allowed_mime_types = ARRAY[
+  'application/pdf', 
+  'text/plain', 
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+]::text[]
+WHERE id = 'onboarding-context'; 

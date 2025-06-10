@@ -17,7 +17,7 @@ import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { businessesTable, BusinessFile } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
-import { FileIcon, X } from "lucide-react"
+import { FileIcon, ImageIcon, X } from "lucide-react"
 import {
   Dispatch,
   SetStateAction,
@@ -30,6 +30,7 @@ import { FileRejection, useDropzone } from "react-dropzone"
 import { useForm } from "react-hook-form"
 import { v4 as uuidv4 } from "uuid"
 import { z } from "zod"
+import FilePreview from "@/components/custom/file-preview"
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024 // 500MB
 const ACCEPTED_FILE_TYPES = {
@@ -38,6 +39,15 @@ const ACCEPTED_FILE_TYPES = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
     ".docx",
   ],
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/gif": [".gif"],
+}
+
+// Helper to determine if a file is an image
+const isImageFile = (fileName: string): boolean => {
+  const extension = fileName.toLowerCase().split('.').pop() || '';
+  return ['png', 'jpg', 'jpeg', 'gif'].includes(extension);
 }
 
 export default function ContentForm({
@@ -104,13 +114,43 @@ export default function ContentForm({
           })
       )
 
-      if (newFiles.length !== acceptedFiles.length) {
-        toast({
-          title: "Some files were rejected",
-          description: "Duplicate files were not added",
-          variant: "destructive",
-        })
+      // If all files were duplicates
+      if (newFiles.length === 0) {
+        // Special case for a single file
+        if (acceptedFiles.length === 1) {
+          toast({
+            title: "Duplicate file",
+            description: "This file already exists in your list",
+            variant: "warning",
+          })
+        } else {
+          toast({
+            title: "Duplicate files",
+            description: "These files already exist in your list",
+            variant: "warning",
+          })
+        }
         return
+      }
+      
+      // If some files were duplicates
+      if (newFiles.length !== acceptedFiles.length) {
+        const duplicateCount = acceptedFiles.length - newFiles.length;
+        
+        // Special case for a single duplicate
+        if (duplicateCount === 1) {
+          toast({
+            title: "Duplicate file skipped",
+            description: "One file was already in your list",
+            variant: "warning",
+          })
+        } else {
+          toast({
+            title: "Duplicate files skipped",
+            description: `${duplicateCount} files were already in your list`,
+            variant: "warning",
+          })
+        }
       }
 
       form.setValue("inspirationFiles", [...currentFiles, ...newFiles] as any, {
@@ -136,38 +176,121 @@ export default function ContentForm({
 
   const files = form.watch("inspirationFiles")
 
-  const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
-    // todo: at some point, we should compress the files, but there is a deadline so putting that off for now
+  // Handle file upload
+  const uploadFiles = async (filesToUpload: File[]): Promise<{
+    files: BusinessFile[];
+    duplicates?: string[];
+  }> => {
+    if (!filesToUpload.length) return { files: [] };
 
-    let fileObjects: BusinessFile[] = []
-    if (data.inspirationFiles && data.inspirationFiles.length > 0) {
-      const fileFD = new FormData()
-      data.inspirationFiles?.forEach((file) => {
-        if (file instanceof File) {
-          fileFD.append("files", file)
-        } else {
-          fileFD.append("files", JSON.stringify(file))
-        }
-      })
+    const formData = new FormData();
+    filesToUpload.forEach((file) => {
+      formData.append("files", file);
+    });
 
-      // send files to a route b/c server action body limit:
+    try {
       const fileUploadRes = await fetch("/api/files", {
         method: "POST",
-        body: fileFD,
-      })
+        body: formData,
+      });
 
       if (!fileUploadRes.ok) {
+        throw new Error("Failed to upload files");
+      }
+
+      const responseData = await fileUploadRes.json();
+      
+      // Check for duplicates and show toast if any
+      if (responseData.duplicates && responseData.duplicates.length > 0) {
+        const duplicateNames = responseData.duplicates.join(', ');
+        
+        // If all files were duplicates
+        if (responseData.duplicates.length === filesToUpload.length) {
+          // Special case for a single file
+          if (filesToUpload.length === 1) {
+            toast({
+              title: "Duplicate file",
+              description: "This file already exists in storage",
+              variant: "warning",
+            });
+          } else {
+            toast({
+              title: "Duplicate files",
+              description: "All these files already exist in storage",
+              variant: "warning",
+            });
+          }
+        } else {
+          // Special case for a single duplicate
+          if (responseData.duplicates.length === 1) {
+            toast({
+              title: "Duplicate file skipped",
+              description: "File already exists in storage",
+              variant: "warning",
+            });
+          } else {
+            toast({
+              title: "Duplicate files skipped",
+              description: `${responseData.duplicates.length} files already exist in storage`,
+              variant: "warning",
+            });
+          }
+        }
+      }
+      
+      return { 
+        files: responseData.files as BusinessFile[],
+        duplicates: responseData.duplicates 
+      };
+    } catch (error) {
+      console.error("File upload error:", error);
+      toast({
+        title: "Failed to upload files",
+        description: "Please try again",
+        variant: "destructive",
+      });
+      return { files: [] };
+    }
+  };
+
+  const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
+    // Determine what files need to be uploaded (if any)
+    const existingFiles = form.getValues("inspirationFiles") || [];
+    
+    // Filter out new files (File objects) from existing files (BusinessFile objects)
+    const newFiles: File[] = [];
+    const savedFiles: BusinessFile[] = [];
+    
+    // Sort files by type
+    existingFiles.forEach(file => {
+      if (file instanceof File) {
+        newFiles.push(file);
+      } else if (typeof file === 'object' && 'path' in file) {
+        savedFiles.push(file as BusinessFile);
+      }
+    });
+    
+    const hasNewFiles = newFiles.length > 0;
+    let fileObjects: BusinessFile[] = savedFiles;
+
+    // Upload any new files first
+    if (hasNewFiles) {
+      const uploadResult = await uploadFiles(newFiles);
+      
+      if (!uploadResult.files.length && !uploadResult.duplicates?.length) {
         toast({
           title: "Failed to upload files",
           description: "Please try again",
           variant: "destructive",
-        })
-        return
+        });
+        return;
       }
-      fileObjects = (await fileUploadRes.json()).files as BusinessFile[]
+      
+      // Combine existing files with newly uploaded ones
+      fileObjects = [...fileObjects, ...uploadResult.files];
       form.setValue("inspirationFiles", fileObjects, {
         shouldDirty: false,
-      })
+      });
     }
 
     const { error } = await updateContentFormStuff({
@@ -184,14 +307,20 @@ export default function ContentForm({
       return
     }
 
+    // Only show success toast if there were actual changes
+    const hasOnlyDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
+    
     setCompletedSteps((prev) => ({
       ...prev,
       contentResearch: true,
     }))
-    toast({
-      title: "Content updated!",
-      description: "You can now move on to the next step",
-    })
+    
+    if (!hasOnlyDuplicates) {
+      toast({
+        title: "Content updated",
+        description: "Changes saved successfully",
+      })
+    }
   }
 
   return (
@@ -262,7 +391,7 @@ export default function ContentForm({
                   render={() => (
                     <FormItem>
                       <FormLabel>
-                        Upload any files that you want your agent to know about.
+                        Upload any files or images that you want your agent to know about.
                       </FormLabel>
                       <FormControl>
                         <div
@@ -281,7 +410,7 @@ export default function ContentForm({
                                 : "Drag & drop files here, or click to select files"}
                             </p>
                             <p className="text-muted-foreground text-xs">
-                              Accepted files: PDF, TXT, DOCX (max 500MB each, up
+                              Accepted files: PDF, TXT, DOCX, PNG, JPG, JPEG, GIF (max 500MB each, up
                               to 10 files)
                             </p>
                           </div>
@@ -297,39 +426,16 @@ export default function ContentForm({
                     // Extract file properties based on its type
                     const fileName = typeof file === 'string' ? file : 'name' in file ? file.name : '';
                     const fileSize = typeof file === 'string' ? 0 : 'size' in file ? file.size : 0;
+                    const filePath = typeof file === 'string' ? '' : 'path' in file ? file.path : '';
                     
                     return (
-                      <div
+                      <FilePreview
                         key={`${fileName}_${idx}`}
-                        className="bg-accent/25 flex items-center justify-between rounded border p-1 text-sm"
-                      >
-                        <div className="bg-background mr-2 rounded border p-1 shadow-xs">
-                          <FileIcon className="h-4 w-4" />
-                        </div>
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate">{fileName}</span>
-                        </div>
-                        <div className="flex flex-shrink-0 items-center gap-2">
-                          <span className="text-muted-foreground">
-                            {fileSize
-                              ? (fileSize / (1024 * 1024)).toFixed(2)
-                              : 0}
-                            Mb
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleRemoveFile(idx)
-                            }}
-                            type="button"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
+                        fileName={fileName}
+                        filePath={filePath}
+                        fileSize={fileSize}
+                        onRemove={() => handleRemoveFile(idx)}
+                      />
                     );
                   })}
                 </div>
