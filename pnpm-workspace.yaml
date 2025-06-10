@@ -1,5 +1,5 @@
 packages:
-  - "Frontend"
+  - "frontend"
   - "packages/*"
   - "express-api"
   # Temporarily exclude eliza-v2 from workspace to prevent build issues
