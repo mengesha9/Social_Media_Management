@@ -9,7 +9,7 @@
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "bundler",
     "paths": {
-      "@squib/db": ["../packages/db/src"]
+      "@squib/db": ["../packages/db/dist"]
     }
   },
   "include": ["src/**/*"],

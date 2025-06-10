@@ -5,7 +5,7 @@ import Link from "next/link"
 import React from "react"
 
 import { eq } from "@squib/db"
-import { usersTable } from "@squib/db/src/schema"
+import { usersTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db } from "@squib/db"
 import { redirect } from "next/navigation"
