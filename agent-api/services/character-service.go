@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 )
@@ -56,4 +57,40 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 	}
 
 	return nil
+}
+
+func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
+	body, err := json.Marshal(map[string]string{
+		"userId": userId,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", "http://express-api:8081/character/generate-posts", bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to generate posts: %s", resp.Status)
+	}
+
+	body, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	return body, nil
 }
