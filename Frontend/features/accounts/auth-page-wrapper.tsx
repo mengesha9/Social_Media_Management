@@ -17,7 +17,6 @@
  * @since 1.0.0
  */
 
-import Logo from "@/components/interface/logo"
 import { buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import "@/styles/auth-styles.css"
@@ -25,6 +24,8 @@ import { cn } from "@/utils/ui/utils"
 import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
 import React from "react"
+import DarkModeToggle from "../navigation/dark-mode-toggle"
+import SquibIcon from "@/components/interface/squib-icon"
 
 /**
  * Supported authentication routes for the wrapper component
@@ -219,7 +220,9 @@ export default function AuthPageWrapper({
       {/* Navigation Header */}
       <nav className="flex items-center justify-between">
         <div className={`flex flex-col ${backHref ? "-mb-14" : ""}`}>
-          <Logo href="/" />
+          <Link href="/">
+            <SquibIcon className="w-25" />
+          </Link>
           {backHref && (
             <Link
               href={backHref}
@@ -231,6 +234,7 @@ export default function AuthPageWrapper({
           )}
         </div>
         <div className="hidden items-center gap-2 sm:flex">
+          <DarkModeToggle />
           {renderNavigationLinks()}
         </div>
       </nav>

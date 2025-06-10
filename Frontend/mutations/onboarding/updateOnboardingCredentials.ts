@@ -33,27 +33,24 @@ export default async function updateOnboardingCredentials(
     return { error: "Error encrypting password" }
   }
 
-  // const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
-  //   method: "POST",
-  //   body: JSON.stringify({
-  //     username: data.username,
-  //     email: data.email,
-  //     password: data.password,
-  //   }),
-  // })
+  const res = await fetchWithAuthServer(AGENT_API_VERIFY_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      username: data.username,
+      email: data.email,
+      password: data.password,
+    }),
+  })
 
-  // let verifyData = null
-  // if (res.status === 404) {
-  //   console.error("Express api not built, saving credentials anyways bc fml")
-  // } else if (!res.ok) {
-  //   console.error("Error verifying account:", res.statusText)
-  //   return { error: "Failed to verify account" }
-  // } else {
-  //   verifyData = await res.json()
-  //   if (verifyData.code !== 0) {
-  //     return { error: verifyData.code }
-  //   }
-  // }
+  if (!res.ok) {
+    console.error("Error verifying account:", res.statusText)
+    return { error: "Failed to verify account" }
+  }
+
+  const verifyData = await res.json()
+  if (verifyData.code !== 0) {
+    return { error: verifyData.code }
+  }
 
   try {
     if (!!user.onboardingProcess) {

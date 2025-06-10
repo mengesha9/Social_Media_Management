@@ -64,7 +64,7 @@ const Header = ({
             titleClasses,
             "text-foreground tracking-tight",
             mode === "default" && "text-foreground",
-            mode === "white" && "text-white",
+            mode === "white" && "text-primary-foreground",
             align === "left" && "text-left",
             align === "center" && "text-start sm:text-center",
             direction === "row" &&
@@ -83,7 +83,7 @@ const Header = ({
             titleClasses,
             "text-foreground tracking-tight",
             mode === "default" && "text-foreground",
-            mode === "white" && "text-white",
+            mode === "white" && "text-primary-foreground",
             align === "left" && "text-left",
             align === "center" && "text-start sm:text-center",
             direction === "row" &&
@@ -108,7 +108,7 @@ const Header = ({
             className={cn(
               "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
               mode === "default" && "text-muted-foreground",
-              mode === "white" && "text-secondary-foreground",
+              mode === "white" && "text-primary-foreground/80",
               align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
               subtitleClassName
@@ -124,7 +124,7 @@ const Header = ({
             className={cn(
               "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
               mode === "default" && "text-muted-foreground",
-              mode === "white" && "text-secondary-foreground",
+              mode === "white" && "text-primary-foreground/80",
               align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
               subtitleClassName

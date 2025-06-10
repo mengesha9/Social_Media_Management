@@ -96,15 +96,57 @@
     {
       "idx": 13,
       "version": "7",
-      "when": 1749444655555,
-      "tag": "20250609045055_brown_juggernaut",
+      "when": 1749385368000,
+      "tag": "20250608202248_sequential_migration",
       "breakpoints": true
     },
     {
       "idx": 14,
       "version": "7",
+      "when": 1749385429000,
+      "tag": "20250608202349_sequential_migration_next",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1749444655555,
+      "tag": "20250609045055_brown_juggernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
       "when": 1749445782940,
       "tag": "20250609050942_brief_blonde_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1749506448212,
+      "tag": "20250609220048_ordinary_rhodey",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1749507155609,
+      "tag": "20250609221235_fixed_human_cannonball",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1749507612359,
+      "tag": "20250609222012_elite_gamora",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1749507645394,
+      "tag": "20250609222045_bitter_rictor",
       "breakpoints": true
     }
   ]

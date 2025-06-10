@@ -5,7 +5,6 @@ import actionsRouter from "./routes/actions-routes"
 import usersRouter from "./users/users-routes"
 import charactersRouter from "./routes/character-routes"
 import analyticsRouter from "./analytics/analytics-routes"
-import stripeRouter from "./stripe/stripe-routes"
 import os from "os"
 
 dotenv.config()
@@ -26,6 +25,15 @@ app.use(
   })
 )
 
+// Health check route (BEFORE auth middleware)
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    hostname: os.hostname(),
+    networkInterfaces: os.networkInterfaces(),
+  })
+})
+
 app.use(express.json())
 
 // middleware to check express secret
@@ -45,16 +53,6 @@ app.use("/character", charactersRouter)
 app.use("/actions", actionsRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
-app.use("/stripe", stripeRouter)
-
-// Health check route
-app.get("/health", (req, res) => {
-  res.json({
-    status: "ok",
-    hostname: os.hostname(),
-    networkInterfaces: os.networkInterfaces(),
-  })
-})
 
 // Error handling middleware
 app.use(

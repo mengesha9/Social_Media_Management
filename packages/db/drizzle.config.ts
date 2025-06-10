@@ -18,6 +18,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/user-tracking-schema.ts",
   "./src/schema/user/user-schema.ts",
+  "./src/schema/dumps/tweet-dump-schema.ts",
 ]
 
 export default defineConfig({

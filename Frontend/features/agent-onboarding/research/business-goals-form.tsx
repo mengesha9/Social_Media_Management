@@ -318,17 +318,25 @@ const BrandBackground = ({
     defaultValues: {
       name: initialValues.name || "",
       website: initialValues.website || "",
-      // @ts-ignore
-      industry: initialValues.industry || "",
-      // @ts-ignore
-      ageRangeTarget: initialValues.ageRangeTarget || "",
-      // @ts-ignore
-      brandType: initialValues.brandType || "",
+      industry:
+        (initialValues.industry as z.infer<typeof brandPurpose>["industry"]) ||
+        "",
+      ageRangeTarget:
+        (initialValues.ageRangeTarget as z.infer<
+          typeof brandPurpose
+        >["ageRangeTarget"]) || "",
+      brandType:
+        (initialValues.brandType as z.infer<
+          typeof brandPurpose
+        >["brandType"]) || "",
     },
   })
 
   const onSubmit = (data: z.infer<typeof brandPurpose>) => {
-    setGlobalFormData(data)
+    setGlobalFormData({
+      ...data,
+      brandType: data.brandType as "personal" | "business" | "",
+    })
     setStep(2)
   }
 
@@ -339,7 +347,7 @@ const BrandBackground = ({
         className="flex flex-col gap-6"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="brandType"
@@ -400,7 +408,7 @@ const BrandBackground = ({
             </FormItem>
           )}
         />
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="industry"
@@ -481,10 +489,14 @@ const BrandVoice = ({
     resolver: zodResolver(contentDirection),
     defaultValues: {
       vertical: initialValues.vertical || "",
-      // @ts-ignore
-      postLength: initialValues.postLength || "",
-      // @ts-ignore
-      perspective: initialValues.perspective || "",
+      postLength:
+        (initialValues.postLength as z.infer<
+          typeof contentDirection
+        >["postLength"]) || "no-preference",
+      perspective:
+        (initialValues.perspective as z.infer<
+          typeof contentDirection
+        >["perspective"]) || "no-preference",
       targetAudience: initialValues.targetAudience || "",
       conversionFunnel: initialValues.conversionFunnel || "",
       productDescription: initialValues.productDescription || "",
@@ -504,7 +516,7 @@ const BrandVoice = ({
         className="flex flex-col gap-6"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        <div className="grid grid-cols-2 items-start gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="postLength"
@@ -742,7 +754,7 @@ const BehaviorSliders = ({
             agent&apos;s language.
           </p>
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="formality"
@@ -790,7 +802,7 @@ const BehaviorSliders = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="educative"
@@ -838,7 +850,7 @@ const BehaviorSliders = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-12">
+        <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-2">
           <FormField
             control={form.control}
             name="friendly"

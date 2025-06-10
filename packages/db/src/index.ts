@@ -47,7 +47,6 @@ const getClient = () => {
   return global.postgresClient
 }
 
-const client = postgres(usingDbUrl, { prepare: false })
 // Export the db instance directly
 export const db = drizzle({ client: getClient(), schema })
 
@@ -68,6 +67,7 @@ export {
   not,
   notInArray,
   or,
+  sql,
   type InferSelectModel,
 } from "drizzle-orm"
 
@@ -92,7 +92,6 @@ export const {
   elizaTaskTable,
   elizaWorldTable,
 
-  agentTweetDataDumpTable,
   agentMetricsTable,
   agentTopTweetsTable,
 
@@ -107,6 +106,8 @@ export const {
   userTrackingTable,
 
   usersTable,
+
+  tweetDumpTable,
 } = schema
 
 // Export types

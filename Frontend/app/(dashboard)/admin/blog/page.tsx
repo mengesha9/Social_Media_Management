@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Plus, Edit3 } from "lucide-react"
 import { BlogPostsGrid } from "./components/blog-posts-grid"
 
+export const dynamic = 'force-dynamic'
+
 function BlogPostSkeleton() {
   return (
     <Card>
