@@ -71,6 +71,10 @@ export async function middleware(request: NextRequest) {
     if (user.data.user.user_metadata.pending_access === 1) {
       return NextResponse.redirect(new URL("/onboarding/research", request.url))
     }
+    if (user.data.user.user_metadata.pending_access === 2) {
+      return NextResponse.redirect(new URL("/onboarding/curation", request.url))
+    }
+
     return response
   }
 
@@ -89,6 +93,13 @@ export async function middleware(request: NextRequest) {
     ) {
       return NextResponse.redirect(new URL("/onboarding/research", request.url))
     }
+    if (
+      user.data.user.user_metadata.pending_access === 2 &&
+      request.nextUrl.pathname !== "/onboarding/curation"
+    ) {
+      return NextResponse.redirect(new URL("/onboarding/curation", request.url))
+    }
+
     return response
   }
 
@@ -101,9 +112,11 @@ export async function middleware(request: NextRequest) {
           new URL("/onboarding/research", request.url)
         )
       } else if (user.data.user.user_metadata.pending_access === 2) {
-        // TODO: implement this onboarding step
+        return NextResponse.redirect(
+          new URL("/onboarding/curation", request.url)
+        )
       } else if (user.data.user.user_metadata.pending_access === 3) {
-        // TODO: implement this onboarding step
+        // return NextResponse.redirect(new URL("/onboarding/research", request.url))
       } else if (user.data.user.user_metadata.pending_access === 4) {
         return NextResponse.redirect(
           new URL("/dashboard/overview", request.url)

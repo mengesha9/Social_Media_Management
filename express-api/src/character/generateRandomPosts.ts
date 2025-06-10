@@ -1,5 +1,6 @@
 import { charactersTable, InferSelectModel } from "@squib/db"
 import Together from "together-ai"
+import crypto from "crypto"
 
 type CharacterFile = InferSelectModel<typeof charactersTable>
 
@@ -25,6 +26,7 @@ const config = {
 export const generateRandomPosts = async (characterFile: CharacterFile) => {
   const togetherPromises = Array.from({ length: 10 }, async () => {
     const { prompt, randomAdjective, randomTopic } = createPrompt(characterFile)
+    const randomUUID = crypto.randomUUID()
     const response = await together.chat.completions.create({
       ...config,
       messages: [{ role: "user", content: prompt }],
@@ -32,6 +34,7 @@ export const generateRandomPosts = async (characterFile: CharacterFile) => {
     return {
       randomAdjective,
       randomTopic,
+      randomUUID,
       response,
     }
   })
@@ -48,6 +51,7 @@ export const generateRandomPosts = async (characterFile: CharacterFile) => {
         randomTopic: result.randomTopic,
         post: parsedResponse?.post,
         thought: parsedResponse?.thought,
+        randomUUID: result.randomUUID,
       }
     } else {
       console.error("No message in response", result)

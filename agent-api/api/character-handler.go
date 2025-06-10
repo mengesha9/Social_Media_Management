@@ -71,6 +71,7 @@ func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request)
 
 	posts, err := h.characterService.GeneratePosts(user.ID)
 	if err != nil {
+		fmt.Println("Failed to generate posts: ", err)
 		http.Error(w, "Failed to generate posts", http.StatusInternalServerError)
 		return
 	}

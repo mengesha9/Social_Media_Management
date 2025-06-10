@@ -1,6 +1,7 @@
 "use client"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import Logo from "@/components/interface/logo"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -8,10 +9,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { AGENT_API_GENERATE_POSTS_URL } from "@/constants/api"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+
 import { UserInfo } from "@/types/user"
 import { generateExamplePosts } from "@/utils/character/generateExamplePosts"
+import { toast } from "@/utils/toast"
 import { charactersTable } from "@squib/db"
 import {
   CalendarIcon,
@@ -21,7 +26,13 @@ import {
   RefreshCcw,
   XIcon,
 } from "lucide-react"
-import React, { Dispatch, SetStateAction, useRef, useState } from "react"
+import React, {
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 
 type Character = typeof charactersTable.$inferSelect
 
@@ -231,24 +242,60 @@ interface PostsCurationProps {
   posts: ReturnType<typeof generateExamplePosts>
 }
 
+type GeneratedPostResponse = {
+  randomAdjective: string
+  randomTopic: string
+  post: string | undefined
+  thought: string | undefined
+  randomUUID: string
+}
+
+type GeneratedPost = GeneratedPostResponse & {
+  approved: boolean | null
+  feedback: string | null
+}
+
 const PostsCuration = ({
   user,
   setCompletedSteps,
   posts,
 }: PostsCurationProps) => {
-  const [feedback, setFeedback] = useState(
-    posts.map((post) => {
-      return {
-        ...post,
-        approved: null as boolean | null,
-        feedback: null as string | null,
+  const initialPostsForReset = useRef<GeneratedPostResponse[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [feedback, setFeedback] = useState<GeneratedPost[]>([])
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      const response = await fetchWithAuthClient(AGENT_API_GENERATE_POSTS_URL, {
+        method: "POST",
+      })
+      if (!response.ok) {
+        const responseText = await response.text()
+        console.log(responseText)
+        toast({
+          title: "Error",
+          description: "Failed to generate posts",
+          variant: "destructive",
+        })
+        return
       }
-    })
-  )
+      const data = (await response.json()).posts as GeneratedPostResponse[]
+      initialPostsForReset.current = data
+      setFeedback(
+        data.map((post) => ({
+          ...post,
+          approved: null,
+          feedback: null,
+        }))
+      )
+      setIsLoading(false)
+    }
+    fetchPosts()
+  }, [posts])
 
   const handleReset = () => {
     setFeedback(
-      posts.map((post) => {
+      initialPostsForReset.current.map((post) => {
         return { ...post, approved: null, feedback: null }
       })
     )
@@ -273,56 +320,49 @@ const PostsCuration = ({
           reject, or provide feedback for each post.
         </p>
       </div>
-      {posts.some((p) => "isPlaceholder" in p && p.isPlaceholder) && (
-        <div className="bg-accent/50 mt-4 flex items-center gap-2 rounded-lg border p-3">
-          <div className="bg-primary h-2 w-2 animate-pulse rounded-full" />
-          <p className="text-sm">
-            Your agent is being created. This may take a few minutes.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            onClick={() => window.location.reload()}
-          >
-            <RefreshCcw className="h-3 w-3" /> Refresh
-          </Button>
+      {isLoading ? (
+        <div className="flex w-full flex-col items-center justify-center py-24">
+          <AnimatedLogoOutline className="h-24 w-24" />
+          <p>Generating posts now...</p>
         </div>
+      ) : (
+        <>
+          <div className="mt-6 grid grid-cols-2 gap-6">
+            {feedback.map((post) => {
+              return (
+                <PostCurationCard
+                  key={post.randomUUID}
+                  post={post}
+                  setFeedback={setFeedback}
+                />
+              )
+            })}
+          </div>
+          <div className="mt-6 flex items-center justify-end gap-2">
+            <Button variant="outline" onClick={handleReset}>
+              <RefreshCcw className="h-4 w-4" /> Reset
+            </Button>
+            {canSave ? (
+              <Button onClick={handleSave}>
+                <CheckIcon className="h-4 w-4" /> Save
+              </Button>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="relative">
+                    <Button disabled={true}>
+                      <CheckIcon className="h-4 w-4" /> Save
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You must approve or reject all posts before saving.</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </>
       )}
-      <div className="mt-6 grid grid-cols-2 gap-6">
-        {feedback.map((post) => {
-          return (
-            <PostCurationCard
-              key={post.id}
-              post={post}
-              setFeedback={setFeedback}
-            />
-          )
-        })}
-      </div>
-      <div className="mt-6 flex items-center justify-end gap-2">
-        <Button variant="outline" onClick={handleReset}>
-          <RefreshCcw className="h-4 w-4" /> Reset
-        </Button>
-        {canSave ? (
-          <Button onClick={handleSave}>
-            <CheckIcon className="h-4 w-4" /> Save
-          </Button>
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="relative">
-                <Button disabled={true}>
-                  <CheckIcon className="h-4 w-4" /> Save
-                </Button>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>You must approve or reject all posts before saving.</p>
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
     </div>
   )
 }
@@ -331,18 +371,8 @@ const PostCurationCard = ({
   post,
   setFeedback,
 }: {
-  post: ReturnType<typeof generateExamplePosts>[0] & {
-    approved: boolean | null
-    feedback: string | null
-  }
-  setFeedback: Dispatch<
-    SetStateAction<
-      (ReturnType<typeof generateExamplePosts>[0] & {
-        approved: boolean | null
-        feedback: string | null
-      })[]
-    >
-  >
+  post: GeneratedPost
+  setFeedback: Dispatch<SetStateAction<GeneratedPost[]>>
 }) => {
   const [isRejecting, setIsRejecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -356,7 +386,7 @@ const PostCurationCard = ({
       }
 
       return prev.map((p) => {
-        if (p.id === post.id) {
+        if (p.post === post.post) {
           return {
             ...p,
             approved: false,
@@ -374,7 +404,7 @@ const PostCurationCard = ({
   const handleApprove = () => {
     setFeedback((prev) => {
       return prev.map((p) => {
-        if (p.id === post.id) {
+        if (p.post === post.post) {
           return { ...p, approved: true }
         }
         return p
@@ -385,7 +415,7 @@ const PostCurationCard = ({
   const handleRemoveApprove = () => {
     setFeedback((prev) => {
       return prev.map((p) => {
-        if (p.id === post.id) {
+        if (p.post === post.post) {
           return { ...p, approved: null }
         }
         return p
@@ -401,7 +431,7 @@ const PostCurationCard = ({
     <div
       className={`bg-background rounded-md border p-4 shadow-xs ${isPlaceholder ? "opacity-60" : ""}`}
     >
-      <p className="mb-4">{post.content}</p>
+      <p className="mb-4">{post.post}</p>
       {isPlaceholder ? (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <div className="bg-muted h-2 w-2 animate-pulse rounded-full" />

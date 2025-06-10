@@ -61,7 +61,7 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 }
 
 func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
-	body, err := json.Marshal(map[string]string{
+	body, err := json.Marshal(map[string]interface{}{
 		"userId": userId,
 	})
 
@@ -75,6 +75,7 @@ func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
 	}
 
 	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
