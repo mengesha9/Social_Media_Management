@@ -1,8 +1,8 @@
-import { defineConfig } from "drizzle-kit";
+import { defineConfig } from "drizzle-kit"
 
-import { config } from "dotenv";
+import { config } from "dotenv"
 
-config();
+config()
 
 const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
@@ -22,7 +22,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/user/user-schema.ts",
   "./src/schema/user/user-relations.ts",
   "./src/schema/dumps/tweet-dump-schema.ts",
-];
+  "./src/schema/tracking/post-feedback-schema.ts",
+]
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
@@ -36,4 +37,4 @@ export default defineConfig({
     table: "__drizzle_migrations__",
     schema: "public",
   },
-});
+})
