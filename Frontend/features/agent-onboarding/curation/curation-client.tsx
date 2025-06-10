@@ -1,6 +1,6 @@
 "use client"
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import Logo from "@/components/interface/logo"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -8,8 +8,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { AGENT_API_GENERATE_POSTS_URL } from "@/constants/api"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { UserInfo } from "@/types/user"
 import {
   CalendarIcon,
@@ -19,40 +21,50 @@ import {
   RefreshCcw,
   XIcon,
 } from "lucide-react"
-import React, { Dispatch, SetStateAction, useRef, useState } from "react"
+import React, {
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
+import { z } from "zod"
+import PostForm from "./posts/post-form"
 
-const examplePosts = [
-  {
-    id: 1,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-  {
-    id: 2,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-  {
-    id: 3,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-  {
-    id: 4,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-  {
-    id: 5,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-  {
-    id: 6,
-    content:
-      "This is an example post about the latest trends in the tech industry.",
-  },
-]
+const generatedPostSchema = z.record(
+  z.string(),
+  z.array(
+    z.object({
+      adjective: z.string(),
+      topic: z.string(),
+      style: z.object({
+        post: z.array(z.string()),
+        all: z.array(z.string()),
+      }),
+      post: z.string(),
+      thought: z.string(),
+      id: z.string(),
+      approved: z.boolean().nullable(),
+      feedback: z.string().nullable(),
+    })
+  )
+)
+
+export type GeneratedPosts = {
+  [key: string]: {
+    adjective: string
+    topic: string
+    style: {
+      post: string[]
+      all: string[]
+    }
+    post: string
+    thought: string
+    id: string
+    approved: boolean | null
+    feedback: string | null
+  }[]
+}
 
 export default function CurationClient({ user }: { user: UserInfo }) {
   const [currentView, setCurrentView] = useState<
@@ -64,6 +76,62 @@ export default function CurationClient({ user }: { user: UserInfo }) {
     replies: false,
     schedule: false,
   })
+  const [postWithFeedback, setPostWithFeedback] = useState<
+    GeneratedPosts | "loading" | "error"
+  >("loading")
+
+  useEffect(() => {
+    const tryPostsWithLocalStorage = async () => {
+      const posts = localStorage.getItem("generated-posts")
+      if (!posts) {
+        await getPosts()
+        return
+      }
+      try {
+        const storageParsed = JSON.parse(posts) as GeneratedPosts
+        const parsedPosts = generatedPostSchema.safeParse(storageParsed)
+        if (parsedPosts.success) {
+          const isCompleted = Object.values(parsedPosts.data).every((post) =>
+            post.every((p) => p.approved !== null)
+          )
+          setCompletedSteps((prev) => ({
+            ...prev,
+            posts: isCompleted,
+          }))
+          setPostWithFeedback(parsedPosts.data as GeneratedPosts)
+        } else {
+          console.error(parsedPosts.error)
+          await getPosts()
+        }
+      } catch (error) {
+        console.error(error)
+        await getPosts()
+      }
+    }
+    const getPosts = async () => {
+      try {
+        const response = await fetchWithAuthClient(
+          AGENT_API_GENERATE_POSTS_URL,
+          {
+            method: "POST",
+          }
+        )
+        if (!response.ok) {
+          console.error(response)
+          setPostWithFeedback("error")
+          return
+        }
+        const data = await response.json()
+        localStorage.setItem("generated-posts", JSON.stringify(data.posts))
+        setPostWithFeedback(data.posts as GeneratedPosts)
+        console.log(data.posts)
+      } catch (error) {
+        console.error(error)
+        setPostWithFeedback("error")
+      }
+    }
+    tryPostsWithLocalStorage()
+  }, [])
 
   const handleViewChange = (view: "posts" | "replies" | "schedule") => {
     setIsAnimatingOut(true)
@@ -72,6 +140,20 @@ export default function CurationClient({ user }: { user: UserInfo }) {
       setIsAnimatingOut(false)
     }, 50)
   }
+
+  const handleChangePostFeedback = (
+    postFeedback: SetStateAction<GeneratedPosts | "loading" | "error">
+  ) => {
+    const newValue =
+      typeof postFeedback === "function"
+        ? postFeedback(postWithFeedback)
+        : postFeedback
+    setPostWithFeedback(newValue)
+    if (newValue !== "loading" && newValue !== "error") {
+      localStorage.setItem("generated-posts", JSON.stringify(newValue))
+    }
+  }
+
   return (
     <div className="bg-accent-background flex h-fit flex-col">
       <div className="flex h-fit min-h-screen px-4 py-6 lg:px-8">
@@ -101,11 +183,11 @@ export default function CurationClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <PostsCuration
-                user={user}
+              <PostForm
                 setCompletedSteps={setCompletedSteps}
-                completedSteps={completedSteps}
-                posts={examplePosts}
+                postWithFeedback={postWithFeedback}
+                setPostWithFeedback={handleChangePostFeedback}
+                isPostCompleted={completedSteps.posts}
               />
             </div>
           )}
@@ -229,252 +311,6 @@ const CurationMenuItems = ({
           </div>
         </div>
       </button>
-    </div>
-  )
-}
-
-interface PostsCurationProps {
-  user: UserInfo
-  setCompletedSteps: Dispatch<
-    SetStateAction<{
-      posts: boolean
-      replies: boolean
-      schedule: boolean
-    }>
-  >
-  completedSteps: {
-    posts: boolean
-    replies: boolean
-    schedule: boolean
-  }
-  posts: typeof examplePosts
-}
-
-const PostsCuration = ({
-  user,
-  setCompletedSteps,
-  posts,
-}: PostsCurationProps) => {
-  const [feedback, setFeedback] = useState(
-    posts.map((post) => {
-      return {
-        ...post,
-        approved: null as boolean | null,
-        feedback: null as string | null,
-      }
-    })
-  )
-
-  const handleReset = () => {
-    setFeedback(
-      posts.map((post) => {
-        return { ...post, approved: null, feedback: null }
-      })
-    )
-  }
-
-  const handleSave = () => {
-    console.log(feedback)
-  }
-
-  const canSave = feedback.every((post) => post.approved !== null)
-
-  return (
-    <div className="h-fit">
-      <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-medium">Social Media Integration</h3>
-        <p className="text-muted-foreground text-sm">
-          Connect your Twitter account to help us analyze your current social
-          media presence and engagement patterns.
-        </p>
-      </div>
-      <div className="mt-6 grid grid-cols-2 gap-6">
-        {feedback.map((post) => {
-          return (
-            <PostCurationCard
-              key={post.id}
-              post={post}
-              setFeedback={setFeedback}
-            />
-          )
-        })}
-      </div>
-      <div className="mt-6 flex items-center justify-end gap-2">
-        <Button variant="outline" onClick={handleReset}>
-          <RefreshCcw className="h-4 w-4" /> Reset
-        </Button>
-        {canSave ? (
-          <Button onClick={handleSave}>
-            <CheckIcon className="h-4 w-4" /> Save
-          </Button>
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="relative">
-                <Button disabled={true}>
-                  <CheckIcon className="h-4 w-4" /> Save
-                </Button>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>You must approve or reject all posts before saving.</p>
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-    </div>
-  )
-}
-
-const PostCurationCard = ({
-  post,
-  setFeedback,
-}: {
-  post: (typeof examplePosts)[0] & {
-    approved: boolean | null
-    feedback: string | null
-  }
-  setFeedback: Dispatch<
-    SetStateAction<
-      {
-        approved: boolean | null
-        feedback: string | null
-        id: number
-        content: string
-      }[]
-    >
-  >
-}) => {
-  const [isRejecting, setIsRejecting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const feedbackRef = useRef<HTMLInputElement>(null)
-
-  const handleSaveRejection = () => {
-    setFeedback((prev) => {
-      if (!feedbackRef.current || feedbackRef.current.value.trim() === "") {
-        setError("Please enter a reason for rejection")
-        return prev
-      }
-
-      return prev.map((p) => {
-        if (p.id === post.id) {
-          return {
-            ...p,
-            approved: false,
-            feedback: feedbackRef.current!.value,
-          }
-        }
-        return p
-      })
-    })
-    if (!error) {
-      setIsRejecting(false)
-    }
-  }
-
-  const handleApprove = () => {
-    setFeedback((prev) => {
-      return prev.map((p) => {
-        if (p.id === post.id) {
-          return { ...p, approved: true }
-        }
-        return p
-      })
-    })
-    setError(null)
-  }
-  const handleRemoveApprove = () => {
-    setFeedback((prev) => {
-      return prev.map((p) => {
-        if (p.id === post.id) {
-          return { ...p, approved: null }
-        }
-        return p
-      })
-    })
-    setError(null)
-  }
-
-  return (
-    <div className="bg-background rounded-md border p-4 shadow-xs">
-      <p className="mb-4">{post.content}</p>
-      {isRejecting ? (
-        <div className="flex flex-col gap-2">
-          <Input
-            maxLength={500}
-            placeholder="Reason for rejection"
-            ref={feedbackRef}
-          />
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsRejecting(false)
-                setError(null)
-              }}
-              size="sm"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive-outline"
-              size="sm"
-              onClick={handleSaveRejection}
-            >
-              <CheckIcon className="h-4 w-4" /> Reject post
-            </Button>
-          </div>
-        </div>
-      ) : post.approved === true ? (
-        <div className="flex items-center gap-2 rounded-md border p-1.5">
-          <div className="bg-success-background border-success-border rounded-full border p-1">
-            <CheckIcon className="text-success h-3 w-3" />
-          </div>
-          <p className="text-muted-foreground text-sm">
-            This post has been approved.
-          </p>
-          <Button
-            className="ml-auto"
-            variant="outline"
-            size="sm"
-            onClick={handleRemoveApprove}
-          >
-            Cancel
-          </Button>
-        </div>
-      ) : post.approved === false ? (
-        <div className="flex items-center gap-2 rounded-md border p-1.5">
-          <div className="bg-destructive-background border-destructive-border rounded-full border p-1">
-            <XIcon className="text-destructive h-3 w-3" />
-          </div>
-          <div className="flex flex-col">
-            <p className="text-sm">This post has been rejected.</p>
-            <p className="text-muted-foreground text-sm">{post.feedback}</p>
-          </div>
-          <Button
-            className="ml-auto"
-            variant="outline"
-            size="sm"
-            onClick={handleRemoveApprove}
-          >
-            Cancel
-          </Button>
-        </div>
-      ) : (
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={handleApprove}>
-            <CheckIcon className="h-4 w-4" /> Approve
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsRejecting(true)}
-          >
-            <XIcon className="h-4 w-4" /> Reject
-          </Button>
-        </div>
-      )}
-      {error && <p className="text-destructive text-sm">{error}</p>}
     </div>
   )
 }

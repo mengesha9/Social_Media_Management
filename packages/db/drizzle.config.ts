@@ -8,6 +8,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
   "./src/schema/admin-dashboard/process-schema.ts",
   "./src/schema/character/character-schema.ts",
+  "./src/schema/character/character-curation-schema.ts",
+  "./src/schema/character/character-relations.ts",
   "./src/schema/eliza/eliza-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
@@ -18,7 +20,9 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/user-tracking-schema.ts",
   "./src/schema/user/user-schema.ts",
+  "./src/schema/user/user-relations.ts",
   "./src/schema/dumps/tweet-dump-schema.ts",
+  "./src/schema/tracking/post-feedback-schema.ts",
 ]
 
 export default defineConfig({
