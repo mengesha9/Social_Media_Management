@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, postFeedbackTable, sql } from "@squib/db"
+import { db, sql, postFeedbackTable } from "@squib/db"
 
 type GeneratedFeedback = {
   [key: string]: {
@@ -55,7 +55,7 @@ export const updatePostFeedback = async (
         },
       })
     return { data: true, error: null }
-  } catch (error) {
+  } catch  {
     return { data: null, error: "Error updating post feedback" }
   }
 }

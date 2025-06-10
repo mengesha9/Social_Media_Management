@@ -31,6 +31,8 @@ export {
 }
 
 export const actionsTable = actionSchema.actionsTable
+export const actionStatusEnum = actionSchema.actionStatusEnum
+export const actionTypeEnum = actionSchema.actionTypeEnum
 
 export const processTable = processSchema.processTable
 

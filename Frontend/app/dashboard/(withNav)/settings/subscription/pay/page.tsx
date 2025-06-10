@@ -13,33 +13,33 @@ export default function PayPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-//     // Call create-subscription API to get clientSecret
-//     const createPaymentIntent = async () => {
-//       try {
-//         const response = await fetch("/api/stripe/create-subscription", {
-//           method: "POST",
-//           headers: {
-//             "Content-Type": "application/json",
-//           },
-//         })
+    // Call create-subscription API to get clientSecret
+    const createPaymentIntent = async () => {
+      try {
+        const response = await fetch("/api/stripe/create-subscription", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        })
 
-//         const data = await response.json()
+        const data = await response.json()
 
-//         if (!response.ok) {
-//           throw new Error(data.error || "Failed to create payment intent")
-//         }
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to create payment intent")
+        }
 
-//         setClientSecret(data.clientSecret)
-//       } catch (err) {
-//         console.error("Payment setup failed:", err)
-//         setError(err instanceof Error ? err.message : "Unknown error occurred")
-//       } finally {
-//         setLoading(false)
-//       }
-//     }
+        setClientSecret(data.clientSecret)
+      } catch (err) {
+        console.error("Payment setup failed:", err)
+        setError(err instanceof Error ? err.message : "Unknown error occurred")
+      } finally {
+        setLoading(false)
+      }
+    }
 
-//     createPaymentIntent()
-//   }, [])
+    createPaymentIntent()
+  }, [])
 
   if (loading) {
     return (

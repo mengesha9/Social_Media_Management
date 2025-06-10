@@ -75,6 +75,8 @@ export {
 // Export schema tables
 export const {
   actionsTable,
+  actionStatusEnum,
+  actionTypeEnum,
 
   processTable,
 
