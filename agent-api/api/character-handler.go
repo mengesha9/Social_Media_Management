@@ -28,10 +28,10 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	fmt.Println("body creating agent")
 
 	var requestBody struct {
-		Username string `json:"username"`
-		Name     string `json:"name"`
-		UserId   string `json:"user_id,omitempty"`
-		Websites string `json:"websites,omitempty"`
+		Username string   `json:"username"`
+		Name     string   `json:"name"`
+		UserId   string   `json:"userId,omitempty"`
+		Websites []string `json:"websites,omitempty"`
 	}
 
 	err = json.Unmarshal(body, &requestBody)

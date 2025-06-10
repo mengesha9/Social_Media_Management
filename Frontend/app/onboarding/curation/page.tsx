@@ -1,13 +1,15 @@
 import CurationClient from "@/features/agent-onboarding/curation/curation-client"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { getUserCharacter } from "@/fetches/user/getUserCharacter"
 
 export default async function page() {
   const { data: user, error } = await getUserInfo()
+  const { data: character, error: characterError } = await getUserCharacter()
 
   if (error || !user) {
     console.error(error)
     return <div>Error</div>
   }
 
-  return <CurationClient user={user} />
+  return <CurationClient user={user} character={character} />
 }

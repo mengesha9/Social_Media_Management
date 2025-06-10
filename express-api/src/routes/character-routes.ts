@@ -1,21 +1,22 @@
-import { Router } from "express"
-import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
-import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
-import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
+import { Router } from "express";
+import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets";
+import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile";
+import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername";
+import { db, charactersTable } from "@squib/db";
 
-const router = Router()
+const router = Router();
 
 router.post("/create", async (req, res) => {
-  const { username, name, websites, userId } = req.body
+  const { username, name, websites, userId } = req.body;
 
   if (!username || !name) {
-    return res.status(400).json({ error: "Missing required fields" })
+    return res.status(400).json({ error: "Missing required fields" });
   }
 
   const { tweets, error, cursors, twitterName, bio } =
-    await getUsersTimelineByUsername(username)
+    await getUsersTimelineByUsername(username);
   if (!tweets || error) {
-    return res.status(500).json({ error: `Error getting tweets: ${error}` })
+    return res.status(500).json({ error: `Error getting tweets: ${error}` });
   }
 
   const contentStrings = tweets
@@ -26,12 +27,12 @@ router.post("/create", async (req, res) => {
       return {
         ...tweet,
         fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
-      }
+      };
     })
     .map((tweet) => tweet.fullText.trim())
     .filter((tweet) => tweet.trim() !== "")
     .filter((tweet) => !tweet.includes("RT: "))
-    .filter((tweet) => tweet.length > 6)
+    .filter((tweet) => tweet.length > 6);
 
   const topContentStrings = tweets
     .filter((tweet) => !tweet.retweetedTweet)
@@ -41,17 +42,17 @@ router.post("/create", async (req, res) => {
       return {
         ...tweet,
         fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
-      }
+      };
     })
     .sort((a, b) => b.likeCount - a.likeCount)
     .slice(0, 250)
-    .map((tweet) => tweet.fullText)
+    .map((tweet) => tweet.fullText);
 
   const random20TopStrings = topContentStrings
     .sort(() => Math.random() - 0.5)
-    .slice(0, 20)
+    .slice(0, 20);
 
-  console.log("We got ", contentStrings.length, " tweets for user: ", username)
+  console.log("We got ", contentStrings.length, " tweets for user: ", username);
 
   const { initialCharacterFileData, error: createInitialCharacterFileError } =
     await createInitialCharacterFileFromTweets(
@@ -59,12 +60,12 @@ router.post("/create", async (req, res) => {
       random20TopStrings,
       bio,
       username
-    )
+    );
 
   if (!initialCharacterFileData || createInitialCharacterFileError) {
     return res.status(500).json({
       error: `Error creating initial character file: ${createInitialCharacterFileError}`,
-    })
+    });
   }
 
   const refined = await refineCharacterFile(
@@ -74,14 +75,51 @@ router.post("/create", async (req, res) => {
       name: twitterName,
       twitterUsername: username,
     }
-  )
+  );
 
-  return res.status(200).json({
-    contentStrings,
-    random20TopStrings,
-    initialCharacterFileData,
-    refined,
-  })
-})
+  try {
+    // Map messageExamples to the correct format
+    const messageExamples = refined.characterFile.messageExamples.map(
+      (conversation) =>
+        conversation.map((msg) => ({
+          user: msg.name,
+          content: msg.content,
+        }))
+    );
 
-export default router
+    // Save character to database
+    const [character] = await db
+      .insert(charactersTable)
+      .values({
+        userId,
+        name,
+        username,
+        websites: Array.isArray(websites) ? websites.join(",") : websites || "",
+        system: refined.characterFile.system || "",
+        bio: refined.characterFile.bio,
+        lore: refined.characterFile.lore,
+        adjectives: refined.characterFile.adjectives,
+        knowledge: refined.characterFile.knowledge,
+        postExamples: refined.characterFile.postExamples,
+        topics: refined.characterFile.topics,
+        messageExamples: messageExamples,
+        style: refined.characterFile.style,
+        finishedAt: new Date(),
+      })
+      .returning();
+
+    return res.status(200).json({
+      success: true,
+      characterId: character.id,
+      character: character,
+    });
+  } catch (dbError) {
+    console.error("Database error:", dbError);
+    return res.status(500).json({
+      error: "Failed to save character to database",
+      details: dbError instanceof Error ? dbError.message : "Unknown error",
+    });
+  }
+});
+
+export default router;
