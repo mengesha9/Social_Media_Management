@@ -16,13 +16,13 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
   >("social-media")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [completedSteps, setCompletedSteps] = useState({
-    socialMedia: true, //!!user.onboardingProcess?.credentials.twitterUsername,
-    businessGoals: true, //!!user.business?.name && !!user.business?.postLength,
+    socialMedia: !!user.onboardingProcess?.credentials.twitterUsername,
+    businessGoals: !!user.business?.name && !!user.business?.postLength,
     contentResearch:
-      true, //!!user.business?.inspirationFiles?.length ||
-      //!!user.business?.inspirationAccounts?.length ||
-      //!!user.business?.inspirationWebsites?.length,
-    demoRegistration: true, //!!user.business?.name,
+      !!user.business?.inspirationFiles?.length ||
+      !!user.business?.inspirationAccounts?.length ||
+      !!user.business?.inspirationWebsites?.length,
+    demoRegistration: !!user.business?.name,
   })
 
   const handleViewChange = (
