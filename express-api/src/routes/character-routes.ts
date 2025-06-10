@@ -1,49 +1,65 @@
-import { Router } from "express"
-import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
-import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
-import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
-import { charactersTable, db, eq } from "@squib/db"
-import { generateRandomPosts } from "../character/generateRandomPosts"
-import { generateRandomReplies } from "../character/generateRandomReplies"
+import { Router } from "express";
+import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets";
+import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile";
+import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername";
+import { charactersTable, db, eq } from "@squib/db";
+import { generateRandomPosts } from "../character/generateRandomPosts";
+import { generateRandomReplies } from "../character/generateRandomReplies";
 
-const router = Router()
+const router = Router();
 
 // generates posts based on a character file
 router.post("/generate-posts", async (req, res) => {
-  const { userId } = req.body
-  if (!userId) {
-    console.log("Missing userId")
-    return res.status(400).json({ error: "Missing userId" })
-  }
-  const characterFile = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.userId, userId),
-  })
+  try {
+    console.log("Generate posts request received");
+    console.log("Request body:", req.body);
 
-  if (!characterFile) {
-    console.log("Character file not found")
-    return res.status(400).json({ error: "Character file not found" })
-  }
+    const { userId } = req.body;
+    if (!userId) {
+      console.log("Missing userId in request body");
+      return res.status(400).json({ error: "Missing userId" });
+    }
 
-  const posts = await generateRandomPosts(characterFile)
-  return res.status(200).json({ posts })
-})
+    console.log("Looking for character file for userId:", userId);
+    const characterFile = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.userId, userId),
+    });
+
+    if (!characterFile) {
+      console.log("Character file not found for userId:", userId);
+      return res.status(400).json({ error: "Character file not found" });
+    }
+
+    console.log("Generating posts for character:", characterFile.name);
+    const posts = await generateRandomPosts(characterFile);
+    console.log("Generated posts:", posts.length);
+
+    return res.status(200).json({ posts });
+  } catch (error) {
+    console.error("Error in generate-posts:", error);
+    return res.status(500).json({
+      error: "Failed to generate posts",
+      details: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
 
 router.post("/generate-replies", async (req, res) => {
-  const { userId } = req.body
+  const { userId } = req.body;
   if (!userId) {
-    return res.status(400).json({ error: "Missing userId" })
+    return res.status(400).json({ error: "Missing userId" });
   }
   const characterFile = await db.query.charactersTable.findFirst({
     where: eq(charactersTable.userId, userId),
-  })
+  });
 
   if (!characterFile) {
-    return res.status(400).json({ error: "Character file not found" })
+    return res.status(400).json({ error: "Character file not found" });
   }
 
-  const replies = await generateRandomReplies(characterFile)
-  return res.status(200).json({ replies })
-})
+  const replies = await generateRandomReplies(characterFile);
+  return res.status(200).json({ replies });
+});
 
 // creates a character file
 router.post("/create", async (req, res) => {
