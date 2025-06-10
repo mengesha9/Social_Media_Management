@@ -4,6 +4,7 @@ import refineCharacterFile from "../character/refinement/newLoop/refineCharacter
 import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
 import { charactersTable, db, eq } from "@squib/db"
 import { generateRandomPosts } from "../character/generateRandomPosts"
+import { generateRandomReplies } from "../character/generateRandomReplies"
 
 const router = Router()
 
@@ -23,6 +24,23 @@ router.post("/generate-posts", async (req, res) => {
 
   const posts = await generateRandomPosts(characterFile)
   return res.status(200).json({ posts })
+})
+
+router.post("/generate-replies", async (req, res) => {
+  const { userId } = req.body
+  if (!userId) {
+    return res.status(400).json({ error: "Missing userId" })
+  }
+  const characterFile = await db.query.charactersTable.findFirst({
+    where: eq(charactersTable.userId, userId),
+  })
+
+  if (!characterFile) {
+    return res.status(400).json({ error: "Character file not found" })
+  }
+
+  const replies = await generateRandomReplies(characterFile)
+  return res.status(200).json({ replies })
 })
 
 // creates a character file
