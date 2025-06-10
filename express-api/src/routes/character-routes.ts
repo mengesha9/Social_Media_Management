@@ -2,9 +2,30 @@ import { Router } from "express"
 import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
 import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
 import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
+import { charactersTable, db, eq } from "@squib/db"
+import { generateRandomPosts } from "../character/generateRandomPosts"
 
 const router = Router()
 
+// generates posts based on a character file
+router.post("/generate-posts", async (req, res) => {
+  const { userId } = req.body
+  if (!userId) {
+    return res.status(400).json({ error: "Missing userId" })
+  }
+  const characterFile = await db.query.charactersTable.findFirst({
+    where: eq(charactersTable.userId, userId),
+  })
+
+  if (!characterFile) {
+    return res.status(400).json({ error: "Character file not found" })
+  }
+
+  const posts = await generateRandomPosts(characterFile)
+  return res.status(200).json({ posts })
+})
+
+// creates a character file
 router.post("/create", async (req, res) => {
   const { username, name, websites, userId } = req.body
 
