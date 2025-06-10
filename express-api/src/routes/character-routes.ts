@@ -97,12 +97,49 @@ router.post("/create", async (req, res) => {
     }
   )
 
-  return res.status(200).json({
-    contentStrings,
-    random20TopStrings,
-    initialCharacterFileData,
-    refined,
-  })
+  try {
+    // Map messageExamples to the correct format
+    const messageExamples = refined.characterFile.messageExamples.map(
+      (conversation) =>
+        conversation.map((msg) => ({
+          user: msg.name,
+          content: msg.content,
+        }))
+    )
+
+    // Save character to database
+    const [character] = await db
+      .insert(charactersTable)
+      .values({
+        userId,
+        name,
+        username,
+        websites: Array.isArray(websites) ? websites.join(",") : websites || "",
+        system: refined.characterFile.system || "",
+        bio: refined.characterFile.bio,
+        lore: refined.characterFile.lore,
+        adjectives: refined.characterFile.adjectives,
+        knowledge: refined.characterFile.knowledge,
+        postExamples: refined.characterFile.postExamples,
+        topics: refined.characterFile.topics,
+        messageExamples: messageExamples,
+        style: refined.characterFile.style,
+        finishedAt: new Date(),
+      })
+      .returning()
+
+    return res.status(200).json({
+      success: true,
+      characterId: character.id,
+      character: character,
+    })
+  } catch (dbError) {
+    console.error("Database error:", dbError)
+    return res.status(500).json({
+      error: "Failed to save character to database",
+      details: dbError instanceof Error ? dbError.message : "Unknown error",
+    })
+  }
 })
 
 export default router
