@@ -9,6 +9,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import DashboardNavUserClient from "./dashboard-nav-user-client"
+import TempReqBtn from "@/app/dashboard/(withNav)/TempReqBtn"
 
 // rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
 
@@ -30,8 +31,9 @@ export default async function DashboardNav() {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="w-fit">
+          <div className="flex w-fit items-center gap-2">
             <DarkModeToggle />
+            {isAuthorized && <TempReqBtn />}
           </div>
           <DashboardNavUser />
         </div>
