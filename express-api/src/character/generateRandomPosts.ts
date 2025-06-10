@@ -24,52 +24,108 @@ const config = {
 }
 
 export const generateRandomPosts = async (characterFile: CharacterFile) => {
-  const togetherPromises = Array.from({ length: 10 }, async () => {
-    const { prompt, randomAdjective, randomTopic } = createPrompt(characterFile)
-    const randomUUID = crypto.randomUUID()
-    const response = await together.chat.completions.create({
-      ...config,
-      messages: [{ role: "user", content: prompt }],
-    })
-    return {
-      randomAdjective,
-      randomTopic,
-      randomUUID,
-      response,
-    }
+  // randomly choose 5 topics
+  const randomTopics = characterFile.topics
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 5)
+
+  const togetherPromises = randomTopics.map(async (topic) => {
+    // we will generate 8 posts for each topic, and then we will assign the 8 posts to a key in the returnedPosts object
+    // the key will be the topic. Make sure that this can all be done in a Promise.all
+    const posts = await Promise.all(
+      Array.from({ length: 6 }, async (_, i) => {
+        const { prompt, adjective, style } = createPostPromptWithTopic(
+          characterFile,
+          topic
+        )
+        // bc the random uuid seems to be based on cpu clock
+        await new Promise((resolve) => setTimeout(resolve, i * 10))
+        const randomUUID = crypto.randomUUID()
+        const response = await together.chat.completions.create({
+          ...config,
+          messages: [{ role: "user", content: prompt }],
+        })
+        if (
+          response.choices[0].message &&
+          response.choices[0].message.content
+        ) {
+          const xmlResponse = response.choices[0].message.content
+          const parsedResponse = parsePostResponse(xmlResponse)
+          return {
+            adjective: adjective,
+            topic: topic,
+            style: style,
+            post: parsedResponse?.post,
+            thought: parsedResponse?.thought,
+            id: randomUUID,
+          }
+        } else {
+          console.error("[ERROR] No message in response", response)
+          return null
+        }
+      })
+    )
+    return posts
   })
+
   const results = await Promise.all(togetherPromises)
-  const parsedPosts = results.map((result) => {
-    if (
-      result.response.choices[0].message &&
-      result.response.choices[0].message.content
-    ) {
-      const xmlResponse = result.response.choices[0].message.content
-      const parsedResponse = parsePostResponse(xmlResponse)
-      return {
-        randomAdjective: result.randomAdjective,
-        randomTopic: result.randomTopic,
-        post: parsedResponse?.post,
-        thought: parsedResponse?.thought,
-        randomUUID: result.randomUUID,
+
+  let returnedPosts: {
+    [key: string]: {
+      adjective: string
+      topic: string
+      style: {
+        post: string[]
+        all: string[]
       }
-    } else {
-      console.error("No message in response", result)
-      return null
-    }
+      post: string | undefined
+      thought: string | undefined
+      id: string
+      approved: boolean | null
+      feedback: string | null
+    }[]
+  } = {}
+
+  results.forEach((result) => {
+    result.forEach((post) => {
+      if (post) {
+        if (!returnedPosts[post.topic]) {
+          returnedPosts[post.topic] = []
+        }
+        returnedPosts[post.topic].push({
+          adjective: post.adjective,
+          topic: post.topic,
+          style: post.style,
+          post: post.post,
+          thought: post.thought,
+          id: post.id,
+          approved: null,
+          feedback: null,
+        })
+      }
+    })
   })
-  return parsedPosts.filter((post) => post !== null)
+
+  return returnedPosts
 }
 
-const createPrompt = (characterFile: CharacterFile) => {
+const createPostPromptWithTopic = (
+  characterFile: CharacterFile,
+  topic: string
+) => {
   const randomAdjective =
     characterFile.adjectives[
       Math.floor(Math.random() * characterFile.adjectives.length)
     ]
-  const randomTopic =
-    characterFile.knowledge[
-      Math.floor(Math.random() * characterFile.knowledge.length)
-    ]
+  // choose 2 from style.all randomly
+  const randomStyles = characterFile.style.all
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
+  // choose 2 from style.post randomly
+  const randomPostStyles = characterFile.style.post
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
+
   const prompt = `# Task: Create a post in the voice and style and perspective of ${characterFile.name} @${characterFile.username}.
 
     Example task outputs:
@@ -101,7 +157,7 @@ const createPrompt = (characterFile: CharacterFile) => {
     ## ${characterFile.name} knows about: ${characterFile.knowledge.join(", ")}
     
     # Post directions for ${characterFile.name}:
-    ${characterFile.style.post.join(", ")}, ${characterFile.style.all.join(", ")}
+    ${randomPostStyles.join(", ")}, ${randomStyles.join(", ")}
     
     # Example posts for ${characterFile.name}:
     ${characterFile.postExamples.join("\n")}
@@ -112,7 +168,7 @@ const createPrompt = (characterFile: CharacterFile) => {
     # Example posts
     ${characterFile.postExamples.join("\n")}
     
-    Write a post that is ${randomAdjective} about ${randomTopic} (without mentioning ${randomTopic} directly), from the perspective of ${characterFile.name}. Do not add commentary or acknowledge this request, just write the post.
+    Write a post that is ${randomAdjective} about ${topic} (without mentioning ${topic} directly), from the perspective of ${characterFile.name}. Do not add commentary or acknowledge this request, just write the post.
     Your response should be 1, 2, or 3 sentences (choose the length at random).
     Your response should not contain any questions. Brief, concise statements only. The total character count MUST be less than 280. No emojis. Use \\n\\n (double spaces) between statements if there are multiple statements in your response.
     
@@ -130,8 +186,11 @@ const createPrompt = (characterFile: CharacterFile) => {
     Your reponse should ONLY contain the XML block.`
   return {
     prompt,
-    randomAdjective,
-    randomTopic,
+    adjective: randomAdjective,
+    style: {
+      post: randomPostStyles,
+      all: randomStyles,
+    },
   }
 }
 
