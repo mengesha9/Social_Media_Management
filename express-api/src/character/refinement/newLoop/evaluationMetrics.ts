@@ -20,8 +20,9 @@ export interface MetricResult {
     byAdjective?: Record<string, number>;
     overall?: number;
     components?: Record<string, any>;
+    error?: string; // Add error property for failed metrics
   };
-  insights?: string[]; // Human-readable insights from this metric
+  insights: string[]; // Human-readable insights from this metric
 }
 
 // Overall evaluation result combining all metrics

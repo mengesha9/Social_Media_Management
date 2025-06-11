@@ -80,8 +80,9 @@ COPY express-api/tsconfig.json ./express-api/tsconfig.json
 COPY packages/db/src ./packages/db/src  
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 
-# Copy tokenizer vocabulary file
+# Copy tokenizer vocabulary file to both potential locations
 COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
+COPY express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json ./express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json
 
 # Build the TypeScript code
 WORKDIR /app/packages/db
