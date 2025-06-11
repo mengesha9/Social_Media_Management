@@ -1,17 +1,19 @@
 {
   "compilerOptions": {
-    "target": "es2020",
+    "target": "ES2022",
     "module": "ESNext",
-    "outDir": "./dist/src",
-    "strict": true,
+    "moduleResolution": "node",
     "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "bundler",
+    "outDir": "./dist",
+    "rootDir": "./src",
     "paths": {
-      "@squib/db": ["../packages/db/dist"]
+      // Remove the problematic path mapping - use workspace dependency instead
     }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "dist"]
 }
