@@ -1,4 +1,3 @@
-
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { UserInfo } from "@/types/user"
@@ -145,19 +144,25 @@ const deleteFileFromSupabase = async (
 ) => {
   const filesToDelete: BusinessFile[] = []
 
-  // and file that is stored on user... but isn't in files as a BusinessFile needs to be deleted
-  for (const file of user.business.inspirationFiles) {
-    if (
-      !files.some((f) => {
-        if (f instanceof File) {
-          return true
-        } else {
-          return f.path === file.path
-        }
-      })
-    ) {
-      filesToDelete.push(file)
+  // Check if business and inspirationFiles exist before accessing them
+  if (user.business && Array.isArray(user.business.inspirationFiles)) {
+    // and file that is stored on user... but isn't in files as a BusinessFile needs to be deleted
+    for (const file of user.business.inspirationFiles) {
+      if (
+        !files.some((f) => {
+          if (f instanceof File) {
+            return true
+          } else {
+            return f.path === file.path
+          }
+        })
+      ) {
+        filesToDelete.push(file)
+      }
     }
+  } else {
+    console.log(`[${new Date().toISOString()}] [User: ${user.id}] No inspiration files found or business is undefined`)
+    return { error: null, data: files }
   }
 
   if (filesToDelete.length > 0) {
@@ -198,6 +203,12 @@ const uploadFiles = async (files: File[], user: UserInfo): Promise<{files: Uploa
   const supabase = await createClient()
   const totalSize = files.reduce((sum, file) => sum + file.size, 0)
   console.log(`[${new Date().toISOString()}] [User: ${user.id}] Uploading ${files.length} files (${totalSize} bytes)`)
+  
+  // Check if business exists
+  if (!user.business || !user.business.id) {
+    console.error(`[${new Date().toISOString()}] [User: ${user.id}] Business or business ID is undefined`)
+    return { files: null, error: "Business not found" }
+  }
   
   // Validate all files first
   const validationPromises = files.map(async (file) => {
@@ -331,6 +342,12 @@ const uploadFiles = async (files: File[], user: UserInfo): Promise<{files: Uploa
 
 // Queue uploaded files for parsing and save to parsed_documents table
 const queueFilesForParsing = async (uploadedFiles: UploadedFile[], user: UserInfo) => {
+  // Check if business exists
+  if (!user.business || !user.business.id) {
+    console.error(`[${new Date().toISOString()}] [User: ${user.id}] Business or business ID is undefined`)
+    return { success: false, count: 0 }
+  }
+  
   // Filter out image files - they don't need parsing
   const documentFiles = uploadedFiles.filter(file => !isImageFile(file.name));
   
@@ -539,6 +556,13 @@ export async function POST(request: NextRequest) {
     
     console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] User authenticated`)
     
+    // Check if user has a business
+    if (!user.business || !user.business.id) {
+      const duration = Date.now() - startTime
+      console.error(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Business not found (${duration}ms)`)
+      return NextResponse.json({ error: "Business not found. Please complete business setup first." }, { status: 400 })
+    }
+    
     // Parse form data
     let formData
     try {
@@ -625,6 +649,12 @@ export async function POST(request: NextRequest) {
       if (uploadError || !newlyUploadedFiles) {
         const duration = Date.now() - startTime
         console.error(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error uploading files (${duration}ms): ${uploadError}`)
+        
+        // Return 400 for business-related errors, 500 for server errors
+        if (uploadError === "Business not found") {
+          return NextResponse.json({ error: uploadError }, { status: 400 })
+        }
+        
         return NextResponse.json({ error: uploadError }, { status: 500 })
       }
       

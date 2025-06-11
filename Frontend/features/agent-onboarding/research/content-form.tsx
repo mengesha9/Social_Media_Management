@@ -203,39 +203,27 @@ export default function ContentForm({
       
       // Check for duplicates and show toast if any
       if (responseData.duplicates && responseData.duplicates.length > 0) {
-        const duplicateNames = responseData.duplicates.join(', ');
+        const duplicateCount = responseData.duplicates.length;
+        const totalCount = filesToUpload.length;
         
-        // If all files were duplicates
-        if (responseData.duplicates.length === filesToUpload.length) {
-          // Special case for a single file
-          if (filesToUpload.length === 1) {
-            toast({
-              title: "Duplicate file",
-              description: "This file already exists in storage",
-              variant: "warning",
-            });
-          } else {
-            toast({
-              title: "Duplicate files",
-              description: "All these files already exist in storage",
-              variant: "warning",
-            });
-          }
+        if (duplicateCount === totalCount) {
+          // All files were duplicates
+          toast({
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: duplicateCount === 1 
+              ? "This file already exists in storage" 
+              : "All files already exist in storage",
+            variant: "warning",
+          });
         } else {
-          // Special case for a single duplicate
-          if (responseData.duplicates.length === 1) {
-            toast({
-              title: "Duplicate file skipped",
-              description: "File already exists in storage",
-              variant: "warning",
-            });
-          } else {
-            toast({
-              title: "Duplicate files skipped",
-              description: `${responseData.duplicates.length} files already exist in storage`,
-              variant: "warning",
-            });
-          }
+          // Some files were duplicates
+          toast({
+            title: duplicateCount === 1 ? "Duplicate file skipped" : "Duplicate files skipped",
+            description: duplicateCount === 1
+              ? "One file already exists in storage"
+              : `${duplicateCount} out of ${totalCount} files already exist in storage`,
+            variant: "warning",
+          });
         }
       }
       
@@ -278,7 +266,7 @@ export default function ContentForm({
     if (hasNewFiles) {
       const uploadResult = await uploadFiles(newFiles);
       
-      if (!uploadResult.files.length && !uploadResult.duplicates?.length) {
+      if (!uploadResult.files.length && newFiles.length > 0 && !uploadResult.duplicates?.length) {
         toast({
           title: "Failed to upload files",
           description: "Please try again",
@@ -289,6 +277,8 @@ export default function ContentForm({
       
       // Combine existing files with newly uploaded ones
       fileObjects = [...fileObjects, ...uploadResult.files];
+      
+      // Update form with the business file objects
       form.setValue("inspirationFiles", fileObjects, {
         shouldDirty: false,
       });
@@ -308,8 +298,8 @@ export default function ContentForm({
       return
     }
 
-    // Only show success toast if there were actual changes
-    const hasOnlyDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
+    // Check if any actual new files were added
+    const allDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
     
     // Start character creation in the background
     const { error: characterError } = await createCharacterFromOnboarding()
@@ -324,7 +314,7 @@ export default function ContentForm({
       contentResearch: true,
     }))
     
-    if (!hasOnlyDuplicates) {
+    if (!allDuplicates) {
       toast({
         title: "Content updated",
         description: "Changes saved successfully",
@@ -445,6 +435,12 @@ export default function ContentForm({
                         : "size" in file
                           ? file.size
                           : 0
+                    const filePath =
+                      typeof file === "string"
+                        ? ""
+                        : "path" in file
+                          ? file.path
+                          : ""
                     return (
                       <FilePreview
                         key={`${fileName}_${idx}`}

@@ -23,6 +23,7 @@ export {
   newsletterSchema,
   userTrackingSchema,
   businessTrackingSchema,
+  parsedDocumentsSchema,
   blogSchema,
   tweetDumpSchema,
   postFeedbackSchema,

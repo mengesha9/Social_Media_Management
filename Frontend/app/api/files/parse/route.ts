@@ -1,6 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 
 /**
  * This API route is responsible for:
@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from "next/server"
  * 3. Parsing the text content based on file type
  * 4. Updating the parsed_documents entry with the extracted content
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   const requestId = crypto.randomUUID()
   const startTime = Date.now()
   console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] GET /api/files/parse started`)

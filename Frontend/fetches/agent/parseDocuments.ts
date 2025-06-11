@@ -1,10 +1,31 @@
 import { createClient } from "@/lib/supabase/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { parsedDocumentsTable, ParsedDocumentMetadata, businessesTable } from "@squib/db"
+import { businessesTable } from "@squib/db"
+import { parsedDocumentsTable } from "@squib/db/src/schema/tracking/parsed-documents-schema"
 import { eq, and } from "drizzle-orm"
 import { db } from "@squib/db"
 import pdf from "pdf-parse"
 import officeParser from "officeparser"
+
+// Define PDFInfo interface for better type safety
+interface PDFInfo {
+  Author?: string
+  CreationDate?: string
+  ModDate?: string
+  Title?: string
+  [key: string]: any
+}
+
+// Define parsed document metadata interface
+interface ParsedDocumentMetadata {
+  pageCount?: number
+  wordCount?: number
+  createdDate?: string
+  modifiedDate?: string
+  author?: string
+  title?: string
+  [key: string]: any
+}
 
 export async function parseDocuments(businessId: string) {
   try {
@@ -102,13 +123,17 @@ export async function parseDocuments(businessId: string) {
           // Use pdf-parse for PDFs as it provides better metadata
           const pdfData = await pdf(buffer)
           parsedText = pdfData.text
+          
+          // Type assertion for PDF info with null check
+          const pdfInfo = pdfData.info as PDFInfo | null
+          
           metadata = {
             pageCount: pdfData.numpages,
             wordCount: pdfData.text.split(/\s+/).filter(word => word.length > 0).length,
-            createdDate: pdfData.info?.CreationDate,
-            modifiedDate: pdfData.info?.ModDate,
-            author: pdfData.info?.Author,
-            title: pdfData.info?.Title,
+            createdDate: pdfInfo?.CreationDate,
+            modifiedDate: pdfInfo?.ModDate,
+            author: pdfInfo?.Author,
+            title: pdfInfo?.Title,
           }
         } else if (extension === 'txt') {
           // For TXT files, just convert buffer to string
