@@ -51,7 +51,7 @@ RUN cp -r ./built-db ./packages/db
 
 RUN rm -f bun.lock
 RUN bun pm cache rm || true
-RUN bun install
+RUN bun install --no-cache
 
 # Build eliza-v2
 RUN bun run build
