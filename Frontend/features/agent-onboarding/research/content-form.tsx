@@ -453,8 +453,7 @@ export default function ContentForm({
                         fileSize={fileSize}
                         onRemove={() => handleRemoveFile(idx)}
                       />
-                    );38 (storing character)
-
+                    );
                   })}
                 </div>
 

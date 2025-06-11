@@ -13,8 +13,6 @@ When changes are pushed to the `main` branch, GitHub Actions automatically build
 
 Each image is tagged with both `latest` and a version tag in the format `YYYYMMDD-COMMIT_HASH` (e.g., `20230601-a1b2c3d`).
 
-## Versioning
-
 We use a date + commit hash versioning scheme:
 
 - Format: `YYYYMMDD-COMMIT_HASH`

@@ -18,7 +18,6 @@ import type { ClientBase } from './base';
 import type { AudioDataWithUser, JanusClient, Space } from './client';
 
 /**
- * Interface for defining configuration options for a plugin.
  * @typedef {Object} PluginConfig
  * @property {IAgentRuntime} runtime - The runtime environment for the plugin.
  * @property {ClientBase} client - The client to interact with.
