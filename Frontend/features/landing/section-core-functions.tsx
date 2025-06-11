@@ -87,7 +87,7 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
         <div className="flex flex-col items-center justify-center gap-6 sm:gap-8">
           {/* Header */}
           <div className="mx-auto w-full max-w-2xl px-4 text-center sm:px-6">
-            <h3 className="text-foreground mt-2 pb-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="text-foreground mt-2 pb-3 text-3xl font-bold tracking-tight sm:text-4xl">
               Core Functions
             </h2>
             <p className="text-muted-foreground mx-auto mt-2 max-w-lg">

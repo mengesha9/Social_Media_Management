@@ -185,55 +185,7 @@ const LandingFooter = () => {
     }
   }
 
-  const NewsletterSignup = ({ className = "" }: { className?: string }) => (
-    <div className={className}>
-      <h4 className="text-foreground mb-4 text-sm font-semibold">
-        Subscribe to our newsletter
-      </h4>
-      {isSubmitted ? (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3"
-        >
-          <svg
-            className="h-4 w-4 text-green-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-          <p className="text-xs font-medium text-green-500">
-            Thank you for subscribing!
-          </p>
-        </motion.div>
-      ) : (
-        <form onSubmit={handleSubmit} className="flex gap-2">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter email"
-            required
-            className="bg-background border-border focus:border-primary focus:ring-primary/20 placeholder:text-muted-foreground flex-1 rounded-md border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {isSubmitting ? "..." : "Subscribe"}
-          </button>
-        </form>
-      )}
-    </div>
-  )
+
 
   return (
     <div className="bg-background relative z-10 w-full border-t">

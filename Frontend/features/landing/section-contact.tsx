@@ -469,7 +469,7 @@ const DidSubmitView = () => {
             </svg>
           </div>
 
-          <h1 className="text-foreground text-2xl font-semibold">
+          <h2 className="text-foreground text-2xl font-semibold">
             Thank you for your message
           </h2>
 
