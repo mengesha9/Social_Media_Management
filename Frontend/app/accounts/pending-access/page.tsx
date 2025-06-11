@@ -1,66 +1,68 @@
-/**
- * Pending Access Page Route
- *
- * This file defines the Next.js page component for the pending access route.
- * It serves as an intermediate page for users whose account access is pending approval
- * or verification, providing information about their current status.
- *
- * The page is structured as a server component that renders the pending access content within
- * an authentication wrapper, providing consistent styling and layout for auth-related pages.
- *
- * Route: /accounts/pending-access
- *
- * @author Squib Labs
- * @since 1.0.0
- */
-
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
-import PendingAccess from "@/features/accounts/pending-access"
-import { createClient } from "@/lib/supabase/server"
-import { checkBilling } from "@/mutations/user/checkBilling"
-import { redirect } from "next/navigation"
+import PendingAccessCheckout from "@/features/accounts/pending-access/pending-access-checkout"
+import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
+import { ExternalLink, Phone, TriangleAlertIcon } from "lucide-react"
+import Link from "next/link"
 
-/**
- * Pending Access Page Component
- *
- * Next.js page component that renders the pending access interface.
- * This component combines the PendingAccess feature component with the AuthPageWrapper
- * to provide users with information about their pending account status and next steps.
- */
 export default async function AccountsPendingAccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ checkout?: string }>
+  searchParams: Promise<{ error: string }>
 }) {
-  const supabase = await createClient()
-  const params = await searchParams
-
-  // Check billing if checkout was successful
-  if (params?.checkout === "success") {
-    const billingResult = await checkBilling()
-
-    if (billingResult.success) {
-      // Redirect to the same page without the checkout parameter
-      // This ensures a fresh page load with updated user data
-      redirect("/accounts/pending-access")
-    }
-  }
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-
-  if (error) {
-    console.error("Error fetching user:", error)
-    return null
-  }
-
-  const pendingAccess = (user?.user_metadata.pending_access as number) || 0
+  const { error } = await searchParams
 
   return (
     <AuthPageWrapper currentRoute={"pending-access"}>
-      <PendingAccess initialPendingAccess={pendingAccess} />
+      <div className="w-screen">
+        <div className="flex flex-col gap-6">
+          <div className="mx-auto flex max-w-[320px] flex-col items-center gap-2">
+            <h3 className="text-2xl font-semibold">Pending Access</h3>
+            {error ? (
+              <Alert variant="destructive">
+                <TriangleAlertIcon className="h-4 w-4" />
+                <AlertTitle>Checkout failed.</AlertTitle>
+                <AlertDescription>
+                  Something went wrong checking you out. Book a demo or try
+                  again later.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <p className="text-muted-foreground text-center text-base">
+                Welcome to HeySquib! Your account has been created and is
+                awaiting approval.
+              </p>
+            )}
+          </div>
+          <div className="mx-auto grid max-w-3xl grid-cols-2 gap-4 px-4">
+            <Link
+              href="/accounts/pending-access/book-demo"
+              className="group bg-background col-span-2 flex cursor-pointer flex-col justify-between gap-4 rounded-md border p-4 text-left transition-all duration-300 hover:shadow-sm sm:col-span-1"
+            >
+              <div className="flex flex-col gap-4">
+                <div className="flex w-fit items-center justify-center gap-2 rounded-md border p-3">
+                  <Phone className="stroke-[1.5]" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <h4 className="text-md font-semibold">Book a Demo</h4>
+                  <p className="text-muted-foreground text-sm">
+                    Schedule a demo with our team to explore how our platform
+                    can transform your business workflow and boost productivity.
+                  </p>
+                </div>
+              </div>
+              <div className="text-muted-foreground group-hover:text-foreground flex cursor-pointer items-center gap-2 group-hover:font-medium">
+                <ExternalLink className="mb-[2px] h-5 w-5 stroke-[1.5]" />
+                <p className="text-sm">Book Call</p>
+              </div>
+            </Link>
+            <PendingAccessCheckout />
+          </div>
+          <div className="flex w-full justify-center px-4 py-4">
+            <SignOutPendingAccess />
+          </div>
+        </div>
+      </div>
     </AuthPageWrapper>
   )
 }

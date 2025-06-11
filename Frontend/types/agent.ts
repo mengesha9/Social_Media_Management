@@ -2,7 +2,7 @@ import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
 import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import { actionsTable, elizaAgentTable, InferSelectModel } from "@squib/db"
-import { actionStatusEnum, actionTypeEnum } from "../../packages/db/src/schema"
+import { actionStatusEnum, actionTypeEnum } from "@squib/db"
 
 export type AgentInfo = InferSelectModel<typeof elizaAgentTable>
 

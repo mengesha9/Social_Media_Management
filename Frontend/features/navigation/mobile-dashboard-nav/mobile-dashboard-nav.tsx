@@ -71,7 +71,9 @@ export default function MobileDashboardNav({
         }}
         className={`bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg`}
       >
-        <SquibIcon className="w-22" isOpen={false} />
+        <Link href="/">
+          <SquibIcon className="w-22" isOpen={false} />
+        </Link>
 
         <DrawerTrigger
           className={`border-border rounded-md border p-2 shadow-sm`}
@@ -91,7 +93,7 @@ export default function MobileDashboardNav({
             className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
           >
             <DrawerTitle>
-              <Link href="/dashboard/overview">
+              <Link href="/">
                 <SquibIcon className="w-22" isOpen={isOpen} />
               </Link>
             </DrawerTitle>
@@ -143,18 +145,23 @@ const MobileDrawerLinks = ({
         onClick={() => setIsOpen(false)}
         className={`animate-pop-up-in ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
-          animationDelay: "0.22s",
+          animationDelay: "0.21s",
         }}
       >
         <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
       </Link>
-      <Separator />
+      <Separator
+        className="animate-pop-up-in"
+        style={{
+          animationDelay: "0.225s",
+        }}
+      />
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
-          animationDelay: "0.26s",
+          animationDelay: "0.24s",
         }}
       >
         <SettingsIcon className="h-5 w-5 flex-shrink-0" />
@@ -167,7 +174,7 @@ const MobileDrawerLinks = ({
         ref={settingsRef}
         className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
         style={{
-          animationDelay: "0.28s",
+          animationDelay: "0.27s",
           height: isSettingsOpen ? settingsRef.current?.scrollHeight : "0px",
         }}
       >

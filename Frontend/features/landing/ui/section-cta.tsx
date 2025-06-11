@@ -1,7 +1,6 @@
 import React from "react"
 import HeaderButton from "./header-button"
 import Header from "../header/header"
-import Link from "next/link"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { useRouter } from "next/navigation"
 

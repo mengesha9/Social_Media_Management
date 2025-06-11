@@ -9,6 +9,7 @@ const HeaderButton = ({
   icon,
   action = "button",
   href,
+  disabled,
   onClick,
   hoverEffect = true,
   shadowEffect = true,
@@ -22,6 +23,7 @@ const HeaderButton = ({
   href?: string
   icon?: React.ElementType
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>
+  disabled?: boolean
   hoverEffect?: boolean
   shadowEffect?: boolean
   insetBorder?: boolean
@@ -29,16 +31,16 @@ const HeaderButton = ({
 }) => {
   const variantClasses = {
     primary:
-      "bg-gradient-to-r from-primary to-primary text-white hover:from-primary-hover hover:to-primary-hover",
-    // "bg-gradient-to-r from-[#9153c5] to-[#9153c5] text-white hover:from-[#7f48af] hover:to-[#7f48af]",
-    outline: "bg-white text-secondary-foreground border hover:bg-secondary",
+      "bg-gradient-to-r from-primary to-primary text-primary-foreground hover:from-primary-hover hover:to-primary-hover",
+    outline:
+      "bg-accent-background text-foreground border border-border hover:bg-secondary hover:text-secondary-foreground",
   }
 
   const shadowClasses = {
     primary:
-      "shadow-[0_3px_10px_rgba(0,0,0,0.3),_inset_0_-2px_2px_rgba(0,0,0,0.3),_inset_0_2px_2px_rgba(255,255,255,0.3)] hover:shadow-[0_5px_10px_rgba(0,0,0,0.3),_inset_0_-2px_2px_rgba(0,0,0,0.3),_inset_0_2px_2px_rgba(255,255,255,0.3)]",
+      "shadow-[0_3px_10px_rgba(0,0,0,0.3),_inset_0_-2px_2px_rgba(0,0,0,0.3),_inset_0_2px_2px_rgba(255,255,255,0.3)] hover:shadow-[0_5px_10px_rgba(0,0,0,0.3),_inset_0_-2px_2px_rgba(0,0,0,0.3),_inset_0_2px_2px_rgba(255,255,255,0.3)] dark:shadow-[0_3px_10px_rgba(0,0,0,0.5),_inset_0_-2px_2px_rgba(0,0,0,0.4),_inset_0_2px_2px_rgba(255,255,255,0.1)] dark:hover:shadow-[0_5px_10px_rgba(0,0,0,0.5),_inset_0_-2px_2px_rgba(0,0,0,0.4),_inset_0_2px_2px_rgba(255,255,255,0.1)]",
     outline:
-      "shadow-[0_1px_2px_rgba(0,0,0,0.3)] hover:shadow-[0_3px_5px_rgba(0,0,0,0.3)]",
+      "shadow-[0_1px_2px_rgba(0,0,0,0.1)] hover:shadow-[0_3px_5px_rgba(0,0,0,0.1)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_3px_5px_rgba(0,0,0,0.3)]",
   }
 
   const hoverClasses = "hover:translate-y-[-1px] hover:translate-x-[0.5px]"
@@ -72,7 +74,10 @@ const HeaderButton = ({
 
   if (action === "link") {
     return (
-      <Link href={href || "/"} className={buttonClasses}>
+      <Link
+        href={href || "/"}
+        className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
+      >
         <span className={fontSizeClasses[size]}>{children}</span>
         {icon &&
           React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
@@ -81,7 +86,11 @@ const HeaderButton = ({
   }
 
   return (
-    <button className={buttonClasses} onClick={onClick}>
+    <button
+      className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
+      onClick={onClick}
+      disabled={disabled}
+    >
       <span className={fontSizeClasses[size]}>{children}</span>
       {icon && React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
     </button>

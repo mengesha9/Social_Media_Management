@@ -1,9 +1,8 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable } from "@squib/db"
+import { db, usersTable, eq } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
-import { eq } from "drizzle-orm"
 
 export async function getUserInfo() {
   const client = await createClient()
@@ -17,12 +16,27 @@ export async function getUserInfo() {
     where: eq(usersTable.id, data.user.id),
     with: {
       agents: true,
-      agentRuntimeSessions: true,
-      ongoingAgentRuntimeSessions: true,
+      business: true,
+      onboardingProcess: true,
     },
   })
+
   if (!user) {
     return { data: null, error: "User not found" }
   }
-  return { data: user, error: null }
+  let returnedUser = {
+    ...user,
+    metadata: data.user.user_metadata,
+  }
+  if (user.onboardingProcess) {
+    returnedUser.onboardingProcess = {
+      ...user.onboardingProcess,
+      credentials: {
+        ...user.onboardingProcess?.credentials,
+        twitterPassword: "********",
+      },
+    }
+  }
+
+  return { data: returnedUser, error: null }
 }

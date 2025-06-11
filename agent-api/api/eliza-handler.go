@@ -1,7 +1,6 @@
 package api
 
 import (
-	"agentapi/api/client"
 	"agentapi/middleware"
 	"agentapi/models"
 	service "agentapi/services"
@@ -17,13 +16,11 @@ import (
 
 type ElizaHandler struct {
 	elizaService *service.ElizaService
-	apiClient    *client.Client
 }
 
-func NewElizaHandler(elizaService *service.ElizaService, apiClient *client.Client) *ElizaHandler {
+func NewElizaHandler(elizaService *service.ElizaService) *ElizaHandler {
 	return &ElizaHandler{
 		elizaService: elizaService,
-		apiClient:    apiClient,
 	}
 }
 
@@ -181,6 +178,25 @@ func (h *ElizaHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fmt.Println("Failed to stop agent with eliza: ", err)
 		http.Error(w, "Failed to stop agent", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	err := h.elizaService.ApproveAction(actionID)
+	if err != nil {
+		fmt.Println("Failed to approve action with eliza: ", err)
+		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
 		return
 	}
 

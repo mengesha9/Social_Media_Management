@@ -1,55 +1,49 @@
-import { Rettiwt, Tweet } from "rettiwt-api"
-
-const COOKIES = [
-  "a2R0PUVwS2lUY0ZCeHdDcU9sb3JQcDlWaVhVeHphdVVXSXc1cVI0dW9GZGQ7YXV0aF90b2tlbj1hYWQzMDFjOGQ4YTFhMWE3ZTJmZGM3Mzc1ODNkNDY2NTQ0MTkwMzQwO2N0MD0xNmI0YzVlMTdlOTlhNDE1Mzc4OWFmZTFmZDU4YTg0ZDRjZTUwM2FjMTMwYWRhOWM3ZjQxZmQ2MGQ2MWQ5MTA2MGRlYWUzODQyZjg5NWExYjIxMTFjMjExMDlkMzZmOWY4ZDAxODZhNjU2MzNhNjUxODZkZmQwNGFkNjZkYzhiZTkzOThmNmE2M2E1YWE1NGJhMzI4YjMxMmYyYmFlOGYwO3R3aWQ9dSUzRDEwODk2NjYzMjQ0MjEzMTY2MTE7",
-]
-
-const PROXY_LIST = [
-  // ProxyEmpire rotating residential proxies
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-25g5f540:6bda47bae6@v2.proxyempire.io:5000", // Proxy 1
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-ddebj9h9:6bda47bae6@v2.proxyempire.io:5000", // Proxy 2
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-5jj3f0jg:6bda47bae6@v2.proxyempire.io:5000", // Proxy 3
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-i5e6221j:6bda47bae6@v2.proxyempire.io:5000", // Proxy 4
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-94j8akc4:6bda47bae6@v2.proxyempire.io:5000", // Proxy 5
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-kk4b15d1:6bda47bae6@v2.proxyempire.io:5000", // Proxy 6
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-hb7a51g9:6bda47bae6@v2.proxyempire.io:5000", // Proxy 7
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-a0g9aa5d:6bda47bae6@v2.proxyempire.io:5000", // Proxy 8
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-h4c2g042:6bda47bae6@v2.proxyempire.io:5000", // Proxy 9
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-hga09cf5:6bda47bae6@v2.proxyempire.io:5000", // Proxy 10
-  "http://r_f3dbc848e9-country-us-region-new+york-city-new+york-sid-1i235k5g:6bda47bae6@v2.proxyempire.io:5000", // Proxy 11
-]
+import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
+import { PROXY_LIST } from "./proxies"
+import { COOKIE_LIST } from "./cookies"
+import { db, sql, tweetDumpTable } from "@squib/db"
 
 export const crawlTimeline = async (
   userId: string,
   pinnedTweet: string | null,
   cutoffDate?: Date
 ) => {
-  let randomCookieIndex = Math.floor(Math.random() * COOKIES.length)
+  let randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
   let randomProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
 
   const rettiwt = new Rettiwt({
-    apiKey: COOKIES[randomCookieIndex],
+    apiKey: COOKIE_LIST[randomCookieIndex],
     proxyUrl: new URL(PROXY_LIST[randomProxyIndex]),
   })
 
-  const MAX_TWEETS = 1000
+  const MAX_TWEETS = 100
   let tweets: Tweet[] = []
   let cursors: string[] = []
 
   while (true) {
-    console.log("Running loop on iteration: ", cursors.length)
-    const timeline = await rettiwt.user.timeline(
-      userId,
-      20,
-      cursors.length > 0 ? cursors[cursors.length - 1] : undefined
-    )
+    let timeline: CursoredData<Tweet>
+    try {
+      timeline = await rettiwt.user.timeline(
+        userId,
+        20,
+        cursors.length > 0 ? cursors[cursors.length - 1] : undefined
+      )
+    } catch (error) {
+      console.log(
+        `Error with cookie: ${COOKIE_LIST[randomCookieIndex]} and proxy: ${PROXY_LIST[randomProxyIndex]}`
+      )
+      console.log(error)
+      break
+    }
     const filteredTimeline = timeline.list.filter(
       (tweet) => tweet.id !== pinnedTweet
     )
     tweets.push(...filteredTimeline)
     cursors.push(timeline.next)
 
-    console.log(`Timeline length: ${filteredTimeline.length}`)
+    console.log(
+      `Timeline length: ${filteredTimeline.length}, iteration: ${cursors.length}`
+    )
 
     if (filteredTimeline.length === 0) {
       break
@@ -60,13 +54,117 @@ export const crawlTimeline = async (
     }
 
     // after break conditions, we swap the cookie and proxy
-    randomCookieIndex = Math.floor(Math.random() * COOKIES.length)
+    randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
     randomProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
-    rettiwt.apiKey = COOKIES[randomCookieIndex]
+    rettiwt.apiKey = COOKIE_LIST[randomCookieIndex]
     rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
   }
 
-  // remove this later
+  // save new tweets to db in dump table
+  try {
+    const databaseTweets = formatTweetsForDB(tweets)
+    // too lazy to add update logic rn, so we just ignore if it exists.
+    await db
+      .insert(tweetDumpTable)
+      .values(databaseTweets)
+      .onConflictDoUpdate({
+        target: [tweetDumpTable.id, tweetDumpTable.authorId],
+        set: {
+          updatedAt: new Date(),
+
+          bookmarkCount: sql`excluded.bookmark_count`,
+          likeCount: sql`excluded.like_count`,
+          quoteCount: sql`excluded.quote_count`,
+          replyCount: sql`excluded.reply_count`,
+          retweetCount: sql`excluded.retweet_count`,
+          viewCount: sql`excluded.view_count`,
+        },
+      })
+  } catch (error) {
+    console.error("Error saving tweets to db", error)
+  }
   return { tweets, cursors }
-  //   return tweets
+}
+
+const formatTweetsForDB = (tweets: Tweet[]) => {
+  const formattedTweets = []
+  const processedTweetIds = new Set<string>()
+
+  for (const tweet of tweets) {
+    if (
+      tweet.retweetedTweet &&
+      !processedTweetIds.has(tweet.retweetedTweet.id)
+    ) {
+      processedTweetIds.add(tweet.retweetedTweet.id)
+      formattedTweets.push({
+        id: tweet.retweetedTweet.id,
+        postedAt: new Date(tweet.retweetedTweet.createdAt),
+        updatedAt: new Date(),
+        media: tweet.retweetedTweet.media,
+
+        bookmarkCount: tweet.retweetedTweet.bookmarkCount,
+        likeCount: tweet.retweetedTweet.likeCount,
+        quoteCount: tweet.retweetedTweet.quoteCount,
+        replyCount: tweet.retweetedTweet.replyCount,
+        retweetCount: tweet.retweetedTweet.retweetCount,
+        viewCount: tweet.retweetedTweet.viewCount,
+
+        quotedTweetId: null,
+
+        authorId: tweet.retweetedTweet.tweetBy.id,
+        url: tweet.retweetedTweet.url,
+
+        fullText: tweet.retweetedTweet.fullText,
+      })
+    }
+
+    if (tweet.quoted && !processedTweetIds.has(tweet.quoted.id)) {
+      processedTweetIds.add(tweet.quoted.id)
+      formattedTweets.push({
+        id: tweet.quoted.id,
+        postedAt: new Date(tweet.quoted.createdAt),
+        updatedAt: new Date(),
+        media: tweet.quoted.media,
+
+        bookmarkCount: tweet.quoted.bookmarkCount,
+        likeCount: tweet.quoted.likeCount,
+        quoteCount: tweet.quoted.quoteCount,
+        replyCount: tweet.quoted.replyCount,
+        retweetCount: tweet.quoted.retweetCount,
+        viewCount: tweet.quoted.viewCount,
+
+        quotedTweetId: null,
+
+        authorId: tweet.quoted.tweetBy.id,
+        url: tweet.quoted.url,
+
+        fullText: tweet.quoted.fullText,
+      })
+    }
+
+    if (!processedTweetIds.has(tweet.id)) {
+      processedTweetIds.add(tweet.id)
+      formattedTweets.push({
+        id: tweet.id,
+        postedAt: new Date(tweet.createdAt),
+        updatedAt: new Date(),
+        media: tweet.media,
+
+        bookmarkCount: tweet.bookmarkCount,
+        likeCount: tweet.likeCount,
+        quoteCount: tweet.quoteCount,
+        replyCount: tweet.replyCount,
+        retweetCount: tweet.retweetCount,
+        viewCount: tweet.viewCount,
+
+        quotedTweetId: tweet.quoted ? tweet.quoted.id : null,
+
+        authorId: tweet.tweetBy.id,
+        url: tweet.url,
+
+        fullText: tweet.fullText,
+      })
+    }
+  }
+  return formattedTweets
 }

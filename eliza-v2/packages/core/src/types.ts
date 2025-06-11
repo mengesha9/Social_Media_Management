@@ -1,5 +1,5 @@
-import { type Pool as PgPool } from 'pg';
 import { PGlite } from '@electric-sql/pglite';
+import { type Sql } from 'postgres';
 
 /**
  * Type definition for a Universally Unique Identifier (UUID) using a specific format.
@@ -781,7 +781,7 @@ export interface IDatabaseAdapter {
   /** Close database connection */
   close(): Promise<void>;
 
-  getConnection(): Promise<PGlite | PgPool>;
+  getConnection(): Promise<PGlite | Sql<{}>>;
 
   getAgent(agentId: UUID): Promise<Agent | null>;
 
@@ -805,7 +805,7 @@ export interface IDatabaseAdapter {
   getEntitiesForRoom(roomId: UUID, includeComponents?: boolean): Promise<Entity[]>;
 
   /** Create new entity */
-  createEntity(entity: Entity): Promise<boolean>;
+  createEntity(entity: Entity): Promise<Entity | null>;
 
   /** Update entity */
   updateEntity(entity: Entity): Promise<void>;
@@ -1102,7 +1102,7 @@ export interface IAgentRuntime extends IDatabaseAdapter {
 
   initialize(): Promise<void>;
 
-  getConnection(): Promise<PGlite | PgPool>;
+  getConnection(): Promise<PGlite | Sql<{}>>;
 
   getKnowledge(
     message: Memory,

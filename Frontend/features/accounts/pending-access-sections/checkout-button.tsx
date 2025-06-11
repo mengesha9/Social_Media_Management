@@ -11,11 +11,6 @@ export default function CheckoutButton({
   onCheckoutComplete,
   isLoading,
 }: CheckoutButtonProps) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleCheckout = async () => {
-    onCheckoutComplete()
-  }
-
   const tempHandleCheckout = async () => {
     try {
       // Set the pending_access value to 3 in Supabase

@@ -28,10 +28,11 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17",
     "@elizaos/core": "^1.0.0-beta.52",
+    "@squib/db": "file:../../../packages/db",
     "@types/pg": "8.11.10",
-    "drizzle-kit": "^0.30.4",
-    "drizzle-orm": "^0.39.1",
-    "pg": "^8.13.3"
+    "drizzle-kit": "^0.31.0",
+    "drizzle-orm": "^0.42.0",
+    "postgres": "^3.4.7"
   },
   "devDependencies": {
     "@types/node": "^22.15.3",
@@ -39,7 +40,7 @@
     "prettier": "3.5.3",
     "tsup": "8.4.0",
     "vitest": "^1.6.1",
-    "zod": "^3.22.4"
+    "zod": "^3.24.2"
   },
   "scripts": {
     "build": "tsup",

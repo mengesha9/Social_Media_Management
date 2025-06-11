@@ -1,62 +1,10 @@
 import { db, usersTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { Router } from "express"
+import { verifyTwitterCredentials } from "../utils/twitterLoginAuthentication"
 
 const router = Router()
 
-/**
- * @swagger
- * /users/get/{id}:
- *   get:
- *     summary: Get a user by ID
- *     description: Retrieves a user's information including their agents, subscriptions, and runtime sessions
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *           format: uuid
- *         description: The user's UUID
- *     responses:
- *       200:
- *         description: User found successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/User'
- *       400:
- *         description: Missing required fields
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 error:
- *                   type: string
- *                   example: Missing required fields
- *       404:
- *         description: User not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 error:
- *                   type: string
- *                   example: User not found
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 error:
- *                   type: string
- *                   example: Failed to get user
- */
 router.get("/get/:id", async (req, res) => {
   const { id } = req.params
 
@@ -68,8 +16,6 @@ router.get("/get/:id", async (req, res) => {
       where: eq(usersTable.id, id),
       with: {
         agents: true,
-        agentRuntimeSessions: true,
-        ongoingAgentRuntimeSessions: true,
       },
     })
     if (!user) {
@@ -80,6 +26,33 @@ router.get("/get/:id", async (req, res) => {
   } catch (error) {
     console.error("Error getting user:", error)
     res.status(500).json({ error: "Failed to get user" })
+  }
+})
+
+// Method 1: Using secure middleware (recommended)
+router.post("/verify", async (req: any, res) => {
+  try {
+    // Get raw form data
+    const { username, email, password } = req.body
+
+    if (!username || !email || !password) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "Username, email, and password are required",
+      })
+    }
+
+    console.log(`Processing Twitter verification for: ${username}`)
+
+    const verified = await verifyTwitterCredentials(username, password, email)
+
+    res.json(verified)
+  } catch (error) {
+    console.error("Error verifying Twitter credentials:", error)
+    res.status(500).json({
+      error: "Twitter verification failed",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
   }
 })
 

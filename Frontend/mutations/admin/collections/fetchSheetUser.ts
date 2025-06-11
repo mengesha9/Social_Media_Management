@@ -18,6 +18,7 @@ type UserSheetData = {
 
 type CharacterSheetData = {
   character: InferSelectModel<typeof charactersTable>
+  user: InferSelectModel<typeof usersTable>
 }
 
 type AgentSheetData = {
@@ -27,8 +28,8 @@ type AgentSheetData = {
 
 type ProcessSheetData = {
   process: InferSelectModel<typeof processTable>
-  user: InferSelectModel<typeof usersTable> | null
-  pendingAccess: number | null
+  user: InferSelectModel<typeof usersTable>
+  pendingAccess: number
 }
 
 // Union type for all possible sheet data
@@ -81,13 +82,22 @@ export async function fetchSheetUser(
       case "character-collection": {
         const character = await db.query.charactersTable.findFirst({
           where: eq(charactersTable.id, id),
+          with: {
+            user: true,
+          },
         })
 
         if (!character) {
           return { data: null, error: "Character not found" }
         }
 
-        return { data: { character }, error: null }
+        return {
+          data: {
+            character,
+            user: character.user as InferSelectModel<typeof usersTable>,
+          },
+          error: null,
+        }
       }
 
       case "agent-collection": {
@@ -118,34 +128,32 @@ export async function fetchSheetUser(
       case "process-collection": {
         const process = await db.query.processTable.findFirst({
           where: eq(processTable.id, id),
+          with: {
+            agent: true,
+            business: true,
+            user: true,
+          },
         })
+
+        console.log("process: ", process)
 
         if (!process) {
           return { data: null, error: "Process not found" }
         }
 
-        // Fetch related user data
-        const user = await db.query.usersTable.findFirst({
-          where: eq(usersTable.id, process.userId),
-        })
-
-        if (!user) {
-          return { data: null, error: "User associated with process not found" }
-        }
-
         // Fetch pending access data
         const { data: pendingAccess, error: pendingAccessError } =
-          await getUserPendingAccess(user.id)
+          await getUserPendingAccess(process.userId)
 
-        if (pendingAccessError) {
-          console.warn("Failed to fetch pending access:", pendingAccessError)
+        if (pendingAccessError || !pendingAccess) {
+          return { data: null, error: "Failed to fetch pending access" }
         }
 
         return {
           data: {
             process,
-            user,
-            pendingAccess: pendingAccess ?? null,
+            user: process.user as InferSelectModel<typeof usersTable>,
+            pendingAccess: pendingAccess,
           },
           error: null,
         }

@@ -1,10 +1,24 @@
-import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm"
+import {
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 
 export const arrEnum = pgEnum("annual_rec_rev_enum", ["monthly", "yearly"])
 export const acvEnum = pgEnum("avg_cont_val_enum", ["monthly", "yearly"])
 export const ltvEnum = pgEnum("lifetime_val_enum", ["monthly", "yearly"])
+
+export type BusinessFile = {
+  name: string
+  path: string
+  size: number
+}
 
 export const businessesTable = pgTable("businesses", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -15,20 +29,27 @@ export const businessesTable = pgTable("businesses", {
   name: text("name").notNull(),
   website: text("website"),
 
-  brandType: text("brand_type").notNull(),
-  brandVoice: text("brand_voice").notNull(),
-  vertical: text("vertical").notNull(),
-  postLength: text("post_length").notNull(),
-  perspective: text("perspective").notNull(),
-  targetAudience: text("target_audience").notNull(),
-  conversionFunnel: text("conversion_funnel").notNull(),
-  productDescription: text("product_description").notNull(),
-  audienceInformation: text("audience_information").notNull(),
-  pitchDirections: text("pitch_directions").notNull(),
-  productExplanation: text("product_explanation").notNull(),
-  agentFocus: text("agent_focus").notNull(),
-  competitor: text("competitor").notNull(),
-  contactList: text("contact_list").notNull(),
+  brandType: text("brand_type"),
+  industry: text("industry"),
+  ageRangeTarget: text("age_range_target"),
+  vertical: text("vertical"),
+  postLength: text("post_length"),
+  perspective: text("perspective"),
+  targetAudience: text("target_audience"),
+  conversionFunnel: text("conversion_funnel"),
+  productDescription: text("product_description"),
+  audienceInformation: text("audience_information"),
+  pitchDirections: text("pitch_directions"),
+
+  formality: integer("formality").notNull().default(50),
+  creativity: integer("creativity").notNull().default(50),
+  educative: integer("educative").notNull().default(50),
+  conversational: integer("conversational").notNull().default(50),
+  friendly: integer("friendly").notNull().default(50),
+  humorous: integer("humorous").notNull().default(50),
+
+  competitor: text("competitor"),
+  contactList: text("contact_list"),
   inspirationWebsites: text("inspiration_websites")
     .array()
     .notNull()
@@ -37,13 +58,21 @@ export const businessesTable = pgTable("businesses", {
     .array()
     .notNull()
     .default([]),
-  inspirationFiles: text("inspiration_files").array().notNull().default([]),
+  inspirationFiles: jsonb("inspiration_files")
+    .array()
+    .$type<BusinessFile[]>()
+    .notNull()
+    .default([]),
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })
 
 export const businessRelations = relations(businessesTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [businessesTable.userId],
+    references: [usersTable.id],
+  }),
   financials: one(businessFinancialsTable, {
     fields: [businessesTable.id],
     references: [businessFinancialsTable.businessId],

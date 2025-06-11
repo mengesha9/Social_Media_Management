@@ -102,7 +102,7 @@ const sqlPlugin: Plugin = {
       dataDir:
         runtime.getSetting('PGLITE_DATA_DIR') ??
         path.join(os.homedir(), '.eliza', stringToUuid(process.cwd()), 'pglite'),
-      postgresUrl: runtime.getSetting('POSTGRES_URL'),
+      postgresUrl: runtime.getSetting('DATABASE_URL'),
     };
 
     try {

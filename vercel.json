@@ -1,5 +1,11 @@
 {
-  "buildCommand": "cd Frontend && pnpm build",
+  "buildCommand": "pnpm --filter @squib/db build && cd Frontend && pnpm build",
   "outputDirectory": "Frontend/.next",
-  "installCommand": "pnpm install"
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "framework": "nextjs",
+  "functions": {
+    "app/api/**/*": {
+      "maxDuration": 30
+    }
+  }
 }

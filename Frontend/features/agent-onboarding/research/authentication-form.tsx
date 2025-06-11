@@ -1,0 +1,188 @@
+"use client"
+import { PasswordInput } from "@/components/custom/password-input"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { SectionCard } from "@/features/onboarding/content-steps/section-card"
+import updateOnboardingCredentials from "@/mutations/onboarding/updateOnboardingCredentials"
+import { socialSchema } from "@/schemas/onboarding/form-schemas"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { CheckCircleIcon } from "lucide-react"
+import { SetStateAction, Dispatch } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+
+export default function AuthenticationForm({
+  user,
+  setCompletedSteps,
+  completedSteps,
+}: {
+  user: UserInfo
+  completedSteps: {
+    socialMedia: boolean
+    businessGoals: boolean
+    contentResearch: boolean
+    demoRegistration: boolean
+  }
+  setCompletedSteps: Dispatch<
+    SetStateAction<{
+      socialMedia: boolean
+      businessGoals: boolean
+      contentResearch: boolean
+      demoRegistration: boolean
+    }>
+  >
+}) {
+  const isAuthenticated = completedSteps.socialMedia
+  const form = useForm<z.infer<typeof socialSchema>>({
+    resolver: zodResolver(socialSchema),
+    defaultValues: {
+      username: user.onboardingProcess?.credentials.twitterUsername || "",
+      password: user.onboardingProcess?.credentials.twitterPassword || "",
+      email: user.onboardingProcess?.credentials.twitterEmail || "",
+    },
+  })
+
+  const onSubmit = async (data: z.infer<typeof socialSchema>) => {
+    const { error } = await updateOnboardingCredentials(data)
+
+    if (error) {
+      if (error === "1") {
+        toast({
+          title: "Incorrect Credentials",
+          description: "Please check your credentials and try again.",
+          variant: "destructive",
+        })
+        return
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to authenticate account. Please try again.",
+          variant: "destructive",
+        })
+        return
+      }
+    }
+    setCompletedSteps((prev) => ({
+      ...prev,
+      socialMedia: true,
+    }))
+    toast({
+      title: "Success",
+      description: "Account authenticated successfully.",
+    })
+  }
+
+  return (
+    <div className="h-fit">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-medium">Social Media Integration</h3>
+        <p className="text-muted-foreground text-sm">
+          Connect your Twitter account to help us analyze your current social
+          media presence and engagement patterns.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="mt-6 flex flex-1 flex-col gap-4">
+          <SectionCard className="max-w-screen-md">
+            <Form {...form}>
+              <form
+                id="target-form"
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-6"
+              >
+                <FormField
+                  control={form.control}
+                  name="username"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="SquibLabs" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input placeholder="contact@squiblabs.ai" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  disabled={isAuthenticated}
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel>Password</FormLabel>
+                      <FormControl>
+                        <PasswordInput placeholder="" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex gap-2">
+                  <Button
+                    type="submit"
+                    form="target-form"
+                    variant="primary"
+                    disabled={isAuthenticated}
+                    loading={form.formState.isSubmitting}
+                  >
+                    Authenticate Account
+                  </Button>
+                  {isAuthenticated && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setCompletedSteps((prev) => ({
+                          ...prev,
+                          socialMedia: false,
+                        }))
+                        form.reset()
+                      }}
+                    >
+                      Change Account
+                    </Button>
+                  )}
+                </div>
+                {isAuthenticated && (
+                  <Alert className="animate-content-up-1" variant="success">
+                    <CheckCircleIcon className="h-4 w-4" />
+                    <AlertTitle>Account Authenticated Successfully</AlertTitle>
+                    <AlertDescription>
+                      You can change your account by clicking the button above.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </form>
+            </Form>
+          </SectionCard>
+        </div>
+      </div>
+    </div>
+  )
+}

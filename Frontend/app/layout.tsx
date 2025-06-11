@@ -1,11 +1,10 @@
 import { Toaster } from "@/components/ui/sonner"
-import { createClient } from "@/lib/supabase/server"
-import InnerFlowgladProvider from "@/providers/inner-flowglad-provider"
-import "@/styles/globals.css"
 import "@/styles/tailwind.css"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
+import localFont from "next/font/local"
+// import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
   title: "Persona by Squib",
@@ -80,16 +79,27 @@ const inter = Inter({
   subsets: ["latin"],
 })
 
+const interDisplay = localFont({
+  src: [
+    {
+      path: "../fonts/InterDisplay-Medium.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../fonts/InterDisplay-Bold.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-inter-display",
+})
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -104,34 +114,36 @@ export default async function RootLayout({
           {`!function(){var reb2b=window.reb2b=window.reb2b||[];if(reb2b.invoked)return;reb2b.invoked=true;reb2b.methods=["identify","collect"];reb2b.factory=function(method){return function(){var args=Array.prototype.slice.call(arguments);args.unshift(method);reb2b.push(args);return reb2b;};};for(var i=0;i<reb2b.methods.length;i++){var key=reb2b.methods[i];reb2b[key]=reb2b.factory(key);}reb2b.load=function(key){var script=document.createElement("script");script.type="text/javascript";script.async=true;script.src="https://s3-us-west-2.amazonaws.com/b2bjsstore/b/"+key+"/VN080HXVWD6J.js.gz";var first=document.getElementsByTagName("script")[0];first.parentNode.insertBefore(script,first);};reb2b.SNIPPET_VERSION="1.0.1";reb2b.load("VN080HXVWD6J");}();`}
         </Script>
       </head>
-      <body className={`${inter.className} antialiased`}>
-        <InnerFlowgladProvider loadBilling={!!user}>
-          <noscript>
-            <iframe
-              src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
-              height="0"
-              width="0"
-              style={{ display: "none", visibility: "hidden" }}
-            />
-          </noscript>
-          <div className="hidden md:block">
-            <Toaster
-              position="bottom-right"
-              toastOptions={{
-                duration: 5000,
-              }}
-            />
-          </div>
-          <div className="md:hidden">
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 5000,
-              }}
-            />
-          </div>
-          {children}
-        </InnerFlowgladProvider>
+      <body
+        className={`${inter.variable} ${interDisplay.variable} antialiased`}
+      >
+        {/* <FlowgladProvider> */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-NXZN5QR5"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
+        <div className="hidden md:block">
+          <Toaster
+            position="bottom-right"
+            toastOptions={{
+              duration: 5000,
+            }}
+          />
+        </div>
+        <div className="md:hidden">
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 5000,
+            }}
+          />
+        </div>
+        {children}
+        {/* </FlowgladProvider> */}
       </body>
     </html>
   )

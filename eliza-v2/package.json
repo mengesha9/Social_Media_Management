@@ -4,11 +4,9 @@
     "start": "cd ./packages/the-org && bun run start",
     "start-cli": "cd ./packages/cli && bun run cli start",
     "start:debug": "cross-env NODE_NO_WARNINGS=1 LOG_LEVEL=debug elizaos start",
-    "start:app": "turbo run start --filter=./packages/app",
     "dev": "turbo run dev --filter=./packages/the-org",
     "build:docs": "turbo run build --filter=@elizaos/docs",
-    "build:client": "turbo run build --filter=@elizaos/client",
-    "build": "turbo run build --filter=@elizaos/client && turbo run build --filter=!@elizaos/docs",
+    "build": "turbo run build --filter=!@elizaos/docs",
     "clean": "turbo run clean --filter=./packages/* && rm -rf dist .turbo node_modules .turbo-tsconfig.json tsconfig.tsbuildinfo bun.lock*",
     "build:cli": "turbo run build --filter=@elizaos/cli --no-cache",
     "build:core": "turbo run build --filter=@elizaos/core --no-cache",
@@ -25,9 +23,7 @@
     "docker:start": "bash ./scripts/docker.sh start",
     "docker": "bun docker:build && bun docker:run && bun docker:bash",
     "test": "turbo run test --concurrency 20 --filter=!./packages/plugin-starter --filter=!./packages/project-starter --filter=!./packages/the-org --filter=!./packages/docs --filter=!@elizaos/plugin-sql",
-    "test:client": "turbo run test --filter=./packages/client",
     "test:core": "turbo run test --filter=./packages/core",
-    "test:app": "turbo run test --concurrency 20 --filter=./packages/app",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -73,7 +69,7 @@
     "node-opus": "^0.3.3",
     "opusscript": "^0.1.1",
     "vittest": "^1.0.2",
-    "zod": "3.24.1",
+    "zod": "3.24.2",
     "@squib/db": "file:../packages/db"
   },
   "packageManager": "bun@1.2.5",
@@ -86,7 +82,7 @@
   "resolutions": {
     "@nrwl/devkit": "19.8.13",
     "@nrwl/tao": "19.8.13",
-    "zod": "3.24.1",
+    "zod": "3.24.2",
     "eslint": "9.22.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",

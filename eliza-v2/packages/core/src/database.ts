@@ -13,7 +13,7 @@ import type {
   UUID,
   World,
 } from './types';
-import { type Pool as PgPool } from 'pg';
+import { type Sql } from 'postgres';
 import { PGlite } from '@electric-sql/pglite';
 
 /**
@@ -49,7 +49,7 @@ export abstract class DatabaseAdapter<DB = unknown> implements IDatabaseAdapter 
    * Retrieves a connection to the database.
    * @returns A Promise that resolves to the database connection.
    */
-  abstract getConnection(): Promise<PGlite | PgPool>;
+  abstract getConnection(): Promise<PGlite | Sql<{}>>;
 
   /**
    * Retrieves an account by its ID.
@@ -63,9 +63,9 @@ export abstract class DatabaseAdapter<DB = unknown> implements IDatabaseAdapter 
   /**
    * Creates a new entity in the database.
    * @param entity The entity object to create.
-   * @returns A Promise that resolves when the account creation is complete.
+   * @returns A Promise that resolves to the created entity object or null if creation failed.
    */
-  abstract createEntity(entity: Entity): Promise<boolean>;
+  abstract createEntity(entity: Entity): Promise<Entity | null>;
 
   /**
    * Updates an existing entity in the database.

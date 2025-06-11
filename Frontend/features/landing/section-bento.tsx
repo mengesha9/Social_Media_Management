@@ -9,7 +9,6 @@ import React, {
   useEffect,
 } from "react"
 import {
-  UserIcon,
   UserCircleIcon,
   PresentationChartLineIcon,
   DocumentTextIcon,
@@ -30,13 +29,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardTitle, CardDescription } from "@/components/ui/card"
 import { Slider } from "@/components/ui/slider"
 
-// Lazily load heavy components
-const AnimatedBeam = lazy(() =>
-  import("./ui/animated-beam").then((mod) => ({ default: mod.AnimatedBeam }))
-)
-const AnimatedList = lazy(() =>
-  import("./ui/animated-list").then((mod) => ({ default: mod.AnimatedList }))
-)
 const Carousel = lazy(() => import("./ui/carousel"))
 
 // A lightweight Circle component for the network visualization
@@ -48,7 +40,7 @@ const Circle = forwardRef<
     <div
       ref={ref}
       className={cn(
-        "border-border z-10 flex size-12 items-center justify-center rounded-full border-2 bg-white p-3 shadow-[0_0_20px_-12px_rgba(0,0,0,0.8)]",
+        "border-border bg-background z-10 flex size-12 items-center justify-center rounded-full border-2 p-3 shadow-[0_0_20px_-12px_rgba(0,0,0,0.8)]",
         className
       )}
       style={{ willChange: "transform" }}
@@ -112,9 +104,9 @@ const Content0 = React.memo(() => {
     <div className="flex h-full w-full items-center justify-center overflow-hidden p-4">
       <div className="flex flex-col items-center justify-center gap-2">
         <div className="flex flex-row items-center justify-center gap-2">
-          {/* Simplified kbd buttons without heavy transforms */}
-          <kbd className="cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-700 dark:bg-neutral-900">
-            <span className="z-10 block size-full rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-sm dark:bg-neutral-800 dark:text-neutral-300">
+          {/* Replace Bot icons with social media icons */}
+          <kbd className="border-border bg-muted transform-gpu cursor-pointer rounded-[16px] border shadow-sm outline-hidden transition-all duration-150 hover:shadow-md active:shadow-none">
+            <span className="bg-background text-muted-foreground z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] px-3 py-1 shadow-inner transition-all duration-150 active:translate-y-0 active:shadow-transparent">
               <span className="block text-end">
                 <div className="flex h-[24px] w-[24px] items-center justify-center">
                   <TwitterIcon className="h-4 w-4" />
@@ -123,8 +115,8 @@ const Content0 = React.memo(() => {
               <span className="text-xs font-medium text-nowrap">Twitter</span>
             </span>
           </kbd>
-          <kbd className="cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-700 dark:bg-neutral-900">
-            <span className="z-10 block size-full rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-sm dark:bg-neutral-800 dark:text-neutral-300">
+          <kbd className="border-border bg-muted transform-gpu cursor-pointer rounded-[16px] border shadow-sm outline-hidden transition-all duration-150 hover:shadow-md active:shadow-none">
+            <span className="bg-background text-muted-foreground z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] px-3 py-1 shadow-inner transition-all duration-150 active:translate-y-0 active:shadow-transparent">
               <span className="block text-end">
                 <div className="flex h-[24px] w-[24px] items-center justify-center">
                   <LinkedInIcon className="h-4 w-4" />
@@ -133,8 +125,8 @@ const Content0 = React.memo(() => {
               <span className="text-xs font-medium text-nowrap">Linkedin</span>
             </span>
           </kbd>
-          <kbd className="cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-700 dark:bg-neutral-900">
-            <span className="z-10 block size-full rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-sm dark:bg-neutral-800 dark:text-neutral-300">
+          <kbd className="border-border bg-muted transform-gpu cursor-pointer rounded-[16px] border shadow-sm outline-hidden transition-all duration-150 hover:shadow-md active:shadow-none">
+            <span className="bg-background text-muted-foreground z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] px-3 py-1 shadow-inner transition-all duration-150 active:translate-y-0 active:shadow-transparent">
               <span className="block text-end">
                 <div className="flex h-[24px] w-[24px] items-center justify-center">
                   <InstagramIcon className="h-4 w-4" />
@@ -145,8 +137,8 @@ const Content0 = React.memo(() => {
           </kbd>
         </div>
         <div className="flex flex-row items-center justify-center gap-2">
-          <kbd className="cursor-pointer rounded-[16px] border border-neutral-500/50 bg-neutral-300 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-neutral-700 dark:bg-neutral-900">
-            <span className="z-10 block size-full rounded-[15px] bg-neutral-100 px-3 py-1 text-neutral-500 shadow-sm dark:bg-neutral-800 dark:text-neutral-300">
+          <kbd className="border-border bg-muted transform-gpu cursor-pointer rounded-[16px] border shadow-sm outline-hidden transition-all duration-150 hover:shadow-md active:shadow-none">
+            <span className="bg-background text-muted-foreground z-10 block size-full -translate-y-1 transform-gpu rounded-[15px] px-3 py-1 shadow-inner transition-all duration-150 active:translate-y-0 active:shadow-transparent">
               <span className="block text-end">
                 <div className="flex h-[24px] w-[24px] items-center justify-center">
                   <DiscordIcon className="h-4 w-4" />
@@ -193,13 +185,12 @@ const Content1 = React.memo(() => {
         {cards.map((card, idx) => (
           <Card
             key={idx}
-            className="flex h-full w-full flex-col items-start justify-normal rounded-lg bg-white/20 p-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
-            style={{ willChange: "box-shadow" }}
+            className="bg-background-elevated flex h-full w-full transform flex-col items-start justify-normal rounded-lg p-3 shadow-sm transition-transform hover:scale-102 hover:shadow-md"
           >
-            <CardTitle className="mb-1 text-sm font-semibold text-neutral-800 sm:text-base lg:text-lg dark:text-neutral-200">
+            <CardTitle className="text-foreground mb-1 text-sm font-semibold sm:text-base lg:text-lg">
               {card.title}
             </CardTitle>
-            <CardDescription className="text-xs text-neutral-600 sm:text-xs md:text-sm dark:text-neutral-400">
+            <CardDescription className="text-muted-foreground text-xs sm:text-xs md:text-sm">
               {card.description}
             </CardDescription>
           </Card>
@@ -213,21 +204,21 @@ const Content2 = React.memo(() => {
   return (
     <div className="flex h-full w-full flex-col items-start justify-start space-y-4 p-6">
       <div className="w-full">
-        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+        <p className="text-muted-foreground mb-2 text-sm font-medium">
           Post Frequency
         </p>
         <Slider defaultValue={[95]} max={100} min={0} step={1} hoverPreview />
       </div>
 
       <div className="w-full">
-        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+        <p className="text-muted-foreground mb-2 text-sm font-medium">
           Reply Frequency
         </p>
         <Slider defaultValue={[80]} max={100} min={0} step={1} hoverPreview />
       </div>
 
       <div className="w-full">
-        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+        <p className="text-muted-foreground mb-2 text-sm font-medium">
           Interaction Level
         </p>
         <Slider defaultValue={[90]} max={100} min={0} step={1} hoverPreview />
@@ -365,15 +356,18 @@ const Content5 = React.memo(() => {
       ref={containerRef}
     >
       {isVisible ? (
-        <div className="relative h-full w-full overflow-hidden rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-          {/* Lead dots with optimized styling */}
+        <div className="from-background-secondary to-muted relative h-full w-full overflow-hidden rounded-xl bg-gradient-to-br">
+          {/* Lead dots */}
           {leads.map((lead) => (
             <div
               key={lead.id}
               className={cn(
-                "absolute h-3 w-3 rounded-full transition-colors duration-300",
-                lead.isScanned && "bg-green-400",
-                !lead.isScanned && "bg-gray-300 dark:bg-gray-600"
+                "absolute h-3 w-3 rounded-full transition-colors duration-500",
+                lead.isScanned
+                  ? "bg-success shadow-[0_0_10px_rgba(74,222,128,0.6)]"
+                  : lead.rejected
+                    ? "bg-muted-less"
+                    : "bg-muted-less"
               )}
               style={{
                 left: `${lead.x}%`,
@@ -386,7 +380,10 @@ const Content5 = React.memo(() => {
 
           {/* Simplified scanner circle without heavy effects */}
           <div
-            className="absolute h-6 w-6 rounded-full bg-gradient-to-r from-[#9153C5] to-[#7e44b8] transition-all duration-700 ease-out"
+            className={cn(
+              "bg-primary absolute h-8 w-8 rounded-full transition-all duration-500 ease-out",
+              isPulsing && "scale-125 opacity-80"
+            )}
             style={{
               left: `${scannerPosition.x}%`,
               top: `${scannerPosition.y}%`,
@@ -508,13 +505,13 @@ export const SectionBento = React.memo(function SectionBento() {
         className="relative z-10 mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 pt-0 sm:py-24 sm:pt-28 md:py-24 md:pt-24"
       >
         <div className="mb-8 px-0 text-left sm:px-6 sm:text-center">
-          <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">
+          <p className="text-primary mb-2 pb-2 text-left font-medium sm:pb-0 sm:text-center">
             Everything Your Brand Needs
           </p>
-          <h2 className="pb-3 text-3xl font-bold tracking-tight text-neutral-900 sm:pb-2 sm:text-4xl dark:text-neutral-100">
+          <h2 className="text-foreground pb-3 text-3xl font-bold tracking-tight sm:pb-2 sm:text-4xl">
             Custom Built Digital Twins
           </h2>
-          <p className="mx-auto mt-3 mb-20 max-w-2xl text-lg text-neutral-500 dark:text-neutral-400">
+          <p className="text-muted-foreground mx-auto mt-3 mb-20 max-w-2xl text-lg">
             Launch agents that grow your brand autonomously
           </p>
         </div>

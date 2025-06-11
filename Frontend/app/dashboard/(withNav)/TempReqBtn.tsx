@@ -1,8 +1,10 @@
 "use client"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
+import { Code2Icon } from "lucide-react"
 import React, { useState } from "react"
 
 const ex = {
@@ -259,8 +261,18 @@ const ex = {
 }
 
 export default function TempReqBtn() {
+  const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState<null | string>(null)
   const [character, setCharacter] = useState<null | typeof ex>(ex)
+  const [credentialData, setCredentialData] = useState<{
+    username: string
+    password: string
+    email: string
+  }>({
+    username: "",
+    password: "",
+    email: "",
+  })
 
   const handleCreateCharacter = async () => {
     try {
@@ -324,9 +336,9 @@ export default function TempReqBtn() {
         model: "gpt-4o-mini",
         USER_ID: user.user?.id,
 
-        TWITTER_USERNAME: "dominic_clerici",
-        TWITTER_PASSWORD: "Rougay06",
-        TWITTER_EMAIL: "dclerici77@gmail.com",
+        TWITTER_USERNAME: credentialData.username,
+        TWITTER_PASSWORD: credentialData.password,
+        TWITTER_EMAIL: credentialData.email,
 
         POST_BEHAVIOR: "approval",
         QUOTE_BEHAVIOR: "approval",
@@ -366,21 +378,52 @@ export default function TempReqBtn() {
   }
 
   return (
-    <div className="fixed top-12 left-12 z-50 flex flex-col gap-4">
-      <Button
-        // disabled={character !== null}
-        loading={loading === "create"}
-        onClick={handleCreateCharacter}
-      >
-        Create Character
+    <>
+      <Button onClick={() => setIsOpen(!isOpen)} size="icon" variant="outline">
+        <Code2Icon className="h-4 w-4" />
       </Button>
-      <Button
-        disabled={character === null}
-        loading={loading === "create-agent"}
-        onClick={handleCreateAgent}
-      >
-        Create Agent
-      </Button>
-    </div>
+      {isOpen && (
+        <div className="fixed top-12 left-12 z-50 flex flex-col gap-4">
+          <Button
+            // disabled={character !== null}
+            loading={loading === "create"}
+            onClick={handleCreateCharacter}
+          >
+            Create Character
+          </Button>
+          <Button
+            disabled={character === null}
+            loading={loading === "create-agent"}
+            onClick={handleCreateAgent}
+          >
+            Create Agent
+          </Button>
+          <Input
+            value={credentialData?.username}
+            placeholder="Username"
+            className="bg-background"
+            onChange={(e) =>
+              setCredentialData({ ...credentialData, username: e.target.value })
+            }
+          />
+          <Input
+            value={credentialData?.password}
+            placeholder="Password"
+            className="bg-background"
+            onChange={(e) =>
+              setCredentialData({ ...credentialData, password: e.target.value })
+            }
+          />
+          <Input
+            value={credentialData?.email}
+            placeholder="Email"
+            className="bg-background"
+            onChange={(e) =>
+              setCredentialData({ ...credentialData, email: e.target.value })
+            }
+          />
+        </div>
+      )}
+    </>
   )
 }

@@ -106,25 +106,84 @@ const Header = ({
         className
       )}
     >
-      <HeadingComponent {...titleAnimationProps} {...headingProps} />
+      {defaultView ? (
+        <motion.h1
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75 }}
+          className={cn(
+            titleClasses,
+            "text-foreground tracking-tight",
+            mode === "default" && "text-foreground",
+            mode === "white" && "text-primary-foreground",
+            align === "left" && "text-left",
+            align === "center" && "text-start sm:text-center",
+            direction === "row" &&
+              "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
+            titleClassName
+          )}
+        >
+          {title}
+        </motion.h1>
+      ) : (
+        <motion.h1
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75 }}
+          className={cn(
+            titleClasses,
+            "text-foreground tracking-tight",
+            mode === "default" && "text-foreground",
+            mode === "white" && "text-primary-foreground",
+            align === "left" && "text-left",
+            align === "center" && "text-start sm:text-center",
+            direction === "row" &&
+              "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
+            titleClassName
+          )}
+        >
+          {title}
+        </motion.h1>
+      )}
       <div
         className={cn(
           "flex max-w-full flex-col gap-4",
           direction === "row" && "mx-0 sm:mx-auto lg:mx-0"
         )}
       >
-        <motion.p
-          className={cn(
-            "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
-            mode === "default" && "text-muted-foreground",
-            mode === "white" && "text-secondary-foreground",
-            align === "left" && "text-left",
-            align === "center" && "text-start sm:text-center",
-            subtitleClassName
-          )}
-        >
-          {subtitle}
-        </motion.p>
+        {defaultView ? (
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.25 }}
+            className={cn(
+              "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
+              mode === "default" && "text-muted-foreground",
+              mode === "white" && "text-primary-foreground/80",
+              align === "left" && "text-left",
+              align === "center" && "text-start sm:text-center",
+              subtitleClassName
+            )}
+          >
+            {subtitle}
+          </motion.p>
+        ) : (
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.25 }}
+            className={cn(
+              "text-md text-muted-foreground max-w-full overflow-hidden break-words hyphens-auto",
+              mode === "default" && "text-muted-foreground",
+              mode === "white" && "text-primary-foreground/80",
+              align === "left" && "text-left",
+              align === "center" && "text-start sm:text-center",
+              subtitleClassName
+            )}
+          >
+            {subtitle}
+          </motion.p>
+        )}
         {children}
       </div>
     </div>

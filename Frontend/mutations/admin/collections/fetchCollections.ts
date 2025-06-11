@@ -20,12 +20,30 @@ export const fetchCollections = async (): Promise<{
   try {
     const [users, processes, characters, agents] = await Promise.all([
       db.query.usersTable.findMany(),
-      db.query.processTable.findMany(),
-      db.query.charactersTable.findMany(),
+      db.query.processTable.findMany({
+        with: {
+          agent: true,
+          business: true,
+          user: true,
+        },
+      }),
+      db.query.charactersTable.findMany({
+        with: {
+          user: true,
+        },
+      }),
       db.query.elizaAgentTable.findMany(),
     ])
 
-    return { data: { users, processes, characters, agents }, error: null }
+    return {
+      data: {
+        users,
+        processes: processes as ProcessCollectionItem[],
+        characters: characters as CharacterCollectionItem[],
+        agents,
+      },
+      error: null,
+    }
   } catch (error) {
     console.error("Error fetching collections:", error)
     return {

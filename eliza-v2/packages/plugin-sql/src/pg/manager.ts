@@ -1,75 +1,40 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { logger } from '@elizaos/core';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import pkg, { type Pool as PgPool } from 'pg';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import postgres, { type Sql } from 'postgres';
 import type { IDatabaseClientManager } from '../types';
-
-const { Pool } = pkg;
 
 /**
  * Manages connections to a PostgreSQL database using a connection pool.
  * Implements IDatabaseClientManager interface.
  */
 
-export class PostgresConnectionManager implements IDatabaseClientManager<PgPool> {
-  private pool: PgPool;
+export class PostgresConnectionManager implements IDatabaseClientManager<Sql<{}>> {
+  private pgClient: Sql<{}>;
   private isShuttingDown = false;
   private readonly connectionTimeout: number = 5000;
+  private readonly pgConnectionString: string;
 
   /**
    * Constructor for creating a connection pool.
    * @param {string} connectionString - The connection string used to connect to the database.
    */
   constructor(connectionString: string) {
-    const defaultConfig = {
+    this.pgConnectionString = connectionString;
+
+    this.pgClient = postgres(this.pgConnectionString, {
       max: 20,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: this.connectionTimeout,
-    };
-
-    this.pool = new Pool({
-      ...defaultConfig,
-      connectionString,
+      idle_timeout: 30,
+      connect_timeout: this.connectionTimeout / 1000,
+      onnotice: (msg) => {
+        logger.debug('PG onnotice', msg);
+      },
     });
 
-    this.pool.on('error', (err) => {
-      logger.error('Unexpected pool error', err);
-      this.handlePoolError(err);
-    });
-
-    this.setupPoolErrorHandling();
-    this.testConnection();
-  }
-
-  /**
-   * Handles a pool error by attempting to reconnect the pool.
-   *
-   * @param {Error} error The error that occurred in the pool.
-   * @throws {Error} If failed to reconnect the pool.
-   */
-  private async handlePoolError(error: Error) {
-    logger.error('Pool error occurred, attempting to reconnect', {
-      error: error.message,
-    });
-
-    try {
-      await this.pool.end();
-
-      this.pool = new Pool({
-        ...this.pool.options,
-        connectionTimeoutMillis: this.connectionTimeout,
-      });
-
-      await this.testConnection();
-      logger.success('Pool reconnection successful');
-    } catch (reconnectError) {
-      logger.error('Failed to reconnect pool', {
-        error: reconnectError instanceof Error ? reconnectError.message : String(reconnectError),
-      });
-      throw reconnectError;
-    }
+    this.setupSignalHandlers();
+    logger.info('PostgresConnectionManager initialized successfully with postgres-js');
   }
 
   /**
@@ -78,24 +43,20 @@ export class PostgresConnectionManager implements IDatabaseClientManager<PgPool>
    * @returns {Promise<boolean>} - A Promise that resolves to true if the database connection test is successful.
    */
   async testConnection(): Promise<boolean> {
-    let client: pkg.PoolClient | null = null;
     try {
-      client = await this.pool.connect();
-      const result = await client.query('SELECT NOW()');
-      logger.success('Database connection test successful:', result.rows[0]);
+      const result = await this.pgClient`SELECT NOW()`;
+      logger.success('Database connection test successful with postgres.js:', result[0]);
       return true;
     } catch (error) {
       logger.error('Database connection test failed:', error);
       throw new Error(`Failed to connect to database: ${(error as Error).message}`);
-    } finally {
-      if (client) client.release();
     }
   }
 
   /**
    * Sets up event listeners to handle pool cleanup on SIGINT, SIGTERM, and beforeExit events.
    */
-  private setupPoolErrorHandling() {
+  private setupSignalHandlers() {
     process.on('SIGINT', async () => {
       await this.cleanup();
       process.exit(0);
@@ -113,35 +74,29 @@ export class PostgresConnectionManager implements IDatabaseClientManager<PgPool>
 
   /**
    * Get the connection pool.
-   * @returns {PgPool} The connection pool
+   * @returns {Sql<{}>} The connection pool
    * @throws {Error} If the connection manager is shutting down or an error occurs when trying to get the connection from the pool
    */
-  public getConnection(): PgPool {
+  public getConnection(): Sql<{}> {
     if (this.isShuttingDown) {
       throw new Error('Connection manager is shutting down');
     }
 
-    try {
-      return this.pool;
-    } catch (error) {
-      logger.error('Failed to get connection from pool:', error);
-      throw error;
-    }
+    return this.pgClient;
   }
 
   /**
    * Asynchronously acquires a database client from the connection pool.
    *
-   * @returns {Promise<pkg.PoolClient>} A Promise that resolves with the acquired database client.
+   * @returns {Promise<Sql<{}>>} A Promise that resolves with the acquired database client.
    * @throws {Error} If an error occurs while acquiring the database client.
    */
-  public async getClient(): Promise<pkg.PoolClient> {
-    try {
-      return await this.pool.connect();
-    } catch (error) {
-      logger.error('Failed to acquire a database client:', error);
-      throw error;
+  public async getClient(): Promise<Sql<{}>> {
+    if (this.isShuttingDown) {
+      throw new Error('Connection manager is shutting down');
     }
+
+    return this.pgClient;
   }
 
   /**
@@ -174,7 +129,7 @@ export class PostgresConnectionManager implements IDatabaseClientManager<PgPool>
    */
   async cleanup(): Promise<void> {
     try {
-      await this.pool.end();
+      await this.pgClient.end({ timeout: 5 });
       logger.info('Database pool closed');
     } catch (error) {
       logger.error('Error closing database pool:', error);
@@ -192,7 +147,7 @@ export class PostgresConnectionManager implements IDatabaseClientManager<PgPool>
    */
   async runMigrations(): Promise<void> {
     try {
-      const db = drizzle(this.pool);
+      const db = drizzle(this.pgClient);
 
       const packageJsonUrl = await import.meta.resolve('@elizaos/plugin-sql/package.json');
       const packageJsonPath = fileURLToPath(packageJsonUrl);

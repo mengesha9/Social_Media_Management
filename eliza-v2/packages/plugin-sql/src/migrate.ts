@@ -10,14 +10,14 @@ config({ path: '../../.env' });
 /**
  * Executes database migrations using either PostgreSQL or PGlite, depending on environment configuration.
  *
- * If the `POSTGRES_URL` environment variable is set, migrations are run against the specified PostgreSQL database. Otherwise, migrations are run using a PGlite database, with the data directory determined by the `PGLITE_DATA_DIR` environment variable or a project-specific default path.
+ * If the `DATABASE_URL` environment variable is set, migrations are run against the specified PostgreSQL database. Otherwise, migrations are run using a PGlite database, with the data directory determined by the `PGLITE_DATA_DIR` environment variable or a project-specific default path.
  *
  * @remark This function terminates the Node.js process upon completion or failure.
  */
 async function runMigrations() {
-  if (process.env.POSTGRES_URL) {
+  if (process.env.DATABASE_URL) {
     try {
-      const connectionManager = new PostgresConnectionManager(process.env.POSTGRES_URL);
+      const connectionManager = new PostgresConnectionManager(process.env.DATABASE_URL);
       await connectionManager.initialize();
       await connectionManager.runMigrations();
       // await connectionManager.close();

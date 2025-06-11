@@ -1,2 +1,0 @@
-ALTER TABLE "agent_metrics" DROP COLUMN "follower_count";--> statement-breakpoint
-ALTER TABLE "agent_metrics" DROP COLUMN "following_count";

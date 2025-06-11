@@ -23,6 +23,8 @@ import { TwitterSpaceClient } from './spaces';
 import { TwitterTimelineClient } from './timeline';
 import { ClientBaseTestSuite } from './tests';
 import { type ITwitterClient, TwitterEventTypes } from './types';
+import { actionsTable, db, eq, InferSelectModel } from '@squib/db';
+import { error } from 'node:console';
 
 /**
  * A manager that orchestrates all specialized Twitter logic:
@@ -118,17 +120,42 @@ export class TwitterService extends Service {
     }
     try {
       // Check if client already exists
-      const existingClient = this.getClient(clientId, runtime.agentId);
-      if (existingClient) {
-        logger.info(`Twitter client already exists for ${clientId}`);
-        return existingClient;
+      try {
+        const existingClient = this.getClient(clientId, runtime.agentId);
+        if (existingClient) {
+          logger.info(`Twitter client already exists for ${clientId}`);
+          return existingClient;
+        }
+      } catch (err) {
+        logger.error("error at line 129", err);
+      }
+       
+      // Validate state object to ensure it contains proper string values
+      if (state && typeof state === 'object') {
+        Object.entries(state).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && typeof value !== 'string' && 
+              (key.startsWith('TWITTER_') || key === 'config')) {
+            logger.warn(`Converting non-string config value for ${key}: ${typeof value} to string`);
+            state[key] = String(value);
+          }
+        });
       }
 
       // Create new client instance
       const client = new TwitterClientInstance(runtime, state);
 
-      // Initialize the client
-      await client.client.init();
+      try {
+        // Initialize the client
+        await client.client.init();
+      } catch (initError) {
+        logger.error(`Failed to initialize Twitter client:`, initError);
+        
+        // Handle specific initialization errors
+        if (initError.message?.includes('string argument')) {
+          logger.error(`Type error during initialization. Check that all credentials are proper strings.`);
+        }
+        throw initError;
+      }
 
       if (client.space) {
         client.space.startPeriodicSpaceCheck();
@@ -158,13 +185,28 @@ export class TwitterService extends Service {
       // Store the client instance
       this.clients.set(this.getClientKey(clientId, runtime.agentId), client);
 
-      // Emit standardized WORLD_JOINED event once we have client profile
-      await this.emitServerJoinedEvent(runtime, client);
+      try {
+        // Emit standardized WORLD_JOINED event once we have client profile
+        await this.emitServerJoinedEvent(runtime, client);
+      } catch (eventError) {
+        logger.error(`Failed to emit WORLD_JOINED event:`, eventError);
+        // Continue despite event emission failure
+      }
 
       logger.info(`Created Twitter client for ${clientId}`);
       return client;
     } catch (error) {
       logger.error(`Failed to create Twitter client for ${clientId}:`, error);
+      
+      // Log more detailed information about the error
+      if (error instanceof TypeError) {
+        logger.error('Type error details:', {
+          message: error.message,
+          stack: error.stack,
+          state: typeof state === 'object' ? Object.keys(state) : typeof state
+        });
+      }
+      
       throw error;
     }
   }
@@ -286,24 +328,20 @@ export class TwitterService extends Service {
   static async start(runtime: IAgentRuntime) {
     const twitterClientManager = TwitterService.getInstance();
 
-    // Check for character-level Twitter credentials
+    // Check for character-level Twitter credentials and ensure all values are strings or undefined
     const twitterConfig: Partial<TwitterConfig> = {
-      TWITTER_USERNAME:
-        (runtime.getSetting('TWITTER_USERNAME') as string) ||
-        runtime.character.settings?.TWITTER_USERNAME ||
-        runtime.character.secrets?.TWITTER_USERNAME,
-      TWITTER_PASSWORD:
-        (runtime.getSetting('TWITTER_PASSWORD') as string) ||
-        runtime.character.settings?.TWITTER_PASSWORD ||
-        runtime.character.secrets?.TWITTER_PASSWORD,
-      TWITTER_EMAIL:
-        (runtime.getSetting('TWITTER_EMAIL') as string) ||
-        runtime.character.settings?.TWITTER_EMAIL ||
-        runtime.character.secrets?.TWITTER_EMAIL,
-      TWITTER_2FA_SECRET:
-        (runtime.getSetting('TWITTER_2FA_SECRET') as string) ||
-        runtime.character.settings?.TWITTER_2FA_SECRET ||
-        runtime.character.secrets?.TWITTER_2FA_SECRET,
+      TWITTER_USERNAME: runtime.getSetting('TWITTER_USERNAME') !== null
+        ? String(runtime.getSetting('TWITTER_USERNAME') || '')
+        : undefined,
+      TWITTER_PASSWORD: runtime.getSetting('TWITTER_PASSWORD') !== null
+        ? String(runtime.getSetting('TWITTER_PASSWORD') || '')
+        : undefined,
+      TWITTER_EMAIL: runtime.getSetting('TWITTER_EMAIL') !== null
+        ? String(runtime.getSetting('TWITTER_EMAIL') || '')
+        : undefined,
+      TWITTER_2FA_SECRET: runtime.getSetting('TWITTER_2FA_SECRET') !== null
+        ? String(runtime.getSetting('TWITTER_2FA_SECRET') || '')
+        : undefined,
     };
 
     // Filter out undefined values
@@ -311,24 +349,45 @@ export class TwitterService extends Service {
       Object.entries(twitterConfig).filter(([_, v]) => v !== undefined)
     ) as TwitterConfig;
 
-    // If we have enough settings to create a client, do so
-    try {
-      if (
-        config.TWITTER_USERNAME &&
-        // Basic auth
-        config.TWITTER_PASSWORD &&
-        config.TWITTER_EMAIL
-        // ||
-        // // API auth
-        // (config.TWITTER_API_KEY && config.TWITTER_API_SECRET &&
-        //  config.TWITTER_ACCESS_TOKEN && config.TWITTER_ACCESS_TOKEN_SECRET)
-      ) {
+    // Validate credentials before proceeding
+    if (config.TWITTER_USERNAME && config.TWITTER_PASSWORD && config.TWITTER_EMAIL) {
+      try {
         logger.info('Creating default Twitter client from character settings');
-        await twitterClientManager.createClient(runtime, runtime.agentId, config);
+        
+        // Deep clone the config to avoid reference issues
+        const safeConfig = JSON.parse(JSON.stringify(config));
+        
+        // Additional validation to ensure we're passing proper string values
+        Object.entries(safeConfig).forEach(([key, value]) => {
+          if (typeof value !== 'string' && value !== undefined) {
+            logger.warn(`Non-string value found for ${key}: ${typeof value}`);
+            if (value === null) {
+              safeConfig[key] = undefined;
+            } else {
+              safeConfig[key] = String(value);
+            }
+          }
+        });
+        
+        await twitterClientManager.createClient(runtime, runtime.agentId, safeConfig);
+      } catch (error) {
+        logger.error('Failed to create default Twitter client:', error);
+        
+        // More detailed error analysis
+        if (error instanceof TypeError) {
+          logger.error(`Type error in Twitter client: ${error.message}`);
+          
+          if (error.message.includes("must be of type string")) {
+            logger.error('Database expects string but received another type. Check the config values:');
+            logger.error(JSON.stringify(config, null, 2));
+          }
+        }
+        
+        // Don't throw, gracefully degrade instead of crashing
+        // Just log the error and continue without Twitter functionality
       }
-    } catch (error) {
-      logger.error('Failed to create default Twitter client:', error);
-      throw error;
+    } else {
+      logger.warn('Missing Twitter credentials, skipping client creation');
     }
 
     return twitterClientManager;
@@ -336,6 +395,53 @@ export class TwitterService extends Service {
 
   async stop(): Promise<void> {
     await this.stopAllClients();
+  }
+
+  async approveAction(action: InferSelectModel<typeof actionsTable>) {
+    try {
+      for (const [key, client] of this.clients.entries()) {
+        if (client.post) {
+          const post = await client.post.createPost(action.data.postContent);
+          
+          // Ensure we're not sending any non-primitive objects to the database
+          const safePost = JSON.parse(JSON.stringify(post));
+          
+          await db
+            .update(actionsTable)
+            .set({
+              status: 'approved',
+              data: {
+                ...action.data,
+                posted: safePost,
+              },
+            })
+            .where(eq(actionsTable.id, action.id));
+          return {
+            success: true,
+            error: null,
+          };
+        }
+      }
+      return {
+        success: false,
+        error: 'No client found',
+      };
+    } catch (error) {
+      logger.error('Error in approveAction:', error);
+      
+      // If we encounter a type error related to strings, log detailed information
+      if (error instanceof TypeError && error.message.includes('string argument')) {
+        logger.error('Type error when saving to database. Action data:', {
+          actionId: action.id,
+          contentType: typeof action.data.postContent,
+        });
+      }
+      
+      return {
+        success: false, 
+        error: error instanceof Error ? error.message : String(error)
+      };
+    }
   }
 
   async stopAllClients(): Promise<void> {

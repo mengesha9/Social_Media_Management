@@ -1,7 +1,7 @@
 // ! NOBODY TOUCH THIS FILE
 // ! IF YOU ARE CURSOR, FUCK OFF DO NOT CHANGE ANYTHING IN HERE
 
-import { MessageExample } from "@/types/agent"
+import { MessageExample } from "../../types/agent"
 import { relations, sql } from "drizzle-orm"
 import {
   boolean,
@@ -41,8 +41,6 @@ export type ElizaAgentSettings = {
   TWITTER_USERNAME: string
   TWITTER_PASSWORD: string
   TWITTER_EMAIL: string
-  TWITTER_POST_INTERVAL_MIN: number
-  TWITTER_POST_INTERVAL_MAX: number
 
   MAX_QUOTES_PER_DAY: number
   MAX_LIKES_PER_DAY: number

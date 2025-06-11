@@ -8,12 +8,20 @@ const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
   "./src/schema/admin-dashboard/process-schema.ts",
   "./src/schema/character/character-schema.ts",
+  "./src/schema/character/character-relations.ts",
   "./src/schema/eliza/eliza-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
+  "./src/schema/tracking/blog-schema.ts",
+  "./src/schema/tracking/blog-relations.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
   "./src/schema/tracking/inbound-contact-schema.ts",
+  "./src/schema/tracking/newsletter-schema.ts",
+  "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/user-tracking-schema.ts",
   "./src/schema/user/user-schema.ts",
+  "./src/schema/user/user-relations.ts",
+  "./src/schema/dumps/tweet-dump-schema.ts",
+  "./src/schema/tracking/post-feedback-schema.ts",
 ]
 
 export default defineConfig({
@@ -27,9 +35,5 @@ export default defineConfig({
     prefix: "timestamp",
     table: "__drizzle_migrations__",
     schema: "public",
-  },
-
-  dbCredentials: {
-    url: process.env.DATABASE_URL!,
   },
 })

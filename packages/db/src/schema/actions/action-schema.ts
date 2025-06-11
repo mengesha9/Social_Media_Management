@@ -15,6 +15,7 @@ export const actionStatusEnum = pgEnum("status", [
   "scheduled",
   "approved",
 ])
+
 export const actionTypeEnum = pgEnum("action_type", [
   "post",
   "quote",
@@ -27,6 +28,7 @@ export type ActionData = {
   postContent?: string
   replyContent?: string
   quoteContent?: string
+  posted?: any
   tweet: Tweet
 }
 

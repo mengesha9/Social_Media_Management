@@ -122,7 +122,7 @@ const runAgentTests = async (options: {
     }
 
     // Look for PostgreSQL URL in environment variables
-    const postgresUrl = process.env.POSTGRES_URL;
+    const postgresUrl = process.env.DATABASE_URL;
     console.info(`PostgreSQL URL: ${postgresUrl ? 'found' : 'not found'}`);
 
     // Create server instance

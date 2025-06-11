@@ -25,7 +25,7 @@ export default async function PaymentContent({ userId }: { userId?: string }) {
         .where(eq(usersTable.id, userId))
     }
 
-    return <PaymentSuccess userId={userId} />
+    return <PaymentSuccess />
   } catch {
     return <PaymentFailed />
   }

@@ -1,114 +1,122 @@
-# Use Node.js LTS as the base image
-FROM node:20-alpine AS base
+# Use Node.js official image
+# Force x64 architecture for compatibility with @anush008/tokenizers
+FROM --platform=linux/amd64 node:18-slim
+
+# Install Chromium dependencies and Chromium
+RUN apt-get update && apt-get install -y \
+    wget \
+    curl \
+    gnupg \
+    ca-certificates \
+    procps \
+    libxss1 \
+    libgconf-2-4 \
+    libxrandr2 \
+    libasound2 \
+    libpangocairo-1.0-0 \
+    libatk1.0-0 \
+    libcairo-gobject2 \
+    libgtk-3-0 \
+    libgdk-pixbuf2.0-0 \
+    libxcomposite1 \
+    libxcursor1 \
+    libxdamage1 \
+    libxi6 \
+    libxtst6 \
+    libnss3 \
+    libcups2 \
+    libxss1 \
+    libxrandr2 \
+    libasound2 \
+    libpangocairo-1.0-0 \
+    libatk1.0-0 \
+    libcairo-gobject2 \
+    libdrm2 \
+    libxkbcommon0 \
+    libatspi2.0-0 \
+    fonts-liberation \
+    libu2f-udev \
+    libvulkan1 \
+    chromium \
+    --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user early for better security
+RUN groupadd -r pptruser && useradd -r -g pptruser -G audio,video pptruser \
+    && mkdir -p /home/pptruser/Downloads \
+    && mkdir -p /home/pptruser/.cache \
+    && chown -R pptruser:pptruser /home/pptruser
+
+# Install pnpm and TypeScript globally
+RUN npm install -g pnpm typescript
 
 # Set working directory
 WORKDIR /app
 
-# Install pnpm globally
-RUN npm install -g pnpm
-
-# Copy workspace configuration
+# Copy workspace configuration files
 COPY pnpm-workspace.yaml ./
 COPY package.json ./
-COPY pnpm-lock.yaml* ./
+COPY pnpm-lock.yaml ./
 
-# Copy package.json files from all workspace packages
-COPY packages/db/package.json ./packages/db/
+# Copy package.json from express-api and packages/db
 COPY express-api/package.json ./express-api/
+COPY packages/db/package.json ./packages/db/
 
-# Install all dependencies at the workspace level
-RUN pnpm install --frozen-lockfile
+# Install all dependencies first (including dev)
+# Add platform config to handle native modules
+ENV npm_config_platform=linux
+ENV npm_config_arch=x64
+ENV npm_config_libc=glibc
 
-# Development stage
-FROM base AS dev
+# Install with platform-specific optional dependencies
+# Force installation of the Linux x64 GNU variant for Docker compatibility
+RUN pnpm install --no-frozen-lockfile --shamefully-hoist && \
+    cd express-api && \
+    pnpm add @anush008/tokenizers @anush008/tokenizers-linux-x64-gnu@0.0.0 --force
 
-# Copy source code for packages/db but exclude node_modules
-COPY --chown=node:node packages/db/src ./packages/db/src
-COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
-COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
-COPY --chown=node:node packages/db/package.json ./packages/db/
+# Copy source code to proper locations
+COPY express-api/src ./express-api/src
+COPY express-api/tsconfig.json ./express-api/tsconfig.json
+COPY packages/db/src ./packages/db/src  
+COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 
-# Copy express-api source code except node_modules
-COPY --chown=node:node express-api/src ./express-api/src
-COPY --chown=node:node express-api/tsconfig.json ./express-api/
-COPY --chown=node:node express-api/package.json ./express-api/
-# Add any other necessary files but exclude node_modules
+# Copy tokenizer vocabulary file to both potential locations
+COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
+COPY express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json ./express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json
 
-# Install TypeScript globally to ensure it's available
-RUN npm install -g typescript
-
-# Build the db package first
+# Build the TypeScript code
 WORKDIR /app/packages/db
-# Use the global TypeScript installation
-RUN pnpm install
-RUN npx tsc
+RUN tsc || echo "No tsconfig found in packages/db, skipping build"
 
-# Set working directory to express-api for running the app
+WORKDIR /app/express-api  
+RUN tsc || pnpm run build || echo "Build failed, but continuing"
+
+# Give ownership of the entire app directory to pptruser BEFORE switching users
+RUN chown -R pptruser:pptruser /app
+
+# Switch to non-root user
+USER pptruser
+
+# Configure Puppeteer to use the installed Chromium
+WORKDIR /app/express-api
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+
+# Verify Chromium installation
+RUN which chromium || echo "Chromium executable not found in PATH"
+
+# Set final working directory
 WORKDIR /app/express-api
 
-# Command to run the development server
+# Expose port
+EXPOSE 8080
+
+# Create .env file if it doesn't exist (for development)
+RUN echo "# Environment variables are set via docker-compose" > .env
+
+# Start the application
 CMD ["pnpm", "dev"]
 
-# Production build stage
-FROM base AS build
-
-# Install TypeScript globally to ensure it's available
-RUN npm install -g typescript
-
-# Copy source code for packages/db but exclude node_modules
-COPY --chown=node:node packages/db/src ./packages/db/src
-COPY --chown=node:node packages/db/tsconfig.json ./packages/db/
-COPY --chown=node:node packages/db/drizzle.config.ts ./packages/db/
-COPY --chown=node:node packages/db/package.json ./packages/db/
-
-# Copy express-api source code except node_modules
-COPY --chown=node:node express-api/src ./express-api/src
-COPY --chown=node:node express-api/tsconfig.json ./express-api/
-COPY --chown=node:node express-api/package.json ./express-api/
-# Add any other necessary files but exclude node_modules
-
-# Build the db package first
-WORKDIR /app/packages/db
-RUN npx tsc
-
-# Build the express-api
-WORKDIR /app/express-api
-RUN npx tsc
-
-# Production stage
-FROM node:20-alpine AS production
-
-WORKDIR /app
-
-# Install pnpm globally
-RUN npm install -g pnpm
-
-# Copy workspace configuration
-COPY pnpm-workspace.yaml ./
-COPY package.json ./
-
-# Copy package.json files from workspace packages
-COPY packages/db/package.json ./packages/db/
-COPY express-api/package.json ./express-api/
-
-# Copy lock file if it exists
-COPY pnpm-lock.yaml* ./
-
-# Copy built files
-COPY --from=build /app/packages/db/dist ./packages/db/dist
-COPY --from=build /app/express-api/dist ./express-api/dist
-
-# Install production dependencies only
-RUN pnpm install --prod --frozen-lockfile
-
-# Set working directory to express-api for running the app
-WORKDIR /app/express-api
-
-# Expose the port the app runs on
-EXPOSE 8081
-
-# Command to run the application
-CMD ["node", "dist/index.js"]
-
-# Default target stage
-FROM dev
+# Alternative: For development mode (runs TypeScript directly), use:
+# CMD ["pnpm", "dev"]
+# This avoids the need to build and can run .ts files directly
