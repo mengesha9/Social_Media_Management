@@ -21,7 +21,7 @@
     "baseUrl": "",
     "paths": {
       "@/*": ["*"],
-      "@squib/db": ["../packages/db/src"]
+      "@squib/db": ["../packages/db/dist"]
     },
     "preserveWatchOutput": true,
     "assumeChangesOnlyAffectDirectDependencies": true,
