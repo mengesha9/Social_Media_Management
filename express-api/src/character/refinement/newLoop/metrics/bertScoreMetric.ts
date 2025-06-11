@@ -22,16 +22,46 @@ function getTogetherClient(): Together {
   return together;
 }
 
-// Initialize tokenizer when module loads using top-level await
-await initializeBertTokenizer();
+// Track tokenizer initialization state
+let tokenizerInitialized = false;
+let tokenizerInitPromise: Promise<void> | null = null;
+
+async function ensureTokenizerInitialized(): Promise<void> {
+  if (tokenizerInitialized) {
+    return;
+  }
+
+  if (tokenizerInitPromise) {
+    await tokenizerInitPromise;
+    return;
+  }
+
+  tokenizerInitPromise = initializeBertTokenizer()
+    .then(() => {
+      tokenizerInitialized = true;
+      console.log("BERT tokenizer initialized successfully");
+    })
+    .catch((error) => {
+      console.error("Failed to initialize BERT tokenizer:", error);
+      // Don't set initialized to true, but clear the promise so it can retry
+      tokenizerInitPromise = null;
+      throw error;
+    });
+
+  await tokenizerInitPromise;
+}
 
 export class BERTScoreMetric implements EvaluationMetric {
   name = "BERT Score (Token-Level)";
   weight = 0.3; // Complementary weight to cosine similarity
 
+  // Cache for token embeddings to avoid re-computing
+  private embeddingCache = new Map<string, number[]>();
+
   private async tokenize(text: string): Promise<string[]> {
-    // Use proper BERT tokenizer
+    // Ensure tokenizer is initialized before use
     try {
+      await ensureTokenizerInitialized();
       return await tokenizeText(text);
     } catch (error) {
       console.error(
@@ -50,13 +80,63 @@ export class BERTScoreMetric implements EvaluationMetric {
   private async getTokenEmbeddings(tokens: string[]): Promise<number[][]> {
     if (tokens.length === 0) return [];
 
-    // Get embeddings for individual tokens
-    const response = await getTogetherClient().embeddings.create({
-      model: "togethercomputer/m2-bert-80M-8k-retrieval",
-      input: tokens,
-    });
+    // Check cache first
+    const uncachedTokens: string[] = [];
+    const cachedEmbeddings = new Map<string, number[]>();
 
-    return response.data.map((d) => d.embedding);
+    for (const token of tokens) {
+      if (this.embeddingCache.has(token)) {
+        cachedEmbeddings.set(token, this.embeddingCache.get(token)!);
+      } else {
+        uncachedTokens.push(token);
+      }
+    }
+
+    console.log(
+      `[BERT] Using ${cachedEmbeddings.size} cached embeddings, fetching ${uncachedTokens.length} new ones`
+    );
+
+    // Get embeddings for uncached tokens
+    const newEmbeddings: number[][] = [];
+    if (uncachedTokens.length > 0) {
+      const startTime = Date.now();
+
+      try {
+        // Batch tokens to avoid too many API calls
+        const batchSize = 100; // Process 100 tokens at a time
+
+        for (let i = 0; i < uncachedTokens.length; i += batchSize) {
+          const batch = uncachedTokens.slice(i, i + batchSize);
+          console.log(
+            `[BERT] Processing batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(uncachedTokens.length / batchSize)} (${batch.length} tokens)`
+          );
+
+          const response = await getTogetherClient().embeddings.create({
+            model: "togethercomputer/m2-bert-80M-8k-retrieval",
+            input: batch,
+          });
+
+          // Cache the new embeddings
+          batch.forEach((token, idx) => {
+            const embedding = response.data[idx].embedding;
+            this.embeddingCache.set(token, embedding);
+            newEmbeddings.push(embedding);
+          });
+        }
+
+        console.log(
+          `[BERT] New embeddings retrieved in ${Date.now() - startTime}ms`
+        );
+      } catch (error) {
+        console.error(`[BERT] Failed to get embeddings:`, error);
+        throw error;
+      }
+    }
+
+    // Return embeddings in the original order
+    return tokens.map(
+      (token) => cachedEmbeddings.get(token) || this.embeddingCache.get(token)!
+    );
   }
 
   private calculateTokenSimilarity(
@@ -94,11 +174,19 @@ export class BERTScoreMetric implements EvaluationMetric {
       return { precision: 0, recall: 0, f1: 0 };
     }
 
-    // Get embeddings for all tokens
-    const [genEmbeddings, refEmbeddings] = await Promise.all([
-      this.getTokenEmbeddings(genTokens),
-      this.getTokenEmbeddings(refTokens),
-    ]);
+    // Combine all tokens to get embeddings in one batch
+    const allTokens = [...new Set([...genTokens, ...refTokens])];
+    const tokenEmbeddings = await this.getTokenEmbeddings(allTokens);
+
+    // Create a map for quick lookup
+    const embeddingMap = new Map<string, number[]>();
+    allTokens.forEach((token, idx) => {
+      embeddingMap.set(token, tokenEmbeddings[idx]);
+    });
+
+    // Get embeddings for generated and reference tokens
+    const genEmbeddings = genTokens.map((token) => embeddingMap.get(token)!);
+    const refEmbeddings = refTokens.map((token) => embeddingMap.get(token)!);
 
     // Calculate precision: for each generated token, find max similarity with reference tokens
     let precisionSum = 0;
@@ -146,34 +234,61 @@ export class BERTScoreMetric implements EvaluationMetric {
     let totalF1 = 0;
     let count = 0;
 
-    // Calculate BERTScore for each adjective
-    for (const [adjective, genTweets] of Object.entries(generatedTweets)) {
-      const realAdjectiveTweets = adjectivesMap[adjective] || [];
+    // Process adjectives in parallel batches for speed
+    const adjectiveEntries = Object.entries(generatedTweets);
+    const batchSize = 5; // Process 5 adjectives at a time
 
-      let adjPrecision = 0;
-      let adjRecall = 0;
-      let adjF1 = 0;
-      let adjCount = 0;
+    for (let i = 0; i < adjectiveEntries.length; i += batchSize) {
+      const batch = adjectiveEntries.slice(i, i + batchSize);
+      console.log(
+        `[BERT] Processing adjective batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(adjectiveEntries.length / batchSize)}`
+      );
 
-      // Compare each generated tweet with each real tweet for this adjective
-      for (const genTweet of genTweets) {
-        for (const realTweet of realAdjectiveTweets) {
-          const score = await this.calculateBERTScore(genTweet, realTweet);
-          adjPrecision += score.precision;
-          adjRecall += score.recall;
-          adjF1 += score.f1;
-          adjCount++;
+      const batchPromises = batch.map(async ([adjective, genTweets]) => {
+        const realAdjectiveTweets = adjectivesMap[adjective] || [];
+
+        if (realAdjectiveTweets.length === 0 || genTweets.length === 0) {
+          return { adjective, score: null };
         }
-      }
 
-      if (adjCount > 0) {
-        scores[adjective] = {
-          precision: adjPrecision / adjCount,
-          recall: adjRecall / adjCount,
-          f1: adjF1 / adjCount,
-        };
-        totalF1 += scores[adjective].f1;
-        count++;
+        let adjPrecision = 0;
+        let adjRecall = 0;
+        let adjF1 = 0;
+        let adjCount = 0;
+
+        // Compare each generated tweet with each real tweet for this adjective
+        for (const genTweet of genTweets) {
+          for (const realTweet of realAdjectiveTweets) {
+            const score = await this.calculateBERTScore(genTweet, realTweet);
+            adjPrecision += score.precision;
+            adjRecall += score.recall;
+            adjF1 += score.f1;
+            adjCount++;
+          }
+        }
+
+        if (adjCount > 0) {
+          return {
+            adjective,
+            score: {
+              precision: adjPrecision / adjCount,
+              recall: adjRecall / adjCount,
+              f1: adjF1 / adjCount,
+            },
+          };
+        }
+        return { adjective, score: null };
+      });
+
+      const batchResults = await Promise.all(batchPromises);
+
+      // Process results
+      for (const result of batchResults) {
+        if (result.score) {
+          scores[result.adjective] = result.score;
+          totalF1 += result.score.f1;
+          count++;
+        }
       }
     }
 

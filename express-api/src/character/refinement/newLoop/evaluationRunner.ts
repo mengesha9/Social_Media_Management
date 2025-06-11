@@ -31,12 +31,67 @@ export class EvaluationRunner {
     generatedTweets: Record<string, string[]>,
     realTweets: string[]
   ): Promise<EvaluationResult> {
+    console.log(
+      `[EvaluationRunner] Starting evaluation with ${this.config.metrics.length} metrics`
+    );
+    const evaluationStartTime = Date.now();
+
     // Run all metrics in parallel for efficiency
-    const metricPromises = this.config.metrics.map((metric) =>
-      metric.evaluate(characterFile, adjectivesMap, generatedTweets, realTweets)
+    const metricPromises = this.config.metrics.map(async (metric) => {
+      const metricStartTime = Date.now();
+      console.log(
+        `[EvaluationRunner] Starting metric: ${metric.name} (weight: ${metric.weight})`
+      );
+
+      try {
+        const result = await metric.evaluate(
+          characterFile,
+          adjectivesMap,
+          generatedTweets,
+          realTweets
+        );
+
+        const metricEndTime = Date.now();
+        console.log(
+          `[EvaluationRunner] ${metric.name} completed in ${metricEndTime - metricStartTime}ms with score: ${result.score.toFixed(4)}`
+        );
+
+        return result;
+      } catch (error) {
+        const metricEndTime = Date.now();
+        console.error(
+          `[EvaluationRunner] ${metric.name} failed after ${metricEndTime - metricStartTime}ms:`,
+          error
+        );
+        // Return a failed metric result instead of throwing
+        return {
+          name: metric.name,
+          score: 0,
+          details: {
+            error: error instanceof Error ? error.message : "Unknown error",
+          },
+          insights: [
+            `${metric.name} failed to evaluate: ${error instanceof Error ? error.message : "Unknown error"}`,
+          ],
+        } as MetricResult;
+      }
+    });
+
+    console.log(
+      `[EvaluationRunner] Waiting for all ${metricPromises.length} metrics to complete...`
+    );
+    const metricResults = await Promise.all(metricPromises);
+    console.log(
+      `[EvaluationRunner] All metrics completed in ${Date.now() - evaluationStartTime}ms`
     );
 
-    const metricResults = await Promise.all(metricPromises);
+    // Filter out failed metrics for scoring
+    const successfulResults = metricResults.filter(
+      (result) => !result.details.error
+    );
+    console.log(
+      `[EvaluationRunner] ${successfulResults.length}/${metricResults.length} metrics succeeded`
+    );
 
     // Calculate weighted overall score
     let totalWeightedScore = 0;
@@ -46,11 +101,22 @@ export class EvaluationRunner {
       const result = metricResults[i];
       const metric = this.config.metrics[i];
 
+      // Skip failed metrics
+      if (result.details.error) {
+        console.warn(
+          `[EvaluationRunner] Skipping failed metric ${result.name} in score calculation`
+        );
+        continue;
+      }
+
       totalWeightedScore += result.score * metric.weight;
       totalWeight += metric.weight;
     }
 
     const overallScore = totalWeight > 0 ? totalWeightedScore / totalWeight : 0;
+    console.log(
+      `[EvaluationRunner] Overall weighted score: ${overallScore.toFixed(4)}`
+    );
 
     // Compile recommendations from all metrics
     const recommendations: string[] = [];
@@ -87,6 +153,10 @@ export class EvaluationRunner {
         `Priority: Focus on improving ${weakestMetric.name} (score: ${weakestMetric.score.toFixed(3)})`
       );
     }
+
+    console.log(
+      `[EvaluationRunner] Evaluation complete with ${recommendations.length} recommendations`
+    );
 
     return {
       overallScore,
