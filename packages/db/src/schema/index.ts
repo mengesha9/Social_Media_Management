@@ -8,6 +8,7 @@ import * as inboundContactSchema from "./tracking/inbound-contact-schema";
 import * as userTrackingSchema from "./tracking/user-tracking-schema";
 import * as businessTrackingSchema from "./tracking/business-tracking-schema";
 import * as newsletterSchema from "./tracking/newsletter-schema";
+import * as parsedDocumentsSchema from "./tracking/parsed-documents-schema";
 import * as blogSchema from "./tracking/blog-schema";
 import * as tweetDumpSchema from "./dumps/tweet-dump-schema";
 import * as postFeedbackSchema from "./tracking/post-feedback-schema";
@@ -23,6 +24,7 @@ export {
   newsletterSchema,
   userTrackingSchema,
   businessTrackingSchema,
+  parsedDocumentsSchema,
   blogSchema,
   tweetDumpSchema,
   postFeedbackSchema,
@@ -58,6 +60,7 @@ export const businessFinancialsTable =
 export const inboundContactTable = inboundContactSchema.inboundContactTable;
 
 export const newsletterTable = newsletterSchema.newsletterTable;
+export const parsedDocumentsTable = parsedDocumentsSchema.parsedDocumentsTable;
 export const blogTable = blogSchema.blogTable;
 export const blogRedirectsTable = blogSchema.blogRedirectsTable;
 

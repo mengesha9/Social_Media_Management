@@ -18,6 +18,7 @@ export type BusinessFile = {
   name: string
   path: string
   size: number
+  isImage?: boolean
 }
 
 export const businessesTable = pgTable("businesses", {
