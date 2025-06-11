@@ -1,14 +1,16 @@
 import React, { Dispatch, SetStateAction, useRef, useState } from "react"
 import { GeneratedPosts } from "../curation-client"
-import { BrainIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/utils/toast"
+import { UserIcon } from "lucide-react"
 
 interface PostFormCardProps {
+  type: "post" | "reply"
   post: {
     adjective: string
     topic: string
+    replyingTo?: string
     style: {
       post: string[]
       all: string[]
@@ -25,6 +27,7 @@ interface PostFormCardProps {
 }
 
 export default function PostFormCard({
+  type,
   post,
   setPostWithFeedback,
 }: PostFormCardProps) {
@@ -80,8 +83,29 @@ export default function PostFormCard({
   return (
     <div className="bg-background-elevated flex flex-col justify-between gap-4 rounded-lg border p-2 shadow-xs">
       <div className="flex flex-col">
-        <div className="bg-background rounded-md border px-3 py-2">
-          {post.post}
+        <div className="flex flex-col gap-2">
+          {type === "reply" && (
+            <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-3 py-2 text-sm text-[15px]">
+              <div className="flex items-center gap-2">
+                <div className="bg-accent text-muted-foreground rounded-full p-1">
+                  <UserIcon className="h-4 w-4" />
+                </div>
+                <p className="text-[15px] font-medium">Other user</p>
+              </div>
+              {post.replyingTo}
+            </div>
+          )}
+          <div
+            className={`bg-background flex flex-col gap-2 rounded-md border px-3 py-2 text-sm text-[15px]`}
+          >
+            <div className="flex items-center gap-2">
+              <div className="bg-accent text-muted-foreground rounded-full p-1">
+                <UserIcon className="h-4 w-4" />
+              </div>
+              <p className="text-[15px] font-medium">You</p>
+            </div>
+            {post.post}
+          </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {post.style.all.map((style) => (

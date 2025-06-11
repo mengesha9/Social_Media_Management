@@ -1,7 +1,6 @@
-import { relations } from "drizzle-orm";
-import { usersTable } from "../user/user-schema";
-import { charactersTable } from "./character-schema";
-import { characterCurationPostsTable } from "./character-curation-schema";
+import { relations } from "drizzle-orm"
+import { usersTable } from "../user/user-schema"
+import { charactersTable } from "./character-schema"
 
 export const characterRelations = relations(
   charactersTable,
@@ -10,6 +9,5 @@ export const characterRelations = relations(
       fields: [charactersTable.userId],
       references: [usersTable.id],
     }),
-    curationPosts: many(characterCurationPostsTable),
   })
-);
+)

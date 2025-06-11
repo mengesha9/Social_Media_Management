@@ -1,33 +1,19 @@
 "use client"
 import Logo from "@/components/interface/logo"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { AGENT_API_GENERATE_POSTS_URL } from "@/constants/api"
+  AGENT_API_GENERATE_POSTS_URL,
+  AGENT_API_GENERATE_REPLIES_URL,
+} from "@/constants/api"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { UserInfo } from "@/types/user"
 import {
   CalendarIcon,
   CheckIcon,
   MessageCircleIcon,
   PencilIcon,
-  RefreshCcw,
-  XIcon,
 } from "lucide-react"
-import React, {
-  Dispatch,
-  SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import React, { SetStateAction, useEffect, useState } from "react"
 import { z } from "zod"
 import PostForm from "./posts/post-form"
 
@@ -41,6 +27,26 @@ const generatedPostSchema = z.record(
         post: z.array(z.string()),
         all: z.array(z.string()),
       }),
+      post: z.string(),
+      thought: z.string(),
+      id: z.string(),
+      approved: z.boolean().nullable(),
+      feedback: z.string().nullable(),
+    })
+  )
+)
+
+const generatedReplySchema = z.record(
+  z.string(),
+  z.array(
+    z.object({
+      adjective: z.string(),
+      topic: z.string(),
+      style: z.object({
+        post: z.array(z.string()),
+        all: z.array(z.string()),
+      }),
+      replyingTo: z.string(),
       post: z.string(),
       thought: z.string(),
       id: z.string(),
@@ -66,7 +72,24 @@ export type GeneratedPosts = {
   }[]
 }
 
-export default function CurationClient({ user }: { user: UserInfo }) {
+export type GeneratedReplies = {
+  [key: string]: {
+    adjective: string
+    topic: string
+    style: {
+      post: string[]
+      all: string[]
+    }
+    replyingTo: string
+    post: string
+    thought: string
+    id: string
+    approved: boolean | null
+    feedback: string | null
+  }[]
+}
+
+export default function CurationClient() {
   const [currentView, setCurrentView] = useState<
     "posts" | "replies" | "schedule"
   >("posts")
@@ -78,6 +101,9 @@ export default function CurationClient({ user }: { user: UserInfo }) {
   })
   const [postWithFeedback, setPostWithFeedback] = useState<
     GeneratedPosts | "loading" | "error"
+  >("loading")
+  const [replyWithFeedback, setReplyWithFeedback] = useState<
+    GeneratedReplies | "loading" | "error"
   >("loading")
 
   useEffect(() => {
@@ -130,7 +156,57 @@ export default function CurationClient({ user }: { user: UserInfo }) {
         setPostWithFeedback("error")
       }
     }
+    const tryRepliesWithLocalStorage = async () => {
+      const replies = localStorage.getItem("generated-replies")
+      if (!replies) {
+        await getReplies()
+        return
+      }
+      try {
+        const storageParsed = JSON.parse(replies) as GeneratedReplies
+        const parsedReplies = generatedReplySchema.safeParse(storageParsed)
+        if (parsedReplies.success) {
+          const isCompleted = Object.values(parsedReplies.data).every((reply) =>
+            reply.every((r) => r.approved !== null)
+          )
+          setCompletedSteps((prev) => ({
+            ...prev,
+            replies: isCompleted,
+          }))
+          setReplyWithFeedback(parsedReplies.data as GeneratedReplies)
+        } else {
+          console.error(parsedReplies.error)
+          await getReplies()
+        }
+      } catch (error) {
+        console.error(error)
+        await getPosts()
+      }
+    }
+    const getReplies = async () => {
+      try {
+        const response = await fetchWithAuthClient(
+          AGENT_API_GENERATE_REPLIES_URL,
+          {
+            method: "POST",
+          }
+        )
+        if (!response.ok) {
+          console.error(response)
+          setReplyWithFeedback("error")
+          return
+        }
+        const data = await response.json()
+        localStorage.setItem("generated-replies", JSON.stringify(data.replies))
+        setReplyWithFeedback(data.replies as GeneratedReplies)
+        console.log(data.replies)
+      } catch (error) {
+        console.error(error)
+        setReplyWithFeedback("error")
+      }
+    }
     tryPostsWithLocalStorage()
+    tryRepliesWithLocalStorage()
   }, [])
 
   const handleViewChange = (view: "posts" | "replies" | "schedule") => {
@@ -151,6 +227,19 @@ export default function CurationClient({ user }: { user: UserInfo }) {
     setPostWithFeedback(newValue)
     if (newValue !== "loading" && newValue !== "error") {
       localStorage.setItem("generated-posts", JSON.stringify(newValue))
+    }
+  }
+
+  const handleChangeReplyFeedback = (
+    replyFeedback: SetStateAction<GeneratedReplies | "loading" | "error">
+  ) => {
+    const newValue =
+      typeof replyFeedback === "function"
+        ? replyFeedback(replyWithFeedback)
+        : replyFeedback
+    setReplyWithFeedback(newValue)
+    if (newValue !== "loading" && newValue !== "error") {
+      localStorage.setItem("generated-replies", JSON.stringify(newValue))
     }
   }
 
@@ -184,10 +273,25 @@ export default function CurationClient({ user }: { user: UserInfo }) {
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
               <PostForm
+                type="post"
                 setCompletedSteps={setCompletedSteps}
                 postWithFeedback={postWithFeedback}
                 setPostWithFeedback={handleChangePostFeedback}
                 isPostCompleted={completedSteps.posts}
+              />
+            </div>
+          )}
+          {currentView === "replies" && (
+            <div
+              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
+            >
+              <PostForm
+                type="reply"
+                setCompletedSteps={setCompletedSteps}
+                postWithFeedback={replyWithFeedback}
+                // @ts-ignore -- theres def some ts magic we could do here, but im not gonna
+                setPostWithFeedback={handleChangeReplyFeedback}
+                isPostCompleted={completedSteps.replies}
               />
             </div>
           )}

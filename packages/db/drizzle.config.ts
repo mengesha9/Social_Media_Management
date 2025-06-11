@@ -8,7 +8,6 @@ const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
   "./src/schema/admin-dashboard/process-schema.ts",
   "./src/schema/character/character-schema.ts",
-  "./src/schema/character/character-curation-schema.ts",
   "./src/schema/character/character-relations.ts",
   "./src/schema/eliza/eliza-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
