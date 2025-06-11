@@ -1,22 +1,42 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { eq } from "@squib/db"
+import { db, usersTable } from "@squib/db"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
+  
   const { searchParams } = new URL(request.url)
   const target = searchParams.get("target")
+  
+
+  if (!target) {
+      return NextResponse.json(
+        { data: false, error: "Target plan is required" },
+        { status: 400 }
+      )
+  }
 
   const { data: user, error } = await getUserInfo()
 
   if (error || !user) {
-    return NextResponse.json(
-      { error: "User not found", data: null },
-      { status: 500 }
-    )
+      return NextResponse.json(
+        { data: false, error: "User not found" },
+        { status: 401 }
+      )
   }
 
-  if (user.plan === target) {
-    if (user.metadata.pending_access === 0) {
+
+  try {
+    await db
+      .update(usersTable)
+      .set({
+        plan: target as "monthly" | "free",
+      })
+      .where(eq(usersTable.id, user.id))
+
+
+      if (user.metadata.pending_access === 0) {
       const supabase = await createClient()
       const { error: supabaseError } = await supabase.auth.updateUser({
         data: {
@@ -25,15 +45,21 @@ export async function GET(request: Request) {
         },
       })
       if (supabaseError) {
-        console.error(supabaseError)
         return NextResponse.json(
-          { error: "Failed to update user", data: null },
+          { data: false, error: "Failed to update user metadata" },
           { status: 500 }
         )
       }
     }
-    return NextResponse.json({ data: true, error: null })
-  } else {
-    return NextResponse.json({ data: false, error: null })
+
+    return NextResponse.json(
+      { data: true, error: null },
+      { status: 200 }
+    )
+  } catch {
+    return NextResponse.json(
+      { data: false, error: "Failed to update user plan" },
+      { status: 500 }
+    )
   }
 }

@@ -1,32 +1,43 @@
+"use server"
 import { buttonVariants } from "@/components/ui/button"
 import { CheckIcon, X } from "lucide-react"
 import Link from "next/link"
 import React from "react"
 
-interface PaymentProviderProps {
-  userId: string
-}
+import { eq } from "@squib/db"
+import { usersTable } from "@squib/db"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { db } from "@squib/db"
+import { redirect } from "next/navigation"
 
-export const PaymentSuccess: React.FC<PaymentProviderProps> = ({ userId }) => {
+export const PaymentSuccess = async () => {
+  const {data:user, error} = await getUserInfo()
+if (error || !user) {
+  return <PaymentFailed error={error} />
+}
+  await db.update(usersTable).set({
+    plan: "monthly",
+  }).where(eq(usersTable.id, user.id))
+  
+setTimeout(() => {
+  redirect("/dashboard/settings/subscription")
+}, 4000)
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
         <h1 className="mb-6 text-center text-2xl font-bold">
-          Payment Verification
+          Payment Successful
         </h1>
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-green-300 bg-green-100 dark:bg-green-900">
             <CheckIcon className="h-6 w-6 text-green-600 dark:text-green-300" />
           </div>
-          <p className="text-muted-foreground mb-4">
-            Payment verification successful for user ID:{" "}
-            <span className="font-mono">{userId}</span>
-          </p>
           <Link
             className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
-            href="/dashboard/overview"
+            href="/dashboard/settings/subscription"
           >
-            Go to Dashboard
+            Back 
           </Link>
         </div>
       </div>
@@ -34,12 +45,12 @@ export const PaymentSuccess: React.FC<PaymentProviderProps> = ({ userId }) => {
   )
 }
 
-export const PaymentFailed: React.FC<{ error?: string }> = ({ error }) => {
+export const PaymentFailed = async ({ error }: { error?: string }) => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
         <h1 className="mb-6 text-center text-2xl font-bold">
-          Payment Verification
+          Payment Verification Failed
         </h1>
         <div className="text-center">
           <div className="bg-destructive-background border-destructive-border mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
@@ -50,9 +61,9 @@ export const PaymentFailed: React.FC<{ error?: string }> = ({ error }) => {
           </p>
           <Link
             className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
-            href="/login"
+            href="/dashboard/settings/subscription"
           >
-            Go to Login
+            Go to Subscription
           </Link>
         </div>
       </div>
@@ -60,6 +71,3 @@ export const PaymentFailed: React.FC<{ error?: string }> = ({ error }) => {
   )
 }
 
-// Keep the default export for backward compatibility
-const PaymentProvider: React.FC<PaymentProviderProps> = PaymentSuccess
-export default PaymentProvider

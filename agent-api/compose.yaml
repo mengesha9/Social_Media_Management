@@ -180,8 +180,9 @@ services:
       - FIREBASE_ADMIN_PRIVATE_KEY
       - CLIENT_CERT_URL
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
-      - EXPRESS_SECRET=express-secret
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
+      - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
+      - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
+      # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       - SERVICE_KEY
       - NEXT_PUBLIC_SUPABASE_URL
@@ -366,7 +367,7 @@ services:
       - PORT=8081
       # uncomment below for local dev
       - SUPABASE_URL=http://127.0.0.1:54321
-      - EXPRESS_SECRET=express-secret
+      - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
