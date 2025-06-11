@@ -8,7 +8,96 @@ importers:
 
   .: {}
 
-  Frontend:
+  express-api:
+    dependencies:
+      '@anush008/tokenizers':
+        specifier: ^0.0.0
+        version: 0.0.0
+      '@squib/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      cors:
+        specifier: ^2.8.5
+        version: 2.8.5
+      dotenv:
+        specifier: ^16.5.0
+        version: 16.5.0
+      drizzle-orm:
+        specifier: ^0.42.0
+        version: 0.42.0(@types/pg@8.15.4)(pg@8.16.0)(postgres@3.4.7)
+      express:
+        specifier: ^5.1.0
+        version: 5.1.0
+      nodemon:
+        specifier: ^3.1.10
+        version: 3.1.10
+      puppeteer:
+        specifier: ^24.9.0
+        version: 24.10.0(typescript@5.8.3)
+      puppeteer-extra:
+        specifier: ^3.3.6
+        version: 3.3.6(puppeteer-core@24.10.0)(puppeteer@24.10.0(typescript@5.8.3))
+      puppeteer-extra-plugin-stealth:
+        specifier: ^2.11.2
+        version: 2.11.2(puppeteer-extra@3.3.6(puppeteer-core@24.10.0)(puppeteer@24.10.0(typescript@5.8.3)))
+      rettiwt-api:
+        specifier: ^5.0.1
+        version: 5.0.1
+      stripe:
+        specifier: ^17.7.0
+        version: 17.7.0
+      together-ai:
+        specifier: ^0.16.0
+        version: 0.16.0
+      tsx:
+        specifier: ^4.19.3
+        version: 4.19.4
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.56
+      zod-to-json-schema:
+        specifier: ^3.24.5
+        version: 3.24.5(zod@3.25.56)
+    devDependencies:
+      '@types/cors':
+        specifier: ^2.8.17
+        version: 2.8.19
+      '@types/express':
+        specifier: ^4.17.21
+        version: 4.17.23
+      '@types/node':
+        specifier: ^20.10.5
+        version: 20.19.0
+      '@types/swagger-jsdoc':
+        specifier: ^6.0.4
+        version: 6.0.4
+      '@types/swagger-ui-express':
+        specifier: ^4.1.8
+        version: 4.1.8
+      swagger-jsdoc:
+        specifier: ^6.2.8
+        version: 6.2.8(openapi-types@12.1.3)
+      swagger-ui-express:
+        specifier: ^5.0.1
+        version: 5.0.1(express@5.1.0)
+      ts-node-dev:
+        specifier: ^2.0.0
+        version: 2.0.0(@types/node@20.19.0)(typescript@5.8.3)
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
+    optionalDependencies:
+      '@anush008/tokenizers-darwin-universal':
+        specifier: 0.0.0
+        version: 0.0.0
+      '@anush008/tokenizers-linux-x64-gnu':
+        specifier: 0.0.0
+        version: 0.0.0
+      '@anush008/tokenizers-win32-x64-msvc':
+        specifier: 0.0.0
+        version: 0.0.0
+
+  frontend:
     dependencies:
       '@calcom/embed-react':
         specifier: ^1.5.3
@@ -116,8 +205,8 @@ importers:
         specifier: ^1.4.2
         version: 1.4.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       lucide-react:
-        specifier: ^0.487.0
-        version: 0.487.0(react@19.1.0)
+        specifier: ^0.514.0
+        version: 0.514.0(react@19.1.0)
       motion:
         specifier: ^12.6.3
         version: 12.16.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -177,7 +266,7 @@ importers:
         version: 2.0.5(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       tailwind-merge:
         specifier: ^3.1.0
-        version: 3.3.0
+        version: 3.3.1
       tw-animate-css:
         specifier: ^1.2.5
         version: 1.3.4
@@ -192,7 +281,7 @@ importers:
         version: 1.1.2(@types/react-dom@19.1.6(@types/react@19.1.7))(@types/react@19.1.7)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       zod:
         specifier: ^3.25.56
-        version: 3.25.57
+        version: 3.25.56
     devDependencies:
       '@eslint/eslintrc':
         specifier: ^3
@@ -254,95 +343,6 @@ importers:
       typescript-eslint:
         specifier: ^8.32.0
         version: 8.34.0(eslint@9.28.0(jiti@2.4.2))(typescript@5.8.3)
-
-  express-api:
-    dependencies:
-      '@anush008/tokenizers':
-        specifier: ^0.0.0
-        version: 0.0.0
-      '@squib/db':
-        specifier: workspace:*
-        version: link:../packages/db
-      cors:
-        specifier: ^2.8.5
-        version: 2.8.5
-      dotenv:
-        specifier: ^16.5.0
-        version: 16.5.0
-      drizzle-orm:
-        specifier: ^0.42.0
-        version: 0.42.0(@types/pg@8.15.4)(pg@8.16.0)(postgres@3.4.7)
-      express:
-        specifier: ^5.1.0
-        version: 5.1.0
-      nodemon:
-        specifier: ^3.1.10
-        version: 3.1.10
-      puppeteer:
-        specifier: ^24.9.0
-        version: 24.10.0(typescript@5.8.3)
-      puppeteer-extra:
-        specifier: ^3.3.6
-        version: 3.3.6(puppeteer-core@24.10.0)(puppeteer@24.10.0(typescript@5.8.3))
-      puppeteer-extra-plugin-stealth:
-        specifier: ^2.11.2
-        version: 2.11.2(puppeteer-extra@3.3.6(puppeteer-core@24.10.0)(puppeteer@24.10.0(typescript@5.8.3)))
-      rettiwt-api:
-        specifier: ^5.0.1
-        version: 5.0.1
-      stripe:
-        specifier: ^17.7.0
-        version: 17.7.0
-      together-ai:
-        specifier: ^0.16.0
-        version: 0.16.0
-      tsx:
-        specifier: ^4.19.3
-        version: 4.19.4
-      zod:
-        specifier: ^3.24.2
-        version: 3.25.57
-      zod-to-json-schema:
-        specifier: ^3.24.5
-        version: 3.24.5(zod@3.25.57)
-    devDependencies:
-      '@types/cors':
-        specifier: ^2.8.17
-        version: 2.8.19
-      '@types/express':
-        specifier: ^4.17.21
-        version: 4.17.23
-      '@types/node':
-        specifier: ^20.10.5
-        version: 20.19.0
-      '@types/swagger-jsdoc':
-        specifier: ^6.0.4
-        version: 6.0.4
-      '@types/swagger-ui-express':
-        specifier: ^4.1.8
-        version: 4.1.8
-      swagger-jsdoc:
-        specifier: ^6.2.8
-        version: 6.2.8(openapi-types@12.1.3)
-      swagger-ui-express:
-        specifier: ^5.0.1
-        version: 5.0.1(express@5.1.0)
-      ts-node-dev:
-        specifier: ^2.0.0
-        version: 2.0.0(@types/node@20.19.0)(typescript@5.8.3)
-      typescript:
-        specifier: ^5.3.3
-        version: 5.8.3
-    optionalDependencies:
-      '@anush008/tokenizers-darwin-universal':
-        specifier: 0.0.0
-        version: 0.0.0
-      '@anush008/tokenizers-linux-x64-gnu':
-        specifier: 0.0.0
-        version: 0.0.0
-      '@anush008/tokenizers-win32-x64-msvc':
-        specifier: 0.0.0
-        version: 0.0.0
 
   packages/db:
     dependencies:
@@ -3803,8 +3803,8 @@ packages:
     resolution: {integrity: sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==}
     engines: {node: '>=12'}
 
-  lucide-react@0.487.0:
-    resolution: {integrity: sha512-aKqhOQ+YmFnwq8dWgGjOuLc8V1R9/c/yOd+zDY4+ohsR2Jo05lSGc3WsstYPIzcTpeosN7LoCkLReUUITvaIvw==}
+  lucide-react@0.514.0:
+    resolution: {integrity: sha512-HXD0OAMd+JM2xCjlwG1EGW9Nuab64dhjO3+MvdyD+pSUeOTBaVAPhQblKIYmmX4RyBYbdzW0VWnJpjJmxWGr6w==}
     peerDependencies:
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
@@ -4815,8 +4815,8 @@ packages:
     resolution: {integrity: sha512-HehCEsotFqbPW9sJ8WVYB6UbmIMv7kUUORIF2Nncq4VQvBfNBLibW9YZR5dlYCSUhwcD628pRllm7n+E+YTzJw==}
     engines: {node: '>= 14'}
 
-  socks@2.8.5:
-    resolution: {integrity: sha512-iF+tNDQla22geJdTyJB1wM/qrX9DMRwWrciEPwWLPRWAUEM8sQiyxgckLxWT1f7+9VabJS0jTGGr4QgBuvi6Ww==}
+  socks@2.8.4:
+    resolution: {integrity: sha512-D3YaD0aRxR3mEcqnidIs7ReYJFVzWdd6fXJYUM8ixcQcJRGTka/b3saV0KflYhyVJXKhb947GndU35SxYNResQ==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
   sonner@2.0.5:
@@ -4984,8 +4984,8 @@ packages:
     peerDependencies:
       express: '>=4.0.0 || >=5.0.0-beta'
 
-  tailwind-merge@3.3.0:
-    resolution: {integrity: sha512-fyW/pEfcQSiigd5SNn0nApUOxx0zB/dm6UDU/rEwc2c3sX2smWUNbapHv+QRqLGVp9GWX3THIa7MUGPo+YkDzQ==}
+  tailwind-merge@3.3.1:
+    resolution: {integrity: sha512-gBXpgUm/3rp1lMZZrM/w7D8GKqshif0zAymAhbCyIt8KMe+0v9DQ7cdYLR4FHH/cKpdTXb+A/tKKU3eolfsI+g==}
 
   tailwindcss@4.1.8:
     resolution: {integrity: sha512-kjeW8gjdxasbmFKpVGrGd5T4i40mV5J2Rasw48QARfYeQ8YS9x02ON9SFWax3Qf616rt4Cp3nVNIj6Hd1mP3og==}
@@ -5366,8 +5366,8 @@ packages:
     peerDependencies:
       zod: ^3.24.1
 
-  zod@3.25.57:
-    resolution: {integrity: sha512-6tgzLuwVST5oLUxXTmBqoinKMd3JeesgbgseXeFasKKj8Q1FCZrHnbqJOyiEvr4cVAlbug+CgIsmJ8cl/pU5FA==}
+  zod@3.25.56:
+    resolution: {integrity: sha512-rd6eEF3BTNvQnR2e2wwolfTmUTnp70aUTqr0oaGbHifzC3BKJsoV+Gat8vxUMR1hwOKBs6El+qWehrHbCpW6SQ==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -7272,7 +7272,7 @@ snapshots:
     dependencies:
       devtools-protocol: 0.0.1452169
       mitt: 3.0.1
-      zod: 3.25.57
+      zod: 3.25.56
 
   ci-info@4.2.0: {}
 
@@ -8874,7 +8874,7 @@ snapshots:
 
   lru-cache@7.18.3: {}
 
-  lucide-react@0.487.0(react@19.1.0):
+  lucide-react@0.514.0(react@19.1.0):
     dependencies:
       react: 19.1.0
 
@@ -10096,11 +10096,11 @@ snapshots:
     dependencies:
       agent-base: 7.1.3
       debug: 4.4.1(supports-color@5.5.0)
-      socks: 2.8.5
+      socks: 2.8.4
     transitivePeerDependencies:
       - supports-color
 
-  socks@2.8.5:
+  socks@2.8.4:
     dependencies:
       ip-address: 9.0.5
       smart-buffer: 4.2.0
@@ -10284,7 +10284,7 @@ snapshots:
       express: 5.1.0
       swagger-ui-dist: 5.24.0
 
-  tailwind-merge@3.3.0: {}
+  tailwind-merge@3.3.1: {}
 
   tailwindcss@4.1.8: {}
 
@@ -10765,10 +10765,10 @@ snapshots:
     optionalDependencies:
       commander: 9.5.0
 
-  zod-to-json-schema@3.24.5(zod@3.25.57):
+  zod-to-json-schema@3.24.5(zod@3.25.56):
     dependencies:
-      zod: 3.25.57
+      zod: 3.25.56
 
-  zod@3.25.57: {}
+  zod@3.25.56: {}
 
   zwitch@2.0.4: {}

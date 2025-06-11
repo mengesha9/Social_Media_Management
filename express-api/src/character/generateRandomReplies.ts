@@ -1,8 +1,6 @@
 import { charactersTable, InferSelectModel } from "@squib/db"
 import Together from "together-ai"
 import { parsePostResponse } from "./generateRandomPosts"
-import z from "zod"
-import zodToJsonSchema from "zod-to-json-schema"
 import crypto from "crypto"
 
 type CharacterFile = InferSelectModel<typeof charactersTable>
@@ -26,16 +24,8 @@ const togetherConfig = {
   frequency_penalty: 0.5,
 }
 
-const randomUserPromptsSchema = z.string()
-const jsonSchema = zodToJsonSchema(randomUserPromptsSchema, {
-  target: "openAi",
-})
-
-const createRandomUserPrompts = (
-  randomTopic: string,
-  randomAdjective: string
-) => {
-  return `# Task: Create a post in the voice and style and perspective of a random twitter user about ${randomTopic} with the adjective ${randomAdjective}.
+const createRandomUserPrompts = (randomAdjective: string) => {
+  return `# Task: Create a post in the voice and style and perspective of a random twitter user. Use the adjective ${randomAdjective} to determine the users mood/perspective. The user can be posting about anything.
 
 Remember, you are mimicking a twitter user. You should talk as someone who is posting about the topic and the adjective in a way that is accurate to an average twitter user.
 
@@ -43,14 +33,22 @@ Assume the user has knowledge of the topic and speak with the adjective as influ
 }
 
 const createReplyPrompt = (characterFile: CharacterFile, tweet: string) => {
-  const randomTopic =
-    characterFile.knowledge[
-      Math.floor(Math.random() * characterFile.knowledge.length)
-    ]
   const randomAdjective =
     characterFile.adjectives[
       Math.floor(Math.random() * characterFile.adjectives.length)
     ]
+  // choose 2 from style.all randomly
+  const randomStyles = characterFile.style.all
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
+  // choose 2 from style.post randomly
+  const randomPostStyles = characterFile.style.post
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
+  // choose 2 from style.chat randomly
+  const randomChatStyles = characterFile.style.chat
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
   const prompt = `# Task: Create a reply to a tweet in the voice and style and perspective of ${characterFile.name} @${characterFile.username}.
 
     Example task outputs:
@@ -82,7 +80,7 @@ const createReplyPrompt = (characterFile: CharacterFile, tweet: string) => {
     ## ${characterFile.name} knows about: ${characterFile.knowledge.join(", ")}
     
     # Reply directions for ${characterFile.name}:
-    ${characterFile.style.post.join(", ")}, ${characterFile.style.all.join(", ")}, ${characterFile.style.chat.join(", ")}
+    ${randomPostStyles.join(", ")}, ${randomStyles.join(", ")}, ${randomChatStyles.join(", ")}
     
     # Example posts for ${characterFile.name}:
     ${characterFile.postExamples.join("\n")}
@@ -93,7 +91,7 @@ const createReplyPrompt = (characterFile: CharacterFile, tweet: string) => {
     # Example posts
     ${characterFile.postExamples.join("\n")}
     
-    Write a reply to a tweet that is ${randomAdjective} about ${randomTopic} (without mentioning ${randomTopic} directly), from the perspective of ${characterFile.name}. Do not add commentary or acknowledge this request, just write the post.
+    Write a reply to a tweet that is ${randomAdjective} about the tweet from the perspective of ${characterFile.name}. Do not add commentary or acknowledge this request, just write the post.
     Your response should be 1, 2, or 3 sentences (choose the length at random).
     Your response should not contain any questions. Brief, concise statements only. The total character count MUST be less than 280. No emojis. Use \\n\\n (double spaces) between statements if there are multiple statements in your response.
     
@@ -113,89 +111,130 @@ const createReplyPrompt = (characterFile: CharacterFile, tweet: string) => {
 
   return {
     prompt,
-    randomTopic,
-    randomAdjective,
+    adjective: randomAdjective,
+    style: {
+      post: randomPostStyles,
+      all: randomStyles,
+      chat: randomChatStyles,
+    },
   }
 }
 
 export const generateRandomReplies = async (characterFile: CharacterFile) => {
-  // first we are going to generate 10 random tweets. The only context these will have is a random topic and adjective.
-  // they will abstractly be pretending to be a twitter user making a post about the topic.
-  const randomTopic =
-    characterFile.knowledge[
-      Math.floor(Math.random() * characterFile.knowledge.length)
-    ]
-  const randomAdjective =
-    characterFile.adjectives[
-      Math.floor(Math.random() * characterFile.adjectives.length)
-    ]
+  // randomly choose 5 topics (same as generateRandomPosts)
+  const randomTopics = characterFile.topics
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 5)
 
-  const togetherPromises = Array.from({ length: 10 }, async () => {
-    const prompt = createRandomUserPrompts(randomTopic, randomAdjective)
+  const togetherPromises = randomTopics.map(async (topic) => {
+    // we will generate 6 replies for each topic, similar to generateRandomPosts
+    const replies = await Promise.all(
+      Array.from({ length: 6 }, async (_, i) => {
+        // First generate a random user tweet about this topic
 
-    const response = await together.chat.completions.create({
-      ...togetherConfig,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Only answer in JSON. Only return the JSON array of posts, nothing else.",
-        },
-        { role: "user", content: prompt },
-      ],
-      response_format: {
-        type: "json_object",
-        schema: jsonSchema,
-      },
-    })
-    return {
-      response,
-    }
-  })
-  const results = await Promise.all(togetherPromises)
-  const parsedReplies = results.map((result) => {
-    if (
-      result.response.choices[0].message &&
-      result.response.choices[0].message.content
-    ) {
-      const parsedResponse = JSON.parse(
-        result.response.choices[0].message.content
-      ) as string
-      return parsedResponse
-    } else {
-      console.error("No message in response", result)
-      return null
-    }
-  })
-  const filteredReplies = parsedReplies.filter((reply) => reply !== null)
-  const replies = await Promise.all(
-    filteredReplies.map(async (reply) => {
-      const { prompt, randomTopic, randomAdjective } = createReplyPrompt(
-        characterFile,
-        reply
-      )
-      const randomUUID = crypto.randomUUID()
-      const response = await together.chat.completions.create({
-        ...togetherConfig,
-        messages: [{ role: "user", content: prompt }],
-      })
-      if (response.choices[0].message && response.choices[0].message.content) {
-        const parsedResponse = parsePostResponse(
-          response.choices[0].message.content
-        )
-        return {
-          randomTopic,
-          randomAdjective,
-          initialPost: reply,
-          generatedReply: parsedResponse?.post,
-          thought: parsedResponse?.thought,
-          randomUUID: randomUUID,
+        const randomAdjective =
+          characterFile.adjectives[
+            Math.floor(Math.random() * characterFile.adjectives.length)
+          ]
+        const userTweetPrompt = createRandomUserPrompts(randomAdjective)
+
+        // bc the random uuid seems to be based on cpu clock
+        await new Promise((resolve) => setTimeout(resolve, i * 10))
+
+        // Generate the random user tweet to reply to
+        const userTweetResponse = await together.chat.completions.create({
+          ...togetherConfig,
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are generating a single tweet from a random Twitter user. Return only the tweet text, nothing else. Do not include any explanantion or special formatting. Do not include any special characters or newlines or formatting of any kind.",
+            },
+            { role: "user", content: userTweetPrompt },
+          ],
+        })
+
+        if (!userTweetResponse.choices[0].message?.content) {
+          console.error("No message in user tweet response", userTweetResponse)
+          return null
         }
-      } else {
-        console.error("No message in response", response)
-        return null
+
+        const userTweet = userTweetResponse.choices[0].message.content
+
+        // Now generate the reply to this tweet
+        const { prompt, adjective, style } = createReplyPrompt(
+          characterFile,
+          userTweet
+        )
+        const randomUUID = crypto.randomUUID()
+
+        const replyResponse = await together.chat.completions.create({
+          ...togetherConfig,
+          messages: [{ role: "user", content: prompt }],
+        })
+
+        if (replyResponse.choices[0].message?.content) {
+          const parsedResponse = parsePostResponse(
+            replyResponse.choices[0].message.content
+          )
+          return {
+            topic: topic,
+            adjective: adjective,
+            style: style,
+            replyingTo: userTweet,
+            post: parsedResponse?.post,
+            thought: parsedResponse?.thought,
+            id: randomUUID,
+          }
+        } else {
+          console.error("No message in reply response", replyResponse)
+          return null
+        }
+      })
+    )
+    return replies
+  })
+
+  const results = await Promise.all(togetherPromises)
+
+  let returnedReplies: {
+    [key: string]: {
+      adjective: string
+      topic: string
+      replyingTo: string
+      style: {
+        post: string[]
+        all: string[]
+        chat: string[]
+      }
+      post: string | undefined
+      thought: string | undefined
+      id: string
+      approved: boolean | null
+      feedback: string | null
+    }[]
+  } = {}
+
+  results.forEach((result) => {
+    result.forEach((reply) => {
+      if (reply) {
+        if (!returnedReplies[reply.topic]) {
+          returnedReplies[reply.topic] = []
+        }
+        returnedReplies[reply.topic].push({
+          topic: reply.topic,
+          adjective: reply.adjective,
+          replyingTo: reply.replyingTo,
+          style: reply.style,
+          post: reply.post,
+          thought: reply.thought,
+          id: reply.id,
+          approved: null,
+          feedback: null,
+        })
       }
     })
-  )
-  return replies
+  })
+
+  return returnedReplies
 }

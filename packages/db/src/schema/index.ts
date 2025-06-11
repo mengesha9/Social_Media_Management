@@ -2,7 +2,6 @@ import * as actionSchema from "./actions/action-schema"
 import * as userSchema from "./user/user-schema"
 import * as metricsSchema from "./metrics/metrics-schema"
 import * as characterSchema from "./character/character-schema"
-import * as characterCurationSchema from "./character/character-curation-schema"
 import * as elizaSchema from "./eliza/eliza-schema"
 import * as processSchema from "./admin-dashboard/process-schema"
 import * as inboundContactSchema from "./tracking/inbound-contact-schema"
@@ -18,7 +17,6 @@ export {
   userSchema,
   metricsSchema,
   characterSchema,
-  characterCurationSchema,
   elizaSchema,
   processSchema,
   inboundContactSchema,
@@ -37,8 +35,6 @@ export const actionTypeEnum = actionSchema.actionTypeEnum
 export const processTable = processSchema.processTable
 
 export const charactersTable = characterSchema.charactersTable
-export const characterCurationPostsTable =
-  characterCurationSchema.characterCurationPostsTable
 
 export const elizaAgentTable = elizaSchema.elizaAgentTable
 export const elizaCacheTable = elizaSchema.elizaCacheTable
