@@ -239,6 +239,7 @@ const Content5 = React.memo(() => {
       y: number
       isScanned: boolean
       canBeScanned: boolean
+      rejected: boolean
     }>
   >([])
   const [currentLeadIndex, setCurrentLeadIndex] = useState<number>(0)
@@ -380,10 +381,7 @@ const Content5 = React.memo(() => {
 
           {/* Simplified scanner circle without heavy effects */}
           <div
-            className={cn(
-              "bg-primary absolute h-8 w-8 rounded-full transition-all duration-500 ease-out",
-              isPulsing && "scale-125 opacity-80"
-            )}
+            className="bg-primary absolute h-8 w-8 rounded-full transition-all duration-500 ease-out"
             style={{
               left: `${scannerPosition.x}%`,
               top: `${scannerPosition.y}%`,
