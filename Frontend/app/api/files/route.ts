@@ -640,63 +640,88 @@ export async function POST(request: NextRequest) {
     
     if (filesToUpload.length > 0) {
       const uploadStartTime = Date.now()
-      const { error: uploadError, files: newlyUploadedFiles, duplicates } = await uploadFiles(
+      return uploadFiles(
         filesToUpload,
         user
-      )
-      const uploadEndTime = Date.now()
-      
-      if (uploadError || !newlyUploadedFiles) {
-        const duration = Date.now() - startTime
-        console.error(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error uploading files (${duration}ms): ${uploadError}`)
+      ).then((uploadResult) => {
+        const { error: uploadError, files: newlyUploadedFiles, duplicates } = uploadResult;
+        const uploadEndTime = Date.now()
         
-        // Return 400 for business-related errors, 500 for server errors
-        if (uploadError === "Business not found") {
-          return NextResponse.json({ error: uploadError }, { status: 400 })
+        if (uploadError || !newlyUploadedFiles) {
+          const duration = Date.now() - startTime
+          console.error(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error uploading files (${duration}ms): ${uploadError}`)
+          
+          // Return with consistent response structure
+          return NextResponse.json({
+            files: [] as UploadedFile[],
+            processing: { processed: 0, total: 0 },
+            duplicates: [] as string[],
+            error: uploadError
+          }, { status: uploadError === "Business not found" ? 400 : 500 })
         }
         
-        return NextResponse.json({ error: uploadError }, { status: 500 })
-      }
-      
-      // Add newly uploaded files to the list
-      allUploadedFiles = [...allUploadedFiles, ...newlyUploadedFiles]
-      
-      // Queue newly uploaded files for parsing
-      const queueStartTime = Date.now()
-      const { success, count } = await queueFilesForParsing(newlyUploadedFiles, user)
-      const queueEndTime = Date.now()
-      
-      console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Queued ${count}/${newlyUploadedFiles.length} files for parsing in ${queueEndTime - queueStartTime}ms`)
-      
-      // Automatically process the queued files
-      if (success && count > 0) {
-        processingResult = await processQueuedFiles(user.business.id, requestId, user.id)
-      }
-      
-      const duration = Date.now() - startTime
-      console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Upload completed in ${uploadEndTime - uploadStartTime}ms. Total request time: ${duration}ms`)
-      
-      // Return with success but also info about duplicates if any
-      return NextResponse.json({
-        files: allUploadedFiles,
-        processing: processingResult,
-        duplicates: duplicates || []
-      }, { status: 200 })
+        // Add newly uploaded files to the list
+        allUploadedFiles = [...allUploadedFiles, ...newlyUploadedFiles]
+        
+        // Queue newly uploaded files for parsing
+        const queueStartTime = Date.now()
+        return queueFilesForParsing(newlyUploadedFiles, user)
+          .then(({ success, count }) => {
+            const queueEndTime = Date.now()
+            
+            console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Queued ${count}/${newlyUploadedFiles.length} files for parsing in ${queueEndTime - queueStartTime}ms`)
+            
+            // Automatically process the queued files
+            if (success && count > 0) {
+              return processQueuedFiles(user.business.id, requestId, user.id)
+                .then((result) => {
+                  processingResult = result
+                  const duration = Date.now() - startTime
+                  console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Upload completed in ${uploadEndTime - uploadStartTime}ms. Total request time: ${duration}ms`)
+                  
+                  // Return with success but also info about duplicates if any
+                  return NextResponse.json({
+                    files: allUploadedFiles,
+                    processing: processingResult,
+                    duplicates: (duplicates || []) as string[],
+                    error: null
+                  }, { status: 200 })
+                })
+            }
+            
+            const duration = Date.now() - startTime
+            console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Upload completed in ${uploadEndTime - uploadStartTime}ms. Total request time: ${duration}ms`)
+            
+            // Return with success but also info about duplicates if any
+            return NextResponse.json({
+              files: allUploadedFiles,
+              processing: processingResult,
+              duplicates: (duplicates || []) as string[],
+              error: null
+            }, { status: 200 })
+          })
+      })
     } else {
       const duration = Date.now() - startTime
       console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] No files to upload. Total request time: ${duration}ms`)
+      
+      return NextResponse.json({ 
+        files: allUploadedFiles,
+        processing: processingResult,
+        duplicates: [] as string[],
+        error: null
+      }, { status: 200 })
     }
-    
-    return NextResponse.json({ 
-      files: allUploadedFiles,
-      processing: processingResult
-    }, { status: 200 })
-    
   } catch (error) {
     const duration = Date.now() - startTime
     console.error(`[${new Date().toISOString()}] [RequestID: ${requestId}] Error processing file upload (${duration}ms):`, error)
     return NextResponse.json(
-      { error: "Failed to upload files" },
+      { 
+        files: [] as UploadedFile[],
+        processing: { processed: 0, total: 0 },
+        duplicates: [] as string[],
+        error: "Failed to upload files" 
+      },
       { status: 500 }
     )
   }

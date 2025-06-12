@@ -38,7 +38,7 @@ export const toast = Object.assign(
 const className = {
   static: {
     container:
-      "flex max-w-100 min-w-75 items-center rounded-lg p-4 shadow-lg ring-1 relative",
+      "flex w-96 max-w-96 min-w-96 items-center rounded-lg p-4 shadow-lg ring-1 relative break-words",
     title: "font-medium leading-none",
     description: "text-sm leading-none",
     icon: "[&_svg]:w-5 [&_svg]:h-5 flex-shrink-0",
