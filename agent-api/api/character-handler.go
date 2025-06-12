@@ -51,14 +51,16 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	err = h.characterService.CreateCharacter(requestBody.Username, requestBody.Name, requestBody.Websites, requestBody.UserId)
+	responseBody, err := h.characterService.CreateCharacter(requestBody.Username, requestBody.Name, requestBody.Websites, requestBody.UserId)
 	if err != nil {
 		fmt.Println("Failed to create character: ", err)
 		http.Error(w, "Failed to create character", http.StatusInternalServerError)
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	w.Write(responseBody)
 }
 
 func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request) {
