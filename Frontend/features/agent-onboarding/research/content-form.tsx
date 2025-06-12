@@ -40,16 +40,16 @@ const ACCEPTED_FILE_TYPES = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
     ".docx",
   ],
-  "image/png": [".png"],
-  "image/jpeg": [".jpg", ".jpeg"],
-  "image/gif": [".gif"],
+  // "image/png": [".png"],
+  // "image/jpeg": [".jpg", ".jpeg"],
+  // "image/gif": [".gif"],
 }
 
 // Helper to determine if a file is an image
-const isImageFile = (fileName: string): boolean => {
-  const extension = fileName.toLowerCase().split('.').pop() || '';
-  return ['png', 'jpg', 'jpeg', 'gif'].includes(extension);
-}
+//const isImageFile = (fileName: string): boolean => {
+//  const extension = fileName.toLowerCase().split('.').pop() || '';
+//  return ['png', 'jpg', 'jpeg', 'gif'].includes(extension);
+//}
 
 export default function ContentForm({
   user,
@@ -390,7 +390,7 @@ export default function ContentForm({
                   render={() => (
                     <FormItem>
                       <FormLabel>
-                        Upload any files or images that you want your agent to know about.
+                        Upload any files that you want your agent to know about.
                       </FormLabel>
                       <FormControl>
                         <div
@@ -409,7 +409,7 @@ export default function ContentForm({
                                 : "Drag & drop files here, or click to select files"}
                             </p>
                             <p className="text-muted-foreground text-xs">
-                              Accepted files: PDF, TXT, DOCX, PNG, JPG, JPEG, GIF (max 500MB each, up
+                              Accepted files: PDF, TXT, DOCX (max 500MB each, up
                               to 10 files)
                             </p>
                           </div>
