@@ -1,6 +1,7 @@
 package api
 
 import (
+	"agentapi/middleware"
 	service "agentapi/services"
 	"encoding/json"
 	"io"
@@ -33,7 +34,15 @@ func (h *AuthHandler) VerifyUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	verified, err := h.authService.VerifyUser(verifyData.Username, verifyData.Email, verifyData.Password)
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := user.ID
+
+	verified, err := h.authService.VerifyUser(verifyData.Username, verifyData.Email, verifyData.Password, userID)
 	if err != nil {
 		http.Error(w, "Failed to verify user", http.StatusInternalServerError)
 		return

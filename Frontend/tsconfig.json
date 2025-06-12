@@ -12,7 +12,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "preserve",
-    "incremental": true,
+    "incremental": false,
     "plugins": [
       {
         "name": "next"
@@ -21,10 +21,15 @@
     "baseUrl": "",
     "paths": {
       "@/*": ["*"],
-      "@squib/db": ["../packages/db/src"]
+      "@squib/db": ["../packages/db/dist"]
     },
     "preserveWatchOutput": true,
-    "assumeChangesOnlyAffectDirectDependencies": true
+    "assumeChangesOnlyAffectDirectDependencies": true,
+    "importsNotUsedAsValues": "remove",
+    "verbatimModuleSyntax": false,
+    "maxNodeModuleJsDepth": 1,
+    "useDefineForClassFields": true,
+    "exactOptionalPropertyTypes": false
   },
   "include": [
     "next-env.d.ts",

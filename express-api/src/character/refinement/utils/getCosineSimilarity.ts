@@ -48,19 +48,7 @@ export async function getCosineSimilarity(
   generatedTweets: string[]
 ) {
   return await getCosineSimilarityInLoop(realTweets, generatedTweets)
-  // for now
-  let cosinePromises: Promise<number>[] = []
-  realTweets.forEach((tweets) => {
-    if (tweets.length !== generatedTweets.length) {
-      console.log(
-        `[WARN] (getCosineSimilarity): real and generated tweets are differing lengths, this will skew results. Got real: ${tweets.length} and generated: ${generatedTweets.length}`
-      )
-    }
-    cosinePromises.push(getCosineSimilarityInLoop(tweets, generatedTweets))
-  })
-  const resolvedCosineSim = await Promise.all(cosinePromises)
-  return (
-    resolvedCosineSim.reduce((acc, curr) => acc + curr, 0) /
-    resolvedCosineSim.length
-  )
+  // for now - this code block appears to be commented out or experimental
+  // Fix: Remove the problematic forEach loop that passes string instead of string[]
+  // The main functionality is already handled by the line above
 }

@@ -38,15 +38,13 @@ export async function middleware(request: NextRequest) {
   const user = await supabase.auth.getUser()
 
   // signed in and out can access no matter what
-  const publicRoutes = ["/", "/contact", "/terms", "/privacy"]
+  const publicRoutes = ["/", "/contact", "/terms", "/privacy", "/blog"]
 
   // only signed out can access these routes
   const signedOutRoutes = [
     "/accounts/sign-in",
     "/accounts/sign-up",
     "/accounts/forgot-password",
-    "/blog",
-    "/blog/*",
   ]
 
   if (publicRoutes.includes(request.nextUrl.pathname)) {
@@ -73,6 +71,35 @@ export async function middleware(request: NextRequest) {
     if (user.data.user.user_metadata.pending_access === 1) {
       return NextResponse.redirect(new URL("/onboarding/research", request.url))
     }
+    if (user.data.user.user_metadata.pending_access === 2) {
+      return NextResponse.redirect(new URL("/onboarding/curation", request.url))
+    }
+
+    return response
+  }
+
+  if (request.nextUrl.pathname.startsWith("/onboarding")) {
+    if (!user.data.user) {
+      return NextResponse.redirect(new URL("/accounts/sign-in", request.url))
+    }
+    if (user.data.user.user_metadata.pending_access === 0) {
+      return NextResponse.redirect(
+        new URL("/accounts/pending-access", request.url)
+      )
+    }
+    if (
+      user.data.user.user_metadata.pending_access === 1 &&
+      request.nextUrl.pathname !== "/onboarding/research"
+    ) {
+      return NextResponse.redirect(new URL("/onboarding/research", request.url))
+    }
+    if (
+      user.data.user.user_metadata.pending_access === 2 &&
+      request.nextUrl.pathname !== "/onboarding/curation"
+    ) {
+      return NextResponse.redirect(new URL("/onboarding/curation", request.url))
+    }
+
     return response
   }
 
@@ -85,9 +112,11 @@ export async function middleware(request: NextRequest) {
           new URL("/onboarding/research", request.url)
         )
       } else if (user.data.user.user_metadata.pending_access === 2) {
-        // TODO: implement this onboarding step
+        return NextResponse.redirect(
+          new URL("/onboarding/curation", request.url)
+        )
       } else if (user.data.user.user_metadata.pending_access === 3) {
-        // TODO: implement this onboarding step
+        // return NextResponse.redirect(new URL("/onboarding/research", request.url))
       } else if (user.data.user.user_metadata.pending_access === 4) {
         return NextResponse.redirect(
           new URL("/dashboard/overview", request.url)
@@ -100,7 +129,7 @@ export async function middleware(request: NextRequest) {
     if (!user.data.user) {
       return NextResponse.redirect(new URL("/", request.url))
     } else {
-      if (user.data.user.email !== "alec@heysquib.com") {
+      if (user.data.user.email !== "admin@heysquib.com") {
         return NextResponse.redirect(
           new URL("/dashboard/overview", request.url)
         )
@@ -123,6 +152,6 @@ export const config = {
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
      * - manifest.json
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|api/flowglad|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

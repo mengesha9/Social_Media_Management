@@ -1,17 +1,18 @@
-import Together from "together-ai"
-import { TargetCharacterAttributes } from "../../initial-creation/createInitialCharacterFileFromTweets"
-import z from "zod"
-import { zodToJsonSchema } from "zod-to-json-schema"
+import Together from "together-ai";
+import { TargetCharacterAttributes } from "../../initial-creation/createInitialCharacterFileFromTweets";
+import z from "zod";
+import { zodToJsonSchema } from "zod-to-json-schema";
+import { EvaluationResult } from "./evaluationMetrics";
 
-const togetherKey = process.env.TOGETHER_API_KEY
+const togetherKey = process.env.TOGETHER_API_KEY;
 
 if (!togetherKey) {
-  console.error("TOGETHER_API_KEY is not set")
-  process.exit(1)
+  console.error("TOGETHER_API_KEY is not set");
+  process.exit(1);
 }
 const together = new Together({
   apiKey: togetherKey,
-})
+});
 
 const refinementSuggestionSchema = z.array(
   z.object({
@@ -21,33 +22,54 @@ const refinementSuggestionSchema = z.array(
     reasoning: z.string(),
     priority: z.enum(["high", "medium", "low"]),
   })
-)
+);
 
 const jsonSchema = zodToJsonSchema(refinementSuggestionSchema, {
   target: "openAi",
-})
+});
 
 export type RefinementSuggestion = {
-  field: keyof TargetCharacterAttributes
-  currentValue: any
-  suggestedChange: string
-  reasoning: string
-  priority: "high" | "medium" | "low"
-}
+  field: keyof TargetCharacterAttributes;
+  currentValue: any;
+  suggestedChange: string;
+  reasoning: string;
+  priority: "high" | "medium" | "low";
+};
 
-type DroppedAdjectives = Omit<TargetCharacterAttributes, "adjectives">
+type DroppedAdjectives = Omit<TargetCharacterAttributes, "adjectives">;
 
+// Overloaded function signatures
+export default async function createSuggestions(
+  initTweets: Record<string, string[]>,
+  realTweets: string[],
+  characterFile: TargetCharacterAttributes,
+  evaluation: EvaluationResult
+): Promise<RefinementSuggestion[]>;
 export default async function createSuggestions(
   initTweets: Record<string, string[]>,
   realTweets: string[],
   characterFile: TargetCharacterAttributes,
   cosine: {
     byAdjective: {
-      average: number
-      invidial: Record<string, number>
-    }
-    overall: number
+      average: number;
+      invidial: Record<string, number>;
+    };
+    overall: number;
   }
+): Promise<RefinementSuggestion[]>;
+export default async function createSuggestions(
+  initTweets: Record<string, string[]>,
+  realTweets: string[],
+  characterFile: TargetCharacterAttributes,
+  evaluationOrCosine:
+    | EvaluationResult
+    | {
+        byAdjective: {
+          average: number;
+          invidial: Record<string, number>;
+        };
+        overall: number;
+      }
 ) {
   const droppedAdjectives = {
     bio: characterFile.bio,
@@ -58,19 +80,35 @@ export default async function createSuggestions(
     knowledge: characterFile.knowledge,
     topics: characterFile.topics,
     system: characterFile.system,
-  } as DroppedAdjectives
+  } as DroppedAdjectives;
 
-  const prompt = `
-  You are a specialized AI assistant tasked with improving the authenticity of generated Twitter content.
+  // Check if we have comprehensive evaluation or just cosine
+  const isComprehensiveEvaluation = "metrics" in evaluationOrCosine;
+
+  let evaluationSection = "";
+
+  if (isComprehensiveEvaluation) {
+    const evaluation = evaluationOrCosine as EvaluationResult;
+    evaluationSection = `
+  COMPREHENSIVE EVALUATION RESULTS:
+  - Overall Score: ${evaluation.overallScore.toFixed(4)} (weighted average of all metrics)
   
-  I'm providing you with:
-  1. A character file that defines how to generate tweets
-  2. Similarity analysis between real tweets and tweets generated using this character file
-  3. Sample real tweets and generated tweets
+  INDIVIDUAL METRICS:
+  ${evaluation.metrics
+    .map(
+      (metric) => `
+  ${metric.name}: ${metric.score.toFixed(4)}
+  ${metric.insights ? metric.insights.map((insight) => `  - ${insight}`).join("\n") : ""}
+  `
+    )
+    .join("\n")}
   
-  CHARACTER FILE:
-  ${JSON.stringify(droppedAdjectives, null, 2)}
-  
+  KEY RECOMMENDATIONS:
+  ${evaluation.recommendations.map((rec) => `- ${rec}`).join("\n")}
+  `;
+  } else {
+    const cosine = evaluationOrCosine;
+    evaluationSection = `
   This similarity analysis is based on ALL generated tweets and ALL real tweets.
   SIMILARITY ANALYSIS:
   - Total cosine similarity: ${cosine.overall.toFixed(4)}
@@ -83,6 +121,21 @@ export default async function createSuggestions(
       ([adjective, similarity]) => `- ${adjective}: ${similarity.toFixed(4)}`
     )
     .join("\n")}
+  `;
+  }
+
+  const prompt = `
+  You are a specialized AI assistant tasked with improving the authenticity of generated Twitter content.
+  
+  I'm providing you with:
+  1. A character file that defines how to generate tweets
+  2. ${isComprehensiveEvaluation ? "Comprehensive evaluation results" : "Similarity analysis"} between real tweets and tweets generated using this character file
+  3. Sample real tweets and generated tweets
+  
+  CHARACTER FILE:
+  ${JSON.stringify(droppedAdjectives, null, 2)}
+  
+  ${evaluationSection}
   
   SAMPLE REAL TWEETS (${realTweets.slice(0, 30).length}):
   ${realTweets
@@ -110,7 +163,7 @@ export default async function createSuggestions(
   4. Explain your reasoning
   5. Assign priority (high/medium/low)
   
-  Focus on the most impactful changes first. Be precise and provide concrete examples where possible.`
+  Focus on the most impactful changes first. Be precise and provide concrete examples where possible.`;
 
   const response = await together.chat.completions.create({
     model: "meta-llama/Llama-4-Scout-17B-16E-Instruct",
@@ -125,14 +178,14 @@ export default async function createSuggestions(
     response_format: { type: "json_object", schema: jsonSchema },
     temperature: 0.5,
     max_tokens: 10000,
-  })
+  });
 
   if (response.choices[0].message?.content) {
     return JSON.parse(
       response.choices[0].message.content
-    ) as RefinementSuggestion[]
+    ) as RefinementSuggestion[];
   } else {
-    console.error("No response from LLM")
-    return []
+    console.error("No response from LLM");
+    return [];
   }
 }

@@ -77,7 +77,10 @@ export default function InputCollection({
 
       <div className="flex w-full flex-col gap-2">
         {values.map((item, idx) => (
-          <div key={startIndex + idx} className="flex flex-row items-center gap-2">
+          <div
+            key={startIndex + idx}
+            className="flex flex-row items-center gap-2"
+          >
             <Input
               value={item}
               placeholder={placeholder}
@@ -98,7 +101,7 @@ export default function InputCollection({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-2">
+        <div className="mt-2 flex items-center justify-between">
           <div className="flex gap-2">
             <Button
               variant="outline"

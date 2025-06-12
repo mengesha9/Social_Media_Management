@@ -7,14 +7,14 @@ import {
   text,
   timestamp,
   uuid,
-} from "drizzle-orm/pg-core"
+} from "drizzle-orm/pg-core";
 
-const authSchema = pgSchema("auth")
+const authSchema = pgSchema("auth");
 export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
-})
+});
 
-export const userPlans = pgEnum("user_plans", ["free", "monthly"])
+export const userPlans = pgEnum("user_plans", ["free", "monthly"]);
 
 export const usersTable = pgTable("users", {
   id: uuid("id")
@@ -25,7 +25,8 @@ export const usersTable = pgTable("users", {
   email: text("email").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   emailVerified: boolean("email_verified").notNull().default(false),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
   plan: userPlans("plan").notNull().default("free"),
   timezone: text("timezone").notNull().default("America/New_York"),
   agentLimit: integer("agent_limit").notNull().default(1),
-})
+});

@@ -1,11 +1,13 @@
 # Express API Documentation
 
 ## Overview
+
 This document provides comprehensive documentation for the Express API server, covering both infrastructure details and API functionality.
 
 ## Infrastructure
 
 ### Technology Stack
+
 - **Runtime**: Node.js (v20)
 - **Framework**: Express.js
 - **Language**: TypeScript
@@ -14,6 +16,7 @@ This document provides comprehensive documentation for the Express API server, c
 - **Database**: Uses a shared database package (@squib/db)
 
 ### Project Structure
+
 ```
 express-api/
 ├── src/
@@ -35,7 +38,9 @@ express-api/
 ```
 
 ### Deployment
+
 The API is containerized using Docker with a multi-stage build process:
+
 1. **Base Stage**: Sets up Node.js, pnpm, and installs dependencies
 2. **Development Stage**: Configures the environment for development
 3. **Build Stage**: Compiles TypeScript code
@@ -46,6 +51,7 @@ The application is designed to run in a container, exposing port 8081.
 ## API Functionality
 
 ### Server Configuration
+
 - Default port: 8081 (configurable via PORT environment variable)
 - Uses middleware for:
   - JSON request parsing
@@ -54,14 +60,16 @@ The application is designed to run in a container, exposing port 8081.
 ### Endpoints
 
 #### Health Check
+
 - **GET /health**
   - Description: Simple health check endpoint
   - Response: `{ status: "ok" }`
 
 #### Agent Routes
+
 - Base path: `/agents`
-  
 - **GET /agents/agents/status**
+
   - Description: Returns status information (protected route)
   - Response: `{ status: "ok", user: [user_data] }`
 
@@ -70,6 +78,7 @@ The application is designed to run in a container, exposing port 8081.
   - Response: `{ message: "Action created successfully" }`
 
 #### Action Routes
+
 - Base path: `/actions`
 
 - **POST /actions/create**
@@ -77,6 +86,7 @@ The application is designed to run in a container, exposing port 8081.
   - Response: `{ message: "Action created successfully" }`
 
 #### Stripe Integration
+
 - Base path: `/stripe`
 
 - **POST /stripe/webhook**
@@ -88,7 +98,9 @@ The application is designed to run in a container, exposing port 8081.
   - Response: `{ received: true }` or error details
 
 ### Stripe Integration Handlers
+
 The API includes several handlers for Stripe-related operations:
+
 - **createSubscription**: Processes new subscription creation
 - **deleteSubscription**: Handles subscription deletion
 - **suspendSubscription**: Manages subscription suspension
@@ -97,6 +109,7 @@ The API includes several handlers for Stripe-related operations:
 ## Development
 
 ### Running Locally
+
 ```bash
 # Install dependencies
 pnpm install
@@ -106,6 +119,7 @@ pnpm dev
 ```
 
 ### Building for Production
+
 ```bash
 # Build TypeScript
 pnpm build
@@ -115,6 +129,7 @@ pnpm start
 ```
 
 ### Docker Deployment
+
 ```bash
 # Build the Docker image
 docker build -t express-api .
@@ -124,6 +139,7 @@ docker run -p 8081:8081 express-api
 ```
 
 ## Dependencies
+
 - **express**: Web framework for Node.js
 - **cors**: Cross-Origin Resource Sharing middleware
 - **dotenv**: Environment variable management
@@ -132,7 +148,7 @@ docker run -p 8081:8081 express-api
 - **@squib/db**: Internal database package
 
 ## Configuration
-The application uses environment variables for configuration. Key variables include:
-- `PORT`: Server port (default: 8081)
 
-Additional configuration may be required for Stripe integration and database connectivity. 
+The application uses environment variables for configuration. Key variables include:
+
+- `PORT`: Server port (default: 8081)

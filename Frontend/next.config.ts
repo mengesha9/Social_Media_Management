@@ -1,13 +1,19 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // ===== TYPESCRIPT OPTIMIZATIONS =====
   typescript: {
-    ignoreBuildErrors: true,
+    // Enable type checking during build for better type safety
+    ignoreBuildErrors: false,
   },
 
+  // ===== ESLINT OPTIMIZATIONS =====
+  eslint: {
+    // Enable ESLint during builds for code quality
+    ignoreDuringBuilds: false,
+  },
+
+  // ===== IMAGES CONFIGURATION =====
   images: {
     remotePatterns: [
       {
@@ -26,8 +32,12 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
       },
     ],
+    // Optimize image loading
+    formats: ["image/webp", "image/avif"],
+    minimumCacheTTL: 60,
   },
 
+  // ===== HEADERS FOR PERFORMANCE =====
   async headers() {
     return [
       {
@@ -39,8 +49,29 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Add security and performance headers
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+        ],
+      },
     ]
   },
+
+  // ===== OUTPUT CONFIGURATION =====
+  output: "standalone",
 }
 
 export default nextConfig

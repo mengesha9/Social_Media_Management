@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
 import Cal, { getCalApi } from "@calcom/embed-react"
-import { useBilling } from "@flowglad/nextjs"
 import { useEffect } from "react"
 
 type Size = "xs" | "sm" | "md" | "lg"
@@ -22,8 +21,6 @@ export default function DemoAppointment({
   className?: string
   style?: React.CSSProperties
 }) {
-  const { catalog, createCheckoutSession } = useBilling()
-
   useEffect(() => {
     ;(async function () {
       const cal = await getCalApi({ namespace: "demo" })
@@ -43,26 +40,11 @@ export default function DemoAppointment({
 
   const handleCheckoutComplete = async () => {
     try {
-      const origin = window.location.origin
-
-      console.log("catalog: ", catalog)
-
-      if (!createCheckoutSession) {
-        toast({
-          title: "Error",
-          description: "Something went wrong. Please try again later.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      await createCheckoutSession({
-        priceId: catalog.products[0].defaultPrice.id,
-        successUrl: `${origin}/accounts/pending-access?checkout=success`,
-        cancelUrl: `${origin}/accounts/pending-access?checkout=failed`,
-        type: "product",
-        quantity: 1,
-        autoRedirect: true,
+      // TODO: Implement checkout functionality
+      toast({
+        title: "Checkout",
+        description: "Checkout functionality will be implemented here.",
+        variant: "default",
       })
     } catch (error) {
       console.error("Error creating checkout session: ", error)

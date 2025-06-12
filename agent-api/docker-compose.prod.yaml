@@ -1,10 +1,6 @@
 services:
   manager:
     image: magacek/prod-squib:latest
-    # build:
-    # context: .
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
     ports:
       - "8080:8080"
     extra_hosts:
@@ -16,18 +12,13 @@ services:
     env_file:
       - .env
     environment:
-      - SCRAPER_SECRET=DKJBVKBERFDJB
-      - ELIZA_SECRET=TklwbyR4bLtB2apUSJ4CYCHGb9XXq0gzFDtLHYj8Un8=
-      - FIREBASE_ADMIN_PROJECT_ID
-      - FIREBASE_ADMIN_CLIENT_EMAIL
-      - FIREBASE_ADMIN_PRIVATE_KEY
-      - CLIENT_CERT_URL
-      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
-      - NEXT_PUBLIC_SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
-      - SUPABASE_JWT_SECRET=DcbYhP5gG6crjg94XG7jCWwd+ZQPJbyfRT5QVF+ZNqHnVXyvRprWvBOxo+r8R8KTMbgS8zd32bDup2Fl03hwDg==
-      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
+      - DATABASE_URL=${DATABASE_URL}
+      - SERVICE_KEY=${SERVICE_KEY}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
+      - ELIZA_SECRET=${ELIZA_SECRET}
+      - EXPRESS_SECRET=${EXPRESS_SECRET}
     deploy:
       resources:
         limits:
@@ -43,18 +34,13 @@ services:
     platform: linux/amd64
   eliza-v2:
     image: magacek/prod-eliza:latest
-    # build:
-    # context: ../eliza-v2
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
     platform: linux/amd64
     stdin_open: true
     tty: true
     environment:
       - LOG_LEVEL=info
-      - OPENAI_API_KEY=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
-      - POSTGRES_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - DATABASE_URL=postgresql://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DATABASE_URL=${DATABASE_URL}
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache
     networks:
@@ -75,25 +61,20 @@ services:
 
   express-api:
     image: magacek/express-api:latest
-    # build:
-    # context: ../
-    # dockerfile: express-api/Dockerfile
     ports:
       - "8081:8081"
     networks:
       - backend
     environment:
       - PORT=8081
-      - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
-      - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
-      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
-      - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
-      # end here
-      - STRIPE_SK=sk_test_51PsPm1FfI2kt71w5fgp2adR5pdfyWELo3LsOH252nTEqihQr5mDgM1okK6ba8Tp04vvuz5e3csBV41SI0Opq2PKS00qrmNhwJ5
-      - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
-      - MONTHLY_PRICE_ID=price_1QpI9kFfI2kt71w5oQnT28Gp
-      - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
-      - TOGETHER_API_KEY=b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
+      - SUPABASE_URL=${SUPABASE_URL}
+      - DATABASE_URL=${DATABASE_URL}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
+      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
+      - STRIPE_SK=${STRIPE_SK}
+      - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
     depends_on:
       - manager
     logging:
@@ -112,3 +93,4 @@ volumes:
     name: pnpm-store-cache
 networks:
   backend:
+    name: backend

@@ -11,14 +11,27 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { SectionCard } from "@/features/onboarding/content-steps/section-card"
+import { updateContentFormStuff } from "@/mutations/onboarding/updateContentFormStuff"
+import { createCharacterFromOnboarding } from "@/mutations/onboarding/createCharacterFromOnboarding"
+import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
+import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { businessesTable } from "@squib/db"
+import { businessesTable, BusinessFile } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
-import { X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { FileIcon, ImageIcon, X } from "lucide-react"
+import {
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react"
 import { FileRejection, useDropzone } from "react-dropzone"
 import { useForm } from "react-hook-form"
 import { v4 as uuidv4 } from "uuid"
+import { z } from "zod"
+import FilePreview from "@/components/custom/file-preview"
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024 // 500MB
 const ACCEPTED_FILE_TYPES = {
@@ -27,248 +40,133 @@ const ACCEPTED_FILE_TYPES = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
     ".docx",
   ],
+  // "image/png": [".png"],
+  // "image/jpeg": [".jpg", ".jpeg"],
+  // "image/gif": [".gif"],
 }
 
-// File structure for frontend state
-type LocalFile = {
-  id: string
-  name: string
-  path?: string // Store the path from upload response
-  size: number
-  uploadStatus: "pending" | "uploading" | "success" | "error"
-  file?: File // Keep reference to original file if needed
-}
-
-type InspirationFormData = {
-  inspirationWebsites: string[]
-  inspirationAccounts: string[]
-  inspirationFiles: LocalFile[]
-}
+// Helper to determine if a file is an image
+//const isImageFile = (fileName: string): boolean => {
+//  const extension = fileName.toLowerCase().split('.').pop() || '';
+//  return ['png', 'jpg', 'jpeg', 'gif'].includes(extension);
+//}
 
 export default function ContentForm({
-  business,
+  user,
+  setCompletedSteps,
 }: {
-  business: InferSelectModel<typeof businessesTable>
+  user: UserInfo
+  setCompletedSteps: Dispatch<
+    SetStateAction<{
+      socialMedia: boolean
+      businessGoals: boolean
+      contentResearch: boolean
+      demoRegistration: boolean
+    }>
+  >
 }) {
-  const [isUploading, setIsUploading] = useState(false)
-  const [files, setFiles] = useState<LocalFile[]>([])
-
-  // Stabilize default values to prevent render-time updates
-  const defaultValues = useMemo(
-    () => ({
-      inspirationWebsites: business?.inspirationWebsites || [],
-      inspirationAccounts: business?.inspirationAccounts || [],
-      inspirationFiles: [],
-    }),
-    [business?.inspirationWebsites, business?.inspirationAccounts]
-  )
-
-  const form = useForm<InspirationFormData>({
-    defaultValues,
+  const form = useForm<z.infer<typeof inspirationSchema>>({
+    defaultValues: {
+      inspirationWebsites: user.business?.inspirationWebsites || [],
+      inspirationAccounts: user.business?.inspirationAccounts || [],
+      inspirationFiles: (user.business?.inspirationFiles as any[]) || [],
+    },
   })
 
-  // Track form file changes without causing render loops
-  useEffect(() => {
-    // Initialize files state with current form value
-    const currentFiles = form.getValues("inspirationFiles")
-    if (currentFiles) {
-      setFiles(currentFiles)
+  const onDrop = (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    // Handle rejected files
+    if (rejectedFiles.length > 0) {
+      const errors = rejectedFiles
+        .map((rejection) => {
+          const error = rejection.errors[0]
+          if (error.code === "file-too-large") {
+            return `${rejection.file.name} is too large (max 500MB)`
+          }
+          return `${rejection.file.name}: ${error.message}`
+        })
+        .join(", ")
+
+      toast({
+        title: "Some files were rejected",
+        description: errors,
+        variant: "destructive",
+      })
     }
 
-    const subscription = form.watch((value, { name }) => {
-      if (name === "inspirationFiles" && value.inspirationFiles) {
-        // Filter and type-cast to ensure valid LocalFile objects
-        const validFiles = value.inspirationFiles.filter(
-          (file): file is LocalFile =>
-            file != null &&
-            typeof file.id === "string" &&
-            typeof file.name === "string" &&
-            typeof file.size === "number" &&
-            typeof file.uploadStatus === "string"
-        )
-        setFiles(validFiles)
-      }
-    })
-    return () => subscription.unsubscribe()
-  }, [form])
-
-  // Upload files using API
-  const uploadFiles = useCallback(
-    async (filesToUpload: File[]) => {
-      if (!business?.id) {
+    if (acceptedFiles.length > 0) {
+      // Check current files plus new files don't exceed limit
+      const currentFiles = form.getValues("inspirationFiles") || []
+      if (currentFiles.length + acceptedFiles.length > 10) {
         toast({
-          title: "Error",
-          description: "No business ID found",
+          title: "Too many files",
+          description: "You can only have up to 10 files total",
           variant: "destructive",
         })
         return
       }
-
-      // Create local file records immediately
-      const newLocalFiles: LocalFile[] = filesToUpload.map((file) => ({
-        id: uuidv4(),
-        name: file.name,
-        size: file.size,
-        uploadStatus: "pending" as const,
-        file: file,
-      }))
-
-      // Add files to form state with pending status
-      const currentFiles = form.getValues("inspirationFiles")
-      form.setValue("inspirationFiles", [...currentFiles, ...newLocalFiles])
-
-      setIsUploading(true)
-
-      // Update files to uploading status
-      const updatingFiles = [
-        ...currentFiles,
-        ...newLocalFiles.map((f) => ({
-          ...f,
-          uploadStatus: "uploading" as const,
-        })),
-      ]
-      form.setValue("inspirationFiles", updatingFiles)
-
-      try {
-        const formData = new FormData()
-        filesToUpload.forEach((file) => formData.append("files", file))
-
-        const metadata = {
-          businessId: business.id,
-          category: "inspiration",
-        }
-        formData.append("metadata", JSON.stringify(metadata))
-
-        const response = await fetch("/api/files", {
-          method: "POST",
-          body: formData,
-        })
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          console.error("Upload API error response:", {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorText,
+      // don't add duplicates
+      const newFiles = acceptedFiles.filter(
+        (file) =>
+          !currentFiles.some((f) => {
+            // For File objects or BusinessFile objects
+            const fName = typeof f === "string" ? f : "name" in f ? f.name : ""
+            const fSize = typeof f === "string" ? 0 : "size" in f ? f.size : 0
+            return fName === file.name && fSize === file.size
           })
+      )
 
-          let errorData
-          try {
-            errorData = JSON.parse(errorText)
-          } catch {
-            errorData = { error: errorText || "Upload failed" }
-          }
-
-          throw new Error(
-            errorData.error || `HTTP ${response.status}: ${response.statusText}`
-          )
-        }
-
-        // Update files to success status and store paths
-        const data = await response.json()
-        const successFiles = form.getValues("inspirationFiles").map((file) => {
-          const uploadedFile = newLocalFiles.find((f) => f.id === file.id)
-          if (uploadedFile) {
-            // Find the corresponding uploaded file from API response
-            const responseFile = data.files?.find(
-              (rf: { name: string; path: string }) => rf.name === file.name
-            )
-            return {
-              ...file,
-              uploadStatus: "success" as const,
-              path: responseFile?.path || "",
-              file: undefined,
-            }
-          }
-          return file
-        })
-        form.setValue("inspirationFiles", successFiles)
-
-        toast({
-          title: "Files uploaded successfully",
-          description: `${filesToUpload.length} file(s) uploaded`,
-          variant: "success",
-        })
-      } catch (error) {
-        console.error("Upload error:", error)
-
-        // Update failed files to error status
-        const errorFiles = form.getValues("inspirationFiles").map((file) => {
-          const uploadedFile = newLocalFiles.find((f) => f.id === file.id)
-          if (uploadedFile) {
-            return { ...file, uploadStatus: "error" as const }
-          }
-          return file
-        })
-        form.setValue("inspirationFiles", errorFiles)
-
-        toast({
-          title: "Upload failed",
-          description:
-            error instanceof Error ? error.message : "Please try again",
-          variant: "destructive",
-        })
-      } finally {
-        setIsUploading(false)
-      }
-    },
-    [business?.id, form]
-  )
-
-  // Remove file from local state
-  const removeFile = useCallback(
-    (fileId: string) => {
-      const currentFiles = form.getValues("inspirationFiles")
-      const updatedFiles = currentFiles.filter((file) => file.id !== fileId)
-      form.setValue("inspirationFiles", updatedFiles)
-      setFiles(updatedFiles) // Update local state as well
-
-      toast({
-        title: "File removed",
-        description: "File has been removed from the list",
-      })
-    },
-    [form]
-  )
-
-  const onDrop = useCallback(
-    (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
-      // Handle rejected files
-      if (rejectedFiles.length > 0) {
-        const errors = rejectedFiles
-          .map((rejection) => {
-            const error = rejection.errors[0]
-            if (error.code === "file-too-large") {
-              return `${rejection.file.name} is too large (max 500MB)`
-            }
-            return `${rejection.file.name}: ${error.message}`
-          })
-          .join(", ")
-
-        toast({
-          title: "Some files were rejected",
-          description: errors,
-          variant: "destructive",
-        })
-      }
-
-      if (acceptedFiles.length > 0) {
-        // Check current files plus new files don't exceed limit
-        const currentFiles = form.getValues("inspirationFiles")
-        if (currentFiles.length + acceptedFiles.length > 10) {
+      // If all files were duplicates
+      if (newFiles.length === 0) {
+        // Special case for a single file
+        if (acceptedFiles.length === 1) {
           toast({
-            title: "Too many files",
-            description: "You can only have up to 10 files total",
-            variant: "destructive",
+            title: "Duplicate file",
+            description: "This file already exists in your list",
+            variant: "warning",
           })
-          return
+        } else {
+          toast({
+            title: "Duplicate files",
+            description: "These files already exist in your list",
+            variant: "warning",
+          })
         }
-
-        uploadFiles(acceptedFiles)
+        return
       }
-    },
-    [uploadFiles, form]
-  )
+      
+      // If some files were duplicates
+      if (newFiles.length !== acceptedFiles.length) {
+        const duplicateCount = acceptedFiles.length - newFiles.length;
+        
+        // Special case for a single duplicate
+        if (duplicateCount === 1) {
+          toast({
+            title: "Duplicate file skipped",
+            description: "One file was already in your list",
+            variant: "warning",
+          })
+        } else {
+          toast({
+            title: "Duplicate files skipped",
+            description: `${duplicateCount} files were already in your list`,
+            variant: "warning",
+          })
+        }
+      }
+
+      form.setValue("inspirationFiles", [...currentFiles, ...newFiles] as any, {
+        shouldDirty: true,
+      })
+    }
+  }
+
+  const handleRemoveFile = (idx: number) => {
+    const currentFiles = form.getValues("inspirationFiles") || []
+    const updatedFiles = currentFiles.filter((f, i) => i !== idx)
+    form.setValue("inspirationFiles", updatedFiles as any, {
+      shouldDirty: true,
+    })
+  }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -277,122 +175,152 @@ export default function ContentForm({
     multiple: true,
   })
 
-  const onSubmit = useCallback(
-    async (data: InspirationFormData) => {
-      console.log("Form data: ", data)
-      console.log("Business object: ", business)
+  const files = form.watch("inspirationFiles")
 
-      if (!business?.id) {
-        toast({
-          title: "Error",
-          description: "No business ID found",
-          variant: "destructive",
-        })
-        return
+  // Handle file upload
+  const uploadFiles = async (filesToUpload: File[]): Promise<{
+    files: BusinessFile[];
+    duplicates?: string[];
+  }> => {
+    if (!filesToUpload.length) return { files: [] };
+
+    const formData = new FormData();
+    filesToUpload.forEach((file) => {
+      formData.append("files", file);
+    });
+
+    try {
+      const fileUploadRes = await fetch("/api/files", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!fileUploadRes.ok) {
+        throw new Error("Failed to upload files");
       }
 
-      // Validate business ID format
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-      if (!uuidRegex.test(business.id)) {
-        toast({
-          title: "Error",
-          description: "Invalid business ID format",
-          variant: "destructive",
-        })
-        console.error("Invalid business ID:", business.id)
-        return
-      }
-
-      // Check if all files are uploaded successfully
-      const pendingFiles = data.inspirationFiles.filter(
-        (f) => f.uploadStatus !== "success"
-      )
-      if (pendingFiles.length > 0) {
-        toast({
-          title: "Files still uploading",
-          description: "Please wait for all files to finish uploading",
-          variant: "destructive",
-        })
-        return
-      }
-
-      // Validate URLs
-      const validWebsites = data.inspirationWebsites.filter(url => {
-        try {
-          new URL(url)
-          return true
-        } catch {
-          return false
+      const responseData = await fileUploadRes.json();
+      
+      // Check for duplicates and show toast if any
+      if (responseData.duplicates && responseData.duplicates.length > 0) {
+        const duplicateCount = responseData.duplicates.length;
+        const totalCount = filesToUpload.length;
+        
+        if (duplicateCount === totalCount) {
+          // All files were duplicates
+          toast({
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: duplicateCount === 1 
+              ? "This file already exists in storage" 
+              : "All files already exist in storage",
+            variant: "warning",
+          });
+        } else {
+          // Some files were duplicates
+          toast({
+            title: duplicateCount === 1 ? "Duplicate file skipped" : "Duplicate files skipped",
+            description: duplicateCount === 1
+              ? "One file already exists in storage"
+              : `${duplicateCount} out of ${totalCount} files already exist in storage`,
+            variant: "warning",
+          });
         }
+      }
+      
+      return { 
+        files: responseData.files as BusinessFile[],
+        duplicates: responseData.duplicates 
+      };
+    } catch (error) {
+      console.error("File upload error:", error);
+      toast({
+        title: "Failed to upload files",
+        description: "Please try again",
+        variant: "destructive",
+      });
+      return { files: [] };
+    }
+  };
+
+  const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
+    // Determine what files need to be uploaded (if any)
+    const existingFiles = form.getValues("inspirationFiles") || [];
+    
+    // Filter out new files (File objects) from existing files (BusinessFile objects)
+    const newFiles: File[] = [];
+    const savedFiles: BusinessFile[] = [];
+    
+    // Sort files by type
+    existingFiles.forEach(file => {
+      if (file instanceof File) {
+        newFiles.push(file);
+      } else if (typeof file === 'object' && 'path' in file) {
+        savedFiles.push(file as BusinessFile);
+      }
+    });
+    
+    const hasNewFiles = newFiles.length > 0;
+    let fileObjects: BusinessFile[] = savedFiles;
+
+    // Upload any new files first
+    if (hasNewFiles) {
+      const uploadResult = await uploadFiles(newFiles);
+      
+      if (!uploadResult.files.length && newFiles.length > 0 && !uploadResult.duplicates?.length) {
+        toast({
+          title: "Failed to upload files",
+          description: "Please try again",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Combine existing files with newly uploaded ones
+      fileObjects = [...fileObjects, ...uploadResult.files];
+      
+      // Update form with the business file objects
+      form.setValue("inspirationFiles", fileObjects, {
+        shouldDirty: false,
+      });
+    }
+
+    const { error } = await updateContentFormStuff({
+      ...data,
+      inspirationFiles: fileObjects,
+    })
+
+    if (error) {
+      toast({
+        title: "Failed to update content form",
+        description: error,
+        variant: "destructive",
       })
+      return
+    }
 
-      if (validWebsites.length !== data.inspirationWebsites.length) {
-        toast({
-          title: "Invalid URLs",
-          description: "Please ensure all website URLs are valid and include http:// or https://",
-          variant: "destructive",
-        })
-        return
-      }
+    // Check if any actual new files were added
+    const allDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
+    
+    // Start character creation in the background
+    const { error: characterError } = await createCharacterFromOnboarding()
+    if (characterError) {
+      console.error("Failed to start character creation:", characterError)
+      // Don't block the user flow, just log the error
+      // The character creation can be retried later
+    }
 
-      try {
-        // Prepare request body (files are already handled by upload API)
-        const requestBody = {
-          businessId: business.id,
-          inspirationWebsites: validWebsites,
-          inspirationAccounts: data.inspirationAccounts.filter(account => account.trim() !== ""),
-          // Don't include files - they're already saved by the upload API
-        }
-
-        console.log("Request body: ", requestBody)
-
-        const response = await fetch("/api/business", {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        })
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          console.error("API Error Response:", {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorText
-          })
-          
-          let errorData
-          try {
-            errorData = JSON.parse(errorText)
-          } catch {
-            errorData = { error: errorText || "Update failed" }
-          }
-          
-          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
-        }
-
-        const result = await response.json()
-
-        toast({
-          title: "Content preferences saved",
-          description: "Your inspiration content has been successfully saved.",
-          variant: "success",
-        })
-
-        console.log("Business updated:", result)
-      } catch (error) {
-        console.error("Submission error:", error)
-        toast({
-          title: "Save failed",
-          description:
-            error instanceof Error ? error.message : "Please try again",
-          variant: "destructive",
-        })
-      }
-    },
-    [business]
-  )
+    setCompletedSteps((prev) => ({
+      ...prev,
+      contentResearch: true,
+    }))
+    
+    if (!allDuplicates) {
+      toast({
+        title: "Content updated",
+        description: "Changes saved successfully",
+      })
+    }
+  }
 
   return (
     <div className="h-fit">
@@ -418,15 +346,16 @@ export default function ContentForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        What websites do you want to use as inspiration for your
-                        content?
+                        Add any websites that you want to use as inspiration for
+                        your agent&apos;s content.
                       </FormLabel>
                       <FormControl>
                         <InputCollection
-                          value={field.value}
+                          value={field.value || []}
                           onChange={field.onChange}
                           placeholder="https://www.google.com"
                           buttonText="Add website"
+                          limit={6}
                         />
                       </FormControl>
                       <FormMessage />
@@ -439,15 +368,16 @@ export default function ContentForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        What X accounts do you want to use as inspiration for
-                        your content?
+                        Add any X accounts other than your own that you want to
+                        use as inspiration for your agent&apos;s content.
                       </FormLabel>
                       <FormControl>
                         <InputCollection
-                          value={field.value}
+                          value={field.value || []}
                           onChange={field.onChange}
                           placeholder="username"
                           buttonText="Add account"
+                          limit={6}
                         />
                       </FormControl>
                       <FormMessage />
@@ -459,7 +389,9 @@ export default function ContentForm({
                   name="inspirationFiles"
                   render={() => (
                     <FormItem>
-                      <FormLabel>Upload inspiration files</FormLabel>
+                      <FormLabel>
+                        Upload any files that you want your agent to know about.
+                      </FormLabel>
                       <FormControl>
                         <div
                           {...getRootProps()}
@@ -467,9 +399,9 @@ export default function ContentForm({
                             isDragActive
                               ? "border-primary bg-primary/5"
                               : "border-muted-foreground/25 hover:border-primary/50"
-                          } ${isUploading ? "pointer-events-none opacity-50" : ""}`}
+                          }`}
                         >
-                          <input {...getInputProps()} disabled={isUploading} />
+                          <input {...getInputProps()} />
                           <div className="flex flex-col items-center gap-2">
                             <p className="text-muted-foreground text-sm">
                               {isDragActive
@@ -488,60 +420,40 @@ export default function ContentForm({
                   )}
                 />
 
-                {/* Files display moved outside FormField to prevent render loops */}
-                {files && files.length > 0 && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm font-medium">Uploaded files:</p>
-                    {files.map((file) => (
-                      <div
-                        key={file.id}
-                        className="bg-muted/50 flex items-center justify-between rounded p-2 text-sm"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate">{file.name}</span>
-                          {file.uploadStatus === "uploading" && (
-                            <span className="text-muted-foreground text-xs">
-                              (uploading...)
-                            </span>
-                          )}
-                          {file.uploadStatus === "error" && (
-                            <span className="text-destructive text-xs">
-                              (failed)
-                            </span>
-                          )}
-                          {file.uploadStatus === "success" && (
-                            <span className="text-xs text-green-600">✓</span>
-                          )}
-                        </div>
-                        <div className="flex flex-shrink-0 items-center gap-2">
-                          <span className="text-muted-foreground">
-                            {(file.size / (1024 * 1024)).toFixed(2)}MB
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6"
-                            disabled={
-                              isUploading && file.uploadStatus === "uploading"
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              removeFile(file.id)
-                            }}
-                            type="button"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <Button
-                  type="submit"
-                  loading={form.formState.isSubmitting || isUploading}
-                  disabled={isUploading}
-                >
+                <div className="flex flex-col gap-2">
+                  {files?.map((file, idx) => {
+                    // Extract file properties based on its type
+                    const fileName =
+                      typeof file === "string"
+                        ? file
+                        : "name" in file
+                          ? file.name
+                          : ""
+                    const fileSize =
+                      typeof file === "string"
+                        ? 0
+                        : "size" in file
+                          ? file.size
+                          : 0
+                    const filePath =
+                      typeof file === "string"
+                        ? ""
+                        : "path" in file
+                          ? file.path
+                          : ""
+                    return (
+                      <FilePreview
+                        key={`${fileName}_${idx}`}
+                        fileName={fileName}
+                        filePath={filePath}
+                        fileSize={fileSize}
+                        onRemove={() => handleRemoveFile(idx)}
+                      />
+                    );
+                  })}
+                </div>
+
+                <Button type="submit" loading={form.formState.isSubmitting}>
                   Submit
                 </Button>
               </form>
@@ -552,3 +464,4 @@ export default function ContentForm({
     </div>
   )
 }
+

@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button"
 import { toast } from "@/utils/toast"
-import { useBilling } from "@flowglad/nextjs"
 import {
   ArrowLeft,
   CreditCard,
@@ -14,7 +13,6 @@ import { useState } from "react"
 import DemoAppointment from "./demo-appointment"
 
 export default function MainPage() {
-  const { catalog, createCheckoutSession } = useBilling()
   const [displayDemo, setDisplayDemo] = useState(false)
 
   const handleBookDemo = () => {
@@ -23,26 +21,11 @@ export default function MainPage() {
 
   const handleCheckoutComplete = async () => {
     try {
-      const origin = window.location.origin
-
-      console.log("catalog: ", catalog)
-
-      if (!createCheckoutSession) {
-        toast({
-          title: "Error",
-          description: "Something went wrong. Please try again later.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      await createCheckoutSession({
-        priceId: catalog.products[0].defaultPrice.id,
-        successUrl: `${origin}/accounts/payment-success?checkout=success`,
-        cancelUrl: `${origin}/accounts/pending-access?checkout=failed`,
-        type: "product",
-        quantity: 1,
-        autoRedirect: true,
+      // TODO: Implement checkout functionality
+      toast({
+        title: "Checkout",
+        description: "Checkout functionality will be implemented here.",
+        variant: "default",
       })
     } catch (error) {
       console.error("Error creating checkout session: ", error)

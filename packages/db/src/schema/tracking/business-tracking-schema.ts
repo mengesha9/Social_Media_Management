@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm"
 import {
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -17,6 +18,7 @@ export type BusinessFile = {
   name: string
   path: string
   size: number
+  isImage?: boolean
 }
 
 export const businessesTable = pgTable("businesses", {
@@ -28,18 +30,24 @@ export const businessesTable = pgTable("businesses", {
   name: text("name").notNull(),
   website: text("website"),
 
-  brandType: text("brand_type").notNull(),
-  brandVoice: text("brand_voice").notNull(),
-  vertical: text("vertical").notNull(),
-  postLength: text("post_length").notNull(),
-  perspective: text("perspective").notNull(),
-  targetAudience: text("target_audience").notNull(),
+  brandType: text("brand_type"),
+  industry: text("industry"),
+  ageRangeTarget: text("age_range_target"),
+  vertical: text("vertical"),
+  postLength: text("post_length"),
+  perspective: text("perspective"),
+  targetAudience: text("target_audience"),
   conversionFunnel: text("conversion_funnel"),
   productDescription: text("product_description"),
   audienceInformation: text("audience_information"),
   pitchDirections: text("pitch_directions"),
-  productExplanation: text("product_explanation"),
-  agentFocus: text("agent_focus").notNull(),
+
+  formality: integer("formality").notNull().default(50),
+  creativity: integer("creativity").notNull().default(50),
+  educative: integer("educative").notNull().default(50),
+  conversational: integer("conversational").notNull().default(50),
+  friendly: integer("friendly").notNull().default(50),
+  humorous: integer("humorous").notNull().default(50),
 
   competitor: text("competitor"),
   contactList: text("contact_list"),
@@ -62,6 +70,10 @@ export const businessesTable = pgTable("businesses", {
 })
 
 export const businessRelations = relations(businessesTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [businessesTable.userId],
+    references: [usersTable.id],
+  }),
   financials: one(businessFinancialsTable, {
     fields: [businessesTable.id],
     references: [businessFinancialsTable.businessId],

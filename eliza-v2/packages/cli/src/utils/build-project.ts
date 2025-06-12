@@ -17,7 +17,6 @@ import { isMonorepoContext } from '@/src/utils';
 export async function buildProject(cwd: string, isPlugin = false) {
   logger.info(`Building ${isPlugin ? 'plugin' : 'project'}...`);
 
-  // Check if we're in a monorepo
   const inMonorepo = await isMonorepoContext();
   if (inMonorepo) {
     logger.info('Detected monorepo structure, skipping install');

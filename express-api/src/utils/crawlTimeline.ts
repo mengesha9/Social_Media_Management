@@ -1,6 +1,7 @@
 import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
 import { PROXY_LIST } from "./proxies"
 import { COOKIE_LIST } from "./cookies"
+import { db, sql, tweetDumpTable } from "@squib/db"
 
 export const crawlTimeline = async (
   userId: string,
@@ -15,12 +16,11 @@ export const crawlTimeline = async (
     proxyUrl: new URL(PROXY_LIST[randomProxyIndex]),
   })
 
-  const MAX_TWEETS = 1000
+  const MAX_TWEETS = 100
   let tweets: Tweet[] = []
   let cursors: string[] = []
 
   while (true) {
-    console.log("Running loop on iteration: ", cursors.length)
     let timeline: CursoredData<Tweet>
     try {
       timeline = await rettiwt.user.timeline(
@@ -41,7 +41,9 @@ export const crawlTimeline = async (
     tweets.push(...filteredTimeline)
     cursors.push(timeline.next)
 
-    console.log(`Timeline length: ${filteredTimeline.length}`)
+    console.log(
+      `Timeline length: ${filteredTimeline.length}, iteration: ${cursors.length}`
+    )
 
     if (filteredTimeline.length === 0) {
       break
@@ -58,7 +60,111 @@ export const crawlTimeline = async (
     rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
   }
 
-  // remove this later
+  // save new tweets to db in dump table
+  try {
+    const databaseTweets = formatTweetsForDB(tweets)
+    // too lazy to add update logic rn, so we just ignore if it exists.
+    await db
+      .insert(tweetDumpTable)
+      .values(databaseTweets)
+      .onConflictDoUpdate({
+        target: [tweetDumpTable.id, tweetDumpTable.authorId],
+        set: {
+          updatedAt: new Date(),
+
+          bookmarkCount: sql`excluded.bookmark_count`,
+          likeCount: sql`excluded.like_count`,
+          quoteCount: sql`excluded.quote_count`,
+          replyCount: sql`excluded.reply_count`,
+          retweetCount: sql`excluded.retweet_count`,
+          viewCount: sql`excluded.view_count`,
+        },
+      })
+  } catch (error) {
+    console.error("Error saving tweets to db", error)
+  }
   return { tweets, cursors }
-  //   return tweets
+}
+
+const formatTweetsForDB = (tweets: Tweet[]) => {
+  const formattedTweets = []
+  const processedTweetIds = new Set<string>()
+
+  for (const tweet of tweets) {
+    if (
+      tweet.retweetedTweet &&
+      !processedTweetIds.has(tweet.retweetedTweet.id)
+    ) {
+      processedTweetIds.add(tweet.retweetedTweet.id)
+      formattedTweets.push({
+        id: tweet.retweetedTweet.id,
+        postedAt: new Date(tweet.retweetedTweet.createdAt),
+        updatedAt: new Date(),
+        media: tweet.retweetedTweet.media,
+
+        bookmarkCount: tweet.retweetedTweet.bookmarkCount,
+        likeCount: tweet.retweetedTweet.likeCount,
+        quoteCount: tweet.retweetedTweet.quoteCount,
+        replyCount: tweet.retweetedTweet.replyCount,
+        retweetCount: tweet.retweetedTweet.retweetCount,
+        viewCount: tweet.retweetedTweet.viewCount,
+
+        quotedTweetId: null,
+
+        authorId: tweet.retweetedTweet.tweetBy.id,
+        url: tweet.retweetedTweet.url,
+
+        fullText: tweet.retweetedTweet.fullText,
+      })
+    }
+
+    if (tweet.quoted && !processedTweetIds.has(tweet.quoted.id)) {
+      processedTweetIds.add(tweet.quoted.id)
+      formattedTweets.push({
+        id: tweet.quoted.id,
+        postedAt: new Date(tweet.quoted.createdAt),
+        updatedAt: new Date(),
+        media: tweet.quoted.media,
+
+        bookmarkCount: tweet.quoted.bookmarkCount,
+        likeCount: tweet.quoted.likeCount,
+        quoteCount: tweet.quoted.quoteCount,
+        replyCount: tweet.quoted.replyCount,
+        retweetCount: tweet.quoted.retweetCount,
+        viewCount: tweet.quoted.viewCount,
+
+        quotedTweetId: null,
+
+        authorId: tweet.quoted.tweetBy.id,
+        url: tweet.quoted.url,
+
+        fullText: tweet.quoted.fullText,
+      })
+    }
+
+    if (!processedTweetIds.has(tweet.id)) {
+      processedTweetIds.add(tweet.id)
+      formattedTweets.push({
+        id: tweet.id,
+        postedAt: new Date(tweet.createdAt),
+        updatedAt: new Date(),
+        media: tweet.media,
+
+        bookmarkCount: tweet.bookmarkCount,
+        likeCount: tweet.likeCount,
+        quoteCount: tweet.quoteCount,
+        replyCount: tweet.replyCount,
+        retweetCount: tweet.retweetCount,
+        viewCount: tweet.viewCount,
+
+        quotedTweetId: tweet.quoted ? tweet.quoted.id : null,
+
+        authorId: tweet.tweetBy.id,
+        url: tweet.url,
+
+        fullText: tweet.fullText,
+      })
+    }
+  }
+  return formattedTweets
 }

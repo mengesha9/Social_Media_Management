@@ -131,7 +131,6 @@ pglite/*
 
 # UI Test related files
 screenshots/
-packages/client/ui-tests/screenshots/
 **/ui-tests/screenshots/**
 test-results/
 **/test-results*/

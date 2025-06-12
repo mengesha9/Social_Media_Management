@@ -85,6 +85,97 @@
       "when": 1748985755484,
       "tag": "20250603212235_safe_killraven",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1749060169057,
+      "tag": "20250604180249_peaceful_ser_duncan",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1749385368000,
+      "tag": "20250608202248_sequential_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1749385429000,
+      "tag": "20250608202349_sequential_migration_next",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1749444655555,
+      "tag": "20250609045055_brown_juggernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1749445782940,
+      "tag": "20250609050942_brief_blonde_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1749506448212,
+      "tag": "20250609220048_ordinary_rhodey",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1749507155609,
+      "tag": "20250609221235_fixed_human_cannonball",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1749507612359,
+      "tag": "20250609222012_elite_gamora",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1749507645394,
+      "tag": "20250609222045_bitter_rictor",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1749531648000,
+      "tag": "20250610040048_migration_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1749533152157,
+      "tag": "20250610052552_lowly_toad",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1749591424290,
+      "tag": "20250610213704_optimal_butterfly",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1749600251696,
+      "tag": "20250611000411_handy_gauntlet",
+      "breakpoints": true
     }
   ]
 }

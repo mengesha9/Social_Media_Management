@@ -1,0 +1,16 @@
+CREATE TABLE "parsed_documents" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"business_id" uuid NOT NULL,
+	"source_file_path" text NOT NULL,
+	"source_file_name" text NOT NULL,
+	"content" text NOT NULL,
+	"summary" text,
+	"metadata" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"parse_status" text DEFAULT 'pending' NOT NULL,
+	"parse_error" text,
+	"parsed_at" timestamp,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "parsed_documents" ADD CONSTRAINT "parsed_documents_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;

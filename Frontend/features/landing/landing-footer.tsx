@@ -3,6 +3,7 @@
 import React, { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
+import SquibIcon from "@/components/interface/squib-icon"
 import { motion } from "framer-motion"
 import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
 
@@ -20,15 +21,19 @@ const content = {
       label: "Contact",
       href: "/contact",
     },
+    {
+      label: "Blog",
+      href: "/blog",
+    },
   ],
   social: [
     {
       label: "Twitter",
-      href: "https://x.com/heysquib",
+      href: "https://x.com/PersonaBySquib",
     },
     {
       label: "LinkedIn",
-      href: "https://www.linkedin.com/company/heysquib",
+      href: "https://www.linkedin.com/company/squiblabs",
     },
     {
       label: "Email",
@@ -46,46 +51,6 @@ const content = {
     },
   ],
 }
-
-const socialLinks = [
-  {
-    icon: (
-      <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-      </svg>
-    ),
-    href: "https://x.com/heysquib",
-    label: "Twitter",
-  },
-  {
-    icon: (
-      <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-      </svg>
-    ),
-    href: "https://www.linkedin.com/company/heysquib",
-    label: "LinkedIn",
-  },
-  {
-    icon: (
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-        />
-      </svg>
-    ),
-    href: "mailto:founders@heysquib.com",
-    label: "Email",
-  },
-]
 
 // Email validation function
 const isValidEmail = (email: string): boolean => {
@@ -146,10 +111,10 @@ const NewsletterSignup = ({
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 p-3"
+          className="border-success-border bg-success-background flex items-center gap-2 rounded-lg border p-3"
         >
           <svg
-            className="h-4 w-4 text-green-500"
+            className="text-success h-4 w-4"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -161,7 +126,7 @@ const NewsletterSignup = ({
               d="M5 13l4 4L19 7"
             />
           </svg>
-          <p className="text-xs font-medium text-green-500">
+          <p className="text-success text-xs font-medium">
             Thank you for subscribing!
           </p>
         </motion.div>
@@ -176,7 +141,7 @@ const NewsletterSignup = ({
                 placeholder="Enter your email"
                 className={`bg-background border-border focus:border-primary focus:ring-primary/20 placeholder:text-muted-foreground w-full rounded-md border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none ${
                   emailError
-                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                    ? "border-destructive focus:border-destructive focus:ring-destructive/20"
                     : ""
                 }`}
               />
@@ -184,12 +149,14 @@ const NewsletterSignup = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+              className="bg-primary cursor-pointer hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isSubmitting ? "..." : "Subscribe"}
             </button>
           </form>
-          {emailError && <p className="text-xs text-red-500">{emailError}</p>}
+          {emailError && (
+            <p className="text-destructive text-xs">{emailError}</p>
+          )}
         </div>
       )}
     </div>
@@ -228,14 +195,7 @@ const LandingFooter = () => {
           <div className="lg:col-span-2">
             <div className="mb-8">
               <Link href="/#hero">
-                <Image
-                  src="/agent-logo.svg"
-                  alt="Logo"
-                  width={120}
-                  height={30}
-                  style={{ height: "auto" }}
-                  priority
-                />
+                <SquibIcon className="w-25" />
               </Link>
             </div>
 

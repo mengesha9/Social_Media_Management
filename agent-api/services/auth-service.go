@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 )
 
 type AuthService struct {
@@ -14,11 +15,12 @@ func NewAuthService() *AuthService {
 	return &AuthService{}
 }
 
-func (s *AuthService) VerifyUser(username, email, password string) (int, error) {
+func (s *AuthService) VerifyUser(username, email, password, userID string) (int, error) {
 	requestBody := map[string]string{
 		"username": username,
 		"email":    email,
 		"password": password,
+		"userId":   userID,
 	}
 	jsonBody, err := json.Marshal(requestBody)
 	if err != nil {
@@ -31,6 +33,7 @@ func (s *AuthService) VerifyUser(username, email, password string) (int, error) 
 	}
 
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {

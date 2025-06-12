@@ -12,8 +12,10 @@ export async function checkAuthorization() {
   if (
     data?.email !== "dj@heysquib.com" &&
     data?.email !== "dclerici77@gmail.com" &&
+    data?.email !== "dclerici777@gmail.com" &&
     data?.email !== "skriloff.a@gmail.com" &&
     data?.email !== "stacbolt2@gmail.com" &&
+    data?.email !== "jack@heysquib.com" &&
     data?.email !== "admin@heysquib.com"
   ) {
     return false

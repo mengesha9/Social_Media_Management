@@ -5,9 +5,9 @@ import {
   NewspaperIcon,
   EnvelopeIcon,
   SparklesIcon,
-  CreditCardIcon,
 } from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 
 export const links = [
   {
@@ -35,10 +35,18 @@ export default function LandingNavigation() {
     <>
       <div className="hidden md:block">
         <DesktopNav />
+        <div className="fixed top-4 right-4">
+          <DarkModeToggle />
+        </div>
       </div>
       <div className="md:hidden">
         <MobileNav>
-          <MobileNavAuth />
+          <>
+            <MobileNavAuth />
+            <div className="mt-4">
+              <DarkModeToggle />
+            </div>
+          </>
         </MobileNav>
       </div>
     </>

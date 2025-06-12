@@ -59,7 +59,7 @@ const BentoCard = ({
 
       <div
         className={cn(
-          "bg-background-secondary z-10 flex flex-col p-6",
+          "bg-card z-10 flex flex-col p-6",
           infoSectionHeight
         )}
       >
@@ -72,7 +72,7 @@ const BentoCard = ({
 
       <div
         className={cn(
-          "bg-background-secondary relative w-full",
+          "bg-card relative w-full",
           customSectionHeight
         )}
       >

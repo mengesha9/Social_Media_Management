@@ -3,6 +3,7 @@ package scheduler
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -39,7 +40,15 @@ func (s *Scheduler) runScheduler() {
 }
 
 func (s *Scheduler) collectHourlyAnalytics() {
-	_, err := http.Post("http://express-api:8081/analytics/daily-analytics", "application/json", nil)
+	req, err := http.NewRequest("POST", "http://express-api:8081/analytics/daily-analytics", nil)
+	if err != nil {
+		fmt.Println("Error creating request: ", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+
+	client := &http.Client{}
+	_, err = client.Do(req)
 	if err != nil {
 		fmt.Println("Error sending request to express api: ", err)
 		return

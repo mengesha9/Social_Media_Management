@@ -555,21 +555,20 @@ export class AgentRuntime implements IAgentRuntime {
 
         if (!agentEntity) {
           span.addEvent('creating_agent_entity');
-          const created = await this.createEntity({
+          const createdEntity = await this.createEntity({
             id: this.agentId,
             agentId: existingAgent.id,
             names: Array.from(new Set([this.character.name].filter(Boolean))) as string[],
             metadata: {},
           });
 
-          if (!created) {
+          if (!createdEntity) {
             const errorMsg = `Failed to create entity for agent ${this.agentId}`;
             span.setStatus({ code: SpanStatusCode.ERROR, message: errorMsg });
             throw new Error(errorMsg);
           }
 
-          agentEntity = await this.adapter.getEntityById(this.agentId);
-          if (!agentEntity) throw new Error(`Agent entity not found for ${this.agentId}`);
+          agentEntity = createdEntity; // Use the created entity directly
 
           this.runtimeLogger.debug(
             `Success: Agent entity created successfully for ${this.character.name}`
@@ -601,9 +600,9 @@ export class AgentRuntime implements IAgentRuntime {
 
       // Add agent as participant in its own room
       try {
-        const room = await this.adapter.getRoom(this.agentId);
+        let room = (await this.adapter.getRoom(this.agentId)) as Room | null | UUID;
         if (!room) {
-          const room = await this.adapter.createRoom({
+          room = await this.adapter.createRoom({
             id: this.agentId,
             name: this.character.name,
             source: 'elizaos',
@@ -618,7 +617,10 @@ export class AgentRuntime implements IAgentRuntime {
         // No need to transform agent ID
         const participants = await this.adapter.getParticipantsForRoom(this.agentId);
         if (!participants.includes(this.agentId)) {
-          const added = await this.adapter.addParticipant(this.agentId, this.agentId);
+          const added = await this.adapter.addParticipant(
+            this.agentId,
+            typeof room === 'string' ? room : room.id
+          );
           if (!added) {
             const errorMsg = `Failed to add agent ${this.agentId} as participant to its own room`;
             span.setStatus({ code: SpanStatusCode.ERROR, message: errorMsg });
@@ -1386,10 +1388,6 @@ export class AgentRuntime implements IAgentRuntime {
     userId?: UUID;
     metadata?: Record<string, any>;
   }) {
-    // if (entityId === this.agentId) {
-    //   throw new Error('Agent should not connect to itself');
-    // }
-
     if (!worldId && serverId) {
       worldId = createUniqueUuid(this, serverId);
     }
@@ -1406,24 +1404,27 @@ export class AgentRuntime implements IAgentRuntime {
     // Step 1: Handle entity creation/update with proper error handling
     try {
       // First check if the entity exists
-      const entity = await this.adapter.getEntityById(entityId);
+      let entity = await this.adapter.getEntityById(entityId);
+      let entityCreated = false;
 
       if (!entity) {
         // Try to create the entity
         try {
-          const success = await this.adapter.createEntity({
+          const createdEntity = await this.adapter.createEntity({
             id: entityId,
             names,
             metadata: entityMetadata,
             agentId: this.agentId,
           });
 
-          if (success) {
+          if (createdEntity) {
             this.runtimeLogger.debug(
               `Created new entity ${entityId} for user ${name || userName || 'unknown'}`
             );
+            entityCreated = true;
+            entity = createdEntity; // Use the created entity directly, no need to re-query
           } else {
-            throw new Error(`Failed to create entity ${entityId}`);
+            this.runtimeLogger.warn(`Failed to create entity ${entityId} - continuing anyway`);
           }
         } catch (error) {
           // If we get a duplicate key error, the entity exists in the database but isn't
@@ -1433,8 +1434,10 @@ export class AgentRuntime implements IAgentRuntime {
               `Entity ${entityId} exists in database but not for this agent. This is normal in multi-agent setups.`
             );
           } else {
-            // For any other errors, re-throw
-            throw error;
+            // For any other errors, log but continue
+            this.runtimeLogger.error(
+              `Error creating entity ${entityId}: ${error instanceof Error ? error.message : String(error)}`
+            );
           }
         }
       } else {
@@ -1475,28 +1478,39 @@ export class AgentRuntime implements IAgentRuntime {
       });
 
       // Step 4: Add participants to the room
-      // For the user entity, we'll try even if we couldn't retrieve it
+      // If we just created the entity, wait a bit to ensure DB consistency
+      if (entityCreated) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+
+      // For the user entity, we'll try but won't fail if unsuccessful
       try {
-        await this.ensureParticipantInRoom(entityId, roomId);
-      } catch (error) {
-        // If the normal flow fails because the entity isn't found,
-        // try direct participant addition as a clean fallback
-        if (error.message?.includes('not found')) {
-          const added = await this.adapter.addParticipant(entityId, roomId);
-          if (!added) {
-            throw new Error(`Failed to add participant ${entityId} to room ${roomId}`);
-          }
-          this.runtimeLogger.debug(`Added participant ${entityId} to room ${roomId} directly`);
+        const added = await this.adapter.addParticipant(entityId, roomId);
+        if (!added) {
+          this.runtimeLogger.error(`Failed to add participant ${entityId} to room ${roomId}`);
+          // Do not throw error here - just continue
         } else {
-          throw error;
+          this.runtimeLogger.debug(`Added participant ${entityId} to room ${roomId}`);
         }
+      } catch (error) {
+        this.runtimeLogger.error(`Error adding participant ${entityId} to room ${roomId}`, error);
+        // Continue execution, don't throw
       }
 
       // Always add the agent to the room
-      await this.ensureParticipantInRoom(this.agentId, roomId);
+      try {
+        const agentAdded = await this.adapter.addParticipant(this.agentId, roomId);
+        if (!agentAdded) {
+          this.runtimeLogger.error(`Failed to add agent ${this.agentId} to room ${roomId}`);
+        }
+      } catch (error) {
+        this.runtimeLogger.error(
+          `Error adding agent as participant: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
 
       this.runtimeLogger.debug(
-        `Success: Successfully connected entity ${entityId} in room ${roomId}`
+        `Success: Connection between entity ${entityId} and room ${roomId} attempted`
       );
     } catch (error) {
       this.runtimeLogger.error(
@@ -1508,6 +1522,7 @@ export class AgentRuntime implements IAgentRuntime {
 
   /**
    * Ensures a participant is added to a room, checking that the entity exists first
+   * @deprecated Use the direct addParticipant approach in ensureConnection instead
    */
   async ensureParticipantInRoom(entityId: UUID, roomId: UUID) {
     // Make sure entity exists in database before adding as participant
@@ -1519,6 +1534,18 @@ export class AgentRuntime implements IAgentRuntime {
       this.runtimeLogger.warn(
         `Entity ${entityId} not directly accessible to agent ${this.agentId}. Will attempt to add as participant anyway.`
       );
+
+      // Give database operations time to complete if entity was just created elsewhere
+      // Add a small delay before trying to add as participant
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // Make one more attempt to check if entity exists now
+      const retryEntity = await this.adapter.getEntityById(entityId);
+      if (!retryEntity) {
+        this.runtimeLogger.warn(
+          `Entity ${entityId} still not found after delay. Proceeding with caution.`
+        );
+      }
     } else if (!entity) {
       throw new Error(`User ${entityId} not found`);
     }
@@ -2307,7 +2334,7 @@ export class AgentRuntime implements IAgentRuntime {
     return await this.adapter.getEntitiesForRoom(roomId, includeComponents);
   }
 
-  async createEntity(entity: Entity): Promise<boolean> {
+  async createEntity(entity: Entity): Promise<Entity | null> {
     if (!entity.agentId) {
       entity.agentId = this.agentId;
     }
@@ -2346,6 +2373,7 @@ export class AgentRuntime implements IAgentRuntime {
   async addEmbeddingToMemory(memory: Memory): Promise<Memory> {
     // Return early if embedding already exists
     if (memory.embedding) {
+      logger.info(`Embedding already exists for memory ${memory.id} - skipping`);
       return memory;
     }
 
@@ -2353,7 +2381,7 @@ export class AgentRuntime implements IAgentRuntime {
 
     // Validate memory has text content
     if (!memoryText) {
-      throw new Error('Cannot generate embedding: Memory content is empty');
+      throw new Error(`Cannot generate embedding: Memory content is empty with memory: ${memory}`);
     }
 
     try {
