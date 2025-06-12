@@ -182,7 +182,7 @@ const renderErrorAlert = (error: AuthenticationError) => {
           <p>{errorConfig.description}</p>
           {errorConfig.action && (
             <p className="text-destructive-foreground/80 text-sm font-medium">
-              💡 {errorConfig.action}
+              {errorConfig.action}
             </p>
           )}
         </AlertDescription>
@@ -198,7 +198,7 @@ const renderErrorAlert = (error: AuthenticationError) => {
       <AlertDescription className="space-y-2">
         <p>An unexpected error occurred: {error}</p>
         <p className="text-destructive-foreground/80 text-sm font-medium">
-          💡 Please try again or contact support if the problem persists.
+          Please try again or contact support if the problem persists.
         </p>
       </AlertDescription>
     </Alert>
