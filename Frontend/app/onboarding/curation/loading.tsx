@@ -1,4 +1,3 @@
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Logo from "@/components/interface/logo"
 import { CalendarIcon, MessageCircleIcon, PencilIcon } from "lucide-react"
