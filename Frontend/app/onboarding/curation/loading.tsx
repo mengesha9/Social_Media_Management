@@ -15,7 +15,8 @@ export default function loading() {
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">Curation</h2>
                   <p className="text-muted-foreground text-sm">
-                    Let&apos;s create your first curation.
+                    Review and fine tune the way your agent will post and reply
+                    to content.
                   </p>
                 </div>
               </div>

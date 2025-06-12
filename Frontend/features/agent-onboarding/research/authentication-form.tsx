@@ -84,11 +84,6 @@ export default function AuthenticationForm({
         ...prev,
         socialMedia: true,
       }))
-      toast({
-        title: "Success",
-        description: "Account authenticated successfully.",
-        variant: "destructive",
-      })
     } else {
       toast({
         title: "Error",

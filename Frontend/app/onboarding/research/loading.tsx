@@ -7,11 +7,11 @@ import React from "react"
 export default function loading() {
   return (
     <div className="bg-accent-background flex h-fit flex-col">
-      <div className="grid h-fit min-h-screen grid-cols-12 p-8">
-        <div className="col-span-3 flex flex-col gap-8 pr-6">
+      <div className="flex h-fit min-h-screen px-4 py-6 lg:px-8">
+        <div className="w-72 flex-shrink-0 pr-4 lg:w-96 lg:pr-6">
           <div className="sticky top-6 h-fit">
             <div className="flex flex-1 flex-col gap-6">
-              <div className="flex flex-col gap-12">
+              <div className="flex flex-col gap-6 lg:gap-12">
                 <Logo />
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">

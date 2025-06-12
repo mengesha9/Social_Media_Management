@@ -254,7 +254,8 @@ export default function CurationClient() {
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">Curation</h2>
                   <p className="text-muted-foreground text-sm">
-                    Let&apos;s create your first curation.
+                    Review and fine tune the way your agent will post and reply
+                    to content.
                   </p>
                 </div>
               </div>
@@ -356,7 +357,8 @@ const CurationMenuItems = ({
       </button>
       <button
         type="button"
-        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-2 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
+        disabled={!completedSteps.posts}
+        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} group animate-content-up-2 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
         onClick={() => {
           if (currentView === "replies") {
             return
@@ -365,7 +367,7 @@ const CurationMenuItems = ({
         }}
       >
         <div
-          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "replies" ? "shadow-xs" : "shadow-none"} `}
+          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "replies" ? "shadow-xs" : "shadow-none"} group-disabled:opacity-50`}
         >
           <MessageCircleIcon className="h-4 w-4 lg:h-5 lg:w-5" />
         </div>
