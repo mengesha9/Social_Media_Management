@@ -10,7 +10,7 @@ export function SectionCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 rounded-md border border-gray-200 bg-white p-4",
+        "bg-card text-card-foreground flex flex-col gap-4 rounded-md border p-4",
         className
       )}
     >
