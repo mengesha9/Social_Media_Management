@@ -1,66 +1,6 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  // ===== MEMORY & PERFORMANCE OPTIMIZATIONS =====
-  experimental: {
-    // Enable webpack memory optimizations (Next.js 15+)
-    webpackMemoryOptimizations: true,
-
-    // Enable webpack build worker for better memory management
-    webpackBuildWorker: true,
-
-    // Optimize package imports for better tree-shaking
-    optimizePackageImports: [
-      "lucide-react",
-      "recharts",
-      "framer-motion",
-      "react-hook-form",
-      "@hookform/resolvers",
-      "zod",
-    ],
-
-    // Enable static generation optimizations
-    staticGenerationRetryCount: 1,
-    staticGenerationMaxConcurrency: 2, // Reduced for memory
-    staticGenerationMinPagesPerWorker: 10, // Reduced for memory
-
-    // Enable Turbopack for dev (faster builds)
-    turbo: {
-      rules: {
-        "*.ts": {
-          loaders: ["ts-loader"],
-        },
-      },
-    },
-  },
-
-  // ===== WEBPACK OPTIMIZATIONS =====
-  webpack: (config, { dev, isServer }) => {
-    // Optimize memory usage in webpack cache
-    if (config.cache && !dev) {
-      config.cache = Object.freeze({
-        type: "memory",
-      })
-    }
-
-    // Optimize module resolution for performance
-    config.resolve.symlinks = false
-
-    // Enable tree shaking optimizations
-    config.optimization = {
-      ...config.optimization,
-      sideEffects: false,
-    }
-
-    return config
-  },
-
-  // ===== COMPILER OPTIMIZATIONS =====
-  compiler: {
-    // Enable SWC minification for better performance
-    removeConsole: process.env.NODE_ENV === "production",
-  },
-
   // ===== TYPESCRIPT OPTIMIZATIONS =====
   typescript: {
     // Enable type checking during build for better type safety
@@ -72,10 +12,6 @@ const nextConfig: NextConfig = {
     // Enable ESLint during builds for code quality
     ignoreDuringBuilds: false,
   },
-
-  // ===== BUILD OPTIMIZATIONS =====
-  // Disable source maps for production to save memory
-  productionBrowserSourceMaps: false,
 
   // ===== IMAGES CONFIGURATION =====
   images: {
