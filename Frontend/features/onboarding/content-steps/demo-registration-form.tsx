@@ -1,14 +1,24 @@
 import Cal, { getCalApi } from "@calcom/embed-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 export function DemoRegistrationForm({ link }: { link: string }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light")
+
+  useEffect(() => {
+    // Check localStorage for theme preference
+    const storedTheme = localStorage.getItem("theme")
+    if (storedTheme === "dark" || storedTheme === "light") {
+      setTheme(storedTheme)
+    }
+  }, [])
+
   useEffect(() => {
     ;(async function () {
       const cal = await getCalApi({ namespace: "demo" })
       cal("ui", {
         hideEventTypeDetails: false,
         layout: "month_view",
-        theme: "light",
+        theme: theme,
         styles: {
           branding: {
             brandColor: "#000000",
@@ -16,7 +26,7 @@ export function DemoRegistrationForm({ link }: { link: string }) {
         },
       })
     })()
-  }, [])
+  }, [theme])
 
   return (
     <div className="flex h-fit flex-col gap-6">
