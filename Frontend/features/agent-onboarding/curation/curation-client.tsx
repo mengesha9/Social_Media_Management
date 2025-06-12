@@ -358,7 +358,7 @@ const CurationMenuItems = ({
       <button
         type="button"
         disabled={!completedSteps.posts}
-        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} group animate-content-up-2 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
+        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none disabled:opacity-50"} group animate-content-up-2 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
         onClick={() => {
           if (currentView === "replies") {
             return
@@ -367,7 +367,7 @@ const CurationMenuItems = ({
         }}
       >
         <div
-          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "replies" ? "shadow-xs" : "shadow-none"} group-disabled:opacity-50`}
+          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "replies" ? "shadow-xs" : "shadow-none"}`}
         >
           <MessageCircleIcon className="h-4 w-4 lg:h-5 lg:w-5" />
         </div>
@@ -388,7 +388,7 @@ const CurationMenuItems = ({
       <button
         type="button"
         disabled={!completedSteps.replies || !completedSteps.posts}
-        className={`${currentView === "schedule" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-3 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
+        className={`${currentView === "schedule" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none disabled:opacity-50"} group animate-content-up-3 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
         onClick={() => {
           if (currentView === "schedule") {
             return
@@ -396,24 +396,22 @@ const CurationMenuItems = ({
           setCurrentView("schedule")
         }}
       >
-        <div className="flex items-start gap-4 group-disabled:opacity-50">
-          <div
-            className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "schedule" ? "shadow-xs" : "shadow-none"} `}
-          >
-            <CalendarIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-          </div>
-          <div className="flex flex-col text-left">
-            <h3 className="font-medium">Schedule</h3>
-            <p className="text-muted-foreground text-sm">
-              Schedule your second curation.
-            </p>
-          </div>
-          <div
-            className={`${completedSteps.schedule ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
-          >
-            <div className="bg-success-background border-success-border rounded-full border p-1">
-              <CheckIcon className="text-success h-3 w-3 lg:h-4 lg:w-4" />
-            </div>
+        <div
+          className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "schedule" ? "shadow-xs" : "shadow-none"} `}
+        >
+          <CalendarIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+        </div>
+        <div className="flex flex-col text-left">
+          <h3 className="font-medium">Schedule</h3>
+          <p className="text-muted-foreground text-sm">
+            Schedule your second curation.
+          </p>
+        </div>
+        <div
+          className={`${completedSteps.schedule ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
+        >
+          <div className="bg-success-background border-success-border rounded-full border p-1">
+            <CheckIcon className="text-success h-3 w-3 lg:h-4 lg:w-4" />
           </div>
         </div>
       </button>
