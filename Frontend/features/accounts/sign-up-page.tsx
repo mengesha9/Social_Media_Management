@@ -82,79 +82,21 @@ const DEFAULT_FORM_VALUES: SignUpFormData = {
 }
 
 /**
- * Error message configurations for different registration error types
+ * Simple error messages for different registration error types
  */
-const ERROR_MESSAGES: Record<
-  string,
-  { title: string; description: string; action?: string }
-> = {
-  user_already_exists: {
-    title: "Email already in use",
-    description: "An account with this email address already exists.",
-    action: "Try signing in instead, or use a different email address.",
-  },
-  signup_disabled: {
-    title: "Our current cohort is closed",
-    description: "New account registration is temporarily disabled.",
-    action:
-      "Please book a demo to get started or contact support for assistance.",
-  },
-  session_error: {
-    title: "Session error",
-    description: "There was a problem creating your account session.",
-    action:
-      "Please try registering again. If the problem persists, clear your browser cache.",
-  },
-  weak_password: {
-    title: "Password too weak",
-    description: "Your password doesn't meet our security requirements.",
-    action:
-      "Use a stronger password with at least 8 characters, including uppercase, lowercase, numbers, and special characters.",
-  },
-  invalid_email: {
-    title: "Invalid email address",
-    description: "The email address format is not valid.",
-    action: "Please enter a valid email address (e.g., user@example.com).",
-  },
-  email_rate_limit_exceeded: {
-    title: "Too many attempts",
-    description: "You've made too many registration attempts with this email.",
-    action: "Please wait 10-15 minutes before trying again.",
-  },
-  password_too_short: {
-    title: "Password too short",
-    description: "Your password must be at least 8 characters long.",
-    action:
-      "Please choose a longer password that meets all requirements below.",
-  },
-  network_error: {
-    title: "Connection problem",
-    description:
-      "Unable to connect to our servers. Please check your internet connection.",
-    action: "Check your internet connection and try again.",
-  },
-  server_error: {
-    title: "Server error",
-    description:
-      "Our servers are experiencing issues. This is temporary and we're working to fix it.",
-    action:
-      "Please try again in a few minutes. If the problem persists, contact support.",
-  },
-  stripe_error: {
-    title: "Payment setup error",
-    description: "There was an issue setting up your billing account.",
-    action: "Please try again or contact support if the problem persists.",
-  },
-  database_error: {
-    title: "Database error",
-    description: "There was an issue saving your account information.",
-    action: "Please try again. If the problem persists, contact support.",
-  },
-  validation_error: {
-    title: "Invalid information",
-    description: "Some of the information you provided is not valid.",
-    action: "Please check all fields and ensure they meet the requirements.",
-  },
+const ERROR_MESSAGES: Record<string, string> = {
+  user_already_exists: "An account already exists with this email address. Please sign in or use a different email address.",
+  signup_disabled: "New account registration is temporarily closed. Please book a demo to get started.",
+  session_error: "There was a problem creating your account session. Please try again.",
+  weak_password: "Your password doesn't meet our security requirements. Please use a stronger password.",
+  invalid_email: "Please enter a valid email address.",
+  email_rate_limit_exceeded: "Too many registration attempts. Please wait a few minutes before trying again.",
+  password_too_short: "Your password must be at least 8 characters long.",
+  network_error: "Unable to connect to our servers. Please check your internet connection and try again.",
+  server_error: "Our servers are experiencing issues. Please try again in a few minutes.",
+  stripe_error: "There was an issue setting up your billing account. Please try again.",
+  database_error: "There was an issue saving your account information. Please try again.",
+  validation_error: "Some of the information you provided is not valid. Please check all fields.",
 }
 
 /**
@@ -187,35 +129,14 @@ const PASSWORD_CHECKS = [
  * Renders an error alert component based on the error type
  */
 const renderErrorAlert = (error: RegistrationError) => {
-  const errorConfig = ERROR_MESSAGES[error]
+  const errorMessage = ERROR_MESSAGES[error] || `An unexpected error occurred: ${error}`;
 
-  if (errorConfig) {
-    return (
-      <Alert variant="destructive" className="mb-2">
-        <TriangleAlertIcon className="size-4" />
-        <AlertTitle>{errorConfig.title}</AlertTitle>
-        <AlertDescription className="space-y-2">
-          <p>{errorConfig.description}</p>
-          {errorConfig.action && (
-            <p className="text-destructive-foreground/80 text-sm font-medium">
-              💡 {errorConfig.action}
-            </p>
-          )}
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
-  // Fallback for unknown errors
   return (
     <Alert variant="destructive" className="mb-2">
       <TriangleAlertIcon className="size-4" />
-      <AlertTitle>Unexpected error</AlertTitle>
-      <AlertDescription className="space-y-2">
-        <p>An unexpected error occurred: {error}</p>
-        <p className="text-destructive-foreground/80 text-sm font-medium">
-          💡 Please try again or contact support if the problem persists.
-        </p>
+      <AlertTitle>Registration Error</AlertTitle>
+      <AlertDescription>
+        {errorMessage}
       </AlertDescription>
     </Alert>
   )
@@ -232,7 +153,8 @@ const mapRegistrationError = (error: string): RegistrationError => {
   // Map specific error patterns
   if (
     errorLower.includes("user_already_exists") ||
-    errorLower.includes("email already")
+    errorLower.includes("email already") ||
+    errorLower.includes("failed to create user account")
   ) {
     return "user_already_exists"
   }
