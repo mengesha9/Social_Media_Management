@@ -11,8 +11,9 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { AGENT_API_VERIFY_URL } from "@/constants/api"
 import { SectionCard } from "@/features/onboarding/content-steps/section-card"
-import updateOnboardingCredentials from "@/mutations/onboarding/updateOnboardingCredentials"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { socialSchema } from "@/schemas/onboarding/form-schemas"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -48,39 +49,53 @@ export default function AuthenticationForm({
     resolver: zodResolver(socialSchema),
     defaultValues: {
       username: user.onboardingProcess?.credentials.twitterUsername || "",
-      password: user.onboardingProcess?.credentials.twitterPassword || "",
+      password: "",
       email: user.onboardingProcess?.credentials.twitterEmail || "",
     },
   })
 
   const onSubmit = async (data: z.infer<typeof socialSchema>) => {
-    const { error } = await updateOnboardingCredentials(data)
-
-    if (error) {
-      if (error === "1") {
-        toast({
-          title: "Incorrect Credentials",
-          description: "Please check your credentials and try again.",
-          variant: "destructive",
-        })
-        return
-      } else {
-        toast({
-          title: "Error",
-          description: "Failed to authenticate account. Please try again.",
-          variant: "destructive",
-        })
-        return
-      }
-    }
-    setCompletedSteps((prev) => ({
-      ...prev,
-      socialMedia: true,
-    }))
-    toast({
-      title: "Success",
-      description: "Account authenticated successfully.",
+    const res = await fetchWithAuthClient(AGENT_API_VERIFY_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        username: data.username,
+        password: data.password,
+        email: data.email,
+      }),
     })
+    if (!res.ok) {
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account. Please try again.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const verifyData = await res.json()
+    if (verifyData.code === 1) {
+      toast({
+        title: "Failed to Authenticate",
+        description: "Incorrect credentials. Please try again.",
+        variant: "destructive",
+      })
+    } else if (verifyData.code === 0) {
+      setCompletedSteps((prev) => ({
+        ...prev,
+        socialMedia: true,
+      }))
+      toast({
+        title: "Success",
+        description: "Account authenticated successfully.",
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account. Please try again.",
+        variant: "destructive",
+      })
+    }
   }
 
   return (

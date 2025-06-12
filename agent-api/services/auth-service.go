@@ -15,11 +15,12 @@ func NewAuthService() *AuthService {
 	return &AuthService{}
 }
 
-func (s *AuthService) VerifyUser(username, email, password string) (int, error) {
+func (s *AuthService) VerifyUser(username, email, password, userID string) (int, error) {
 	requestBody := map[string]string{
 		"username": username,
 		"email":    email,
 		"password": password,
+		"userId":   userID,
 	}
 	jsonBody, err := json.Marshal(requestBody)
 	if err != nil {
