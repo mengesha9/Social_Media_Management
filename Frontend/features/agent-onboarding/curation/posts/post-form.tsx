@@ -35,6 +35,7 @@ export default function PostForm({
     "next" | "prev" | null
   >(null)
   const prevTransitionState = useRef<"next" | "prev" | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSetCurrentViewIndex = (index: number) => {
     setTransitionState(index > currentViewIndex ? "next" : "prev")
@@ -56,6 +57,7 @@ export default function PostForm({
     if (postWithFeedback === "loading" || postWithFeedback === "error") {
       return
     }
+    setIsSubmitting(true)
     const { error } = await updatePostFeedback(postWithFeedback, type)
     if (error) {
       toast({
@@ -73,6 +75,7 @@ export default function PostForm({
         [type === "post" ? "posts" : "replies"]: true,
       }))
     }
+    setIsSubmitting(false)
   }
 
   return (
@@ -108,15 +111,20 @@ export default function PostForm({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            disabled={currentViewIndex === 0 || isLoadingOrError}
+            disabled={
+              currentViewIndex === 0 || isLoadingOrError || isSubmitting
+            }
             onClick={() => handleSetCurrentViewIndex(currentViewIndex - 1)}
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </Button>
           {currentViewIndex === 4 ? (
             <Button
-              disabled={!isCurrentViewCompleted || isPostCompleted}
+              disabled={
+                !isCurrentViewCompleted || isPostCompleted || isSubmitting
+              }
               onClick={handleSubmit}
+              loading={isSubmitting}
             >
               Submit <Check className="h-4 w-4" />
             </Button>
