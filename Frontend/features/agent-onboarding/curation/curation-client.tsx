@@ -356,7 +356,7 @@ const CurationMenuItems = ({
       </button>
       <button
         type="button"
-        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-1 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
+        className={`${currentView === "replies" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-2 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
         onClick={() => {
           if (currentView === "replies") {
             return
@@ -386,7 +386,7 @@ const CurationMenuItems = ({
       <button
         type="button"
         disabled={!completedSteps.replies || !completedSteps.posts}
-        className={`${currentView === "schedule" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-2 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
+        className={`${currentView === "schedule" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-3 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
         onClick={() => {
           if (currentView === "schedule") {
             return
