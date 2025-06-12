@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ signedUrls, duplicates, error: null });
   } catch (err) {
+    console.error(err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 } 
