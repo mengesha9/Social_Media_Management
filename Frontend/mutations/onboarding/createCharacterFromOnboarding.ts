@@ -38,8 +38,17 @@ export async function createCharacterFromOnboarding() {
       return { error: "Failed to start character creation" }
     }
 
-    // The endpoint returns 200 OK when the job is started successfully
+    const data = await response.json()
+
+    // Check if the response indicates success
+    if (!data.success) {
+      console.error("Character creation failed:", data.error || "Unknown error")
+      return { error: data.error || "Failed to start character creation" }
+    }
+
+    // The endpoint now returns immediately with success
     // The actual character creation happens in the background
+    console.log("Character creation started successfully")
     return { success: true }
   } catch (error) {
     console.error("Error in createCharacterFromOnboarding:", error)
