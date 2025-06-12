@@ -24,7 +24,7 @@ export default async function page() {
     return notFound()
   }
   const characterExists = await checkIfCharacterExists(user.id)
-  if (characterExists) {
+  if (!characterExists) {
     return <div>Character has not been created</div>
   }
 
