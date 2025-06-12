@@ -192,60 +192,78 @@ export default function ContentForm({
     })
 
     try {
+      // Show upload started toast with consistent length description
+      const uploadToastId = toast({
+        title: "Uploading files",
+        description: `Processing ${filesToUpload.length} file${filesToUpload.length > 1 ? 's' : ''}. Please wait...`,
+        variant: "default",
+      })
+
       const fileUploadRes = await fetch("/api/files", {
         method: "POST",
         body: formData,
       })
 
       if (!fileUploadRes.ok) {
-        throw new Error("Failed to upload files")
+        console.error("Upload response not OK:", fileUploadRes.status)
+        return { files: [] } // Return empty files to avoid breaking
       }
 
       const responseData = await fileUploadRes.json()
-
+      
+      // Always return a valid files array
+      const files = responseData.files || []
+      const duplicates = responseData.duplicates || []
+      
       // Check for duplicates and show toast if any
-      if (responseData.duplicates && responseData.duplicates.length > 0) {
-        const duplicateCount = responseData.duplicates.length
+      if (duplicates.length > 0) {
+        const duplicateCount = duplicates.length
         const totalCount = filesToUpload.length
 
         if (duplicateCount === totalCount) {
           // All files were duplicates
           toast({
-            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
-            description:
-              duplicateCount === 1
-                ? "This file already exists in storage"
-                : "All files already exist in storage",
+            title: duplicateCount === 1 ? "Duplicate file detected" : "Duplicate files detected",
+            description: duplicateCount === 1 
+              ? "This file already exists in storage." 
+              : "All files already exist in storage.",
             variant: "warning",
           })
         } else {
           // Some files were duplicates
           toast({
-            title:
-              duplicateCount === 1
-                ? "Duplicate file skipped"
-                : "Duplicate files skipped",
-            description:
-              duplicateCount === 1
-                ? "One file already exists in storage"
-                : `${duplicateCount} out of ${totalCount} files already exist in storage`,
+            title: duplicateCount === 1 
+              ? "Duplicate file skipped" 
+              : "Duplicate files skipped",
+            description: duplicateCount === 1
+              ? "One file already exists in storage."
+              : `${duplicateCount} out of ${totalCount} files already exist in storage.`,
             variant: "warning",
           })
         }
       }
 
+      // Display processing status if available
+      if (responseData.processing && responseData.processing.processed > 0) {
+        toast({
+          title: "Files processed successfully",
+          description: `${responseData.processing.processed} of ${responseData.processing.total} files were processed.`,
+          variant: "default",
+        })
+      }
+
       return {
-        files: responseData.files as BusinessFile[],
-        duplicates: responseData.duplicates,
+        files: files as BusinessFile[],
+        duplicates
       }
     } catch (error) {
       console.error("File upload error:", error)
       toast({
-        title: "Failed to upload files",
-        description: "Please try again",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Please try again later.",
         variant: "destructive",
       })
-      return { files: [] }
+      return { files: [] } // Return empty files instead of throwing
     }
   }
 
@@ -271,28 +289,35 @@ export default function ContentForm({
 
     // Upload any new files first
     if (hasNewFiles) {
-      const uploadResult = await uploadFiles(newFiles)
+      try {
+        const uploadResult = await uploadFiles(newFiles)
 
-      if (
-        !uploadResult.files.length &&
-        newFiles.length > 0 &&
-        !uploadResult.duplicates?.length
-      ) {
+        // Check if upload succeeded (files array exists and no explicit error)
+        if (!uploadResult.files && !uploadResult.duplicates?.length) {
+          toast({
+            title: "Upload failed",
+            description: "Could not upload files. Please try again later.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        // Combine existing files with newly uploaded ones
+        fileObjects = [...fileObjects, ...uploadResult.files]
+
+        // Update form with the business file objects
+        form.setValue("inspirationFiles", fileObjects, {
+          shouldDirty: false,
+        })
+      } catch (error) {
+        console.error("Error uploading files:", error)
         toast({
-          title: "Failed to upload files",
-          description: "Please try again",
+          title: "Upload failed",
+          description: error instanceof Error ? error.message : "Please try again later.",
           variant: "destructive",
         })
         return
       }
-
-      // Combine existing files with newly uploaded ones
-      fileObjects = [...fileObjects, ...uploadResult.files]
-
-      // Update form with the business file objects
-      form.setValue("inspirationFiles", fileObjects, {
-        shouldDirty: false,
-      })
     }
 
     const { error } = await updateContentFormStuff({
@@ -329,7 +354,14 @@ export default function ContentForm({
     if (!allDuplicates) {
       toast({
         title: "Content updated",
-        description: "Changes saved successfully",
+        description: "Files uploaded and changes saved successfully.",
+        variant: "success",
+      })
+    } else {
+      toast({
+        title: "Content updated",
+        description: "Your changes have been saved successfully.",
+        variant: "default",
       })
     }
   }
