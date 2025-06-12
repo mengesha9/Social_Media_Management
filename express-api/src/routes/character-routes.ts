@@ -110,117 +110,145 @@ router.post("/create", async (req, res) => {
     return res.status(400).json({ error: "Missing required fields" });
   }
 
-  const { tweets, error, cursors, twitterName, bio } =
-    await getUsersTimelineByUsername(username);
-  if (!tweets || error) {
-    return res.status(500).json({ error: `Error getting tweets: ${error}` });
+  if (!userId) {
+    return res.status(400).json({ error: "Missing userId" });
   }
 
-  const contentStrings = tweets
-    .filter((tweet) => !tweet.retweetedTweet)
-    .filter((tweet) => !tweet.quoted)
-    .filter((tweet) => !tweet.replyTo)
-    .map((tweet) => {
-      return {
-        ...tweet,
-        fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
-      };
-    })
-    .map((tweet) => tweet.fullText.trim())
-    .filter((tweet) => tweet.trim() !== "")
-    .filter((tweet) => !tweet.includes("RT: "))
-    .filter((tweet) => tweet.length > 6);
+  // Start the character creation process in the background
+  setImmediate(async () => {
+    try {
+      console.log(
+        `[Character Creation] Starting background process for user ${userId}, username: ${username}`
+      );
 
-  const topContentStrings = tweets
-    .filter((tweet) => !tweet.retweetedTweet)
-    .filter((tweet) => !tweet.quoted)
-    .filter((tweet) => !tweet.replyTo)
-    .map((tweet) => {
-      return {
-        ...tweet,
-        fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
-      };
-    })
-    .sort((a, b) => b.likeCount - a.likeCount)
-    .slice(0, 250)
-    .map((tweet) => tweet.fullText);
+      const { tweets, error, cursors, twitterName, bio } =
+        await getUsersTimelineByUsername(username);
+      if (!tweets || error) {
+        console.error(
+          `[Character Creation] Error getting tweets for ${username}: ${error}`
+        );
+        return;
+      }
 
-  const random20TopStrings = topContentStrings
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 20);
+      const contentStrings = tweets
+        .filter((tweet) => !tweet.retweetedTweet)
+        .filter((tweet) => !tweet.quoted)
+        .filter((tweet) => !tweet.replyTo)
+        .map((tweet) => {
+          return {
+            ...tweet,
+            fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
+          };
+        })
+        .map((tweet) => tweet.fullText.trim())
+        .filter((tweet) => tweet.trim() !== "")
+        .filter((tweet) => !tweet.includes("RT: "))
+        .filter((tweet) => tweet.length > 6);
 
-  console.log("We got ", contentStrings.length, " tweets for user: ", username);
+      const topContentStrings = tweets
+        .filter((tweet) => !tweet.retweetedTweet)
+        .filter((tweet) => !tweet.quoted)
+        .filter((tweet) => !tweet.replyTo)
+        .map((tweet) => {
+          return {
+            ...tweet,
+            fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
+          };
+        })
+        .sort((a, b) => b.likeCount - a.likeCount)
+        .slice(0, 250)
+        .map((tweet) => tweet.fullText);
 
-  const { initialCharacterFileData, error: createInitialCharacterFileError } =
-    await createInitialCharacterFileFromTweets(
-      contentStrings,
-      random20TopStrings,
-      bio,
-      username
-    );
+      const random20TopStrings = topContentStrings
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 20);
 
-  if (!initialCharacterFileData || createInitialCharacterFileError) {
-    return res.status(500).json({
-      error: `Error creating initial character file: ${createInitialCharacterFileError}`,
-    });
-  }
+      console.log(
+        `[Character Creation] Got ${contentStrings.length} tweets for user: ${username}`
+      );
 
-  const refined = await refineCharacterFile(
-    initialCharacterFileData,
-    contentStrings,
-    {
-      name: twitterName,
-      twitterUsername: username,
-    },
-    {
-      useNaturalGeneration: true,
-      loopCount: 3,
+      const {
+        initialCharacterFileData,
+        error: createInitialCharacterFileError,
+      } = await createInitialCharacterFileFromTweets(
+        contentStrings,
+        random20TopStrings,
+        bio,
+        username
+      );
+
+      if (!initialCharacterFileData || createInitialCharacterFileError) {
+        console.error(
+          `[Character Creation] Error creating initial character file for ${username}: ${createInitialCharacterFileError}`
+        );
+        return;
+      }
+
+      const refined = await refineCharacterFile(
+        initialCharacterFileData,
+        contentStrings,
+        {
+          name: twitterName,
+          twitterUsername: username,
+        },
+        {
+          useNaturalGeneration: true,
+          loopCount: 3,
+        }
+      );
+
+      // Map messageExamples to the correct format
+      const messageExamples = refined.characterFile.messageExamples.map(
+        (conversation) =>
+          conversation.map((msg) => ({
+            user: msg.name,
+            content: msg.content,
+          }))
+      );
+
+      // Save character to database
+      const [character] = await db
+        .insert(charactersTable)
+        .values({
+          userId,
+          name,
+          username,
+          websites: Array.isArray(websites)
+            ? websites.join(",")
+            : websites || "",
+          system: refined.characterFile.system || "",
+          bio: refined.characterFile.bio,
+          lore: refined.characterFile.lore,
+          adjectives: refined.characterFile.adjectives,
+          knowledge: refined.characterFile.knowledge,
+          postExamples: refined.characterFile.postExamples,
+          topics: refined.characterFile.topics,
+          messageExamples: messageExamples,
+          style: refined.characterFile.style,
+          finishedAt: new Date(),
+        })
+        .returning();
+
+      console.log(
+        `[Character Creation] Successfully created character ${character.id} for user ${userId}`
+      );
+    } catch (error) {
+      console.error(
+        `[Character Creation] Background process failed for user ${userId}:`,
+        error
+      );
+      // Don't throw - this is a background process
     }
+  });
+
+  // Return immediately with success
+  console.log(
+    `[Character Creation] Queued character creation for user ${userId}`
   );
-
-  try {
-    // Map messageExamples to the correct format
-    const messageExamples = refined.characterFile.messageExamples.map(
-      (conversation) =>
-        conversation.map((msg) => ({
-          user: msg.name,
-          content: msg.content,
-        }))
-    );
-
-    // Save character to database
-    const [character] = await db
-      .insert(charactersTable)
-      .values({
-        userId,
-        name,
-        username,
-        websites: Array.isArray(websites) ? websites.join(",") : websites || "",
-        system: refined.characterFile.system || "",
-        bio: refined.characterFile.bio,
-        lore: refined.characterFile.lore,
-        adjectives: refined.characterFile.adjectives,
-        knowledge: refined.characterFile.knowledge,
-        postExamples: refined.characterFile.postExamples,
-        topics: refined.characterFile.topics,
-        messageExamples: messageExamples,
-        style: refined.characterFile.style,
-        finishedAt: new Date(),
-      })
-      .returning();
-
-    return res.status(200).json({
-      success: true,
-      characterId: character.id,
-      character: character,
-    });
-  } catch (dbError) {
-    console.error("Database error:", dbError);
-    return res.status(500).json({
-      error: "Failed to save character to database",
-      details: dbError instanceof Error ? dbError.message : "Unknown error",
-    });
-  }
+  return res.status(200).json({
+    success: true,
+    message: "Character creation started",
+  });
 });
 
 export default router;

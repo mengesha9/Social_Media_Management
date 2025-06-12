@@ -19,7 +19,7 @@ func NewCharacterService(elizaService *ElizaService) *CharacterService {
 	}
 }
 
-func (s *CharacterService) CreateCharacter(username string, name string, websites []string, userId string) error {
+func (s *CharacterService) CreateCharacter(username string, name string, websites []string, userId string) ([]byte, error) {
 	// later we will add rpc with the express-api, but for now we will just
 	// directly call the url http://host.docker.internal/character/create
 	// with the body { username: string, name: string, websites: string[], userId: string }
@@ -32,14 +32,14 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 	})
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	fmt.Println("sending request to express-api")
 
 	req, err := http.NewRequest("POST", "http://express-api:8081/character/create", bytes.NewBuffer(body))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
@@ -48,16 +48,21 @@ func (s *CharacterService) CreateCharacter(username string, name string, website
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("failed to create character: %s", resp.Status)
+		return nil, fmt.Errorf("failed to create character: %s", resp.Status)
 	}
 
-	return nil
+	body, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	return body, nil
 }
 
 func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {

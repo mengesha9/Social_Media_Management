@@ -133,11 +133,11 @@ export default function ContentForm({
         }
         return
       }
-      
+
       // If some files were duplicates
       if (newFiles.length !== acceptedFiles.length) {
-        const duplicateCount = acceptedFiles.length - newFiles.length;
-        
+        const duplicateCount = acceptedFiles.length - newFiles.length
+
         // Special case for a single duplicate
         if (duplicateCount === 1) {
           toast({
@@ -178,110 +178,121 @@ export default function ContentForm({
   const files = form.watch("inspirationFiles")
 
   // Handle file upload
-  const uploadFiles = async (filesToUpload: File[]): Promise<{
-    files: BusinessFile[];
-    duplicates?: string[];
+  const uploadFiles = async (
+    filesToUpload: File[]
+  ): Promise<{
+    files: BusinessFile[]
+    duplicates?: string[]
   }> => {
-    if (!filesToUpload.length) return { files: [] };
+    if (!filesToUpload.length) return { files: [] }
 
-    const formData = new FormData();
+    const formData = new FormData()
     filesToUpload.forEach((file) => {
-      formData.append("files", file);
-    });
+      formData.append("files", file)
+    })
 
     try {
       const fileUploadRes = await fetch("/api/files", {
         method: "POST",
         body: formData,
-      });
+      })
 
       if (!fileUploadRes.ok) {
-        throw new Error("Failed to upload files");
+        throw new Error("Failed to upload files")
       }
 
-      const responseData = await fileUploadRes.json();
-      
+      const responseData = await fileUploadRes.json()
+
       // Check for duplicates and show toast if any
       if (responseData.duplicates && responseData.duplicates.length > 0) {
-        const duplicateCount = responseData.duplicates.length;
-        const totalCount = filesToUpload.length;
-        
+        const duplicateCount = responseData.duplicates.length
+        const totalCount = filesToUpload.length
+
         if (duplicateCount === totalCount) {
           // All files were duplicates
           toast({
             title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
-            description: duplicateCount === 1 
-              ? "This file already exists in storage" 
-              : "All files already exist in storage",
+            description:
+              duplicateCount === 1
+                ? "This file already exists in storage"
+                : "All files already exist in storage",
             variant: "warning",
-          });
+          })
         } else {
           // Some files were duplicates
           toast({
-            title: duplicateCount === 1 ? "Duplicate file skipped" : "Duplicate files skipped",
-            description: duplicateCount === 1
-              ? "One file already exists in storage"
-              : `${duplicateCount} out of ${totalCount} files already exist in storage`,
+            title:
+              duplicateCount === 1
+                ? "Duplicate file skipped"
+                : "Duplicate files skipped",
+            description:
+              duplicateCount === 1
+                ? "One file already exists in storage"
+                : `${duplicateCount} out of ${totalCount} files already exist in storage`,
             variant: "warning",
-          });
+          })
         }
       }
-      
-      return { 
+
+      return {
         files: responseData.files as BusinessFile[],
-        duplicates: responseData.duplicates 
-      };
+        duplicates: responseData.duplicates,
+      }
     } catch (error) {
-      console.error("File upload error:", error);
+      console.error("File upload error:", error)
       toast({
         title: "Failed to upload files",
         description: "Please try again",
         variant: "destructive",
-      });
-      return { files: [] };
+      })
+      return { files: [] }
     }
-  };
+  }
 
   const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
     // Determine what files need to be uploaded (if any)
-    const existingFiles = form.getValues("inspirationFiles") || [];
-    
+    const existingFiles = form.getValues("inspirationFiles") || []
+
     // Filter out new files (File objects) from existing files (BusinessFile objects)
-    const newFiles: File[] = [];
-    const savedFiles: BusinessFile[] = [];
-    
+    const newFiles: File[] = []
+    const savedFiles: BusinessFile[] = []
+
     // Sort files by type
-    existingFiles.forEach(file => {
+    existingFiles.forEach((file) => {
       if (file instanceof File) {
-        newFiles.push(file);
-      } else if (typeof file === 'object' && 'path' in file) {
-        savedFiles.push(file as BusinessFile);
+        newFiles.push(file)
+      } else if (typeof file === "object" && "path" in file) {
+        savedFiles.push(file as BusinessFile)
       }
-    });
-    
-    const hasNewFiles = newFiles.length > 0;
-    let fileObjects: BusinessFile[] = savedFiles;
+    })
+
+    const hasNewFiles = newFiles.length > 0
+    let fileObjects: BusinessFile[] = savedFiles
 
     // Upload any new files first
     if (hasNewFiles) {
-      const uploadResult = await uploadFiles(newFiles);
-      
-      if (!uploadResult.files.length && newFiles.length > 0 && !uploadResult.duplicates?.length) {
+      const uploadResult = await uploadFiles(newFiles)
+
+      if (
+        !uploadResult.files.length &&
+        newFiles.length > 0 &&
+        !uploadResult.duplicates?.length
+      ) {
         toast({
           title: "Failed to upload files",
           description: "Please try again",
           variant: "destructive",
-        });
-        return;
+        })
+        return
       }
-      
+
       // Combine existing files with newly uploaded ones
-      fileObjects = [...fileObjects, ...uploadResult.files];
-      
+      fileObjects = [...fileObjects, ...uploadResult.files]
+
       // Update form with the business file objects
       form.setValue("inspirationFiles", fileObjects, {
         shouldDirty: false,
-      });
+      })
     }
 
     const { error } = await updateContentFormStuff({
@@ -299,8 +310,9 @@ export default function ContentForm({
     }
 
     // Check if any actual new files were added
-    const allDuplicates = hasNewFiles && fileObjects.length === savedFiles.length;
-    
+    const allDuplicates =
+      hasNewFiles && fileObjects.length === savedFiles.length
+
     // Start character creation in the background
     const { error: characterError } = await createCharacterFromOnboarding()
     if (characterError) {
@@ -313,7 +325,7 @@ export default function ContentForm({
       ...prev,
       contentResearch: true,
     }))
-    
+
     if (!allDuplicates) {
       toast({
         title: "Content updated",
@@ -449,7 +461,7 @@ export default function ContentForm({
                         fileSize={fileSize}
                         onRemove={() => handleRemoveFile(idx)}
                       />
-                    );
+                    )
                   })}
                 </div>
 
@@ -464,4 +476,3 @@ export default function ContentForm({
     </div>
   )
 }
-
