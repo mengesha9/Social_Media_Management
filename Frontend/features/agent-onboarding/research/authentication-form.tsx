@@ -182,8 +182,10 @@ export default function AuthenticationForm({
                 {isAuthenticated && (
                   <Alert className="animate-content-up-1" variant="success">
                     <CheckCircleIcon className="h-4 w-4" />
-                    <AlertTitle>Account Authenticated Successfully</AlertTitle>
-                    <AlertDescription>
+                    <AlertTitle className="text-foreground">
+                      Account Authenticated Successfully
+                    </AlertTitle>
+                    <AlertDescription className="text-foreground">
                       You can change your account by clicking the button above.
                     </AlertDescription>
                   </Alert>

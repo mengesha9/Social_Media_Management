@@ -1,6 +1,6 @@
 "use client"
+
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import Logo from "@/components/interface/logo"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { UserInfo } from "@/types/user"
 import { BuildingIcon, CalendarIcon, CheckIcon, SearchIcon } from "lucide-react"
@@ -9,6 +9,8 @@ import AuthenticationForm from "./authentication-form"
 import BusinessGoalsForm from "./business-goals-form"
 import ContentForm from "./content-form"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
+import SquibIcon from "@/components/interface/squib-icon"
+import Link from "next/link"
 
 export default function ResearchClient({ user }: { user: UserInfo }) {
   const [currentView, setCurrentView] = useState<
@@ -46,7 +48,9 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
           <div className="sticky top-6 h-fit">
             <div className="flex flex-1 flex-col gap-6">
               <div className="flex flex-col gap-6 lg:gap-12">
-                <Logo href="/" />
+                <Link href="/">
+                  <SquibIcon className="w-25" />
+                </Link>
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">
                     Research & Integration Setup
