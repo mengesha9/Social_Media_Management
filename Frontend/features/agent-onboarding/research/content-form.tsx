@@ -32,6 +32,7 @@ import { useForm } from "react-hook-form"
 import { v4 as uuidv4 } from "uuid"
 import { z } from "zod"
 import FilePreview from "@/components/custom/file-preview"
+import { createClient as createSupabaseClient } from "@/lib/supabase/client"
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024 // 500MB
 const ACCEPTED_FILE_TYPES = {
@@ -186,71 +187,88 @@ export default function ContentForm({
   }> => {
     if (!filesToUpload.length) return { files: [] }
 
-    const formData = new FormData()
-    filesToUpload.forEach((file) => {
-      formData.append("files", file)
-    })
+    // no longer needed – uploading directly via signed URLs
 
     try {
-      // Show upload started toast with consistent length description
-      const uploadToastId = toast({
-        title: "Uploading files",
-        description: `Processing ${filesToUpload.length} file${filesToUpload.length > 1 ? 's' : ''}. Please wait...`,
+      // Show upload started toast
+      toast({
+        title: filesToUpload.length === 1 ? "Uploading file" : "Uploading files",
+        description: `Uploading ${filesToUpload.length} ${filesToUpload.length === 1 ? 'file' : 'files'}...`,
         variant: "default",
       })
 
-      const fileUploadRes = await fetch("/api/files", {
+      // Ask server for signed URLs
+      const signedRes = await fetch("/api/files/signed-upload", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: filesToUpload.map((f) => ({ name: f.name, size: f.size })) }),
       })
 
-      if (!fileUploadRes.ok) {
-        console.error("Upload response not OK:", fileUploadRes.status)
-        return { files: [] } // Return empty files to avoid breaking
+      if (!signedRes.ok) {
+        console.error("Signed URL response not OK", signedRes.status)
+        return { files: [] }
       }
 
-      const responseData = await fileUploadRes.json()
-      
-      // Always return a valid files array
-      const files = responseData.files || []
-      const duplicates = responseData.duplicates || []
-      
+      const { signedUrls, duplicates, error: signedError } = await signedRes.json()
+      if (signedError) {
+        console.error("Signed URL error", signedError)
+        return { files: [] }
+      }
+
+      const supabase = createSupabaseClient()
+
+      const uploadedFiles: BusinessFile[] = []
+      let uploadErrorOccurred = false
+
+      // Upload each file directly using signed URL
+      for (const urlObj of signedUrls) {
+        const file = filesToUpload.find((f) => f.name === urlObj.name)
+        if (!file) continue
+        const { error: uploadErr } = await supabase.storage
+          .from("onboarding-context")
+          .uploadToSignedUrl(urlObj.path, urlObj.token, file)
+        if (uploadErr) {
+          console.error("Direct upload error", uploadErr)
+          uploadErrorOccurred = true
+          continue
+        }
+        uploadedFiles.push({ name: urlObj.name, path: urlObj.path, size: urlObj.size })
+      }
+
+      if (uploadErrorOccurred) {
+        toast({
+          title: "Upload incomplete",
+          description: "One or more files failed to upload. You can retry those files.",
+          variant: "warning",
+        })
+      }
+
+      const files = uploadedFiles
+      // duplicates already handled
+       
       // Check for duplicates and show toast if any
       if (duplicates.length > 0) {
         const duplicateCount = duplicates.length
         const totalCount = filesToUpload.length
 
         if (duplicateCount === totalCount) {
-          // All files were duplicates
+          // All selected files already exist – warn user
           toast({
-            title: duplicateCount === 1 ? "Duplicate file detected" : "Duplicate files detected",
-            description: duplicateCount === 1 
-              ? "This file already exists in storage." 
-              : "All files already exist in storage.",
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
             variant: "warning",
           })
         } else {
-          // Some files were duplicates
+          // Some files were duplicates, some uploaded successfully
           toast({
-            title: duplicateCount === 1 
-              ? "Duplicate file skipped" 
-              : "Duplicate files skipped",
-            description: duplicateCount === 1
-              ? "One file already exists in storage."
-              : `${duplicateCount} out of ${totalCount} files already exist in storage.`,
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
             variant: "warning",
           })
         }
       }
 
-      // Display processing status if available
-      if (responseData.processing && responseData.processing.processed > 0) {
-        toast({
-          title: "Files processed successfully",
-          description: `${responseData.processing.processed} of ${responseData.processing.total} files were processed.`,
-          variant: "default",
-        })
-      }
+      // No immediate processing status here – server takes care later
 
       return {
         files: files as BusinessFile[],
@@ -338,6 +356,8 @@ export default function ContentForm({
     const allDuplicates =
       hasNewFiles && fileObjects.length === savedFiles.length
 
+    const onlyDuplicateUploads = hasNewFiles && allDuplicates
+
     // Start character creation in the background
     const { error: characterError } = await createCharacterFromOnboarding()
     if (characterError) {
@@ -351,17 +371,12 @@ export default function ContentForm({
       contentResearch: true,
     }))
 
-    if (!allDuplicates) {
+    if (!onlyDuplicateUploads) {
+      const uploadedCount = fileObjects.length - savedFiles.length
       toast({
-        title: "Content updated",
-        description: "Files uploaded and changes saved successfully.",
+        title: uploadedCount === 1 ? "File uploaded" : "Files uploaded",
+        description: `${uploadedCount} ${uploadedCount === 1 ? 'file' : 'files'} uploaded successfully and changes saved.`,
         variant: "success",
-      })
-    } else {
-      toast({
-        title: "Content updated",
-        description: "Your changes have been saved successfully.",
-        variant: "default",
       })
     }
   }
