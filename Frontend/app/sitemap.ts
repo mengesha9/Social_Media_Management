@@ -30,7 +30,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/contact`,
       lastModified: new Date(),
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: 0.8,
+    },
+  ]
+
+  // Priority 0.65 - LLMs Files (following competitor pattern)
+  const llmsPages: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/llms.txt`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
     },
   ]
 
@@ -65,6 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...homepage,
     ...contentHubs,
     ...corePages,
+    ...llmsPages,
     ...blogPages,
     ...legalPages,
   ]
