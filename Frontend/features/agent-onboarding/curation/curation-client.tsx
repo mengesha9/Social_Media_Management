@@ -7,6 +7,7 @@ import {
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import {
   CalendarIcon,
   CheckIcon,
@@ -281,7 +282,8 @@ export default function CurationClient() {
                     setCurrentView={handleViewChange}
                   />
                 </div>
-                <div className="p-4">
+                <div className="flex flex-row gap-4 p-4">
+                  <DarkModeToggle />
                   <SignOutPendingAccess />
                 </div>
               </DrawerContent>
@@ -508,7 +510,7 @@ const HorizontalProgressIndicator = ({
   ]
 
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="xs:gap-2 flex items-center justify-between gap-1">
       {steps.map((step, index) => {
         const Icon = step.icon
         const isActive = currentView === step.key
@@ -527,7 +529,7 @@ const HorizontalProgressIndicator = ({
                 isActive
                   ? "bg-accent shadow-xs"
                   : "hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
-              } flex flex-1 items-center justify-center gap-2 rounded-md border p-3 transition-all duration-50`}
+              } xs:gap-2 xs:p-3 flex flex-1 items-center justify-center gap-1 rounded-md border p-2 transition-all duration-50`}
               onClick={() => {
                 if (isActive || isDisabled) return
                 setCurrentView(step.key)
@@ -536,21 +538,21 @@ const HorizontalProgressIndicator = ({
               <div
                 className={`${
                   isActive ? "shadow-xs" : "shadow-none"
-                } bg-background flex items-center justify-center rounded-md border p-1.5`}
+                } bg-background xs:p-2 flex items-center justify-center rounded-md border p-1.5`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="xs:h-4 xs:w-4 h-3.5 w-3.5" />
               </div>
-              <span className="hidden text-sm font-medium sm:block">
+              <span className="xs:text-sm hidden text-xs font-medium sm:block">
                 {step.title}
               </span>
               {isCompleted && (
                 <div className="bg-success-background border-success-border rounded-full border p-0.5">
-                  <CheckIcon className="text-success h-3 w-3" />
+                  <CheckIcon className="text-success xs:h-3 xs:w-3 h-2.5 w-2.5" />
                 </div>
               )}
             </button>
             {index < steps.length - 1 && (
-              <div className="bg-border h-px w-4 flex-shrink-0" />
+              <div className="bg-border xs:w-4 h-px w-2 flex-shrink-0" />
             )}
           </React.Fragment>
         )
