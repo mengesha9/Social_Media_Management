@@ -3,7 +3,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-export const runtime = "nodejs"; // ensure Serverless not Edge
+export const runtime = "nodejs"; 
 
 const fileMetaSchema = z.object({
   name: z.string(),
@@ -25,7 +25,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = await createClient();
 
-    // list existing files to detect duplicates
     const { data: existing } = await supabase.storage
       .from("onboarding-context")
       .list(user.business.id);
@@ -48,6 +47,7 @@ export async function POST(req: NextRequest) {
       }
       signedUrls.push({ url: data.signedUrl, token: data.token, path, name: f.name, size: f.size });
     }
+
 
     return NextResponse.json({ signedUrls, duplicates, error: null });
   } catch (err) {
