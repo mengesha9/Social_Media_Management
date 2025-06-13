@@ -1,30 +1,16 @@
 import { createClient } from "@/lib/supabase/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { businessesTable } from "@squib/db"
-import { parsedDocumentsTable } from "@squib/db/src/schema/tracking/parsed-documents-schema"
 import { eq, and } from "drizzle-orm"
 import { db } from "@squib/db"
-import pdf from "pdf-parse"
-import officeParser from "officeparser"
 
-// Define PDFInfo interface for better type safety
-interface PDFInfo {
-  Author?: string
-  CreationDate?: string
-  ModDate?: string
-  Title?: string
-  [key: string]: any
-}
-
-// Define parsed document metadata interface
-interface ParsedDocumentMetadata {
-  pageCount?: number
-  wordCount?: number
-  createdDate?: string
-  modifiedDate?: string
-  author?: string
-  title?: string
-  [key: string]: any
+interface ParsedFile {
+  originalPath: string;
+  originalName: string;
+  parsedPath: string;
+  parsedText: string;
+  success: boolean;
+  error?: string;
 }
 
 export async function parseDocuments(businessId: string) {
@@ -59,170 +45,103 @@ export async function parseDocuments(businessId: string) {
       return { data: null, error: "No supported files found to parse" }
     }
 
-    const parsedDocuments = []
+    const parsedFiles: ParsedFile[] = []
 
     for (const file of supportedFiles) {
       try {
-        // Check if already parsed
-        const existingParsed = await db
-          .select()
-          .from(parsedDocumentsTable)
-          .where(
-            and(
-              eq(parsedDocumentsTable.businessId, businessId),
-              eq(parsedDocumentsTable.sourceFilePath, file.path)
-            )
-          )
-          .limit(1)
-
-        if (existingParsed.length && existingParsed[0].parseStatus === 'completed') {
-          parsedDocuments.push(existingParsed[0])
-          continue
-        }
-
-        // Download file from Supabase storage
-        const { data: fileData, error: downloadError } = await supabase.storage
-          .from("onboarding-context")
-          .download(file.path)
-
-        if (downloadError || !fileData) {
-          console.error(`Failed to download file ${file.path}:`, downloadError)
-          
-          // Update or create failed parsing record
-          const failedDoc = {
-            businessId,
-            sourceFilePath: file.path,
-            sourceFileName: file.name,
-            content: '',
-            parseStatus: 'failed' as const,
-            parseError: downloadError?.message || 'Failed to download file',
-            updatedAt: new Date(),
-          }
-
-          if (existingParsed.length) {
-            await db
-              .update(parsedDocumentsTable)
-              .set(failedDoc)
-              .where(eq(parsedDocumentsTable.id, existingParsed[0].id))
-          } else {
-            await db.insert(parsedDocumentsTable).values(failedDoc)
-          }
-          
-          continue
-        }
-
-        // Convert blob to buffer
-        const buffer = Buffer.from(await fileData.arrayBuffer())
-
-        let parsedText = ''
-        let metadata: ParsedDocumentMetadata = {}
-        const extension = file.name.toLowerCase().split('.').pop()
-
-        // Parse based on file type
-        if (extension === 'pdf') {
-          // Use pdf-parse for PDFs as it provides better metadata
-          const pdfData = await pdf(buffer)
-          parsedText = pdfData.text
-          
-          // Type assertion for PDF info with null check
-          const pdfInfo = pdfData.info as PDFInfo | null
-          
-          metadata = {
-            pageCount: pdfData.numpages,
-            wordCount: pdfData.text.split(/\s+/).filter(word => word.length > 0).length,
-            createdDate: pdfInfo?.CreationDate,
-            modifiedDate: pdfInfo?.ModDate,
-            author: pdfInfo?.Author,
-            title: pdfInfo?.Title,
-          }
-        } else if (extension === 'txt') {
-          // For TXT files, just convert buffer to string
-          parsedText = buffer.toString('utf-8')
-          metadata = {
-            wordCount: parsedText.split(/\s+/).filter(word => word.length > 0).length,
-          }
-        } else if (extension === 'docx') {
-          // Use officeparser for DOCX files
-          parsedText = await officeParser.parseOfficeAsync(buffer)
-          metadata = {
-            wordCount: parsedText.split(/\s+/).filter(word => word.length > 0).length,
-          }
-        }
-
-        // Create summary (first 500 characters)
-        const summary = parsedText.substring(0, 500).trim() + 
-          (parsedText.length > 500 ? '...' : '')
-
-        // Save parsed content
-        const parsedDoc = {
-          businessId,
-          sourceFilePath: file.path,
-          sourceFileName: file.name,
-          content: parsedText,
-          summary,
-          metadata,
-          parseStatus: 'completed' as const,
-          parseError: null,
-          parsedAt: new Date(),
-          updatedAt: new Date(),
-        }
-
-        let savedDoc
-        if (existingParsed.length) {
-          const [updated] = await db
-            .update(parsedDocumentsTable)
-            .set(parsedDoc)
-            .where(eq(parsedDocumentsTable.id, existingParsed[0].id))
-            .returning()
-          savedDoc = updated
-        } else {
-          const [inserted] = await db
-            .insert(parsedDocumentsTable)
-            .values(parsedDoc)
-            .returning()
-          savedDoc = inserted
-        }
-
-        parsedDocuments.push(savedDoc)
-
-      } catch (parseError) {
-        console.error(`Failed to parse file ${file.path}:`, parseError)
+        // Get original filename info
+        const pathParts = file.path.split('/')
+        const originalFilename = pathParts[pathParts.length - 1]
+        const filenameWithoutExt = originalFilename.substring(0, originalFilename.lastIndexOf('.')) || originalFilename
         
-        // Save failed parsing record
-        const failedDoc = {
-          businessId,
-          sourceFilePath: file.path,
-          sourceFileName: file.name,
-          content: '',
-          parseStatus: 'failed' as const,
-          parseError: parseError instanceof Error ? parseError.message : 'Unknown parsing error',
-          updatedAt: new Date(),
+        // Calculate path for parsed file
+        const parsedDirectory = file.path.substring(0, file.path.lastIndexOf('/'))
+        const parsedFilename = `${filenameWithoutExt}_parsed.txt`
+        const parsedPath = `${parsedDirectory}/${parsedFilename}`
+        
+        // Check if parsed file already exists
+        const { data: parsedFileData, error: parsedFileError } = await supabase.storage
+          .from("onboarding-context")
+          .download(parsedPath)
+          
+        if (!parsedFileError && parsedFileData) {
+          // Parsed file exists, read its content
+          const parsedText = await parsedFileData.text()
+          
+          parsedFiles.push({
+            originalPath: file.path,
+            originalName: file.name,
+            parsedPath,
+            parsedText,
+            success: true
+          })
+          continue
         }
 
-        const existingParsed = await db
-          .select()
-          .from(parsedDocumentsTable)
-          .where(
-            and(
-              eq(parsedDocumentsTable.businessId, businessId),
-              eq(parsedDocumentsTable.sourceFilePath, file.path)
-            )
-          )
-          .limit(1)
+        // If parsed file doesn't exist, trigger parsing
+        const parseResponse = await fetch('/api/tasks/parse-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: file.path })
+        })
 
-        if (existingParsed.length) {
-          await db
-            .update(parsedDocumentsTable)
-            .set(failedDoc)
-            .where(eq(parsedDocumentsTable.id, existingParsed[0].id))
-        } else {
-          await db.insert(parsedDocumentsTable).values(failedDoc)
+        if (!parseResponse.ok) {
+          const errorText = await parseResponse.text()
+          parsedFiles.push({
+            originalPath: file.path,
+            originalName: file.name,
+            parsedPath,
+            parsedText: '',
+            success: false,
+            error: `Failed to parse: ${errorText}`
+          })
+          continue
         }
+
+        // Wait a moment for file to be created
+        await new Promise(resolve => setTimeout(resolve, 500))
+        
+        // Try to load the freshly parsed file
+        const { data: newParsedFile, error: newParsedError } = await supabase.storage
+          .from("onboarding-context")
+          .download(parsedPath)
+          
+        if (newParsedError || !newParsedFile) {
+          parsedFiles.push({
+            originalPath: file.path,
+            originalName: file.name,
+            parsedPath,
+            parsedText: '',
+            success: false,
+            error: newParsedError?.message || "Failed to retrieve parsed content"
+          })
+          continue
+        }
+        
+        const parsedText = await newParsedFile.text()
+        
+        parsedFiles.push({
+          originalPath: file.path,
+          originalName: file.name,
+          parsedPath,
+          parsedText,
+          success: true
+        })
+        
+      } catch (error) {
+        parsedFiles.push({
+          originalPath: file.path,
+          originalName: file.name,
+          parsedPath: '',
+          parsedText: '',
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error parsing file"
+        })
       }
     }
 
     return { 
-      data: parsedDocuments, 
+      data: parsedFiles, 
       error: null 
     }
 
