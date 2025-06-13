@@ -103,17 +103,12 @@ export default function CurationClient() {
     "posts" | "replies" | "schedule"
   >("posts")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
-  // const [completedSteps, setCompletedSteps] = useState({
-  //   posts: false,
-  //   replies: false,
-  //   schedule: false,
-  // })
-
   const [completedSteps, setCompletedSteps] = useState({
-    posts: true,
-    replies: true,
-    schedule: true,
+    posts: false,
+    replies: false,
+    schedule: false,
   })
+
   const [postWithFeedback, setPostWithFeedback] = useState<
     GeneratedPosts | "loading" | "error"
   >("loading")
