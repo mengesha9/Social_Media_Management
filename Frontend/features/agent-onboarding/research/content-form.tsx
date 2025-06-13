@@ -55,6 +55,7 @@ const ACCEPTED_FILE_TYPES = {
 export default function ContentForm({
   user,
   setCompletedSteps,
+  onComplete,
 }: {
   user: UserInfo
   setCompletedSteps: Dispatch<
@@ -65,6 +66,7 @@ export default function ContentForm({
       demoRegistration: boolean
     }>
   >
+  onComplete: () => void
 }) {
   const form = useForm<z.infer<typeof inspirationSchema>>({
     defaultValues: {
@@ -379,6 +381,12 @@ export default function ContentForm({
         variant: "success",
       })
     }
+
+    toast({
+      title: "Content inspiration saved",
+    })
+    
+    onComplete()
   }
 
   return (
