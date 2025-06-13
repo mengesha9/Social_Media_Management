@@ -52,9 +52,9 @@ export async function POST(req: NextRequest) {
       else {
         parsedContent = await fileData.text();
       }
-    } catch (parseError: any) {
+    } catch (parseError: Error | unknown) {
       console.error(`Error parsing file ${path}:`, parseError);
-      parsedContent = `ERROR: Could not parse file. ${parseError.message || 'Unknown error'}`;
+      parsedContent = `ERROR: Could not parse file. ${parseError instanceof Error ? parseError.message : 'Unknown error'}`;
     }
     
     const parsedDirectory = path.substring(0, path.lastIndexOf('/'));
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       size: parsedContent.length,
       duration
     });
-  } catch (error: any) {
+  } catch (error: Error | unknown) {
     console.error("Error in file processing:", error);
     return NextResponse.json({ 
       error: "Failed to process file",
