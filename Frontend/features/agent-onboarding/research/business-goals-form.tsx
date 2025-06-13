@@ -60,6 +60,7 @@ type GlobalFormData = {
 export default function BusinessGoalsForm({
   user,
   setCompletedSteps,
+  onComplete,
 }: {
   user: UserInfo
   setCompletedSteps: Dispatch<
@@ -70,6 +71,7 @@ export default function BusinessGoalsForm({
       demoRegistration: boolean
     }>
   >
+  onComplete: () => void
 }) {
   const [formStep, setFormStep] = useState(1)
   const [transitionState, setTransitionState] = useState<
@@ -280,6 +282,7 @@ export default function BusinessGoalsForm({
               setCompletedSteps={setCompletedSteps}
               globalFormData={globalFormData}
               setStep={handleSetStep}
+              onComplete={onComplete}
               initialValues={{
                 formality: globalFormData.formality,
                 creativity: globalFormData.creativity,
@@ -684,6 +687,7 @@ interface BehaviorSlidersProps {
   >
   globalFormData: GlobalFormData
   setStep: (step: number) => void
+  onComplete: () => void
   initialValues: {
     formality: number
     creativity: number
@@ -699,6 +703,7 @@ const BehaviorSliders = ({
   setCompletedSteps,
   globalFormData,
   setStep,
+  onComplete,
   initialValues,
 }: BehaviorSlidersProps) => {
   const form = useForm<z.infer<typeof behaviorSliders>>({
@@ -736,6 +741,8 @@ const BehaviorSliders = ({
     toast({
       title: "Business goals saved",
     })
+    
+    onComplete()
   }
 
   return (
