@@ -41,6 +41,17 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
     }, 50)
   }
 
+  // Function to navigate to the next step after form completion
+  const navigateToNextStep = (currentStep: "social-media" | "business-goals" | "content-research") => {
+    const nextStepMap = {
+      "social-media": "business-goals",
+      "business-goals": "content-research",
+      "content-research": "demo-registration",
+    } as const
+    
+    handleViewChange(nextStepMap[currentStep])
+  }
+
   return (
     <div className="bg-accent-background flex h-fit flex-col">
       <div className="flex h-fit min-h-screen flex-col px-3 py-4 sm:px-4 sm:py-6 lg:flex-row lg:px-8">
@@ -82,6 +93,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                 user={user}
                 setCompletedSteps={setCompletedSteps}
                 completedSteps={completedSteps}
+                onComplete={() => navigateToNextStep("social-media")}
               />
             </div>
           )}
@@ -92,6 +104,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
               <BusinessGoalsForm
                 user={user}
                 setCompletedSteps={setCompletedSteps}
+                onComplete={() => navigateToNextStep("business-goals")}
               />
             </div>
           )}
@@ -99,7 +112,11 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <ContentForm user={user} setCompletedSteps={setCompletedSteps} />
+              <ContentForm 
+                user={user} 
+                setCompletedSteps={setCompletedSteps} 
+                onComplete={() => navigateToNextStep("content-research")}
+              />
             </div>
           )}
           {currentView === "demo-registration" && (

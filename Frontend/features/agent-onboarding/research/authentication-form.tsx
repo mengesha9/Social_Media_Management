@@ -27,6 +27,7 @@ export default function AuthenticationForm({
   user,
   setCompletedSteps,
   completedSteps,
+  onComplete,
 }: {
   user: UserInfo
   completedSteps: {
@@ -43,6 +44,7 @@ export default function AuthenticationForm({
       demoRegistration: boolean
     }>
   >
+  onComplete: () => void
 }) {
   const isAuthenticated = completedSteps.socialMedia
   const form = useForm<z.infer<typeof socialSchema>>({
@@ -84,6 +86,7 @@ export default function AuthenticationForm({
         ...prev,
         socialMedia: true,
       }))
+      onComplete()
     } else {
       toast({
         title: "Error",
@@ -91,6 +94,15 @@ export default function AuthenticationForm({
         variant: "destructive",
       })
     }
+  }
+
+  const handleSkip = () => {
+    // Mark social media step as completed even without authentication
+    setCompletedSteps((prev) => ({
+      ...prev,
+      socialMedia: true,
+    }))
+    onComplete()
   }
 
   return (
@@ -154,7 +166,7 @@ export default function AuthenticationForm({
                   )}
                 />
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="submit"
                     form="target-form"
@@ -164,6 +176,14 @@ export default function AuthenticationForm({
                   >
                     Authenticate Account
                   </Button>
+                  {!isAuthenticated && (
+                    <Button
+                      variant="outline"
+                      onClick={handleSkip}
+                    >
+                      Skip this step
+                    </Button>
+                  )}
                   {isAuthenticated && (
                     <Button
                       variant="secondary"
