@@ -14,9 +14,9 @@ const SCHEMA_ROUTES = [
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
+  "./src/schema/tracking/parsed-document-schema.ts",
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
-  "./src/schema/tracking/parsed-documents-schema.ts",
   "./src/schema/tracking/user-tracking-schema.ts",
   "./src/schema/user/user-schema.ts",
   "./src/schema/user/user-relations.ts",
@@ -26,7 +26,7 @@ const SCHEMA_ROUTES = [
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
-  out: "./supabase/migrations",
+  out: "../../frontend/supabase/migrations",
   dialect: "postgresql",
   schemaFilter: ["public"],
   tablesFilter: "*",
