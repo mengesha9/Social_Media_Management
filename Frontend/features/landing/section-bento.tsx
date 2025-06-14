@@ -1,5 +1,3 @@
-// TODO: Fix container to fit mobile view
-
 import React, {
   useState,
   useRef,

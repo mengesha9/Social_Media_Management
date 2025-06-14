@@ -90,56 +90,116 @@ export default function PostForm({
           for each {type === "post" ? "post" : "reply"}.
         </p>
       </div>
-      <div className="bg-background sticky top-0 z-10 flex items-center justify-between py-2">
-        <div className="flex items-center gap-1">
-          <div
-            className={`${!isLoadingOrError && currentViewIndex === 0 ? "bg-primary w-10" : `${currentViewIndex > 0 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
-          />
-          <div
-            className={`${!isLoadingOrError && currentViewIndex === 1 ? "bg-primary w-10" : `${currentViewIndex > 1 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
-          />
-          <div
-            className={`${!isLoadingOrError && currentViewIndex === 2 ? "bg-primary w-10" : `${currentViewIndex > 2 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
-          />
-          <div
-            className={`${!isLoadingOrError && currentViewIndex === 3 ? "bg-primary w-10" : `${currentViewIndex > 3 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
-          />
-          <div
-            className={`${!isLoadingOrError && currentViewIndex === 4 ? "bg-primary w-10" : `${currentViewIndex > 4 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
-          />
+      <div className="bg-background sticky top-0 z-10 py-2">
+        {/* Mobile Layout - Stacked */}
+        <div className="flex flex-col gap-3 sm:hidden">
+          <div className="flex items-center justify-center gap-1">
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 0 ? "bg-primary w-8" : `${currentViewIndex > 0 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3`} h-3 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 1 ? "bg-primary w-8" : `${currentViewIndex > 1 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3`} h-3 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 2 ? "bg-primary w-8" : `${currentViewIndex > 2 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3`} h-3 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 3 ? "bg-primary w-8" : `${currentViewIndex > 3 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3`} h-3 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 4 ? "bg-primary w-8" : `${currentViewIndex > 4 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3`} h-3 rounded-full transition-all duration-200`}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={
+                currentViewIndex === 0 || isLoadingOrError || isSubmitting
+              }
+              onClick={() => handleSetCurrentViewIndex(currentViewIndex - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" /> Back
+            </Button>
+            {currentViewIndex === 4 ? (
+              <Button
+                size="sm"
+                disabled={
+                  !isCurrentViewCompleted || isPostCompleted || isSubmitting
+                }
+                onClick={handleSubmit}
+                loading={isSubmitting}
+              >
+                Submit <Check className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={
+                  currentViewIndex === 4 ||
+                  isLoadingOrError ||
+                  !isCurrentViewCompleted
+                }
+                onClick={() => handleSetCurrentViewIndex(currentViewIndex + 1)}
+              >
+                Next <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            disabled={
-              currentViewIndex === 0 || isLoadingOrError || isSubmitting
-            }
-            onClick={() => handleSetCurrentViewIndex(currentViewIndex - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" /> Back
-          </Button>
-          {currentViewIndex === 4 ? (
+
+        {/* Desktop Layout - Horizontal */}
+        <div className="hidden items-center justify-between sm:flex">
+          <div className="flex items-center gap-1">
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 0 ? "bg-primary w-10" : `${currentViewIndex > 0 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 1 ? "bg-primary w-10" : `${currentViewIndex > 1 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 2 ? "bg-primary w-10" : `${currentViewIndex > 2 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 3 ? "bg-primary w-10" : `${currentViewIndex > 3 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
+            />
+            <div
+              className={`${!isLoadingOrError && currentViewIndex === 4 ? "bg-primary w-10" : `${currentViewIndex > 4 ? "bg-primary/50" : "bg-muted-foreground/50"} w-3.5`} h-3.5 rounded-full transition-all duration-200`}
+            />
+          </div>
+          <div className="flex items-center gap-2">
             <Button
+              variant="outline"
               disabled={
-                !isCurrentViewCompleted || isPostCompleted || isSubmitting
+                currentViewIndex === 0 || isLoadingOrError || isSubmitting
               }
-              onClick={handleSubmit}
-              loading={isSubmitting}
+              onClick={() => handleSetCurrentViewIndex(currentViewIndex - 1)}
             >
-              Submit <Check className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" /> Back
             </Button>
-          ) : (
-            <Button
-              disabled={
-                currentViewIndex === 4 ||
-                isLoadingOrError ||
-                !isCurrentViewCompleted
-              }
-              onClick={() => handleSetCurrentViewIndex(currentViewIndex + 1)}
-            >
-              Next <ChevronRight className="h-4 w-4" />
-            </Button>
-          )}
+            {currentViewIndex === 4 ? (
+              <Button
+                disabled={
+                  !isCurrentViewCompleted || isPostCompleted || isSubmitting
+                }
+                onClick={handleSubmit}
+                loading={isSubmitting}
+              >
+                Submit <Check className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                disabled={
+                  currentViewIndex === 4 ||
+                  isLoadingOrError ||
+                  !isCurrentViewCompleted
+                }
+                onClick={() => handleSetCurrentViewIndex(currentViewIndex + 1)}
+              >
+                Next <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       {postWithFeedback === "loading" && (
@@ -176,7 +236,6 @@ export default function PostForm({
           {currentViewIndex % 2 === 0 && (
             <div
               className={`${prevTransitionState.current === "next" ? "animate-in-right" : prevTransitionState.current === "prev" ? "animate-in-left" : ""} transition-all duration-75`}
-              // className={`${prevTransitionState.current === "next" ? "animate-fade-in" : prevTransitionState.current === "prev" ? "animate-fade-in" : ""} transition-all duration-100`}
               style={{
                 opacity: transitionState ? 0 : 1,
                 transform:
@@ -188,7 +247,7 @@ export default function PostForm({
               }}
             >
               <div
-                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2 2xl:grid-cols-3`}
+                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3`}
               >
                 {postWithFeedback[currentTopic].map((post) => (
                   <PostFormCard
@@ -215,7 +274,7 @@ export default function PostForm({
               }}
             >
               <div
-                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-3 gap-4 transition-opacity duration-200`}
+                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2 2xl:grid-cols-3`}
               >
                 {postWithFeedback[currentTopic].map((post) => (
                   <PostFormCard

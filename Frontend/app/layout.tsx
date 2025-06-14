@@ -91,10 +91,11 @@ export default async function RootLayout({
         </div>
         <div className="md:hidden">
           <Toaster
-            position="top-right"
+            position="top-center"
             toastOptions={{
               duration: 5000,
             }}
+            offset={16}
           />
         </div>
         {children}

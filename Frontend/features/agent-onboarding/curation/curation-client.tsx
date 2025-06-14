@@ -7,15 +7,24 @@ import {
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import {
   CalendarIcon,
   CheckIcon,
   MessageCircleIcon,
   PencilIcon,
+  MenuIcon,
 } from "lucide-react"
 import React, { SetStateAction, useEffect, useState } from "react"
 import { z } from "zod"
 import PostForm from "./posts/post-form"
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
 
 const generatedPostSchema = z.record(
   z.string(),
@@ -99,6 +108,7 @@ export default function CurationClient() {
     replies: false,
     schedule: false,
   })
+
   const [postWithFeedback, setPostWithFeedback] = useState<
     GeneratedPosts | "loading" | "error"
   >("loading")
@@ -244,9 +254,59 @@ export default function CurationClient() {
   }
 
   return (
-    <div className="bg-accent-background flex h-fit flex-col">
-      <div className="flex h-fit min-h-screen px-4 py-6 lg:px-8">
-        <div className="w-72 flex-shrink-0 pr-4 lg:w-96 lg:pr-6">
+    <div className="bg-accent-background min-h-screen">
+      {/* Header */}
+      <div className="bg-background border-b px-4 py-3 lg:hidden">
+        <div className="flex items-center justify-between">
+          <Logo href="/" />
+          <div className="flex items-center gap-3">
+            <Drawer>
+              <DrawerTrigger asChild>
+                <button className="flex items-center justify-center rounded-md border p-2">
+                  <MenuIcon className="h-5 w-5" />
+                </button>
+              </DrawerTrigger>
+              <DrawerContent>
+                <DrawerHeader>
+                  <DrawerTitle>Navigation</DrawerTitle>
+                </DrawerHeader>
+                <div className="p-4">
+                  <CurationMenuItems
+                    completedSteps={completedSteps}
+                    currentView={currentView}
+                    setCurrentView={handleViewChange}
+                  />
+                </div>
+                <div className="flex flex-row gap-4 p-4">
+                  <DarkModeToggle />
+                  <SignOutPendingAccess />
+                </div>
+              </DrawerContent>
+            </Drawer>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Progress Indicator */}
+      <div className="bg-background border-b px-4 py-3 lg:hidden">
+        <div className="mb-3">
+          <h2 className="text-lg font-medium">Curation</h2>
+          <p className="text-muted-foreground text-sm">
+            Review and fine tune the way your agent will post and reply to
+            content.
+          </p>
+        </div>
+        <HorizontalProgressIndicator
+          completedSteps={completedSteps}
+          currentView={currentView}
+          setCurrentView={handleViewChange}
+        />
+      </div>
+
+      {/* Main Layout */}
+      <div className="flex h-fit min-h-screen flex-col px-4 py-6 lg:flex-row lg:px-8">
+        {/* Desktop Sidebar */}
+        <div className="hidden w-72 flex-shrink-0 pr-4 lg:block lg:w-96 lg:pr-6">
           <div className="sticky top-6 h-fit">
             <div className="flex flex-1 flex-col gap-6">
               <div className="flex flex-col gap-6 lg:gap-12">
@@ -268,6 +328,8 @@ export default function CurationClient() {
             </div>
           </div>
         </div>
+
+        {/* Content Area */}
         <div className="bg-background flex flex-grow flex-col rounded-md border p-4 lg:p-6">
           {currentView === "posts" && (
             <div
@@ -290,7 +352,7 @@ export default function CurationClient() {
                 type="reply"
                 setCompletedSteps={setCompletedSteps}
                 postWithFeedback={replyWithFeedback}
-                // @ts-ignore -- theres def some ts magic we could do here, but im not gonna
+                // @ts-ignore -- theres def some ts magic we could do here, but im not gonna - bruh @Dom
                 setPostWithFeedback={handleChangeReplyFeedback}
                 isPostCompleted={completedSteps.replies}
               />
@@ -415,6 +477,81 @@ const CurationMenuItems = ({
           </div>
         </div>
       </button>
+    </div>
+  )
+}
+
+const HorizontalProgressIndicator = ({
+  currentView,
+  setCurrentView,
+  completedSteps,
+}: CurationMenuItemsProps) => {
+  const steps = [
+    {
+      key: "posts" as const,
+      icon: PencilIcon,
+      title: "Posts",
+    },
+    {
+      key: "replies" as const,
+      icon: MessageCircleIcon,
+      title: "Replies",
+    },
+    {
+      key: "schedule" as const,
+      icon: CalendarIcon,
+      title: "Schedule",
+    },
+  ]
+
+  return (
+    <div className="xs:gap-2 flex items-center justify-between gap-1">
+      {steps.map((step, index) => {
+        const Icon = step.icon
+        const isActive = currentView === step.key
+        const isCompleted = completedSteps[step.key]
+        const isDisabled =
+          (step.key === "replies" && !completedSteps.posts) ||
+          (step.key === "schedule" &&
+            (!completedSteps.posts || !completedSteps.replies))
+
+        return (
+          <React.Fragment key={step.key}>
+            <button
+              type="button"
+              disabled={isDisabled}
+              className={`${
+                isActive
+                  ? "bg-accent shadow-xs"
+                  : "hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+              } xs:gap-2 xs:p-3 flex flex-1 items-center justify-center gap-1 rounded-md border p-2 transition-all duration-50`}
+              onClick={() => {
+                if (isActive || isDisabled) return
+                setCurrentView(step.key)
+              }}
+            >
+              <div
+                className={`${
+                  isActive ? "shadow-xs" : "shadow-none"
+                } bg-background xs:p-2 flex items-center justify-center rounded-md border p-1.5`}
+              >
+                <Icon className="xs:h-4 xs:w-4 h-3.5 w-3.5" />
+              </div>
+              <span className="xs:text-sm hidden text-xs font-medium sm:block">
+                {step.title}
+              </span>
+              {isCompleted && (
+                <div className="bg-success-background border-success-border rounded-full border p-0.5">
+                  <CheckIcon className="text-success xs:h-3 xs:w-3 h-2.5 w-2.5" />
+                </div>
+              )}
+            </button>
+            {index < steps.length - 1 && (
+              <div className="bg-border xs:w-4 h-px w-2 flex-shrink-0" />
+            )}
+          </React.Fragment>
+        )
+      })}
     </div>
   )
 }
