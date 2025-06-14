@@ -34,9 +34,15 @@ export const brandPurpose = z.object({
     .refine((val) => !val || z.string().url().safeParse(val).success, {
       message: "Invalid URL format",
     }),
-  brandType: brandTypeEnum.optional(),
-  industry: industryEnum.optional(),
-  ageRangeTarget: ageRangeTargetEnum.optional(),
+  brandType: brandTypeEnum.refine(
+    (val) => val !== "",
+    "Brand type is required"
+  ),
+  industry: industryEnum.refine((val) => val !== "", "Industry is required"),
+  ageRangeTarget: ageRangeTargetEnum.refine(
+    (val) => val !== "",
+    "Age range target is required"
+  ),
 })
 
 const postLengthEnum = z.enum(["short", "medium", "long", "no-preference", ""])
