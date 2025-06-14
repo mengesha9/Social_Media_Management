@@ -65,7 +65,20 @@ app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret");
 
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
-    console.warn("Forbidden attempt to access internal API from IP:", req.ip);
+    // Log detailed information about unauthorized access attempts
+    console.warn({
+      message: "UNAUTHORIZED ACCESS ATTEMPT",
+      timestamp: new Date().toISOString(),
+      ip: req.ip,
+      method: req.method,
+      path: req.path,
+      userAgent: req.get("User-Agent"),
+      origin: req.get("Origin"),
+      referer: req.get("Referer"),
+      host: req.get("Host"),
+      requestId: req.get("X-Request-ID") || "unknown",
+      headers: Object.keys(req.headers).join(", ")
+    });
     return res.status(403).json({ message: "Forbidden" });
   }
 
