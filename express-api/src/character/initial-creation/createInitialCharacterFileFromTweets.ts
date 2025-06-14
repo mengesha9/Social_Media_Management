@@ -1,44 +1,45 @@
-import Together from "together-ai";
-import { createPromptsForInitialCharacterFile } from "./createPromptsForInitialCharacterFile";
+import Together from "together-ai"
+import { createPromptsForInitialCharacterFile } from "./createPromptsForInitialCharacterFile"
+import { Tweet } from "rettiwt-api"
 
 export type TargetCharacterAttributes = {
-  system: string;
-  bio: string[];
-  lore: string[];
-  postExamples: string[];
-  adjectives: string[];
-  knowledge: string[];
-  topics: string[];
+  system: string
+  bio: string[]
+  lore: string[]
+  postExamples: string[]
+  adjectives: string[]
+  knowledge: string[]
+  topics: string[]
   messageExamples: {
-    name: string;
+    name: string
     content: {
-      text: string;
-    };
-  }[][];
+      text: string
+    }
+  }[][]
   style: {
-    all: string[];
-    chat: string[];
-    post: string[];
-  };
-};
+    all: string[]
+    chat: string[]
+    post: string[]
+  }
+}
 
-const togetherKey = process.env.TOGETHER_API_KEY!;
+const togetherKey = process.env.TOGETHER_API_KEY!
 
 if (!togetherKey) {
-  console.error("TOGETHER_API_KEY is not set");
-  process.exit(1);
+  console.error("TOGETHER_API_KEY is not set")
+  process.exit(1)
 }
 
 const together = new Together({
   apiKey: togetherKey,
-});
+})
 
 const config = {
   model: "meta-llama/Llama-4-Scout-17B-16E-Instruct",
   temperature: 0.55,
   top_p: 0.85,
   frequency_penalty: 0.45,
-};
+}
 
 const generateCharacterFileProperty = async ({
   system,
@@ -46,10 +47,10 @@ const generateCharacterFileProperty = async ({
   schema,
   path,
 }: {
-  system: string;
-  content: string;
-  schema: Record<string, unknown>;
-  path: string;
+  system: string
+  content: string
+  schema: Record<string, unknown>
+  path: string
 }) => {
   const response = await together.chat.completions.create({
     ...config,
@@ -70,25 +71,29 @@ const generateCharacterFileProperty = async ({
       type: "json_schema",
       schema: schema,
     },
-  });
-  return { response, path };
-};
+  })
+  return { response, path }
+}
 
 const createPromises = (
   paths: string[],
-  contentStrings: string[],
-  bio: string,
-  accountName: string
+  data: {
+    tweets: Tweet[]
+    cursors: string[]
+    contentStrings: string[]
+    topContentStrings: string[]
+    username: string
+    authorId: string
+    twitterName: string
+    bio: string
+  }[]
 ) => {
-  const prompts = createPromptsForInitialCharacterFile(contentStrings, {
-    accountBio: bio,
-    accountName: accountName,
-  });
+  const prompts = createPromptsForInitialCharacterFile(data)
 
   let returnedPromises: Promise<{
-    response: Together.Chat.Completions.ChatCompletion;
-    path: string;
-  }>[] = [];
+    response: Together.Chat.Completions.ChatCompletion
+    path: string
+  }>[] = []
   paths.forEach((path) => {
     switch (path) {
       case "system":
@@ -99,8 +104,8 @@ const createPromises = (
             schema: prompts.systemCharacterPrompt.schema,
             path: "system",
           })
-        );
-        break;
+        )
+        break
       case "bio":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -109,8 +114,8 @@ const createPromises = (
             schema: prompts.bioPrompt.schema,
             path: "bio",
           })
-        );
-        break;
+        )
+        break
       case "lore":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -119,8 +124,8 @@ const createPromises = (
             schema: prompts.lorePrompt.schema,
             path: "lore",
           })
-        );
-        break;
+        )
+        break
       case "adjectives":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -129,8 +134,8 @@ const createPromises = (
             schema: prompts.adjectivesPrompt.schema,
             path: "adjectives",
           })
-        );
-        break;
+        )
+        break
       case "knowledge":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -139,8 +144,8 @@ const createPromises = (
             schema: prompts.knowledgePrompt.schema,
             path: "knowledge",
           })
-        );
-        break;
+        )
+        break
       case "topics":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -149,38 +154,48 @@ const createPromises = (
             schema: prompts.topicsPrompt.schema,
             path: "topics",
           })
-        );
-        break;
-      case "style.post":
+        )
+        break
+      case "style":
         returnedPromises.push(
           generateCharacterFileProperty({
-            system: prompts.stylePostPrompt.system,
-            content: prompts.stylePostPrompt.content,
-            schema: prompts.stylePostPrompt.schema,
-            path: "style.post",
+            system: prompts.stylePrompt.system,
+            content: prompts.stylePrompt.content,
+            schema: prompts.stylePrompt.schema,
+            path: "style",
           })
-        );
-        break;
-      case "style.chat":
-        returnedPromises.push(
-          generateCharacterFileProperty({
-            system: prompts.styleChatPrompt.system,
-            content: prompts.styleChatPrompt.content,
-            schema: prompts.styleChatPrompt.schema,
-            path: "style.chat",
-          })
-        );
-        break;
-      case "style.all":
-        returnedPromises.push(
-          generateCharacterFileProperty({
-            system: prompts.styleAllPrompt.system,
-            content: prompts.styleAllPrompt.content,
-            schema: prompts.styleAllPrompt.schema,
-            path: "style.all",
-          })
-        );
-        break;
+        )
+        break
+      // case "style.post":
+      //   returnedPromises.push(
+      //     generateCharacterFileProperty({
+      //       system: prompts.stylePostPrompt.system,
+      //       content: prompts.stylePostPrompt.content,
+      //       schema: prompts.stylePostPrompt.schema,
+      //       path: "style.post",
+      //     })
+      //   );
+      //   break;
+      // case "style.chat":
+      //   returnedPromises.push(
+      //     generateCharacterFileProperty({
+      //       system: prompts.styleChatPrompt.system,
+      //       content: prompts.styleChatPrompt.content,
+      //       schema: prompts.styleChatPrompt.schema,
+      //       path: "style.chat",
+      //     })
+      //   );
+      //   break;
+      // case "style.all":
+      //   returnedPromises.push(
+      //     generateCharacterFileProperty({
+      //       system: prompts.styleAllPrompt.system,
+      //       content: prompts.styleAllPrompt.content,
+      //       schema: prompts.styleAllPrompt.schema,
+      //       path: "style.all",
+      //     })
+      //   );
+      //   break;
       case "messageExamples":
         returnedPromises.push(
           generateCharacterFileProperty({
@@ -189,39 +204,51 @@ const createPromises = (
             schema: prompts.messageExamplesPrompt.schema,
             path: "messageExamples",
           })
-        );
+        )
     }
-  });
-  return returnedPromises;
-};
+  })
+  return returnedPromises
+}
 
 const assignPathsToCharacterFile = (
   characterFile: TargetCharacterAttributes,
   response: { response: string[] | string; path: string }
 ) => {
-  let newCharacterFile = { ...characterFile };
+  let newCharacterFile = { ...characterFile }
   try {
-    const path = response.path;
-    if (path.startsWith("style.")) {
-      const [_, subPath] = path.split(".");
-      newCharacterFile.style[subPath as keyof typeof newCharacterFile.style] =
-        response.response as string[];
-    } else {
-      newCharacterFile[path as keyof typeof newCharacterFile] =
-        response.response as never;
-    }
+    const path = response.path
+    // if (path.startsWith("style.")) {
+    //   const [_, subPath] = path.split(".")
+    //   newCharacterFile.style[subPath as keyof typeof newCharacterFile.style] =
+    //     response.response as string[]
+    // } else {
+    newCharacterFile[path as keyof typeof newCharacterFile] =
+      response.response as never
+    // }
   } catch (error) {
-    console.error(`Error parsing ${response.path}.`);
+    console.error(`Error parsing ${response.path}.`)
   }
-  return { newCharacterFile };
-};
+  return { newCharacterFile }
+}
+
+type CreateInitialCharacterFileFromTweets = {
+  twitterScrapeResults: {
+    tweets: Tweet[]
+    cursors: string[]
+    contentStrings: string[]
+    topContentStrings: string[]
+    username: string
+    authorId: string
+    twitterName: string
+    bio: string
+  }[]
+  linkedInScrapeResults?: any // todo: add type
+}
+
 export default async function createInitialCharacterFileFromTweets(
-  tweets: string[],
-  topTweets: string[],
-  bio: string,
-  accountName: string
+  data: CreateInitialCharacterFileFromTweets
 ) {
-  const startTime = Date.now();
+  const startTime = Date.now()
 
   // ! Optimization are being put off, right now, were just getting SIGMA ENGINE !!! v2 in
 
@@ -229,7 +256,9 @@ export default async function createInitialCharacterFileFromTweets(
     system: "",
     bio: [],
     lore: [],
-    postExamples: topTweets,
+    postExamples: data.twitterScrapeResults[0].topContentStrings
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 25), // 25 randomly selected posts from top performing posts
     adjectives: [],
     knowledge: [],
     topics: [],
@@ -239,7 +268,7 @@ export default async function createInitialCharacterFileFromTweets(
       chat: [],
       post: [],
     },
-  } as TargetCharacterAttributes;
+  } as TargetCharacterAttributes
 
   // ? So right now we are just going to pass the content strings
   // ? once we have some kind of good scoring system, we can see
@@ -254,65 +283,64 @@ export default async function createInitialCharacterFileFromTweets(
     "adjectives",
     "knowledge",
     "topics",
-    "style.post",
-    "style.all",
-    "style.chat",
+    "style",
+    // "style.post",
+    // "style.all",
+    // "style.chat",
     "messageExamples",
-  ];
+  ]
   const initialPromises = createPromises(
     initialPaths,
-    tweets,
-    bio,
-    accountName
-  );
-  const initialResponses = await Promise.all(initialPromises);
+    data.twitterScrapeResults
+  )
+  const initialResponses = await Promise.all(initialPromises)
 
-  type AdjectivesMap = Record<string, string[]>;
+  type AdjectivesMap = Record<string, string[]>
 
-  let adjectivesMap: AdjectivesMap = {};
+  let adjectivesMap: AdjectivesMap = {}
   const responsesForCharacterFile = initialResponses.map((response) => {
     if (
       !response.response.choices[0].message ||
       !response.response.choices[0].message.content
     ) {
-      throw new Error("No message in response");
+      throw new Error("No message in response")
     }
 
-    const parsed = JSON.parse(response.response.choices[0].message.content);
+    const parsed = JSON.parse(response.response.choices[0].message.content)
 
     if (response.path === "adjectives") {
-      let adjectiveList: string[] = [];
+      let adjectiveList: string[] = []
       parsed.forEach((item: { item: string; reference: string[] }) => {
-        adjectivesMap[item.item] = item.reference;
-        adjectiveList.push(item.item);
-      });
+        adjectivesMap[item.item] = item.reference
+        adjectiveList.push(item.item)
+      })
       return {
         path: response.path,
         response: adjectiveList as string[],
-      };
+      }
     } else if (response.path === "system") {
       // System prompt returns an object with systemPrompt property
       return {
         path: response.path,
         response: parsed.systemPrompt as string,
-      };
+      }
     } else {
       return {
         path: response.path,
         response: parsed as string[],
-      };
+      }
     }
-  });
+  })
 
   responsesForCharacterFile.forEach((response, _) => {
     const { newCharacterFile } = assignPathsToCharacterFile(
       characterFile,
       response
-    );
-    characterFile = { ...newCharacterFile };
-  });
+    )
+    characterFile = { ...newCharacterFile }
+  })
 
-  console.log(`Created character file in ${Date.now() - startTime}ms`);
+  console.log(`Created character file in ${Date.now() - startTime}ms`)
 
   return {
     initialCharacterFileData: {
@@ -320,5 +348,5 @@ export default async function createInitialCharacterFileFromTweets(
       adjectivesMap,
     },
     error: null,
-  };
+  }
 }

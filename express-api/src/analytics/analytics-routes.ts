@@ -38,7 +38,10 @@ const createAnalyticsPromises = async (
   const { tweets } = await crawlTimeline(
     userData.id,
     userData.pinnedTweet || null,
-    sevenDaysAgo
+    {
+      limit: 1000,
+      cutoffDate: sevenDaysAgo,
+    }
   )
 
   const createdAt = new Date()

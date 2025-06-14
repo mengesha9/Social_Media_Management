@@ -6,7 +6,10 @@ import { db, sql, tweetDumpTable } from "@squib/db"
 export const crawlTimeline = async (
   userId: string,
   pinnedTweet: string | null,
-  cutoffDate?: Date
+  data: {
+    limit: number
+    cutoffDate?: Date
+  }
 ) => {
   let randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
   let randomProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
@@ -16,12 +19,19 @@ export const crawlTimeline = async (
     proxyUrl: new URL(PROXY_LIST[randomProxyIndex]),
   })
 
-  const MAX_TWEETS = 100
+  const MAX_TWEETS = data.limit
   let tweets: Tweet[] = []
   let cursors: string[] = []
 
+  console.log(
+    `[Loop] Going to get up to [${MAX_TWEETS}] tweets for user [${userId}]`
+  )
+
   while (true) {
     let timeline: CursoredData<Tweet>
+    console.log(
+      `[Loop] Starting fetch for user [${userId}] with [${tweets.length}] tweets stored`
+    )
     try {
       timeline = await rettiwt.user.timeline(
         userId,
@@ -29,10 +39,9 @@ export const crawlTimeline = async (
         cursors.length > 0 ? cursors[cursors.length - 1] : undefined
       )
     } catch (error) {
-      console.log(
-        `Error with cookie: ${COOKIE_LIST[randomCookieIndex]} and proxy: ${PROXY_LIST[randomProxyIndex]}`
+      console.error(
+        `[BREAKING LOOP] Error with cookie: ${COOKIE_LIST[randomCookieIndex]} and proxy: ${PROXY_LIST[randomProxyIndex]}`
       )
-      console.log(error)
       break
     }
     const filteredTimeline = timeline.list.filter(
@@ -40,10 +49,6 @@ export const crawlTimeline = async (
     )
     tweets.push(...filteredTimeline)
     cursors.push(timeline.next)
-
-    console.log(
-      `Timeline length: ${filteredTimeline.length}, iteration: ${cursors.length}`
-    )
 
     if (filteredTimeline.length === 0) {
       break
@@ -60,10 +65,17 @@ export const crawlTimeline = async (
     rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
   }
 
+  console.log(
+    `[Loop] Finished fetch for user [${userId}] with [${tweets.length}] tweets stored`
+  )
+
   // save new tweets to db in dump table
   try {
     const databaseTweets = formatTweetsForDB(tweets)
     // too lazy to add update logic rn, so we just ignore if it exists.
+    console.log(
+      `[Loop] Saving [${databaseTweets.length}] tweets to db for user [${userId}]`
+    )
     await db
       .insert(tweetDumpTable)
       .values(databaseTweets)
@@ -80,8 +92,14 @@ export const crawlTimeline = async (
           viewCount: sql`excluded.view_count`,
         },
       })
+    console.log(
+      `[Loop] Saved [${databaseTweets.length}] tweets to db for user [${userId}]`
+    )
   } catch (error) {
-    console.error("Error saving tweets to db", error)
+    console.error(
+      `[Loop] Error saving tweets to db for user [${userId}]`,
+      error
+    )
   }
   return { tweets, cursors }
 }

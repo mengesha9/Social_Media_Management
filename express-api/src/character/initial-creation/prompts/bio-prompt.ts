@@ -1,22 +1,36 @@
+import { Tweet } from "rettiwt-api"
+
 export const createBioPrompt = (
-  contentStrings: string[],
-  {
-    accountBio,
-    accountName,
-  }: {
-    accountBio: string
-    accountName: string
-  }
+  data: {
+    tweets: Tweet[]
+    cursors: string[]
+    contentStrings: string[]
+    topContentStrings: string[]
+    username: string
+    authorId: string
+    twitterName: string
+    bio: string
+  }[]
 ) => {
   return `
-  Given the following tweets, create 10-15 sentences for ${accountName}. These sentences should be biographical descriptions of ${accountName}.
+  Given the following tweets, create 10-15 sentences for ${
+    data[0].twitterName
+  }. These sentences should be biographical descriptions of ${
+    data[0].twitterName
+  }.
 
-  IMPORTANT: Only capture the information for ${accountName}. Don't capture the information for any other users, or any users ${accountName} is talking to.
+  IMPORTANT: Only capture the information for ${
+    data[0].twitterName
+  }. Don't capture the information for any other users, or any users ${
+    data[0].twitterName
+  } is talking to.
 
-  The bio sentences should be very specific to ${accountName}. Who they are, what they like and dislike, where they live or are from, what they care about, what they do for a living, relationship status, everything. Be as detailed as possible in building a profile of them. The bio sentences should include elements extracted from the text and should be extremely specific.
+  The bio sentences should be very specific to ${
+    data[0].twitterName
+  }. Who they are, what they like and dislike, where they live or are from, what they care about, what they do for a living, relationship status, everything. Be as detailed as possible in building a profile of them. The bio sentences should include elements extracted from the text and should be extremely specific.
 
   Tweets:
-  ${contentStrings.join("\n")}
+  ${data[0].contentStrings.join("\n")}
   `
 
   // ! ================= old prompt
