@@ -301,6 +301,7 @@ const SectionContact = () => {
           subtitle="Have questions? We'd love to hear from you. Send us a message and we'll respond wickedly fast."
           defaultView
           className="mb-12"
+          headingLevel="h1"
         />
       </div>
 
@@ -468,9 +469,9 @@ const DidSubmitView = () => {
             </svg>
           </div>
 
-          <h1 className="text-foreground text-2xl font-semibold">
+          <h2 className="text-foreground text-2xl font-semibold">
             Thank you for your message
-          </h1>
+          </h2>
 
           <p className="text-muted-foreground max-w-md">
             We've received your inquiry and our team will get back to you

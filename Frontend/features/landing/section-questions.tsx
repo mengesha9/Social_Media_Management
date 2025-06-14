@@ -40,7 +40,12 @@ const content = [
 const SectionQuestions = () => {
   return (
     <div className="z-10 mx-auto flex w-full max-w-screen-lg flex-col items-center gap-8 px-4 pb-12 sm:gap-12">
-      <Header title="Frequently Asked Questions" size="xl" defaultView />
+      <Header
+        title="Frequently Asked Questions"
+        size="xl"
+        defaultView
+        headingLevel="h2"
+      />
       <div className="mx-auto flex w-full max-w-screen-md flex-col gap-4 sm:flex-row">
         <div className="flex w-full flex-col gap-4">
           {content.map((item, index) => (

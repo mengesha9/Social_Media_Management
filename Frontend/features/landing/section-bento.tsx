@@ -41,6 +41,7 @@ const Circle = forwardRef<
         "border-border bg-background z-10 flex size-12 items-center justify-center rounded-full border-2 p-3 shadow-[0_0_20px_-12px_rgba(0,0,0,0.8)]",
         className
       )}
+      style={{ willChange: "transform" }}
     >
       {children}
     </div>
@@ -49,7 +50,7 @@ const Circle = forwardRef<
 
 Circle.displayName = "Circle"
 
-// First, improve the useIntersectionObserver hook to prevent memory leaks and be more efficient
+// Improved useIntersectionObserver hook with better performance
 const useIntersectionObserver = (threshold = 0.1, once = true) => {
   const [isVisible, setIsVisible] = useState(false)
   const ref = useRef(null)
@@ -74,7 +75,7 @@ const useIntersectionObserver = (threshold = 0.1, once = true) => {
             setIsVisible(false)
           }
         },
-        { threshold, rootMargin: "100px" }
+        { threshold, rootMargin: "50px" } // Reduced rootMargin for better performance
       )
     }
 
@@ -94,7 +95,7 @@ const useIntersectionObserver = (threshold = 0.1, once = true) => {
   return [isVisible, ref] as const
 }
 
-// Memoize the Content components to prevent unnecessary re-renders
+// Optimized Content components with reduced animations
 
 const Content0 = React.memo(() => {
   return (
@@ -224,11 +225,11 @@ const Content2 = React.memo(() => {
   )
 })
 
-// Optimize the Content5 component to include the lead scanner functionality
+// Significantly optimized Content5 component with reduced animations
 const Content5 = React.memo(() => {
   const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
 
-  // Lead scanner state
+  // Simplified lead scanner state
   const [leads, setLeads] = useState<
     Array<{
       id: number
@@ -241,25 +242,23 @@ const Content5 = React.memo(() => {
   >([])
   const [currentLeadIndex, setCurrentLeadIndex] = useState<number>(0)
   const [scannerPosition, setScannerPosition] = useState({ x: 0, y: 0 })
-  const [isPulsing, setIsPulsing] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
   const [scanCount, setScanCount] = useState(0)
 
-  // Generate random leads positions
+  // Generate fewer leads for better performance
   useEffect(() => {
     if (!isVisible) return
 
     const generateLeads = () => {
       const newLeads = []
-      // Create 12 random leads
-      for (let i = 0; i < 12; i++) {
+      // Reduced from 12 to 8 leads for better performance
+      for (let i = 0; i < 8; i++) {
         newLeads.push({
           id: i,
-          x: 10 + Math.random() * 80, // 10-90% of container width
-          y: 10 + Math.random() * 80, // 10-90% of container height
+          x: 15 + Math.random() * 70, // 15-85% of container width
+          y: 15 + Math.random() * 70, // 15-85% of container height
           isScanned: false,
-          // Randomly determine if the lead can be converted (turned green) - 60% chance
-          canBeScanned: Math.random() < 0.6,
+          canBeScanned: Math.random() < 0.7, // Increased success rate to 70%
           rejected: false,
         })
       }
@@ -284,13 +283,11 @@ const Content5 = React.memo(() => {
     setIsComplete(false)
     setScanCount(0)
 
-    // If we have leads, reset scanner position to the first lead
     if (leads.length > 0) {
       setScannerPosition({ x: leads[0].x, y: leads[0].y })
     }
   }, [leads])
 
-  // Move scanner to next lead every 2 seconds
   useEffect(() => {
     if (!isVisible || leads.length === 0 || isComplete) return
 
@@ -298,19 +295,13 @@ const Content5 = React.memo(() => {
       const nextIndex = (currentLeadIndex + 1) % leads.length
       const targetLead = leads[nextIndex]
 
-      // Set scanner position to target lead
       setScannerPosition({ x: targetLead.x, y: targetLead.y })
 
-      // Set pulsing effect
-      setIsPulsing(true)
-
-      // Mark lead as scanned after a short delay - only if it can be scanned
+      // Simplified scanning logic without pulsing animation
       setTimeout(() => {
-        // Track when we've scanned all leads to start the reset process
         const newScanCount = scanCount + 1
         setScanCount(newScanCount)
 
-        // Update the scanned state and mark as rejected if it can't be scanned
         setLeads((prevLeads) =>
           prevLeads.map((lead) =>
             lead.id === targetLead.id
@@ -322,24 +313,21 @@ const Content5 = React.memo(() => {
               : lead
           )
         )
-        setIsPulsing(false)
 
-        // If we've gone through all leads, set as complete
         if (newScanCount >= leads.length) {
           setIsComplete(true)
         }
-      }, 500)
+      }, 300) // Reduced delay for smoother experience
 
-      // Update current lead index
       setCurrentLeadIndex(nextIndex)
     }
 
-    // Set initial position
     if (currentLeadIndex === 0 && scannerPosition.x === 0 && leads.length > 0) {
       setScannerPosition({ x: leads[0].x, y: leads[0].y })
     }
 
-    const intervalId = setInterval(moveScanner, 2000)
+    // Increased interval from 2000ms to 3000ms for better performance
+    const intervalId = setInterval(moveScanner, 3000)
     return () => clearInterval(intervalId)
   }, [
     isVisible,
@@ -350,12 +338,12 @@ const Content5 = React.memo(() => {
     isComplete,
   ])
 
-  // Auto reset when all leads have been scanned
+  // Auto reset with longer delay
   useEffect(() => {
     if (isComplete && isVisible) {
       const resetTimer = setTimeout(() => {
         resetScanning()
-      }, 3000) // Wait 3 seconds before resetting
+      }, 4000) // Increased from 3s to 4s
 
       return () => clearTimeout(resetTimer)
     }
@@ -384,21 +372,20 @@ const Content5 = React.memo(() => {
                 left: `${lead.x}%`,
                 top: `${lead.y}%`,
                 transform: "translate(-50%, -50%)",
+                willChange: "background-color",
               }}
             />
           ))}
 
-          {/* Scanner circle */}
+          {/* Simplified scanner circle without heavy effects */}
           <div
-            className={cn(
-              "bg-primary absolute h-8 w-8 rounded-full transition-all duration-500 ease-out",
-              isPulsing && "scale-125 opacity-80"
-            )}
+            className="bg-primary absolute h-8 w-8 rounded-full transition-all duration-500 ease-out"
             style={{
               left: `${scannerPosition.x}%`,
               top: `${scannerPosition.y}%`,
               transform: "translate(-50%, -50%)",
-              boxShadow: "0 0 15px rgba(145, 83, 197, 0.4)",
+              willChange: "left, top",
+              boxShadow: "0 0 8px rgba(145, 83, 197, 0.3)",
             }}
           />
         </div>
@@ -409,16 +396,14 @@ const Content5 = React.memo(() => {
   )
 })
 
-// Optimize carousel to prevent unnecessary renders
+// Optimized carousel component with reduced animations
 const Content7 = React.memo(() => {
   const [isHovered, setIsHovered] = useState<boolean>(false)
-  const [isVisible, containerRef] = useIntersectionObserver(0.1, true)
+  const [isVisible, containerRef] = useIntersectionObserver(0.15, true) // Increased threshold
 
-  // Use callback to prevent recreation on each render
   const handleMouseEnter = React.useCallback(() => setIsHovered(true), [])
   const handleMouseLeave = React.useCallback(() => setIsHovered(false), [])
 
-  // Create simple loading fallback
   const LoadingFallback = React.memo(() => (
     <Skeleton className="h-full w-full" />
   ))
@@ -429,6 +414,7 @@ const Content7 = React.memo(() => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       ref={containerRef}
+      style={{ willChange: "opacity" }}
     >
       {isVisible && (
         <Suspense fallback={<LoadingFallback />}>
@@ -436,8 +422,8 @@ const Content7 = React.memo(() => {
             baseWidth={175}
             baseHeight={200}
             autoplay={true}
-            autoplayDelay={5000}
-            fastAutoplayDelay={2000}
+            autoplayDelay={6000} // Increased from 5000ms to 6000ms
+            fastAutoplayDelay={3000} // Increased from 2000ms to 3000ms
             pauseOnHover={true}
             loop={true}
             round={false}
@@ -449,9 +435,8 @@ const Content7 = React.memo(() => {
   )
 })
 
-// Memoize the SectionBento component to prevent unnecessary re-renders
+// Memoized SectionBento component with performance optimizations
 export const SectionBento = React.memo(function SectionBento() {
-  // Define features inside the component so useMemo works properly
   const features = React.useMemo(
     () => [
       {
@@ -466,7 +451,7 @@ export const SectionBento = React.memo(function SectionBento() {
       },
       {
         Icon: UserCircleIcon,
-        name: "Your own digital twin",
+        name: "Your own digital persona",
         description:
           "We build 1 of 1 digital twins modeled by human behavior that grow your brand fully autonomously.",
         href: "/",
@@ -508,9 +493,9 @@ export const SectionBento = React.memo(function SectionBento() {
     []
   )
 
-  // Use a higher threshold to ensure components are really on screen before loading
+  // Increased threshold for better performance
   return (
-    <LazySection threshold={0.2}>
+    <LazySection threshold={0.25}>
       <div
         id="about"
         className="relative z-10 mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 pt-0 sm:py-24 sm:pt-28 md:py-24 md:pt-24"

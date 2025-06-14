@@ -185,6 +185,8 @@ const LandingFooter = () => {
     }
   }
 
+
+
   return (
     <div className="bg-background relative z-10 w-full border-t">
       <div id="resources" className="absolute -top-20 left-0 z-50 h-10 w-10" />

@@ -7,10 +7,55 @@ import localFont from "next/font/local"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
-  title: "HeySquib by Squib Labs",
+  title: "Persona by Squib",
   description:
-    "Squib builds AI-powered digital twins that model human behavior to grow brands fully autonomously - automating content, engagement, and growth on X.",
+    "We're Squib, we build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
   metadataBase: new URL("https://www.heysquib.com"),
+  alternates: {
+    canonical: "https://www.heysquib.com",
+  },
+  keywords: [
+    "AI Twitter automation",
+    "digital twin social media",
+    "AI social media manager",
+    "Twitter agent",
+    "AI content creation",
+    "social media automation",
+    "AI marketing agent",
+    "automated posting",
+    "Twitter growth",
+    "AI engagement",
+  ],
+  authors: [{ name: "Squib" }],
+  creator: "Squib",
+  publisher: "Squib",
+  openGraph: {
+    title: "Persona by Squib - AI Twitter Automation",
+    description:
+      "Automate your Twitter presence with AI digital twins. Custom agents that post, engage, and grow your social media automatically.",
+    url: "https://www.heysquib.com",
+    siteName: "Persona by Squib",
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Persona by Squib - AI Twitter Automation",
+    description:
+      "Automate your Twitter presence with AI digital twins. Deploy in 60 seconds.",
+    creator: "@heysquib",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: [
       {
