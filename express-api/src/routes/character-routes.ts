@@ -13,12 +13,14 @@ import { twitter_shamus } from "./TEMPDATA/twitter_shamus"
 import filterTweetsWithLLM from "./newChar/filterTweetsWithLLM"
 import createCharacterFile from "./newChar/NEW_createCharacterFile"
 import generatePosts from "./newChar/NEW_generatePosts"
+import trainCharacter from "./newChar/NEW_trainCharacter"
 
 const router = Router()
 
 const TWEET_FILTER_MODEL = "anthropic"
 const CHARACTER_FILE_GEN_MODEL = "anthropic"
 const POST_GEN_MODEL = "anthropic"
+const REFINEMENT_MODEL = "anthropic"
 
 // Test endpoint for Together API
 router.get("/test-together", async (req, res) => {
@@ -360,18 +362,52 @@ router.post("/create-temp", async (req, res) => {
     return res.status(500).json({ error: "Error creating character file" })
   }
 
-  const posts = await generatePosts(
+  // const posts = await generatePosts(
+  //   characterFile,
+  //   20,
+  //   POST_GEN_MODEL,
+  //   results[0].twitterName,
+  //   results[0].username
+  // )
+  // const replies = await generateRandomReplies(characterFile)
+
+  // const viewPosts = posts.data.map((post) => post.post)
+
+  // return res.status(200).json({ viewPosts, characterFile, posts })
+
+  const {
+    iterations,
+    improvedCharacterFile,
+    finalMetrics,
+    totalImprovement,
+    error,
+  } = await trainCharacter(characterFile, results, REFINEMENT_MODEL, 5)
+
+  const postsInitial = await generatePosts(
     characterFile,
-    10,
+    6,
     POST_GEN_MODEL,
     results[0].twitterName,
     results[0].username
   )
-  // const replies = await generateRandomReplies(characterFile)
+  const postsTrained = await generatePosts(
+    improvedCharacterFile,
+    6,
+    POST_GEN_MODEL,
+    results[0].twitterName,
+    results[0].username
+  )
 
-  const viewPosts = posts.data.map((post) => post.post)
-
-  return res.status(200).json({ viewPosts, characterFile, posts })
+  return res.status(200).json({
+    iterations,
+    characterFile,
+    improvedCharacterFile,
+    finalMetrics,
+    totalImprovement,
+    error,
+    postsInitial,
+    postsTrained,
+  })
 
   // return res.status(200).json(linkedinData)
 })
