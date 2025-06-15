@@ -6,10 +6,10 @@ import {
   text,
   timestamp,
   uuid,
-} from "drizzle-orm/pg-core"
-import { usersTable } from ".."
+} from "drizzle-orm/pg-core";
+import { usersTable } from "..";
 
-export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"])
+export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"]);
 
 export const postFeedbackTable = pgTable("post_feedback", {
   id: text("id").primaryKey().notNull(),
@@ -24,12 +24,12 @@ export const postFeedbackTable = pgTable("post_feedback", {
   topic: text("topic").notNull(),
   style: jsonb("style")
     .$type<{
-      post: string[]
-      all: string[]
+      post: string[];
+      all: string[];
     }>()
     .notNull(),
 
-  wasApproved: boolean("was_approved").notNull(),
+  wasApproved: boolean("was_approved"),
   feedback: text("feedback"),
   createdAt: timestamp("created_at").defaultNow(),
-})
+});

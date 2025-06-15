@@ -1,12 +1,8 @@
 "use client"
 import Logo from "@/components/interface/logo"
-import {
-  AGENT_API_GENERATE_POSTS_URL,
-  AGENT_API_GENERATE_REPLIES_URL,
-} from "@/constants/api"
+import { fetchGeneratedPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import {
   CalendarIcon,
@@ -117,106 +113,72 @@ export default function CurationClient() {
   >("loading")
 
   useEffect(() => {
-    const tryPostsWithLocalStorage = async () => {
-      const posts = localStorage.getItem("generated-posts")
-      if (!posts) {
-        await getPosts()
-        return
-      }
+    const fetchPosts = async () => {
       try {
-        const storageParsed = JSON.parse(posts) as GeneratedPosts
-        const parsedPosts = generatedPostSchema.safeParse(storageParsed)
-        if (parsedPosts.success) {
-          const isCompleted = Object.values(parsedPosts.data).every((post) =>
-            post.every((p) => p.approved !== null)
-          )
-          setCompletedSteps((prev) => ({
-            ...prev,
-            posts: isCompleted,
-          }))
-          setPostWithFeedback(parsedPosts.data as GeneratedPosts)
-        } else {
-          console.error(parsedPosts.error)
-          await getPosts()
-        }
-      } catch (error) {
-        console.error(error)
-        await getPosts()
-      }
-    }
-    const getPosts = async () => {
-      try {
-        const response = await fetchWithAuthClient(
-          AGENT_API_GENERATE_POSTS_URL,
-          {
-            method: "POST",
-          }
-        )
-        if (!response.ok) {
-          console.error(response)
+        const { data, error } = await fetchGeneratedPosts("post")
+        if (error || !data) {
+          console.error("Error fetching posts:", error)
           setPostWithFeedback("error")
           return
         }
-        const data = await response.json()
-        localStorage.setItem("generated-posts", JSON.stringify(data.posts))
-        setPostWithFeedback(data.posts as GeneratedPosts)
-        console.log(data.posts)
+
+        // Check if no posts have been generated yet
+        if (Object.keys(data).length === 0) {
+          console.log("No posts generated yet")
+          setPostWithFeedback("error")
+          return
+        }
+
+        // Check if all posts have been reviewed
+        const isCompleted = Object.values(data).every((posts) =>
+          posts.every((p) => p.approved !== null)
+        )
+        setCompletedSteps((prev) => ({
+          ...prev,
+          posts: isCompleted,
+        }))
+
+        setPostWithFeedback(data as GeneratedPosts)
       } catch (error) {
-        console.error(error)
+        console.error("Error fetching posts:", error)
         setPostWithFeedback("error")
       }
     }
-    const tryRepliesWithLocalStorage = async () => {
-      const replies = localStorage.getItem("generated-replies")
-      if (!replies) {
-        await getReplies()
-        return
-      }
+
+    const fetchReplies = async () => {
       try {
-        const storageParsed = JSON.parse(replies) as GeneratedReplies
-        const parsedReplies = generatedReplySchema.safeParse(storageParsed)
-        if (parsedReplies.success) {
-          const isCompleted = Object.values(parsedReplies.data).every((reply) =>
-            reply.every((r) => r.approved !== null)
-          )
-          setCompletedSteps((prev) => ({
-            ...prev,
-            replies: isCompleted,
-          }))
-          setReplyWithFeedback(parsedReplies.data as GeneratedReplies)
-        } else {
-          console.error(parsedReplies.error)
-          await getReplies()
-        }
-      } catch (error) {
-        console.error(error)
-        await getPosts()
-      }
-    }
-    const getReplies = async () => {
-      try {
-        const response = await fetchWithAuthClient(
-          AGENT_API_GENERATE_REPLIES_URL,
-          {
-            method: "POST",
-          }
-        )
-        if (!response.ok) {
-          console.error(response)
+        const { data, error } = await fetchGeneratedPosts("reply")
+        if (error || !data) {
+          console.error("Error fetching replies:", error)
           setReplyWithFeedback("error")
           return
         }
-        const data = await response.json()
-        localStorage.setItem("generated-replies", JSON.stringify(data.replies))
-        setReplyWithFeedback(data.replies as GeneratedReplies)
-        console.log(data.replies)
+
+        // Check if no replies have been generated yet
+        if (Object.keys(data).length === 0) {
+          console.log("No replies generated yet")
+          setReplyWithFeedback("error")
+          return
+        }
+
+        // Check if all replies have been reviewed
+        const isCompleted = Object.values(data).every((replies) =>
+          replies.every((r) => r.approved !== null)
+        )
+        setCompletedSteps((prev) => ({
+          ...prev,
+          replies: isCompleted,
+        }))
+
+        setReplyWithFeedback(data as GeneratedReplies)
       } catch (error) {
-        console.error(error)
+        console.error("Error fetching replies:", error)
         setReplyWithFeedback("error")
       }
     }
-    tryPostsWithLocalStorage()
-    tryRepliesWithLocalStorage()
+
+    fetchPosts()
+    fetchReplies()
   }, [])
 
   const handleViewChange = (view: "posts" | "replies" | "schedule") => {
@@ -230,27 +192,13 @@ export default function CurationClient() {
   const handleChangePostFeedback = (
     postFeedback: SetStateAction<GeneratedPosts | "loading" | "error">
   ) => {
-    const newValue =
-      typeof postFeedback === "function"
-        ? postFeedback(postWithFeedback)
-        : postFeedback
-    setPostWithFeedback(newValue)
-    if (newValue !== "loading" && newValue !== "error") {
-      localStorage.setItem("generated-posts", JSON.stringify(newValue))
-    }
+    setPostWithFeedback(postFeedback)
   }
 
   const handleChangeReplyFeedback = (
     replyFeedback: SetStateAction<GeneratedReplies | "loading" | "error">
   ) => {
-    const newValue =
-      typeof replyFeedback === "function"
-        ? replyFeedback(replyWithFeedback)
-        : replyFeedback
-    setReplyWithFeedback(newValue)
-    if (newValue !== "loading" && newValue !== "error") {
-      localStorage.setItem("generated-replies", JSON.stringify(newValue))
-    }
+    setReplyWithFeedback(replyFeedback)
   }
 
   return (
