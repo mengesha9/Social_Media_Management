@@ -2,7 +2,7 @@ import { Router } from "express";
 import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets";
 import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile";
 import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername";
-import { charactersTable, db, eq } from "@squib/db";
+import { charactersTable, db, eq, postFeedbackTable } from "@squib/db";
 import { generateRandomPosts } from "../character/generateRandomPosts";
 import { generateRandomReplies } from "../character/generateRandomReplies";
 
@@ -54,53 +54,53 @@ router.get("/test-together", async (req, res) => {
 
 // generates posts based on a character file
 // we choose 5 topics at random, and then generate 10 posts for each topic
-router.post("/generate-posts", async (req, res) => {
-  try {
-    const { userId } = req.body;
-    if (!userId) {
-      console.log("Missing userId in request body");
-      return res.status(400).json({ error: "Missing userId" });
-    }
+// router.post("/generate-posts", async (req, res) => {
+//   try {
+//     const { userId } = req.body;
+//     if (!userId) {
+//       console.log("Missing userId in request body");
+//       return res.status(400).json({ error: "Missing userId" });
+//     }
 
-    const characterFile = await db.query.charactersTable.findFirst({
-      where: eq(charactersTable.userId, userId),
-    });
+//     const characterFile = await db.query.charactersTable.findFirst({
+//       where: eq(charactersTable.userId, userId),
+//     });
 
-    if (!characterFile) {
-      console.log("Character file not found for userId:", userId);
-      return res.status(400).json({ error: "Character file not found" });
-    }
+//     if (!characterFile) {
+//       console.log("Character file not found for userId:", userId);
+//       return res.status(400).json({ error: "Character file not found" });
+//     }
 
-    const posts = await generateRandomPosts(characterFile);
+//     const posts = await generateRandomPosts(characterFile);
 
-    return res.status(200).json({ posts });
-  } catch (error) {
-    console.error("Error in generate-posts:", error);
-    return res.status(500).json({
-      error: "Failed to generate posts",
-      details: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
+//     return res.status(200).json({ posts });
+//   } catch (error) {
+//     console.error("Error in generate-posts:", error);
+//     return res.status(500).json({
+//       error: "Failed to generate posts",
+//       details: error instanceof Error ? error.message : "Unknown error",
+//     });
+//   }
+// });
 
-router.post("/generate-replies", async (req, res) => {
-  const { userId } = req.body;
-  if (!userId) {
-    console.log("Missing userId in request body");
-    return res.status(400).json({ error: "Missing userId" });
-  }
-  const characterFile = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.userId, userId),
-  });
+// router.post("/generate-replies", async (req, res) => {
+//   const { userId } = req.body;
+//   if (!userId) {
+//     console.log("Missing userId in request body");
+//     return res.status(400).json({ error: "Missing userId" });
+//   }
+//   const characterFile = await db.query.charactersTable.findFirst({
+//     where: eq(charactersTable.userId, userId),
+//   });
 
-  if (!characterFile) {
-    console.log("Character file not found for userId:", userId);
-    return res.status(400).json({ error: "Character file not found" });
-  }
+//   if (!characterFile) {
+//     console.log("Character file not found for userId:", userId);
+//     return res.status(400).json({ error: "Character file not found" });
+//   }
 
-  const replies = await generateRandomReplies(characterFile);
-  return res.status(200).json({ replies });
-});
+//   const replies = await generateRandomReplies(characterFile);
+//   return res.status(200).json({ replies });
+// });
 
 // creates a character file
 router.post("/create", async (req, res) => {
@@ -232,6 +232,71 @@ router.post("/create", async (req, res) => {
       console.log(
         `[Character Creation] Successfully created character ${character.id} for user ${userId}`
       );
+
+      try {
+        console.log(
+          `[Character Creation] Generating initial posts and replies for user ${userId}`
+        );
+
+        // Generate posts
+        const generatedPosts = await generateRandomPosts(character);
+
+        // Generate replies
+        const generatedReplies = await generateRandomReplies(character);
+
+        // Prepare posts for database insertion
+        const postsToInsert = Object.values(generatedPosts)
+          .flat()
+          .filter((post) => post.post && post.thought)
+          .map((post) => ({
+            id: post.id,
+            userId: userId,
+            type: "post" as const,
+            post: post.post!,
+            thought: post.thought!,
+            adjective: post.adjective,
+            topic: post.topic,
+            style: post.style,
+            wasApproved: null,
+            feedback: null,
+            replyingTo: null,
+          }));
+
+        // Prepare replies for database insertion
+        const repliesToInsert = Object.values(generatedReplies)
+          .flat()
+          .filter((reply) => reply.post && reply.thought)
+          .map((reply) => ({
+            id: reply.id,
+            userId: userId,
+            type: "reply" as const,
+            post: reply.post!,
+            thought: reply.thought!,
+            adjective: reply.adjective,
+            topic: reply.topic,
+            style: reply.style,
+            wasApproved: null,
+            feedback: null,
+            replyingTo: reply.replyingTo,
+          }));
+
+        // Insert all posts and replies into the database
+        if (postsToInsert.length > 0 || repliesToInsert.length > 0) {
+          await db
+            .insert(postFeedbackTable)
+            .values([...postsToInsert, ...repliesToInsert]);
+
+          console.log(
+            `[Character Creation] Successfully generated and stored ${postsToInsert.length} posts and ${repliesToInsert.length} replies for user ${userId}`
+          );
+        }
+      } catch (error) {
+        console.error(
+          `[Character Creation] Failed to generate initial posts/replies for user ${userId}:`,
+          error
+        );
+        // Don't throw - this is not critical for character creation
+      }
     } catch (error) {
       console.error(
         `[Character Creation] Background process failed for user ${userId}:`,

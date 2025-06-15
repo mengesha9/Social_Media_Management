@@ -1,0 +1,1 @@
+ALTER TABLE "post_feedback" ALTER COLUMN "was_approved" DROP NOT NULL;
