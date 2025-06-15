@@ -35,9 +35,11 @@ const SectionCta = () => {
               <Header
                 title="Build your Twitter agent today"
                 subtitle="Launch agents in minutes and start growing your brand"
+                subtitleClassName="text-center"
                 size="xl"
                 mode="white"
                 titleClassName="text-center"
+                headingLevel="h2"
               />
 
               <div className="mx-auto mt-6 flex flex-col justify-center gap-4 sm:flex-row">

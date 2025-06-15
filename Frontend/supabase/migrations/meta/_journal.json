@@ -176,6 +176,13 @@
       "when": 1749600251696,
       "tag": "20250611000411_handy_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1749945454130,
+      "tag": "20250614235734_classy_king_cobra",
+      "breakpoints": true
     }
   ]
 }

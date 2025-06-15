@@ -40,8 +40,8 @@ export const updatePostFeedback = async (
       adjective: post.adjective,
       topic: post.topic,
       style: post.style,
-      wasApproved: post.approved as boolean,
-      feedback: post.feedback as string,
+      wasApproved: post.approved,
+      feedback: post.feedback,
     }))
 
   try {
@@ -56,7 +56,6 @@ export const updatePostFeedback = async (
         },
       })
     return { data: true, error: null }
-
   } catch (error) {
     return { data: null, error: "Error updating post feedback" }
   }

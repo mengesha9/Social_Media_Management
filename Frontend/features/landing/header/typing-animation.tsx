@@ -1,9 +1,8 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { motion } from "framer-motion"
+import { motion, MotionProps } from "motion/react"
 import { cn } from "@/utils/ui/utils"
-import { motion as motionFramer, MotionProps } from "framer-motion"
 import { useRef } from "react"
 
 interface TypingAnimationProps extends MotionProps {
@@ -24,7 +23,7 @@ export const TypingAnimation: React.FC<TypingAnimationProps> = ({
   makeTypos = true,
   ...props
 }) => {
-  const MotionComponent = motionFramer.create(Component, {
+  const MotionComponent = motion.create(Component, {
     forwardMotionProps: true,
   })
 
