@@ -1,12 +1,8 @@
 services:
   manager:
     image: magacek/staging-squib:latest
-    # build:
-    # context: .
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -38,11 +34,6 @@ services:
     platform: linux/amd64
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
-    # build:
-    # context: ../eliza-v2
-    # dockerfile: Dockerfile
-    # target: ${BUILD_TARGET:-dev}
-    platform: linux/amd64
     stdin_open: true
     tty: true
     env_file:
@@ -70,11 +61,8 @@ services:
         max-file: "3"
   express-api:
     image: magacek/staging-express-api:latest
-    # build:
-    # context: ../
-    # dockerfile: express-api/Dockerfile
     ports:
-      - "8082:8081"
+      - "127.0.0.1:8081:8081"
     networks:
       - backend
     env_file:
