@@ -22,6 +22,10 @@ const content = {
       href: "/contact",
     },
     {
+      label: "Docs",
+      href: "/docs",
+    },
+    {
       label: "Blog",
       href: "/blog",
     },

@@ -1,8 +1,8 @@
-import { defineConfig } from "drizzle-kit"
+import { defineConfig } from "drizzle-kit";
 
-import { config } from "dotenv"
+import { config } from "dotenv";
 
-config()
+config();
 
 const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
@@ -14,6 +14,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
+
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
   "./src/schema/tracking/user-tracking-schema.ts",
@@ -34,4 +35,4 @@ export default defineConfig({
     table: "__drizzle_migrations__",
     schema: "public",
   },
-})
+});
