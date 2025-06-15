@@ -16,9 +16,9 @@ import generatePosts from "./newChar/NEW_generatePosts"
 
 const router = Router()
 
-const TWEET_FILTER_MODEL = "openai"
-const CHARACTER_FILE_GEN_MODEL = "openai"
-const POST_GEN_MODEL = "openai"
+const TWEET_FILTER_MODEL = "anthropic"
+const CHARACTER_FILE_GEN_MODEL = "anthropic"
+const POST_GEN_MODEL = "anthropic"
 
 // Test endpoint for Together API
 router.get("/test-together", async (req, res) => {
@@ -369,7 +369,9 @@ router.post("/create-temp", async (req, res) => {
   )
   // const replies = await generateRandomReplies(characterFile)
 
-  return res.status(200).json({ characterFile, posts })
+  const viewPosts = posts.data.map((post) => post.post)
+
+  return res.status(200).json({ viewPosts, characterFile, posts })
 
   // return res.status(200).json(linkedinData)
 })

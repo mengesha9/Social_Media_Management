@@ -276,7 +276,6 @@ export default async function generatePosts(
           continue
         }
 
-        // Validate post length
         if (parsed.post.length > 280) {
           console.warn(
             `Post ${i + 1} exceeds 280 characters (${parsed.post.length}), but including anyway`

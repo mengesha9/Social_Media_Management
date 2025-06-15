@@ -167,7 +167,7 @@ Main Topics: ${topics.join(", ")}
 Sample Tweets:
 ${mainUserTweets.map((tweet, i) => `${i + 1}. ${tweet}`).join("\n")}
 
-Create 5-7 bio statements that capture who this person is, what they're known for, and their key characteristics. Each statement should be complete and standalone.
+Create 5-7 bio statements that capture who this person is, what they're known for, and their key characteristics. Each statement should be complete and standalone. Each item should be written in the voice and style of the user. It should sound like they themselves wrote each item.
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["bio statement 1", "bio statement 2"]`
 
@@ -190,7 +190,7 @@ Twitter Bio: ${mainUser.bio}
 Sample Tweets:
 ${mainUserTweets.map((tweet, i) => `${i + 1}. ${tweet}`).join("\n")}
 
-Generate 10-15 lore statements that capture their experiences, memories, and background knowledge. These should feel like insider knowledge about their journey and expertise.
+Generate 10-15 lore statements that capture their experiences, memories, and background knowledge. These should feel like insider knowledge about their journey and expertise. Each item should be written in the voice and style of the user. It should sound like they themselves wrote each item.
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["lore statement 1", "lore statement 2"]`
 
@@ -213,7 +213,7 @@ Twitter Bio: ${mainUser.bio}
 Sample Tweets:
 ${mainUserTweets.map((tweet, i) => `${i + 1}. ${tweet}`).join("\n")}
 
-Generate 15-20 specific knowledge areas they demonstrate expertise in. These should be concrete skills, facts, or areas of understanding.
+Generate 15-20 specific knowledge areas they demonstrate expertise in. These should be concrete skills, facts, or areas of understanding. Each item should be written in the voice and style of the user. It should sound like they themselves wrote each item.
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["knowledge area 1", "knowledge area 2"]`
 
@@ -354,62 +354,24 @@ export default async function createCharacterFile(
       "Starting parallel generation of all character file components..."
     )
 
-    const [
-      topics,
-      bio,
-      lore,
-      knowledge,
-      postExamples,
-      style,
-      adjectives,
-      messageExamples,
-    ] = await Promise.all([
-      generateTopics(data).then((result) => {
-        console.log(`Generated ${result.length} topics`)
-        return result
-      }),
-      generateTopics(data).then(async (result) => {
-        const bioResult = await generateBio(data, result)
-        console.log(`Generated ${bioResult.length} bio statements`)
-        return bioResult
-      }),
-      generateTopics(data).then(async (result) => {
-        const loreResult = await generateLore(data, result)
-        console.log(`Generated ${loreResult.length} lore statements`)
-        return loreResult
-      }),
-      generateTopics(data).then(async (result) => {
-        const knowledgeResult = await generateKnowledge(data, result)
-        console.log(`Generated ${knowledgeResult.length} knowledge areas`)
-        return knowledgeResult
-      }),
-      generatePostExamples(data).then((result) => {
-        console.log(`Generated ${result.length} post examples`)
-        return result
-      }),
-      generatePostExamples(data).then(async (result) => {
-        const styleResult = await generateStyle(data, result)
-        console.log(
-          `Generated style - all: ${styleResult.all.length}, chat: ${styleResult.chat.length}, post: ${styleResult.post.length}`
-        )
-        return styleResult
-      }),
-      generateAdjectives(data).then((result) => {
-        console.log(`Generated ${result.length} adjectives`)
-        return result
-      }),
-      generatePostExamples(data).then(async (result) => {
-        const styleResult = await generateStyle(data, result)
-        const messageExamplesResult = await generateMessageExamples(
-          data,
-          styleResult
-        )
-        console.log(
-          `Generated ${messageExamplesResult.length} message examples`
-        )
-        return messageExamplesResult
-      }),
-    ])
+    const topics = await generateTopics(data)
+    console.log(`Generated ${topics.length} topics`)
+    const bio = await generateBio(data, topics)
+    console.log(`Generated ${bio.length} bio statements`)
+    const lore = await generateLore(data, topics)
+    console.log(`Generated ${lore.length} lore statements`)
+    const knowledge = await generateKnowledge(data, topics)
+    console.log(`Generated ${knowledge.length} knowledge areas`)
+    const postExamples = await generatePostExamples(data)
+    console.log(`Generated ${postExamples.length} post examples`)
+    const style = await generateStyle(data, postExamples)
+    console.log(
+      `Generated style - all: ${style.all.length}, chat: ${style.chat.length}, post: ${style.post.length}`
+    )
+    const adjectives = await generateAdjectives(data)
+    console.log(`Generated ${adjectives.length} adjectives`)
+    const messageExamples = await generateMessageExamples(data, style)
+    console.log(`Generated ${messageExamples.length} message examples`)
 
     const characterFile: CharacterFile = {
       bio,
