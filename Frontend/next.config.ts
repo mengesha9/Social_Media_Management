@@ -86,11 +86,12 @@ export default withSentryConfig(nextConfig, {
   sourcemaps: {
     // Exclude node_modules and other unnecessary files
     ignore: [
-      'node_modules',
-      '.next/cache',
-      'standalone/node_modules',
+      'node_modules/**',
+      '.next/cache/**',
+      'standalone/**',
       '**/*.test.*',
       '**/*.spec.*',
+      '**/webpack/**',
     ],
     // Only upload your app's source maps, not dependencies
     assets: [
@@ -111,4 +112,7 @@ export default withSentryConfig(nextConfig, {
   
   // Disable automatic monitors for lightweight setup
   automaticVercelMonitors: false,
+  
+  // Disable debug messages
+  debug: false,
 });
