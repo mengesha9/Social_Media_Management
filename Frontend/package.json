@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_OPTIONS='--max_old_space_size=8192' next build",
+    "build": "NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm sentry:sourcemaps",
     "build:fast": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:local": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:with-types": "NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm type-check:fast",
@@ -15,7 +15,8 @@
     "type-check": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit",
     "type-check:fast": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --preserveWatchOutput",
     "type-check:verbose": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --verbose --traceResolution --listFiles",
-    "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck"
+    "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck",
+    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org squiblabs --project javascript-nextjs .next && sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -40,6 +41,8 @@
     "@radix-ui/react-switch": "^1.1.3",
     "@radix-ui/react-tabs": "^1.1.3",
     "@radix-ui/react-tooltip": "^1.1.8",
+    "@sentry/cli": "^2.46.0",
+    "@sentry/nextjs": "^9.29.0",
     "@squib/db": "workspace:*",
     "@stripe/react-stripe-js": "^3.7.0",
     "@supabase/ssr": "^0.6.1",
