@@ -1,7 +1,7 @@
 import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
-import { PROXY_LIST } from "./proxies"
-import { COOKIE_LIST } from "./cookies"
 import { db, sql, tweetDumpTable } from "@squib/db"
+import { PROXY_LIST } from "../data/twitter-proxies"
+import { COOKIE_LIST } from "../data/twitter-cookies"
 
 export const crawlTimeline = async (
   userId: string,

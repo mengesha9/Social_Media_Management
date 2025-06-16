@@ -1,0 +1,101 @@
+import { db, eq, processTable, usersTable } from "@squib/db"
+import { Router } from "express"
+import z from "zod"
+import { verifyTwitterCredentials } from "./twitterLogin"
+import { encryptPassword } from "./encryptPassword"
+
+const router = Router()
+
+const socialSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+  email: z.string().email(),
+})
+
+router.post("/verify", async (req: any, res) => {
+  try {
+    // Get raw form data
+    const { username, email, password, userId } = req.body
+
+    const parsed = socialSchema.safeParse({
+      username,
+      email,
+      password,
+    })
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "Username, email, and password are required",
+      })
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "User ID is required",
+      })
+    }
+
+    const [user, verified] = await Promise.all([
+      db.query.usersTable.findFirst({
+        where: eq(usersTable.id, userId),
+        with: {
+          onboardingProcess: true,
+        },
+      }),
+      verifyTwitterCredentials(username, password, email),
+    ])
+    if (!user) {
+      return res.status(404).json({ error: "User not found" })
+    }
+
+    if (verified.code === 0) {
+      const { data: encryptedPassword, error: encryptError } =
+        await encryptPassword(parsed.data.password)
+      if (encryptError || !encryptedPassword) {
+        console.error("Error encrypting password", encryptError)
+        return res.status(500).json({ error: "Error encrypting password" })
+      }
+      try {
+        if (!!user.onboardingProcess) {
+          await db
+            .update(processTable)
+            .set({
+              credentials: {
+                twitterUsername: parsed.data.username,
+                twitterEmail: parsed.data.email,
+                twitterPassword: encryptedPassword,
+              },
+            })
+            .where(eq(processTable.userId, user.id))
+          return res.json(verified)
+        } else {
+          await db.insert(processTable).values({
+            userId: user.id,
+            step: 1,
+            credentials: {
+              twitterUsername: parsed.data.username,
+              twitterEmail: parsed.data.email,
+              twitterPassword: encryptedPassword,
+            },
+          })
+          return res.json(verified)
+        }
+      } catch (error) {
+        console.error("Error updating onboarding credentials", error)
+        return { error: "Error updating onboarding credentials" }
+      }
+    } else {
+      return res.json(verified)
+    }
+  } catch (error) {
+    console.error("Error verifying Twitter credentials:", error)
+    res.status(500).json({
+      error: "Twitter verification failed",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+export default router
