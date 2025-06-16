@@ -9,11 +9,21 @@ import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { LayoutGroup, motion } from "motion/react"
 import { useRouter } from "next/navigation"
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 import SectionValidation from "../section-validation"
 
 const SectionHeader: React.FC = () => {
   const router = useRouter()
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 100)
+
+    return () => clearTimeout(timer)
+  }, [])
+
   const textContent = {
     shimmerButton: "Start Automating in 60 Seconds",
     heading1: "Your AI Twin for Twitter",
@@ -32,14 +42,35 @@ const SectionHeader: React.FC = () => {
     buttonText: "Deploy Your Agent Now",
   }
 
+  // Animation properties only applied after initial render
+  const shimmerButtonProps = shouldAnimate
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        transition: { duration: 0.5 },
+      }
+    : {
+        initial: { opacity: 1 },
+        animate: { opacity: 1 },
+      }
+
+  const ctaButtonProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, scale: 1 },
+        animate: { opacity: [0, 1], scale: [1, 1.1, 1] },
+        transition: { duration: 0.5 },
+      }
+    : {
+        initial: { opacity: 1, scale: 1 },
+        animate: { opacity: 1, scale: 1 },
+      }
+
   return (
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
         <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
+          {...shimmerButtonProps}
           className="flex w-full justify-start sm:justify-center"
         >
           <Button

@@ -71,7 +71,7 @@ const PAGE_CONTENT: Record<AuthRoute, { title: string; description: string }> =
     "pending-access": {
       title: "Pending Access",
       description:
-        "Welcome to HeySquib! Your account has been created and is awaiting approval.",
+        "Welcome to Persona by Squib! Your account has been created and is awaiting approval.",
     },
     "update-password": {
       title: "Update Password",

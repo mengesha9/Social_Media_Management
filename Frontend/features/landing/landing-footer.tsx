@@ -22,6 +22,10 @@ const content = {
       href: "/contact",
     },
     {
+      label: "Docs",
+      href: "/docs",
+    },
+    {
       label: "Blog",
       href: "/blog",
     },
@@ -184,6 +188,8 @@ const LandingFooter = () => {
       setIsSubmitting(false)
     }
   }
+
+
 
   return (
     <div className="bg-background relative z-10 w-full border-t">

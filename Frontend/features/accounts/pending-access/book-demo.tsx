@@ -11,8 +11,8 @@ export default function BookDemo() {
         <div className="mx-auto flex max-w-[320px] flex-col items-center gap-2">
           <h3 className="text-2xl font-semibold">Pending Access</h3>
           <p className="text-muted-foreground text-center text-base">
-            Welcome to HeySquib! Your account has been created and is awaiting
-            approval.
+            Welcome to Persona by Squib! Your account has been created and is
+            awaiting approval.
           </p>
         </div>
         <div className="flex h-fit flex-col">

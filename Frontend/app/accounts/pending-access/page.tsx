@@ -29,8 +29,8 @@ export default async function AccountsPendingAccessPage({
               </Alert>
             ) : (
               <p className="text-muted-foreground text-center text-base">
-                Welcome to HeySquib! Your account has been created and is
-                awaiting approval.
+                Welcome to Persona by Squib! Your account has been created and
+                is awaiting approval.
               </p>
             )}
           </div>

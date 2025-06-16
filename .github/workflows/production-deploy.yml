@@ -87,15 +87,6 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
 
-      - name: Create production env file
-        run: |
-          echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
-          echo "# In production, real environment variables are configured on the server" >> ./agent-api/.env
-          echo "SERVICE_KEY=${{ secrets.SERVICE_KEY || 'dummy-key' }}" >> ./agent-api/.env
-          echo "NODE_ENV=production" >> ./agent-api/.env
-          echo "REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD || 'default-redis-password' }}" >> ./agent-api/.env
-          echo "DATABASE_URL=${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres' }}" >> ./agent-api/.env
-
       # Build and push Eliza-v2 image
       - name: Build and push Eliza-v2 image
         uses: docker/build-push-action@v5
@@ -183,7 +174,7 @@ jobs:
       - name: Setup known_hosts
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H "api.heysquib.com" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "172.234.215.64" >> ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
       - name: Prepare production compose file
@@ -209,7 +200,7 @@ jobs:
           echo "Deploying version $VERSION to production server"
 
           # Clean up existing deployment
-          ssh -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+          ssh -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
             cd ~/app/deployment
             docker compose down --remove-orphans --volumes || true
             docker container prune -f
@@ -219,17 +210,12 @@ jobs:
 
           # Deploy new version
           # Copy version file and docker-compose to the server
-          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@api.heysquib.com:~/app/deployment/
-          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@api.heysquib.com:~/app/deployment/docker-compose.yml
+          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@172.234.215.64:~/app/deployment/
+          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
 
           # Run deployment commands
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@api.heysquib.com "
+          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
             cd ~/app/deployment
-            
-            # Create .env file with version tag
-            echo 'VERSION_TAG=${VERSION}' > .env
-            echo 'NODE_ENV=production' >> .env
-            echo 'REDIS_PASSWORD=${REDIS_PASSWORD:-redispassword}' >> .env
             
             # Log version being deployed
             echo 'Deploying version: ${VERSION}'

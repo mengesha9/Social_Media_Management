@@ -41,21 +41,35 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
     }, 50)
   }
 
+  // Function to navigate to the next step after form completion
+  const navigateToNextStep = (currentStep: "social-media" | "business-goals" | "content-research") => {
+    const nextStepMap = {
+      "social-media": "business-goals",
+      "business-goals": "content-research",
+      "content-research": "demo-registration",
+    } as const
+    
+    handleViewChange(nextStepMap[currentStep])
+  }
+
   return (
     <div className="bg-accent-background flex h-fit flex-col">
-      <div className="flex h-fit min-h-screen px-4 py-6 lg:px-8">
-        <div className="w-72 flex-shrink-0 pr-4 lg:w-96 lg:pr-6">
-          <div className="sticky top-6 h-fit">
-            <div className="flex flex-1 flex-col gap-6">
-              <div className="flex flex-col gap-6 lg:gap-12">
+      <div className="flex h-fit min-h-screen flex-col px-3 py-4 sm:px-4 sm:py-6 lg:flex-row lg:px-8">
+        <div className="w-full flex-shrink-0 pb-4 sm:pb-6 lg:w-72 lg:pr-4 lg:pb-0 xl:w-96 xl:pr-6">
+          <div className="h-fit lg:sticky lg:top-6">
+            <div className="flex flex-1 flex-col gap-4 sm:gap-6">
+              <div className="flex flex-col gap-4 sm:gap-6 lg:gap-12">
                 <Link href="/">
-                  <SquibIcon className="w-25" />
+                  <SquibIcon className="w-20 sm:w-25" />
                 </Link>
+                <div className="block lg:hidden">
+                  <SignOutPendingAccess />
+                </div>
                 <div className="flex flex-col gap-2">
-                  <h2 className="text-lg font-medium">
+                  <h2 className="text-base font-medium sm:text-lg">
                     Research & Integration Setup
                   </h2>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-xs sm:text-sm">
                     Let&apos;s understand your business better by connecting
                     your social accounts and gathering key information to create
                     your personalized AI agent.
@@ -67,11 +81,10 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                 currentView={currentView}
                 setCurrentView={handleViewChange}
               />
-              <SignOutPendingAccess />
             </div>
           </div>
         </div>
-        <div className="bg-background flex flex-grow flex-col rounded-md border p-4 lg:p-6">
+        <div className="bg-background flex flex-grow flex-col rounded-md border p-3 sm:p-4 lg:p-6">
           {currentView === "social-media" && (
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
@@ -80,6 +93,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
                 user={user}
                 setCompletedSteps={setCompletedSteps}
                 completedSteps={completedSteps}
+                onComplete={() => navigateToNextStep("social-media")}
               />
             </div>
           )}
@@ -90,6 +104,7 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
               <BusinessGoalsForm
                 user={user}
                 setCompletedSteps={setCompletedSteps}
+                onComplete={() => navigateToNextStep("business-goals")}
               />
             </div>
           )}
@@ -97,7 +112,11 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
             <div
               className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
             >
-              <ContentForm user={user} setCompletedSteps={setCompletedSteps} />
+              <ContentForm 
+                user={user} 
+                setCompletedSteps={setCompletedSteps} 
+                onComplete={() => navigateToNextStep("content-research")}
+              />
             </div>
           )}
           {currentView === "demo-registration" && (
@@ -107,6 +126,11 @@ export default function ResearchClient({ user }: { user: UserInfo }) {
               <DemoRegistrationForm link={"team/squib/curation1"} />
             </div>
           )}
+        </div>
+        <div className="hidden lg:block lg:pl-4 xl:pl-6">
+          <div className="sticky top-6">
+            <SignOutPendingAccess />
+          </div>
         </div>
       </div>
     </div>
@@ -140,10 +164,10 @@ export const ResearchMenuItems = ({
   completedSteps,
 }: ResearchMenuItemsProps) => {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2 sm:gap-4">
       <button
         type="button"
-        className={`${currentView === "social-media" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-1 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 lg:gap-4 lg:p-3`}
+        className={`${currentView === "social-media" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer"} animate-content-up-1 flex items-start gap-2 rounded-md border p-2 transition-all duration-50 sm:gap-3 sm:p-2 lg:gap-4 lg:p-3`}
         onClick={() => {
           if (currentView === "social-media") {
             return
@@ -152,28 +176,28 @@ export const ResearchMenuItems = ({
         }}
       >
         <div
-          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "social-media" ? "shadow-xs" : "shadow-none"} `}
+          className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-1.5 sm:p-2 lg:p-2.5 ${currentView === "social-media" ? "shadow-xs" : "shadow-none"} `}
         >
-          <TwitterIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+          <TwitterIcon className="h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
         </div>
         <div className="flex flex-col text-left">
-          <h3 className="font-medium">Connect Account</h3>
-          <p className="text-muted-foreground text-sm">
+          <h3 className="text-sm font-medium sm:text-base">Connect Account</h3>
+          <p className="text-muted-foreground text-xs sm:text-sm">
             Connect your X account.
           </p>
         </div>
         <div
           className={`${completedSteps.socialMedia ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
         >
-          <div className="bg-success-background border-success-border rounded-full border p-1">
-            <CheckIcon className="text-success h-3 w-3 lg:h-4 lg:w-4" />
+          <div className="bg-success-background border-success-border rounded-full border p-0.5 sm:p-1">
+            <CheckIcon className="text-success h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-4 lg:w-4" />
           </div>
         </div>
       </button>
       <button
         type="button"
         disabled={!completedSteps.socialMedia}
-        className={`${currentView === "business-goals" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-2 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
+        className={`${currentView === "business-goals" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-2 group rounded-md border p-2 transition-all duration-50 sm:p-2 lg:p-3`}
         onClick={() => {
           if (currentView === "business-goals") {
             return
@@ -181,23 +205,23 @@ export const ResearchMenuItems = ({
           setCurrentView("business-goals")
         }}
       >
-        <div className="flex items-start gap-4 group-disabled:opacity-50">
+        <div className="flex items-start gap-2 group-disabled:opacity-50 sm:gap-3 lg:gap-4">
           <div
-            className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "business-goals" ? "shadow-xs" : "shadow-none"} `}
+            className={`bg-background flex items-center justify-center rounded-md border p-1.5 sm:p-2 lg:p-2.5 ${currentView === "business-goals" ? "shadow-xs" : "shadow-none"} `}
           >
-            <BuildingIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+            <BuildingIcon className="h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
           </div>
           <div className="flex flex-col text-left">
-            <h3 className="font-medium">Business Goals</h3>
-            <p className="text-muted-foreground text-sm">
+            <h3 className="text-sm font-medium sm:text-base">Business Goals</h3>
+            <p className="text-muted-foreground text-xs sm:text-sm">
               Help us tailor your agent to fit your goals.
             </p>
           </div>
           <div
             className={`${completedSteps.businessGoals ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
           >
-            <div className="bg-success-background border-success-border rounded-full border p-1">
-              <CheckIcon className="text-success h-3 w-3 lg:h-4 lg:w-4" />
+            <div className="bg-success-background border-success-border rounded-full border p-0.5 sm:p-1">
+              <CheckIcon className="text-success h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-4 lg:w-4" />
             </div>
           </div>
         </div>
@@ -205,7 +229,7 @@ export const ResearchMenuItems = ({
       <button
         type="button"
         disabled={!completedSteps.businessGoals}
-        className={`${currentView === "content-research" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-3 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
+        className={`${currentView === "content-research" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-3 group rounded-md border p-2 transition-all duration-50 sm:p-2 lg:p-3`}
         onClick={() => {
           if (currentView === "content-research") {
             return
@@ -213,23 +237,23 @@ export const ResearchMenuItems = ({
           setCurrentView("content-research")
         }}
       >
-        <div className="flex items-start gap-4 group-disabled:opacity-50">
+        <div className="flex items-start gap-2 group-disabled:opacity-50 sm:gap-3 lg:gap-4">
           <div
-            className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "content-research" ? "shadow-xs" : "shadow-none"} `}
+            className={`bg-background flex items-center justify-center rounded-md border p-1.5 sm:p-2 lg:p-2.5 ${currentView === "content-research" ? "shadow-xs" : "shadow-none"} `}
           >
-            <SearchIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+            <SearchIcon className="h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
           </div>
           <div className="flex flex-col text-left">
-            <h3 className="font-medium">Content</h3>
-            <p className="text-muted-foreground text-sm">
+            <h3 className="text-sm font-medium sm:text-base">Content</h3>
+            <p className="text-muted-foreground text-xs sm:text-sm">
               Add sources for your agent.
             </p>
           </div>
           <div
             className={`${completedSteps.contentResearch ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
           >
-            <div className="bg-success-background border-success-border rounded-full border p-1">
-              <CheckIcon className="text-success h-3 w-3 lg:h-4 lg:w-4" />
+            <div className="bg-success-background border-success-border rounded-full border p-0.5 sm:p-1">
+              <CheckIcon className="text-success h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-4 lg:w-4" />
             </div>
           </div>
         </div>
@@ -237,7 +261,7 @@ export const ResearchMenuItems = ({
       <button
         type="button"
         disabled={!completedSteps.contentResearch}
-        className={`${currentView === "demo-registration" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-4 group rounded-md border p-2 transition-all duration-50 lg:p-3`}
+        className={`${currentView === "demo-registration" ? "bg-accent cursor-default shadow-xs" : "hover:bg-accent cursor-pointer disabled:pointer-events-none"} animate-content-up-4 group rounded-md border p-2 transition-all duration-50 sm:p-2 lg:p-3`}
         onClick={() => {
           if (currentView === "demo-registration") {
             return
@@ -245,15 +269,15 @@ export const ResearchMenuItems = ({
           setCurrentView("demo-registration")
         }}
       >
-        <div className="flex items-start gap-4 group-disabled:opacity-50">
+        <div className="flex items-start gap-2 group-disabled:opacity-50 sm:gap-3 lg:gap-4">
           <div
-            className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5 ${currentView === "demo-registration" ? "shadow-xs" : "shadow-none"} `}
+            className={`bg-background flex items-center justify-center rounded-md border p-1.5 sm:p-2 lg:p-2.5 ${currentView === "demo-registration" ? "shadow-xs" : "shadow-none"} `}
           >
-            <CalendarIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+            <CalendarIcon className="h-3 w-3 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
           </div>
           <div className="flex flex-col text-left">
-            <h3 className="font-medium">Curation</h3>
-            <p className="text-muted-foreground text-sm">
+            <h3 className="text-sm font-medium sm:text-base">Curation</h3>
+            <p className="text-muted-foreground text-xs sm:text-sm">
               Schedule your first curation.
             </p>
           </div>

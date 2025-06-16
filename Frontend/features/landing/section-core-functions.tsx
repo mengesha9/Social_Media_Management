@@ -87,9 +87,9 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
         <div className="flex flex-col items-center justify-center gap-6 sm:gap-8">
           {/* Header */}
           <div className="mx-auto w-full max-w-2xl px-4 text-center sm:px-6">
-            <h3 className="text-foreground mt-2 pb-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="text-foreground mt-2 pb-3 text-3xl font-bold tracking-tight sm:text-4xl">
               Core Functions
-            </h3>
+            </h2>
             <p className="text-muted-foreground mx-auto mt-2 max-w-lg">
               Connect with customers on their terms, across every platform that
               matters.
@@ -193,12 +193,12 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
           </div>
 
           {/* Descriptions */}
-          <div className="relative mb-20 h-24 w-full max-w-md px-4 text-center sm:max-w-xl">
+          <div className="relative mb-20 h-24 w-full max-w-md px-4 text-left sm:max-w-xl sm:text-center">
             {platforms.map((platform, idx) =>
               idx === activeIndex ? (
                 <div
                   key={idx}
-                  className="absolute inset-x-0 top-0 flex justify-center"
+                  className="absolute inset-x-0 top-0 flex justify-start sm:justify-center"
                 >
                   <TextRevealSize scrollProgress={1}>
                     {platform.description}

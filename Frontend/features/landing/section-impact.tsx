@@ -1,4 +1,4 @@
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 import HeaderButton from "./ui/header-button"
 import {
   ArrowRightIcon,
@@ -38,6 +38,26 @@ const content = [
 
 const SectionImpact = () => {
   const router = useRouter()
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [])
+
+  const buttonAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5, delay: 0.5 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
 
   return (
     <div className="bg-background-secondary relative z-10 w-full py-16">
@@ -48,11 +68,11 @@ const SectionImpact = () => {
           size="xl"
           align="left"
           direction="row"
+          headingLevel="h2"
+          defaultView={true}
         >
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
+            {...buttonAnimationProps}
             className="flex flex-row justify-start gap-4 sm:justify-center lg:justify-start"
           >
             <Button
@@ -92,9 +112,9 @@ const SectionImpact = () => {
                     {React.createElement(item.icon, {
                       className: "w-6 h-6 text-foreground",
                     })}
-                    <h4 className="text-md text-foreground font-medium">
+                    <h3 className="text-md text-foreground font-medium">
                       {item.title}
-                    </h4>
+                    </h3>
                   </div>
                   <p className="text-muted-foreground text-sm">
                     {item.description}

@@ -5,7 +5,7 @@ import {
   CheckCircleIcon,
 } from "@heroicons/react/24/outline"
 import { UserSearchIcon, Bot } from "lucide-react"
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 import Header from "./header/header"
 import FeaturesMobile from "./features-mobile"
 import { motion } from "motion/react"
@@ -54,6 +54,16 @@ const content: {
 ]
 
 const SectionFeatures = () => {
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 200)
+
+    return () => clearTimeout(timer)
+  }, [])
+
   return (
     <div
       id="features"
@@ -65,40 +75,49 @@ const SectionFeatures = () => {
         </p>
         <Header
           title="Features That Drive Growth"
-          subtitle="A deeper dive into HeySquib"
+          subtitle="A deeper dive into Persona by Squib"
           size="xl"
           className="text-left sm:text-center"
+          headingLevel="h2"
+          defaultView={true}
         />
       </div>
       <FeaturesMobile />
       <div className="hidden w-full grid-cols-1 gap-10 sm:grid md:grid-cols-2 lg:grid-cols-3">
-        {content.map((item, index) => (
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            key={index}
-          >
-            <div className="flex flex-row gap-2">
-              <div className="h-fit w-fit">
-                {React.createElement(item.icon, {
-                  className: `${
-                    item.icon === Bot ? "w-6 h-6" : "w-5 h-5"
-                  } stroke-[1.5] text-foreground`,
-                })}
+        {content.map((item, index) => {
+          const animationProps = shouldAnimate
+            ? {
+                initial: { opacity: 0 },
+                animate: { opacity: 1 },
+                transition: { duration: 0.5, delay: index * 0.1 },
+              }
+            : {
+                initial: { opacity: 1 },
+                animate: { opacity: 1 },
+              }
+
+          return (
+            <motion.div {...animationProps} key={index}>
+              <div className="flex flex-row gap-2">
+                <div className="h-fit w-fit">
+                  {React.createElement(item.icon, {
+                    className: `${
+                      item.icon === Bot ? "w-6 h-6" : "w-5 h-5"
+                    } stroke-[1.5] text-foreground`,
+                  })}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-md text-foreground font-medium">
+                    {item.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm">
+                    {item.description}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-2">
-                <h6 className="text-md text-foreground font-medium">
-                  {item.title}
-                </h6>
-                <p className="text-muted-foreground text-sm">
-                  {item.description}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          )
+        })}
       </div>
     </div>
   )

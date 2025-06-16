@@ -29,7 +29,7 @@ export const postFeedbackTable = pgTable("post_feedback", {
     }>()
     .notNull(),
 
-  wasApproved: boolean("was_approved").notNull(),
+  wasApproved: boolean("was_approved"),
   feedback: text("feedback"),
   createdAt: timestamp("created_at").defaultNow(),
 })

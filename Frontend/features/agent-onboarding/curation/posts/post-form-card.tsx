@@ -79,7 +79,7 @@ export default function PostFormCard({
       <div className="flex flex-col">
         <div className="flex flex-col gap-2">
           {type === "reply" && (
-            <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-3 py-2 text-sm text-[15px]">
+            <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3">
               <div className="flex items-center gap-2">
                 <div className="bg-accent text-muted-foreground rounded-full p-1">
                   <UserIcon className="h-4 w-4" />
@@ -90,7 +90,7 @@ export default function PostFormCard({
             </div>
           )}
           <div
-            className={`bg-background flex flex-col gap-2 rounded-md border px-3 py-2 text-sm text-[15px]`}
+            className={`bg-background flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3`}
           >
             <div className="flex items-center gap-2">
               <div className="bg-accent text-muted-foreground rounded-full p-1">

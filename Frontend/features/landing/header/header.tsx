@@ -1,6 +1,6 @@
 import { cn } from "@/utils/ui/utils"
 import { motion } from "motion/react"
-import React from "react"
+import React, { useLayoutEffect, useState } from "react"
 
 type HeaderProps = {
   title: React.ReactNode
@@ -14,6 +14,7 @@ type HeaderProps = {
   children?: React.ReactNode
   direction?: "column" | "row"
   defaultView?: boolean
+  headingLevel?: "h1" | "h2" | "h3"
 }
 
 const Header = ({
@@ -27,8 +28,19 @@ const Header = ({
   align = "center",
   children,
   direction = "column",
-  defaultView = false,
+  defaultView = true,
+  headingLevel = "h1",
 }: HeaderProps) => {
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      setShouldAnimate(true)
+    }, 16)
+
+    return () => clearTimeout(timer)
+  }, [])
+
   const sizeClasses = {
     "2xl": {
       title:
@@ -43,6 +55,45 @@ const Header = ({
   }
 
   const titleClasses = sizeClasses[size].title
+
+  const HeadingComponent = motion[headingLevel]
+
+  const headingProps = {
+    className: cn(
+      titleClasses,
+      "text-foreground tracking-tight",
+      mode === "default" && "text-foreground",
+      mode === "white" && "text-white",
+      align === "left" && "text-left",
+      align === "center" && "text-start sm:text-center",
+      direction === "row" &&
+        "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
+      titleClassName
+    ),
+    children: title,
+  }
+
+  const titleAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.75 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
+
+  const subtitleAnimationProps = shouldAnimate
+    ? {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5, delay: 0.25 },
+      }
+    : {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+      }
 
   return (
     <div

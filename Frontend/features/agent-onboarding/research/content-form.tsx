@@ -32,6 +32,7 @@ import { useForm } from "react-hook-form"
 import { v4 as uuidv4 } from "uuid"
 import { z } from "zod"
 import FilePreview from "@/components/custom/file-preview"
+import { createClient as createSupabaseClient } from "@/lib/supabase/client"
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024 // 500MB
 const ACCEPTED_FILE_TYPES = {
@@ -51,9 +52,33 @@ const ACCEPTED_FILE_TYPES = {
 //  return ['png', 'jpg', 'jpeg', 'gif'].includes(extension);
 //}
 
+const triggerFileParsing = async (filePath: string) => {
+  try {
+    const extension = filePath.toLowerCase().split('.').pop() || '';
+    if (!['pdf', 'txt', 'docx'].includes(extension)) {
+      return; // Skip non-document files
+    }
+    
+    const response = await fetch('/api/tasks/parse-file', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: filePath })
+    });
+    
+    if (!response.ok) {
+      console.error(`Failed to trigger parsing for ${filePath}: ${response.status} ${response.statusText}`);
+    } else {
+      console.log(`Successfully triggered parsing for ${filePath}`);
+    }
+  } catch (error) {
+    console.error(`Error triggering parsing for ${filePath}:`, error);
+  }
+};
+
 export default function ContentForm({
   user,
   setCompletedSteps,
+  onComplete,
 }: {
   user: UserInfo
   setCompletedSteps: Dispatch<
@@ -64,6 +89,7 @@ export default function ContentForm({
       demoRegistration: boolean
     }>
   >
+  onComplete: () => void
 }) {
   const form = useForm<z.infer<typeof inspirationSchema>>({
     defaultValues: {
@@ -94,7 +120,6 @@ export default function ContentForm({
     }
 
     if (acceptedFiles.length > 0) {
-      // Check current files plus new files don't exceed limit
       const currentFiles = form.getValues("inspirationFiles") || []
       if (currentFiles.length + acceptedFiles.length > 10) {
         toast({
@@ -104,20 +129,16 @@ export default function ContentForm({
         })
         return
       }
-      // don't add duplicates
       const newFiles = acceptedFiles.filter(
         (file) =>
           !currentFiles.some((f) => {
-            // For File objects or BusinessFile objects
             const fName = typeof f === "string" ? f : "name" in f ? f.name : ""
             const fSize = typeof f === "string" ? 0 : "size" in f ? f.size : 0
             return fName === file.name && fSize === file.size
           })
       )
 
-      // If all files were duplicates
       if (newFiles.length === 0) {
-        // Special case for a single file
         if (acceptedFiles.length === 1) {
           toast({
             title: "Duplicate file",
@@ -134,11 +155,9 @@ export default function ContentForm({
         return
       }
 
-      // If some files were duplicates
       if (newFiles.length !== acceptedFiles.length) {
         const duplicateCount = acceptedFiles.length - newFiles.length
 
-        // Special case for a single duplicate
         if (duplicateCount === 1) {
           toast({
             title: "Duplicate file skipped",
@@ -177,7 +196,6 @@ export default function ContentForm({
 
   const files = form.watch("inspirationFiles")
 
-  // Handle file upload
   const uploadFiles = async (
     filesToUpload: File[]
   ): Promise<{
@@ -186,71 +204,81 @@ export default function ContentForm({
   }> => {
     if (!filesToUpload.length) return { files: [] }
 
-    const formData = new FormData()
-    filesToUpload.forEach((file) => {
-      formData.append("files", file)
-    })
 
     try {
-      // Show upload started toast with consistent length description
-      const uploadToastId = toast({
-        title: "Uploading files",
-        description: `Processing ${filesToUpload.length} file${filesToUpload.length > 1 ? 's' : ''}. Please wait...`,
+      toast({
+        title: filesToUpload.length === 1 ? "Uploading file" : "Uploading files",
+        description: `Uploading ${filesToUpload.length} ${filesToUpload.length === 1 ? 'file' : 'files'}...`,
         variant: "default",
       })
 
-      const fileUploadRes = await fetch("/api/files", {
+      const signedRes = await fetch("/api/files/signed-upload", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: filesToUpload.map((f) => ({ name: f.name, size: f.size })) }),
       })
 
-      if (!fileUploadRes.ok) {
-        console.error("Upload response not OK:", fileUploadRes.status)
-        return { files: [] } // Return empty files to avoid breaking
+      if (!signedRes.ok) {
+        console.error("Signed URL response not OK", signedRes.status)
+        return { files: [] }
       }
 
-      const responseData = await fileUploadRes.json()
-      
-      // Always return a valid files array
-      const files = responseData.files || []
-      const duplicates = responseData.duplicates || []
-      
-      // Check for duplicates and show toast if any
+      const { signedUrls, duplicates, error: signedError } = await signedRes.json()
+      if (signedError) {
+        console.error("Signed URL error", signedError)
+        return { files: [] }
+      }
+
+      const supabase = createSupabaseClient()
+
+      const uploadedFiles: BusinessFile[] = []
+      let uploadErrorOccurred = false
+
+      for (const urlObj of signedUrls) {
+        const file = filesToUpload.find((f) => f.name === urlObj.name)
+        if (!file) continue
+        const { error: uploadErr } = await supabase.storage
+          .from("onboarding-context")
+          .uploadToSignedUrl(urlObj.path, urlObj.token, file)
+        if (uploadErr) {
+          console.error("Direct upload error", uploadErr)
+          uploadErrorOccurred = true
+          continue
+        }
+        uploadedFiles.push({ name: urlObj.name, path: urlObj.path, size: urlObj.size })
+        
+        await triggerFileParsing(urlObj.path)
+      }
+
+      if (uploadErrorOccurred) {
+        toast({
+          title: "Upload incomplete",
+          description: "One or more files failed to upload. You can retry those files.",
+          variant: "warning",
+        })
+      }
+
+      const files = uploadedFiles
+       
       if (duplicates.length > 0) {
         const duplicateCount = duplicates.length
         const totalCount = filesToUpload.length
 
         if (duplicateCount === totalCount) {
-          // All files were duplicates
           toast({
-            title: duplicateCount === 1 ? "Duplicate file detected" : "Duplicate files detected",
-            description: duplicateCount === 1 
-              ? "This file already exists in storage." 
-              : "All files already exist in storage.",
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
             variant: "warning",
           })
         } else {
-          // Some files were duplicates
           toast({
-            title: duplicateCount === 1 
-              ? "Duplicate file skipped" 
-              : "Duplicate files skipped",
-            description: duplicateCount === 1
-              ? "One file already exists in storage."
-              : `${duplicateCount} out of ${totalCount} files already exist in storage.`,
+            title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
             variant: "warning",
           })
         }
       }
 
-      // Display processing status if available
-      if (responseData.processing && responseData.processing.processed > 0) {
-        toast({
-          title: "Files processed successfully",
-          description: `${responseData.processing.processed} of ${responseData.processing.total} files were processed.`,
-          variant: "default",
-        })
-      }
 
       return {
         files: files as BusinessFile[],
@@ -263,19 +291,16 @@ export default function ContentForm({
         description: error instanceof Error ? error.message : "Please try again later.",
         variant: "destructive",
       })
-      return { files: [] } // Return empty files instead of throwing
+      return { files: [] } 
     }
   }
 
   const onSubmit = async (data: z.infer<typeof inspirationSchema>) => {
-    // Determine what files need to be uploaded (if any)
     const existingFiles = form.getValues("inspirationFiles") || []
 
-    // Filter out new files (File objects) from existing files (BusinessFile objects)
     const newFiles: File[] = []
     const savedFiles: BusinessFile[] = []
 
-    // Sort files by type
     existingFiles.forEach((file) => {
       if (file instanceof File) {
         newFiles.push(file)
@@ -287,12 +312,10 @@ export default function ContentForm({
     const hasNewFiles = newFiles.length > 0
     let fileObjects: BusinessFile[] = savedFiles
 
-    // Upload any new files first
     if (hasNewFiles) {
       try {
         const uploadResult = await uploadFiles(newFiles)
 
-        // Check if upload succeeded (files array exists and no explicit error)
         if (!uploadResult.files && !uploadResult.duplicates?.length) {
           toast({
             title: "Upload failed",
@@ -302,10 +325,8 @@ export default function ContentForm({
           return
         }
 
-        // Combine existing files with newly uploaded ones
         fileObjects = [...fileObjects, ...uploadResult.files]
 
-        // Update form with the business file objects
         form.setValue("inspirationFiles", fileObjects, {
           shouldDirty: false,
         })
@@ -334,16 +355,15 @@ export default function ContentForm({
       return
     }
 
-    // Check if any actual new files were added
     const allDuplicates =
       hasNewFiles && fileObjects.length === savedFiles.length
 
-    // Start character creation in the background
+    const onlyDuplicateUploads = hasNewFiles && allDuplicates
+
     const { error: characterError } = await createCharacterFromOnboarding()
     if (characterError) {
       console.error("Failed to start character creation:", characterError)
-      // Don't block the user flow, just log the error
-      // The character creation can be retried later
+
     }
 
     setCompletedSteps((prev) => ({
@@ -351,19 +371,20 @@ export default function ContentForm({
       contentResearch: true,
     }))
 
-    if (!allDuplicates) {
+    if (!onlyDuplicateUploads) {
+      const uploadedCount = fileObjects.length - savedFiles.length
       toast({
-        title: "Content updated",
-        description: "Files uploaded and changes saved successfully.",
+        title: uploadedCount === 1 ? "File uploaded" : "Files uploaded",
+        description: `${uploadedCount} ${uploadedCount === 1 ? 'file' : 'files'} uploaded successfully and changes saved.`,
         variant: "success",
       })
-    } else {
-      toast({
-        title: "Content updated",
-        description: "Your changes have been saved successfully.",
-        variant: "default",
-      })
     }
+
+    toast({
+      title: "Content inspiration saved",
+    })
+    
+    onComplete()
   }
 
   return (
@@ -466,7 +487,6 @@ export default function ContentForm({
 
                 <div className="flex flex-col gap-2">
                   {files?.map((file, idx) => {
-                    // Extract file properties based on its type
                     const fileName =
                       typeof file === "string"
                         ? file

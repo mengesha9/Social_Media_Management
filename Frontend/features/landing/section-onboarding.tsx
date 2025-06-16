@@ -335,14 +335,15 @@ const SectionOnboarding = () => {
     <section className="bg-background py-16">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-16 text-center">
-          <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:pb-0 sm:text-center">
+        <div className="mb-8 px-0 text-left sm:px-6 sm:text-center">
+          <p className="text-primary mb-2 pb-2 text-left font-medium sm:pb-0 sm:text-center">
             4-Week White-Glove Process
           </p>
           <h2 className="text-foreground pb-3 text-3xl font-bold tracking-tight sm:pb-2 sm:text-4xl">
-            The first AI social agent that sounds like a human
+            The first AI social agent that <br />
+            sounds like a human
           </h2>
-          <p className="text-muted-foreground mx-auto mt-3 mb-12 max-w-2xl text-lg">
+          <p className="text-muted-foreground mx-auto mt-3 mb-20 max-w-2xl text-lg">
             Our human-in-the-loop process creates a custom digital twin that
             captures your unique voice, personality, and expertise. No more
             robotic posts.
