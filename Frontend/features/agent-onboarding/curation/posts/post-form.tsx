@@ -246,7 +246,7 @@ export default function PostForm({
               }}
             >
               <div
-                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3`}
+                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2 2xl:grid-cols-3`}
               >
                 {postWithFeedback[currentViewIndex].map((post) => (
                   <PostFormCard
