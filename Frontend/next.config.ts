@@ -79,41 +79,48 @@ export default withSentryConfig(nextConfig, {
   org: "squiblabs",
   project: "javascript-nextjs",
   
-  // Silence output
-  silent: true,
+  // Basic configuration
+  silent: true, // Silence build logs in production
+  debug: false, // Disable debug mode
   
   // Source maps configuration
   sourcemaps: {
-    // Exclude node_modules and other unnecessary files
+    // Specific includes - first priority files for source mapping
+    assets: [
+      '.next/static/chunks/pages/**',
+      '.next/static/chunks/app/**',
+      '.next/static/chunks/main*.js',
+      '.next/static/chunks/webpack*.js',
+      '.next/static/chunks/framework*.js',
+      'static/chunks/pages/**',
+      'static/chunks/app/**',
+      'static/chunks/main*.js',
+      'static/chunks/webpack*.js',
+      'static/chunks/framework*.js',
+    ],
+    
+    // Files to ignore - reduce noise and prevent errors
     ignore: [
       'node_modules/**',
       '.next/cache/**',
       'standalone/**',
       '**/*.test.*',
       '**/*.spec.*',
-      '**/webpack/**',
     ],
-
-    // Only upload your app's source maps, not dependencies
-    assets: [
-      '.next/static/chunks/app',
-      '.next/static/chunks/pages',
-    ],
-    // Disable source map uploading for non-production
-    disable: process.env.NEXT_PUBLIC_VERCEL_ENV !== 'production',
-    // Delete source maps after uploading to Sentry
+    
+    // Make sure this is false to enable sourcemap uploading
+    disable: false,
+    
+    // Upload source maps then delete them for security
     deleteSourcemapsAfterUpload: true,
   },
   
-  // Tree-shake Sentry logger
-  disableLogger: true,
-  
-  // Include Next.js internal code for better sourcemaps
+  // Include Next.js framework code for better debugging
   widenClientFileUpload: true,
   
-  // Disable automatic monitors for lightweight setup
-  automaticVercelMonitors: false,
+  // Performance settings
+  disableLogger: true, // Disable sentry logger in client code for better performance
   
-  // Disable debug messages
-  debug: false,
+  // Other settings
+  automaticVercelMonitors: false,
 });
