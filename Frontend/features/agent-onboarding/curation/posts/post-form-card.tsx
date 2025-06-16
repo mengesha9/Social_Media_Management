@@ -100,7 +100,7 @@ export default function PostFormCard({
                 </div>
                 <p className="text-[15px] font-medium">Other user</p>
               </div>
-              {post.replyingTo}
+              <p className="whitespace-pre">{post.replyingTo}</p>
             </div>
           )}
           <div
@@ -112,7 +112,7 @@ export default function PostFormCard({
               </div>
               <p className="text-[15px] font-medium">You</p>
             </div>
-            {post.post}
+            <p className="whitespace-pre">{post.post}</p>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -120,7 +120,7 @@ export default function PostFormCard({
             {post.selectedAdjective}
           </span>
         </div>
-        <p className="text-muted-foreground mt-1 text-sm leading-tight">
+        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre">
           {post.thought}
         </p>
       </div>
