@@ -1,20 +1,25 @@
+import { Tweet } from "rettiwt-api"
+
 export const createKnowledgePrompt = (
-  contentStrings: string[],
-  {
-    accountBio,
-    accountName,
-  }: {
-    accountBio: string
-    accountName: string
-  }
+  data: {
+    tweets: Tweet[]
+    cursors: string[]
+    contentStrings: string[]
+    topContentStrings: string[]
+    username: string
+    authorId: string
+    twitterName: string
+    bio: string
+  }[]
 ) => {
   return `You are a specialized agent focused on identifying and categorizing a person's knowledge areas based on their social media presence. Your task is to extract 10-15 specific areas of expertise, skills, and knowledge domains evident in their content. Each entry should be clear, specific, and evidence-based.
 Analyze this Twitter user's profile and tweets to identify 10-15 specific areas of knowledge and expertise:
 
-Twitter Account Name: ${accountName}
-Twitter Account Bio: ${accountBio}
+Twitter Account Name: ${data[0].twitterName}
+Twitter Account Bio: ${data[0].bio}
+Twitter Account Username: ${data[0].username}
 Twitter Account Tweets: 
-${contentStrings.join("\n")}
+${data[0].contentStrings.join("\n")}
 
 Extract knowledge areas that cover:
 1. Technical Skills & Tools

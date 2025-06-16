@@ -19,7 +19,7 @@ const getCosineSimilarityInLoop = async (
 
   try {
     const embeddings = await together.embeddings.create({
-      model: "togethercomputer/m2-bert-80M-8k-retrieval",
+      model: "togethercomputer/m2-bert-80M-32k-retrieval",
       input: [realText, generatedText],
     })
 

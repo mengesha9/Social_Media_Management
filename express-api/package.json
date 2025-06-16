@@ -12,13 +12,19 @@
     "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.54.0",
     "@anush008/tokenizers": "^0.0.0",
     "@squib/db": "workspace:*",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.42.0",
     "express": "^5.1.0",
+    "mammoth": "^1.9.1",
     "nodemon": "^3.1.10",
+    "officeparser": "^5.1.1",
+    "openai": "^5.3.0",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^5.3.31",
     "puppeteer": "^24.9.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-stealth": "^2.11.2",
@@ -27,16 +33,12 @@
     "together-ai": "^0.16.0",
     "tsx": "^4.19.3",
     "zod": "^3.24.2",
-    "zod-to-json-schema": "^3.24.5",
-    "mammoth": "^1.9.1",
-    "officeparser": "^5.1.1",
-    "pdf-parse": "^1.1.1",
-    "pdfjs-dist": "^5.3.31"
+    "zod-to-json-schema": "^3.24.5"
   },
   "optionalDependencies": {
-    "@anush008/tokenizers-linux-x64-gnu": "0.0.0",
-    "@anush008/tokenizers-linux-arm64-gnu": "0.0.0",
     "@anush008/tokenizers-darwin-universal": "0.0.0",
+    "@anush008/tokenizers-linux-arm64-gnu": "0.0.0",
+    "@anush008/tokenizers-linux-x64-gnu": "0.0.0",
     "@anush008/tokenizers-win32-x64-msvc": "0.0.0"
   },
   "devDependencies": {

@@ -254,7 +254,7 @@ export default function Carousel({
         }}
         onDragEnd={handleDragEnd}
         animate={{ x: -(currentIndex * trackItemOffset) }}
-        transition={effectiveTransition}
+        transition={effectiveTransition as any}
         onAnimationComplete={handleAnimationComplete}
       >
         {carouselItems.map((item, index) => {
@@ -279,7 +279,7 @@ export default function Carousel({
                 rotateY: rotateY,
                 ...(round && { borderRadius: "50%" }),
               }}
-              transition={effectiveTransition}
+              transition={effectiveTransition as any}
             >
               <div className={`${round ? "m-0 p-0" : "mb-0 p-5 pb-0"}`}>
                 <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#060606]">

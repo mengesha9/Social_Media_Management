@@ -18,9 +18,9 @@ const together = new Together({
 const config = {
   model: "meta-llama/Llama-4-Scout-17B-16E-Instruct",
   max_tokens: 5000,
-  temperature: 0.8,
-  top_p: 0.9,
-  frequency_penalty: 0.5,
+  temperature: 1,
+  top_p: 1,
+  frequency_penalty: 0.7,
 }
 
 export const generateRandomPosts = async (characterFile: CharacterFile) => {
@@ -30,13 +30,21 @@ export const generateRandomPosts = async (characterFile: CharacterFile) => {
     .slice(0, 5)
 
   const togetherPromises = randomTopics.map(async (topic) => {
-    // we will generate 8 posts for each topic, and then we will assign the 8 posts to a key in the returnedPosts object
+    // we will generate 8 posts for each topic, and then we will assign the 6 posts to a key in the returnedPosts object
     // the key will be the topic. Make sure that this can all be done in a Promise.all
     const posts = await Promise.all(
       Array.from({ length: 6 }, async (_, i) => {
+        // for now we will randomly choose a topic
+
+        const randomTopic =
+          characterFile.topics[
+            Math.floor(Math.random() * characterFile.topics.length)
+          ]
+
         const { prompt, adjective, style } = createPostPromptWithTopic(
           characterFile,
-          topic
+          // topic
+          randomTopic
         )
         // bc the random uuid seems to be based on cpu clock
         await new Promise((resolve) => setTimeout(resolve, i * 10))
@@ -120,11 +128,11 @@ const createPostPromptWithTopic = (
   // choose 2 from style.all randomly
   const randomStyles = characterFile.style.all
     .sort(() => Math.random() - 0.5)
-    .slice(0, 2)
+    .slice(0, 5)
   // choose 2 from style.post randomly
   const randomPostStyles = characterFile.style.post
     .sort(() => Math.random() - 0.5)
-    .slice(0, 2)
+    .slice(0, 5)
 
   const prompt = `# Task: Create a post in the voice and style and perspective of ${characterFile.name} @${characterFile.username}.
 

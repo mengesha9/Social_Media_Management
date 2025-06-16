@@ -1,21 +1,28 @@
+import { Tweet } from "rettiwt-api"
+
 export const createCharacterSystemPrompt = (
-  contentStrings: string[],
-  {
-    accountBio,
-    accountName,
-  }: {
-    accountBio: string;
-    accountName: string;
-  }
+  data: {
+    tweets: Tweet[]
+    cursors: string[]
+    contentStrings: string[]
+    topContentStrings: string[]
+    username: string
+    authorId: string
+    twitterName: string
+    bio: string
+  }[]
 ) => {
-  return `You are tasked with creating a comprehensive system prompt that defines ${accountName}'s complete personality, communication style, and behavioral patterns. This system prompt will serve as the core identity for an AI agent representing them.
+  return `You are tasked with creating a comprehensive system prompt that defines ${
+    data[0].twitterName
+  }'s complete personality, communication style, and behavioral patterns. This system prompt will serve as the core identity for an AI agent representing them.
 
 Analyze the following tweets to create a rich, nuanced system prompt that captures:
 
-Twitter Account Name: ${accountName}
-Twitter Account Bio: ${accountBio}
+Twitter Account Name: ${data[0].twitterName}
+Twitter Account Bio: ${data[0].bio}
+Twitter Account Username: ${data[0].username}
 Twitter Account Tweets: 
-${contentStrings.slice(0, 50).join("\n")}
+${data[0].contentStrings.slice(0, 50).join("\n")}
 
 The system prompt should:
 
@@ -57,8 +64,10 @@ The system prompt should:
 - Avoid listing traits - integrate them into flowing prose
 - Capture both professional and personal dimensions
 
-Create a system prompt that would allow someone to embody ${accountName}'s authentic voice and perspective.`;
-};
+Create a system prompt that would allow someone to embody ${
+    data[0].twitterName
+  }'s authentic voice and perspective.`
+}
 
 export const systemPromptSchema = {
   type: "object",
@@ -70,4 +79,4 @@ export const systemPromptSchema = {
   },
   required: ["systemPrompt"],
   additionalProperties: false,
-};
+}

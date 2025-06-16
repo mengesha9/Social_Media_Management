@@ -1,5 +1,5 @@
 import React, { Dispatch, SetStateAction, useRef, useState } from "react"
-import { GeneratedPosts } from "../curation-client"
+import { GeneratedPosts, GeneratedReplies } from "../curation-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/utils/toast"
@@ -8,28 +8,27 @@ import { UserIcon } from "lucide-react"
 interface PostFormCardProps {
   type: "post" | "reply"
   post: {
-    adjective: string
+    adjectiveExamples: string[]
+    selectedAdjective: string
     topic: string
     replyingTo?: string
-    style: {
-      post: string[]
-      all: string[]
-    }
     post: string
     thought: string
-    id: string
+    type: "post" | "reply"
     approved: boolean | null
     feedback: string | null
   }
   setPostWithFeedback: Dispatch<
-    SetStateAction<GeneratedPosts | "loading" | "error">
+    SetStateAction<GeneratedPosts[] | "loading" | "error">
   >
+  currentViewIndex: number
 }
 
 export default function PostFormCard({
   type,
   post,
   setPostWithFeedback,
+  currentViewIndex,
 }: PostFormCardProps) {
   const [isRejecting, setIsRejecting] = useState(false)
   const feedbackInputRef = useRef<HTMLInputElement>(null)
@@ -47,36 +46,31 @@ export default function PostFormCard({
     setIsRejecting(false)
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, feedback, approved: false } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex ? { ...p, feedback, approved: false } : p
+      )
     })
   }
 
   const handleApprove = () => {
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, approved: true, feedback: null } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex
+          ? { ...p, approved: true, feedback: null }
+          : p
+      )
     })
   }
 
   const handleResetFeedback = () => {
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, approved: null, feedback: null } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex
+          ? { ...p, approved: null, feedback: null }
+          : p
+      )
     })
   }
 
@@ -108,24 +102,8 @@ export default function PostFormCard({
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          {post.style.all.map((style) => (
-            <span
-              key={style}
-              className="text-muted-foreground rounded border px-2 py-0.25 text-xs"
-            >
-              {style}
-            </span>
-          ))}
-          {post.style.post.map((style) => (
-            <span
-              key={style}
-              className="text-muted-foreground rounded border px-2 py-0.5 text-xs"
-            >
-              {style}
-            </span>
-          ))}
           <span className="text-muted-foreground rounded border px-2 py-0.5 text-xs">
-            {post.adjective}
+            {post.selectedAdjective}
           </span>
         </div>
         <p className="text-muted-foreground mt-1 text-sm leading-tight">

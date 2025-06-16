@@ -1,24 +1,19 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-
+import { v4 as uuidv4 } from "uuid"
 import { db, postFeedbackTable, sql } from "@squib/db"
 
 type GeneratedFeedback = {
-  [key: string]: {
-    adjective: string
-    topic: string
-    style: {
-      post: string[]
-      all: string[]
-    }
-    post: string
-    thought: string
-    id: string
-    approved: boolean | null
-    feedback: string | null
-  }[]
-}
+  adjectiveExamples: string[]
+  selectedAdjective: string
+  topic: string
+  post: string
+  thought: string
+  type: "post" | "reply"
+  approved: boolean | null
+  feedback: string | null
+}[][]
 
 export const updatePostFeedback = async (
   postFeedback: GeneratedFeedback,
@@ -32,16 +27,21 @@ export const updatePostFeedback = async (
   const feedbackFlattened = Object.values(postFeedback)
     .flat()
     .map((post) => ({
-      id: post.id,
+      id: `${post.post}-${post.thought}-${uuidv4()}`,
       userId: user.id,
       type,
+      // @ts-ignore
+      replyingTo: type === "reply" ? post.replyingTo : null,
       post: post.post,
       thought: post.thought,
-      adjective: post.adjective,
+      adjective: post.selectedAdjective,
       topic: post.topic,
-      style: post.style,
-      wasApproved: post.approved,
-      feedback: post.feedback,
+      style: {
+        post: post.adjectiveExamples,
+        all: post.adjectiveExamples,
+      },
+      wasApproved: post.approved as boolean,
+      feedback: post.feedback as string,
     }))
 
   try {
