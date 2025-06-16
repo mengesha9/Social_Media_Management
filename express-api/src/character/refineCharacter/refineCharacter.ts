@@ -1,0 +1,303 @@
+import { Tweet } from "rettiwt-api"
+import Together from "together-ai"
+import { tokenizeBatch, initializeBertTokenizer } from "../bert/bertTokenizer"
+import CHARACTER_BUILD_CONFIG, {
+  CharacterFile,
+  LLMProvider,
+  RefinementConfig,
+  RettiwtScrapeResult,
+} from "../../data/CONFIG-character-build"
+import detectAndRemoveRedundancy from "./detectAndRemoveRedundancy"
+import generatePosts from "../generation/generatePosts"
+import evaluateAuthenticity from "./evaluateAuthenticity"
+import calculateBERTScore from "./additionalMetrics/calculateBertScore"
+import calculateAdditionalMetrics from "./additionalMetrics/calculateAdditionalMetrics"
+import generateImprovements from "./generateImprovements"
+
+// Global embedding cache
+const embeddingCache = new Map<string, number[]>()
+
+export type TrainingMetrics = {
+  authenticityScore: number // 0-10 how authentic the posts sound
+  styleConsistency: number // 0-10 how consistent the style is
+  vocabularyMatch: number // 0-10 how well vocabulary matches
+  topicAlignment: number // 0-10 how well topics align
+  overallScore: number // weighted average of above
+  // Additional tracking metrics (not used for evaluation)
+  bertScore?: {
+    precision: number
+    recall: number
+    f1: number
+    weightedF1?: number // Weighted version with important tokens
+  }
+  cosineSimilarity?: number
+  // Semantic diversity metrics
+  semanticDiversity?: {
+    topicDiversity: number // 0-1 how diverse topics are
+    vocabularyRichness: number // 0-1 lexical diversity
+    sentimentDistribution: number // 0-1 how well sentiment patterns match
+  }
+}
+
+type TrainingIteration = {
+  iteration: number
+  metrics: TrainingMetrics
+  improvements: string[]
+  generatedSamples: string[]
+}
+
+export default async function refineCharacter(
+  characterFile: CharacterFile,
+  realData: RettiwtScrapeResult[],
+  model: LLMProvider,
+  maxIterations: number = CHARACTER_BUILD_CONFIG.REFINEMENT_CONFIG
+    .defaultMaxIterations,
+  config: RefinementConfig = CHARACTER_BUILD_CONFIG.REFINEMENT_CONFIG
+) {
+  try {
+    console.log(
+      `Starting character training with ${model}, up to ${maxIterations} iterations, and a cutoff score of ${config.earlyStoppingScore}`
+    )
+
+    // Apply redundancy detection to initial character file
+    let currentCharacterFile = await detectAndRemoveRedundancy(
+      characterFile,
+      embeddingCache,
+      config
+    )
+
+    const mainUser = realData[0]
+    const realPosts = mainUser.contentStrings.slice(
+      0,
+      config.maxRealPostsForEvaluation
+    )
+    const iterations: TrainingIteration[] = []
+    let previousScore = 0
+
+    console.log(
+      `Training data: ${realPosts.length} real posts from @${mainUser.username}`
+    )
+
+    for (let i = 0; i < maxIterations; i++) {
+      console.log(`\n[LOOP START] Starting iteration ${i + 1}/${maxIterations}`)
+
+      // Generate test posts with current character file
+
+      console.log(
+        `Generating ${config.maxGeneratedPostsForEvaluation} test posts...`
+      )
+      const { data: posts, error: generateError } = await generatePosts(
+        currentCharacterFile,
+        config.maxGeneratedPostsForEvaluation,
+        model,
+        mainUser.twitterName,
+        mainUser.username
+      )
+
+      if (generateError || !posts) {
+        console.error(
+          `[ERROR] Failed to generate test posts in iteration ${i + 1}: ${generateError}`
+        )
+        break
+      }
+
+      const generatedPosts = posts.map((post) => post.post)
+
+      // Evaluate current performance
+      console.log(`Evaluating authenticity...`)
+      const metrics = (await evaluateAuthenticity(
+        generatedPosts,
+        realPosts,
+        mainUser.twitterName,
+        model
+      )) as TrainingMetrics
+
+      // Calculate additional tracking metrics with parallel processing
+      try {
+        const { bertScore, cosineSimilarity, semanticDiversity } =
+          await calculateAdditionalMetrics(
+            generatedPosts,
+            realPosts,
+            embeddingCache,
+            config
+          )
+        metrics.bertScore = bertScore
+        metrics.cosineSimilarity = cosineSimilarity
+        metrics.semanticDiversity = semanticDiversity
+      } catch (error) {
+        console.warn("[WARNING] Failed to calculate tracking metrics:", error)
+        // Continue without these metrics - they're optional
+      }
+
+      const improvement = metrics.overallScore - previousScore
+      const loopLog = `====== Iteration ${i + 1} Scores ======
+      Authenticity: ${metrics.authenticityScore.toFixed(1)}/10
+      Style Consistency: ${metrics.styleConsistency.toFixed(1)}/10
+      Vocabulary Match: ${metrics.vocabularyMatch.toFixed(1)}/10
+      Topic Alignment: ${metrics.topicAlignment.toFixed(1)}/10
+      Overall Score: ${metrics.overallScore.toFixed(1)}/10
+      BERT F1: ${metrics.bertScore?.f1?.toFixed(3)} (P: ${metrics.bertScore?.precision?.toFixed(3)}, R: ${metrics.bertScore?.recall?.toFixed(3)})
+      Weighted BERT F1: ${metrics.bertScore?.weightedF1?.toFixed(3)}
+      Cosine Similarity: ${metrics.cosineSimilarity?.toFixed(3)}
+      Diversity - Topic: ${metrics.semanticDiversity?.topicDiversity?.toFixed(3)}, Vocab: ${metrics.semanticDiversity?.vocabularyRichness?.toFixed(3)}, Sentiment: ${metrics.semanticDiversity?.sentimentDistribution?.toFixed(3)}
+
+      Improvement: ${improvement > 0 ? "+" : ""}${improvement.toFixed(1)}
+      `
+      console.log(loopLog)
+
+      // Store iteration data first
+      let improvements: string[] = []
+      iterations.push({
+        iteration: i + 1,
+        metrics,
+        improvements, // Will be updated if improvements are generated
+        generatedSamples: generatedPosts.slice(0, 3), // Store first 3 as samples
+      })
+
+      // Generate improvements if not the last iteration
+      if (i < maxIterations - 1) {
+        console.log(`Generating improvements...`)
+        const improvementResult = await generateImprovements(
+          currentCharacterFile,
+          metrics,
+          generatedPosts,
+          realPosts,
+          mainUser.twitterName,
+          model,
+          config.maxImprovementRetries
+        )
+
+        improvements = improvementResult.improvements
+
+        if (config.testImprovementsBeforeApplying) {
+          // Test the improved character file to see if it actually performs better
+          console.log(`🧪 Testing improved character file...`)
+          const { data: testPosts, error: testError } = await generatePosts(
+            improvementResult.updatedCharacterFile,
+            config.improvementTestPostCount,
+            model,
+            mainUser.twitterName,
+            mainUser.username
+          )
+
+          if (testError || !testPosts) {
+            console.error(
+              `[ERROR] Failed to generate test posts in iteration ${i + 1}: ${testError}`
+            )
+            break
+          }
+
+          const testPostsStrings = testPosts.map((post) => post.post)
+
+          if (testPostsStrings.length > 0) {
+            const testMetrics = await evaluateAuthenticity(
+              testPostsStrings,
+              realPosts,
+              mainUser.twitterName,
+              model
+            )
+
+            console.log(
+              `🧪 Test Score: ${testMetrics.overallScore.toFixed(1)}/10 (Current: ${metrics.overallScore.toFixed(1)}/10)`
+            )
+
+            // Only keep improvements if they actually improve performance
+            if (testMetrics.overallScore > metrics.overallScore) {
+              console.log(
+                `✅ Improvement confirmed! Keeping updated character file.`
+              )
+              currentCharacterFile = await detectAndRemoveRedundancy(
+                improvementResult.updatedCharacterFile,
+                embeddingCache,
+                config
+              )
+
+              console.log(`✨ Applied ${improvements.length} improvements:`)
+              improvements.forEach((imp, idx) =>
+                console.log(`   ${idx + 1}. ${imp}`)
+              )
+            } else {
+              console.log(
+                `❌ No improvement detected. Keeping original character file.`
+              )
+              improvements = [] // Clear improvements since they didn't help
+            }
+          } else {
+            console.log(
+              `❌ Failed to generate test posts. Keeping original character file.`
+            )
+            improvements = []
+          }
+        } else {
+          // Apply improvements without testing (original behavior)
+          console.log(
+            `✨ Applying ${improvements.length} improvements without testing:`
+          )
+          currentCharacterFile = await detectAndRemoveRedundancy(
+            improvementResult.updatedCharacterFile,
+            embeddingCache,
+            config
+          )
+          improvements.forEach((imp, idx) =>
+            console.log(`   ${idx + 1}. ${imp}`)
+          )
+        }
+
+        // Update the stored iteration with actual improvements applied
+        iterations[iterations.length - 1].improvements = improvements
+      }
+
+      previousScore = metrics.overallScore
+
+      // Early stopping if we achieve high scores
+      if (metrics.overallScore >= config.earlyStoppingScore) {
+        console.log(
+          `🎯 Achieved high score (${metrics.overallScore.toFixed(1)}/10), stopping early`
+        )
+        break
+      }
+
+      // Delay between iterations to avoid rate limiting
+      if (i < maxIterations - 1) {
+        console.log(`⏳ Waiting before next iteration...`)
+        await new Promise((resolve) =>
+          setTimeout(resolve, config.iterationDelay)
+        )
+      }
+    }
+
+    const finalMetrics = iterations[iterations.length - 1].metrics
+    const initialScore = iterations[0]?.metrics.overallScore || 0
+    const totalImprovement = finalMetrics.overallScore - initialScore
+
+    console.log(`\n🏁 Training Complete!`)
+    console.log(`📊 Final Score: ${finalMetrics.overallScore.toFixed(1)}/10`)
+    console.log(
+      `📈 Total Improvement: ${totalImprovement > 0 ? "+" : ""}${totalImprovement.toFixed(1)}`
+    )
+    console.log(`🔄 Iterations: ${iterations.length}`)
+
+    return {
+      improvedCharacterFile: currentCharacterFile,
+      iterations,
+      finalMetrics,
+      totalImprovement,
+      error: null,
+    }
+  } catch (error) {
+    console.error("❌ Error in trainCharacter:", error)
+    return {
+      improvedCharacterFile: characterFile,
+      iterations: [],
+      finalMetrics: {
+        authenticityScore: 0,
+        styleConsistency: 0,
+        vocabularyMatch: 0,
+        topicAlignment: 0,
+        overallScore: 0,
+      },
+      totalImprovement: 0,
+      error: error instanceof Error ? error.message : "Unknown error",
+    }
+  }
+}
