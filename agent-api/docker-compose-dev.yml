@@ -78,6 +78,8 @@ services:
       - STRIPE_SK=${STRIPE_SK}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - manager
     logging:
