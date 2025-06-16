@@ -8,28 +8,28 @@ import { UserIcon } from "lucide-react"
 interface PostFormCardProps {
   type: "post" | "reply"
   post: {
-    adjective: string
+    id: string
+    adjectiveExamples: string[]
+    selectedAdjective: string
     topic: string
     replyingTo?: string
-    style: {
-      post: string[]
-      all: string[]
-    }
     post: string
     thought: string
-    id: string
+    type: "post" | "reply"
     approved: boolean | null
     feedback: string | null
   }
   setPostWithFeedback: Dispatch<
-    SetStateAction<GeneratedPosts | "loading" | "error">
+    SetStateAction<GeneratedPosts[] | "loading" | "error">
   >
+  currentViewIndex: number
 }
 
 export default function PostFormCard({
   type,
   post,
   setPostWithFeedback,
+  currentViewIndex,
 }: PostFormCardProps) {
   const [isRejecting, setIsRejecting] = useState(false)
   const feedbackInputRef = useRef<HTMLInputElement>(null)
@@ -47,36 +47,45 @@ export default function PostFormCard({
     setIsRejecting(false)
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, feedback, approved: false } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex
+          ? p.map((item) =>
+              item.id === post.id
+                ? { ...item, feedback, approved: false }
+                : item
+            )
+          : p
+      )
     })
   }
 
   const handleApprove = () => {
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, approved: true, feedback: null } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex
+          ? p.map((item) =>
+              item.id === post.id
+                ? { ...item, approved: true, feedback: null }
+                : item
+            )
+          : p
+      )
     })
   }
 
   const handleResetFeedback = () => {
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
-      return {
-        ...prev,
-        [post.topic]: prev[post.topic].map((p) =>
-          p.id === post.id ? { ...p, approved: null, feedback: null } : p
-        ),
-      }
+      return prev.map((p, index) =>
+        index === currentViewIndex
+          ? p.map((item) =>
+              item.id === post.id
+                ? { ...item, approved: null, feedback: null }
+                : item
+            )
+          : p
+      )
     })
   }
 
@@ -92,7 +101,9 @@ export default function PostFormCard({
                 </div>
                 <p className="text-[15px] font-medium">Other user</p>
               </div>
-              {post.replyingTo}
+              <p className="whitespace-pre-wrap">
+                {post.replyingTo?.replace(/\\n/g, "\n")}
+              </p>
             </div>
           )}
           <div
@@ -104,31 +115,17 @@ export default function PostFormCard({
               </div>
               <p className="text-[15px] font-medium">You</p>
             </div>
-            {post.post}
+            <p className="whitespace-pre-wrap">
+              {post.post.replace(/\\n/g, "\n")}
+            </p>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          {post.style.all.map((style) => (
-            <span
-              key={style}
-              className="text-muted-foreground rounded border px-2 py-0.25 text-xs"
-            >
-              {style}
-            </span>
-          ))}
-          {post.style.post.map((style) => (
-            <span
-              key={style}
-              className="text-muted-foreground rounded border px-2 py-0.5 text-xs"
-            >
-              {style}
-            </span>
-          ))}
           <span className="text-muted-foreground rounded border px-2 py-0.5 text-xs">
-            {post.adjective}
+            {post.selectedAdjective}
           </span>
         </div>
-        <p className="text-muted-foreground mt-1 text-sm leading-tight">
+        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre-wrap">
           {post.thought}
         </p>
       </div>

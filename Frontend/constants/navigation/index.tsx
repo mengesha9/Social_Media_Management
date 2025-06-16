@@ -55,7 +55,7 @@ export const MAIN_NAV_LINKS: NavLink[] = [
       },
     ],
   },
-];
+]
 
 export const ADDITIONAL_NAV_LINKS: NavLink[] = [
   {
@@ -83,9 +83,9 @@ export const ADDITIONAL_NAV_LINKS: NavLink[] = [
   },
   {
     label: 'Docs',
-    href: '/docs/get-started',
+    href: '/docs/overview',
     icon: BookIcon,
-    blank: true,
+    blank: false,
     authorized: false,
   },
-];
+]

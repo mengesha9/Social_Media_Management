@@ -193,12 +193,12 @@ export const SectionCoreFunctions: React.FC = React.memo(() => {
           </div>
 
           {/* Descriptions */}
-          <div className="relative mb-20 h-24 w-full max-w-md px-4 text-center sm:max-w-xl">
+          <div className="relative mb-20 h-24 w-full max-w-md px-4 text-left sm:max-w-xl sm:text-center">
             {platforms.map((platform, idx) =>
               idx === activeIndex ? (
                 <div
                   key={idx}
-                  className="absolute inset-x-0 top-0 flex justify-center"
+                  className="absolute inset-x-0 top-0 flex justify-start sm:justify-center"
                 >
                   <TextRevealSize scrollProgress={1}>
                     {platform.description}

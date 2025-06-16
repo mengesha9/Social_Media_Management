@@ -16,9 +16,9 @@ interface PostFormProps {
       schedule: boolean
     }>
   >
-  postWithFeedback: GeneratedPosts | GeneratedReplies | "loading" | "error"
+  postWithFeedback: GeneratedPosts[] | GeneratedReplies[] | "loading" | "error"
   setPostWithFeedback: Dispatch<
-    SetStateAction<GeneratedPosts | GeneratedReplies | "loading" | "error">
+    SetStateAction<GeneratedPosts[] | "loading" | "error">
   >
   isPostCompleted: boolean
 }
@@ -46,12 +46,11 @@ export default function PostForm({
     }, 50)
   }
 
-  const currentTopic = Object.keys(postWithFeedback)[currentViewIndex]
   const isLoadingOrError =
     postWithFeedback === "loading" || postWithFeedback === "error"
   const isCurrentViewCompleted = isLoadingOrError
     ? false
-    : postWithFeedback[currentTopic].every((post) => post.approved !== null)
+    : postWithFeedback[currentViewIndex].every((post) => post.approved !== null)
 
   const handleSubmit = async () => {
     if (postWithFeedback === "loading" || postWithFeedback === "error") {
@@ -247,14 +246,15 @@ export default function PostForm({
               }}
             >
               <div
-                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3`}
+                className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2 2xl:grid-cols-3`}
               >
-                {postWithFeedback[currentTopic].map((post) => (
+                {postWithFeedback[currentViewIndex].map((post) => (
                   <PostFormCard
                     type={type}
                     key={post.id}
                     post={post}
                     setPostWithFeedback={setPostWithFeedback}
+                    currentViewIndex={currentViewIndex}
                   />
                 ))}
               </div>
@@ -276,12 +276,13 @@ export default function PostForm({
               <div
                 className={`${isPostCompleted ? "pointer-events-none !opacity-50" : ""} mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2 2xl:grid-cols-3`}
               >
-                {postWithFeedback[currentTopic].map((post) => (
+                {postWithFeedback[currentViewIndex].map((post) => (
                   <PostFormCard
                     type={type}
-                    key={post.id}
+                    key={`${post.post}-${post.thought}`}
                     post={post}
                     setPostWithFeedback={setPostWithFeedback}
+                    currentViewIndex={currentViewIndex}
                   />
                 ))}
               </div>

@@ -340,7 +340,7 @@ const SectionOnboarding = () => {
             4-Week White-Glove Process
           </p>
           <h2 className="text-foreground pb-3 text-3xl font-bold tracking-tight sm:pb-2 sm:text-4xl">
-            The first AI social agent that <br/>
+            The first AI social agent that <br />
             sounds like a human
           </h2>
           <p className="text-muted-foreground mx-auto mt-3 mb-20 max-w-2xl text-lg">

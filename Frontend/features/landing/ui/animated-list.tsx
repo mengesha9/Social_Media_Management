@@ -11,16 +11,16 @@ import React, {
 } from "react"
 
 // Memoize list item to prevent unnecessary re-renders
-export const AnimatedListItem = React.memo(function AnimatedListItem({ 
-  children 
-}: { 
-  children: React.ReactNode 
+export const AnimatedListItem = React.memo(function AnimatedListItem({
+  children,
+}: {
+  children: React.ReactNode
 }) {
   const animations = {
     initial: { scale: 0, opacity: 0 },
     animate: { scale: 1, opacity: 1, originY: 0 },
     exit: { scale: 0, opacity: 0 },
-    transition: { type: "spring", stiffness: 350, damping: 40 },
+    transition: { type: "spring" as const, stiffness: 350, damping: 40 },
   }
 
   return (
@@ -37,13 +37,19 @@ export interface AnimatedListProps extends ComponentPropsWithoutRef<"div"> {
 }
 
 export const AnimatedList = React.memo(
-  ({ children, className, delay = 1000, loop = false, ...props }: AnimatedListProps) => {
+  ({
+    children,
+    className,
+    delay = 1000,
+    loop = false,
+    ...props
+  }: AnimatedListProps) => {
     const [index, setIndex] = useState(0)
     const childrenArray = useMemo(
       () => React.Children.toArray(children),
       [children]
     )
-    
+
     // Use ref for timer to prevent memory leaks
     const timerRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -52,16 +58,16 @@ export const AnimatedList = React.memo(
       if (timerRef.current) {
         clearTimeout(timerRef.current)
       }
-      
+
       // Create a new timer for the next item
       timerRef.current = setTimeout(() => {
         setIndex((prevIndex) => {
-          const nextIndex = prevIndex + 1;
+          const nextIndex = prevIndex + 1
           // If looping is enabled and we've reached the end, start over
           if (nextIndex >= childrenArray.length && loop) {
-            return 0;
+            return 0
           }
-          return nextIndex < childrenArray.length ? nextIndex : prevIndex;
+          return nextIndex < childrenArray.length ? nextIndex : prevIndex
         })
       }, delay)
 
