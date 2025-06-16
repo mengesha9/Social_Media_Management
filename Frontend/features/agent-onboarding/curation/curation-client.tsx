@@ -17,77 +17,55 @@ import React, { SetStateAction, useEffect, useState } from "react"
 import { z } from "zod"
 import PostForm from "./posts/post-form"
 
-const generatedPostSchema = z.record(
-  z.string(),
-  z.array(
-    z.object({
-      adjective: z.string(),
-      topic: z.string(),
-      style: z.object({
-        post: z.array(z.string()),
-        all: z.array(z.string()),
-      }),
-      post: z.string(),
-      thought: z.string(),
-      id: z.string(),
-      approved: z.boolean().nullable(),
-      feedback: z.string().nullable(),
-    })
-  )
+const generatedPostSchema = z.array(
+  z.object({
+    adjectiveExamples: z.array(z.string()),
+    selectedAdjective: z.string(),
+    topic: z.string(),
+    post: z.string(),
+    thought: z.string(),
+    type: z.literal("post"),
+    approved: z.boolean().nullable(),
+    feedback: z.string().nullable(),
+  })
 )
 
-const generatedReplySchema = z.record(
-  z.string(),
-  z.array(
-    z.object({
-      adjective: z.string(),
-      topic: z.string(),
-      style: z.object({
-        post: z.array(z.string()),
-        all: z.array(z.string()),
-      }),
-      replyingTo: z.string(),
-      post: z.string(),
-      thought: z.string(),
-      id: z.string(),
-      approved: z.boolean().nullable(),
-      feedback: z.string().nullable(),
-    })
-  )
+const generatedReplySchema = z.array(
+  z.object({
+    adjectiveExamples: z.array(z.string()),
+    selectedAdjective: z.string(),
+    topic: z.string(),
+    replyingTo: z.string(),
+    post: z.string(),
+    thought: z.string(),
+    type: z.literal("reply"),
+    approved: z.boolean().nullable(),
+    feedback: z.string().nullable(),
+  })
 )
 
 export type GeneratedPosts = {
-  [key: string]: {
-    adjective: string
-    topic: string
-    style: {
-      post: string[]
-      all: string[]
-    }
-    post: string
-    thought: string
-    id: string
-    approved: boolean | null
-    feedback: string | null
-  }[]
-}
+  adjectiveExamples: string[]
+  selectedAdjective: string
+  topic: string
+  post: string
+  thought: string
+  type: "post"
+  feedback: string | null
+  approved: boolean | null
+}[]
 
 export type GeneratedReplies = {
-  [key: string]: {
-    adjective: string
-    topic: string
-    style: {
-      post: string[]
-      all: string[]
-    }
-    replyingTo: string
-    post: string
-    thought: string
-    id: string
-    approved: boolean | null
-    feedback: string | null
-  }[]
-}
+  adjectiveExamples: string[]
+  selectedAdjective: string
+  topic: string
+  replyingTo: string
+  post: string
+  thought: string
+  type: "reply"
+  feedback: string | null
+  approved: boolean | null
+}[]
 
 export default function CurationClient() {
   const [currentView, setCurrentView] = useState<
@@ -100,10 +78,10 @@ export default function CurationClient() {
     schedule: false,
   })
   const [postWithFeedback, setPostWithFeedback] = useState<
-    GeneratedPosts | "loading" | "error"
+    GeneratedPosts[] | "loading" | "error"
   >("loading")
   const [replyWithFeedback, setReplyWithFeedback] = useState<
-    GeneratedReplies | "loading" | "error"
+    GeneratedReplies[] | "loading" | "error"
   >("loading")
 
   useEffect(() => {
@@ -117,14 +95,19 @@ export default function CurationClient() {
         const storageParsed = JSON.parse(posts) as GeneratedPosts
         const parsedPosts = generatedPostSchema.safeParse(storageParsed)
         if (parsedPosts.success) {
-          const isCompleted = Object.values(parsedPosts.data).every((post) =>
-            post.every((p) => p.approved !== null)
+          const isCompleted = parsedPosts.data.every(
+            (post) => post.approved !== null
           )
           setCompletedSteps((prev) => ({
             ...prev,
             posts: isCompleted,
           }))
-          setPostWithFeedback(parsedPosts.data as GeneratedPosts)
+
+          // Split data into 5 arrays of 6 items each
+          const chunkedData = Array.from({ length: 5 }, (_, i) =>
+            parsedPosts.data.slice(i * 6, (i + 1) * 6)
+          )
+          setPostWithFeedback(chunkedData as GeneratedPosts[])
         } else {
           console.error(parsedPosts.error)
           await getPosts()
@@ -149,7 +132,7 @@ export default function CurationClient() {
         }
         const data = await response.json()
         localStorage.setItem("generated-posts", JSON.stringify(data.posts))
-        setPostWithFeedback(data.posts as GeneratedPosts)
+        setPostWithFeedback(data.posts as GeneratedPosts[])
         console.log(data.posts)
       } catch (error) {
         console.error(error)
@@ -166,14 +149,17 @@ export default function CurationClient() {
         const storageParsed = JSON.parse(replies) as GeneratedReplies
         const parsedReplies = generatedReplySchema.safeParse(storageParsed)
         if (parsedReplies.success) {
-          const isCompleted = Object.values(parsedReplies.data).every((reply) =>
-            reply.every((r) => r.approved !== null)
+          const isCompleted = parsedReplies.data.every(
+            (reply) => reply.approved !== null
           )
           setCompletedSteps((prev) => ({
             ...prev,
             replies: isCompleted,
           }))
-          setReplyWithFeedback(parsedReplies.data as GeneratedReplies)
+          const chunkedData = Array.from({ length: 5 }, (_, i) =>
+            parsedReplies.data.slice(i * 6, (i + 1) * 6)
+          )
+          setReplyWithFeedback(chunkedData as GeneratedReplies[])
         } else {
           console.error(parsedReplies.error)
           await getReplies()
@@ -198,7 +184,7 @@ export default function CurationClient() {
         }
         const data = await response.json()
         localStorage.setItem("generated-replies", JSON.stringify(data.replies))
-        setReplyWithFeedback(data.replies as GeneratedReplies)
+        setReplyWithFeedback(data.replies as GeneratedReplies[])
         console.log(data.replies)
       } catch (error) {
         console.error(error)
@@ -218,7 +204,7 @@ export default function CurationClient() {
   }
 
   const handleChangePostFeedback = (
-    postFeedback: SetStateAction<GeneratedPosts | "loading" | "error">
+    postFeedback: SetStateAction<GeneratedPosts[] | "loading" | "error">
   ) => {
     const newValue =
       typeof postFeedback === "function"
@@ -231,7 +217,7 @@ export default function CurationClient() {
   }
 
   const handleChangeReplyFeedback = (
-    replyFeedback: SetStateAction<GeneratedReplies | "loading" | "error">
+    replyFeedback: SetStateAction<GeneratedReplies[] | "loading" | "error">
   ) => {
     const newValue =
       typeof replyFeedback === "function"

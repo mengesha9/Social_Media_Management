@@ -19,9 +19,7 @@ export default async function getUsersTimelineByUsername(
   } catch (error) {
     console.log(`Failed to initialize rettiwt with cookie.`)
     console.log(error)
-    return {
-      error: "Failed to initialize rettiwt",
-    }
+    return { results: [], errors: ["Failed to initialize rettiwt"] }
   }
 
   let results: {
@@ -59,7 +57,7 @@ export default async function getUsersTimelineByUsername(
       : null
 
     const { tweets, cursors } = await crawlTimeline(userId, pinnedTweetId, {
-      limit: username === targetUsername ? 1000 : 200,
+      limit: username === targetUsername ? 1000 : 500,
     })
 
     const firstFormatStep = tweets

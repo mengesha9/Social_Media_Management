@@ -26,7 +26,7 @@ const SCHEMA_ROUTES = [
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
-  out: "./supabase/migrations",
+  out: "../../frontend/supabase/migrations",
   dialect: "postgresql",
   schemaFilter: ["public"],
   tablesFilter: "*",

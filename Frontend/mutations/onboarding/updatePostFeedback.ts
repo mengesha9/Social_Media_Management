@@ -5,20 +5,15 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, postFeedbackTable, sql } from "@squib/db"
 
 type GeneratedFeedback = {
-  [key: string]: {
-    adjective: string
-    topic: string
-    style: {
-      post: string[]
-      all: string[]
-    }
-    post: string
-    thought: string
-    id: string
-    approved: boolean | null
-    feedback: string | null
-  }[]
-}
+  adjectiveExamples: string[]
+  selectedAdjective: string
+  topic: string
+  post: string
+  thought: string
+  type: "post" | "reply"
+  approved: boolean | null
+  feedback: string | null
+}[][]
 
 export const updatePostFeedback = async (
   postFeedback: GeneratedFeedback,
@@ -32,14 +27,13 @@ export const updatePostFeedback = async (
   const feedbackFlattened = Object.values(postFeedback)
     .flat()
     .map((post) => ({
-      id: post.id,
       userId: user.id,
       type,
       post: post.post,
       thought: post.thought,
-      adjective: post.adjective,
+      adjectiveExamples: post.adjectiveExamples,
+      selectedAdjective: post.selectedAdjective,
       topic: post.topic,
-      style: post.style,
       wasApproved: post.approved as boolean,
       feedback: post.feedback as string,
     }))
@@ -56,7 +50,6 @@ export const updatePostFeedback = async (
         },
       })
     return { data: true, error: null }
-
   } catch (error) {
     return { data: null, error: "Error updating post feedback" }
   }

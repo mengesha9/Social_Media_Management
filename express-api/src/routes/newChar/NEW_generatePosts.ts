@@ -236,71 +236,93 @@ export default async function generatePosts(
     const errors: string[] = []
 
     for (let i = 0; i < n; i++) {
-      try {
-        // Randomly select elements for each post to ensure variety
-        const selectedAdjective = getRandomElement(characterFile.adjectives)
-        const selectedTopic = getRandomElement(characterFile.topics)
-        const adjectiveExamples = getAdjectiveExamples(
-          characterFile,
-          selectedAdjective
-        )
+      let success = false
+      let lastError = ""
 
-        console.log(
-          `Post ${i + 1}: Using adjective "${selectedAdjective}" and topic "${selectedTopic}"`
-        )
-
-        // Build prompt with selected elements
-        const prompt = buildPrompt(
-          characterFile,
-          selectedAdjective,
-          selectedTopic,
-          adjectiveExamples,
-          name,
-          handle
-        )
-
-        // Call LLM
-        const response = await callLLM(prompt, model)
-
-        if (!response) {
-          errors.push(`Failed to generate post ${i + 1}: No response from LLM`)
-          continue
-        }
-
-        // Parse XML response
-        const parsed = parseXMLResponse(response)
-
-        if (!parsed) {
-          errors.push(`Failed to parse response for post ${i + 1}`)
-          console.error(`Raw response was:`, response)
-          continue
-        }
-
-        if (parsed.post.length > 280) {
-          console.warn(
-            `Post ${i + 1} exceeds 280 characters (${parsed.post.length}), but including anyway`
+      // Retry up to 3 times for each post
+      for (let attempt = 1; attempt <= 3 && !success; attempt++) {
+        try {
+          // Randomly select elements for each post to ensure variety
+          const selectedAdjective = getRandomElement(characterFile.adjectives)
+          const selectedTopic = getRandomElement(characterFile.topics)
+          const adjectiveExamples = getAdjectiveExamples(
+            characterFile,
+            selectedAdjective
           )
-        }
 
-        generatedPosts.push({
-          post: parsed.post,
-          thought: parsed.thought,
-          imagePrompt: parsed.imagePrompt,
-          context: {
+          console.log(
+            `Post ${i + 1} (attempt ${attempt}): Using adjective "${selectedAdjective}" and topic "${selectedTopic}"`
+          )
+
+          // Build prompt with selected elements
+          const prompt = buildPrompt(
+            characterFile,
             selectedAdjective,
             selectedTopic,
             adjectiveExamples,
-          },
-        })
+            name,
+            handle
+          )
 
-        console.log(`Successfully generated post ${i + 1}`)
+          // Call LLM
+          const response = await callLLM(prompt, model)
 
-        // Small delay to avoid rate limiting
-        if (i < n - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 500))
+          if (!response) {
+            lastError = `No response from LLM on attempt ${attempt}`
+            console.warn(`Post ${i + 1} attempt ${attempt}: ${lastError}`)
+            continue
+          }
+
+          // Parse XML response
+          const parsed = parseXMLResponse(response)
+
+          if (!parsed) {
+            lastError = `Failed to parse XML response on attempt ${attempt}`
+            console.warn(`Post ${i + 1} attempt ${attempt}: ${lastError}`)
+            console.error(`Raw response was:`, response)
+            continue
+          }
+
+          if (parsed.post.length > 280) {
+            console.warn(
+              `Post ${i + 1} exceeds 280 characters (${parsed.post.length}), but including anyway`
+            )
+          }
+
+          generatedPosts.push({
+            post: parsed.post,
+            thought: parsed.thought,
+            imagePrompt: parsed.imagePrompt,
+            context: {
+              selectedAdjective,
+              selectedTopic,
+              adjectiveExamples,
+            },
+          })
+
+          console.log(
+            `Successfully generated post ${i + 1} on attempt ${attempt}`
+          )
+          success = true
+
+          // Small delay to avoid rate limiting
+          if (i < n - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          }
+        } catch (error) {
+          lastError = `Error on attempt ${attempt}: ${error instanceof Error ? error.message : "Unknown error"}`
+          console.error(`Post ${i + 1} attempt ${attempt}: ${lastError}`)
+
+          // Small delay before retry
+          if (attempt < 3) {
+            await new Promise((resolve) => setTimeout(resolve, 1000))
+          }
         }
-      } catch (error) {
-        const errorMsg = `Error generating post ${i + 1}: ${error instanceof Error ? error.message : "Unknown error"}`
+      }
+
+      // If all attempts failed, log the error
+      if (!success) {
+        const errorMsg = `Failed to generate post ${i + 1} after 3 attempts. Last error: ${lastError}`
         console.error(errorMsg)
         errors.push(errorMsg)
       }

@@ -176,6 +176,27 @@
       "when": 1749600251696,
       "tag": "20250611000411_handy_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1750022061758,
+      "tag": "20250615211421_shallow_kylun",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1750022745832,
+      "tag": "20250615212545_swift_xorn",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1750022835628,
+      "tag": "20250615212715_blue_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

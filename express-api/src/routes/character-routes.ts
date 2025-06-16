@@ -1,19 +1,19 @@
 import { Router } from "express"
-import createInitialCharacterFileFromTweets from "../character/initial-creation/createInitialCharacterFileFromTweets"
-import refineCharacterFile from "../character/refinement/newLoop/refineCharacterFile"
 import getUsersTimelineByUsername from "../character/getUsersTimelineByUsername"
-import { charactersTable, db, eq, usersTable } from "@squib/db"
+import {
+  and,
+  charactersTable,
+  db,
+  eq,
+  TEMP_postFeedbackDisplayTable,
+  usersTable,
+} from "@squib/db"
 import { generateRandomPosts } from "../character/generateRandomPosts"
-import { generateRandomReplies } from "../character/generateRandomReplies"
-import scrapeLinkedin from "../utils/scrapeLinkedin"
-import { COOKIE_LIST } from "../utils/cookies"
-import { PROXY_LIST } from "../utils/proxies"
-import { Rettiwt, Tweet } from "rettiwt-api"
-import { twitter_shamus } from "./TEMPDATA/twitter_shamus"
 import filterTweetsWithLLM from "./newChar/filterTweetsWithLLM"
 import createCharacterFile from "./newChar/NEW_createCharacterFile"
 import generatePosts from "./newChar/NEW_generatePosts"
 import trainCharacter from "./newChar/NEW_trainCharacter"
+import generateReplies from "./newChar/NEW_generateReplies"
 
 const router = Router()
 
@@ -72,22 +72,22 @@ router.post("/generate-posts", async (req, res) => {
   try {
     const { userId } = req.body
     if (!userId) {
-      console.log("Missing userId in request body")
       return res.status(400).json({ error: "Missing userId" })
     }
 
-    const characterFile = await db.query.charactersTable.findFirst({
-      where: eq(charactersTable.userId, userId),
+    // for now, we just fetch from db
+    const posts = await db.query.TEMP_postFeedbackDisplayTable.findMany({
+      where: and(
+        eq(TEMP_postFeedbackDisplayTable.userId, userId),
+        eq(TEMP_postFeedbackDisplayTable.type, "post")
+      ),
     })
 
-    if (!characterFile) {
-      console.log("Character file not found for userId:", userId)
-      return res.status(400).json({ error: "Character file not found" })
-    }
+    const chunkedPosts = Array.from({ length: 5 }, (_, i) =>
+      posts.slice(i * 6, (i + 1) * 6)
+    )
 
-    const posts = await generateRandomPosts(characterFile)
-
-    return res.status(200).json({ posts })
+    return res.status(200).json({ posts: chunkedPosts })
   } catch (error) {
     console.error("Error in generate-posts:", error)
     return res.status(500).json({
@@ -98,218 +98,52 @@ router.post("/generate-posts", async (req, res) => {
 })
 
 router.post("/generate-replies", async (req, res) => {
-  const { userId } = req.body
-  if (!userId) {
-    console.log("Missing userId in request body")
-    return res.status(400).json({ error: "Missing userId" })
-  }
-  const characterFile = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.userId, userId),
-  })
+  try {
+    const { userId } = req.body
+    if (!userId) {
+      console.log("Missing userId in request body")
+      return res.status(400).json({ error: "Missing userId" })
+    }
 
-  if (!characterFile) {
-    console.log("Character file not found for userId:", userId)
-    return res.status(400).json({ error: "Character file not found" })
-  }
+    // for now, we just fetch from db
+    const replies = await db.query.TEMP_postFeedbackDisplayTable.findMany({
+      where: and(
+        eq(TEMP_postFeedbackDisplayTable.userId, userId),
+        eq(TEMP_postFeedbackDisplayTable.type, "reply")
+      ),
+    })
 
-  const replies = await generateRandomReplies(characterFile)
-  return res.status(200).json({ replies })
+    const chunkedReplies = Array.from({ length: 5 }, (_, i) =>
+      replies.slice(i * 6, (i + 1) * 6)
+    )
+
+    return res.status(200).json({
+      replies: chunkedReplies,
+    })
+  } catch (error) {
+    console.error("Error in generate-replies:", error)
+    return res.status(500).json({
+      error: "Failed to generate replies",
+      details: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
 })
 
 // creates a character file
 router.post("/create", async (req, res) => {
   const { userId } = req.body
-
-  if (!userId) {
-    return res.status(400).json({ error: "Missing required fields" })
-  }
-
-  // we will get this from the form
-  const linkedInUrl = "https://www.linkedin.com/in/dominic-clerici/"
-
-  // get the current user and their curation shit
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, userId),
-    with: {
-      business: true,
-      onboardingProcess: true,
-    },
-  })
-  if (!user || !user.business || !user.onboardingProcess) {
-    console.error(
-      `We are missing: ${user ? "" : "user"}, ${
-        user?.business ? "" : "business"
-      }, ${user?.onboardingProcess ? "" : "onboardingProcess"}`
-    )
-    return res.status(400).json({
-      error: "User not found or missing business or onboardingProcess",
-    })
-  }
-
-  // Start the character creation process in the background
-  // setImmediate(async () => {
-  try {
-    console.log(
-      `[Character Creation] Starting background process for user ${userId}, username: ${user.onboardingProcess.credentials.twitterUsername}`
-    )
-
-    // const { results, errors } = await getUsersTimelineByUsername(
-    //   [
-    //     user.onboardingProcess.credentials.twitterUsername,
-    //     ...user.business.inspirationAccounts,
-    //   ],
-    //   user.onboardingProcess.credentials.twitterUsername
-    // )
-    const { results, errors } = twitter_shamus
-
-    if (!results || results.length === 0) {
-      console.error(
-        `[Character Creation] No results found for user: ${user.onboardingProcess.credentials.twitterUsername}`
-      )
-      return res.status(200).json({
-        results: [],
-        errors: ["No results found"],
-      })
-    }
-    if (errors && errors.length > 0) {
-      console.error(
-        `[Character Creation] Error getting tweets for ${
-          user.onboardingProcess.credentials.twitterUsername
-        }: ${errors.join(", ")}`
-      )
-      return res.status(200).json({
-        results: [],
-        errors: errors,
-      })
-    }
-
-    const { initialCharacterFileData, error: createInitialCharacterFileError } =
-      await createInitialCharacterFileFromTweets({
-        twitterScrapeResults: results,
-      })
-
-    if (!initialCharacterFileData || createInitialCharacterFileError) {
-      console.error(
-        `[Character Creation] Error creating initial character file for ${results[0].username}: ${createInitialCharacterFileError}`
-      )
-      return res.status(500).json({
-        initialCharacterFileData: null,
-        error: createInitialCharacterFileError,
-      })
-    }
-
-    // await db
-    //   .update(charactersTable)
-    //   .set({
-    //     system: initialCharacterFileData.characterFile.system,
-    //     bio: initialCharacterFileData.characterFile.bio,
-    //     lore: initialCharacterFileData.characterFile.lore,
-    //     adjectives: initialCharacterFileData.characterFile.adjectives,
-    //     knowledge: initialCharacterFileData.characterFile.knowledge,
-    //     postExamples: initialCharacterFileData.characterFile.postExamples,
-    //     topics: initialCharacterFileData.characterFile.topics,
-    //     messageExamples: initialCharacterFileData.characterFile.messageExamples,
-    //     style: initialCharacterFileData.characterFile.style,
-    //     finishedAt: new Date(),
-    //   })
-    //   .where(eq(charactersTable.userId, userId))
-    // await db.insert(charactersTable).values({
-    //   userId,
-    //   name: results[0].twitterName,
-    //   username: results[0].username,
-    //   websites: user.business.website || "",
-    //   system: initialCharacterFileData.characterFile.system,
-    //   bio: initialCharacterFileData.characterFile.bio,
-    //   lore: initialCharacterFileData.characterFile.lore,
-    //   adjectives: initialCharacterFileData.characterFile.adjectives,
-    //   knowledge: initialCharacterFileData.characterFile.knowledge,
-    //   postExamples: initialCharacterFileData.characterFile.postExamples,
-    //   topics: initialCharacterFileData.characterFile.topics,
-    //   messageExamples: initialCharacterFileData.characterFile.messageExamples,
-    //   style: initialCharacterFileData.characterFile.style,
-    //   finishedAt: new Date(),
-    //   createdAt: new Date(),
-    // })
-
-    // return res.status(200).json({
-    //   initialCharacterFileData,
-    //   error: createInitialCharacterFileError,
-    // })
-
-    const refined = await refineCharacterFile(
-      initialCharacterFileData,
-      results[0].contentStrings,
-      {
-        name: results[0].twitterName,
-        twitterUsername: results[0].username,
-      },
-      {
-        useNaturalGeneration: true,
-        loopCount: 3,
-      }
-    )
-
-    // Map messageExamples to the correct format
-    const messageExamples = refined.characterFile.messageExamples.map(
-      (conversation) =>
-        conversation.map((msg) => ({
-          user: msg.name,
-          content: msg.content,
-        }))
-    )
-
-    // Save character to database
-    const [character] = await db
-      .insert(charactersTable)
-      .values({
-        userId,
-        name: results[0].twitterName,
-        username: results[0].username,
-        websites: user.business.website || "",
-        system: refined.characterFile.system || "",
-        bio: refined.characterFile.bio,
-        lore: refined.characterFile.lore,
-        adjectives: refined.characterFile.adjectives,
-        knowledge: refined.characterFile.knowledge,
-        postExamples: refined.characterFile.postExamples,
-        topics: refined.characterFile.topics,
-        messageExamples: messageExamples,
-        style: refined.characterFile.style,
-        finishedAt: new Date(),
-      })
-      .returning()
-
-    console.log(
-      `[Character Creation] Successfully created character ${character.id} for user ${userId}`
-    )
-  } catch (error) {
-    console.error(
-      `[Character Creation] Background process failed for user ${userId}:`,
-      error
-    )
-    return res.status(200).json({
-      error: "Character creation failed",
-      details: error instanceof Error ? error.message : "Unknown error",
-    })
-    // Don't throw - this is a background process
-  }
-  // })
-
-  // Return immediately with success
-  console.log(
-    `[Character Creation] Queued character creation for user ${userId}`
-  )
-  return res.status(200).json({
-    success: true,
-    message: "Character creation started",
-  })
-})
-
-router.post("/create-temp", async (req, res) => {
-  const { userId } = req.body
   if (!userId) {
     return res.status(400).json({ error: "Missing userId" })
   }
+  generateCharacterWithPosts(userId)
+  return res
+    .status(200)
+    .json({ data: "Character creation started successfully" })
+
+  // return res.status(200).json(linkedinData)
+})
+
+const generateCharacterWithPosts = async (userId: string) => {
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
     with: {
@@ -324,22 +158,49 @@ router.post("/create-temp", async (req, res) => {
         user?.business ? "" : "business"
       }, ${user?.onboardingProcess ? "" : "onboardingProcess"}`
     )
-    return res.status(400).json({
+    return {
       error: "User not found or missing business or onboardingProcess",
-    })
+    }
   }
   // const { data: linkedinData, error: linkedinError } = await scrapeLinkedin(
   //   "https://www.linkedin.com/in/dominic-clerici/"
   // )
 
-  // const { results, errors } = await getUsersTimelineByUsername(
-  //   [
-  //     user.onboardingProcess.credentials.twitterUsername,
-  //     ...user.business.inspirationAccounts,
-  //   ],
-  //   user.onboardingProcess.credentials.twitterUsername
-  // )
-  const { results, errors } = twitter_shamus
+  const { results, errors } = await getUsersTimelineByUsername(
+    [
+      user.onboardingProcess.credentials.twitterUsername,
+      ...user.business.inspirationAccounts,
+    ],
+    user.onboardingProcess.credentials.twitterUsername
+  )
+  // const { results, errors } = twitter_shamus
+
+  if (errors.length > 0) {
+    console.error(
+      `[Character Creation] Error getting users timeline: ${errors}`
+    )
+    await db.insert(charactersTable).values({
+      userId: user.id,
+      name: `New character file ${new Date().toISOString()}`,
+      username: user.onboardingProcess.credentials.twitterUsername,
+      websites: "",
+      error: errors.join(", "),
+      finishedAt: new Date(),
+      system: "",
+      bio: [],
+      lore: [],
+      adjectives: [],
+      knowledge: [],
+      postExamples: [],
+      topics: [],
+      messageExamples: [],
+      style: {
+        all: [],
+        chat: [],
+        post: [],
+      },
+    })
+  }
 
   const { data: filteredTweets, error: filteredTweetsError } =
     await filterTweetsWithLLM(results, TWEET_FILTER_MODEL)
@@ -359,21 +220,31 @@ router.post("/create-temp", async (req, res) => {
     console.error(
       `[Character Creation] Error creating character file: ${characterFileError}`
     )
-    return res.status(500).json({ error: "Error creating character file" })
+    await db.insert(charactersTable).values({
+      userId: user.id,
+      name: `New character file ${new Date().toISOString()}`,
+      username: user.onboardingProcess.credentials.twitterUsername,
+      websites: "",
+      error: null,
+      finishedAt: new Date(),
+      system: "",
+      bio: [],
+      lore: [],
+      adjectives: [],
+      knowledge: [],
+      postExamples: [],
+      topics: [],
+      messageExamples: [],
+      style: {
+        all: [],
+        chat: [],
+        post: [],
+      },
+    })
+    return {
+      error: "Error creating character file",
+    }
   }
-
-  // const posts = await generatePosts(
-  //   characterFile,
-  //   20,
-  //   POST_GEN_MODEL,
-  //   results[0].twitterName,
-  //   results[0].username
-  // )
-  // const replies = await generateRandomReplies(characterFile)
-
-  // const viewPosts = posts.data.map((post) => post.post)
-
-  // return res.status(200).json({ viewPosts, characterFile, posts })
 
   const {
     iterations,
@@ -383,33 +254,90 @@ router.post("/create-temp", async (req, res) => {
     error,
   } = await trainCharacter(characterFile, results, REFINEMENT_MODEL, 5)
 
-  const postsInitial = await generatePosts(
-    characterFile,
-    6,
-    POST_GEN_MODEL,
-    results[0].twitterName,
-    results[0].username
-  )
-  const postsTrained = await generatePosts(
+  await db.insert(charactersTable).values({
+    userId: user.id,
+    name: `New character file ${new Date().toISOString()}`,
+    username: user.onboardingProcess.credentials.twitterUsername,
+    websites: "",
+    error: null,
+    finishedAt: new Date(),
+    system: "",
+    bio: improvedCharacterFile.bio,
+    lore: improvedCharacterFile.lore,
+    adjectives: improvedCharacterFile.adjectives,
+    knowledge: improvedCharacterFile.knowledge,
+    postExamples: improvedCharacterFile.postExamples,
+    topics: improvedCharacterFile.topics,
+    messageExamples: improvedCharacterFile.messageExamples,
+    style: improvedCharacterFile.style,
+  })
+
+  const { data: postsTrained, error: postsTrainedError } = await generatePosts(
     improvedCharacterFile,
-    6,
+    30,
     POST_GEN_MODEL,
     results[0].twitterName,
     results[0].username
   )
 
-  return res.status(200).json({
+  if (postsTrainedError || !postsTrained) {
+    console.error(
+      `[Character Creation] Error generating posts: ${postsTrainedError}`
+    )
+  }
+
+  await db.insert(TEMP_postFeedbackDisplayTable).values(
+    postsTrained.map((post) => ({
+      userId: user.id,
+      type: "post" as const,
+      post: post.post,
+      adjectiveExamples: post.context.adjectiveExamples,
+      selectedAdjective: post.context.selectedAdjective,
+      topic: post.context.selectedTopic,
+      display: true,
+      thought: post.thought,
+    }))
+  )
+
+  // Generate replies using the new function
+  const { data: repliesTrained, error: repliesTrainedError } =
+    await generateReplies(
+      improvedCharacterFile,
+      15,
+      POST_GEN_MODEL,
+      results[0].twitterName,
+      results[0].username
+    )
+
+  if (repliesTrainedError || !repliesTrained) {
+    console.error(
+      `[Character Creation] Error generating replies: ${repliesTrainedError}`
+    )
+  }
+  await db.insert(TEMP_postFeedbackDisplayTable).values(
+    repliesTrained.map((reply) => ({
+      userId: user.id,
+      type: "reply" as const,
+      post: reply.reply,
+      replyingTo: reply.originalPost,
+      adjectiveExamples: reply.context.adjectiveExamples,
+      selectedAdjective: reply.context.selectedAdjective,
+      topic: reply.context.selectedTopic,
+      display: true,
+      thought: reply.thought,
+    }))
+  )
+
+  return {
     iterations,
     characterFile,
     improvedCharacterFile,
     finalMetrics,
     totalImprovement,
     error,
-    postsInitial,
     postsTrained,
-  })
-
-  // return res.status(200).json(linkedinData)
-})
+    repliesTrained,
+  }
+}
 
 export default router
