@@ -47,7 +47,13 @@ export default function PostFormCard({
     setPostWithFeedback((prev) => {
       if (prev === "loading" || prev === "error") return prev
       return prev.map((p, index) =>
-        index === currentViewIndex ? { ...p, feedback, approved: false } : p
+        index === currentViewIndex
+          ? p.map((item) =>
+              item.thought === post.thought && item.post === post.post
+                ? { ...item, feedback, approved: false }
+                : item
+            )
+          : p
       )
     })
   }
@@ -57,7 +63,11 @@ export default function PostFormCard({
       if (prev === "loading" || prev === "error") return prev
       return prev.map((p, index) =>
         index === currentViewIndex
-          ? { ...p, approved: true, feedback: null }
+          ? p.map((item) =>
+              item.thought === post.thought && item.post === post.post
+                ? { ...item, approved: true, feedback: null }
+                : item
+            )
           : p
       )
     })
@@ -68,7 +78,11 @@ export default function PostFormCard({
       if (prev === "loading" || prev === "error") return prev
       return prev.map((p, index) =>
         index === currentViewIndex
-          ? { ...p, approved: null, feedback: null }
+          ? p.map((item) =>
+              item.thought === post.thought && item.post === post.post
+                ? { ...item, approved: null, feedback: null }
+                : item
+            )
           : p
       )
     })
