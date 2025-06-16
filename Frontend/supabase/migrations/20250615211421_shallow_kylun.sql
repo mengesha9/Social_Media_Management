@@ -1,3 +1,4 @@
+ALTER TABLE "post_feedback" ALTER COLUMN "was_approved" DROP NOT NULL;
 CREATE TABLE "temp_post_feedback_display" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,

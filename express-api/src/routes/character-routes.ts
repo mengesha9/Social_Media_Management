@@ -8,7 +8,6 @@ import {
   TEMP_postFeedbackDisplayTable,
   usersTable,
 } from "@squib/db"
-import { generateRandomPosts } from "../character/generateRandomPosts"
 import filterTweetsWithLLM from "./newChar/filterTweetsWithLLM"
 import createCharacterFile from "./newChar/NEW_createCharacterFile"
 import generatePosts from "./newChar/NEW_generatePosts"
@@ -83,8 +82,16 @@ router.post("/generate-posts", async (req, res) => {
       ),
     })
 
+    const newPosts = posts.map((post) => {
+      return {
+        ...post,
+        approved: null,
+        feedback: null,
+      }
+    })
+
     const chunkedPosts = Array.from({ length: 5 }, (_, i) =>
-      posts.slice(i * 6, (i + 1) * 6)
+      newPosts.slice(i * 6, (i + 1) * 6)
     )
 
     return res.status(200).json({ posts: chunkedPosts })
@@ -113,8 +120,16 @@ router.post("/generate-replies", async (req, res) => {
       ),
     })
 
+    const newReplies = replies.map((reply) => {
+      return {
+        ...reply,
+        approved: null,
+        feedback: null,
+      }
+    })
+
     const chunkedReplies = Array.from({ length: 5 }, (_, i) =>
-      replies.slice(i * 6, (i + 1) * 6)
+      newReplies.slice(i * 3, (i + 1) * 3)
     )
 
     return res.status(200).json({
