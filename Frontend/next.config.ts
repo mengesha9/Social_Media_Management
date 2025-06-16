@@ -76,33 +76,51 @@ const nextConfig: NextConfig = {
 }
 
 export default withSentryConfig(nextConfig, {
-// For all available options, see:
-// https://www.npmjs.com/package/@sentry/webpack-plugin#options
-
-org: "squiblabs",
-project: "javascript-nextjs",
-
-// Only print logs for uploading source maps in CI
-silent: !process.env.CI,
-
-// For all available options, see:
-// https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-
-// Upload a larger set of source maps for prettier stack traces (increases build time)
-widenClientFileUpload: true,
-
-// Uncomment to route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-// This can increase your server load as well as your hosting bill.
-// Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-// side errors will fail.
-// tunnelRoute: "/monitoring",
-
-// Automatically tree-shake Sentry logger statements to reduce bundle size
-disableLogger: true,
-
-// Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-// See the following for more information:
-// https://docs.sentry.io/product/crons/
-// https://vercel.com/docs/cron-jobs
-automaticVercelMonitors: true,
+  org: "squiblabs",
+  project: "javascript-nextjs",
+  
+  // Basic configuration
+  silent: true, // Silence build logs in production
+  debug: false, // Disable debug mode
+  
+  // Source maps configuration
+  sourcemaps: {
+    // Specific includes - first priority files for source mapping
+    assets: [
+      '.next/static/chunks/pages/**',
+      '.next/static/chunks/app/**',
+      '.next/static/chunks/main*.js',
+      '.next/static/chunks/webpack*.js',
+      '.next/static/chunks/framework*.js',
+      'static/chunks/pages/**',
+      'static/chunks/app/**',
+      'static/chunks/main*.js',
+      'static/chunks/webpack*.js',
+      'static/chunks/framework*.js',
+    ],
+    
+    // Files to ignore - reduce noise and prevent errors
+    ignore: [
+      'node_modules/**',
+      '.next/cache/**',
+      'standalone/**',
+      '**/*.test.*',
+      '**/*.spec.*',
+    ],
+    
+    // Make sure this is false to enable sourcemap uploading
+    disable: false,
+    
+    // Upload source maps then delete them for security
+    deleteSourcemapsAfterUpload: true,
+  },
+  
+  // Include Next.js framework code for better debugging
+  widenClientFileUpload: true,
+  
+  // Performance settings
+  disableLogger: true, // Disable sentry logger in client code for better performance
+  
+  // Other settings
+  automaticVercelMonitors: false,
 });

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm sentry:sourcemaps",
+    "build": "pnpm clean && NODE_OPTIONS='--max_old_space_size=8192' next build && SENTRY_LOG_LEVEL=error pnpm sentry:sourcemaps",
     "build:fast": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:local": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:with-types": "NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm type-check:fast",
@@ -16,7 +16,8 @@
     "type-check:fast": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --preserveWatchOutput",
     "type-check:verbose": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --verbose --traceResolution --listFiles",
     "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck",
-    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org squiblabs --project javascript-nextjs .next && sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next"
+    "clean": "rm -rf .next",
+    "sentry:sourcemaps": "SENTRY_LOG_LEVEL=error sentry-cli sourcemaps inject .next > /dev/null 2>&1 && SENTRY_LOG_LEVEL=error sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next > /dev/null 2>&1"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
