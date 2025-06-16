@@ -93,6 +93,7 @@ export default withSentryConfig(nextConfig, {
       '**/*.spec.*',
       '**/webpack/**',
     ],
+
     // Only upload your app's source maps, not dependencies
     assets: [
       '.next/static/chunks/app',
@@ -107,8 +108,8 @@ export default withSentryConfig(nextConfig, {
   // Tree-shake Sentry logger
   disableLogger: true,
   
-  // Don't widen file upload (keeps it lightweight)
-  widenClientFileUpload: false,
+  // Include Next.js internal code for better sourcemaps
+  widenClientFileUpload: true,
   
   // Disable automatic monitors for lightweight setup
   automaticVercelMonitors: false,
