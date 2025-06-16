@@ -80,16 +80,16 @@ COPY express-api/tsconfig.json ./express-api/tsconfig.json
 COPY packages/db/src ./packages/db/src  
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 
-# Copy tokenizer vocabulary file to both potential locations
-COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
-COPY express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json ./express-api/src/character/refinement/newLoop/tokenizer/bert-base-uncased-tokenizer.json
+# # Copy tokenizer vocabulary file to both potential locations
+# COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
+# COPY express-api/src/character/bert/bert-base-uncased-tokenizer.json ./express-api/src/character/bert/bert-base-uncased-tokenizer.json
 
 # Build the TypeScript code
 WORKDIR /app/packages/db
-RUN tsc || echo "No tsconfig found in packages/db, skipping build"
+RUN tsc
 
 WORKDIR /app/express-api  
-RUN tsc || pnpm run build || echo "Build failed, but continuing"
+RUN pnpm run build
 
 # Give ownership of the entire app directory to pptruser BEFORE switching users
 RUN chown -R pptruser:pptruser /app
@@ -114,8 +114,8 @@ EXPOSE 8080
 # Create .env file if it doesn't exist (for development)
 RUN echo "# Environment variables are set via docker-compose" > .env
 
-# Start the application
-CMD ["pnpm", "dev"]
+# Start the application in production mode
+CMD ["pnpm", "start"]
 
 # Alternative: For development mode (runs TypeScript directly), use:
 # CMD ["pnpm", "dev"]

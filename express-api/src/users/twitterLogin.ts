@@ -1,5 +1,6 @@
 import puppeteer from "puppeteer-extra"
 import { Browser, Page, ElementHandle } from "puppeteer"
+import { PROXY_LIST } from "../data/twitter-proxies"
 
 // Type definitions
 interface VerificationOptions {
@@ -64,11 +65,9 @@ export async function verifyTwitterCredentials(
   let browser: Browser | null = null
   let page: Page | null = null
   const cookies = options.cookies
-  let currentProxy = options.proxy
-  const userAgent = options.userAgent
+  const randomProxy = PROXY_LIST[Math.floor(Math.random() * PROXY_LIST.length)]
+  let currentProxy = randomProxy as string | undefined
   const sessionId = Math.random().toString(36).substring(7)
-  const proxies = options.proxies || []
-  let currentProxyIndex = 0
 
   /**
    * Generate realistic browser fingerprint
@@ -125,11 +124,8 @@ export async function verifyTwitterCredentials(
    * Get next proxy in rotation
    */
   function getNextProxy(): string | null {
-    if (!proxies.length) return null
-
-    const proxyUrl = proxies[currentProxyIndex]
-    currentProxyIndex = (currentProxyIndex + 1) % proxies.length
-    return proxyUrl
+    // gets a random proxy from the list
+    return PROXY_LIST[Math.floor(Math.random() * PROXY_LIST.length)]
   }
 
   /**
