@@ -30,6 +30,7 @@ import {
 const generatedPostSchema = z.array(
   z.array(
     z.object({
+      id: z.string(),
       adjectiveExamples: z.array(z.string()),
       selectedAdjective: z.string(),
       topic: z.string(),
@@ -45,6 +46,7 @@ const generatedPostSchema = z.array(
 const generatedReplySchema = z.array(
   z.array(
     z.object({
+      id: z.string(),
       adjectiveExamples: z.array(z.string()),
       selectedAdjective: z.string(),
       topic: z.string(),
@@ -59,6 +61,7 @@ const generatedReplySchema = z.array(
 )
 
 export type GeneratedPosts = {
+  id: string
   adjectiveExamples: string[]
   selectedAdjective: string
   topic: string
@@ -70,6 +73,7 @@ export type GeneratedPosts = {
 }[]
 
 export type GeneratedReplies = {
+  id: string
   adjectiveExamples: string[]
   selectedAdjective: string
   topic: string
@@ -107,7 +111,7 @@ export default function CurationClient() {
           await getPosts()
           return
         }
-        const storageParsed = JSON.parse(posts) as GeneratedPosts
+        const storageParsed = JSON.parse(posts) as GeneratedPosts[]
         const parsedPosts = generatedPostSchema.safeParse(storageParsed)
         if (parsedPosts.success) {
           const isCompleted = parsedPosts.data.every((post) =>
@@ -117,12 +121,7 @@ export default function CurationClient() {
             ...prev,
             posts: isCompleted,
           }))
-
-          // Split data into 5 arrays of 6 items each
-          const chunkedData = Array.from({ length: 5 }, (_, i) =>
-            parsedPosts.data.slice(i * 6, (i + 1) * 6)
-          )
-          setPostWithFeedback(chunkedData as unknown as GeneratedPosts[])
+          setPostWithFeedback(parsedPosts.data as GeneratedPosts[])
         } else {
           console.error(parsedPosts.error)
           await getPosts()
@@ -162,7 +161,7 @@ export default function CurationClient() {
           await getReplies()
           return
         }
-        const storageParsed = JSON.parse(replies) as GeneratedReplies
+        const storageParsed = JSON.parse(replies) as GeneratedReplies[]
         const parsedReplies = generatedReplySchema.safeParse(storageParsed)
         if (parsedReplies.success) {
           const isCompleted = parsedReplies.data.every((reply) =>
@@ -172,10 +171,7 @@ export default function CurationClient() {
             ...prev,
             replies: isCompleted,
           }))
-          const chunkedData = Array.from({ length: 5 }, (_, i) =>
-            parsedReplies.data.slice(i * 6, (i + 1) * 6)
-          )
-          setReplyWithFeedback(chunkedData as unknown as GeneratedReplies[])
+          setReplyWithFeedback(parsedReplies.data as GeneratedReplies[])
         } else {
           console.error(parsedReplies.error)
           await getReplies()

@@ -1,5 +1,5 @@
 import React, { Dispatch, SetStateAction, useRef, useState } from "react"
-import { GeneratedPosts, GeneratedReplies } from "../curation-client"
+import { GeneratedPosts } from "../curation-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/utils/toast"
@@ -8,6 +8,7 @@ import { UserIcon } from "lucide-react"
 interface PostFormCardProps {
   type: "post" | "reply"
   post: {
+    id: string
     adjectiveExamples: string[]
     selectedAdjective: string
     topic: string
@@ -49,7 +50,7 @@ export default function PostFormCard({
       return prev.map((p, index) =>
         index === currentViewIndex
           ? p.map((item) =>
-              item.thought === post.thought && item.post === post.post
+              item.id === post.id
                 ? { ...item, feedback, approved: false }
                 : item
             )
@@ -64,7 +65,7 @@ export default function PostFormCard({
       return prev.map((p, index) =>
         index === currentViewIndex
           ? p.map((item) =>
-              item.thought === post.thought && item.post === post.post
+              item.id === post.id
                 ? { ...item, approved: true, feedback: null }
                 : item
             )
@@ -79,7 +80,7 @@ export default function PostFormCard({
       return prev.map((p, index) =>
         index === currentViewIndex
           ? p.map((item) =>
-              item.thought === post.thought && item.post === post.post
+              item.id === post.id
                 ? { ...item, approved: null, feedback: null }
                 : item
             )
@@ -100,7 +101,9 @@ export default function PostFormCard({
                 </div>
                 <p className="text-[15px] font-medium">Other user</p>
               </div>
-              <p className="whitespace-pre">{post.replyingTo}</p>
+              <p className="whitespace-pre-wrap">
+                {post.replyingTo?.replace(/\\n/g, "\n")}
+              </p>
             </div>
           )}
           <div
@@ -112,7 +115,9 @@ export default function PostFormCard({
               </div>
               <p className="text-[15px] font-medium">You</p>
             </div>
-            <p className="whitespace-pre">{post.post}</p>
+            <p className="whitespace-pre-wrap">
+              {post.post.replace(/\\n/g, "\n")}
+            </p>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -120,7 +125,7 @@ export default function PostFormCard({
             {post.selectedAdjective}
           </span>
         </div>
-        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre">
+        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre-wrap">
           {post.thought}
         </p>
       </div>

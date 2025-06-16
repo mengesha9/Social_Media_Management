@@ -1,10 +1,10 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { v4 as uuidv4 } from "uuid"
 import { db, postFeedbackTable, sql } from "@squib/db"
 
 type GeneratedFeedback = {
+  id: string
   adjectiveExamples: string[]
   selectedAdjective: string
   topic: string
@@ -27,7 +27,7 @@ export const updatePostFeedback = async (
   const feedbackFlattened = Object.values(postFeedback)
     .flat()
     .map((post) => ({
-      id: `${post.post}-${post.thought}-${uuidv4()}`,
+      id: post.id,
       userId: user.id,
       type,
       // @ts-ignore

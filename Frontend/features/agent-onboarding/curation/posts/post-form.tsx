@@ -251,7 +251,7 @@ export default function PostForm({
                 {postWithFeedback[currentViewIndex].map((post) => (
                   <PostFormCard
                     type={type}
-                    key={`${post.post}-${post.thought}`}
+                    key={post.id}
                     post={post}
                     setPostWithFeedback={setPostWithFeedback}
                     currentViewIndex={currentViewIndex}
