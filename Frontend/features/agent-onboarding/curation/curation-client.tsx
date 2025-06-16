@@ -1,6 +1,5 @@
 "use client"
 import Logo from "@/components/interface/logo"
-import { fetchGeneratedPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
