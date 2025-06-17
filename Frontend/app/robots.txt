@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /llms.txt
 
 # Sitemap
 Sitemap: https://www.heysquib.com/sitemap.xml
@@ -9,3 +10,6 @@ Disallow: /api/
 Disallow: /_next/
 Disallow: /admin/
 Disallow: /testing/ 
+Disallow: /accounts/sign-in
+Disallow: /accounts/sign-up
+Disallow: /accounts/forgot-password
