@@ -48,7 +48,7 @@ Tag us immediately if:
 Persona by Squib is built to **learn from you**.  
 Please:
 
-- Share regular feedback during your first 2–4 weeks
+- Share regular feedback during your first 2-4 weeks
 - Flag content that doesn't feel right
 - Update us on shifts in your brand voice, product positioning, or funnel goals
 
@@ -74,4 +74,4 @@ Coming soon:
 Get started today:
 
 Book a demo → [Schedule a demo](https://cal.com/team/squib/demo)  
-Sign up and create your account → [Create a account](https://app.heysquib.com/accounts/sign-up/)
+Sign up and create your account → [Create an account](https://heysquib.com/accounts/sign-up)

@@ -41,7 +41,7 @@ Persona agents are built to assist or replace manual social media work for lean 
   * Competitor intelligence features
   * Early adopter discounts available for Cohort 1.
 
-* [Sign Up / Create Account](https://app.heysquib.com/accounts/sign-up): Start the onboarding process.
+* [Sign Up / Create Account](https://heysquib.com/accounts/sign-up): Start the onboarding process.
 
 * [Schedule a Demo](https://cal.com/team/squib/demo): Book a demo with the team.
 
@@ -69,7 +69,7 @@ Persona agents are built to assist or replace manual social media work for lean 
 
 ## Platform Access
 
-* [Web Platform](https://app.heysquib.com): Main interface to manage your Persona agent.
+* [Web Platform](https://heysquib.com): Main interface to manage your Persona agent.
 * **Mobile:** Optimized for web and responsive on mobile.
 * **Slack:** Dedicated Slack Connect channel provided during onboarding.
 
