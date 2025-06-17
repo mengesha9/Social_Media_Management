@@ -27,7 +27,7 @@ During the demo:
 
 When you're ready to move forward:
 
-[Sign up and create your account →](https://app.heysquib.com/accounts/sign-up/)
+[Sign up and create your account →](https://heysquib.com/accounts/sign-up)
 
 Once you create your account, you'll be able to:
 
@@ -58,4 +58,4 @@ If you have any questions before signing up, feel free to reach out:
 Get started today:
 
 Book a demo → [Schedule a demo](https://cal.com/team/squib/demo)  
-Sign up and create your account → [Create a account](https://app.heysquib.com/accounts/sign-up/)
+Sign up and create your account → [Create an account](https://heysquib.com/accounts/sign-up)
