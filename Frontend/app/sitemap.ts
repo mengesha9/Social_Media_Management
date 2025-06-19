@@ -1,76 +1,58 @@
 import { getBlogPosts } from "@/fetches/blog/blog-fetches"
 import { MetadataRoute } from "next"
 
+interface RouteInfo {
+  path: string
+  changeFrequency: MetadataRoute.Sitemap[0]["changeFrequency"]
+  priority: number
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://heysquib.com"
 
-  const homepage: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
+  // Static routes with custom metadata
+  const staticRoutes: RouteInfo[] = [
+    { path: "", changeFrequency: "daily", priority: 1.0 },
+    { path: "/llms.txt", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/blog", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/docs", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   ]
 
-  const contentHubs: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-  ]
+  // Discover dynamic routes (you can extend this to fetch from database)
+  const dynamicRoutes: RouteInfo[] = await getDynamicRoutes()
 
-  const corePages: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-  ]
+  // Combine all routes
+  const allRoutes = [...staticRoutes, ...dynamicRoutes]
 
-  const llmsPages: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/llms.txt`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-  ]
+  return allRoutes.map((route) => ({
+    url: `${baseUrl}${route.path}`,
+    lastModified: new Date(),
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }))
+}
 
-  const { data: posts } = await getBlogPosts(100) // will need to update if we have more blogs
-  const blogPages: MetadataRoute.Sitemap = posts
-    ? posts.map((post) => ({
-        url: `${baseUrl}/blog/${post.slug}`,
-        lastModified: post.publishedAt || new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.64,
-      }))
-    : []
+async function getDynamicRoutes(): Promise<RouteInfo[]> {
+  const routes: RouteInfo[] = []
 
-  const legalPages: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-  ]
+  try {
+    const blogPosts = await getBlogPosts(100)
+    if (!blogPosts.data || blogPosts.error) {
+      return routes
+    }
+    blogPosts.data.forEach((post) => {
+      routes.push({
+        path: `/blog/${post.slug}`,
+        changeFrequency: "weekly",
+        priority: 0.6,
+      })
+    })
+  } catch (error) {
+    console.error("Error fetching dynamic routes:", error)
+  }
 
-  return [
-    ...homepage,
-    ...contentHubs,
-    ...corePages,
-    ...llmsPages,
-    ...blogPages,
-    ...legalPages,
-  ]
+  return routes
 }

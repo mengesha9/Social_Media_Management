@@ -1,7 +1,7 @@
 import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
-import { PROXY_LIST } from "./proxies"
-import { COOKIE_LIST } from "./cookies"
 import { db, sql, tweetDumpTable } from "@squib/db"
+import { PROXY_LIST } from "../data/twitter-proxies"
+import { COOKIE_LIST } from "../data/twitter-cookies"
 
 export const crawlTimeline = async (
   userId: string,
@@ -23,6 +23,11 @@ export const crawlTimeline = async (
   let tweets: Tweet[] = []
   let cursors: string[] = []
 
+  // Retry logic variables
+  let consecutiveFailures = 0
+  const MAX_CONSECUTIVE_FAILURES = 3
+  const REQUEST_TIMEOUT = 30000 // 30 seconds
+
   console.log(
     `[Loop] Going to get up to [${MAX_TWEETS}] tweets for user [${userId}]`
   )
@@ -32,18 +37,60 @@ export const crawlTimeline = async (
     console.log(
       `[Loop] Starting fetch for user [${userId}] with [${tweets.length}] tweets stored`
     )
+
     try {
-      timeline = await rettiwt.user.timeline(
-        userId,
-        20,
-        cursors.length > 0 ? cursors[cursors.length - 1] : undefined
-      )
+      // Wrap the request with timeout logic
+      timeline = await Promise.race([
+        rettiwt.user.timeline(
+          userId,
+          20,
+          cursors.length > 0 ? cursors[cursors.length - 1] : undefined
+        ),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error("Request timeout after 30 seconds")),
+            REQUEST_TIMEOUT
+          )
+        ),
+      ])
+
+      // Success - reset consecutive failure counter
+      if (consecutiveFailures > 0) {
+        console.log(
+          `[Loop] Request succeeded after ${consecutiveFailures} previous failures for user [${userId}]`
+        )
+        consecutiveFailures = 0
+      }
     } catch (error) {
+      consecutiveFailures++
       console.error(
-        `[BREAKING LOOP] Error with cookie: ${COOKIE_LIST[randomCookieIndex]} and proxy: ${PROXY_LIST[randomProxyIndex]}`
+        `[Loop] Error ${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES} for user [${userId}]: ${error instanceof Error ? error.message : "Unknown error"}`
       )
-      break
+      console.error(
+        `[Loop] Failed with cookie index: ${randomCookieIndex} and proxy index: ${randomProxyIndex}`
+      )
+
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        console.error(
+          `[BREAKING LOOP] Maximum consecutive failures (${MAX_CONSECUTIVE_FAILURES}) reached for user [${userId}]`
+        )
+        break
+      }
+
+      // Swap cookie and proxy for retry
+      randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
+      randomProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
+      rettiwt.apiKey = COOKIE_LIST[randomCookieIndex]
+      rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
+
+      console.log(
+        `[Loop] Swapping to new cookie index: ${randomCookieIndex} and proxy index: ${randomProxyIndex} for retry attempt ${consecutiveFailures}`
+      )
+
+      // Continue to next iteration for retry
+      continue
     }
+
     const filteredTimeline = timeline.list.filter(
       (tweet) => tweet.id !== pinnedTweet
     )

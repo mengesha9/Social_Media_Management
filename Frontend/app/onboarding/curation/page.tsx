@@ -1,6 +1,16 @@
-import CurationClient from "@/features/agent-onboarding/curation/curation-client"
+import CurationClient, {
+  GeneratedReplies,
+  GeneratedPosts,
+} from "@/features/agent-onboarding/curation/curation-client"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { charactersTable, db, eq } from "@squib/db"
+import {
+  and,
+  charactersTable,
+  db,
+  desc,
+  eq,
+  TEMP_postFeedbackDisplayTable,
+} from "@squib/db"
 import { notFound } from "next/navigation"
 
 const checkIfCharacterExists = async (userId: string) => {
@@ -28,5 +38,50 @@ export default async function page() {
     return <div>Character has not been created</div>
   }
 
-  return <CurationClient />
+  const posts = await db.query.TEMP_postFeedbackDisplayTable.findMany({
+    where: and(
+      eq(TEMP_postFeedbackDisplayTable.userId, user.id),
+      eq(TEMP_postFeedbackDisplayTable.type, "post")
+    ),
+    limit: 45,
+    orderBy: desc(TEMP_postFeedbackDisplayTable.createdAt),
+  })
+  const replies = await db.query.TEMP_postFeedbackDisplayTable.findMany({
+    where: and(
+      eq(TEMP_postFeedbackDisplayTable.userId, user.id),
+      eq(TEMP_postFeedbackDisplayTable.type, "reply")
+    ),
+    limit: 45,
+    orderBy: desc(TEMP_postFeedbackDisplayTable.createdAt),
+  })
+
+  // make a 2d array of for posts, with 6 items in each array
+  const postsByTopic = posts.reduce((acc, post, index) => {
+    if (index % 6 === 0) {
+      acc.push([])
+    }
+    acc[acc.length - 1].push({
+      ...post,
+      type: "post",
+      feedback: null as string | null,
+      approved: null as boolean | null,
+    })
+    return acc
+  }, [] as GeneratedPosts[])
+
+  const repliesByTopic = replies.reduce((acc, reply, index) => {
+    if (index % 3 === 0) {
+      acc.push([])
+    }
+    acc[acc.length - 1].push({
+      ...reply,
+      type: "reply",
+      replyingTo: reply.replyingTo || "",
+      feedback: null as string | null,
+      approved: null as boolean | null,
+    })
+    return acc
+  }, [] as GeneratedReplies[])
+
+  return <CurationClient posts={postsByTopic} replies={repliesByTopic} />
 }

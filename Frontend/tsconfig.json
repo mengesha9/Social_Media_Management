@@ -13,23 +13,37 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": false,
+
     "plugins": [
       {
         "name": "next"
       }
     ],
+
     "baseUrl": "",
+
     "paths": {
       "@/*": ["*"],
       "@squib/db": ["../packages/db/dist"]
     },
+
     "preserveWatchOutput": true,
     "assumeChangesOnlyAffectDirectDependencies": true,
     "importsNotUsedAsValues": "remove",
     "verbatimModuleSyntax": false,
     "maxNodeModuleJsDepth": 1,
     "useDefineForClassFields": true,
-    "exactOptionalPropertyTypes": false
+    "exactOptionalPropertyTypes": false,
+    "sourceMap": true,
+    "inlineSources": true,
+
+    // Set `sourceRoot` to  "/" to strip the build path prefix
+    // from generated source code references.
+    // This improves issue grouping in Sentry.
+    // Set `sourceRoot` to  "/" to strip the build path prefix
+    // from generated source code references.
+    // This improves issue grouping in Sentry.
+    "sourceRoot": "/"
   },
   "include": [
     "next-env.d.ts",

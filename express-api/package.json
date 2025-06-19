@@ -5,9 +5,9 @@
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
-    "start": "node dist/index.js",
+    "start": "node dist/express-api/src/index.js",
     "dev": "nodemon --exec tsx watch --clear-screen=false src/index.ts",
-    "build": "tsc",
+    "build": "tsc && tsc-alias",
     "test:evaluation": "tsx src/character/refinement/tests/testEvaluation.ts",
     "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts"
   },
@@ -50,6 +50,7 @@
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.8.16",
     "typescript": "^5.3.3"
   }
 }
