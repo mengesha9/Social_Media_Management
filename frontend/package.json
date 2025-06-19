@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "pnpm clean && next build && SENTRY_LOG_LEVEL=error pnpm sentry:sourcemaps",
+    "build": "next build && SENTRY_LOG_LEVEL=error pnpm sentry:sourcemaps",
     "build:fast": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:local": "NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:with-types": "NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm type-check:fast",

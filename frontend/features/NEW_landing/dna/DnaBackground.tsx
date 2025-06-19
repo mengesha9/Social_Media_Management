@@ -27,7 +27,7 @@ const DNA_CONFIG = {
     backgroundColor: 0x000000, // Black background
   },
   debounceMs: 150, // Debounce time for resize events
-  transitionDurationMs: 500, // Duration for color transitions when switching modes
+  transitionDurationMs: 350, // Duration for color transitions when switching modes
 }
 
 // Type definitions

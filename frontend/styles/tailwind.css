@@ -309,11 +309,14 @@
   }
 }
 
-html.changing-color-override * {
+body.changing-color-override,
+body.changing-color-override *,
+body.changing-color-override *::before,
+body.changing-color-override *::after {
   transition:
-    background-color 0.4s ease-out,
-    color 0.4s ease-out,
-    border-color 0.4s ease-out,
-    fill 0.4s ease-out,
-    stroke 0.4s ease-out !important;
+    background-color 0.35s linear,
+    color 0.35s linear,
+    border-color 0.35s linear,
+    fill 0.35s linear,
+    stroke 0.35s linear !important;
 }
