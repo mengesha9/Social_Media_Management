@@ -11,7 +11,6 @@ import {
   MenuIcon,
 } from "lucide-react"
 import React, { SetStateAction, useEffect, useState } from "react"
-import { z } from "zod"
 import PostForm from "./posts/post-form"
 import {
   Drawer,
@@ -25,39 +24,6 @@ import {
   AGENT_API_GENERATE_POSTS_URL,
   AGENT_API_GENERATE_REPLIES_URL,
 } from "@/constants/api"
-
-const generatedPostSchema = z.array(
-  z.array(
-    z.object({
-      id: z.string(),
-      adjectiveExamples: z.array(z.string()),
-      selectedAdjective: z.string(),
-      topic: z.string(),
-      post: z.string(),
-      thought: z.string(),
-      type: z.literal("post"),
-      approved: z.boolean().nullable(),
-      feedback: z.string().nullable(),
-    })
-  )
-)
-
-const generatedReplySchema = z.array(
-  z.array(
-    z.object({
-      id: z.string(),
-      adjectiveExamples: z.array(z.string()),
-      selectedAdjective: z.string(),
-      topic: z.string(),
-      replyingTo: z.string(),
-      post: z.string(),
-      thought: z.string(),
-      type: z.literal("reply"),
-      approved: z.boolean().nullable(),
-      feedback: z.string().nullable(),
-    })
-  )
-)
 
 export type GeneratedPosts = {
   id: string
@@ -84,7 +50,13 @@ export type GeneratedReplies = {
   approved: boolean | null
 }[]
 
-export default function CurationClient() {
+export default function CurationClient({
+  posts,
+  replies,
+}: {
+  posts: GeneratedPosts[]
+  replies: GeneratedReplies[]
+}) {
   const [currentView, setCurrentView] = useState<
     "posts" | "replies" | "schedule"
   >("posts")
@@ -97,59 +69,59 @@ export default function CurationClient() {
 
   const [postWithFeedback, setPostWithFeedback] = useState<
     GeneratedPosts[] | "loading" | "error"
-  >("loading")
+  >(posts)
   const [replyWithFeedback, setReplyWithFeedback] = useState<
     GeneratedReplies[] | "loading" | "error"
-  >("loading")
+  >(replies)
 
-  useEffect(() => {
-    const getPosts = async () => {
-      try {
-        const response = await fetchWithAuthClient(
-          AGENT_API_GENERATE_POSTS_URL,
-          {
-            method: "POST",
-          }
-        )
-        if (!response.ok) {
-          console.error(response)
-          setPostWithFeedback("error")
-          return
-        }
-        const data = await response.json()
-        setPostWithFeedback(data.posts as GeneratedPosts[])
-        console.log(data.posts)
-      } catch (error) {
-        console.error("Error fetching posts:", error)
-        setPostWithFeedback("error")
-      }
-    }
+  // useEffect(() => {
+  //   const getPosts = async () => {
+  //     try {
+  //       const response = await fetchWithAuthClient(
+  //         AGENT_API_GENERATE_POSTS_URL,
+  //         {
+  //           method: "POST",
+  //         }
+  //       )
+  //       if (!response.ok) {
+  //         console.error(response)
+  //         setPostWithFeedback("error")
+  //         return
+  //       }
+  //       const data = await response.json()
+  //       setPostWithFeedback(data.posts as GeneratedPosts[])
+  //       console.log(data.posts)
+  //     } catch (error) {
+  //       console.error("Error fetching posts:", error)
+  //       setPostWithFeedback("error")
+  //     }
+  //   }
 
-    const getReplies = async () => {
-      try {
-        const response = await fetchWithAuthClient(
-          AGENT_API_GENERATE_REPLIES_URL,
-          {
-            method: "POST",
-          }
-        )
-        if (!response.ok) {
-          console.error(response)
-          setReplyWithFeedback("error")
-          return
-        }
-        const data = await response.json()
-        setReplyWithFeedback(data.replies as GeneratedReplies[])
-        console.log(data.replies)
-      } catch (error) {
-        console.error("Error fetching replies:", error)
-        setReplyWithFeedback("error")
-      }
-    }
+  //   const getReplies = async () => {
+  //     try {
+  //       const response = await fetchWithAuthClient(
+  //         AGENT_API_GENERATE_REPLIES_URL,
+  //         {
+  //           method: "POST",
+  //         }
+  //       )
+  //       if (!response.ok) {
+  //         console.error(response)
+  //         setReplyWithFeedback("error")
+  //         return
+  //       }
+  //       const data = await response.json()
+  //       setReplyWithFeedback(data.replies as GeneratedReplies[])
+  //       console.log(data.replies)
+  //     } catch (error) {
+  //       console.error("Error fetching replies:", error)
+  //       setReplyWithFeedback("error")
+  //     }
+  //   }
 
-    getPosts()
-    getReplies()
-  }, [])
+  //   getPosts()
+  //   getReplies()
+  // }, [])
 
   const handleViewChange = (view: "posts" | "replies" | "schedule") => {
     setIsAnimatingOut(true)
