@@ -47,6 +47,9 @@ export default async function generateCharacterWithPosts(user: UserInfo) {
         post: [],
       },
     })
+    return {
+      error: "Error getting users timeline",
+    }
   }
 
   const { data: filteredTweets, error: filteredTweetsError } =

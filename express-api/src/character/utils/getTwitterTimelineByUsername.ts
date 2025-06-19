@@ -49,7 +49,7 @@ export default async function getTwitterTimelineByUsername(
       : null
 
     const { tweets, cursors } = await crawlTimeline(userId, pinnedTweetId, {
-      limit: username === targetUsername ? 1000 : 500,
+      limit: username === targetUsername ? 750 : 250,
     })
 
     const firstFormatStep = tweets
