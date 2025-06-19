@@ -3,6 +3,7 @@ import Script from "next/script"
 import type { Metadata } from "next"
 import LandingHeader from "@/features/NEW_landing/header/landing-header"
 import LandingHero from "@/features/NEW_landing/landing-hero"
+import LandingFeatures from "@/features/NEW_landing/landing-features"
 
 // Structured data for Software Application
 const softwareApplicationData = {
@@ -86,8 +87,9 @@ export default function Home() {
 
       {/* // ! start of new landing page */}
       <LandingHeader />
-      <main className="px-4">
+      <main>
         <LandingHero />
+        <LandingFeatures />
       </main>
     </>
   )

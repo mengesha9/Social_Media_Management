@@ -8,6 +8,7 @@
 
   --breakpoint-3xl: 2200px;
 
+  --breakpoint-xs: 520px;
   --breakpoint-2xs: 400px;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -306,4 +307,13 @@
     width: var(--radix-dropdown-menu-trigger-width);
     max-height: var(--radix-dropdown-menu-content-available-height);
   }
+}
+
+html.changing-color-override * {
+  transition:
+    background-color 0.4s ease-out,
+    color 0.4s ease-out,
+    border-color 0.4s ease-out,
+    fill 0.4s ease-out,
+    stroke 0.4s ease-out !important;
 }
