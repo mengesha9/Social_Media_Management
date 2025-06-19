@@ -55,6 +55,13 @@ export default async function page() {
     orderBy: desc(TEMP_postFeedbackDisplayTable.createdAt),
   })
 
+  if (replies.length === 0) {
+    return <div>No replies found</div>
+  }
+  if (posts.length === 0) {
+    return <div>No posts found</div>
+  }
+
   // make a 2d array of for posts, with 6 items in each array
   const postsByTopic = posts.reduce((acc, post, index) => {
     if (index % 6 === 0) {
