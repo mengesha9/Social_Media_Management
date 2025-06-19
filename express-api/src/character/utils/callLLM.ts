@@ -1,7 +1,11 @@
 import { LLMProvider } from "../../data/CONFIG-character-build"
 import getModelApi from "./getModelApi"
 
-export default async function callLLM(prompt: string, model: LLMProvider) {
+export default async function callLLM(
+  prompt: string,
+  model: LLMProvider,
+  maxTokens: number = 2000
+) {
   try {
     const { data: client, error: clientError } = await getModelApi(model)
     if (clientError || !client) {
@@ -15,7 +19,7 @@ export default async function callLLM(prompt: string, model: LLMProvider) {
         response = await client.chat.completions.create({
           model: "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
           messages: [{ role: "user", content: prompt }],
-          max_tokens: 2000,
+          max_tokens: maxTokens,
           temperature: 0.7,
         })
         return response.choices[0]?.message?.content?.trim()
@@ -23,7 +27,7 @@ export default async function callLLM(prompt: string, model: LLMProvider) {
       case "anthropic":
         response = await client.messages.create({
           model: "claude-sonnet-4-20250514",
-          max_tokens: 2000,
+          max_tokens: maxTokens,
           temperature: 0.7,
           messages: [{ role: "user", content: prompt }],
         })
@@ -33,7 +37,7 @@ export default async function callLLM(prompt: string, model: LLMProvider) {
         response = await client.chat.completions.create({
           model: "gpt-4o",
           messages: [{ role: "user", content: prompt }],
-          max_tokens: 2000,
+          max_tokens: maxTokens,
           temperature: 0.7,
         })
         return response.choices[0]?.message?.content?.trim()

@@ -17,6 +17,26 @@ import generateImprovements from "./generateImprovements"
 // Global embedding cache
 const embeddingCache = new Map<string, number[]>()
 
+// Utility function to shuffle array
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  return shuffled
+}
+
+// Tweet selection state for rotation
+type TweetSelectionState = {
+  mainUserTweets: string[]
+  mainUserUsedIndices: Set<number>
+  additionalUserTweets: { [userIndex: number]: string[] }
+  additionalUserUsedIndices: { [userIndex: number]: Set<number> }
+  currentMainUserTweets: string[]
+  currentAdditionalUserTweets: { [userIndex: number]: string[] }
+}
+
 export type TrainingMetrics = {
   authenticityScore: number // 0-10 how authentic the posts sound
   styleConsistency: number // 0-10 how consistent the style is
@@ -46,6 +66,182 @@ type TrainingIteration = {
   generatedSamples: string[]
 }
 
+// Initialize tweet selection state
+function initializeTweetSelection(
+  realData: RettiwtScrapeResult[],
+  config: RefinementConfig
+): TweetSelectionState {
+  const mainUser = realData[0]
+  const additionalUsers = realData.slice(1)
+
+  const tweetsPerAdditionalUser = config.tweetsPerAdditionalUser
+  const totalAdditionalTweets = additionalUsers.length * tweetsPerAdditionalUser
+  const mainUserTweetCount =
+    config.maxRealPostsForEvaluation - totalAdditionalTweets
+
+  console.log(
+    `🔄 Tweet distribution: ${mainUserTweetCount} from main user, ${tweetsPerAdditionalUser} each from ${additionalUsers.length} additional users (${totalAdditionalTweets} total)`
+  )
+
+  const state: TweetSelectionState = {
+    mainUserTweets: mainUser.contentStrings,
+    mainUserUsedIndices: new Set(),
+    additionalUserTweets: {},
+    additionalUserUsedIndices: {},
+    currentMainUserTweets: [],
+    currentAdditionalUserTweets: {},
+  }
+
+  // Initialize additional users
+  additionalUsers.forEach((user, index) => {
+    state.additionalUserTweets[index] = user.contentStrings
+    state.additionalUserUsedIndices[index] = new Set()
+    state.currentAdditionalUserTweets[index] = []
+  })
+
+  // Select initial tweets
+  selectInitialTweets(state, config)
+
+  return state
+}
+
+// Select initial tweets for the first iteration
+function selectInitialTweets(
+  state: TweetSelectionState,
+  config: RefinementConfig
+) {
+  const additionalUsers = Object.keys(state.additionalUserTweets).map((k) =>
+    parseInt(k)
+  )
+  const tweetsPerAdditionalUser = config.tweetsPerAdditionalUser
+  const totalAdditionalTweets = additionalUsers.length * tweetsPerAdditionalUser
+  const mainUserTweetCount =
+    config.maxRealPostsForEvaluation - totalAdditionalTweets
+
+  // Select tweets from main user
+  const availableMainTweets = state.mainUserTweets.length
+  const mainTweetIndices = shuffleArray(
+    Array.from({ length: availableMainTweets }, (_, i) => i)
+  ).slice(0, mainUserTweetCount)
+
+  state.currentMainUserTweets = mainTweetIndices.map(
+    (i) => state.mainUserTweets[i]
+  )
+  mainTweetIndices.forEach((i) => state.mainUserUsedIndices.add(i))
+
+  // Select tweets from additional users
+  additionalUsers.forEach((userIndex) => {
+    const availableAdditionalTweets =
+      state.additionalUserTweets[userIndex].length
+    const additionalTweetIndices = shuffleArray(
+      Array.from({ length: availableAdditionalTweets }, (_, i) => i)
+    ).slice(0, tweetsPerAdditionalUser)
+
+    state.currentAdditionalUserTweets[userIndex] = additionalTweetIndices.map(
+      (i) => state.additionalUserTweets[userIndex][i]
+    )
+    additionalTweetIndices.forEach((i) =>
+      state.additionalUserUsedIndices[userIndex].add(i)
+    )
+  })
+}
+
+// Rotate tweets for the next iteration
+function rotateTweets(state: TweetSelectionState, config: RefinementConfig) {
+  const additionalUsers = Object.keys(state.additionalUserTweets).map((k) =>
+    parseInt(k)
+  )
+  const tweetsPerAdditionalUser = config.tweetsPerAdditionalUser
+  const totalAdditionalTweets = additionalUsers.length * tweetsPerAdditionalUser
+  const mainUserTweetCount =
+    config.maxRealPostsForEvaluation - totalAdditionalTweets
+
+  // For main user: remove 1/3 and replace with random tweets
+  const mainTweetsToReplace = Math.floor(state.currentMainUserTweets.length / 3)
+  const mainTweetsToKeep =
+    state.currentMainUserTweets.length - mainTweetsToReplace
+
+  // Keep random selection of current tweets
+  const shuffledCurrentMain = shuffleArray(state.currentMainUserTweets)
+  const keptMainTweets = shuffledCurrentMain.slice(0, mainTweetsToKeep)
+
+  // Get available unused tweets for main user
+  const unusedMainIndices = Array.from(
+    { length: state.mainUserTweets.length },
+    (_, i) => i
+  ).filter((i) => !state.mainUserUsedIndices.has(i))
+
+  // If we don't have enough unused tweets, reset some used ones
+  if (unusedMainIndices.length < mainTweetsToReplace) {
+    const neededTweets = mainTweetsToReplace - unusedMainIndices.length
+    const shuffledUsed = shuffleArray(Array.from(state.mainUserUsedIndices))
+    const tweetsToReuse = shuffledUsed.slice(0, neededTweets)
+    tweetsToReuse.forEach((i) => state.mainUserUsedIndices.delete(i))
+    unusedMainIndices.push(...tweetsToReuse)
+  }
+
+  // Select new tweets for main user
+  const newMainIndices = shuffleArray(unusedMainIndices).slice(
+    0,
+    mainTweetsToReplace
+  )
+  const newMainTweets = newMainIndices.map((i) => state.mainUserTweets[i])
+  newMainIndices.forEach((i) => state.mainUserUsedIndices.add(i))
+
+  state.currentMainUserTweets = [...keptMainTweets, ...newMainTweets]
+
+  // For additional users: replace 5 out of 10 tweets
+  additionalUsers.forEach((userIndex) => {
+    const tweetsToReplace = Math.floor(tweetsPerAdditionalUser / 2) // 5 out of 10
+    const tweetsToKeep = tweetsPerAdditionalUser - tweetsToReplace
+
+    // Keep random selection of current tweets
+    const shuffledCurrentAdditional = shuffleArray(
+      state.currentAdditionalUserTweets[userIndex]
+    )
+    const keptAdditionalTweets = shuffledCurrentAdditional.slice(
+      0,
+      tweetsToKeep
+    )
+
+    // Get available unused tweets for this additional user
+    const unusedAdditionalIndices = Array.from(
+      { length: state.additionalUserTweets[userIndex].length },
+      (_, i) => i
+    ).filter((i) => !state.additionalUserUsedIndices[userIndex].has(i))
+
+    // If we don't have enough unused tweets, reset some used ones
+    if (unusedAdditionalIndices.length < tweetsToReplace) {
+      const neededTweets = tweetsToReplace - unusedAdditionalIndices.length
+      const shuffledUsed = shuffleArray(
+        Array.from(state.additionalUserUsedIndices[userIndex])
+      )
+      const tweetsToReuse = shuffledUsed.slice(0, neededTweets)
+      tweetsToReuse.forEach((i) =>
+        state.additionalUserUsedIndices[userIndex].delete(i)
+      )
+      unusedAdditionalIndices.push(...tweetsToReuse)
+    }
+
+    // Select new tweets for this additional user
+    const newAdditionalIndices = shuffleArray(unusedAdditionalIndices).slice(
+      0,
+      tweetsToReplace
+    )
+    const newAdditionalTweets = newAdditionalIndices.map(
+      (i) => state.additionalUserTweets[userIndex][i]
+    )
+    newAdditionalIndices.forEach((i) =>
+      state.additionalUserUsedIndices[userIndex].add(i)
+    )
+
+    state.currentAdditionalUserTweets[userIndex] = [
+      ...keptAdditionalTweets,
+      ...newAdditionalTweets,
+    ]
+  })
+}
+
 export default async function refineCharacter(
   characterFile: CharacterFile,
   realData: RettiwtScrapeResult[],
@@ -67,22 +263,37 @@ export default async function refineCharacter(
     )
 
     const mainUser = realData[0]
-    const realPosts = mainUser.contentStrings.slice(
-      0,
-      config.maxRealPostsForEvaluation
-    )
+
+    // Initialize tweet selection state for rotation
+    const tweetSelection = initializeTweetSelection(realData, config)
+
     const iterations: TrainingIteration[] = []
     let previousScore = 0
 
     console.log(
-      `Training data: ${realPosts.length} real posts from @${mainUser.username}`
+      `Training data: ${config.maxRealPostsForEvaluation} total posts from @${mainUser.username} and ${realData.length - 1} additional accounts`
     )
 
     for (let i = 0; i < maxIterations; i++) {
       console.log(`\n[LOOP START] Starting iteration ${i + 1}/${maxIterations}`)
 
-      // Generate test posts with current character file
+      // Rotate tweets for this iteration (except for the first iteration)
+      if (i > 0) {
+        console.log(`🔄 Rotating tweets for iteration ${i + 1}...`)
+        rotateTweets(tweetSelection, config)
+      }
 
+      // Get current real posts for this iteration
+      const realPosts = [
+        ...tweetSelection.currentMainUserTweets,
+        ...Object.values(tweetSelection.currentAdditionalUserTweets).flat(),
+      ]
+
+      console.log(
+        `📊 Using ${realPosts.length} real posts (${tweetSelection.currentMainUserTweets.length} from main user, ${realPosts.length - tweetSelection.currentMainUserTweets.length} from additional users)`
+      )
+
+      // Generate test posts with current character file
       console.log(
         `Generating ${config.maxGeneratedPostsForEvaluation} test posts...`
       )
@@ -114,16 +325,16 @@ export default async function refineCharacter(
 
       // Calculate additional tracking metrics with parallel processing
       try {
-        const { bertScore, cosineSimilarity, semanticDiversity } =
-          await calculateAdditionalMetrics(
-            generatedPosts,
-            realPosts,
-            embeddingCache,
-            config
-          )
-        metrics.bertScore = bertScore
-        metrics.cosineSimilarity = cosineSimilarity
-        metrics.semanticDiversity = semanticDiversity
+        // const { bertScore, cosineSimilarity, semanticDiversity } =
+        //   await calculateAdditionalMetrics(
+        //     generatedPosts,
+        //     realPosts,
+        //     embeddingCache,
+        //     config
+        //   )
+        // metrics.bertScore = bertScore
+        // metrics.cosineSimilarity = cosineSimilarity
+        // metrics.semanticDiversity = semanticDiversity
       } catch (error) {
         console.warn("[WARNING] Failed to calculate tracking metrics:", error)
         // Continue without these metrics - they're optional
@@ -136,10 +347,10 @@ export default async function refineCharacter(
       Vocabulary Match: ${metrics.vocabularyMatch.toFixed(1)}/10
       Topic Alignment: ${metrics.topicAlignment.toFixed(1)}/10
       Overall Score: ${metrics.overallScore.toFixed(1)}/10
-      BERT F1: ${metrics.bertScore?.f1?.toFixed(3)} (P: ${metrics.bertScore?.precision?.toFixed(3)}, R: ${metrics.bertScore?.recall?.toFixed(3)})
-      Weighted BERT F1: ${metrics.bertScore?.weightedF1?.toFixed(3)}
-      Cosine Similarity: ${metrics.cosineSimilarity?.toFixed(3)}
-      Diversity - Topic: ${metrics.semanticDiversity?.topicDiversity?.toFixed(3)}, Vocab: ${metrics.semanticDiversity?.vocabularyRichness?.toFixed(3)}, Sentiment: ${metrics.semanticDiversity?.sentimentDistribution?.toFixed(3)}
+      // BERT F1: ${metrics.bertScore?.f1?.toFixed(3)} (P: ${metrics.bertScore?.precision?.toFixed(3)}, R: ${metrics.bertScore?.recall?.toFixed(3)})
+      // Weighted BERT F1: ${metrics.bertScore?.weightedF1?.toFixed(3)}
+      // Cosine Similarity: ${metrics.cosineSimilarity?.toFixed(3)}
+      // Diversity - Topic: ${metrics.semanticDiversity?.topicDiversity?.toFixed(3)}, Vocab: ${metrics.semanticDiversity?.vocabularyRichness?.toFixed(3)}, Sentiment: ${metrics.semanticDiversity?.sentimentDistribution?.toFixed(3)}
 
       Improvement: ${improvement > 0 ? "+" : ""}${improvement.toFixed(1)}
       `

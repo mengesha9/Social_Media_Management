@@ -1,8 +1,9 @@
-import { Rettiwt } from "rettiwt-api"
+import { Rettiwt, User } from "rettiwt-api"
 import { COOKIE_LIST } from "../../data/twitter-cookies"
 import { PROXY_LIST } from "../../data/twitter-proxies"
 import { RettiwtScrapeResult } from "../../data/CONFIG-character-build"
 import { crawlTimeline } from "../../utils/crawlTimeline"
+import { db, desc, eq, tweetDumpTable } from "@squib/db"
 
 export default async function getTwitterTimelineByUsername(
   usernames: string[],
@@ -28,7 +29,7 @@ export default async function getTwitterTimelineByUsername(
 
   for (const username of usernames) {
     console.log(`[Loop] Getting user details for [${username}]`)
-    let userDetails: any
+    let userDetails: User | undefined
     // first we need to get the users id
     try {
       userDetails = await rettiwt.user.details(username)
@@ -47,6 +48,51 @@ export default async function getTwitterTimelineByUsername(
     const pinnedTweetId = userDetails.pinnedTweet
       ? userDetails.pinnedTweet
       : null
+
+    // first check if we have tweets in the db
+    const dbTweets = await db.query.tweetDumpTable.findMany({
+      where: eq(tweetDumpTable.authorId, userId),
+      orderBy: desc(tweetDumpTable.updatedAt),
+      limit: 750,
+    })
+
+    if (dbTweets.length >= 200) {
+      const firstFormatStep = dbTweets
+        .filter((tweet) => !tweet.quotedTweetId)
+        .map((tweet) => {
+          return {
+            ...tweet,
+            fullText: tweet.fullText.replace(/https:\/\/t\.co\/[^\s\n]*/g, ""),
+          }
+        })
+
+      const topContentStrings = firstFormatStep
+        .sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0))
+        .slice(0, 250)
+        .map((tweet) => tweet.fullText)
+        .filter((tweet) => tweet.trim() !== "")
+        .filter((tweet) => tweet.length > 6)
+        .filter((tweet) => !tweet.includes("RT: "))
+
+      const contentStrings = firstFormatStep
+        .map((tweet) => tweet.fullText)
+        .filter((tweet) => tweet.trim() !== "")
+        .filter((tweet) => tweet.length > 6)
+        .filter((tweet) => !tweet.includes("RT: "))
+
+      results.push({
+        // @ts-ignore
+        tweets: dbTweets,
+        cursors: [],
+        contentStrings,
+        topContentStrings,
+        username: userDetails.userName,
+        authorId: userDetails.id,
+        twitterName: userDetails.fullName,
+        bio: userDetails.description || "",
+      })
+      continue
+    }
 
     const { tweets, cursors } = await crawlTimeline(userId, pinnedTweetId, {
       limit: username === targetUsername ? 750 : 250,
@@ -77,10 +123,10 @@ export default async function getTwitterTimelineByUsername(
       cursors,
       contentStrings,
       topContentStrings,
-      username: userDetails.username,
+      username: userDetails.userName,
       authorId: userDetails.id,
-      twitterName: userDetails.name,
-      bio: userDetails.description,
+      twitterName: userDetails.fullName,
+      bio: userDetails.description || "",
     })
   }
 

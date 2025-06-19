@@ -52,7 +52,7 @@ export default async function generateImprovements(
     .map((post, i) => `${i + 1}. ${post}`)
     .join("\n")}
   
-  CRITICAL: You MUST return a valid JSON object with the EXACT structure below. All arrays must be arrays of strings, not single strings.
+  CRITICAL: You MUST return a valid JSON object with the EXACT structure below. All arrays must be arrays of strings, not single strings. Do not include any style, other text, or other formatting
   
   {
     "improvements": [
@@ -77,7 +77,7 @@ export default async function generateImprovements(
   
   Focus on the LOWEST scoring metrics. Keep similar counts as the original but improve content quality. DO NOT return single long strings - use proper arrays.`
 
-    const response = await callLLM(prompt, model)
+    const response = await callLLM(prompt, model, 10000)
 
     if (!response) {
       console.error("Failed to generate improvements")

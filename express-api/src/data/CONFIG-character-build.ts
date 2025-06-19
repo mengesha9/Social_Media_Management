@@ -9,7 +9,8 @@ const CHARACTER_BUILD_CONFIG = {
   REFINEMENT_CONFIG: {
     // Sample sizes
     maxGeneratedPostsForEvaluation: 8,
-    maxRealPostsForEvaluation: 50,
+    maxRealPostsForEvaluation: 100,
+    tweetsPerAdditionalUser: 10,
     maxGeneratedPostsForBERT: 8,
     maxRealPostsForBERT: 15,
     maxGeneratedPostsForCosine: 10,

@@ -103,33 +103,6 @@ export default function CurationClient() {
   >("loading")
 
   useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        const posts = localStorage.getItem("generated-posts")
-        if (!posts) {
-          await getPosts()
-          return
-        }
-        const storageParsed = JSON.parse(posts) as GeneratedPosts[]
-        const parsedPosts = generatedPostSchema.safeParse(storageParsed)
-        if (parsedPosts.success) {
-          const isCompleted = parsedPosts.data.every((post) =>
-            post.every((p) => p.approved !== null)
-          )
-          setCompletedSteps((prev) => ({
-            ...prev,
-            posts: isCompleted,
-          }))
-          setPostWithFeedback(parsedPosts.data as GeneratedPosts[])
-        } else {
-          console.error(parsedPosts.error)
-          await getPosts()
-        }
-      } catch (error) {
-        console.error(error)
-        await getPosts()
-      }
-    }
     const getPosts = async () => {
       try {
         const response = await fetchWithAuthClient(
@@ -144,7 +117,6 @@ export default function CurationClient() {
           return
         }
         const data = await response.json()
-        localStorage.setItem("generated-posts", JSON.stringify(data.posts))
         setPostWithFeedback(data.posts as GeneratedPosts[])
         console.log(data.posts)
       } catch (error) {
@@ -153,33 +125,6 @@ export default function CurationClient() {
       }
     }
 
-    const fetchReplies = async () => {
-      try {
-        const replies = localStorage.getItem("generated-replies")
-        if (!replies) {
-          await getReplies()
-          return
-        }
-        const storageParsed = JSON.parse(replies) as GeneratedReplies[]
-        const parsedReplies = generatedReplySchema.safeParse(storageParsed)
-        if (parsedReplies.success) {
-          const isCompleted = parsedReplies.data.every((reply) =>
-            reply.every((r) => r.approved !== null)
-          )
-          setCompletedSteps((prev) => ({
-            ...prev,
-            replies: isCompleted,
-          }))
-          setReplyWithFeedback(parsedReplies.data as GeneratedReplies[])
-        } else {
-          console.error(parsedReplies.error)
-          await getReplies()
-        }
-      } catch (error) {
-        console.error(error)
-        await getPosts()
-      }
-    }
     const getReplies = async () => {
       try {
         const response = await fetchWithAuthClient(
@@ -194,7 +139,6 @@ export default function CurationClient() {
           return
         }
         const data = await response.json()
-        localStorage.setItem("generated-replies", JSON.stringify(data.replies))
         setReplyWithFeedback(data.replies as GeneratedReplies[])
         console.log(data.replies)
       } catch (error) {
@@ -203,8 +147,8 @@ export default function CurationClient() {
       }
     }
 
-    fetchPosts()
-    fetchReplies()
+    getPosts()
+    getReplies()
   }, [])
 
   const handleViewChange = (view: "posts" | "replies" | "schedule") => {
