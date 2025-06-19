@@ -61,8 +61,8 @@
   --color-primary: var(--primary);
   --color-primary-button-bg: var(--primary-button-bg);
   --color-primary-border: var(--primary-border);
+  --color-primary-border-hover: var(--primary-border-hover);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-hover: var(--primary-hover);
 
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -202,11 +202,11 @@
   --popover: oklch(1 0 0); /* white */
   --popover-foreground: oklch(0.13 0.028 261.692); /* gray 950 */
 
-  --primary-foreground: oklch(1 0 0); /* white */
+  --primary-foreground: oklch(0.1633 0.0126 314.47); /* white */
   --primary: oklch(0.57 0.1752 306.73); /* #9153c5 */
-  --primary-hover: oklch(0.51 0.1614 306.16); /* #7f48af */
-  --primary-border: oklch(0.74 0.1752 306.73); /* #b442ff */
-  --primary-button-bg: oklch(0.57 0.1752 306.73); /* lighter purple */
+  --primary-border: oklch(62.7% 0.265 303.9); /* #b442ff */
+  --primary-border-hover: oklch(55.8% 0.288 302.321); /* #b442ff */
+  --primary-button-bg: oklch(71.4% 0.203 305.504); /* lighter purple */
 
   --secondary: oklch(0.967 0.003 264.542); /* gray 100 */
   --secondary-foreground: oklch(0.21 0.034 264.665); /* gray 900 */
@@ -257,7 +257,6 @@
   --primary-foreground: oklch(0.95, 0, 0); /* near white */
   --primary: oklch(0.57 0.2278 306.73); /* lighter purple */
   --primary-button-bg: oklch(0.4 0.1817 306.73); /* lighter purple */
-  --primary-hover: oklch(0.48 0.1752 306.73); /* slightly darker than primary */
   --primary-border: oklch(0.57 0.2278 306.73); /* lightest purple */
   --secondary: oklch(0.3 0.003 264.542); /* dark gray */
   --secondary-foreground: oklch(0.95 0.01 264.665); /* very light gray */

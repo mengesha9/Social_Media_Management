@@ -1,6 +1,8 @@
 import LandingMain from "@/features/landing/landing-main"
 import Script from "next/script"
 import type { Metadata } from "next"
+import LandingHeader from "@/features/NEW_landing/header/landing-header"
+import LandingHero from "@/features/NEW_landing/landing-hero"
 
 // Structured data for Software Application
 const softwareApplicationData = {
@@ -64,6 +66,8 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
+      {/* 
+      // ? temporarily commenting until I can understand why we do it like this
       <Script
         id="software-application-schema"
         type="application/ld+json"
@@ -77,8 +81,14 @@ export default function Home() {
         strategy="beforeInteractive"
       >
         {JSON.stringify(faqData)}
-      </Script>
-      <LandingMain />
+      </Script> */}
+      {/* <LandingMain /> */}
+
+      {/* // ! start of new landing page */}
+      <LandingHeader />
+      <main className="px-4">
+        <LandingHero />
+      </main>
     </>
   )
 }

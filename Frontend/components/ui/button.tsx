@@ -4,22 +4,23 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/utils/ui/utils"
 import { Loader2 } from "lucide-react"
+import HoverArrow from "@/components/custom/hover-arrow"
 
 const buttonVariants = cva(
-  "inline-flex items-center cursor-pointer justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center cursor-pointer justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         primary:
-          "bg-primary-button-bg text-primary-foreground shadow border border-primary-border hover:bg-primary-hover",
+          "bg-primary-button-bg text-primary-foreground shadow border border-primary-border hover:bg-primary-button-bg/80 hover:border-primary-border-hover transition-colors duration-75",
         destructive:
           "bg-destructive-background text-destructive-foreground shadow-sm border border-destructive-border",
         "destructive-outline":
-          "border border-destructive text-destructive bg-background hover:bg-destructive-background/50 shadow-sm font-medium",
+          "border border-destructive text-destructive bg-background hover:bg-destructive-background/50 shadow-sm",
         outline:
-          "border bg-background dark:bg-background-secondary dark:hover:bg-accent shadow-sm hover:bg-accent hover:text-accent-foreground",
+          "border bg-background dark:bg-background-secondary shadow-xs hover:bg-accent hover:border-border-hover transition-colors duration-75",
         "outline-primary":
-          "border border-primary bg-primary/10 text-primary hover:bg-primary/20 shadow-sm font-medium",
+          "border border-primary bg-primary/10 text-primary hover:bg-primary/20 shadow-sm",
         secondary:
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
@@ -48,17 +49,31 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
   loading?: boolean
+  hoverArrow?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, loading = false, ...props },
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      loading = false,
+      hoverArrow = false,
+      ...props
+    },
     ref
   ) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(
+          !hoverArrow &&
+            "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+          buttonVariants({ variant, size, className }),
+          hoverArrow && "group pr-3"
+        )}
         ref={ref}
         disabled={loading || props.disabled}
         {...props}
@@ -69,7 +84,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <div className="opacity-0">{props.children}</div>
           </>
         ) : (
-          props.children
+          <>
+            {props.children}
+            {hoverArrow && <HoverArrow />}
+          </>
         )}
       </Comp>
     )
