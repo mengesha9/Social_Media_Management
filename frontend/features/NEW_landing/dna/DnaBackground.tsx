@@ -85,7 +85,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
     targetBgColor: number
   } | null>(null)
 
-  const [isDarkMode, setIsDarkMode] = useState(true)
+  const [isDarkMode, setIsDarkMode] = useState<boolean | null>(null)
 
   // Utility function to convert degrees to radians
   const radians = (degrees: number): number => (degrees * Math.PI) / 180
@@ -465,7 +465,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
 
   // Start color transition when dark mode changes
   useEffect(() => {
-    if (dnaHelixRef.current && rendererRef.current) {
+    if (dnaHelixRef.current && rendererRef.current && isDarkMode !== null) {
       // Get current colors
       const currentDotColor =
         dnaHelixRef.current.material.uniforms.baseColor.value.clone()
@@ -500,7 +500,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
 
   // Set initial colors after scene is ready
   useEffect(() => {
-    if (dnaHelixRef.current && rendererRef.current) {
+    if (dnaHelixRef.current && rendererRef.current && isDarkMode !== null) {
       // Trigger initial color update to ensure correct colors on mount
       const colorConfig = isDarkMode
         ? DNA_CONFIG.darkMode.dnaDotColor
@@ -537,7 +537,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
   }, [])
 
   useEffect(() => {
-    if (!canvasRef.current) return
+    if (!canvasRef.current || isDarkMode === null) return
 
     // Initialize Three.js scene
     const canvas: HTMLCanvasElement = canvasRef.current
@@ -631,7 +631,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
 
         // Update blending mode immediately when transition starts
         if (progress === 0) {
-          dnaHelix.material.blending = isDarkMode
+          dnaHelix.material.blending = (isDarkMode === null ? true : isDarkMode)
             ? THREE.AdditiveBlending
             : THREE.NormalBlending
           dnaHelix.material.needsUpdate = true
@@ -682,7 +682,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
       renderer.dispose()
       renderTarget.dispose()
     }
-  }, [])
+  }, [isDarkMode !== null])
 
   // Handle window blur/focus
   useEffect(() => {
@@ -702,6 +702,11 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
       window.removeEventListener("focus", handleFocus)
     }
   }, [])
+
+  // Don't render anything until we know the dark mode state
+  if (isDarkMode === null) {
+    return null
+  }
 
   return (
     <canvas

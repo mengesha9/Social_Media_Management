@@ -3,7 +3,6 @@ import SquibIcon from "@/components/interface/squib-icon"
 import Link from "next/link"
 import React, { Suspense } from "react"
 import LandingHeaderAuth, { SignedOutUserView } from "./landing-header-auth"
-import TempDark from "./tempDark"
 import LandingMobileHeaderClient from "./landing-mobile-header-client"
 
 export default function LandingHeader() {
@@ -53,7 +52,6 @@ const DesktopHeader = () => {
             </Link>
           </div>
           <div className="flex items-center justify-end gap-2">
-            <TempDark />
             <Suspense fallback={<SignedOutUserView />}>
               <LandingHeaderAuth />
             </Suspense>
