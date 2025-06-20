@@ -2,7 +2,6 @@ import { db, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { eq } from "drizzle-orm"
 
-// not using getUserInfo to avoid joins (spliiting ms but still)
 export async function getUserPlanUpdate() {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()

@@ -4,7 +4,11 @@ import "server-only"
 import { db, usersTable, eq } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 
-export async function getUserInfo() {
+export async function getUserInfo(
+  optionalProperties: {
+    includeOnboarding?: boolean
+  } = { includeOnboarding: false }
+) {
   const client = await createClient()
   const { data, error } = await client.auth.getUser()
 
@@ -16,8 +20,7 @@ export async function getUserInfo() {
     where: eq(usersTable.id, data.user.id),
     with: {
       agents: true,
-      business: true,
-      onboardingProcess: true,
+      onboarding: optionalProperties.includeOnboarding ? true : undefined,
     },
   })
 
@@ -27,15 +30,6 @@ export async function getUserInfo() {
   let returnedUser = {
     ...user,
     metadata: data.user.user_metadata,
-  }
-  if (user.onboardingProcess) {
-    returnedUser.onboardingProcess = {
-      ...user.onboardingProcess,
-      credentials: {
-        ...user.onboardingProcess?.credentials,
-        twitterPassword: "********",
-      },
-    }
   }
 
   return { data: returnedUser, error: null }

@@ -79,7 +79,18 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = http.Post(url, "application/json", bytes.NewBuffer(jsonBody))
+	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		log.Printf("Error creating request: %v", err)
+		http.Error(w, "Error creating request", http.StatusInternalServerError)
+		return
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+
+	client := &http.Client{}
+	_, err = client.Do(req)
 	if err != nil {
 		log.Printf("Error sending request: %v", err)
 		http.Error(w, "Error sending request", http.StatusInternalServerError)

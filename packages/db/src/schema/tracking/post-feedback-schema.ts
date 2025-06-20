@@ -7,7 +7,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { usersTable } from ".."
+import { usersTable } from "../user/user-schema"
 
 export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"])
 

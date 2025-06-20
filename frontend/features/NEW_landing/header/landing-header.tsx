@@ -21,7 +21,7 @@ export default function LandingHeader() {
 const DesktopHeader = () => {
   return (
     <>
-      <header className="absolute top-0 right-0 left-0 z-50 px-4 py-3 max-md:hidden">
+      <header className="absolute top-0 right-0 left-0 z-50 px-4 py-3 max-md:hidden lg:px-8 xl:px-12">
         <nav className="mx-auto grid w-full max-w-screen-2xl grid-cols-3 items-center">
           <SquibIcon className="h-10" />
           <div className="flex items-center justify-center gap-2">

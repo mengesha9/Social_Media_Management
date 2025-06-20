@@ -16,7 +16,7 @@ import { createCharacterFromOnboarding } from "@/mutations/onboarding/createChar
 import { inspirationSchema } from "@/schemas/onboarding/form-schemas"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { businessesTable, BusinessFile } from "@squib/db"
+import { businessesTable, BusinessFile, onboardingTable } from "@squib/db"
 import { InferSelectModel } from "drizzle-orm"
 import { FileIcon, ImageIcon, X } from "lucide-react"
 import {
@@ -54,33 +54,35 @@ const ACCEPTED_FILE_TYPES = {
 
 const triggerFileParsing = async (filePath: string) => {
   try {
-    const extension = filePath.toLowerCase().split('.').pop() || '';
-    if (!['pdf', 'txt', 'docx'].includes(extension)) {
-      return; // Skip non-document files
+    const extension = filePath.toLowerCase().split(".").pop() || ""
+    if (!["pdf", "txt", "docx"].includes(extension)) {
+      return // Skip non-document files
     }
-    
-    const response = await fetch('/api/tasks/parse-file', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: filePath })
-    });
-    
+
+    const response = await fetch("/api/tasks/parse-file", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: filePath }),
+    })
+
     if (!response.ok) {
-      console.error(`Failed to trigger parsing for ${filePath}: ${response.status} ${response.statusText}`);
+      console.error(
+        `Failed to trigger parsing for ${filePath}: ${response.status} ${response.statusText}`
+      )
     } else {
-      console.log(`Successfully triggered parsing for ${filePath}`);
+      console.log(`Successfully triggered parsing for ${filePath}`)
     }
   } catch (error) {
-    console.error(`Error triggering parsing for ${filePath}:`, error);
+    console.error(`Error triggering parsing for ${filePath}:`, error)
   }
-};
+}
 
 export default function ContentForm({
-  user,
+  onboarding,
   setCompletedSteps,
   onComplete,
 }: {
-  user: UserInfo
+  onboarding?: InferSelectModel<typeof onboardingTable>
   setCompletedSteps: Dispatch<
     SetStateAction<{
       socialMedia: boolean
@@ -93,9 +95,9 @@ export default function ContentForm({
 }) {
   const form = useForm<z.infer<typeof inspirationSchema>>({
     defaultValues: {
-      inspirationWebsites: user.business?.inspirationWebsites || [],
-      inspirationAccounts: user.business?.inspirationAccounts || [],
-      inspirationFiles: (user.business?.inspirationFiles as any[]) || [],
+      inspirationWebsites: onboarding?.inspirationWebsites || [],
+      inspirationAccounts: onboarding?.inspirationAccounts || [],
+      inspirationFiles: (onboarding?.inspirationFiles as any[]) || [],
     },
   })
 
@@ -204,18 +206,20 @@ export default function ContentForm({
   }> => {
     if (!filesToUpload.length) return { files: [] }
 
-
     try {
       toast({
-        title: filesToUpload.length === 1 ? "Uploading file" : "Uploading files",
-        description: `Uploading ${filesToUpload.length} ${filesToUpload.length === 1 ? 'file' : 'files'}...`,
+        title:
+          filesToUpload.length === 1 ? "Uploading file" : "Uploading files",
+        description: `Uploading ${filesToUpload.length} ${filesToUpload.length === 1 ? "file" : "files"}...`,
         variant: "default",
       })
 
       const signedRes = await fetch("/api/files/signed-upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: filesToUpload.map((f) => ({ name: f.name, size: f.size })) }),
+        body: JSON.stringify({
+          files: filesToUpload.map((f) => ({ name: f.name, size: f.size })),
+        }),
       })
 
       if (!signedRes.ok) {
@@ -223,7 +227,11 @@ export default function ContentForm({
         return { files: [] }
       }
 
-      const { signedUrls, duplicates, error: signedError } = await signedRes.json()
+      const {
+        signedUrls,
+        duplicates,
+        error: signedError,
+      } = await signedRes.json()
       if (signedError) {
         console.error("Signed URL error", signedError)
         return { files: [] }
@@ -245,21 +253,26 @@ export default function ContentForm({
           uploadErrorOccurred = true
           continue
         }
-        uploadedFiles.push({ name: urlObj.name, path: urlObj.path, size: urlObj.size })
-        
+        uploadedFiles.push({
+          name: urlObj.name,
+          path: urlObj.path,
+          size: urlObj.size,
+        })
+
         await triggerFileParsing(urlObj.path)
       }
 
       if (uploadErrorOccurred) {
         toast({
           title: "Upload incomplete",
-          description: "One or more files failed to upload. You can retry those files.",
+          description:
+            "One or more files failed to upload. You can retry those files.",
           variant: "warning",
         })
       }
 
       const files = uploadedFiles
-       
+
       if (duplicates.length > 0) {
         const duplicateCount = duplicates.length
         const totalCount = filesToUpload.length
@@ -267,31 +280,31 @@ export default function ContentForm({
         if (duplicateCount === totalCount) {
           toast({
             title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
-            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? "file was" : "files were"} ignored.`,
             variant: "warning",
           })
         } else {
           toast({
             title: duplicateCount === 1 ? "Duplicate file" : "Duplicate files",
-            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'file was' : 'files were'} ignored.`,
+            description: `${duplicateCount} duplicate ${duplicateCount === 1 ? "file was" : "files were"} ignored.`,
             variant: "warning",
           })
         }
       }
 
-
       return {
         files: files as BusinessFile[],
-        duplicates
+        duplicates,
       }
     } catch (error) {
       console.error("File upload error:", error)
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Please try again later.",
+        description:
+          error instanceof Error ? error.message : "Please try again later.",
         variant: "destructive",
       })
-      return { files: [] } 
+      return { files: [] }
     }
   }
 
@@ -334,7 +347,8 @@ export default function ContentForm({
         console.error("Error uploading files:", error)
         toast({
           title: "Upload failed",
-          description: error instanceof Error ? error.message : "Please try again later.",
+          description:
+            error instanceof Error ? error.message : "Please try again later.",
           variant: "destructive",
         })
         return
@@ -363,7 +377,6 @@ export default function ContentForm({
     const { error: characterError } = await createCharacterFromOnboarding()
     if (characterError) {
       console.error("Failed to start character creation:", characterError)
-
     }
 
     setCompletedSteps((prev) => ({
@@ -375,7 +388,7 @@ export default function ContentForm({
       const uploadedCount = fileObjects.length - savedFiles.length
       toast({
         title: uploadedCount === 1 ? "File uploaded" : "Files uploaded",
-        description: `${uploadedCount} ${uploadedCount === 1 ? 'file' : 'files'} uploaded successfully and changes saved.`,
+        description: `${uploadedCount} ${uploadedCount === 1 ? "file" : "files"} uploaded successfully and changes saved.`,
         variant: "success",
       })
     }
@@ -383,7 +396,7 @@ export default function ContentForm({
     toast({
       title: "Content inspiration saved",
     })
-    
+
     onComplete()
   }
 

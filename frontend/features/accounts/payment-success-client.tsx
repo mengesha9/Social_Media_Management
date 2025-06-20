@@ -1,122 +1,93 @@
 "use client"
-import { CheckIcon } from "lucide-react"
-import { buttonVariants } from "@/components/ui/button"
-import { useRouter } from "next/navigation"
-import React, { useEffect, useState } from "react"
-import Link from "next/link"
-import { PaymentFailed } from "./payment-verification/payment-provider"
 
-interface PaymentStatus {
-  loading: boolean
-  success: boolean | null
-  error: string | null
-}
+import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import React, { useEffect, useRef, useState } from "react"
 
 export default function PaymentSuccessClient() {
   const router = useRouter()
-  const [status, setStatus] = useState<PaymentStatus>({
-    loading: true,
-    success: null,
-    error: null
-  })
+  const [status, setStatus] = useState<"loading" | "success" | "error">(
+    "loading"
+  )
+  const updateCounterRef = useRef(0)
+  const textRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     const updatePaymentStatus = async () => {
       try {
-        
-        const fetchResponse = await fetch("/api/user/get-plan-update-data?target=monthly")
-        
-        
-        if (!fetchResponse.ok) {
+        const fetchResponse = await fetch(
+          "/api/payment-success-status?plan=monthly"
+        )
 
-          
-          setStatus({
-            loading: false,
-            success: false,
-            error: `Server error (Status: ${fetchResponse.status})`
-          })
+        if (fetchResponse.status === 201) {
+          setStatus("success")
+          setTimeout(() => {
+            router.push("/onboarding/research")
+          }, 2000)
+          return
+        } else if (fetchResponse.status === 200) {
+          if (updateCounterRef.current > 10) {
+            setStatus("error")
+            setTimeout(() => {
+              router.push("/onboarding/checkout?error=redirect")
+            }, 2000)
+            return
+          }
+          setTimeout(() => {
+            updateCounterRef.current = updateCounterRef.current + 1
+            updatePaymentStatus()
+          }, 2000)
+          return
+        } else {
+          setStatus("error")
+          setTimeout(() => {
+            router.push("/onboarding/checkout?error=redirect")
+          }, 2000)
           return
         }
-
-        const response = await fetchResponse.json()
-        
-        if (response.data === true && !response.error) {
-          setStatus({
-            loading: false,
-            success: true,
-            error: null
-          })
-        } else {
-          setStatus({
-            loading: false,
-            success: false,
-            error: response.error || 'Unknown error'
-          })
-        }
-      } catch {
-        setStatus({
-          loading: false,
-          success: false,
-          error: "Network error occurred"
-        })
+      } catch (error) {
+        console.log("Error: ", error)
+        setStatus("error")
+        setTimeout(() => {
+          router.push("/onboarding/checkout?error=redirect")
+        }, 2000)
+        return
       }
     }
 
     updatePaymentStatus()
   }, [])
 
-  if (status.loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-4">
-        <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
-          <h1 className="mb-6 text-center text-2xl font-bold">
-            Processing Payment
-          </h1>
-          <div className="text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-blue-300 bg-blue-100 dark:bg-blue-900">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-300 border-t-blue-600"></div>
-            </div>
-            <p className="text-muted-foreground mb-4">
-              Please wait while we process your payment...
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (status.success) {
-
-
-    setTimeout(() => {
-      router.push("/dashboard/settings/subscription")
-    }, 3000)
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-4">
-        <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
-          <h1 className="mb-6 text-center text-2xl font-bold">
-            Payment Successful
-          </h1>
-          <div className="text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-green-300 bg-green-100 dark:bg-green-900">
-              <CheckIcon className="h-6 w-6 text-green-600 dark:text-green-300" />
-            </div>
-            <p className="text-muted-foreground mb-4">
-              Your payment has been processed successfully!
-            </p>
-            <Link
-              className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
-              href="/dashboard/settings/subscription"
-            >
-              Back 
-            </Link>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
- <PaymentFailed error={status.error || ""} />
+    <>
+      <div className="bg-background-elevated relative flex w-fit items-center rounded-lg border p-2">
+        <div
+          className={`${status === "loading" ? "bg-accent" : ""} ${status === "success" ? "border-success-border bg-success-background text-success-foreground" : ""} ${status === "error" ? "border-destructive-border bg-destructive-background text-destructive-foreground" : ""} rounded border p-2 transition-colors duration-200`}
+        >
+          {status === "loading" ? (
+            <Loader2Icon className="h-5 w-5 animate-spin" />
+          ) : null}
+          {status === "success" ? (
+            <CheckCircle2Icon className="h-5 w-5" />
+          ) : null}
+          {status === "error" ? <XCircleIcon className="h-5 w-5" /> : null}
+        </div>
+        <p
+          ref={textRef}
+          className="whitespace-nowrap"
+          style={{
+            marginLeft: status === "loading" ? 0 : "8px",
+            transition:
+              "width 0.3s ease-in-out, opacity 0.3s 0.3s ease-in-out, margin-left 0.3s ease-in-out",
+            width: status === "loading" ? 0 : textRef.current?.scrollWidth,
+            opacity: status === "loading" ? 0 : 1,
+          }}
+        >
+          {status === "error"
+            ? "Something went wrong."
+            : "Success! Redirecting you now..."}
+        </p>
+      </div>
+    </>
   )
 }

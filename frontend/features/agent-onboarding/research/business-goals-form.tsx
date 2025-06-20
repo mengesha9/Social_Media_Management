@@ -28,6 +28,7 @@ import {
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 import { BuildingIcon, InfoIcon, UserIcon } from "lucide-react"
 import { SetStateAction, Dispatch, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -54,15 +55,14 @@ type GlobalFormData = {
   conversionFunnel: string
   productDescription: string
   audienceInformation: string
-  pitchDirections: string
 }
 
 export default function BusinessGoalsForm({
-  user,
+  onboarding,
   setCompletedSteps,
   onComplete,
 }: {
-  user: UserInfo
+  onboarding?: InferSelectModel<typeof onboardingTable>
   setCompletedSteps: Dispatch<
     SetStateAction<{
       socialMedia: boolean
@@ -79,30 +79,30 @@ export default function BusinessGoalsForm({
   >(null)
   const prevTransitionState = useRef<"next" | "prev" | null>(null)
   const [globalFormData, setGlobalFormData] = useState<GlobalFormData>({
-    brandType: (user.business?.brandType as GlobalFormData["brandType"]) || "",
-    name: user.business?.name || "",
-    website: user.business?.website || "",
-    industry: user.business?.industry || "",
-    ageRangeTarget: user.business?.ageRangeTarget || "",
+    brandType: (onboarding?.brandType as GlobalFormData["brandType"]) || "",
+    name: onboarding?.brandName || "",
+    website: onboarding?.brandWebsiteUrl || "",
+    industry: onboarding?.brandIndustry || "",
+    ageRangeTarget: onboarding?.ageRangeTarget || "",
 
-    vertical: user.business?.vertical || "",
+    vertical: onboarding?.topicPreference || "",
     postLength:
-      (user.business?.postLength as GlobalFormData["postLength"]) || "",
+      (onboarding?.postLengthPreference as GlobalFormData["postLength"]) || "",
     perspective:
-      (user.business?.perspective as GlobalFormData["perspective"]) || "",
+      (onboarding?.postPerspectivePreference as GlobalFormData["perspective"]) ||
+      "",
 
-    formality: user.business?.formality || 50,
-    creativity: user.business?.creativity || 50,
-    educative: user.business?.educative || 50,
-    conversational: user.business?.conversational || 50,
-    friendly: user.business?.friendly || 50,
-    humorous: user.business?.humorous || 50,
+    formality: onboarding?.formality || 50,
+    creativity: onboarding?.creativity || 50,
+    educative: onboarding?.educative || 50,
+    conversational: onboarding?.conversational || 50,
+    friendly: onboarding?.friendly || 50,
+    humorous: onboarding?.humorous || 50,
 
-    targetAudience: user.business?.targetAudience || "",
-    conversionFunnel: user.business?.conversionFunnel || "",
-    productDescription: user.business?.productDescription || "",
-    audienceInformation: user.business?.audienceInformation || "",
-    pitchDirections: user.business?.pitchDirections || "",
+    targetAudience: onboarding?.targetAudience || "",
+    conversionFunnel: onboarding?.shouldConvertIfSoHow || "",
+    productDescription: onboarding?.ifSellingDescription || "",
+    audienceInformation: onboarding?.otherAudienceInformation || "",
   })
 
   const handleSetGlobalFormData = (data: Partial<GlobalFormData>) => {
@@ -741,7 +741,7 @@ const BehaviorSliders = ({
     toast({
       title: "Business goals saved",
     })
-    
+
     onComplete()
   }
 

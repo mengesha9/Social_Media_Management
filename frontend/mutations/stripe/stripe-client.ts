@@ -5,7 +5,7 @@ import { createSubscriptionCheckout } from "./stripe-server"
 import { loadStripe } from "@stripe/stripe-js"
 
 export const createMonthlyCheckout = async (
-  redirectBase = "/accounts/payment-success"
+  redirectBase = "/onboarding/checkout/success"
 ) => {
   try {
     const { data, error } = JSON.parse(

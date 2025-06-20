@@ -1,21 +1,3 @@
-/**
- * Sign Up Page Component
- *
- * This file provides the user registration form interface for creating new accounts.
- * It handles form validation, password strength checking, error handling, and
- * user registration flow with proper feedback and navigation.
- *
- * Features:
- * - Real-time form validation using Zod schema
- * - Password strength indicators with visual feedback
- * - Comprehensive error handling with user-friendly messages
- * - Loading states and form submission handling
- * - Automatic navigation after successful registration
- *
- * @author Squib Labs
- * @since 1.0.0
- */
-
 "use client"
 import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
@@ -39,32 +21,6 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
 
-/**
- * Type definition for sign-up form data
- */
-type SignUpFormData = z.infer<typeof signUpSchema>
-
-/**
- * Known error types that can occur during registration
- */
-type RegistrationError =
-  | "user_already_exists"
-  | "signup_disabled"
-  | "session_error"
-  | "weak_password"
-  | "invalid_email"
-  | "email_rate_limit_exceeded"
-  | "password_too_short"
-  | "network_error"
-  | "server_error"
-  | "stripe_error"
-  | "database_error"
-  | "validation_error"
-  | string
-
-/**
- * Password validation requirements configuration
- */
 const PASSWORD_REQUIREMENTS = {
   minLength: 8,
   requireCapital: /[A-Z]/,
@@ -72,36 +28,6 @@ const PASSWORD_REQUIREMENTS = {
   requireNumber: /[0-9]/,
 } as const
 
-/**
- * Default form values for the registration form
- */
-const DEFAULT_FORM_VALUES: SignUpFormData = {
-  fullName: "",
-  email: "",
-  password: "",
-}
-
-/**
- * Simple error messages for different registration error types
- */
-const ERROR_MESSAGES: Record<string, string> = {
-  user_already_exists: "An account already exists with this email address. Please sign in or use a different email address.",
-  signup_disabled: "New account registration is temporarily closed. Please book a demo to get started.",
-  session_error: "There was a problem creating your account session. Please try again.",
-  weak_password: "Your password doesn't meet our security requirements. Please use a stronger password.",
-  invalid_email: "Please enter a valid email address.",
-  email_rate_limit_exceeded: "Too many registration attempts. Please wait a few minutes before trying again.",
-  password_too_short: "Your password must be at least 8 characters long.",
-  network_error: "Unable to connect to our servers. Please check your internet connection and try again.",
-  server_error: "Our servers are experiencing issues. Please try again in a few minutes.",
-  stripe_error: "There was an issue setting up your billing account. Please try again.",
-  database_error: "There was an issue saving your account information. Please try again.",
-  validation_error: "Some of the information you provided is not valid. Please check all fields.",
-}
-
-/**
- * Password strength check configuration
- */
 const PASSWORD_CHECKS = [
   {
     label: "Must be at least 8 characters",
@@ -125,251 +51,152 @@ const PASSWORD_CHECKS = [
   },
 ] as const
 
-/**
- * Renders an error alert component based on the error type
- */
-const renderErrorAlert = (error: RegistrationError) => {
-  const errorMessage = ERROR_MESSAGES[error] || `An unexpected error occurred: ${error}`;
+const renderErrorAlert = (error: string) => {
+  if (error === "user_already_exists") {
+    return (
+      <Alert variant="destructive">
+        <TriangleAlertIcon className="size-4" />
+        <AlertTitle>Email already exists</AlertTitle>
+        <AlertDescription>
+          <p>The email you entered is already in use.</p>
+        </AlertDescription>
+      </Alert>
+    )
+  } else if (error === "Invalid input data") {
+    return (
+      <Alert variant="destructive">
+        <TriangleAlertIcon className="size-4" />
+        <AlertTitle>Invalid input data</AlertTitle>
+        <AlertDescription>
+          <p>
+            The data you entered is invalid. Please check your input and try
+            again.
+          </p>
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
-    <Alert variant="destructive" className="mb-2">
+    <Alert variant="destructive">
       <TriangleAlertIcon className="size-4" />
-      <AlertTitle>Registration Error</AlertTitle>
+      <AlertTitle>Unexpected error</AlertTitle>
       <AlertDescription>
-        {errorMessage}
+        <p>
+          An unexpected error occurred. Please try again later or contact
+          support.
+        </p>
       </AlertDescription>
     </Alert>
   )
 }
 
-/**
- * Maps registration errors to our custom error types
- */
-const mapRegistrationError = (error: string): RegistrationError => {
-  if (!error) return "server_error"
-
-  const errorLower = error.toLowerCase()
-
-  // Map specific error patterns
-  if (
-    errorLower.includes("user_already_exists") ||
-    errorLower.includes("email already") ||
-    errorLower.includes("failed to create user account")
-  ) {
-    return "user_already_exists"
-  }
-  if (
-    errorLower.includes("signup_disabled") ||
-    errorLower.includes("registration disabled")
-  ) {
-    return "signup_disabled"
-  }
-  if (
-    errorLower.includes("weak_password") ||
-    errorLower.includes("password too weak")
-  ) {
-    return "weak_password"
-  }
-  if (
-    errorLower.includes("invalid_email") ||
-    errorLower.includes("invalid email")
-  ) {
-    return "invalid_email"
-  }
-  if (errorLower.includes("rate_limit") || errorLower.includes("too many")) {
-    return "email_rate_limit_exceeded"
-  }
-  if (errorLower.includes("password") && errorLower.includes("short")) {
-    return "password_too_short"
-  }
-  if (
-    errorLower.includes("stripe") ||
-    errorLower.includes("payment") ||
-    errorLower.includes("billing")
-  ) {
-    return "stripe_error"
-  }
-  if (errorLower.includes("database") || errorLower.includes("db")) {
-    return "database_error"
-  }
-  if (
-    errorLower.includes("validation") ||
-    errorLower.includes("invalid input")
-  ) {
-    return "validation_error"
-  }
-  if (errorLower.includes("network") || errorLower.includes("connection")) {
-    return "network_error"
-  }
-  if (errorLower.includes("session")) {
-    return "session_error"
-  }
-
-  // Default fallback
-  return error
-}
-
-/**
- * Sign Up Page Component
- *
- * Renders a comprehensive user registration form with real-time validation,
- * password strength checking, and error handling. Manages the complete
- * sign-up flow from form submission to navigation after successful registration.
- */
 export default function SignUpPage() {
-  // Form setup with validation
-  const form = useForm<SignUpFormData>({
+  const form = useForm<z.infer<typeof signUpSchema>>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: DEFAULT_FORM_VALUES,
+    defaultValues: {
+      fullName: "",
+      email: "",
+      password: "",
+    },
   })
 
-  // Component state
-  const [error, setError] = useState<RegistrationError | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-
-  // Navigation
+  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
-
-  // Watch password for real-time validation
   const password = form.watch("password")
 
-  /**
-   * Handles form submission and user registration
-   */
-  const handleSubmit = async (values: SignUpFormData) => {
+  const handleSubmit = async (values: z.infer<typeof signUpSchema>) => {
     try {
-      setIsLoading(true)
       setError(null)
+      const { error: registrationError } = await register(values)
 
-      const { data, error: registrationError } = await register(values)
-
-      if (!data || registrationError) {
-        setIsLoading(false)
-
-        // Map the error to our custom error types
-        const mappedError = mapRegistrationError(
-          registrationError || "Unknown error"
-        )
-        setError(mappedError)
+      if (registrationError) {
+        setError(registrationError)
         return
       }
 
-      // Successful registration - redirect to pending access page
-      // The middleware will handle further redirects based on user status
-      router.push("/accounts/pending-access")
+      router.push("/onboarding/checkout")
     } catch (error) {
-      setIsLoading(false)
-      console.error("Error during sign up:", error)
-
-      // Handle network and other errors
-      if (error instanceof TypeError && error.message.includes("fetch")) {
-        setError("network_error")
-      } else {
-        setError("server_error")
-      }
+      console.error(error)
+      setError("An unexpected error occurred")
     }
   }
 
-  /**
-   * Renders the password strength indicators
-   */
-  const renderPasswordChecks = () => (
-    <div className="mt-4 flex flex-col gap-2">
-      {PASSWORD_CHECKS.map((check, index) => (
-        <PasswordCheckItem
-          key={index}
-          label={check.label}
-          condition={check.validator(password)}
-        />
-      ))}
-    </div>
-  )
-
-  /**
-   * Renders the full name form field
-   */
-  const renderNameField = () => (
-    <FormField
-      control={form.control}
-      name="fullName"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Name</FormLabel>
-          <FormControl>
-            <Input withBackground placeholder="Enter your name..." {...field} />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  )
-
-  /**
-   * Renders the email form field
-   */
-  const renderEmailField = () => (
-    <FormField
-      control={form.control}
-      name="email"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Email</FormLabel>
-          <FormControl>
-            <Input
-              withBackground
-              placeholder="Enter your email..."
-              {...field}
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  )
-
-  /**
-   * Renders the password form field with strength indicators
-   */
-  const renderPasswordField = () => (
-    <FormField
-      control={form.control}
-      name="password"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>Password</FormLabel>
-          <FormControl>
-            <PasswordInput
-              withBackground
-              placeholder="Enter a password..."
-              {...field}
-            />
-          </FormControl>
-          <FormMessage />
-          {renderPasswordChecks()}
-        </FormItem>
-      )}
-    />
-  )
-
   return (
     <div className="flex flex-col gap-4">
-      {/* Error Display */}
       {error && renderErrorAlert(error)}
 
-      {/* Registration Form */}
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(handleSubmit)}
           className="flex flex-col gap-4"
         >
-          {/* Form Fields */}
-          {renderNameField()}
-          {renderEmailField()}
-          {renderPasswordField()}
-
-          {/* Submit Button */}
+          <FormField
+            control={form.control}
+            name="fullName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input
+                    withBackground
+                    placeholder="Enter your name..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    withBackground
+                    placeholder="Enter your email..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    withBackground
+                    placeholder="Enter a password..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+                <div className="mt-4 flex flex-col gap-2">
+                  {PASSWORD_CHECKS.map((check, index) => (
+                    <PasswordCheckItem
+                      key={index}
+                      label={check.label}
+                      condition={check.validator(password)}
+                    />
+                  ))}
+                </div>
+              </FormItem>
+            )}
+          />
           <div className="mt-4 flex flex-col gap-4">
-            <Button loading={isLoading} type="submit" className="w-full">
+            <Button
+              loading={form.formState.isSubmitting}
+              type="submit"
+              className="w-full"
+            >
               Get started
             </Button>
           </div>

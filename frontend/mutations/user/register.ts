@@ -69,9 +69,8 @@ export default async function registerUser(
 
     if (response.error) {
       console.error("Supabase create user error:", response.error)
-      throw new Error(
-        `Supabase create user error: ${response.error.code}, Message: ${response.error.message}, Reason: ${response.error.cause}`
-      )
+
+      throw new Error(response.error.code)
     }
 
     if (!response.data.user) {
@@ -89,7 +88,10 @@ export default async function registerUser(
       // cleanup
       await stripe.customers.del(customer.id)
     }
-    console.error("Supabase user creation error:", error)
+    console.error("Failed to create user account", error)
+    if (error instanceof Error) {
+      return { data: null, error: error.message }
+    }
     return { data: null, error: "Failed to create user account" }
   }
 }

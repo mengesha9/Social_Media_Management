@@ -114,6 +114,8 @@ export const {
 
   postFeedbackTable,
   TEMP_postFeedbackDisplayTable,
+
+  onboardingTable,
 } = schema
 
 export type { BusinessFile } from "./schema/tracking/business-tracking-schema"
