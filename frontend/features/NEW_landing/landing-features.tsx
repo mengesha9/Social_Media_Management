@@ -1,5 +1,6 @@
 import React from "react"
 import SquibDiffChart from "./features/squib-diff-chart"
+import BehaviorSliders from "./features/behavior-sliders"
 
 export default function LandingFeatures() {
   return (
@@ -21,10 +22,11 @@ export default function LandingFeatures() {
           Launch agents that grow your brand autonomously
         </p>
       </div>
+
       <div className="mx-auto mt-16 grid w-full max-w-screen-xl grid-cols-3 gap-4">
         <SquibDiffChart />
+        <BehaviorSliders />
 
-        <div className="col-span-2 h-full w-full rounded-lg border"></div>
         <div className="h-full w-full rounded-lg border"></div>
         <div className="h-full w-full rounded-lg border"></div>
       </div>

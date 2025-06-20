@@ -1,6 +1,5 @@
 "use client"
 import HoverArrow from "@/components/custom/hover-arrow"
-import { Button } from "@/components/ui/button"
 import { PresentationChartLineIcon } from "@heroicons/react/24/outline"
 import Link from "next/link"
 import React, { useState } from "react"
@@ -92,7 +91,7 @@ export default function SquibDiffChart() {
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`row-span-2 h-full w-full rounded-lg border p-4 transition-shadow duration-200 ${isHovered ? "shadow-md" : ""}`}
+      className={`bg-background-elevated/50 row-span-2 h-full w-full rounded-lg border p-4 backdrop-blur-xs transition-shadow duration-200 ${isHovered ? "shadow-md" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
