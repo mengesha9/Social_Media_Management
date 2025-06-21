@@ -362,6 +362,8 @@ services:
       - "8081:8081"
     networks:
       - backend
+    env_file:
+      - .env
     environment:
       - PORT=8081
       # uncomment below for local dev

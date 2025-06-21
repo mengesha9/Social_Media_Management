@@ -136,17 +136,29 @@ DETAILED STAGE DEFINITIONS:
 - Purpose: Assessing fit for positions
 - Participants: HR, hiring managers, candidates
 
-**Post Conversion**: Meetings after a deal is closed
-- Characteristics: Implementation, onboarding, support, expansion discussions
-- Content includes: Project planning, training, success metrics, additional needs
+**Customer**: All meetings after a deal is closed (already a paying customer)
+- Characteristics: Implementation, support, expansion discussions
+- Content includes: Project planning, training, success metrics, additional and support needs
 - Purpose: Ensuring success and identifying growth opportunities
-- Participants: Account managers, implementation teams, customer success
+- Participants: Account managers, implementation teams, customer success, users
+
+**Future**: Leads who are interested or potentially interested but not yet a customer
+- Characteristics: Interest in the product or service, but not ready to buy yet because of various factors
+- Content includes: "We will revisit this next quarter", "Send me some more information", "We are evaluating options", "Not ready right now", "Need more internal alignment"
+- Purpose: To follow up with the lead to see if they are interested in becoming a customer
+- Participants: Account managers, sales team, users
 
 **Internal**: Company internal meetings
 - Characteristics: Team coordination, strategy, planning
 - Content includes: Project updates, internal processes, team discussions
 - Purpose: Internal alignment and planning
 - Participants: Internal team members only
+
+**Lost/Do Not Contact**: Meetings where the lead is not interested in the product or service
+- Characteristics: No sales opportunity or no fit
+- Content includes: No interest, no fit, no sales opportunity
+- Purpose: A harsh rejection fallback
+- Use only when other categories don't clearly apply AND the lead is not interested whatsoever (no fit)
 
 **Catch All**: Meetings that don't fit standard categories
 - Characteristics: Mixed purposes, unique situations

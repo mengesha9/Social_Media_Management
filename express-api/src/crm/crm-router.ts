@@ -49,9 +49,12 @@ router.post("/process-meeting", async (req, res) => {
     console.log(JSON.stringify(claudeAnalysis, null, 2));
     console.log("=== END CLAUDE ANALYSIS ===");
 
-    // Process the meeting data with HubSpot
+    // Process the meeting data with HubSpot (including Claude analysis)
     console.log("Processing meeting data with HubSpot...");
-    const hubspotResult = await hubspotService.processFirefliesData(data);
+    const hubspotResult = await hubspotService.processFirefliesData(
+      data,
+      claudeAnalysis
+    );
 
     if (hubspotResult.success) {
       console.log(
