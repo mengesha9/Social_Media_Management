@@ -11,7 +11,7 @@ import {
   TagIcon,
   UserIcon,
 } from "lucide-react"
-import { researchGoalsCheckboxItems } from "./goals-research"
+import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
 import { Button } from "@/components/ui/button"
 import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCharacter"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
@@ -23,21 +23,26 @@ export default function ReviewResearch() {
   const { fullFormData, handleSetFormStep } = useResearch()
 
   const handleBeginTraining = async () => {
-    setIsTrainingLoading(true)
-    const { data, error } = await startTrainingNewCharacter(
-      fullFormData as z.infer<typeof researchFullSchema>
-    )
-    if (error) {
+    try {
+      setIsTrainingLoading(true)
+      const { data, error } = await startTrainingNewCharacter(
+        fullFormData as z.infer<typeof researchFullSchema>
+      )
+      if (error) {
+        console.error(error)
+      }
+      if (data) {
+        toast({
+          title: "Implement next step",
+          description: "Next we go to a tracking page.",
+          variant: "default",
+        })
+      }
+    } catch (error) {
       console.error(error)
+    } finally {
+      setIsTrainingLoading(false)
     }
-    if (data) {
-      toast({
-        title: "Implement next step",
-        description: "Next we go to a tracking page.",
-        variant: "default",
-      })
-    }
-    setIsTrainingLoading(false)
   }
 
   return (
@@ -60,7 +65,7 @@ export default function ReviewResearch() {
         </div>
       </div>
       <Separator className="my-4" />
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1 xl:grid-cols-3 2xl:grid-cols-4">
         <div className="flex h-fit flex-col gap-4">
           <div className="h-fit rounded-lg border p-4">
             <h3 className="text-lg font-medium">Basics</h3>

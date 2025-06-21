@@ -9,3 +9,7 @@ Overall, just cleaning up, trying to lighten things and create a good structure 
 - still need to do the same for forgot password page, but i got too much of a headache with removing code rn, so ill do it later.
 
 ## 3. stripe checkout
+
+## 4. Supabase version
+
+were using a pre-release for now to fix the annoying log issue. hopefully it will be full release soon

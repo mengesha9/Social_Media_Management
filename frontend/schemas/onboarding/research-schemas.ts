@@ -1,5 +1,4 @@
-import { researchGoalsCheckboxItems } from "@/features/NEW_onboarding/research/steps/goals-research"
-import { InferSelectModel, onboardingTable } from "@squib/db"
+import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
 import { z } from "zod"
 
 export const researchLocalStorageSchema = z.object({
@@ -231,16 +230,3 @@ export const researchFullSchema = researchBasicInformationSchema
   .merge(researchGoalsSchema)
   .merge(researchVoiceAndToneSchema)
   .merge(researchReferencesSchema)
-
-// Type assertion to ensure database schema matches zod schema
-// This will be imported from the frontend research schemas
-type OnboardingSelectType = InferSelectModel<typeof onboardingTable>
-
-// hover this to see if the schema matches the database schema
-type _AssertSchemaMatch =
-  z.infer<typeof researchFullSchema> extends Omit<
-    OnboardingSelectType,
-    "id" | "userId" | "twitterCredentials" | "createdAt" | "updatedAt"
-  >
-    ? true
-    : false
