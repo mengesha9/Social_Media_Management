@@ -1,6 +1,7 @@
 import React from "react"
-import SquibDiffChart from "./features/squib-diff-chart"
+// import SquibDiffChart from "./features/squib-diff-chart"
 import BehaviorSliders from "./features/behavior-sliders"
+import CubeChart from "./features/cube-chart"
 
 export default function LandingFeatures() {
   return (
@@ -24,7 +25,8 @@ export default function LandingFeatures() {
       </div>
 
       <div className="mx-auto mt-16 grid w-full max-w-screen-xl grid-cols-3 gap-4">
-        <SquibDiffChart />
+        {/* <SquibDiffChart /> */}
+        <CubeChart />
         <BehaviorSliders />
 
         <div className="h-full w-full rounded-lg border"></div>
