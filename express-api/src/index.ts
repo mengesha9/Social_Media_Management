@@ -6,6 +6,7 @@ import usersRouter from "./users/users-router"
 import characterRouter from "./character/character-router"
 import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
+import crmRouter from "./crm/crm-router"
 import os from "os"
 
 dotenv.config()
@@ -68,6 +69,7 @@ app.use("/actions", actionsRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/users", usersRouter)
 app.use("/stripe", stripeRouter)
+app.use("/crm", crmRouter)
 
 // Error handling middleware
 app.use(
