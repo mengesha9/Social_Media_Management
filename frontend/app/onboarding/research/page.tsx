@@ -1,4 +1,4 @@
-import ResearchClient from "@/features/agent-onboarding/research/research-client"
+import ResearchClient from "@/features/NEW_onboarding/research/research-client"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export default async function page() {
@@ -9,5 +9,5 @@ export default async function page() {
     return <div>Error</div>
   }
 
-  return <ResearchClient onboarding={user.onboarding} />
+  return <ResearchClient user={user} />
 }

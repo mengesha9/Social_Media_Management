@@ -1,0 +1,194 @@
+"use client"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import {
+  Form,
+  FormLabel,
+  FormItem,
+  FormField,
+  FormMessage,
+} from "@/components/ui/form"
+import { z } from "zod"
+import { Separator } from "@/components/ui/separator"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { useResearch } from "../research-provider"
+import { researchReferencesSchema } from "@/schemas/onboarding/research-schemas"
+import ArrayInput from "@/components/ui/array-input"
+import { Button } from "@/components/ui/button"
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+export default function ReferencesResearch({
+  defaultValues,
+}: {
+  defaultValues: z.infer<typeof researchReferencesSchema>
+}) {
+  const { handleInputChange, isReviewAvailable, handleSetFormStep } =
+    useResearch()
+  const form = useForm({
+    defaultValues,
+    resolver: zodResolver(researchReferencesSchema),
+  })
+
+  const onSubmit = async (data: z.infer<typeof researchReferencesSchema>) => {
+    handleSetFormStep(4)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-medium">References</h2>
+          <p className="text-muted-foreground text-sm">
+            Please provide some references for your research.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => handleSetFormStep(2)}>
+            <ChevronLeftIcon className="size-4" />
+            Back
+          </Button>
+          {isReviewAvailable ? (
+            <Button
+              type="submit"
+              form="target-form"
+              loading={form.formState.isSubmitting}
+            >
+              Save & Continue
+              <ChevronRightIcon className="size-4" />
+            </Button>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button disabled={true}>
+                    Save & Continue
+                    <ChevronRightIcon className="size-4" />
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>All required fields on all steps must be completed.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+      </div>
+      <Separator className="my-4" />
+
+      <div className="rounded-lg lg:border lg:p-4 lg:pb-8">
+        <Form {...form}>
+          {/* @ts-ignore - we can safely ignore this because we are using the form prop */}
+          <form
+            className="space-y-4 lg:space-y-6"
+            id="target-form"
+            onSubmit={form.handleSubmit(onSubmit)}
+          >
+            <FormField
+              control={form.control}
+              name="mainTwitterAccount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    If you want to clone it, what is your X account? (Enter X
+                    handle without '@')
+                  </FormLabel>
+                  <Input
+                    {...field}
+                    placeholder="LeoDiCaprio"
+                    maxLength={28}
+                    onBlur={(e) => {
+                      handleInputChange(e.target.value, "mainTwitterAccount")
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="otherTwitterAccounts"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Do you want your Persona to take inspiration from any other
+                    X accounts? (Enter X handle without '@')
+                  </FormLabel>
+                  <ArrayInput
+                    placeholder="elonmusk"
+                    maxItems={10}
+                    maxLength={28}
+                    value={field.value}
+                    formErrors={form.formState.errors.otherTwitterAccounts}
+                    onValueChange={(value) => {
+                      handleInputChange(value, "otherTwitterAccounts")
+                      field.onChange(value)
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="websites"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    What websites do you want your Persona to take inspiration
+                    from? (Enter website URL)
+                  </FormLabel>
+                  <ArrayInput
+                    placeholder="https://www.personabysquib.com"
+                    maxItems={10}
+                    displayLikeURLs
+                    maxLength={255}
+                    value={field.value}
+                    formErrors={form.formState.errors.websites}
+                    onValueChange={(value) => {
+                      handleInputChange(value, "websites")
+                      field.onChange(value)
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="additionalReferencesInfo"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Anything else you would like your Persona to know?
+                  </FormLabel>
+                  <TextareaWithLimit
+                    {...field}
+                    className="h-24"
+                    placeholder="I secretly made the song Year of the Cat by Al Stewart..."
+                    maxLength={400}
+                    onBlur={(e) => {
+                      handleInputChange(
+                        e.target.value,
+                        "additionalReferencesInfo"
+                      )
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+      </div>
+    </div>
+  )
+}

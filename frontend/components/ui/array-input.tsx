@@ -1,0 +1,143 @@
+import React, { useRef, useState } from "react"
+import { Input } from "./input"
+import { Button } from "./button"
+import { PlusIcon, XIcon } from "lucide-react"
+import { FieldError, FieldErrors, Merge } from "react-hook-form"
+
+// make this turn any url into the base and 1 path, if more paths, add ...
+// example: https://www.google.com/search?q=hello -> google.com/search
+// example: https://www.google.com/search/images?q=hello&p=2 -> google.com/search/...
+// example: https://www.dominicclerici.com -> dominicclerici.com
+// exmaple: http://localhost:3001/onboarding/research/new?step=references -> localhost:3001/onboarding/...
+
+const displayLikeURL = (url: string) => {
+  try {
+    const urlObj = new URL(url)
+    const pathArr = urlObj.pathname.split("/")
+    if (pathArr.length > 1) {
+      return `${urlObj.hostname}/${pathArr[1]}...`
+    } else if (pathArr.length === 1) {
+      return `${urlObj.hostname}/${pathArr[1]}`
+    } else {
+      return urlObj.hostname
+    }
+  } catch (e) {
+    if (url.length > 30) {
+      return url.slice(0, 30) + "..."
+    }
+    return url
+  }
+}
+
+const constructErrorMessage = (
+  formErrors: Merge<FieldError, (FieldError | undefined)[]>,
+  values: string[]
+) => {
+  const errorIndexes = []
+  for (let i = 0; i < values.length; i++) {
+    if (formErrors[i]?.message) {
+      errorIndexes.push(i)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      {errorIndexes.map((i) => (
+        <p className="text-destructive text-sm">
+          "{values[i].length > 25 ? values[i].slice(0, 25) + "..." : values[i]}"{" "}
+          {formErrors[i]?.message}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+export default function ArrayInput({
+  maxItems,
+  value,
+  onValueChange,
+  displayLikeURLs = false,
+  formErrors,
+  ...props
+}: React.ComponentProps<"input"> & {
+  maxItems: number
+  value: string[]
+  onValueChange: (value: string[]) => void
+  displayLikeURLs?: boolean
+  formErrors?: Merge<FieldError, (FieldError | undefined)[]> | undefined
+}) {
+  const [currentInput, setCurrentInput] = useState("")
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const handleAddItem = () => {
+    if (currentInput.length === 0) return
+    if (value.length < maxItems) {
+      onValueChange([...value, currentInput])
+      setCurrentInput("")
+    }
+  }
+
+  const handleRemoveItem = (index: number) => {
+    onValueChange(value.filter((_, i) => i !== index))
+  }
+
+  return (
+    <div className="flex flex-col gap-1" ref={containerRef}>
+      <div className="flex items-center gap-2">
+        <Input
+          {...props}
+          value={currentInput}
+          onChange={(e) => setCurrentInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              handleAddItem()
+            }
+          }}
+        />
+        <Button
+          variant="outline"
+          size="icon-input"
+          onClick={handleAddItem}
+          disabled={currentInput.length === 0 || value.length >= maxItems}
+          className="flex-shrink-0 rounded-md"
+          type="button"
+        >
+          <PlusIcon className="size-4" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {value.map((item, index) => (
+          <div
+            key={index}
+            className={`flex items-center gap-2 rounded border pl-2 ${
+              formErrors?.[index]
+                ? "border-destructive bg-destructive-background text-destructive-foreground"
+                : ""
+            }`}
+            style={{
+              maxWidth: containerRef.current?.clientWidth,
+            }}
+          >
+            <span className="line-clamp-1 text-sm text-ellipsis">
+              {displayLikeURLs ? displayLikeURL(item) : item}
+            </span>
+            <Button
+              variant="ghost"
+              className="flex-shrink-0 rounded-none"
+              size="icon-sm"
+              type="button"
+              onClick={() => handleRemoveItem(index)}
+            >
+              <XIcon className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <span className="text-muted-foreground text-sm">
+          {value.length}/{maxItems} items
+        </span>
+      </div>
+      {formErrors && constructErrorMessage(formErrors, value)}
+    </div>
+  )
+}

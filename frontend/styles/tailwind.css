@@ -72,6 +72,11 @@
   --color-card-foreground: var(--card-foreground);
 
   --animate-fade-in: fadeIn 0.2s ease-out;
+  --animate-fade-out: fadeOut 0.2s ease-out;
+
+  --animate-menu-fade-in: fadeIn 0.1s ease-out forwards;
+  --animate-menu-fade-out: fadeOut 0.1s ease-out forwards;
+
   --animate-pop-up-in: popUpIn 0.35s ease-out backwards;
   --animate-ping: ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
 
@@ -113,8 +118,6 @@
       transform: translateX(0);
     }
   }
-
-  --animate-fade-out: fadeOut 0.1s ease-out forwards;
 
   @keyframes contentUp {
     from {

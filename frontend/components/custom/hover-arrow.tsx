@@ -4,7 +4,13 @@ import { cn } from "@/utils/ui/utils"
 
 // ? Make sure that whatever component wraps this has a 'group' class
 
-export default function HoverArrow({ className }: { className?: string }) {
+export default function HoverArrow({
+  className,
+  overrideGroupName = false,
+}: {
+  className?: string
+  overrideGroupName?: boolean
+}) {
   return (
     <svg
       viewBox="0 0 10 10"
@@ -17,11 +23,15 @@ export default function HoverArrow({ className }: { className?: string }) {
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="hover-arrow-path"
+          className={
+            overrideGroupName
+              ? "opacity-0 transition-opacity duration-150 group-hover/arrow:opacity-100"
+              : "hover-arrow-path"
+          }
           d="M0 5h7"
         ></path>
         <path
-          className="transition-transform duration-150 group-hover:translate-x-[3.5px]"
+          className={`transition-transform duration-150 ${overrideGroupName ? "group-hover/arrow:translate-x-[3.5px]" : "group-hover:translate-x-[3.5px]"}`}
           strokeDasharray={0}
           strokeLinecap="round"
           strokeLinejoin="round"

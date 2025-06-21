@@ -1,0 +1,171 @@
+import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
+import { UseFormReturn } from "react-hook-form"
+import z from "zod"
+import { useResearch } from "../research-provider"
+import { FormField, FormItem, FormLabel } from "@/components/ui/form"
+import { Slider } from "@/components/ui/slider"
+
+const PersonalitySliders = ({
+  form,
+}: {
+  form: UseFormReturn<
+    Omit<z.infer<typeof researchVoiceAndToneSchema>, "typicalPostLength"> & {
+      typicalPostLength: "short" | "medium" | "long" | "no-preference" | ""
+    }
+  >
+}) => {
+  const { handleInputChange } = useResearch()
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-6">
+        <FormField
+          control={form.control}
+          name="humorScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>No humor</span>
+                <span>Comedian</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "humorScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="sarcasmScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>No sarcasm</span>
+                <span>Sarcastic</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "sarcasmScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="imaginationScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>Factual</span>
+                <span>Creative</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "imaginationScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="optimismScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>Cynical</span>
+                <span>Optimistic</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "optimismScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="empathyScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>Objective</span>
+                <span>Empathetic</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "empathyScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="humilityScale"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center justify-between gap-2">
+                <span>Arrogant</span>
+                <span>Humble</span>
+              </FormLabel>
+              <Slider
+                min={0}
+                max={100}
+                step={5}
+                value={[field.value]}
+                onValueChange={(value) => {
+                  field.onChange(value[0])
+                }}
+                onBlur={() => {
+                  handleInputChange(field.value, "humilityScale")
+                }}
+              />
+            </FormItem>
+          )}
+        />
+      </div>
+    </>
+  )
+}
+
+export default PersonalitySliders

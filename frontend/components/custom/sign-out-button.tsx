@@ -1,11 +1,18 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
+import { VariantProps } from "class-variance-authority"
 import { LogOutIcon } from "lucide-react"
 import { useState } from "react"
 
-export default function SignoutButton() {
+export default function SignoutButton({
+  variant = "outline",
+  className,
+}: {
+  variant?: VariantProps<typeof buttonVariants>["variant"]
+  className?: string
+}) {
   const [isLoading, setIsLoading] = useState(false)
   const supabase = createClient()
 
@@ -16,7 +23,12 @@ export default function SignoutButton() {
     setIsLoading(false)
   }
   return (
-    <Button loading={isLoading} onClick={handleSignOut} variant="outline">
+    <Button
+      loading={isLoading}
+      onClick={handleSignOut}
+      variant={variant}
+      className={className}
+    >
       Sign out <LogOutIcon />
     </Button>
   )

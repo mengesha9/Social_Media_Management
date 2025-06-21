@@ -50,7 +50,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "app/dashboard/(noNav)/agents/build/page.tsx.old"
+    "app/dashboard/(noNav)/agents/build/page.tsx.old",
+    "schemas/onboarding/research-schemas.tsxc"
   ],
   "exclude": ["node_modules"],
   "ts-node": {

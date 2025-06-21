@@ -1,0 +1,45 @@
+CREATE TYPE "public"."overall_goals" AS ENUM('brand awareness', 'sales', 'funnel', 'account growth');--> statement-breakpoint
+CREATE TYPE "public"."personal_or_brand" AS ENUM('personal', 'brand');--> statement-breakpoint
+CREATE TYPE "public"."typical_post_length" AS ENUM('short', 'medium', 'long', 'no-preference');--> statement-breakpoint
+CREATE TABLE "onboarding" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"twitter_credentials" jsonb,
+	"personal_or_brand" "personal_or_brand" NOT NULL,
+	"name" text NOT NULL,
+	"short_description" text,
+	"background" text,
+	"service_description" text,
+	"location" text,
+	"industry" text,
+	"overall_goals" "overall_goals"[] DEFAULT '{}' NOT NULL,
+	"audience_target" text,
+	"target_funnel" text,
+	"account_growth_goals" text,
+	"product_description" text,
+	"product_value_proposition" text,
+	"promotional_message" text,
+	"brand_awareness_features" text,
+	"additional_goals" text,
+	"phrases" text[] DEFAULT '{}' NOT NULL,
+	"humor_scale" integer DEFAULT 50 NOT NULL,
+	"sarcasm_scale" integer DEFAULT 50 NOT NULL,
+	"imagination_scale" integer DEFAULT 50 NOT NULL,
+	"optimism_scale" integer DEFAULT 50 NOT NULL,
+	"empathy_scale" integer DEFAULT 50 NOT NULL,
+	"humility_scale" integer DEFAULT 50 NOT NULL,
+	"language_formality_scale" integer DEFAULT 50 NOT NULL,
+	"language_concision_scale" integer DEFAULT 50 NOT NULL,
+	"language_complexity_scale" integer DEFAULT 50 NOT NULL,
+	"language_emoji_scale" integer DEFAULT 50 NOT NULL,
+	"typical_post_length" "typical_post_length" NOT NULL,
+	"additional_voice_info" text,
+	"main_twitter_account" text,
+	"other_twitter_accounts" text[] DEFAULT '{}' NOT NULL,
+	"websites" text[] DEFAULT '{}' NOT NULL,
+	"additional_references_info" text,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "onboarding" ADD CONSTRAINT "onboarding_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
