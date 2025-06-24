@@ -659,9 +659,16 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     contactId: string,
     companyId: string
   ): Promise<void> {
+    // Use the correct v4 associations API endpoint format
     await this.makeRequest(
-      `/crm/v3/objects/contacts/${contactId}/associations/companies/${companyId}/2`,
-      "PUT"
+      `/crm/v4/objects/contact/${contactId}/associations/company/${companyId}`,
+      "PUT",
+      [
+        {
+          associationCategory: "HUBSPOT_DEFINED",
+          associationTypeId: 1, // Primary company association
+        },
+      ]
     );
   }
 }

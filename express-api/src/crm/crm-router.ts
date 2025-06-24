@@ -74,7 +74,13 @@ router.post("/process-meeting", async (req, res) => {
 
     // Log Claude analysis results
     console.log("=== CLAUDE ANALYSIS RESULTS ===");
-    console.log(JSON.stringify(claudeAnalysis, null, 2));
+    if (claudeAnalysis) {
+      console.log(JSON.stringify(claudeAnalysis, null, 2));
+    } else {
+      console.log(
+        "⚠️ Claude analysis failed - proceeding with basic processing"
+      );
+    }
     console.log("=== END CLAUDE ANALYSIS ===");
 
     // Check if Claude detected this as internal (double-check)
