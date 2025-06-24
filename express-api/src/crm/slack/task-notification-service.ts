@@ -351,6 +351,55 @@ class TaskNotificationService {
       return false;
     }
   }
+
+  async sendTaskSystemNotification(
+    title: string,
+    message: string,
+    type: "info" | "success" | "warning" | "error" = "info"
+  ): Promise<boolean> {
+    try {
+      let icon: string;
+      let color: string;
+
+      switch (type) {
+        case "success":
+          icon = ":white_check_mark:";
+          color = "good";
+          break;
+        case "warning":
+          icon = ":warning:";
+          color = "warning";
+          break;
+        case "error":
+          icon = ":x:";
+          color = "danger";
+          break;
+        default:
+          icon = ":information_source:";
+          color = "#36a64f";
+          break;
+      }
+
+      const slackMessage: SlackTaskNotification = {
+        text: `System Notification: ${title}`,
+        blocks: [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: `${icon} *${title}*\n\n${message}`,
+            },
+          },
+        ],
+        icon_emoji: icon,
+      };
+
+      return await this.sendSlackMessage(slackMessage);
+    } catch (error) {
+      console.error("Failed to send system notification:", error);
+      return false;
+    }
+  }
 }
 
 export default TaskNotificationService;
