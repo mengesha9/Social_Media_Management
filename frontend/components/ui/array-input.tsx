@@ -3,6 +3,7 @@ import { Input } from "./input"
 import { Button } from "./button"
 import { PlusIcon, XIcon } from "lucide-react"
 import { FieldError, FieldErrors, Merge } from "react-hook-form"
+import { z } from "zod"
 
 // make this turn any url into the base and 1 path, if more paths, add ...
 // example: https://www.google.com/search?q=hello -> google.com/search
@@ -58,6 +59,7 @@ export default function ArrayInput({
   onValueChange,
   displayLikeURLs = false,
   formErrors,
+  itemValidationSchema,
   ...props
 }: React.ComponentProps<"input"> & {
   maxItems: number
@@ -65,15 +67,41 @@ export default function ArrayInput({
   onValueChange: (value: string[]) => void
   displayLikeURLs?: boolean
   formErrors?: Merge<FieldError, (FieldError | undefined)[]> | undefined
+  itemValidationSchema?: z.ZodSchema<string>
 }) {
   const [currentInput, setCurrentInput] = useState("")
+  const [validationError, setValidationError] = useState<string>("")
   const containerRef = useRef<HTMLDivElement>(null)
 
   const handleAddItem = () => {
     if (currentInput.length === 0) return
+
+    if (itemValidationSchema) {
+      try {
+        itemValidationSchema.parse(currentInput)
+        setValidationError("")
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          setValidationError(
+            `"${currentInput}" ${error.errors[0]?.message || "is an invalid input"}`
+          )
+          return
+        }
+      }
+    }
+
     if (value.length < maxItems) {
       onValueChange([...value, currentInput])
       setCurrentInput("")
+      setValidationError("") // Clear validation error on successful add
+    }
+  }
+
+  const handleInputChange = (inputValue: string) => {
+    setCurrentInput(inputValue)
+    // Clear validation error when user starts typing
+    if (validationError) {
+      setValidationError("")
     }
   }
 
@@ -87,7 +115,7 @@ export default function ArrayInput({
         <Input
           {...props}
           value={currentInput}
-          onChange={(e) => setCurrentInput(e.target.value)}
+          onChange={(e) => handleInputChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault()
@@ -134,9 +162,14 @@ export default function ArrayInput({
           </div>
         ))}
         <span className="text-muted-foreground text-sm">
-          {value.length}/{maxItems} items
+          {value.length === 0
+            ? `Press enter or click the (+) button to add items`
+            : `${value.length}/${maxItems} items`}
         </span>
       </div>
+      {validationError && (
+        <p className="text-destructive text-sm">{validationError}</p>
+      )}
       {formErrors && constructErrorMessage(formErrors, value)}
     </div>
   )

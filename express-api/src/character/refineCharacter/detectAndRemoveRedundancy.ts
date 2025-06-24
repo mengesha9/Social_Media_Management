@@ -11,9 +11,6 @@ const togetherKey = process.env.TOGETHER_API_KEY
 if (!togetherKey) {
   throw new Error("TOGETHER_API_KEY is not set")
 }
-const client = new Together({
-  apiKey: togetherKey,
-})
 
 export default async function detectAndRemoveRedundancy(
   characterFile: CharacterFile,
@@ -28,6 +25,7 @@ export default async function detectAndRemoveRedundancy(
     console.log("🔍 Detecting and removing redundancy in character file...")
 
     const cleanedFile: CharacterFile = {
+      system: characterFile.system,
       bio: await removeRedundantEntries(characterFile.bio, config),
       lore: await removeRedundantEntries(characterFile.lore, config),
       knowledge: await removeRedundantEntries(characterFile.knowledge, config),

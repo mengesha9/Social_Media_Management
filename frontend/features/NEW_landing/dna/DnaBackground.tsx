@@ -2,21 +2,21 @@
 import React, { useRef, useEffect, useState } from "react"
 import * as THREE from "three"
 
+const HELIX_LENGTH = 450 // default 300
+
 // Configuration object
+// higher/lower effects : default : explanation
 const DNA_CONFIG = {
-  rotationSpeed: 0.4, // Speed multiplier for DNA rotation
+  rotationSpeed: 0.25, // Lower = slower : 0.4 : Speed multiplier for DNA rotation
   position: {
-    x: 0, // Camera X position
-    y: 0, // Camera Y position
-    z: -300, // Camera Z position
+    x: 0, // Lower = left : 0 : Camera X position
+    y: 0, // Lower = up : 0 : Camera Y position
+    z: -350, // Lower = closer : -350 : Camera Z position
   },
   rotation: {
-    x: -0.3, // DNA strand X rotation (in radians)
-    y: 0.8, // DNA strand Y rotation (in radians)
-    z: -0.3, // DNA strand Z rotation (in radians)
-    // x: 0, // DNA strand X rotation (in radians)
-    // y: 0, // DNA strand Y rotation (in radians)
-    // z: 0, // DNA strand Z rotation (in radians)
+    x: -0.3, // Lower = left : -0.3 : DNA strand X rotation (in radians)
+    y: 0.8, // Lower = up : 0.8 : DNA strand Y rotation (in radians)
+    z: -0.3, // Lower = left : -0.3 : DNA strand Z rotation (in radians)
   },
   lightMode: {
     dnaDotColor: { r: 194 / 255, g: 122 / 255, b: 220 / 255 }, // Purple color for light mode
@@ -28,6 +28,15 @@ const DNA_CONFIG = {
   },
   debounceMs: 150, // Debounce time for resize events
   transitionDurationMs: 350, // Duration for color transitions when switching modes
+  // helix geometry parameters
+  helix: {
+    length: HELIX_LENGTH, // total length of the helix
+    radius: HELIX_LENGTH / 14.5, // Lower = wider : 16.6666 : width of the spiral
+    tightness: HELIX_LENGTH / 200, // Lower = tighter : 120 : tightness of the spiral (full turns over the full length)
+    numSpiralDots: HELIX_LENGTH / 0.025, // Lower = more dots : 0.05 : number of dots in the spiral edges
+    numLines: HELIX_LENGTH / 6, // Lower = more lines : 5 : number of connecting lines between spirals
+    numLineDots: HELIX_LENGTH / 1.5, // Lower = more dots : 3 : number of connecting lines between spirals
+  },
 }
 
 // Type definitions
@@ -74,6 +83,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const renderTargetRef = useRef<THREE.WebGLRenderTarget | null>(null)
   const resizeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const renderFlagRef = useRef<boolean>(true)
 
   // Color transition state
   const transitionRef = useRef<{
@@ -135,73 +145,67 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
     public name: string
 
     constructor(isDark: boolean = true) {
-      // Define Geometry
+      const { length, radius, tightness } = DNA_CONFIG.helix
+      const halfLen = length / 2
+
+      // define counts
+      const numHelix = DNA_CONFIG.helix.numSpiralDots
+      const numLineSpace = DNA_CONFIG.helix.numLines
+      const numLine = DNA_CONFIG.helix.numLineDots
+      const numTotal = numHelix + numLineSpace * numLine
+
       const geometry = new THREE.BufferGeometry()
+      const baPos = new THREE.BufferAttribute(new Float32Array(numTotal * 3), 3)
+      const baRadian = new THREE.BufferAttribute(new Float32Array(numTotal), 1)
+      const baRadius = new THREE.BufferAttribute(new Float32Array(numTotal), 1)
+      const baDelay = new THREE.BufferAttribute(new Float32Array(numTotal), 1)
 
-      // Define attributes of the instancing geometry
-      const numHelix: number = 6000
-      const numLineSpace: number = 60
-      const numLine: number = 100
-      const numAmount: number = numHelix + numLineSpace * numLine
-
-      const baPositions = new THREE.BufferAttribute(
-        new Float32Array(numAmount * 3),
-        3
-      )
-      const baRadians = new THREE.BufferAttribute(
-        new Float32Array(numAmount),
-        1
-      )
-      const baRadiuses = new THREE.BufferAttribute(
-        new Float32Array(numAmount),
-        1
-      )
-      const baDelays = new THREE.BufferAttribute(new Float32Array(numAmount), 1)
-
+      // main helix dots
       for (let i = 0; i < numHelix; i++) {
-        const random: number = Math.random()
+        const t = i / numHelix
+        const rnd = Math.random()
         const diff = {
-          x: (Math.random() * 2 - 1) * random * 6,
-          y: (Math.random() * 2 - 1) * random * 6,
-          z: (Math.random() * 2 - 1) * random * 6,
+          x: (Math.random() * 2 - 1) * rnd * 6,
+          y: (Math.random() * 2 - 1) * rnd * 6,
+          z: (Math.random() * 2 - 1) * rnd * 6,
         }
-        baPositions.setXYZ(
-          i,
-          ((i / numHelix) * 2 - 1) * 150 + diff.x,
-          diff.y,
-          diff.z
-        )
-        baRadians.setX(i, radians((i / numHelix) * 900 + (i % 2) * 180))
-        baRadiuses.setX(i, 18)
-        baDelays.setX(i, radians(Math.random() * 360))
+
+        // spread along X axis from -halfLen to +halfLen
+        baPos.setXYZ(i, t * length - halfLen + diff.x, diff.y, diff.z)
+
+        // angle runs from 0 to tightness*360°
+        const angleDeg = t * tightness * 360 + (i % 2) * 180
+        baRadian.setX(i, radians(angleDeg))
+        baRadius.setX(i, radius)
+        baDelay.setX(i, radians(Math.random() * 360))
       }
 
+      // connector lines
       for (let j = 0; j < numLineSpace; j++) {
-        const radianValue: number = radians((j / numLineSpace) * 900)
+        const tj = j / numLineSpace
+        const baseAngle = radians(tj * tightness * 360)
+
         for (let k = 0; k < numLine; k++) {
-          const index: number = j * numLine + k + numHelix
-          const random: number = Math.random()
+          const idx = j * numLine + k + numHelix
+          const rnd = Math.random()
           const diff = {
-            x: (Math.random() * 2 - 1) * random * 1,
-            y: (Math.random() * 2 - 1) * random * 1,
-            z: (Math.random() * 2 - 1) * random * 1,
+            x: (Math.random() * 2 - 1) * rnd * 1,
+            y: (Math.random() * 2 - 1) * rnd * 1,
+            z: (Math.random() * 2 - 1) * rnd * 1,
           }
-          baPositions.setXYZ(
-            index,
-            ((j / numLineSpace) * 2 - 1) * 150 + diff.x,
-            diff.y,
-            diff.z
-          )
-          baRadians.setX(index, radianValue)
-          baRadiuses.setX(index, ((k / numLine) * 2 - 1) * 18)
-          baDelays.setX(index, radians(Math.random() * 360))
+
+          baPos.setXYZ(idx, tj * length - halfLen + diff.x, diff.y, diff.z)
+          baRadian.setX(idx, baseAngle)
+          // radius swings between -radius and +radius
+          baRadius.setX(idx, ((k / numLine) * 2 - 1) * radius)
+          baDelay.setX(idx, radians(Math.random() * 360))
         }
       }
 
-      geometry.setAttribute("position", baPositions)
-      geometry.setAttribute("radian", baRadians)
-      geometry.setAttribute("radius", baRadiuses)
-      geometry.setAttribute("delay", baDelays)
+      geometry.setAttribute("position", baPos)
+      geometry.setAttribute("radian", baRadian)
+      geometry.setAttribute("radius", baRadius)
+      geometry.setAttribute("delay", baDelay)
 
       // Define colors based on mode using config
       const colorConfig = isDark
@@ -614,6 +618,8 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
     const render = (): void => {
       const time: number = clock.getDelta()
 
+      if (!renderFlagRef.current) return // for when user has scrolled past the canvas
+
       // Handle color transitions
       if (transitionRef.current?.isTransitioning) {
         const now = performance.now()
@@ -703,6 +709,28 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
     }
   }, [])
 
+  // Stop rendering when user scrolls past hero section
+  useEffect(() => {
+    // when canvasRef is not in view, stop rendering
+    const handleScroll = () => {
+      if (!canvasRef.current) return
+
+      if (window.scrollY >= canvasRef.current.offsetHeight) {
+        // set render flag to false
+        renderFlagRef.current = false
+      } else {
+        // set render flag to true
+        renderFlagRef.current = true
+      }
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll)
+    }
+  }, [])
+
   // Don't render anything until we know the dark mode state
   if (isDarkMode === null) {
     return null
@@ -711,7 +739,7 @@ const DnaEffect: React.FC<DnaEffectProps> = ({ className = "" }) => {
   return (
     <canvas
       ref={canvasRef}
-      className={`transition-all duration-300 ease-out ${className}`}
+      className={`transition-opacity duration-300 ease-out ${className}`}
     />
   )
 }

@@ -19,16 +19,14 @@ func NewCharacterService(elizaService *ElizaService) *CharacterService {
 	}
 }
 
-func (s *CharacterService) CreateCharacter(username string, name string, websites []string, userId string) ([]byte, error) {
+func (s *CharacterService) CreateCharacter(userId string, formValues json.RawMessage) ([]byte, error) {
 	// later we will add rpc with the express-api, but for now we will just
 	// directly call the url http://host.docker.internal/character/create
 	// with the body { username: string, name: string, websites: string[], userId: string }
 
 	body, err := json.Marshal(map[string]interface{}{
-		"username": username,
-		"name":     name,
-		"websites": websites,
-		"userId":   userId,
+		"userId":     userId,
+		"formValues": formValues,
 	})
 
 	if err != nil {

@@ -29,7 +29,6 @@ const baseTargetFields_TEXT = [
   "industry",
   "audienceTarget",
   "personalOrBrand",
-  "typicalPostLength",
 ]
 
 const conditionalTargetFields = ["personalOrBrand", "overallGoals"]
@@ -111,12 +110,7 @@ const getProgressPercentage = (
   )
 }
 
-const requiredFields = [
-  "personalOrBrand",
-  "name",
-  "overallGoals",
-  "typicalPostLength",
-]
+const requiredFields = ["personalOrBrand", "name", "overallGoals"]
 
 const requiredFieldsLabelMap = {
   personalOrBrand: (
@@ -144,15 +138,6 @@ const requiredFieldsLabelMap = {
       <TargetIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
       Overall Goals
-    </span>
-  ),
-  typicalPostLength: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
-      <Volume2Icon className="size-4" />
-      <ChevronRightIcon className="size-4" />
-      Post Length
     </span>
   ),
 }

@@ -41,7 +41,7 @@ router.post("/verify", async (req: any, res) => {
       db.query.usersTable.findFirst({
         where: eq(usersTable.id, userId),
         with: {
-          onboardingProcess: true,
+          onboarding: true,
         },
       }),
       verifyTwitterCredentials(username, password, email),
@@ -58,7 +58,7 @@ router.post("/verify", async (req: any, res) => {
         return res.status(500).json({ error: "Error encrypting password" })
       }
       try {
-        if (!!user.onboardingProcess) {
+        if (!!user.onboarding) {
           await db
             .update(processTable)
             .set({

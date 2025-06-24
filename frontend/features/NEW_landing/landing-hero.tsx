@@ -7,7 +7,10 @@ const LandingHero = () => {
   return (
     <>
       <DnaEffect className="fixed top-0 left-0 -z-10 h-full w-full" />
-      <section id="hero-section" className="px-4 lg:px-8 xl:px-12">
+      <section
+        id="hero-section"
+        className="relative z-10 px-4 lg:px-8 xl:px-12"
+      >
         <div className="mx-auto flex h-screen w-full max-w-screen-2xl md:items-center">
           <div className="flex flex-col max-md:pt-36 md:justify-center">
             <div className="z-10 flex w-fit flex-col gap-4 md:gap-8">

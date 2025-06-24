@@ -25,19 +25,18 @@ export default function CubeChart() {
       </p>
       <svg viewBox="0 0 200 200">
         {/* First cube */}
-
         <path
-          className="cube-chart-face-first cube-chart-first-face-top"
+          className="cube-chart-face-first cube-chart-first-face-top stroke-0"
           d="M 170,100 L 140,85 L 110,100 L 140,115 Z"
           fill="#e2e8f0"
         />
         <path
-          className="cube-chart-face-first cube-chart-first-face-left"
+          className="cube-chart-face-first cube-chart-first-face-left stroke-0"
           d="M 110,100 L 140,115 L 140,145 L 110,130 Z"
           fill="#cbd5e1"
         />
         <path
-          className="cube-chart-face-first cube-chart-first-face-right"
+          className="cube-chart-face-first cube-chart-first-face-right stroke-0"
           d="M 170,100 L 140,115 L 140,145 L 170,130 Z"
           fill="#94a3b8"
         />
@@ -49,29 +48,29 @@ export default function CubeChart() {
           fill="#e2e8f0"
         />
         <path
-          className="cube-chart-face-second cube-chart-second-face-left"
+          className="cube-chart-face-second cube-chart-second-face-left stroke-0"
           d="M 70,120 L 100,135 L 100,165 L 70,150 Z"
           fill="#cbd5e1"
         />
         <path
-          className="cube-chart-face-second cube-chart-second-face-right"
+          className="cube-chart-face-second cube-chart-second-face-right stroke-0"
           d="M 130,120 L 100,135 L 100,165 L 130,150 Z"
           fill="#94a3b8"
         />
 
         {/* Third cube */}
         <path
-          className="cube-chart-face-third cube-chart-third-face-top"
+          className="cube-chart-face-third cube-chart-third-face-top stroke-0"
           d="M 90,140 L 60,125 L 30,140 L 60,155 Z"
           fill="#e2e8f0"
         />
         <path
-          className="cube-chart-face-third cube-chart-third-face-left"
+          className="cube-chart-face-third cube-chart-third-face-left stroke-0"
           d="M 30,140 L 60,155 L 60,185 L 30,170 Z"
           fill="#cbd5e1"
         />
         <path
-          className="cube-chart-face-third cube-chart-third-face-right"
+          className="cube-chart-face-third cube-chart-third-face-right stroke-0"
           d="M 90,140 L 60,155 L 60,185 L 90,170 Z"
           fill="#94a3b8"
         />

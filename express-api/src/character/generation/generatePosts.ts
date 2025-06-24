@@ -1,5 +1,5 @@
 import { CharacterFile } from "../../data/CONFIG-character-build"
-import callLLM from "../utils/callLLM"
+import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
 
 type LLMProvider = "together" | "anthropic" | "openai"
 
@@ -200,7 +200,7 @@ export default async function generatePosts(
           )
 
           // Call LLM
-          const response = await callLLM(prompt, model)
+          const response = await callLLMWithRetry<string>(prompt, 2000, true)
 
           if (!response) {
             lastError = `No response from LLM on attempt ${attempt}`

@@ -17,28 +17,41 @@ import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCha
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
 import { z } from "zod"
 import { toast } from "@/utils/toast"
+import ReferencesModel from "./references-model"
+import { useRouter } from "next/navigation"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
   const { fullFormData, handleSetFormStep } = useResearch()
+  const router = useRouter()
 
   const handleBeginTraining = async () => {
     try {
       setIsTrainingLoading(true)
-      const { data, error } = await startTrainingNewCharacter(
+      const { error } = await startTrainingNewCharacter(
         fullFormData as z.infer<typeof researchFullSchema>
       )
       if (error) {
-        console.error(error)
-      }
-      if (data) {
         toast({
-          title: "Implement next step",
-          description: "Next we go to a tracking page.",
-          variant: "default",
+          title: "Error",
+          description: "Something went wrong, please try again later.",
+          variant: "destructive",
         })
+        console.error(error)
+        return
       }
+      toast({
+        title: "Implement next step",
+        description: "Next we go to a tracking page.",
+        variant: "default",
+      })
+      router.push("/onboarding/curation")
     } catch (error) {
+      toast({
+        title: "Error",
+        description: "Something went wrong, please try again later.",
+        variant: "destructive",
+      })
       console.error(error)
     } finally {
       setIsTrainingLoading(false)
@@ -59,9 +72,11 @@ export default function ReviewResearch() {
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
-            Begin Training
-          </Button>
+          <ReferencesModel>
+            <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
+              Begin Training
+            </Button>
+          </ReferencesModel>
         </div>
       </div>
       <Separator className="my-4" />
@@ -268,16 +283,22 @@ export default function ReviewResearch() {
         <div className="h-fit rounded-lg border p-4">
           <h3 className="text-lg font-medium">Voice & Tone</h3>
           <div className="mt-1 flex flex-col gap-2">
-            <span className="text-muted-foreground flex items-center gap-2 text-sm leading-tight">
-              <RulerIcon className="size-4 flex-shrink-0" />
-              {fullFormData.typicalPostLength === "short" &&
-                "Short length posts"}
-              {fullFormData.typicalPostLength === "medium" &&
-                "Medium length posts"}
-              {fullFormData.typicalPostLength === "long" && "Long length posts"}
-              {fullFormData.typicalPostLength === "no-preference" &&
-                "Any post length"}
+            <span className="text-muted-foreground flex flex-col gap-1 text-sm leading-tight">
+              <span className="flex items-center justify-between gap-1 text-xs">
+                <RulerIcon className="size-4 flex-shrink-0" />
+                <span>(Character count)</span>
+              </span>
+              <Separator />
+              <span className="flex items-center gap-1">
+                Posts: {fullFormData.typicalPostLength[0] * 4} -{" "}
+                {fullFormData.typicalPostLength[1] * 4}
+              </span>
+              <span className="flex items-center gap-1">
+                Replies: {fullFormData.typicalReplyLength[0] * 4} -{" "}
+                {fullFormData.typicalReplyLength[1] * 4}
+              </span>
             </span>
+            <Separator />
 
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground text-sm leading-tight">

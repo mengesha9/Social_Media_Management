@@ -1,5 +1,5 @@
 "use client"
-import { useForm } from "react-hook-form"
+import { useForm, UseFormReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Form,
@@ -14,24 +14,15 @@ import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { useResearch } from "../research-provider"
 import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Slider } from "@/components/ui/slider"
 
 export default function VoiceResearch({
   defaultValues,
 }: {
-  defaultValues: Omit<
-    z.infer<typeof researchVoiceAndToneSchema>,
-    "typicalPostLength"
-  > & { typicalPostLength: "short" | "medium" | "long" | "no-preference" | "" }
+  defaultValues: z.infer<typeof researchVoiceAndToneSchema>
 }) {
   const { handleInputChange, isPersonal, handleSetFormStep } = useResearch()
   const form = useForm({
@@ -103,37 +94,21 @@ export default function VoiceResearch({
 
             <PersonalitySliders form={form} />
 
-            <FormField
-              control={form.control}
-              name="typicalPostLength"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    How long should your agent's typical posts be?
-                  </FormLabel>
-                  <Select
-                    {...field}
-                    onValueChange={(value) => {
-                      handleInputChange(value, "typicalPostLength")
-                      field.onChange(value)
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a length" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="short">Short</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="long">Long</SelectItem>
-                      <SelectItem value="no-preference">
-                        No preference
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <Separator className="my-4" />
+
+            <div className="grid grid-cols-2 gap-4 lg:gap-6">
+              <SliderInputWithPreview
+                label="How long should your Persona's posts be?"
+                name="typicalPostLength"
+                form={form}
+              />
+
+              <SliderInputWithPreview
+                label="How long should your Persona's replies be?"
+                name="typicalReplyLength"
+                form={form}
+              />
+            </div>
 
             <FormField
               control={form.control}
@@ -158,5 +133,108 @@ export default function VoiceResearch({
         </Form>
       </div>
     </div>
+  )
+}
+
+// has 283 total characters
+const loremArray =
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate".split(
+    " "
+  )
+
+const loremIpsumRunningCharacterCount = loremArray.reduce(
+  (acc, curr, index) => {
+    return [...acc, acc[index] + curr.length + (index === 0 ? 0 : 1)]
+  },
+  [0] as number[]
+)
+
+const loremIpsumUpTo = (minChars: number, maxChars: number) => {
+  const totalMinChars = minChars * 4
+  const totalMaxChars = maxChars * 4
+
+  const indexBeforeTooLargeMin = loremIpsumRunningCharacterCount.findIndex(
+    (count) => count > totalMinChars
+  )
+  const indexBeforeTooLargeMax = loremIpsumRunningCharacterCount.findIndex(
+    (count) => count > totalMaxChars
+  )
+
+  return (
+    <span className="text-foreground absolute top-0">
+      {loremArray.slice(0, indexBeforeTooLargeMin).join(" ")}{" "}
+      <span className="text-muted-foreground/75">
+        {loremArray
+          .slice(indexBeforeTooLargeMin, indexBeforeTooLargeMax)
+          .join(" ")}
+      </span>
+    </span>
+  )
+}
+
+const SliderInputWithPreview = ({
+  label,
+  form,
+  name,
+}: {
+  label: string
+  form: UseFormReturn<z.infer<typeof researchVoiceAndToneSchema>>
+  name: keyof z.infer<typeof researchVoiceAndToneSchema>
+}) => {
+  const { handleInputChange } = useResearch()
+
+  return (
+    <FormField
+      control={form.control}
+      name={name as "typicalPostLength" | "typicalReplyLength"}
+      render={({ field }) => (
+        <FormItem className="flex flex-col gap-4">
+          <FormLabel>{label}</FormLabel>
+          <Slider
+            min={8}
+            max={70}
+            step={2}
+            minStepsBetweenThumbs={1}
+            twoThumbs
+            value={[field.value[0], field.value[1]]}
+            onValueChange={(value) => {
+              field.onChange([value[0], value[1]])
+            }}
+            onBlur={() => {
+              handleInputChange(field.value, name)
+            }}
+          />
+          <FormMessage />
+          <div className="flex flex-col rounded-md border p-2 pb-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-sm">
+                {name === "typicalPostLength" ? "Post" : "Reply"} preview
+              </p>
+              <div className="flex items-center gap-4 text-sm">
+                <span className="text-muted-foreground/75 flex items-center gap-1.5">
+                  <div className="bg-muted-foreground/75 h-2 w-2 rounded-full" />{" "}
+                  Maximum
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <div className="bg-foreground h-2 w-2 rounded-full" /> Minimum
+                </span>
+              </div>
+            </div>
+            <Separator className="my-2" />
+            {/* for box positioning */}
+            <div className="relative">
+              <p className="pointer-events-none opacity-0 select-none">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+                eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
+                enim ad minim veniam, quis nostrud exercitation ullamco laboris
+                nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
+                in reprehenderit in voluptate
+              </p>
+              {loremIpsumUpTo(field.value[0], field.value[1])}
+            </div>
+          </div>
+        </FormItem>
+      )}
+    />
   )
 }

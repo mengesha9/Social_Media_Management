@@ -8,11 +8,7 @@ import { Slider } from "@/components/ui/slider"
 const PersonalitySliders = ({
   form,
 }: {
-  form: UseFormReturn<
-    Omit<z.infer<typeof researchVoiceAndToneSchema>, "typicalPostLength"> & {
-      typicalPostLength: "short" | "medium" | "long" | "no-preference" | ""
-    }
-  >
+  form: UseFormReturn<z.infer<typeof researchVoiceAndToneSchema>>
 }) => {
   const { handleInputChange } = useResearch()
 

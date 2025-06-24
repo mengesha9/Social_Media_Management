@@ -184,7 +184,8 @@ export default function GoalsResearch({
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <ShoppingBagIcon className="size-3" />
-                        How would you describe the product you are selling?
+                        How would you describe the product or service you are
+                        selling?
                       </FormLabel>
                       <TextareaWithLimit
                         {...field}
@@ -209,7 +210,8 @@ export default function GoalsResearch({
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <ShoppingBagIcon className="size-3" />
-                        What is the value proposition of your product?
+                        What is the value proposition of your product or
+                        service?
                       </FormLabel>
                       <TextareaWithLimit
                         {...field}
@@ -267,7 +269,7 @@ export default function GoalsResearch({
                     <TextareaWithLimit
                       {...field}
                       className="h-24"
-                      placeholder="Engage with our audience more than creating posts..."
+                      placeholder="I want more followers on X, and I want to be active in my community by..."
                       maxLength={400}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "accountGrowthGoals")

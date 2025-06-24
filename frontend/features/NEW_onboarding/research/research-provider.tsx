@@ -39,7 +39,6 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   targetFunnel: "",
   productDescription: "",
   productValueProposition: "",
-  promotionalMessage: "",
   accountGrowthGoals: "",
   brandAwarenessFeatures: "",
   additionalGoals: "",
@@ -54,19 +53,64 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   languageConcisionScale: 50,
   languageComplexityScale: 50,
   languageEmojiScale: 50,
-  typicalPostLength: "",
+  typicalPostLength: [15, 50],
+  typicalReplyLength: [15, 50],
   additionalVoiceInfo: "",
   mainTwitterAccount: "",
   otherTwitterAccounts: [] as string[],
   websites: [] as string[],
+  linkedinUrl: "",
   additionalReferencesInfo: "",
+}
+
+const formObjectFromOnboardingData = (
+  onboarding: UserInfoWithOnboarding["onboarding"]
+) => {
+  const obj: z.infer<typeof researchLocalStorageSchema> = {
+    userId: onboarding?.userId || "",
+    personalOrBrand: onboarding?.personalOrBrand || "",
+    name: onboarding?.name || "",
+    shortDescription: onboarding?.shortDescription || "",
+    background: onboarding?.background || "",
+    serviceDescription: onboarding?.serviceDescription || "",
+    location: onboarding?.location || "",
+    industry: onboarding?.industry || "",
+    overallGoals: onboarding?.overallGoals || [],
+    audienceTarget: onboarding?.audienceTarget || "",
+    targetFunnel: onboarding?.targetFunnel || "",
+    productDescription: onboarding?.productDescription || "",
+    productValueProposition: onboarding?.productValueProposition || "",
+    accountGrowthGoals: onboarding?.accountGrowthGoals || "",
+    brandAwarenessFeatures: onboarding?.brandAwarenessFeatures || "",
+    additionalGoals: onboarding?.additionalGoals || "",
+    phrases: onboarding?.phrases || [],
+    humorScale: onboarding?.humorScale || 50,
+    sarcasmScale: onboarding?.sarcasmScale || 50,
+    imaginationScale: onboarding?.imaginationScale || 50,
+    optimismScale: onboarding?.optimismScale || 50,
+    empathyScale: onboarding?.empathyScale || 50,
+    humilityScale: onboarding?.humilityScale || 50,
+    languageFormalityScale: onboarding?.languageFormalityScale || 50,
+    languageConcisionScale: onboarding?.languageConcisionScale || 50,
+    languageComplexityScale: onboarding?.languageComplexityScale || 50,
+    languageEmojiScale: onboarding?.languageEmojiScale || 50,
+    typicalPostLength: onboarding?.typicalPostLength || [15, 50],
+    typicalReplyLength: onboarding?.typicalReplyLength || [15, 50],
+    additionalVoiceInfo: onboarding?.additionalVoiceInfo || "",
+    mainTwitterAccount: onboarding?.mainTwitterAccount || "",
+    otherTwitterAccounts: onboarding?.otherTwitterAccounts || [],
+    websites: onboarding?.websites || [],
+    linkedinUrl: onboarding?.linkedinUrl || "",
+    additionalReferencesInfo: onboarding?.additionalReferencesInfo || "",
+  }
+  return obj
 }
 
 const ResearchContext = createContext({
   didValuesLoad: false,
   fullFormData: baseDefaultValues,
   handleInputChange: (
-    data: string | string[] | number,
+    data: string | string[] | number | number[],
     name: keyof z.infer<typeof researchLocalStorageSchema>
   ) => {},
   setFullFormData: (data: z.infer<typeof researchLocalStorageSchema>) => {},
@@ -149,16 +193,14 @@ export function ResearchProvider({
     }
 
     const loadValuesFromUserOnboarding = () => {
-      // no local storage, so we use the users onboarding data
-      //   TODO: broken atm, we will fix, just rename db when form is done
-      //   setFullFormData(user.onboarding as unknown as z.infer<typeof researchFullSchema>)
+      const defVals = formObjectFromOnboardingData(user.onboarding)
 
       setFullFormData({
-        ...baseDefaultValues,
+        ...defVals,
         userId: user.id,
       })
       checkIfReviewAvailable({
-        ...baseDefaultValues,
+        ...defVals,
         userId: user.id,
       })
     }
@@ -193,7 +235,7 @@ export function ResearchProvider({
   }
 
   const handleInputChange = (
-    data: string | string[] | number,
+    data: string | string[] | number | number[],
     name: keyof z.infer<typeof researchLocalStorageSchema>
   ) => {
     try {

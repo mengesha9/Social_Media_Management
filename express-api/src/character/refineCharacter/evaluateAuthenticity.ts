@@ -1,5 +1,5 @@
 import { LLMProvider } from "../../data/CONFIG-character-build"
-import callLLM from "../utils/callLLM"
+import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
 
 export default async function evaluateAuthenticity(
   generatedPosts: string[],
@@ -41,7 +41,7 @@ export default async function evaluateAuthenticity(
     ]
   }`
 
-  const response = await callLLM(prompt, model)
+  const response = await callLLMWithRetry<any>(prompt, 3000, true)
 
   if (!response) {
     console.error("Failed to get evaluation response")

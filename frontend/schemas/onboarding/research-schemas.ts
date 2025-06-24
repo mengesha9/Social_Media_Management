@@ -1,6 +1,26 @@
 import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
 import { z } from "zod"
 
+// Individual item validation schemas for reuse in ArrayInput components
+export const twitterUsernameSchema = z
+  .string()
+  .min(1, "X username is required")
+  .max(28, "must be less than 28 characters")
+  .refine(
+    (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
+    "must contain only letters, numbers, and underscores"
+  )
+
+export const websiteSchema = z
+  .string()
+  .url({ message: "is an invalid URL" })
+  .min(1, "Website is required")
+
+export const phraseSchema = z
+  .string()
+  .min(1, "Phrase is required")
+  .max(255, "Phrase must be less than 255 characters")
+
 export const researchLocalStorageSchema = z.object({
   userId: z.string().optional(),
   personalOrBrand: z.enum(["personal", "brand", ""]),
@@ -39,9 +59,6 @@ export const researchLocalStorageSchema = z.object({
   productValueProposition: z
     .string()
     .max(400, "Product value proposition must be less than 400 characters"),
-  promotionalMessage: z
-    .string()
-    .max(400, "Promotional message must be less than 400 characters"),
   brandAwarenessFeatures: z
     .string()
     .max(400, "Brand awareness features must be less than 400 characters"),
@@ -49,12 +66,7 @@ export const researchLocalStorageSchema = z.object({
     .string()
     .max(400, "Additional goals must be less than 400 characters"),
 
-  phrases: z.array(
-    z
-      .string()
-      .min(1, "Phrase is required")
-      .max(255, "Phrase must be less than 255 characters")
-  ),
+  phrases: z.array(phraseSchema),
 
   // personality sliders
   humorScale: z.number().min(0).max(100), // 0 = no humor, 100 = comedian
@@ -70,7 +82,20 @@ export const researchLocalStorageSchema = z.object({
   languageComplexityScale: z.number().min(0).max(100), // 0 = simple, 100 = complex
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
-  typicalPostLength: z.enum(["short", "medium", "long", "no-preference", ""]),
+  typicalPostLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max post length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum post length must be less than maximum"
+    ),
+  typicalReplyLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max reply length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum reply length must be less than maximum"
+    ),
 
   additionalVoiceInfo: z
     .string()
@@ -94,7 +119,8 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores"
       )
   ),
-  websites: z.array(z.string().url().min(1, "Website is required")),
+  linkedinUrl: z.string().url({ message: "is an invalid URL" }).optional(),
+  websites: z.array(websiteSchema),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
@@ -153,9 +179,6 @@ export const researchGoalsSchema = z.object({
   productValueProposition: z
     .string()
     .max(400, "Product value must be less than 400 characters"),
-  promotionalMessage: z
-    .string()
-    .max(400, "Promotional message must be less than 400 characters"),
   brandAwarenessFeatures: z
     .string()
     .max(400, "Brand awareness features must be less than 400 characters"),
@@ -165,12 +188,7 @@ export const researchGoalsSchema = z.object({
 })
 
 export const researchVoiceAndToneSchema = z.object({
-  phrases: z.array(
-    z
-      .string()
-      .min(1, "Phrase is required")
-      .max(255, "Phrase must be less than 255 characters")
-  ),
+  phrases: z.array(phraseSchema),
 
   // personality sliders
   humorScale: z.number().min(0).max(100), // 0 = no humor, 100 = comedian
@@ -187,10 +205,19 @@ export const researchVoiceAndToneSchema = z.object({
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
   typicalPostLength: z
-    .enum(["short", "medium", "long", "no-preference", ""])
-    .refine((val) => val !== "", {
-      message: "Typical post length is required",
-    }),
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max post length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum post length must be less than maximum"
+    ),
+  typicalReplyLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max reply length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum reply length must be less than maximum"
+    ),
 
   additionalVoiceInfo: z
     .string()
@@ -205,22 +232,9 @@ export const researchReferencesSchema = z.object({
       (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
       "X usernames can only contain letters, numbers, and underscores"
     ),
-  otherTwitterAccounts: z.array(
-    z
-      .string()
-      .min(1, "X username is required")
-      .max(28, "must be less than 28 characters")
-      .refine(
-        (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
-        "must contain only letters, numbers, and underscores"
-      )
-  ),
-  websites: z.array(
-    z
-      .string()
-      .url({ message: "is an invalid URL" })
-      .min(1, "Website is required")
-  ),
+  otherTwitterAccounts: z.array(twitterUsernameSchema),
+  websites: z.array(websiteSchema),
+  linkedinUrl: z.string().url({ message: "is an invalid URL" }).optional(),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),

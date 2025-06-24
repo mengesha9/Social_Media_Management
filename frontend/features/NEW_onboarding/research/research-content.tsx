@@ -6,13 +6,18 @@ import GoalsResearch from "./steps/goals-research"
 import VoiceResearch from "./steps/voice-research"
 import ReferencesResearch from "./steps/references-research"
 import ReviewResearch from "./steps/review-research"
+import { Loader2Icon } from "lucide-react"
 
 export default function ResearchContent() {
   const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad } =
     useResearch()
 
   if (!didValuesLoad) {
-    return <div>Loading...</div>
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+        <Loader2Icon className="text-muted-foreground/50 size-14 animate-spin" />
+      </div>
+    )
   }
 
   return (

@@ -12,7 +12,11 @@ import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { useResearch } from "../research-provider"
-import { researchReferencesSchema } from "@/schemas/onboarding/research-schemas"
+import {
+  researchReferencesSchema,
+  twitterUsernameSchema,
+  websiteSchema,
+} from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
@@ -130,6 +134,29 @@ export default function ReferencesResearch({
                       handleInputChange(value, "otherTwitterAccounts")
                       field.onChange(value)
                     }}
+                    itemValidationSchema={twitterUsernameSchema}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="linkedinUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Do you want your Persona to know about your LinkedIn? (Enter
+                    LinkedIn profile URL)
+                  </FormLabel>
+                  <Input
+                    {...field}
+                    placeholder="https://www.linkedin.com/in/personabysquib"
+                    maxLength={255}
+                    onBlur={(e) => {
+                      handleInputChange(e.target.value, "linkedinUrl")
+                    }}
                   />
                   <FormMessage />
                 </FormItem>
@@ -156,6 +183,7 @@ export default function ReferencesResearch({
                       handleInputChange(value, "websites")
                       field.onChange(value)
                     }}
+                    itemValidationSchema={websiteSchema}
                   />
                   <FormMessage />
                 </FormItem>
