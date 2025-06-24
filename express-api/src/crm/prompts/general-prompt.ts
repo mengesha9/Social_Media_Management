@@ -37,7 +37,22 @@ For company identification:
 
 If you cannot determine a name from the content, extract the best guess from the email prefix.
 
-2️⃣ CLASSIFY MEETING FLOW STAGE:
+2️⃣ DETECT SOURCE (WHERE THEY HEARD ABOUT SQUIB):
+Listen carefully for mentions of how the external participants discovered or heard about Squib. Look for phrases like:
+
+**Rb2b**: "Found you through Rb2b", "Rb2b reached out", "Rb2b notification"
+
+**Organic socials (X, LinkedIn, etc)**: "Saw your post on LinkedIn", "Found you on Twitter", "Saw your content on X", "LinkedIn post", "Social media", "Your LinkedIn profile"
+
+**In person Event**: "Met at the conference", "Trade show", "Networking event", "Summit", "We met at [event name]", "Conference", "In-person meeting"
+
+**Email**: "Got your email", "Your outreach", "Cold email", "Email campaign", "Email outbound", "Email you sent"
+
+**Lead Sourcing Software**: "Apollo", "ZoomInfo", "Sales Navigator", "Outreach", "SalesLoft", "HubSpot", "Lead generation tool", "Found through [tool name]"
+
+Set to null if you cannot determine the source from the meeting content. Only use the exact values provided above.
+
+3️⃣ CLASSIFY MEETING FLOW STAGE:
 Analyze the meeting transcript and determine which stage this call belongs to. Choose the stage that best matches the primary purpose and content of the meeting.
 
 DETAILED STAGE DEFINITIONS:

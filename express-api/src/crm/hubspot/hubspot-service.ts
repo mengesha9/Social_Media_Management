@@ -1,3 +1,12 @@
+import {
+  FirefliesData,
+  ClaudeMeetingAnalysis,
+  ClaudeParticipant,
+  ClaudeTaskRecommendation,
+} from "../prompts/base-prompt";
+import HubSpotTaskService, { TaskScheduleData } from "./hubspot-task-service";
+import TaskNotificationService from "../slack/task-notification-service";
+
 interface HubSpotContact {
   id?: string;
   properties: {
@@ -8,6 +17,7 @@ interface HubSpotContact {
     company?: string;
     website?: string;
     lifecyclestage?: string;
+    from_where?: string; // Custom property for where the contact found Squib
     [key: string]: any;
   };
 }
@@ -19,38 +29,6 @@ interface HubSpotContactResponse {
   };
   createdAt: string;
   updatedAt: string;
-}
-
-interface FirefliesData {
-  transcript: {
-    id: string;
-    title: string;
-    date: number;
-    duration: number;
-    transcript_url: string;
-    host_email: string;
-    organizer_email: string;
-    meeting_link: string;
-    participants: string[];
-    summary: {
-      short_overview: string | null;
-      bullet_gist: string;
-      gist: string;
-    };
-  };
-}
-
-interface ClaudeParticipant {
-  email: string;
-  first_name: string;
-  last_name: string;
-  company?: string;
-}
-
-interface ClaudeMeetingAnalysis {
-  participants: ClaudeParticipant[];
-  flow_stage: string;
-  next_possible_stage: string;
 }
 
 interface HubSpotCompanyV2 {
@@ -74,11 +52,79 @@ interface HubSpotCompanyResponseV2 {
 class HubSpotService {
   private baseUrl = "https://api.hubapi.com";
   private apiKey: string;
+  private taskService: HubSpotTaskService;
+  private taskNotificationService: TaskNotificationService;
 
   constructor() {
     this.apiKey = process.env.HUBSPOT_ACCESS_TOKEN || "";
     if (!this.apiKey) {
       console.warn("HUBSPOT_ACCESS_TOKEN not found in environment variables");
+    }
+    this.taskService = new HubSpotTaskService();
+    this.taskNotificationService = new TaskNotificationService();
+  }
+
+  // Ensure the from_where custom property exists in HubSpot
+  async ensureFromWhereProperty(): Promise<void> {
+    try {
+      // Check if property already exists
+      const existingProperty = await this.makeRequest(
+        "/crm/v3/properties/contacts/from_where"
+      );
+      console.log("from_where property already exists:", existingProperty);
+      return;
+    } catch (error: any) {
+      // Property doesn't exist if we get a 404, so create it
+      if (error.message.includes("404")) {
+        console.log("Creating from_where custom property in HubSpot...");
+
+        const propertyData = {
+          name: "from_where",
+          label: "Where did they hear about Squib?",
+          type: "enumeration",
+          fieldType: "select",
+          description:
+            "Source where the contact first heard about or found Squib",
+          groupName: "contactinformation",
+          options: [
+            {
+              label: "Rb2b",
+              value: "Rb2b",
+              displayOrder: 1,
+            },
+            {
+              label: "Organic socials (X, LinkedIn, etc)",
+              value: "Organic socials (X, LinkedIn, etc)",
+              displayOrder: 2,
+            },
+            {
+              label: "In person Event",
+              value: "In person Event",
+              displayOrder: 3,
+            },
+            {
+              label: "Email",
+              value: "Email",
+              displayOrder: 4,
+            },
+            {
+              label: "Lead Sourcing Software",
+              value: "Lead Sourcing Software",
+              displayOrder: 5,
+            },
+          ],
+        };
+
+        await this.makeRequest(
+          "/crm/v3/properties/contacts",
+          "POST",
+          propertyData
+        );
+        console.log("✅ Successfully created from_where custom property");
+      } else {
+        console.error("Error checking from_where property:", error);
+        throw error;
+      }
     }
   }
 
@@ -273,6 +319,7 @@ class HubSpotService {
     let firstname: string | undefined;
     let lastname: string | undefined;
     let company: string | undefined;
+    let from_where: string | undefined;
     let lifecyclestage: string = "lead"; // defaulting to lead for now - we can update if we change schema
 
     if (claudeParticipant) {
@@ -280,6 +327,7 @@ class HubSpotService {
       firstname = claudeParticipant.first_name;
       lastname = claudeParticipant.last_name;
       company = claudeParticipant.company;
+      from_where = claudeParticipant.from_where || undefined;
 
       // Map Claude flow stage to HubSpot lifecycle stage
       if (claudeData?.flow_stage) {
@@ -299,7 +347,14 @@ class HubSpotService {
       company = this.extractCompanyFromEmailDomain(email);
     }
 
-    return {
+    // Log Claude's from_where detection
+    if (from_where) {
+      console.log(`🎯 Claude detected source for ${email}: ${from_where}`);
+    } else {
+      console.log(`🤷 Claude could not determine source for ${email}`);
+    }
+
+    const contactData: HubSpotContact = {
       properties: {
         email: email,
         firstname: firstname,
@@ -310,6 +365,13 @@ class HubSpotService {
         hs_lead_status: "NEW",
       },
     };
+
+    // Only add from_where if Claude was able to determine it
+    if (from_where) {
+      contactData.properties.from_where = from_where;
+    }
+
+    return contactData;
   }
 
   private capitalize(str: string): string {
@@ -392,12 +454,19 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
   ): Promise<{
     success: boolean;
     processedContacts: string[];
+    processedContactIds: string[];
     errors: string[];
     contactCount: number;
     companyCount: number;
+    taskCreated: boolean;
+    taskId?: string;
   }> {
+    // Ensure the from_where custom property exists in HubSpot
+    await this.ensureFromWhereProperty();
+
     const emails = this.extractEmailsFromFirefliesData(firefliesData);
     const processedContacts: string[] = [];
+    const processedContactIds: string[] = [];
     const errors: string[] = [];
     const processedCompanies = new Set<string>();
 
@@ -482,6 +551,14 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
             );
             updateData.lifecyclestage = newLifecycleStage;
 
+            // DO NOT update from_where for existing contacts - it should only be set once
+            // Log if Claude detected a from_where value for existing contact
+            if (claudeParticipant.from_where) {
+              console.log(
+                `📝 Claude detected source for existing contact ${email}: ${claudeParticipant.from_where} (not updating existing contact)`
+              );
+            }
+
             if (Object.keys(updateData).length > 0) {
               await this.updateContact(contact.id, updateData);
               console.log(
@@ -517,6 +594,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         console.log(`Added meeting note to contact ${email}`);
 
         processedContacts.push(email);
+        processedContactIds.push(contact.id);
       } catch (error) {
         console.error(`Error processing contact ${email}:`, error);
         errors.push(
@@ -525,12 +603,84 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
       }
     }
 
+    // Create task if Claude recommends one and we have processed contacts
+    let taskCreated = false;
+    let taskId: string | undefined;
+
+    if (claudeData?.task_recommendation && processedContacts.length > 0) {
+      try {
+        console.log(
+          "Creating task based on Claude recommendation:",
+          claudeData.task_recommendation
+        );
+
+        // Get contact IDs for task association
+        const contactIds: string[] = [];
+        for (const email of processedContacts) {
+          try {
+            const contact = await this.findContactByEmail(email);
+            if (contact) {
+              contactIds.push(contact.id);
+            }
+          } catch (error) {
+            console.warn(`Could not find contact ID for ${email}:`, error);
+          }
+        }
+
+        // Create the task
+        const taskResult = await this.taskService.createTask(
+          claudeData.task_recommendation,
+          contactIds,
+          firefliesData
+        );
+
+        if (taskResult) {
+          taskCreated = true;
+          taskId = taskResult.taskId;
+
+          // Store task schedule for notifications
+          const taskScheduleData: TaskScheduleData = {
+            taskId: taskResult.taskId,
+            title: claudeData.task_recommendation.title,
+            notes: claudeData.task_recommendation.notes,
+            reminderTimestamp: taskResult.reminderTimestamp,
+            contactEmails: processedContacts,
+            meetingTitle: firefliesData.transcript.title,
+            priority: claudeData.task_recommendation.priority,
+          };
+
+          await this.taskService.storeTaskSchedule(taskScheduleData);
+
+          // Send notification about task creation
+          await this.taskNotificationService.sendTaskCreatedNotification(
+            claudeData.task_recommendation.title,
+            taskResult.taskId,
+            processedContacts,
+            new Date(taskResult.reminderTimestamp),
+            claudeData.task_recommendation.priority
+          );
+
+          console.log(
+            `✅ Created task "${claudeData.task_recommendation.title}" with ID: ${taskResult.taskId}`
+          );
+        }
+      } catch (error) {
+        console.error("Failed to create task:", error);
+        errors.push(
+          `Task creation failed: ${error instanceof Error ? error.message : "Unknown error"}`
+        );
+      }
+    }
+
     return {
       success: errors.length === 0,
       processedContacts,
+      processedContactIds,
       errors,
       contactCount: processedContacts.length,
       companyCount: processedCompanies.size,
+      taskCreated,
+      taskId,
     };
   }
 
