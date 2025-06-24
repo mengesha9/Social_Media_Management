@@ -40,17 +40,35 @@ interface FirefliesData {
   };
 }
 
-// Add interfaces for Claude data integration
 interface ClaudeParticipant {
   email: string;
   first_name: string;
   last_name: string;
+  company?: string;
 }
 
 interface ClaudeMeetingAnalysis {
   participants: ClaudeParticipant[];
   flow_stage: string;
   next_possible_stage: string;
+}
+
+interface HubSpotCompanyV2 {
+  properties: Array<{
+    name: string;
+    value: string;
+  }>;
+}
+
+interface HubSpotCompanyResponseV2 {
+  companyId: number;
+  properties: {
+    [key: string]: {
+      value: string;
+      timestamp: number;
+      source: string;
+    };
+  };
 }
 
 class HubSpotService {
@@ -254,12 +272,14 @@ class HubSpotService {
 
     let firstname: string | undefined;
     let lastname: string | undefined;
-    let lifecyclestage: string = "lead"; // default
+    let company: string | undefined;
+    let lifecyclestage: string = "lead"; // defaulting to lead for now - we can update if we change schema
 
     if (claudeParticipant) {
       // Use Claude analysis data
       firstname = claudeParticipant.first_name;
       lastname = claudeParticipant.last_name;
+      company = claudeParticipant.company;
 
       // Map Claude flow stage to HubSpot lifecycle stage
       if (claudeData?.flow_stage) {
@@ -275,11 +295,16 @@ class HubSpotService {
       lastname = nameParts[1] ? this.capitalize(nameParts[1]) : undefined;
     }
 
+    if (!company) {
+      company = this.extractCompanyFromEmailDomain(email);
+    }
+
     return {
       properties: {
         email: email,
         firstname: firstname,
         lastname: lastname,
+        company: company,
         lifecyclestage: lifecyclestage,
         // Add custom property for Fireflies source
         hs_lead_status: "NEW",
@@ -289,6 +314,34 @@ class HubSpotService {
 
   private capitalize(str: string): string {
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  }
+
+  // Extract company name from email domain
+  private extractCompanyFromEmailDomain(email: string): string | undefined {
+    const genericDomains = [
+      "gmail.com",
+      "yahoo.com",
+      "hotmail.com",
+      "outlook.com",
+      "aol.com",
+      "icloud.com",
+      "protonmail.com",
+      "mail.com",
+    ];
+
+    const domain = email.split("@")[1]?.toLowerCase();
+    if (!domain || genericDomains.includes(domain)) {
+      return undefined;
+    }
+
+    // Remove common TLDs and convert to proper company name
+    const companyName = domain
+      .replace(/\.(com|org|net|io|co|ai|tech|dev)$/, "")
+      .split(/[-._]/)
+      .map((part) => this.capitalize(part))
+      .join(" ");
+
+    return companyName;
   }
 
   formatFirefliesDataForNote(
@@ -340,10 +393,13 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     success: boolean;
     processedContacts: string[];
     errors: string[];
+    contactCount: number;
+    companyCount: number;
   }> {
     const emails = this.extractEmailsFromFirefliesData(firefliesData);
     const processedContacts: string[] = [];
     const errors: string[] = [];
+    const processedCompanies = new Set<string>();
 
     console.log(
       `Processing ${emails.length} unique emails from Fireflies data`
@@ -359,12 +415,23 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
       try {
         console.log(`Processing contact: ${email}`);
 
-        // Check if contact exists
-        let contact = await this.findContactByEmail(email);
         const claudeParticipant = this.findClaudeParticipantByEmail(
           email,
           claudeData
         );
+
+        // First, handle company creation/management
+        const companyId = await this.handleCompanyForContact(
+          email,
+          claudeParticipant
+        );
+
+        if (companyId) {
+          processedCompanies.add(companyId.toString());
+        }
+
+        // Check if contact exists
+        let contact = await this.findContactByEmail(email);
 
         if (!contact) {
           // Create new contact with Claude data
@@ -398,6 +465,17 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
               updateData.lastname = claudeParticipant.last_name;
             }
 
+            // Update company field if Claude has better data
+            if (claudeParticipant.company) {
+              updateData.company = claudeParticipant.company;
+            } else if (!contact.properties.company) {
+              const extractedCompany =
+                this.extractCompanyFromEmailDomain(email);
+              if (extractedCompany) {
+                updateData.company = extractedCompany;
+              }
+            }
+
             // Always update lifecycle stage based on meeting flow stage
             const newLifecycleStage = this.mapClaudeStageToHubSpotLifecycle(
               claudeData.flow_stage
@@ -411,6 +489,22 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
                 updateData
               );
             }
+          }
+        }
+
+        // Associate contact with company if both exist
+        if (companyId && contact) {
+          try {
+            await this.associateContactWithCompany(
+              contact.id,
+              companyId.toString()
+            );
+            console.log(
+              `Associated contact ${email} with company ${companyId}`
+            );
+          } catch (error) {
+            console.warn(`Could not associate contact with company:`, error);
+            // Don't fail the entire process if association fails
           }
         }
 
@@ -435,7 +529,140 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
       success: errors.length === 0,
       processedContacts,
       errors,
+      contactCount: processedContacts.length,
+      companyCount: processedCompanies.size,
     };
+  }
+
+  async findCompanyByDomain(
+    domain: string
+  ): Promise<HubSpotCompanyResponseV2 | null> {
+    try {
+      const result = await this.makeRequest(
+        `/companies/v2/domains/${domain}/companies`,
+        "POST",
+        {
+          limit: 1,
+          requestOptions: {
+            properties: ["name", "domain"],
+          },
+          offset: {
+            isPrimary: true,
+            companyId: 0,
+          },
+        }
+      );
+
+      return result.results && result.results.length > 0
+        ? result.results[0]
+        : null;
+    } catch (error: any) {
+      console.error(`Error finding company by domain ${domain}:`, error);
+      return null;
+    }
+  }
+
+  async createCompany(
+    name: string,
+    domain?: string
+  ): Promise<HubSpotCompanyResponseV2> {
+    const properties: Array<{ name: string; value: string }> = [
+      { name: "name", value: name },
+    ];
+
+    if (domain) {
+      properties.push({ name: "domain", value: domain });
+    }
+
+    const result = await this.makeRequest("/companies/v2/companies", "POST", {
+      properties,
+    });
+    return result;
+  }
+
+  async updateCompany(
+    companyId: number,
+    name: string
+  ): Promise<HubSpotCompanyResponseV2> {
+    const result = await this.makeRequest(
+      `/companies/v2/companies/${companyId}`,
+      "PUT",
+      {
+        properties: [{ name: "name", value: name }],
+      }
+    );
+    return result;
+  }
+
+  private async handleCompanyForContact(
+    email: string,
+    claudeParticipant: ClaudeParticipant | null
+  ): Promise<number | null> {
+    const domain = email.split("@")[1]?.toLowerCase();
+
+    // Skip generic email domains
+    const genericDomains = [
+      "gmail.com",
+      "yahoo.com",
+      "hotmail.com",
+      "outlook.com",
+      "aol.com",
+      "icloud.com",
+      "protonmail.com",
+      "mail.com",
+    ];
+
+    if (!domain || genericDomains.includes(domain)) {
+      return null;
+    }
+
+    try {
+      // Find existing company by domain
+      let company = await this.findCompanyByDomain(domain);
+
+      if (!company) {
+        // Create new company
+        const companyName =
+          claudeParticipant?.company ||
+          this.extractCompanyFromEmailDomain(email) ||
+          domain;
+
+        console.log(
+          `Creating new company: ${companyName} for domain: ${domain}`
+        );
+        company = await this.createCompany(companyName, domain);
+        console.log(`Created company with ID: ${company.companyId}`);
+        return company.companyId;
+      }
+
+      // Update company name if Claude has better information
+      const currentName = company.properties.name?.value;
+      if (
+        claudeParticipant?.company &&
+        currentName !== claudeParticipant.company &&
+        claudeParticipant.company.length > currentName.length
+      ) {
+        console.log(
+          `Updating company name from "${currentName}" to "${claudeParticipant.company}"`
+        );
+        await this.updateCompany(company.companyId, claudeParticipant.company);
+      }
+
+      return company.companyId;
+    } catch (error) {
+      console.error(`Error handling company for ${email}:`, error);
+      return null;
+    }
+  }
+
+  async associateContactWithCompany(
+    contactId: string,
+    companyId: string
+  ): Promise<void> {
+    await this.makeRequest(
+      `/crm/v3/objects/contacts/${contactId}/associations/companies/${companyId}/2`,
+      "PUT"
+    );
   }
 }
 

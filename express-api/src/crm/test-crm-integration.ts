@@ -9,11 +9,18 @@
  * tsx src/crm/test-crm-integration.ts demo
  * tsx src/crm/test-crm-integration.ts discovery
  * tsx src/crm/test-crm-integration.ts all
+ * tsx src/crm/test-crm-integration.ts claude-only
  */
 
+import dotenv from "dotenv";
 import fetch from "node-fetch";
 
-const BASE_URL = process.env.API_BASE_URL || "http://localhost:8080";
+// Load environment variables from .env file
+dotenv.config();
+import ClaudeService from "./claude/claude-service";
+import HubSpotService from "./hubspot/hubspot-service";
+
+const BASE_URL = process.env.API_BASE_URL || "http://localhost:8081";
 const CRM_ENDPOINT = `${BASE_URL}/crm/process-meeting`;
 
 // Sample meeting scenarios for testing
@@ -34,14 +41,13 @@ const MEETING_SCENARIOS = {
         meeting_link: "https://meet.google.com/demo-001",
         participants: [
           "john.smith@techcorp.com",
-          "sarah.johnson@techcorp.com",
           "demo@heysquib.com",
         ],
         summary: {
-          short_overview: "Product demonstration of AI agent capabilities",
+          short_overview: "Product demo of AI agent capabilities",
           bullet_gist:
             "• Showed AI agent creation workflow\n• Demonstrated voice conversation features\n• Explained integration capabilities\n• Discussed pricing and implementation timeline\n• Sarah expressed interest in pilot program",
-          gist: "This was a comprehensive product demonstration of our AI agent platform for TechCorp. John Smith, the CTO, and Sarah Johnson, the Product Manager, joined the call. We walked through the entire agent creation process, demonstrated live voice conversations, and showed various integration options. The team was particularly impressed with the natural language processing capabilities and the ease of setup. Sarah mentioned they're looking to implement this for their customer support team and would like to discuss a pilot program. They requested a follow-up technical deep-dive session next week.",
+          gist: "This was a comprehensive product demonstration of our AI agent platform for TechCorp. John Smith, the CTO at TechCorp, and Sarah Johnson, the Product Manager from TechCorp, joined the call. We walked through the entire agent creation process, demonstrated live voice conversations, and showed various integration options. The TechCorp team was particularly impressed with the natural language processing capabilities and the ease of setup. Sarah mentioned they're looking to implement this for their customer support team at TechCorp and would like to discuss a pilot program. They requested a follow-up technical deep-dive session next week.",
         },
       },
     },
@@ -61,13 +67,13 @@ const MEETING_SCENARIOS = {
         host_email: "discovery@heysquib.com",
         organizer_email: "sales@heysquib.com",
         meeting_link: "https://meet.google.com/discovery-002",
-        participants: ["mike.wilson@retailplus.com", "discovery@heysquib.com"],
+        participants: ["mike.wilson@foundersinc.com", "discovery@heysquib.com"],
         summary: {
           short_overview:
             "Discovery call to understand digital transformation requirements",
           bullet_gist:
             "• Current customer service challenges with 200+ daily inquiries\n• Looking to automate initial customer interactions\n• Budget range $5k-15k monthly\n• Decision timeline is Q1 2024\n• Mike will involve IT team in next discussion",
-          gist: "Had an excellent discovery call with Mike Wilson, the Customer Experience Director at RetailPlus. They're experiencing significant growth and their customer service team is overwhelmed with 200+ daily inquiries. Mike explained they're looking for an AI solution to handle initial customer interactions, FAQs, and order status inquiries. Their current pain points include long wait times, inconsistent responses, and high agent turnover. Budget-wise, they're comfortable with $5k-15k monthly investment. Decision timeline is Q1 2024, and Mike mentioned he'll need to involve their IT Director in the next conversation. This looks like a strong qualified lead.",
+          gist: "Had an excellent discovery call with Mike Wilson, the Customer Experience Director at RetailPlus. RetailPlus is experiencing significant growth and their customer service team is overwhelmed with 200+ daily inquiries. Mike explained that RetailPlus is looking for an AI solution to handle initial customer interactions, FAQs, and order status inquiries. Their current pain points at RetailPlus include long wait times, inconsistent responses, and high agent turnover. Budget-wise, RetailPlus is comfortable with $5k-15k monthly investment. Decision timeline is Q1 2024, and Mike mentioned he'll need to involve their IT Director from RetailPlus in the next conversation. This looks like a strong qualified lead.",
         },
       },
     },
@@ -155,6 +161,66 @@ const MEETING_SCENARIOS = {
       },
     },
   },
+
+  internal: {
+    meetingId: "internal-meeting-006",
+    eventType: "transcript.completed",
+    clientReferenceId: "test-internal",
+    data: {
+      transcript: {
+        id: "internal-transcript-006",
+        title: "Weekly Team Meeting - Product Roadmap",
+        date: Date.now() - 1000 * 60 * 45, // 45 minutes ago
+        duration: 30.0,
+        transcript_url: "https://app.fireflies.ai/view/internal-006",
+        host_email: "manager@heysquib.com",
+        organizer_email: "pm@squiblabs.ai",
+        meeting_link: "https://meet.google.com/internal-006",
+        participants: [
+          "dev1@heysquib.com",
+          "dev2@squiblabs.ai",
+          "designer@heysquib.com",
+          "pm@squiblabs.ai",
+        ],
+        summary: {
+          short_overview:
+            "Weekly team sync on product roadmap and sprint planning",
+          bullet_gist:
+            "• Reviewed Q1 roadmap priorities\n• Sprint 23 retrospective - completed 18 story points\n• Discussed API rate limiting solution\n• New customer dashboard feature to be prioritized\n• Team agreed on architecture approach for scaling",
+          gist: "Weekly team meeting focused on product roadmap and sprint planning. The team reviewed Q1 priorities with the new customer dashboard feature moving to the top of the backlog based on customer feedback. Sprint 23 retrospective showed good velocity with 18 story points completed. Main discussion centered around the API rate limiting issue - dev2 presented a solution using Redis caching which the team agreed to implement. Designer shared mockups for the new onboarding flow which received positive feedback. PM outlined the timeline for the next release targeting end of month. Team morale is high and everyone is aligned on priorities.",
+        },
+      },
+    },
+  },
+
+  demoSpecialized: {
+    meetingId: "demo-meeting-007",
+    eventType: "transcript.completed",
+    clientReferenceId: "test-demo-specialized",
+    data: {
+      transcript: {
+        id: "demo-transcript-007",
+        title: "Demo: AI Agent Platform for testing1resents", // Contains "Demo" to trigger specialized prompt
+        date: Date.now() - 1000 * 60 * 90, // 90 minutes ago
+        duration: 40.0,
+        transcript_url: "https://app.fireflies.ai/view/demo-007",
+        host_email: "demo@heysquib.com",
+        organizer_email: "sales@heysquib.com",
+        meeting_link: "https://meet.google.com/demo-007",
+        participants: [
+          "robert.jones@testing1.com",
+          "emily.watson@testing1.com",
+          "demo@heysquib.com",
+        ],
+        summary: {
+          short_overview: "Specialized demo focusing on financial use cases",
+          bullet_gist:
+            "• Demonstrated compliance features for financial services\n• Showed integration with existing banking systems\n• Emily was impressed with security features\n• Robert asked about audit trails and data retention\n• They want to involve their compliance team next week",
+          gist: "Highly successful demo tailored for testing1's specific needs in the financial services sector. Robert Jones (VP of Technology at testing1) and Emily Watson (Head of Digital Innovation at testing1) were both present. We focused the demo on compliance features, security protocols, and integration capabilities with testing1's existing banking systems. Emily was particularly impressed with our SOC2 compliance and end-to-end encryption. Robert from testing1 asked detailed questions about audit trails, data retention policies, and GDPR compliance which we addressed thoroughly. testing1 is very interested but needs to involve their compliance team before moving forward. We scheduled a technical deep-dive for next week with testing1's security team.",
+        },
+      },
+    },
+  },
 };
 
 async function testCRMEndpoint(scenarioName: string, meetingData: any) {
@@ -169,6 +235,7 @@ async function testCRMEndpoint(scenarioName: string, meetingData: any) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "X-Express-Secret": process.env.EXPRESS_SECRET || "",
       },
       body: JSON.stringify(meetingData),
     });
@@ -178,9 +245,20 @@ async function testCRMEndpoint(scenarioName: string, meetingData: any) {
     if (response.ok) {
       console.log(`✅ ${scenarioName} test successful!`);
       console.log(`📊 Status: ${response.status}`);
-      console.log(
-        `👥 Processed contacts: ${result.data.hubspotResult.contactCount}`
-      );
+
+      // Check if it was an internal meeting
+      if (result.data.isInternal) {
+        console.log(`🏢 Internal meeting - sent to Slack`);
+      } else if (result.data.hubspotResult) {
+        console.log(
+          `👥 Processed contacts: ${result.data.hubspotResult.contactCount}`
+        );
+        if (result.data.hubspotResult.companyCount) {
+          console.log(
+            `🏢 Processed companies: ${result.data.hubspotResult.companyCount}`
+          );
+        }
+      }
 
       if (result.data.claudeAnalysis) {
         console.log(`🤖 Claude Analysis:`);
@@ -192,12 +270,14 @@ async function testCRMEndpoint(scenarioName: string, meetingData: any) {
           `   Participants: ${result.data.claudeAnalysis.participants.length}`
         );
         result.data.claudeAnalysis.participants.forEach((p: any) => {
-          console.log(`     - ${p.first_name} ${p.last_name} (${p.email})`);
+          console.log(
+            `     - ${p.first_name} ${p.last_name} (${p.email})${p.company ? ` at ${p.company}` : ""}`
+          );
         });
       }
 
       if (
-        result.data.hubspotResult.errors &&
+        result.data.hubspotResult?.errors &&
         result.data.hubspotResult.errors.length > 0
       ) {
         console.log(`⚠️  HubSpot Errors:`);
@@ -219,7 +299,11 @@ async function testCRMEndpoint(scenarioName: string, meetingData: any) {
 async function testHealthCheck() {
   console.log("\n🏥 Testing CRM health check...");
   try {
-    const response = await fetch(`${BASE_URL}/crm/hubspot/health`);
+    const response = await fetch(`${BASE_URL}/crm/hubspot/health`, {
+      headers: {
+        "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+      },
+    });
     const result = await response.json();
 
     if (response.ok) {
@@ -232,6 +316,119 @@ async function testHealthCheck() {
     console.log("💥 Health check error!");
     console.error(`Error: ${error}`);
   }
+}
+
+async function testClaudeAnalysisDirectly(
+  scenarioName: string,
+  meetingData: any
+) {
+  console.log(`\n🤖 Testing Claude analysis directly for ${scenarioName}...`);
+
+  try {
+    const claudeService = new ClaudeService();
+    const analysis = await claudeService.analyzeMeeting(meetingData.data);
+
+    if (analysis) {
+      console.log(`✅ Claude analysis successful!`);
+      console.log(`📊 Flow Stage: ${analysis.flow_stage}`);
+      console.log(`🔄 Next Stage: ${analysis.next_possible_stage}`);
+      console.log(`👥 Participants: ${analysis.participants.length}`);
+
+      analysis.participants.forEach((p) => {
+        console.log(
+          `     - ${p.first_name} ${p.last_name} (${p.email})${p.company ? ` at ${p.company}` : " [No company]"}`
+        );
+      });
+    } else {
+      console.log(`❌ Claude analysis failed - returned null`);
+    }
+  } catch (error) {
+    console.log(`💥 Claude analysis error!`);
+    console.error(`Error: ${error}`);
+  }
+}
+
+async function testCompanyExtractionLogic() {
+  console.log(`\n🏢 Testing company extraction logic...`);
+
+  const hubspotService = new HubSpotService();
+  const testEmails = [
+    "john.smith@techcorp.com",
+    "sarah.johnson@retail-plus.com",
+    "mike.wilson@acme-inc.org",
+    "alex.rivera@startupfund.vc",
+    "user@gmail.com",
+    "contact@yahoo.com",
+    "david.park@finance-corp.io",
+  ];
+
+  testEmails.forEach((email) => {
+    // Create a test contact to see company extraction
+    const mockFirefliesData = {
+      transcript: {
+        id: "test",
+        title: "Test Meeting",
+        date: Date.now(),
+        duration: 30,
+        transcript_url: "test",
+        host_email: "test@heysquib.com",
+        organizer_email: "test@heysquib.com",
+        meeting_link: "test",
+        participants: [email],
+        summary: {
+          short_overview: "Test",
+          bullet_gist: "Test",
+          gist: "Test meeting",
+        },
+      },
+    };
+
+    const contact = (hubspotService as any).createContactFromEmail(
+      email,
+      mockFirefliesData,
+      null
+    );
+    console.log(
+      `     📧 ${email} → Company: ${contact.properties.company || "[No company extracted]"}`
+    );
+  });
+}
+
+async function testCRMWithoutClaude() {
+  console.log(
+    `\n🔧 Testing CRM integration without Claude API (fallback mode)...`
+  );
+
+  const hubspotService = new HubSpotService();
+  const testScenario = MEETING_SCENARIOS.demo;
+
+  console.log(`📧 Processing emails from demo scenario...`);
+  console.log(
+    `   Participants: ${testScenario.data.transcript.participants.join(", ")}`
+  );
+
+  // Extract emails like the HubSpot service does
+  const emails = (hubspotService as any).extractEmailsFromFirefliesData(
+    testScenario.data
+  );
+  console.log(`   Extracted emails: ${emails.join(", ")}`);
+
+  // Test contact creation without Claude data (fallback mode)
+  emails.forEach((email: string) => {
+    const contact = (hubspotService as any).createContactFromEmail(
+      email,
+      testScenario.data,
+      null
+    );
+    console.log(`   📧 ${email}:`);
+    console.log(
+      `      👤 Name: ${contact.properties.firstname} ${contact.properties.lastname}`
+    );
+    console.log(
+      `      🏢 Company: ${contact.properties.company || "[No company]"}`
+    );
+    console.log(`      📊 Lifecycle: ${contact.properties.lifecyclestage}`);
+  });
 }
 
 async function main() {
@@ -251,6 +448,17 @@ async function main() {
       // Add delay between tests to avoid rate limiting
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
+  } else if (scenario === "claude-only") {
+    console.log("\n📋 Running Claude-only test scenarios...");
+    for (const [name, data] of Object.entries(MEETING_SCENARIOS)) {
+      await testClaudeAnalysisDirectly(name, data);
+      // Add delay between tests to avoid rate limiting
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  } else if (scenario === "company-test") {
+    await testCompanyExtractionLogic();
+  } else if (scenario === "without-claude") {
+    await testCRMWithoutClaude();
   } else if (MEETING_SCENARIOS[scenario as keyof typeof MEETING_SCENARIOS]) {
     await testCRMEndpoint(
       scenario,
@@ -259,7 +467,7 @@ async function main() {
   } else {
     console.log(`❌ Unknown scenario: ${scenario}`);
     console.log(
-      `📋 Available scenarios: ${Object.keys(MEETING_SCENARIOS).join(", ")}, all`
+      `📋 Available scenarios: ${Object.keys(MEETING_SCENARIOS).join(", ")}, all, claude-only, company-test, without-claude`
     );
     process.exit(1);
   }

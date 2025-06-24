@@ -1,10 +1,13 @@
 import { Router } from "express";
 import HubSpotService from "./hubspot/hubspot-service";
 import ClaudeService from "./claude/claude-service";
+import { SlackService } from "./slack/slack-service";
+import { PromptFactory } from "./prompts/prompt-factory";
 
 const router = Router();
 const hubspotService = new HubSpotService();
 const claudeService = new ClaudeService();
+const slackService = new SlackService();
 
 // Process meeting data from Fireflies webhook
 router.post("/process-meeting", async (req, res) => {
@@ -40,7 +43,32 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
 
-    // Process the meeting data with Claude for analysis
+    // Check if this is an internal meeting before processing
+    const isInternal = PromptFactory.isInternalMeeting(data);
+
+    if (isInternal) {
+      console.log("🏢 Detected internal meeting, routing to Slack...");
+
+      // Still analyze with Claude to get participant names
+      const claudeAnalysis = await claudeService.analyzeMeeting(data);
+
+      // Send to Slack
+      await slackService.sendInternalMeetingNotification(data, claudeAnalysis);
+
+      return res.status(200).json({
+        success: true,
+        message: "Internal meeting processed and sent to Slack",
+        data: {
+          meetingId,
+          eventType,
+          isInternal: true,
+          processedAt: new Date().toISOString(),
+          claudeAnalysis,
+        },
+      });
+    }
+
+    // Process external meetings with Claude for analysis
     console.log("Processing meeting data with Claude...");
     const claudeAnalysis = await claudeService.analyzeMeeting(data);
 
@@ -48,6 +76,24 @@ router.post("/process-meeting", async (req, res) => {
     console.log("=== CLAUDE ANALYSIS RESULTS ===");
     console.log(JSON.stringify(claudeAnalysis, null, 2));
     console.log("=== END CLAUDE ANALYSIS ===");
+
+    // Check if Claude detected this as internal (double-check)
+    if (claudeAnalysis && claudeAnalysis.flow_stage === "Internal") {
+      console.log("🏢 Claude detected internal meeting, routing to Slack...");
+      // Send to Slack
+      await slackService.sendInternalMeetingNotification(data, claudeAnalysis);
+      return res.status(200).json({
+        success: true,
+        message: "Internal meeting processed and sent to Slack",
+        data: {
+          meetingId,
+          eventType,
+          isInternal: true,
+          processedAt: new Date().toISOString(),
+          claudeAnalysis,
+        },
+      });
+    }
 
     // Process the meeting data with HubSpot (including Claude analysis)
     console.log("Processing meeting data with HubSpot...");
@@ -58,7 +104,7 @@ router.post("/process-meeting", async (req, res) => {
 
     if (hubspotResult.success) {
       console.log(
-        `Successfully processed ${hubspotResult.processedContacts.length} contacts`
+        `Successfully processed ${hubspotResult.contactCount} contacts and ${hubspotResult.companyCount} companies`
       );
       return res.status(200).json({
         success: true,
@@ -70,7 +116,8 @@ router.post("/process-meeting", async (req, res) => {
           claudeAnalysis,
           hubspotResult: {
             processedContacts: hubspotResult.processedContacts,
-            contactCount: hubspotResult.processedContacts.length,
+            contactCount: hubspotResult.contactCount,
+            companyCount: hubspotResult.companyCount,
           },
         },
       });
@@ -86,6 +133,8 @@ router.post("/process-meeting", async (req, res) => {
           claudeAnalysis,
           hubspotResult: {
             processedContacts: hubspotResult.processedContacts,
+            contactCount: hubspotResult.contactCount,
+            companyCount: hubspotResult.companyCount,
             errors: hubspotResult.errors,
           },
         },
