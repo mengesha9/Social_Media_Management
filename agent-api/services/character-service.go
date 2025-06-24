@@ -6,16 +6,19 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 )
 
 type CharacterService struct {
-	elizaService *ElizaService
+	elizaService  *ElizaService
+	expressApiUrl string
+	expressSecret string
 }
 
-func NewCharacterService(elizaService *ElizaService) *CharacterService {
+func NewCharacterService(elizaService *ElizaService, expressApiUrl string, expressSecret string) *CharacterService {
 	return &CharacterService{
-		elizaService: elizaService,
+		elizaService:  elizaService,
+		expressApiUrl: expressApiUrl,
+		expressSecret: expressSecret,
 	}
 }
 
@@ -35,12 +38,12 @@ func (s *CharacterService) CreateCharacter(userId string, formValues json.RawMes
 
 	fmt.Println("sending request to express-api")
 
-	req, err := http.NewRequest("POST", "http://express-api:8081/character/create", bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/create", bytes.NewBuffer(body))
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("X-Express-Secret", s.expressSecret)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}
@@ -72,12 +75,12 @@ func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", "http://express-api:8081/character/generate-posts", bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-posts", bytes.NewBuffer(body))
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("X-Express-Secret", s.expressSecret)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}
@@ -109,12 +112,12 @@ func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", "http://express-api:8081/character/generate-replies", bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-replies", bytes.NewBuffer(body))
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("X-Express-Secret", s.expressSecret)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}

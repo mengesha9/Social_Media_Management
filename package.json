@@ -2,6 +2,9 @@
   "name": "squib",
   "private": true,
   "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "dev": "concurrently --kill-others --names \"frontend,express,agent,stripe\" \"pnpm --filter=frontend run dev\" \"pnpm --filter=express-api run dev\" \"cd agent-api && go run main.go\" \"stripe listen --forward-to http://localhost:8080/stripe/webhook\""
+  },
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=10.11.0"
@@ -16,5 +19,8 @@
     "officeparser": "^5.1.1",
     "pdf-parse": "^1.1.1",
     "pdfjs-dist": "^5.3.31"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
   }
 }

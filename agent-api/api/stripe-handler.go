@@ -12,10 +12,15 @@ import (
 )
 
 type StripeHandler struct {
+	expressSecret string
+	expressUrl    string
 }
 
-func NewStripeHandler() *StripeHandler {
-	return &StripeHandler{}
+func NewStripeHandler(expressSecret string, expressUrl string) *StripeHandler {
+	return &StripeHandler{
+		expressSecret: expressSecret,
+		expressUrl:    expressUrl,
+	}
 }
 
 func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
@@ -51,11 +56,11 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	switch event.Type {
 	case "customer.subscription.created":
-		url = "http://express-api:8081/stripe/create"
+		url = h.expressUrl + "/stripe/create"
 	case "customer.subscription.updated":
-		url = "http://express-api:8081/stripe/update"
+		url = h.expressUrl + "/stripe/update"
 	case "customer.subscription.deleted":
-		url = "http://express-api:8081/stripe/delete"
+		url = h.expressUrl + "/stripe/delete"
 	default:
 		// we ignore all other events, but uncomment this to see what is happening
 		// log.Printf("Unhandled event type: %s", event.Type)
@@ -87,7 +92,7 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("X-Express-Secret", h.expressSecret)
 
 	client := &http.Client{}
 	_, err = client.Do(req)
