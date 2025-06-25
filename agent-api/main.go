@@ -72,6 +72,8 @@ func main() {
 
 	stripeHandler := api.NewStripeHandler(expressSecret, expressApiUrl)
 
+	crmHandler := api.NewCRMHandler()
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -114,6 +116,7 @@ func main() {
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
+	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",
@@ -123,6 +126,7 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
+		"x-hub-signature", // fireflies webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",
 	})
