@@ -148,7 +148,7 @@ function parseXMLResponse(
 export default async function generatePosts(
   characterFile: CharacterFile,
   n: number,
-  model: LLMProvider = "together",
+  model: LLMProvider = "anthropic",
   twitterName?: string,
   username?: string,
   typicalPostLength?: [number, number]

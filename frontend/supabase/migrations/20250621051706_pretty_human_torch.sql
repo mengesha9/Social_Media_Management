@@ -1,7 +1,7 @@
 CREATE TYPE "public"."overall_goals" AS ENUM('brand awareness', 'sales', 'funnel', 'account growth');--> statement-breakpoint
 CREATE TYPE "public"."personal_or_brand" AS ENUM('personal', 'brand');--> statement-breakpoint
 CREATE TYPE "public"."typical_post_length" AS ENUM('short', 'medium', 'long', 'no-preference');--> statement-breakpoint
-CREATE TYPE "public"."generation_status" AS ENUM('pending', 'running', 'completed', 'failed');--> statement-breakpoint
+CREATE TYPE "public"."generation_status" AS ENUM('pending', 'running', 'completed', 'refining', 'failed');--> statement-breakpoint
 CREATE TABLE "onboarding" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -19,7 +19,6 @@ CREATE TABLE "onboarding" (
 	"account_growth_goals" text,
 	"product_description" text,
 	"product_value_proposition" text,
-	"promotional_message" text,
 	"brand_awareness_features" text,
 	"additional_goals" text,
 	"phrases" text[] DEFAULT '{}' NOT NULL,

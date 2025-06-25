@@ -13,7 +13,6 @@ export async function GET() {
       data: data.onboarding.generationStepData,
       startedAt: data.onboarding.generationStartedAt,
       finishedAt: data.onboarding.generationCompletedAt,
-      totalProgress: data.onboarding.generationOverallProgress,
       errors: data.onboarding.generationErrors,
     })
   } catch (error) {

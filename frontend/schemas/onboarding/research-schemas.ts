@@ -119,7 +119,10 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores"
       )
   ),
-  linkedinUrl: z.string().url({ message: "is an invalid URL" }).optional(),
+  linkedinUrl: z.union([
+    z.literal(""),
+    z.string().url({ message: "is an invalid URL" }),
+  ]),
   websites: z.array(websiteSchema),
   additionalReferencesInfo: z
     .string()
@@ -234,7 +237,10 @@ export const researchReferencesSchema = z.object({
     ),
   otherTwitterAccounts: z.array(twitterUsernameSchema),
   websites: z.array(websiteSchema),
-  linkedinUrl: z.string().url({ message: "is an invalid URL" }).optional(),
+  linkedinUrl: z.union([
+    z.literal(""),
+    z.string().url({ message: "is an invalid URL" }),
+  ]),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),

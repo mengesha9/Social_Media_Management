@@ -2,15 +2,7 @@ import { Rettiwt, User } from "rettiwt-api"
 import { COOKIE_LIST } from "../utils/twitter-cookies"
 import { PROXY_LIST } from "../utils/proxies"
 import CHARACTER_GEN_CONFIG from "../character-gen-config"
-import {
-  db,
-  desc,
-  eq,
-  GenerationStepData,
-  onboardingTable,
-  sql,
-  tweetDumpTable,
-} from "@squib/db"
+import { db, desc, eq, GenerationStepData, tweetDumpTable } from "@squib/db"
 import { crawlTimeline } from "../utils/crawlTimeline"
 import { DatabaseTweet } from "../../../types"
 import updateDbProgress from "../utils/updateDbProgress"
@@ -31,7 +23,6 @@ const scrapeTwitterAccounts = async (
     progressObject: GenerationStepData
   }
 ) => {
-  let progressObject = data.progressObject
   let randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
   let randomProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
 
@@ -47,7 +38,6 @@ const scrapeTwitterAccounts = async (
     return {
       results: [],
       errors: ["Failed to initialize rettiwt"],
-      progressObject,
     }
   }
 
@@ -61,15 +51,11 @@ const scrapeTwitterAccounts = async (
       continue
     }
 
-    // update database status to show we are scraping this account
-    progressObject.scrapingTwitter.totalProgress =
-      iteration / twitterAccounts.length
-    progressObject.scrapingTwitter.data.push({
-      username,
-      error: null,
-      progress: 0,
-    })
-    await updateDbProgress(progressObject, data.onboardingId)
+    const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+      (data) => data.name === username
+    )!
+    data.progressObject.scrapingTwitter.data[currentIndex].progress = 0.01
+    await updateDbProgress(data.progressObject, data.onboardingId)
 
     let userDetails: User | undefined
     // first we need to get the users x id
@@ -116,12 +102,14 @@ const scrapeTwitterAccounts = async (
 
     if (!userDetails) {
       iteration++
-      const currentIndex = progressObject.scrapingTwitter.data.findIndex(
-        (data) => data.username === username
+      const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+        (data) => data.name === username
       )!
-      progressObject.scrapingTwitter.data[currentIndex].error =
+      data.progressObject.scrapingTwitter.data[currentIndex].error =
         `Couldn't get details for @${username}`
-      await updateDbProgress(progressObject, data.onboardingId)
+      data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
+      await updateDbProgress(data.progressObject, data.onboardingId)
+      await new Promise((resolve) => setTimeout(resolve, 1000))
       continue
     }
 
@@ -159,11 +147,11 @@ const scrapeTwitterAccounts = async (
           cursors: [], // since we didn't scrape
         })
 
-        const currentIndex = progressObject.scrapingTwitter.data.findIndex(
-          (data) => data.username === username
+        const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+          (data) => data.name === username
         )!
-        progressObject.scrapingTwitter.data[currentIndex].progress = 1
-        await updateDbProgress(progressObject, data.onboardingId)
+        data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
+        await updateDbProgress(data.progressObject, data.onboardingId)
 
         console.log(
           `[Twitter Scraper] [INFO] Skipping @${username} because we have enough tweets in the db`
@@ -181,18 +169,19 @@ const scrapeTwitterAccounts = async (
         existingRettiwt: rettiwt,
         existingTweets: dbTweets,
         username,
-        progressObject,
+        progressObject: data.progressObject,
         onboardingId: data.onboardingId,
       }
     )
     // there has to be atleast 25 tweets, otherwise we skip
     if (scrapedTweets.length < 25) {
-      const currentIndex = progressObject.scrapingTwitter.data.findIndex(
-        (data) => data.username === username
+      const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+        (data) => data.name === username
       )!
-      progressObject.scrapingTwitter.data[currentIndex].error =
+      data.progressObject.scrapingTwitter.data[currentIndex].error =
         `Not enough tweets for @${username}`
-      await updateDbProgress(progressObject, data.onboardingId)
+      data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
+      await updateDbProgress(data.progressObject, data.onboardingId)
       console.log(
         `[Twitter Scraper] [ERROR] Not enough tweets for @${username}`
       )
@@ -213,10 +202,7 @@ const scrapeTwitterAccounts = async (
     iteration++
   }
 
-  progressObject.scrapingTwitter.totalProgress = 1
-  await updateDbProgress(progressObject, data.onboardingId)
-
-  return { results, progressObject }
+  return { results }
 }
 
 export default scrapeTwitterAccounts

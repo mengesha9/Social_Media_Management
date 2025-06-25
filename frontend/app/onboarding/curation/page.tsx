@@ -17,5 +17,9 @@ export default async function page() {
     return <div>Generation failed</div>
   }
 
+  if (data.onboarding.generationStatus === "refining") {
+    return <div>Refining</div>
+  }
+
   return <GenerationCheckClient user={data} />
 }

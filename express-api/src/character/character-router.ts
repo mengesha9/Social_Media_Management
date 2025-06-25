@@ -67,12 +67,12 @@ router.post("/create", async (req, res) => {
     })
   }
 
-  const characterFile = await generateCharacterFile(
+  generateCharacterFile(
     { ...user, onboarding: newOnboarding },
     newCharacterRow.id
   )
 
-  return res.status(200).json(characterFile)
+  return res.status(200).json({ message: "Character generation started" })
 })
 
 // router.post("/apply-feedback", async (req, res) => {

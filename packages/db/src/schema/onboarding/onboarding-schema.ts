@@ -38,19 +38,14 @@ export const generationStatusEnum = pgEnum("generation_status", [
   "pending",
   "running",
   "completed",
+  "refining",
   "failed",
 ])
 
 // ? TYPES FOR TWITTER GENERATION STEP DATA for cool ts stuff (i love drizzle so much for this)
 
-type TwitterScrapingData = {
-  username: string
-  error: string | null
-  progress: number
-}
-
-type WebsiteScrapingData = {
-  url: string
+export type ScrapingStepData = {
+  name: string
   error: string | null
   progress: number
 }
@@ -58,29 +53,29 @@ type WebsiteScrapingData = {
 // Discriminated union type for generation step data
 export type GenerationStepData = {
   scrapingTwitter: {
-    data: TwitterScrapingData[]
+    data: ScrapingStepData[]
     totalProgress: number
     isSkipping: boolean
   }
   scrapingWebsite: {
-    data: WebsiteScrapingData[]
+    data: ScrapingStepData[]
     totalProgress: number
     isSkipping: boolean
   }
   scrapingLinkedIn: {
-    data: {
-      error: string | null
-    }
+    data: ScrapingStepData[] // has 2 items
     totalProgress: number
     isSkipping: boolean
   }
-  dataProcessing: {
-    error: string | null
-    progress: number
-  }
   generation: {
-    error: string | null
-    progress: number
+    data: ScrapingStepData[] // has 4 items
+    totalProgress: number
+    isSkipping: boolean
+  }
+  fineTuning: {
+    data: ScrapingStepData[] // has 5 items
+    totalProgress: number
+    isSkipping: boolean
   }
 }
 

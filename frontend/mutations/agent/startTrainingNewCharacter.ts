@@ -43,11 +43,6 @@ export async function startTrainingNewCharacter(
       return { data: null, error: error.error }
     }
 
-    const createCharacterBody = await createCharacterResponse.json()
-    if (!createCharacterBody.data || createCharacterBody.error) {
-      return { data: null, error: "Failed to create character" }
-    }
-
     return { data: true, error: null }
   } catch (error) {
     console.error(error)

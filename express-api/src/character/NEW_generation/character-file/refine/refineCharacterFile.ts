@@ -8,6 +8,7 @@ import generateReplies from "../../posts/generateReplies"
 import callLLMWithRetry from "../../utils/callLLMWithRetry"
 import getCosineSimilarity from "../../utils/getCosineSimilarity"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
+import updateDbProgress from "../../utils/updateDbProgress"
 
 type ScoringResults = {
   voiceAuthenticity: number // 1-10: How well the generated content matches the user's voice
@@ -431,6 +432,8 @@ export default async function refineCharacterFile(
   ) as CharacterFile
   const iterations: RefinementIteration[] = []
   const scoreComparisons: ScoreComparison[] = []
+
+  // if max iterations is increased, make sure to add more items to the progress object
   const maxIterations = CHARACTER_GEN_CONFIG.refinement.maxIterations
 
   // Split tweets for cross-validation if enabled
@@ -445,6 +448,9 @@ export default async function refineCharacterFile(
     console.log(
       `[Refine Character File] Starting iteration ${i + 1}/${maxIterations}`
     )
+    data.progressObject.fineTuning.data[i].progress =
+      Math.random() * 0.04 + 0.01 // random between 0.01 and 0.05
+    await updateDbProgress(data.progressObject, data.onboardingId)
 
     try {
       // Determine iteration strategy (progressive refinement)
@@ -470,7 +476,7 @@ export default async function refineCharacterFile(
       const postsResult = await generatePosts(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "together",
+        "anthropic",
         data.user.onboarding.name,
         data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
@@ -482,7 +488,7 @@ export default async function refineCharacterFile(
       const repliesResult = await generateReplies(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "together",
+        "anthropic",
         data.user.onboarding.name,
         data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
@@ -490,6 +496,9 @@ export default async function refineCharacterFile(
           data.user.onboarding.typicalReplyLength[1],
         ]
       )
+      data.progressObject.fineTuning.data[i].progress =
+        Math.random() * 0.08 + 0.16
+      await updateDbProgress(data.progressObject, data.onboardingId)
 
       if (!postsResult.data || !repliesResult.data) {
         console.error(
@@ -533,6 +542,10 @@ export default async function refineCharacterFile(
         iterationType
       )
 
+      data.progressObject.fineTuning.data[i].progress =
+        Math.random() * 0.1 + 0.36 // random between 0.36 and 0.46
+      await updateDbProgress(data.progressObject, data.onboardingId)
+
       if (improvements.length === 0) {
         console.log(
           `[Refine Character File] No improvements suggested for iteration ${i + 1}`
@@ -559,6 +572,10 @@ export default async function refineCharacterFile(
         improvements
       )
 
+      data.progressObject.fineTuning.data[i].progress =
+        Math.random() * 0.08 + 0.56 // random between 0.56 and 0.64
+      await updateDbProgress(data.progressObject, data.onboardingId)
+
       // Generate content with improved character file
       console.log(
         `[Refine Character File] Testing improved character file for iteration ${i + 1}`
@@ -567,7 +584,7 @@ export default async function refineCharacterFile(
       const improvedPostsResult = await generatePosts(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "together",
+        "anthropic",
         data.user.onboarding.name,
         data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
@@ -579,7 +596,7 @@ export default async function refineCharacterFile(
       const improvedRepliesResult = await generateReplies(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "together",
+        "anthropic",
         data.user.onboarding.name,
         data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
@@ -587,6 +604,10 @@ export default async function refineCharacterFile(
           data.user.onboarding.typicalReplyLength[1],
         ]
       )
+
+      data.progressObject.fineTuning.data[i].progress =
+        Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
+      await updateDbProgress(data.progressObject, data.onboardingId)
 
       if (!improvedPostsResult.data || !improvedRepliesResult.data) {
         console.error(
@@ -661,11 +682,15 @@ export default async function refineCharacterFile(
           CHARACTER_GEN_CONFIG.refinement.delayBetweenIterations
         )
       )
+      data.progressObject.fineTuning.data[i].progress = 1
+      await updateDbProgress(data.progressObject, data.onboardingId)
     } catch (error) {
       console.error(
         `[Refine Character File] Error in iteration ${i + 1}:`,
         error
       )
+      data.progressObject.fineTuning.data[i].progress = 1
+      await updateDbProgress(data.progressObject, data.onboardingId)
     }
   }
 

@@ -115,8 +115,15 @@ async function selectRelevantPosts(
 
       for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
         const group = groups[groupIndex]
+        let groupProcessed = false
+        let attempts = 0
+        const maxAttempts = 3
 
-        const prompt = `You are analyzing tweets from a Twitter user to create a character file that will be used to generate posts that sound EXACTLY like this user.
+        while (!groupProcessed && attempts < maxAttempts) {
+          try {
+            attempts++
+
+            const prompt = `You are analyzing tweets from a Twitter user to create a character file that will be used to generate posts that sound EXACTLY like this user.
     
     From the following 25 tweets, select the 5 most relevant and diverse tweets that best represent this user's voice, writing style, and personality. These tweets should be the most useful for understanding how this person writes and what they talk about.
     
@@ -133,38 +140,52 @@ async function selectRelevantPosts(
     
     Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated by commas. For example: 3,7,12,18,23`
 
-        const selectedIndices = await callLLMWithRetry<string>(
-          prompt,
-          100,
-          true
-        )
+            const selectedIndices = await callLLMWithRetry<string>(
+              prompt,
+              100,
+              true
+            )
 
-        if (!selectedIndices) {
-          throw new Error("No response from LLM or request timeout")
-        }
-
-        // Parse the response to get the selected tweet indices
-        const indices = selectedIndices
-          .split(",")
-          .map((num: string) => parseInt(num.trim()) - 1) // Convert to 0-based indexing
-          .filter((index: number) => index >= 0 && index < 25) // Validate indices
-
-        // Validate that we got exactly 5 valid indices
-        if (indices.length === 5) {
-          // Add the selected tweets to the user's collection
-          indices.forEach((index: number) => {
-            if (group[index]) {
-              userSelectedTweets.push(group[index])
+            if (!selectedIndices) {
+              throw new Error("No response from LLM or request timeout")
             }
-          })
-        } else {
-          throw new Error(
-            `Invalid response format: expected 5 indices, got ${indices.length}`
-          )
-        }
 
-        // Add a small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 500))
+            // Parse the response to get the selected tweet indices
+            const indices = selectedIndices
+              .split(",")
+              .map((num: string) => parseInt(num.trim()) - 1) // Convert to 0-based indexing
+              .filter((index: number) => index >= 0 && index < 25) // Validate indices
+
+            // Validate that we got exactly 5 valid indices
+            if (indices.length === 5) {
+              // Add the selected tweets to the user's collection
+              indices.forEach((index: number) => {
+                if (group[index]) {
+                  userSelectedTweets.push(group[index])
+                }
+              })
+              groupProcessed = true
+            } else {
+              throw new Error(
+                `Invalid response format: expected 5 indices, got ${selectedIndices} from model`
+              )
+            }
+          } catch (error) {
+            if (attempts >= maxAttempts) {
+              console.error(
+                `[Filtering Tweets] Failed to process group ${groupIndex + 1} for user ${username}, after ${maxAttempts} attempts, skipping this group`
+              )
+              continue
+            }
+            console.error(
+              `[Filtering Tweets] Error processing group ${groupIndex + 1} for user ${username}, attempt ${attempts}/${maxAttempts}:`,
+              error
+            )
+
+            // Wait 2 seconds before retrying
+            await new Promise((resolve) => setTimeout(resolve, 2000))
+          }
+        }
       }
 
       allSelectedTweets.push(userSelectedTweets)

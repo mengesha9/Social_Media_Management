@@ -130,6 +130,10 @@ export default async function scrapeLinkedin(linkedinUrl: string) {
       }
     }
   }
+  return {
+    data: null,
+    error: `Failed to scrape LinkedIn profile: All attempts timed out`,
+  }
 }
 
 const TESTING_DATA = {

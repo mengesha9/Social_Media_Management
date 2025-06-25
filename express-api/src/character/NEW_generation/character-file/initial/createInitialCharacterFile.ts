@@ -46,7 +46,6 @@ export default async function createInitialCharacterFile(
   data: CharacterFileData,
   progressObject: GenerationStepData
 ) {
-  const newProgressObject = { ...progressObject }
   console.log(
     `[Create Initial Character File] Starting character file generation for ${data.user.onboarding.name}`
   )
@@ -77,8 +76,6 @@ export default async function createInitialCharacterFile(
   console.log(
     `[Create Initial Character File] Generated ${lore.length} lore statements`
   )
-  newProgressObject.generation.progress = 0.33
-  await updateDbProgress(newProgressObject, data.onboardingId)
   await new Promise((resolve) =>
     setTimeout(
       resolve,
@@ -99,6 +96,8 @@ export default async function createInitialCharacterFile(
   console.log(
     `[Create Initial Character File] Generated ${postExamples.length} post examples`
   )
+  progressObject.generation.data[1].progress = 0.52
+  await updateDbProgress(progressObject, data.onboardingId)
   await new Promise((resolve) =>
     setTimeout(
       resolve,
@@ -109,8 +108,7 @@ export default async function createInitialCharacterFile(
   console.log(
     `[Create Initial Character File] Generated ${messageExamples.length} message examples`
   )
-  newProgressObject.generation.progress = 0.66
-  await updateDbProgress(newProgressObject, data.onboardingId)
+
   await new Promise((resolve) =>
     setTimeout(
       resolve,
@@ -136,10 +134,10 @@ export default async function createInitialCharacterFile(
     )
   )
   const system = await generateSystem(data)
-  newProgressObject.generation.progress = 1
-  await updateDbProgress(newProgressObject, data.onboardingId)
-  console.log(`[Create Initial Character File] Generated system`)
+  progressObject.generation.data[1].progress = 1
+  await updateDbProgress(progressObject, data.onboardingId)
 
+  console.log(`[Create Initial Character File] Generated system`)
   console.log(`- System: ${system ? "Generated" : "Failed"}`)
   console.log(`- Bio: ${bio.length} statements`)
   console.log(`- Lore: ${lore.length} statements`)
@@ -164,5 +162,5 @@ export default async function createInitialCharacterFile(
     adjectives,
   }
 
-  return { characterFile, newProgressObject }
+  return { characterFile }
 }

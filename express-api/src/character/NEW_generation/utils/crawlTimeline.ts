@@ -21,10 +21,8 @@ export const crawlTimeline = async (
 ): Promise<{
   tweets: DatabaseTweet[]
   cursors: string[]
-  progressObject: GenerationStepData
 }> => {
   const startTime = Date.now()
-  let progressObject = data.progressObject
   let existingTweets = data.existingTweets || []
   let rettiwt: Rettiwt
   let randomCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
@@ -163,14 +161,12 @@ export const crawlTimeline = async (
 
     // log and save every 15 iterations
     if (iterationCount % 10 === 0) {
-      const currentIndex = progressObject.scrapingTwitter.data.findIndex(
-        (d) => d.username === data.username
+      const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+        (d) => d.name === data.username
       )!
-      progressObject.scrapingTwitter.data[currentIndex].progress = Math.min(
-        (tweetsLeftToGet - tweetsToGet) / tweetsToGet,
-        1
-      )
-      await updateDbProgress(progressObject, data.onboardingId)
+      data.progressObject.scrapingTwitter.data[currentIndex].progress =
+        Math.min((tweetsToGet - tweetsLeftToGet) / tweetsToGet, 1)
+      await updateDbProgress(data.progressObject, data.onboardingId)
       console.log(
         `[Twitter Scraper] [INFO] Scraping [${tweetsLeftToGet}] more tweets for user [${userId}]`
       )
@@ -217,11 +213,11 @@ export const crawlTimeline = async (
     )
   }
 
-  const currentIndex = progressObject.scrapingTwitter.data.findIndex(
-    (d) => d.username === data.username
+  const currentIndex = data.progressObject.scrapingTwitter.data.findIndex(
+    (d) => d.name === data.username
   )!
-  progressObject.scrapingTwitter.data[currentIndex].progress = 1
-  await updateDbProgress(progressObject, data.onboardingId)
+  data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
+  await updateDbProgress(data.progressObject, data.onboardingId)
 
   const endTime = Date.now()
   const duration = (endTime - startTime) / 1000
@@ -231,7 +227,6 @@ export const crawlTimeline = async (
 
   return {
     tweets: [...dbTweetsToAddOrUpdate, ...existingTweets],
-    progressObject,
     cursors,
   }
 }
