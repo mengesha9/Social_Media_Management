@@ -21,6 +21,7 @@ CREATE TABLE "onboarding" (
 	"product_value_proposition" text,
 	"brand_awareness_features" text,
 	"additional_goals" text,
+
 	"phrases" text[] DEFAULT '{}' NOT NULL,
 	"humor_scale" integer DEFAULT 50 NOT NULL,
 	"sarcasm_scale" integer DEFAULT 50 NOT NULL,
@@ -39,14 +40,15 @@ CREATE TABLE "onboarding" (
 	"other_twitter_accounts" text[] DEFAULT '{}' NOT NULL,
 	"websites" text[] DEFAULT '{}' NOT NULL,
 	"additional_references_info" text,
-
+	"reference_files" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"character_id" uuid,
 	"generation_status" "generation_status" DEFAULT 'pending' NOT NULL,
 	"generation_step_data" jsonb DEFAULT '{}' NOT NULL,
-	"generation_errors" jsonb[] DEFAULT '{}' NOT NULL,
+	"linkedin_url" text,
+	"notify_user_on_complete" boolean DEFAULT true NOT NULL,
+	
 	"generation_started_at" timestamp,
 	"generation_completed_at" timestamp,
-	"generation_overall_progress" integer DEFAULT 0 NOT NULL,
 
 	"updated_at" timestamp DEFAULT now() NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL
@@ -54,8 +56,8 @@ CREATE TABLE "onboarding" (
 --> statement-breakpoint
 ALTER TABLE "onboarding" ADD CONSTRAINT "onboarding_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
 
-ALTER TABLE "characters" ADD COLUMN "post_length_constraints" jsonb NOT NULL;--> statement-breakpoint
-ALTER TABLE "characters" ADD COLUMN "reply_length_constraints" jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "characters" ADD COLUMN "post_length_constraints" jsonb NOT NULL DEFAULT '{"min":24,"max":280}'::jsonb;--> statement-breakpoint
+ALTER TABLE "characters" ADD COLUMN "reply_length_constraints" jsonb NOT NULL DEFAULT '{"min":24,"max":280}'::jsonb;--> statement-breakpoint
 ALTER TABLE "characters" DROP COLUMN "credentials";--> statement-breakpoint
 ALTER TABLE "characters" DROP COLUMN "username";--> statement-breakpoint
 ALTER TABLE "characters" DROP COLUMN "websites";--> statement-breakpoint
@@ -69,8 +71,7 @@ ALTER TABLE "characters" ALTER COLUMN "adjectives" SET DEFAULT '{}';--> statemen
 ALTER TABLE "characters" ALTER COLUMN "knowledge" SET DEFAULT '{}';--> statement-breakpoint
 ALTER TABLE "characters" ALTER COLUMN "post_examples" SET DEFAULT '{}';--> statement-breakpoint
 ALTER TABLE "characters" ALTER COLUMN "topics" SET DEFAULT '{}';--> statement-breakpoint
-ALTER TABLE "characters" ALTER COLUMN "post_length_constraints" SET DEFAULT '{"min":24,"max":280}'::jsonb;--> statement-breakpoint
-ALTER TABLE "characters" ALTER COLUMN "reply_length_constraints" SET DEFAULT '{"min":24,"max":280}'::jsonb;--> statement-breakpoint
 ALTER TABLE "characters" ALTER COLUMN "style" SET DEFAULT '{"all":[],"chat":[],"post":[]}'::jsonb;
 
 ALTER TABLE "onboarding" ADD CONSTRAINT "onboarding_character_id_characters_id_fk" FOREIGN KEY ("character_id") REFERENCES "public"."characters"("id") ON DELETE cascade ON UPDATE no action;
+

@@ -1,1 +1,0 @@
-ALTER TABLE "onboarding" ADD COLUMN "linkedin_url" text;
