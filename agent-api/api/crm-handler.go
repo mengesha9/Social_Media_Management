@@ -30,7 +30,10 @@ func NewCRMHandler() *CRMHandler {
 
 // verifySignature verifies HMAC SHA-256 signature from Fireflies
 func verifySignature(payload []byte, signature string, secret string) bool {
-	// Remove 'sha256=' prefix
+	// Store original signature for logging
+	originalSignature := signature
+	
+	// Remove 'sha256=' prefix if present (different webhook providers use different formats)
 	if strings.HasPrefix(signature, "sha256=") {
 		signature = signature[7:]
 	}
@@ -40,8 +43,26 @@ func verifySignature(payload []byte, signature string, secret string) bool {
 	mac.Write(payload)
 	expectedSignature := hex.EncodeToString(mac.Sum(nil))
 
-	// Compare signatures
-	return hmac.Equal([]byte(signature), []byte(expectedSignature))
+	log.Printf("Signature verification details:")
+	log.Printf("  Original header value: %s", originalSignature)
+	log.Printf("  Processed signature: %s", signature)
+	log.Printf("  Expected signature: %s", expectedSignature)
+	log.Printf("  Secret length: %d", len(secret))
+	log.Printf("  Payload length: %d", len(payload))
+
+	// Compare signatures using constant time comparison for security
+	isValid := hmac.Equal([]byte(signature), []byte(expectedSignature))
+	log.Printf("  Signature valid: %t", isValid)
+	
+	// If direct comparison fails, try with sha256= prefix added to expected
+	if !isValid {
+		expectedWithPrefix := "sha256=" + expectedSignature
+		isValidWithPrefix := hmac.Equal([]byte(originalSignature), []byte(expectedWithPrefix))
+		log.Printf("  Trying with sha256= prefix - signature valid: %t", isValidWithPrefix)
+		return isValidWithPrefix
+	}
+	
+	return isValid
 }
 
 func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
@@ -59,6 +80,8 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Webhook secret not configured", http.StatusInternalServerError)
 		return
 	}
+	
+	log.Printf("Webhook secret loaded, length: %d characters", len(endpointSecret))
 
 	payload, err := io.ReadAll(r.Body)
 	if err != nil {
