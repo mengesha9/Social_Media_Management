@@ -61,6 +61,7 @@
 
   --color-primary: var(--primary);
   --color-primary-button-bg: var(--primary-button-bg);
+  --color-primary-background: var(--primary-background);
   --color-primary-border: var(--primary-border);
   --color-primary-border-hover: var(--primary-border-hover);
   --color-primary-foreground: var(--primary-foreground);
@@ -211,6 +212,7 @@
   --primary-border: oklch(62.7% 0.265 303.9); /* #b442ff */
   --primary-border-hover: oklch(55.8% 0.288 302.321); /* #b442ff */
   --primary-button-bg: oklch(71.4% 0.203 305.504); /* lighter purple */
+  --primary-background: oklch(82.7% 0.119 306.383); /* ide */
 
   --secondary: oklch(0.967 0.003 264.542); /* gray 100 */
   --secondary-foreground: oklch(0.21 0.034 264.665); /* gray 900 */
@@ -262,6 +264,7 @@
   --primary: oklch(0.57 0.2278 306.73); /* lighter purple */
   --primary-button-bg: oklch(0.4 0.1817 306.73); /* lighter purple */
   --primary-border: oklch(0.57 0.2278 306.73); /* lightest purple */
+  --primary-background: oklch(0.339 0.176 304.987); /* ide */
   --secondary: oklch(0.3 0.003 264.542); /* dark gray */
   --secondary-foreground: oklch(0.95 0.01 264.665); /* very light gray */
   --muted: oklch(0.25 0.003 264.542); /* dark muted background */

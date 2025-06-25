@@ -1,8 +1,10 @@
 import {
+  charactersTable,
   db,
   eq,
   GenerationStepData,
   onboardingTable,
+  postFeedbackDisplayTable,
   ScrapingStepData,
 } from "@squib/db"
 import { UserInfoWithOnboarding } from "../../types"
@@ -18,8 +20,7 @@ import generateReplies from "./posts/generateReplies"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 
 export default async function generateCharacterFile(
-  user: UserInfoWithOnboarding,
-  characterId: string
+  user: UserInfoWithOnboarding
 ) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
@@ -201,34 +202,109 @@ export default async function generateCharacterFile(
   progressObject.generation.data[3].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const data = await refineCharacterFile(redundancyRemovedCharacterFile, {
-    user,
-    tweets: filteredTweets,
-    linkedinData: linkedinResults,
-    websiteData: websiteResults,
-    progressObject,
-    onboardingId: user.onboarding.id,
-  })
+  const refinedData = await refineCharacterFile(
+    redundancyRemovedCharacterFile,
+    {
+      user,
+      tweets: filteredTweets,
+      linkedinData: linkedinResults,
+      websiteData: websiteResults,
+      progressObject,
+      onboardingId: user.onboarding.id,
+    }
+  )
 
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
-  const postsForGrading = await generatePosts(
-    data.refinedCharacterFile,
-    30,
-    "anthropic",
-    user.onboarding.mainTwitterAccount || undefined,
-    user.onboarding.mainTwitterAccount || undefined,
-    user.onboarding.typicalPostLength as [number, number]
-  )
+  const { data: postsForGrading, error: postsForGradingError } =
+    await generatePosts(
+      refinedData.refinedCharacterFile,
+      30,
+      "anthropic",
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.typicalPostLength as [number, number]
+    )
+  if (postsForGradingError || !postsForGrading) {
+    console.error(
+      `[Generate Character File] Error generating posts: ${postsForGradingError}`
+    )
+    return { error: postsForGradingError }
+  }
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const repliesForGrading = await generateReplies(
-    data.refinedCharacterFile,
-    15,
-    "anthropic",
-    user.onboarding.mainTwitterAccount || undefined,
-    user.onboarding.mainTwitterAccount || undefined
+  const { data: repliesForGrading, error: repliesForGradingError } =
+    await generateReplies(
+      refinedData.refinedCharacterFile,
+      15,
+      "anthropic",
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.mainTwitterAccount || undefined
+    )
+
+  if (repliesForGradingError || !repliesForGrading) {
+    console.error(
+      `[Generate Character File] Error generating replies: ${repliesForGradingError}`
+    )
+    return { error: repliesForGradingError }
+  }
+
+  const [characterRow] = await db
+    .insert(charactersTable)
+    .values({
+      name: user.onboarding.name,
+      userId: user.id,
+      system: refinedData.refinedCharacterFile.system,
+      bio: refinedData.refinedCharacterFile.bio,
+      lore: refinedData.refinedCharacterFile.lore,
+      adjectives: refinedData.refinedCharacterFile.adjectives,
+      knowledge: refinedData.refinedCharacterFile.knowledge,
+      postExamples: refinedData.refinedCharacterFile.postExamples,
+      topics: refinedData.refinedCharacterFile.topics,
+      postLengthConstraints: {
+        min: user.onboarding.typicalPostLength[0] * 4,
+        max: user.onboarding.typicalPostLength[1] * 4,
+      },
+      replyLengthConstraints: {
+        min: user.onboarding.typicalReplyLength[0] * 4,
+        max: user.onboarding.typicalReplyLength[1] * 4,
+      },
+      messageExamples: refinedData.refinedCharacterFile.messageExamples,
+      style: refinedData.refinedCharacterFile.style,
+    })
+    .returning({ id: charactersTable.id })
+
+  // delete all existing posts and replies for the user
+  await db
+    .delete(postFeedbackDisplayTable)
+    .where(eq(postFeedbackDisplayTable.userId, user.id))
+
+  await new Promise((resolve) => setTimeout(resolve, 500))
+
+  await db.insert(postFeedbackDisplayTable).values(
+    postsForGrading.map((item) => ({
+      userId: user.id,
+      characterId: characterRow.id,
+      type: "post" as const,
+      post: item.post,
+      thought: item.thought,
+      selectedAdjective: item.context.selectedAdjective,
+      topic: item.context.selectedTopic,
+    }))
+  )
+
+  await db.insert(postFeedbackDisplayTable).values(
+    repliesForGrading.map((item) => ({
+      userId: user.id,
+      characterId: characterRow.id,
+      type: "reply" as const,
+      post: item.reply,
+      replyingTo: item.originalTweet,
+      thought: item.thought,
+      selectedAdjective: item.context.selectedAdjective,
+      topic: item.context.selectedTopic,
+    }))
   )
 
   // this will be the final thing that happens
@@ -240,5 +316,13 @@ export default async function generateCharacterFile(
     await sendEmailOnCompletion(user)
   }
 
-  return data
+  await db
+    .update(onboardingTable)
+    .set({
+      generationStatus: "completed",
+      generationCompletedAt: new Date(),
+    })
+    .where(eq(onboardingTable.id, user.onboarding.id))
+
+  return { success: true }
 }

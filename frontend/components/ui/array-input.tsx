@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react"
 import { Input } from "./input"
 import { Button } from "./button"
 import { PlusIcon, XIcon } from "lucide-react"
-import { FieldError, FieldErrors, Merge } from "react-hook-form"
+import { FieldError, Merge } from "react-hook-form"
 import { z } from "zod"
 
 // make this turn any url into the base and 1 path, if more paths, add ...
@@ -23,6 +23,7 @@ const displayLikeURL = (url: string) => {
       return urlObj.hostname
     }
   } catch (e) {
+    console.error(e)
     if (url.length > 30) {
       return url.slice(0, 30) + "..."
     }
@@ -44,9 +45,10 @@ const constructErrorMessage = (
   return (
     <div className="flex flex-col gap-1">
       {errorIndexes.map((i) => (
-        <p className="text-destructive text-sm">
-          "{values[i].length > 25 ? values[i].slice(0, 25) + "..." : values[i]}"{" "}
-          {formErrors[i]?.message}
+        <p key={`arr_error_${i}`} className="text-destructive text-sm">
+          &quot;
+          {values[i].length > 25 ? values[i].slice(0, 25) + "..." : values[i]}
+          &quot; {formErrors[i]?.message}
         </p>
       ))}
     </div>
@@ -137,7 +139,7 @@ export default function ArrayInput({
       <div className="flex flex-wrap items-center gap-2">
         {value.map((item, index) => (
           <div
-            key={index}
+            key={`arr_item_${index}`}
             className={`flex items-center gap-2 rounded border pl-2 ${
               formErrors?.[index]
                 ? "border-destructive bg-destructive-background text-destructive-foreground"

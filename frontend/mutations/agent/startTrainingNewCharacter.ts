@@ -21,8 +21,8 @@ export async function startTrainingNewCharacter(
       return { data: null, error: "User not found" }
     }
 
-    if (user.onboarding && user.onboarding.generationStatus !== "pending") {
-      return { data: null, error: "Character is already being trained" }
+    if (user.onboarding && user.onboarding.generationStatus !== "running") {
+      return { data: null, error: "You already have a character being trained" }
     }
 
     // now we are going to kick off the refinement job

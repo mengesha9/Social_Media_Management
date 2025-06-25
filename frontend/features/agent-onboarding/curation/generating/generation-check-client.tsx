@@ -20,94 +20,7 @@ import {
   Loader2Icon,
 } from "lucide-react"
 import Link from "next/link"
-import React, { useEffect, useState } from "react"
-
-const exampleFinal = {
-  status: "running",
-  data: {
-    scrapingTwitter: {
-      data: [
-        {
-          name: "realDonaldTrump",
-          error: "Not enough data for Donald Trump",
-          progress: 1,
-        },
-        {
-          name: "PeteHegseth",
-          error: null,
-          progress: 1,
-        },
-        {
-          name: "mtgreenee",
-          error: null,
-          progress: 1,
-        },
-        {
-          name: "RealAlexJones",
-          error: null,
-          progress: 1,
-        },
-        {
-          name: "Cobratate",
-          error: null,
-          progress: 1,
-        },
-      ],
-      isSkipping: false,
-      totalProgress: 1,
-    },
-    scrapingWebsite: {
-      data: [
-        {
-          name: "dominicclerici.com",
-          error: null,
-          progress: 1,
-        },
-        {
-          name: "google.com",
-          error: "Failed to reach google.com",
-          progress: 1,
-        },
-        {
-          name: "reddit.com/donaldtrump",
-          error: null,
-          progress: 0.25,
-        },
-      ],
-      isSkipping: false,
-      totalProgress: 0.7,
-    },
-    scrapingLinkedIn: {
-      data: [
-        {
-          name: "Linkedin profile",
-          error: null,
-          progress: 0,
-        },
-        {
-          name: "Optimize data",
-          error: null,
-          progress: 0,
-        },
-      ],
-      totalProgress: 0,
-      isSkipping: false,
-    },
-    generation: {
-      data: [],
-      totalProgress: 0,
-      isSkipping: false,
-    },
-    fineTuning: {
-      data: [],
-      totalProgress: 0,
-      isSkipping: false,
-    },
-  },
-  startedAt: null,
-  finishedAt: null,
-  totalProgress: 0,
-}
+import React, { useEffect, useRef, useState } from "react"
 
 type GenerationData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -131,6 +44,7 @@ export default function GenerationCheckClient({
     finishedAt: user.onboarding.generationCompletedAt,
     totalProgress: 0,
   })
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     const checkIfGenerationExists = async () => {
@@ -144,18 +58,26 @@ export default function GenerationCheckClient({
           variant: "destructive",
         })
         console.log("Failed to fetch generation data", response.status)
+        // wait longer if it fails
+        timeoutRef.current = setTimeout(checkIfGenerationExists, 30000)
         return
       }
       const data = await response.json()
       console.log(data)
       setGenerationData(data)
+      if (data.status === "completed") {
+        return
+      }
+      timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
     }
 
     checkIfGenerationExists()
 
-    const interval = setInterval(checkIfGenerationExists, 5000)
-
-    return () => clearInterval(interval)
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
   }, [])
 
   return (
@@ -203,8 +125,8 @@ export default function GenerationCheckClient({
             </div>
           ) : (
             <div className="flex w-full items-center justify-start gap-2 rounded-lg border p-1 opacity-75">
-              <div className="bg-success-background border-success-border rounded-md border p-2">
-                <CheckCircle2Icon className="text-success size-5" />
+              <div className="bg-primary-background border-primary-border rounded-md border p-2">
+                <CheckCircle2Icon className="text-primary-foreground size-5" />
               </div>
               <p className="text-sm font-normal">Got everything ready</p>
               <span className="text-muted-foreground bg-muted mr-2 ml-auto rounded-md border px-1.5 py-0.5 text-xs">
@@ -258,6 +180,30 @@ export default function GenerationCheckClient({
             />
           )}
         </Accordion>
+        {generationData.status === "completed" && (
+          <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
+            <div className="bg-primary-background border-primary-border rounded-md border p-2">
+              <CheckCircle2Icon className="text-primary-foreground size-5" />
+            </div>
+            <p className="text-sm font-normal">
+              Your Persona was successfully created!
+            </p>
+            <Link href="/onboarding/curation/feedback" className="ml-auto">
+              <Button hoverArrow variant="outline">
+                See your Persona
+              </Button>
+            </Link>
+          </div>
+        )}
+        {(generationData.status === "pending" ||
+          generationData.status === "running") && (
+          <div className="mt-16 flex flex-col items-center gap-2">
+            <span className="text-muted-foreground text-sm">
+              Want us to notify you when your Persona is ready?
+            </span>
+            <Button variant="outline">Send me an Email</Button>
+          </div>
+        )}
       </section>
     </main>
   )
@@ -295,13 +241,13 @@ const ListStepDisplay = ({
     >
       <AccordionTrigger className="hover:bg-accent flex cursor-pointer items-center justify-start gap-2 rounded-lg p-1">
         <div
-          className={`${isDone ? (errorSum > 0 ? "bg-warning-background border-warning-border" : "bg-success-background border-success-border") : "bg-muted"} rounded-md border p-2`}
+          className={`${isDone ? (errorSum > 0 ? "bg-warning-background border-warning-border" : "bg-primary-background border-primary-border") : "bg-muted"} rounded-md border p-2`}
         >
           {isDone ? (
             errorSum > 0 ? (
               <AlertTriangleIcon className="text-warning size-5" />
             ) : (
-              <CheckCircle2Icon className="text-success size-5" />
+              <CheckCircle2Icon className="text-primary-foreground size-5" />
             )
           ) : isRunning ? (
             <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
@@ -343,7 +289,7 @@ const ListStepDisplay = ({
                   (d.error ? (
                     <div className="bg-destructive-background border-destructive-border size-2.5 rounded-full border" />
                   ) : (
-                    <div className="bg-success-background border-success-border size-2.5 rounded-full border" />
+                    <div className="bg-primary-background border-primary-border size-2.5 rounded-full border" />
                   ))}
               </div>
               <div className="flex flex-col gap-1">
