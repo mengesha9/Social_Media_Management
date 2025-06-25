@@ -20,6 +20,7 @@ services:
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
+      - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
       resources:
         limits:
