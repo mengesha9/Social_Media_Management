@@ -1,19 +1,19 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import actionsRouter from "./actions/actions-router";
-import usersRouter from "./users/users-router";
-import characterRouter from "./character/character-router";
-import analyticsRouter from "./analytics/analytics-router";
-import stripeRouter from "./stripe/stripe-router";
-import crmRouter from "./crm/crm-router";
-import TaskScheduler from "./crm/task-scheduler";
-import os from "os";
+import express from "express"
+import cors from "cors"
+import dotenv from "dotenv"
+import actionsRouter from "./actions/actions-router"
+import usersRouter from "./users/users-router"
+import characterRouter from "./character/character-router"
+import analyticsRouter from "./analytics/analytics-router"
+import stripeRouter from "./stripe/stripe-router"
+import crmRouter from "./crm/crm-router"
+import TaskScheduler from "./crm/task-scheduler"
+import os from "os"
 
-dotenv.config();
+dotenv.config()
 
-const app = express();
-const port = parseInt(process.env.PORT || "8081", 10);
+const app = express()
+const port = parseInt(process.env.PORT || "8081", 10)
 
 // Apply CORS first
 app.use(
@@ -37,8 +37,8 @@ app.get("/health", (req, res) => {
     status: "ok",
     hostname: os.hostname(),
     networkInterfaces: os.networkInterfaces(),
-  });
-});
+  })
+})
 
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret");
@@ -57,20 +57,20 @@ app.use((req, res, next) => {
       host: req.get("Host"),
       requestId: req.get("X-Request-ID") || "unknown",
       headers: Object.keys(req.headers).join(", "),
-    });
-    return res.status(403).json({ message: "Forbidden" });
+    })
+    return res.status(403).json({ message: "Forbidden" })
   }
 
-  next();
-});
+  next()
+})
 
 // Routes
-app.use("/character", characterRouter);
-app.use("/actions", actionsRouter);
-app.use("/analytics", analyticsRouter);
-app.use("/users", usersRouter);
-app.use("/stripe", stripeRouter);
-app.use("/crm", crmRouter);
+app.use("/character", characterRouter)
+app.use("/actions", actionsRouter)
+app.use("/analytics", analyticsRouter)
+app.use("/users", usersRouter)
+app.use("/stripe", stripeRouter)
+app.use("/crm", crmRouter)
 
 // Error handling middleware
 app.use(
@@ -80,38 +80,38 @@ app.use(
     res: express.Response,
     next: express.NextFunction
   ) => {
-    console.error("Error:", err);
-    res.status(500).json({ error: "Internal Server Error" });
+    console.error("Error:", err)
+    res.status(500).json({ error: "Internal Server Error" })
   }
-);
+)
 
 // Initialize and start task scheduler
 const taskScheduler = new TaskScheduler(
   parseInt(process.env.TASK_CHECK_INTERVAL_MINUTES || "5", 10)
-);
+)
 
 // Start the server
 app.listen(port, "0.0.0.0", async () => {
-  console.log(`Server is running on port ${port}`);
+  console.log(`Server is running on port ${port}`)
 
   // Start task scheduler after server is running
   try {
-    await taskScheduler.start();
-    console.log("✅ Task scheduler started successfully");
+    await taskScheduler.start()
+    console.log("✅ Task scheduler started successfully")
   } catch (error) {
-    console.error("❌ Failed to start task scheduler:", error);
+    console.error("❌ Failed to start task scheduler:", error)
   }
 });
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {
-  console.log("SIGTERM received, shutting down gracefully");
-  await taskScheduler.stop();
-  process.exit(0);
-});
+  console.log("SIGTERM received, shutting down gracefully")
+  await taskScheduler.stop()
+  process.exit(0)
+})
 
 process.on("SIGINT", async () => {
-  console.log("SIGINT received, shutting down gracefully");
-  await taskScheduler.stop();
-  process.exit(0);
+  console.log("SIGINT received, shutting down gracefully")
+  await taskScheduler.stop()
+  process.exit(0)
 });
