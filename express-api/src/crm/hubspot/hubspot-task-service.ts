@@ -7,9 +7,9 @@ interface HubSpotTask {
     hs_task_type: string;
     hs_task_priority: string;
     hs_task_status: string;
-    hs_timestamp: string; // Unix timestamp in milliseconds when the task is due
+    hs_timestamp: string;
     hubspot_owner_id?: string;
-    hs_task_reminders?: string; // JSON string for reminder settings
+    hs_task_reminders?: string;
   };
   associations?: Array<{
     to: {
@@ -299,88 +299,6 @@ Task Details:
     }
   }
 
-  // Store task schedule data for Slack notifications
-  async storeTaskSchedule(
-    taskScheduleData: TaskScheduleData
-  ): Promise<boolean> {
-    try {
-      // For now, we'll store this in memory or a simple file
-      // In production, this should be stored in a database
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json";
-
-      let schedules: TaskScheduleData[] = [];
-      try {
-        const { readFileSync } = await import("fs");
-        const data = readFileSync(scheduleFile, "utf8");
-        schedules = JSON.parse(data);
-      } catch (error) {
-        // File doesn't exist or is empty, start with empty array
-      }
-
-      schedules.push(taskScheduleData);
-
-      const { writeFileSync } = await import("fs");
-      writeFileSync(scheduleFile, JSON.stringify(schedules, null, 2));
-
-      console.log(
-        `✅ Stored task schedule for task ${taskScheduleData.taskId}`
-      );
-      return true;
-    } catch (error) {
-      console.error("Failed to store task schedule:", error);
-      return false;
-    }
-  }
-
-  async getTasksForNotification(): Promise<TaskScheduleData[]> {
-    try {
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json";
-      const { readFileSync } = await import("fs");
-
-      const data = readFileSync(scheduleFile, "utf8");
-      const allSchedules: TaskScheduleData[] = JSON.parse(data);
-
-      const now = Date.now();
-      const fiveMinutesAgo = now - 5 * 60 * 1000; // 5 minutes ago
-      const fiveMinutesFromNow = now + 5 * 60 * 1000; // 5 minutes from now
-
-      // Return tasks that should be reminded about now (within a 10-minute window)
-      return allSchedules.filter(
-        (schedule) =>
-          schedule.reminderTimestamp >= fiveMinutesAgo &&
-          schedule.reminderTimestamp <= fiveMinutesFromNow
-      );
-    } catch (error) {
-      console.error("Failed to get tasks for notification:", error);
-      return [];
-    }
-  }
-
-  async removeTaskFromSchedule(taskId: string): Promise<boolean> {
-    try {
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json";
-      const { readFileSync, writeFileSync } = await import("fs");
-
-      const data = readFileSync(scheduleFile, "utf8");
-      const allSchedules: TaskScheduleData[] = JSON.parse(data);
-
-      const updatedSchedules = allSchedules.filter(
-        (schedule) => schedule.taskId !== taskId
-      );
-
-      writeFileSync(scheduleFile, JSON.stringify(updatedSchedules, null, 2));
-
-      console.log(`✅ Removed task ${taskId} from schedule`);
-      return true;
-    } catch (error) {
-      console.error("Failed to remove task from schedule:", error);
-      return false;
-    }
-  }
-
   // Track notified tasks to prevent duplicates
   async markTaskAsNotified(taskId: string): Promise<boolean> {
     try {
@@ -547,30 +465,18 @@ Task Details:
     }
   }
 
-  // Enhanced method that checks both local storage AND HubSpot
+  // Simplified method that checks HubSpot
   async getAllDueTasks(): Promise<TaskScheduleData[]> {
     try {
-      console.log("🔍 Checking for due tasks from all sources...");
+      console.log("🔍 Checking for due tasks from HubSpot...");
 
-      // Get tasks from both sources
-      const [localTasks, hubspotTasks] = await Promise.all([
-        this.getTasksForNotification(), // Local file-based tasks
-        this.getDueTasksFromHubSpot(), // Direct HubSpot API tasks
-      ]);
+      // Get tasks only from HubSpot API
+      const hubspotTasks = await this.getDueTasksFromHubSpot();
 
-      // Combine and deduplicate by taskId
-      const allTasks = [...localTasks, ...hubspotTasks];
-      const uniqueTasks = allTasks.filter(
-        (task, index, self) =>
-          index === self.findIndex((t) => t.taskId === task.taskId)
-      );
+      console.log(`Found ${hubspotTasks.length} HubSpot tasks`);
+      console.log(`Total unique due tasks: ${hubspotTasks.length}`);
 
-      console.log(
-        `Found ${localTasks.length} local tasks, ${hubspotTasks.length} HubSpot tasks`
-      );
-      console.log(`Total unique due tasks: ${uniqueTasks.length}`);
-
-      return uniqueTasks;
+      return hubspotTasks;
     } catch (error) {
       console.error("Failed to get all due tasks:", error);
       return [];

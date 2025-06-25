@@ -17,7 +17,7 @@ interface HubSpotContact {
     company?: string;
     website?: string;
     lifecyclestage?: string;
-    from_where?: string; // Custom property for where the contact found Squib
+    from_where?: string;
     [key: string]: any;
   };
 }
@@ -143,7 +143,6 @@ class HubSpotService {
       Internal: "1097722022",
     };
 
-    // Return the mapped HubSpot ID or default to 'lead' if not found
     return stageMapping[claudeStage] || "lead";
   }
 
@@ -274,7 +273,7 @@ class HubSpotService {
   }
 
   extractEmailsFromFirefliesData(data: FirefliesData): string[] {
-    const blacklistedDomains = ["@heysquib.com", "@squiblabs.ai"]; // TODO - if it's these domains, add them to the internal flow
+    const blacklistedDomains = ["@heysquib.com", "@squiblabs.ai"];
     const emails = new Set<string>();
 
     const addEmailIfValid = (email: string) => {
@@ -428,7 +427,6 @@ ${data.transcript.summary.gist}
 🎯 Key Points:
 ${data.transcript.summary.bullet_gist}`;
 
-    // Add Claude analysis data if available
     if (claudeData) {
       noteContent += `
 
@@ -489,7 +487,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           claudeData
         );
 
-        // First, handle company creation/management
         const companyId = await this.handleCompanyForContact(
           email,
           claudeParticipant
@@ -637,19 +634,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         if (taskResult) {
           taskCreated = true;
           taskId = taskResult.taskId;
-
-          // Store task schedule for notifications
-          const taskScheduleData: TaskScheduleData = {
-            taskId: taskResult.taskId,
-            title: claudeData.task_recommendation.title,
-            notes: claudeData.task_recommendation.notes,
-            reminderTimestamp: taskResult.reminderTimestamp,
-            contactEmails: processedContacts,
-            meetingTitle: firefliesData.transcript.title,
-            priority: claudeData.task_recommendation.priority,
-          };
-
-          await this.taskService.storeTaskSchedule(taskScheduleData);
 
           // Send notification about task creation
           await this.taskNotificationService.sendTaskCreatedNotification(

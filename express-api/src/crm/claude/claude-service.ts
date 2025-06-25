@@ -47,7 +47,6 @@ class ClaudeService {
         response.text.substring(0, 200) + "..."
       );
 
-      // Extract JSON from markdown code blocks if present
       let jsonText = response.text.trim();
 
       // Check if response is wrapped in markdown code blocks
