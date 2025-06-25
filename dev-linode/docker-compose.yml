@@ -78,6 +78,7 @@ services:
       - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
       - STRIPE_SK=${STRIPE_SK}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
     depends_on:
       - manager
     logging:
