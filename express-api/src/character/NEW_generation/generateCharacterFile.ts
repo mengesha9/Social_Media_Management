@@ -15,6 +15,7 @@ import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
 import generatePosts from "./posts/generatePosts"
 import generateReplies from "./posts/generateReplies"
+import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 
 export default async function generateCharacterFile(
   user: UserInfoWithOnboarding,
@@ -234,6 +235,10 @@ export default async function generateCharacterFile(
 
   progressObject.fineTuning.data[5].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
+
+  if (user.onboarding.notifyUserOnComplete) {
+    await sendEmailOnCompletion(user)
+  }
 
   return data
 }

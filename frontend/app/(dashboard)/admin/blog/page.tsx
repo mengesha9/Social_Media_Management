@@ -2,15 +2,12 @@ import { getAllBlogPosts } from "@/fetches/blog/blog-fetches"
 import { Suspense } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Plus, Edit3 } from "lucide-react"
 import { BlogPostsGrid } from "./components/blog-posts-grid"
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic"
 
 function BlogPostSkeleton() {
   return (

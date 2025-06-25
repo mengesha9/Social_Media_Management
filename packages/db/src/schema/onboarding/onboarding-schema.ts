@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm"
 import {
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -179,6 +180,10 @@ export const onboardingTable = pgTable("onboarding", {
     .default([]),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
+
+  notifyUserOnComplete: boolean("notify_user_on_complete")
+    .notNull()
+    .default(true),
 
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
