@@ -1,7 +1,5 @@
-#!/usr/bin/env node
-
 import dotenv from "dotenv";
-import TaskScheduler from "./task-scheduler";
+import TaskScheduler from "./taskScheduler";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
 
@@ -24,7 +22,6 @@ class AutomaticTaskReminderService {
     this.notificationService = new TaskNotificationService();
     this.startTime = new Date();
 
-    // Setup graceful shutdown
     this.setupGracefulShutdown();
   }
 

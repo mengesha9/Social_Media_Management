@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/base-prompt";
-import { PromptFactory } from "../prompts/prompt-factory";
+import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
+import { PromptFactory } from "../prompts/promptFactory";
 
 class ClaudeService {
   private client: Anthropic;

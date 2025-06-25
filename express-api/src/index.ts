@@ -7,7 +7,7 @@ import characterRouter from "./character/character-router";
 import analyticsRouter from "./analytics/analytics-router";
 import stripeRouter from "./stripe/stripe-router";
 import crmRouter from "./crm/crm-router";
-import AutomaticTaskReminderService from "./crm/automatic-task-reminder-service";
+import AutomaticTaskReminderService from "./crm/automaticTaskReminderService";
 import os from "os";
 
 dotenv.config();

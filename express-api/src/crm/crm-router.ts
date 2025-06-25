@@ -2,10 +2,10 @@ import { Router } from "express";
 import HubSpotService from "./hubspot/hubspot-service";
 import ClaudeService from "./claude/claude-service";
 import { SlackService } from "./slack/slack-service";
-import { PromptFactory } from "./prompts/prompt-factory";
+import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
-import TaskScheduler from "./task-scheduler";
+import TaskScheduler from "./taskScheduler";
 
 const router = Router();
 const hubspotService = new HubSpotService();

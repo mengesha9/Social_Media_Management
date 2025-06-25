@@ -1,7 +1,4 @@
-import {
-  ClaudeTaskRecommendation,
-  FirefliesData,
-} from "../prompts/base-prompt";
+import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
 
 interface HubSpotTask {
   properties: {

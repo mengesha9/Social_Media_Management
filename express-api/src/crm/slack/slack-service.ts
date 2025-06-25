@@ -1,4 +1,4 @@
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/base-prompt";
+import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
 
 export interface SlackBlock {
   type: string;

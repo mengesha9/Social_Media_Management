@@ -3,7 +3,7 @@ import {
   ClaudeMeetingAnalysis,
   ClaudeParticipant,
   ClaudeTaskRecommendation,
-} from "../prompts/base-prompt";
+} from "../prompts/basePrompt";
 import HubSpotTaskService, { TaskScheduleData } from "./hubspot-task-service";
 import TaskNotificationService from "../slack/task-notification-service";
 

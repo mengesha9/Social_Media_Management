@@ -1,25 +1,4 @@
-#!/usr/bin/env node
-
-/**
- * Start Automatic Task Reminder Service
- *
- * This script starts the automatic task reminder service that continuously
- * monitors HubSpot for due task reminders and sends Slack notifications.
- *
- * This is the production-ready solution for automatic task reminders
- * without requiring HubSpot webhooks.
- *
- * Usage:
- * tsx src/crm/start-automatic-service.ts
- * tsx src/crm/start-automatic-service.ts --interval=1     # Check every 1 minute
- * tsx src/crm/start-automatic-service.ts --test          # Run once for testing
- *
- * For production deployment:
- * npm run start:task-service
- * pm2 start "tsx src/crm/start-automatic-service.ts" --name "task-reminder-service"
- */
-
-import AutomaticTaskReminderService from "./automatic-task-reminder-service";
+import AutomaticTaskReminderService from "./automaticTaskReminderService";
 
 async function main() {
   console.log("🚀 Starting Automatic Task Reminder Service");
@@ -28,7 +7,7 @@ async function main() {
 
   // Parse command line arguments
   const args = process.argv.slice(2);
-  let interval = 5; // Default 5 minutes
+  let interval = 5; // 5 minutes
   let testMode = false;
 
   for (const arg of args) {
