@@ -1,1 +1,0 @@
-ALTER TABLE "onboarding" ADD COLUMN "notify_user_on_complete" boolean DEFAULT true NOT NULL;
