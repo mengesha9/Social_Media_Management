@@ -1,25 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Automatic Task Reminder Service
- *
- * This service runs continuously to monitor HubSpot for due task reminders
- * and automatically sends Slack notifications when tasks become due.
- *
- * Features:
- * - Polls HubSpot every 5 minutes (configurable)
- * - Combines local schedule + HubSpot API data
- * - Duplicate prevention system
- * - Automatic error handling and recovery
- * - Graceful shutdown handling
- * - Health monitoring and logging
- *
- * Usage:
- * tsx src/crm/automatic-task-reminder-service.ts
- * tsx src/crm/automatic-task-reminder-service.ts --interval=1  # Check every 1 minute
- * tsx src/crm/automatic-task-reminder-service.ts --once       # Run once and exit
- */
-
 import dotenv from "dotenv";
 import TaskScheduler from "./task-scheduler";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
