@@ -82,6 +82,8 @@ export const {
 
   charactersTable,
 
+  notifiedTasksTable,
+
   elizaAgentTable,
   elizaCacheTable,
   elizaComponentTable,

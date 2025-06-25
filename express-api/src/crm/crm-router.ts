@@ -2,19 +2,18 @@ import { Router } from "express";
 import HubSpotService from "./hubspot/hubspot-service";
 import ClaudeService from "./claude/claude-service";
 import { SlackService } from "./slack/slack-service";
-import { PromptFactory } from "./prompts/prompt-factory";
+import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
-import TaskScheduler from "./task-scheduler";
+import TaskCheckService from "./task-check-service";
+import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
 const hubspotService = new HubSpotService();
 const claudeService = new ClaudeService();
 const taskService = new HubSpotTaskService();
 const taskNotificationService = new TaskNotificationService();
-
-// Initialize task scheduler
-const taskScheduler = new TaskScheduler(5); // 5-minute intervals
+const taskCheckService = new TaskCheckService();
 
 // Initialize Slack service with error handling
 let slackService: SlackService | null = null;
@@ -24,6 +23,47 @@ try {
   console.warn("⚠️ Slack service initialization failed:", error);
   console.warn("Internal meetings will not be sent to Slack");
 }
+
+// Endpoint for Go service to trigger task checks
+router.post("/tasks/check-and-notify", async (req, res) => {
+  try {
+    console.log("🔔 Task check request received from Go service");
+
+    const result = await taskCheckService.checkDueTasksAndNotify();
+
+    // Determine appropriate HTTP status based on results
+    let statusCode = 200;
+    if (!result.success) {
+      statusCode = 500;
+    } else if (
+      result.failedNotifications > 0 &&
+      result.successfulNotifications === 0
+    ) {
+      statusCode = 207; // Partial content - all notifications failed
+    } else if (result.failedNotifications > 0) {
+      statusCode = 207; // Partial content - some notifications failed
+    }
+
+    res.status(statusCode).json({
+      success: result.success,
+      message: result.success
+        ? `Task check completed successfully. ${result.successfulNotifications} notifications sent, ${result.failedNotifications} failed, ${result.skippedTasks} skipped.`
+        : "Task check completed with errors",
+      data: result,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("❌ Task check endpoint failed:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error during task check",
+      error: error instanceof Error ? error.message : "Unknown error",
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
+
+// Note: Notification status and cleanup are now handled automatically in the database
 
 // Process meeting data from Fireflies webhook
 router.post("/process-meeting", async (req, res) => {
@@ -143,8 +183,6 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
 
-    // Process the meeting data with HubSpot (including Claude analysis)
-    console.log("Processing meeting data with HubSpot...");
     const hubspotResult = await hubspotService.processFirefliesData(
       data,
       claudeAnalysis
@@ -225,36 +263,23 @@ router.get("/hubspot/health", async (req, res) => {
 
 // Task management endpoints
 
-// Manual task reminder check
-router.post("/tasks/check-reminders", async (req, res) => {
-  try {
-    const scheduler = new TaskScheduler();
-    const result = await scheduler.checkNow();
-
-    res.status(200).json({
-      success: true,
-      message: "Task reminder check completed",
-      data: result,
-    });
-  } catch (error) {
-    console.error("Manual task check failed:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Get tasks due for reminder (for testing/debugging)
+// Get all due tasks from HubSpot (for testing/debugging)
 router.get("/tasks/due", async (req, res) => {
   try {
-    const tasks = await taskService.getTasksForNotification();
+    const dueTasks = await taskService.getAllDueTasks();
 
     res.status(200).json({
       success: true,
       data: {
-        count: tasks.length,
-        tasks,
+        totalTasks: dueTasks.length,
+        tasks: dueTasks.map((task) => ({
+          taskId: task.taskId,
+          title: task.title,
+          priority: task.priority,
+          dueDate: new Date(task.reminderTimestamp).toISOString(),
+          contactEmails: task.contactEmails,
+          meetingTitle: task.meetingTitle,
+        })),
       },
     });
   } catch (error) {
@@ -275,8 +300,7 @@ router.post("/tasks/:taskId/complete", async (req, res) => {
     const success = await taskService.markTaskCompleted(taskId);
 
     if (success) {
-      // Remove from schedule and send notification
-      await taskService.removeTaskFromSchedule(taskId);
+      // Send completion notification
       await taskNotificationService.sendTaskCompletedNotification(
         "Task", // We'd need to get the actual task title from HubSpot
         taskId,
@@ -315,174 +339,6 @@ router.post("/tasks/test-notifications", async (req, res) => {
     });
   } catch (error) {
     console.error("Task notification test failed:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Clean up old task schedules
-router.post("/tasks/cleanup", async (req, res) => {
-  try {
-    const scheduler = new TaskScheduler();
-    const result = await scheduler.cleanupSchedule();
-
-    res.status(200).json({
-      success: true,
-      message: "Task schedule cleanup completed",
-      data: result,
-    });
-  } catch (error) {
-    console.error("Task cleanup failed:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Task Scheduler Management Routes
-router.post("/scheduler/start", async (req, res) => {
-  try {
-    await taskScheduler.start();
-    res.status(200).json({
-      success: true,
-      message: "Task scheduler started successfully",
-    });
-  } catch (error) {
-    console.error("Failed to start task scheduler:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-router.post("/scheduler/stop", async (req, res) => {
-  try {
-    await taskScheduler.stop();
-    res.status(200).json({
-      success: true,
-      message: "Task scheduler stopped successfully",
-    });
-  } catch (error) {
-    console.error("Failed to stop task scheduler:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-router.get("/scheduler/status", async (req, res) => {
-  try {
-    const status = taskScheduler.getStatus();
-    res.status(200).json({
-      success: true,
-      data: status,
-    });
-  } catch (error) {
-    console.error("Failed to get scheduler status:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Enhanced task checking route that polls HubSpot
-router.post("/tasks/check-due", async (req, res) => {
-  try {
-    console.log("🔍 Manual check for due tasks initiated via API");
-
-    // Get tasks from HubSpot directly
-    const dueTasks = await taskService.getAllDueTasksNotYetNotified();
-
-    if (dueTasks.length === 0) {
-      res.status(200).json({
-        success: true,
-        message: "No due tasks found",
-        data: {
-          totalTasks: 0,
-          tasks: [],
-        },
-      });
-      return;
-    }
-
-    console.log(`Found ${dueTasks.length} due task(s) that need notifications`);
-
-    // Send notifications for each due task
-    let successfulNotifications = 0;
-    let failedNotifications = 0;
-
-    for (const task of dueTasks) {
-      try {
-        const notificationSent =
-          await taskNotificationService.sendTaskReminder(task);
-
-        if (notificationSent) {
-          await taskService.markTaskAsNotified(task.taskId);
-          await taskService.removeTaskFromSchedule(task.taskId);
-          successfulNotifications++;
-          console.log(`✅ Sent notification for task: ${task.title}`);
-        } else {
-          failedNotifications++;
-          console.log(`❌ Failed to send notification for task: ${task.title}`);
-        }
-      } catch (error) {
-        failedNotifications++;
-        console.error(`Error processing task ${task.taskId}:`, error);
-      }
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Due task check completed",
-      data: {
-        totalTasks: dueTasks.length,
-        successfulNotifications,
-        failedNotifications,
-        tasks: dueTasks.map((task) => ({
-          taskId: task.taskId,
-          title: task.title,
-          priority: task.priority,
-          dueDate: new Date(task.reminderTimestamp).toISOString(),
-          contactEmails: task.contactEmails,
-        })),
-      },
-    });
-  } catch (error) {
-    console.error("Failed to check for due tasks:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Get all due tasks without sending notifications (for debugging)
-router.get("/tasks/due", async (req, res) => {
-  try {
-    const dueTasks = await taskService.getAllDueTasks();
-
-    res.status(200).json({
-      success: true,
-      data: {
-        totalTasks: dueTasks.length,
-        tasks: dueTasks.map((task) => ({
-          taskId: task.taskId,
-          title: task.title,
-          priority: task.priority,
-          dueDate: new Date(task.reminderTimestamp).toISOString(),
-          contactEmails: task.contactEmails,
-          meetingTitle: task.meetingTitle,
-        })),
-      },
-    });
-  } catch (error) {
-    console.error("Failed to get due tasks:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

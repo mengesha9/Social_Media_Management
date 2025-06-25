@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/base-prompt";
-import { PromptFactory } from "../prompts/prompt-factory";
+import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
+import { PromptFactory } from "../prompts/promptFactory";
 
 class ClaudeService {
   private client: Anthropic;
@@ -47,7 +47,6 @@ class ClaudeService {
         response.text.substring(0, 200) + "..."
       );
 
-      // Extract JSON from markdown code blocks if present
       let jsonText = response.text.trim();
 
       // Check if response is wrapped in markdown code blocks

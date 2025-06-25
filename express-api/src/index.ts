@@ -7,7 +7,6 @@ import characterRouter from "./character/character-router";
 import analyticsRouter from "./analytics/analytics-router";
 import stripeRouter from "./stripe/stripe-router";
 import crmRouter from "./crm/crm-router";
-import AutomaticTaskReminderService from "./crm/automatic-task-reminder-service";
 import os from "os";
 
 dotenv.config();
@@ -85,34 +84,20 @@ app.use(
   }
 );
 
-// Initialize and start automatic task reminder service
-const automaticTaskService = new AutomaticTaskReminderService(
-  parseInt(process.env.TASK_CHECK_INTERVAL_MINUTES || "5", 10),
-  false // continuous mode
-);
-
 // Start the server
-app.listen(port, "0.0.0.0", async () => {
+app.listen(port, "0.0.0.0", () => {
   console.log(`Server is running on port ${port}`);
-
-  // Start automatic task reminder service after server is running
-  try {
-    await automaticTaskService.start();
-    console.log("✅ Automatic task reminder service started successfully");
-  } catch (error) {
-    console.error("❌ Failed to start automatic task reminder service:", error);
-  }
+  console.log("✅ Express server started successfully");
+  console.log("⏰ Waiting for Go service to ping for task checks...");
 });
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {
   console.log("SIGTERM received, shutting down gracefully");
-  // The AutomaticTaskReminderService has its own graceful shutdown handling
   process.exit(0);
 });
 
 process.on("SIGINT", async () => {
   console.log("SIGINT received, shutting down gracefully");
-  // The AutomaticTaskReminderService has its own graceful shutdown handling
   process.exit(0);
 });

@@ -1,4 +1,7 @@
 import { TaskScheduleData } from "../hubspot/hubspot-task-service";
+import EmailGeneratorService, {
+  GeneratedEmail,
+} from "../claude/email-generator-service";
 
 interface SlackTaskNotification {
   text: string;
@@ -13,6 +16,7 @@ class TaskNotificationService {
   private defaultChannel: string;
   private botUsername: string;
   private botIcon: string;
+  private emailGenerator: EmailGeneratorService;
 
   constructor() {
     this.webhookUrl = process.env.SLACK_CRM_WEBHOOK_URL || "";
@@ -20,6 +24,7 @@ class TaskNotificationService {
     this.defaultChannel = process.env.SLACK_DEFAULT_CHANNEL || "#crm-tasks";
     this.botUsername = process.env.SLACK_BOT_USERNAME || "Squib Task Bot";
     this.botIcon = process.env.SLACK_BOT_ICON || ":alarm_clock:";
+    this.emailGenerator = new EmailGeneratorService();
 
     if (!this.webhookUrl && !this.fallbackWebhookUrl) {
       console.warn("No Slack webhook URLs configured for task notifications");
@@ -94,85 +99,93 @@ class TaskNotificationService {
     }
   }
 
-  private formatTimeAgo(timestamp: number): string {
-    const now = Date.now();
-    const diffMinutes = Math.floor((now - timestamp) / (1000 * 60));
-
-    if (diffMinutes < 1) return "just now";
-    if (diffMinutes < 60)
-      return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
-
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24)
-      return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
-
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
-  }
-
   async sendTaskReminder(taskData: TaskScheduleData): Promise<boolean> {
     try {
-      const priorityIcon = this.formatPriorityIcon(taskData.priority);
-      const reminderTime = new Date(
-        taskData.reminderTimestamp
-      ).toLocaleString();
+      console.log("🔔 Generating email for task reminder...");
 
-      // Sanitize data to prevent Slack API issues
-      const sanitizedTitle =
-        taskData.title?.substring(0, 150) || "Untitled Task";
-      const sanitizedNotes = taskData.notes?.substring(0, 500) || "";
-      const sanitizedMeetingTitle =
-        taskData.meetingTitle?.substring(0, 100) || "N/A";
-      const contactsDisplay =
-        taskData.contactEmails?.length > 0
-          ? taskData.contactEmails.slice(0, 5).join(", ")
-          : "No contacts";
+      // Generate email using Claude
+      const emailResult = await this.emailGenerator.generateEmailForTask({
+        taskData,
+      });
 
-      const blocks: any[] = [
-        {
-          type: "header",
-          text: {
-            type: "plain_text",
-            text: `${priorityIcon} Task Reminder`,
-            emoji: true,
-          },
-        },
-        {
-          type: "section",
-          fields: [
-            {
-              type: "mrkdwn",
-              text: `*Task:*\n${sanitizedTitle}`,
-            },
-            {
-              type: "mrkdwn",
-              text: `*Priority:*\n${taskData.priority?.toUpperCase() || "MEDIUM"}`,
-            },
-            {
-              type: "mrkdwn",
-              text: `*Meeting:*\n${sanitizedMeetingTitle}`,
-            },
-            {
-              type: "mrkdwn",
-              text: `*Contacts:*\n${contactsDisplay}`,
-            },
-          ],
-        },
-      ];
-
-      // Add notes section if available
-      if (sanitizedNotes.trim()) {
-        blocks.push({
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: `*Notes:*\n${sanitizedNotes}`,
-          },
-        });
+      if (!emailResult.success || !emailResult.email) {
+        console.error(
+          "Failed to generate email, falling back to basic notification"
+        );
+        return this.sendBasicTaskReminder(taskData);
       }
 
-      // Add action buttons
-      blocks.push({
+      return this.sendEmailTaskNotification(taskData, emailResult.email);
+    } catch (error) {
+      console.error("Error in sendTaskReminder:", error);
+      return this.sendBasicTaskReminder(taskData);
+    }
+  }
+
+  private async sendEmailTaskNotification(
+    taskData: TaskScheduleData,
+    generatedEmail: GeneratedEmail
+  ): Promise<boolean> {
+    const priorityIcon = this.formatPriorityIcon(taskData.priority);
+    const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
+
+    const blocks: any[] = [
+      {
+        type: "header",
+        text: {
+          type: "plain_text",
+          text: `${priorityIcon} Task Email Generated`,
+          emoji: true,
+        },
+      },
+      {
+        type: "section",
+        fields: [
+          {
+            type: "mrkdwn",
+            text: `*Task:* ${taskData.title}`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Priority:* ${taskData.priority.toUpperCase()}`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Contacts:* ${taskData.contactEmails.join(", ") || "None"}`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Due:* ${reminderTime}`,
+          },
+        ],
+      },
+      {
+        type: "divider",
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*📧 Generated Email Subject:*\n${generatedEmail.subject}`,
+        },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Email Body:*\n\`\`\`${generatedEmail.body}\`\`\``,
+        },
+      },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: `💡 Suggested send time: ${generatedEmail.estimatedSendTime || "ASAP"} | Tone: ${generatedEmail.tone}`,
+          },
+        ],
+      },
+      {
         type: "actions",
         elements: [
           {
@@ -196,44 +209,77 @@ class TaskNotificationService {
             action_id: "mark_task_complete",
           },
         ],
-      });
+      },
+    ];
 
-      // Add context footer
-      blocks.push({
-        type: "context",
-        elements: [
+    const message: SlackTaskNotification = {
+      text: `Task Email Generated: ${generatedEmail.subject}`,
+      blocks,
+      icon_emoji: ":email:",
+    };
+
+    console.log(`🔍 Sending email notification for task: ${taskData.title}`);
+    return await this.sendSlackMessage(message);
+  }
+
+  private async sendBasicTaskReminder(
+    taskData: TaskScheduleData
+  ): Promise<boolean> {
+    const priorityIcon = this.formatPriorityIcon(taskData.priority);
+    const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
+
+    const sanitizedTitle = taskData.title?.substring(0, 150) || "Untitled Task";
+    const sanitizedNotes = taskData.notes?.substring(0, 500) || "";
+    const contactsDisplay =
+      taskData.contactEmails?.length > 0
+        ? taskData.contactEmails.slice(0, 5).join(", ")
+        : "No contacts";
+
+    const blocks: any[] = [
+      {
+        type: "header",
+        text: {
+          type: "plain_text",
+          text: `${priorityIcon} Task Reminder`,
+          emoji: true,
+        },
+      },
+      {
+        type: "section",
+        fields: [
           {
             type: "mrkdwn",
-            text: `Reminder: ${reminderTime} | ID: ${taskData.taskId}`,
+            text: `*Task:* ${sanitizedTitle}`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Priority:* ${taskData.priority?.toUpperCase() || "MEDIUM"}`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Contacts:* ${contactsDisplay}`,
           },
         ],
+      },
+    ];
+
+    if (sanitizedNotes.trim()) {
+      blocks.push({
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Notes:* ${sanitizedNotes}`,
+        },
       });
-
-      const message: SlackTaskNotification = {
-        text: `Task Reminder: ${sanitizedTitle}`,
-        blocks,
-        icon_emoji: ":alarm_clock:",
-      };
-
-      console.log(`🔍 Sending Slack notification for task: ${sanitizedTitle}`);
-      console.log(
-        `   Webhook URL: ${this.webhookUrl ? "Configured" : "Not configured"}`
-      );
-
-      const success = await this.sendSlackMessage(message);
-
-      if (success) {
-        console.log(`✅ Task reminder sent for: ${sanitizedTitle}`);
-      } else {
-        console.log(`❌ Failed to send task reminder for: ${sanitizedTitle}`);
-      }
-
-      return success;
-    } catch (error) {
-      console.error("Failed to send task reminder:", error);
-      console.error("Task data:", JSON.stringify(taskData, null, 2));
-      return false;
     }
+
+    const message: SlackTaskNotification = {
+      text: `Task Reminder: ${sanitizedTitle}`,
+      blocks,
+      icon_emoji: ":alarm_clock:",
+    };
+
+    return await this.sendSlackMessage(message);
   }
 
   async sendTaskCreatedNotification(

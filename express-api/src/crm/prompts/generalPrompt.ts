@@ -1,4 +1,4 @@
-import { BasePrompt, FirefliesData } from "./base-prompt";
+import { BasePrompt, FirefliesData } from "./basePrompt";
 
 export class GeneralPrompt extends BasePrompt {
   buildPrompt(data: FirefliesData): string {

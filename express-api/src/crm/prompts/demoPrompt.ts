@@ -1,4 +1,4 @@
-import { BasePrompt, FirefliesData } from "./base-prompt";
+import { BasePrompt, FirefliesData } from "./basePrompt";
 
 // TODO: update the prompt to remove Rb2b and make Rb2b <> Slack <> Hubspot integration
 export class DemoPrompt extends BasePrompt {
