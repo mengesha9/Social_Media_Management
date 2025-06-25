@@ -165,7 +165,8 @@ class HubSpotService {
   private async makeRequest(
     endpoint: string,
     method: string = "GET",
-    data?: any
+    data?: any,
+    suppressNotFoundErrors: boolean = false
   ) {
     const url = `${this.baseUrl}${endpoint}`;
 
@@ -186,6 +187,12 @@ class HubSpotService {
 
       if (!response.ok) {
         const errorText = await response.text();
+
+        // Handle 404s more gracefully when expected
+        if (response.status === 404 && suppressNotFoundErrors) {
+          throw new Error(`NOT_FOUND`);
+        }
+
         console.error(
           `HubSpot API Error: ${response.status} ${response.statusText}`,
           errorText
@@ -198,6 +205,10 @@ class HubSpotService {
       const result = await response.json();
       return result;
     } catch (error) {
+      // Don't log NOT_FOUND errors as they're expected
+      if (error instanceof Error && error.message === "NOT_FOUND") {
+        throw error;
+      }
       console.error("HubSpot API request failed:", error);
       throw error;
     }
@@ -208,12 +219,18 @@ class HubSpotService {
   ): Promise<HubSpotContactResponse | null> {
     try {
       const result = await this.makeRequest(
-        `/crm/v3/objects/contacts/${email}?idProperty=email`
+        `/crm/v3/objects/contacts/${email}?idProperty=email`,
+        "GET",
+        undefined,
+        true // Suppress 404 errors for contact lookup
       );
       return result;
     } catch (error: any) {
       // If contact doesn't exist, HubSpot returns 404
-      if (error.message.includes("404")) {
+      if (error.message === "NOT_FOUND") {
+        console.log(
+          `📧 Contact ${email} not found in HubSpot, will create new contact`
+        );
         return null;
       }
       throw error;

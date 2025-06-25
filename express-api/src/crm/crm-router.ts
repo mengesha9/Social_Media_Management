@@ -6,6 +6,7 @@ import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
 import TaskCheckService from "./task-check-service";
+import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
 const hubspotService = new HubSpotService();
@@ -62,44 +63,7 @@ router.post("/tasks/check-and-notify", async (req, res) => {
   }
 });
 
-// Get notification tracking status (for monitoring/debugging)
-router.get("/tasks/notification-status", async (req, res) => {
-  try {
-    const status = await taskCheckService.getNotificationStatus();
-
-    res.status(200).json({
-      success: true,
-      data: status,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.error("Failed to get notification status:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
-
-// Manual cleanup endpoint
-router.post("/tasks/cleanup-notifications", async (req, res) => {
-  try {
-    const result = await taskCheckService.manualCleanup();
-
-    res.status(200).json({
-      success: true,
-      message: `Cleanup completed: removed ${result.cleaned} old records, ${result.remaining} remaining`,
-      data: result,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.error("Manual cleanup failed:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    });
-  }
-});
+// Note: Notification status and cleanup are now handled automatically in the database
 
 // Process meeting data from Fireflies webhook
 router.post("/process-meeting", async (req, res) => {

@@ -2,7 +2,6 @@ import HubSpotTaskService, {
   TaskScheduleData,
 } from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
-import { readFileSync, writeFileSync } from "fs";
 
 interface TaskCheckResult {
   success: boolean;
@@ -24,13 +23,10 @@ interface TaskCheckResult {
 class TaskCheckService {
   private hubspotTaskService: HubSpotTaskService;
   private notificationService: TaskNotificationService;
-  private notifiedTasksFile: string;
 
   constructor() {
     this.hubspotTaskService = new HubSpotTaskService();
     this.notificationService = new TaskNotificationService();
-    this.notifiedTasksFile =
-      process.env.NOTIFIED_TASKS_FILE || "./notified_tasks.json";
   }
 
   /**
@@ -50,9 +46,6 @@ class TaskCheckService {
     };
 
     try {
-      // Clean up old notification records first
-      await this.cleanupOldNotificationRecords();
-
       // Get all due tasks from HubSpot
       const dueTasks =
         await this.hubspotTaskService.getAllDueTasksNotYetNotified();
@@ -165,128 +158,6 @@ class TaskCheckService {
     }
 
     return result;
-  }
-
-  /**
-   * Clean up notification records older than 7 days
-   */
-  private async cleanupOldNotificationRecords(): Promise<void> {
-    try {
-      let notifiedTasks: { taskId: string; notifiedAt: number }[] = [];
-
-      try {
-        const data = readFileSync(this.notifiedTasksFile, "utf8");
-        notifiedTasks = JSON.parse(data);
-      } catch (error) {
-        // File doesn't exist or is empty, nothing to clean
-        return;
-      }
-
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const initialCount = notifiedTasks.length;
-
-      notifiedTasks = notifiedTasks.filter(
-        (task) => task.notifiedAt > sevenDaysAgo
-      );
-
-      const cleanedCount = initialCount - notifiedTasks.length;
-
-      if (cleanedCount > 0) {
-        writeFileSync(
-          this.notifiedTasksFile,
-          JSON.stringify(notifiedTasks, null, 2)
-        );
-        console.log(`🧹 Cleaned up ${cleanedCount} old notification record(s)`);
-      }
-    } catch (error) {
-      console.warn("⚠️ Failed to cleanup old notification records:", error);
-    }
-  }
-
-  /**
-   * Get current notification status (for debugging/monitoring)
-   */
-  async getNotificationStatus(): Promise<{
-    totalNotified: number;
-    notifiedToday: number;
-    oldestRecord: string | null;
-    newestRecord: string | null;
-  }> {
-    try {
-      const data = readFileSync(this.notifiedTasksFile, "utf8");
-      const notifiedTasks: { taskId: string; notifiedAt: number }[] =
-        JSON.parse(data);
-
-      const now = Date.now();
-      const oneDayAgo = now - 24 * 60 * 60 * 1000;
-
-      const notifiedToday = notifiedTasks.filter(
-        (task) => task.notifiedAt > oneDayAgo
-      ).length;
-
-      const timestamps = notifiedTasks.map((task) => task.notifiedAt);
-      const oldestTimestamp =
-        timestamps.length > 0 ? Math.min(...timestamps) : null;
-      const newestTimestamp =
-        timestamps.length > 0 ? Math.max(...timestamps) : null;
-
-      return {
-        totalNotified: notifiedTasks.length,
-        notifiedToday,
-        oldestRecord: oldestTimestamp
-          ? new Date(oldestTimestamp).toISOString()
-          : null,
-        newestRecord: newestTimestamp
-          ? new Date(newestTimestamp).toISOString()
-          : null,
-      };
-    } catch (error) {
-      return {
-        totalNotified: 0,
-        notifiedToday: 0,
-        oldestRecord: null,
-        newestRecord: null,
-      };
-    }
-  }
-
-  /**
-   * Manual cleanup method for maintenance
-   */
-  async manualCleanup(): Promise<{ cleaned: number; remaining: number }> {
-    try {
-      let notifiedTasks: { taskId: string; notifiedAt: number }[] = [];
-
-      try {
-        const data = readFileSync(this.notifiedTasksFile, "utf8");
-        notifiedTasks = JSON.parse(data);
-      } catch (error) {
-        return { cleaned: 0, remaining: 0 };
-      }
-
-      const initialCount = notifiedTasks.length;
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-
-      notifiedTasks = notifiedTasks.filter(
-        (task) => task.notifiedAt > sevenDaysAgo
-      );
-
-      writeFileSync(
-        this.notifiedTasksFile,
-        JSON.stringify(notifiedTasks, null, 2)
-      );
-
-      const cleaned = initialCount - notifiedTasks.length;
-
-      console.log(
-        `🧹 Manual cleanup completed: removed ${cleaned} old records, ${notifiedTasks.length} remaining`
-      );
-
-      return { cleaned, remaining: notifiedTasks.length };
-    } catch (error) {
-      console.error("Failed to perform manual cleanup:", error);
-      throw error;
-    }
   }
 }
 

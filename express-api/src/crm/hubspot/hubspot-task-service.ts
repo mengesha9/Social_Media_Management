@@ -1,4 +1,5 @@
 import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
+import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db";
 
 interface HubSpotTask {
   properties: {
@@ -55,7 +56,8 @@ class HubSpotTaskService {
   private async makeRequest(
     endpoint: string,
     method: string = "GET",
-    data?: any
+    data?: any,
+    suppressNotFoundErrors: boolean = false
   ) {
     const url = `${this.baseUrl}${endpoint}`;
 
@@ -76,6 +78,12 @@ class HubSpotTaskService {
 
       if (!response.ok) {
         const errorText = await response.text();
+
+        // Handle 404s more gracefully when expected
+        if (response.status === 404 && suppressNotFoundErrors) {
+          throw new Error(`NOT_FOUND`);
+        }
+
         console.error(
           `HubSpot API Error: ${response.status} ${response.statusText}`,
           errorText
@@ -88,6 +96,10 @@ class HubSpotTaskService {
       const result = await response.json();
       return result;
     } catch (error) {
+      // Don't log NOT_FOUND errors as they're expected
+      if (error instanceof Error && error.message === "NOT_FOUND") {
+        throw error;
+      }
       console.error("HubSpot API request failed:", error);
       throw error;
     }
@@ -302,53 +314,104 @@ Task Details:
   // Track notified tasks to prevent duplicates
   async markTaskAsNotified(taskId: string): Promise<boolean> {
     try {
-      const notifiedFile =
-        process.env.NOTIFIED_TASKS_FILE || "./notified_tasks.json";
-      const { readFileSync, writeFileSync } = await import("fs");
+      console.log(`🔄 Attempting to mark task ${taskId} as notified...`);
 
-      let notifiedTasks: { taskId: string; notifiedAt: number }[] = [];
-      try {
-        const data = readFileSync(notifiedFile, "utf8");
-        notifiedTasks = JSON.parse(data);
-      } catch (error) {
-        // File doesn't exist or is empty, start with empty array
+      // Log the insert attempt
+      console.log(`📝 Inserting task ${taskId} into notified_tasks table...`);
+
+      // Insert the task into the database
+      const insertResult = await db
+        .insert(notifiedTasksTable)
+        .values({
+          taskId,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      // Log the result
+      if (insertResult && insertResult.length > 0) {
+        console.log(
+          `✅ Successfully inserted task ${taskId} into notified_tasks:`,
+          insertResult[0]
+        );
+      } else {
+        console.log(
+          `⚠️ Task ${taskId} was not inserted (may already exist in notified_tasks)`
+        );
       }
 
-      // Add this task to notified list
-      notifiedTasks.push({
-        taskId,
-        notifiedAt: Date.now(),
-      });
-
       // Clean up old entries (older than 7 days)
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      notifiedTasks = notifiedTasks.filter(
-        (task) => task.notifiedAt > sevenDaysAgo
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      console.log(
+        `🧹 Cleaning up notified_tasks entries older than ${sevenDaysAgo.toISOString()}`
       );
 
-      writeFileSync(notifiedFile, JSON.stringify(notifiedTasks, null, 2));
+      const deleteResult = await db
+        .delete(notifiedTasksTable)
+        .where(lt(notifiedTasksTable.notifiedAt, sevenDaysAgo))
+        .returning();
 
-      console.log(`✅ Marked task ${taskId} as notified`);
+      if (deleteResult && deleteResult.length > 0) {
+        console.log(
+          `🗑️ Deleted ${deleteResult.length} old entries from notified_tasks`
+        );
+      }
+
+      console.log(`✅ Successfully marked task ${taskId} as notified`);
       return true;
     } catch (error) {
-      console.error("Failed to mark task as notified:", error);
+      console.error("❌ Failed to mark task as notified:", error);
+      console.error("Error details:", {
+        taskId,
+        errorMessage: error instanceof Error ? error.message : "Unknown error",
+        errorStack: error instanceof Error ? error.stack : undefined,
+        errorName: error instanceof Error ? error.name : undefined,
+      });
+
+      // Check if it's a database connection error
+      if (error instanceof Error && error.message.includes("relation")) {
+        console.error(
+          "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
+        );
+      }
+
       return false;
     }
   }
 
   async hasTaskBeenNotified(taskId: string): Promise<boolean> {
     try {
-      const notifiedFile =
-        process.env.NOTIFIED_TASKS_FILE || "./notified_tasks.json";
-      const { readFileSync } = await import("fs");
+      console.log(`🔍 Checking if task ${taskId} has been notified...`);
 
-      const data = readFileSync(notifiedFile, "utf8");
-      const notifiedTasks: { taskId: string; notifiedAt: number }[] =
-        JSON.parse(data);
+      const result = await db
+        .select()
+        .from(notifiedTasksTable)
+        .where(eq(notifiedTasksTable.taskId, taskId))
+        .limit(1);
 
-      return notifiedTasks.some((task) => task.taskId === taskId);
+      const hasBeenNotified = result.length > 0;
+      console.log(
+        `📊 Task ${taskId} notification status: ${hasBeenNotified ? "already notified" : "not yet notified"}`
+      );
+
+      return hasBeenNotified;
     } catch (error) {
-      // File doesn't exist or is empty, task hasn't been notified
+      console.error("❌ Failed to check if task has been notified:", error);
+      console.error("Error details:", {
+        taskId,
+        errorMessage: error instanceof Error ? error.message : "Unknown error",
+        errorStack: error instanceof Error ? error.stack : undefined,
+        errorName: error instanceof Error ? error.name : undefined,
+      });
+
+      // Check if it's a database connection error
+      if (error instanceof Error && error.message.includes("relation")) {
+        console.error(
+          "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
+        );
+      }
+
+      // Return false to allow the notification to proceed in case of database errors
       return false;
     }
   }
@@ -413,16 +476,24 @@ Task Details:
             try {
               const contactResponse = await this.makeRequest(
                 `/crm/v3/objects/contacts/${contactId}`,
-                "GET"
+                "GET",
+                undefined,
+                true // Suppress 404 errors for contact lookup
               );
               if (contactResponse.properties?.email) {
                 contactEmails.push(contactResponse.properties.email);
               }
             } catch (error) {
-              console.warn(
-                `Failed to get email for contact ${contactId}:`,
-                error
-              );
+              if (error instanceof Error && error.message === "NOT_FOUND") {
+                console.log(
+                  `📧 Contact ${contactId} not found when looking up task emails`
+                );
+              } else {
+                console.warn(
+                  `Failed to get email for contact ${contactId}:`,
+                  error
+                );
+              }
             }
           }
 

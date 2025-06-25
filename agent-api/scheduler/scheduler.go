@@ -31,7 +31,7 @@ func (s *Scheduler) Stop() {
 
 func (s *Scheduler) runScheduler() {
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	crmTicker := time.NewTicker(5 * time.Minute)
+	crmTicker := time.NewTicker(1 * time.Minute)
 	defer analyticsTicker.Stop()
 	defer crmTicker.Stop()
 
