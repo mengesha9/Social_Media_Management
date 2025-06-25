@@ -20,22 +20,11 @@ router.post("/create", async (req, res) => {
     return res.status(404).json({ error: "User not found" })
   }
 
-  const [newCharacterRow] = await db
-    .insert(charactersTable)
-    .values({
-      userId,
-      name: `${formValues.name}'s Persona`,
-    })
-    .returning({ id: charactersTable.id })
-
   let newOnboarding
   if (user.onboarding) {
     const [newOnboardingReturned] = await db
       .update(onboardingTable)
-      .set({
-        ...formValues,
-        characterId: newCharacterRow.id,
-      })
+      .set(formValues)
       .where(eq(onboardingTable.userId, user.id))
       .returning()
     newOnboarding = newOnboardingReturned
@@ -45,7 +34,6 @@ router.post("/create", async (req, res) => {
       .values({
         ...formValues,
         userId: user.id,
-        characterId: newCharacterRow.id,
       })
       .returning()
     newOnboarding = newOnboardingReturned
@@ -67,10 +55,7 @@ router.post("/create", async (req, res) => {
     })
   }
 
-  generateCharacterFile(
-    { ...user, onboarding: newOnboarding },
-    newCharacterRow.id
-  )
+  generateCharacterFile({ ...user, onboarding: newOnboarding })
 
   return res.status(200).json({ message: "Character generation started" })
 })

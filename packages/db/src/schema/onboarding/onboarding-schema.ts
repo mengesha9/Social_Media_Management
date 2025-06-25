@@ -18,6 +18,13 @@ type TwitterCredentials = {
   password: string
 }
 
+export type BusinessFile = {
+  name: string
+  path: string
+  size: number
+  isImage: boolean
+}
+
 export const personalOrBrandEnum = pgEnum("personal_or_brand", [
   "personal",
   "brand",
@@ -164,22 +171,12 @@ export const onboardingTable = pgTable("onboarding", {
     .$type<GenerationStepData>()
     .notNull()
     .default({} as GenerationStepData),
-  generationOverallProgress: integer("generation_overall_progress")
-    .notNull()
-    .default(0),
-  generationErrors: jsonb("generation_errors")
-    .array()
-    .$type<
-      {
-        step: string
-
-        error: string
-      }[]
-    >()
-    .notNull()
-    .default([]),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
+  referenceFiles: jsonb("reference_files")
+    .$type<BusinessFile[]>()
+    .notNull()
+    .default([]),
 
   notifyUserOnComplete: boolean("notify_user_on_complete")
     .notNull()

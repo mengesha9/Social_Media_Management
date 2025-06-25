@@ -7,7 +7,8 @@ import Stripe from "stripe"
 
 export const createSubscriptionCheckout = async (
   plan: keyof typeof PRICE_IDS,
-  redirectBase: string = "/accounts/payment-success"
+  redirectBase: string = "/onboarding/checkout/success",
+  rejectBase: string = "/onboarding/checkout"
 ) => {
   const headersList = await headers()
   const APP_URL = headersList.get("X-App-Url")
@@ -47,7 +48,7 @@ export const createSubscriptionCheckout = async (
   try {
     const session = await stripe.checkout.sessions.create({
       success_url: `${APP_URL}${redirectBase}`,
-      cancel_url: `${APP_URL}${redirectBase}?error=cancel`,
+      cancel_url: `${APP_URL}${rejectBase}?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
 

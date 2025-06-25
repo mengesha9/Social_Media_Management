@@ -1,5 +1,6 @@
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generating/generation-check-client"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { redirect } from "next/navigation"
 
 export default async function page() {
   const { data, error } = await getUserInfo({ withOnboarding: true })
@@ -10,7 +11,7 @@ export default async function page() {
   }
 
   if (data.onboarding.generationStatus === "completed") {
-    return <div>Generation completed</div>
+    redirect("/onboarding/curation/feedback")
   }
 
   if (data.onboarding.generationStatus === "failed") {

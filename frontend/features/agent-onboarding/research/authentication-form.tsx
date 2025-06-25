@@ -50,9 +50,9 @@ export default function AuthenticationForm({
   const form = useForm<z.infer<typeof socialSchema>>({
     resolver: zodResolver(socialSchema),
     defaultValues: {
-      username: user.onboardingProcess?.credentials.twitterUsername || "",
+      username: "",
       password: "",
-      email: user.onboardingProcess?.credentials.twitterEmail || "",
+      email: "",
     },
   })
 
@@ -177,10 +177,7 @@ export default function AuthenticationForm({
                     Authenticate Account
                   </Button>
                   {!isAuthenticated && (
-                    <Button
-                      variant="outline"
-                      onClick={handleSkip}
-                    >
+                    <Button variant="outline" onClick={handleSkip}>
                       Skip this step
                     </Button>
                   )}
