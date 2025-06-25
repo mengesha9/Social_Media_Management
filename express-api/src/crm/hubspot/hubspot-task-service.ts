@@ -170,14 +170,6 @@ class HubSpotTaskService {
         }));
       }
 
-      console.log("Creating HubSpot task:", {
-        title: taskRecommendation.title,
-        type: taskRecommendation.task_type,
-        priority: taskRecommendation.priority,
-        reminderDate: new Date(reminderTimestamp).toISOString(),
-        contactCount: contactIds.length,
-      });
-
       const response: HubSpotTaskResponse = await this.makeRequest(
         "/crm/v3/objects/tasks",
         "POST",

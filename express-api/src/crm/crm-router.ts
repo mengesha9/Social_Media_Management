@@ -183,8 +183,6 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
 
-    // Process the meeting data with HubSpot (including Claude analysis)
-    console.log("Processing meeting data with HubSpot...");
     const hubspotResult = await hubspotService.processFirefliesData(
       data,
       claudeAnalysis
