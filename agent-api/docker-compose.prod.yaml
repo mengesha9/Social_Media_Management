@@ -19,6 +19,8 @@ services:
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
+      - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
+      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
     deploy:
       resources:
         limits:
