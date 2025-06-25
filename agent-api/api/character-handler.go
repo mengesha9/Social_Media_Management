@@ -29,10 +29,8 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	fmt.Println("body creating agent")
 
 	var requestBody struct {
-		Username string   `json:"username"`
-		Name     string   `json:"name"`
-		UserId   string   `json:"userId,omitempty"`
-		Websites []string `json:"websites,omitempty"`
+		UserId     string          `json:"userId"`
+		FormValues json.RawMessage `json:"formValues"`
 	}
 
 	err = json.Unmarshal(body, &requestBody)
@@ -41,17 +39,7 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if requestBody.Username == "" {
-		http.Error(w, "Username is required", http.StatusBadRequest)
-		return
-	}
-
-	if requestBody.Name == "" {
-		http.Error(w, "Name is required", http.StatusBadRequest)
-		return
-	}
-
-	responseBody, err := h.characterService.CreateCharacter(requestBody.Username, requestBody.Name, requestBody.Websites, requestBody.UserId)
+	responseBody, err := h.characterService.CreateCharacter(requestBody.UserId, requestBody.FormValues)
 	if err != nil {
 		fmt.Println("Failed to create character: ", err)
 		http.Error(w, "Failed to create character", http.StatusInternalServerError)

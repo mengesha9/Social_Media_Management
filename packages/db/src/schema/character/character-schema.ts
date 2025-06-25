@@ -1,15 +1,6 @@
 import { MessageExample } from "../../types/agent"
-import { sql } from "drizzle-orm"
-import { pgTable, text, uuid, jsonb, timestamp } from "drizzle-orm/pg-core"
+import { pgTable, text, uuid, jsonb } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
-
-type CharacterCredentials = {
-  twitter: {
-    username: string
-    email: string
-    password: string
-  }
-}
 
 export const charactersTable = pgTable("characters", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -17,30 +8,34 @@ export const charactersTable = pgTable("characters", {
   userId: uuid("user_id").references(() => usersTable.id, {
     onDelete: "cascade",
   }),
-
-  credentials: jsonb("credentials").$type<CharacterCredentials>(),
-
-  // for jobname
   name: text("name").notNull(),
-  username: text("username").notNull(),
-  websites: text("websites").notNull(),
 
-  error: text("error"),
-
-  finishedAt: timestamp("finished_at"),
-
-  system: text("system").notNull(), // Maybe not allow the user to change this (no george droyd posts, etc.)
+  system: text("system").notNull().default(""), // Maybe not allow the user to change this (no george droyd posts, etc.)
 
   // These are all forced arrays for better responses
-  bio: text("bio").array().notNull(),
-  lore: text("lore").array().notNull(),
-  adjectives: text("adjectives").array().notNull(),
-  knowledge: text("knowledge").array().notNull(),
-  postExamples: text("post_examples").array().notNull(),
-  topics: text("topics").array().notNull(), // lets make an enumeration for this
+  bio: text("bio").array().notNull().default([]),
+  lore: text("lore").array().notNull().default([]),
+  adjectives: text("adjectives").array().notNull().default([]),
+  knowledge: text("knowledge").array().notNull().default([]),
+  postExamples: text("post_examples").array().notNull().default([]),
+  topics: text("topics").array().notNull().default([]), // lets make an enumeration for this
+  postLengthConstraints: jsonb("post_length_constraints")
+    .$type<{
+      min: number
+      max: number
+    }>()
+    .notNull()
+    .default({ min: 24, max: 280 }), // hard limits in characters
+  replyLengthConstraints: jsonb("reply_length_constraints")
+    .$type<{
+      min: number
+      max: number
+    }>()
+    .notNull()
+    .default({ min: 24, max: 280 }), // hard limits in characters
   messageExamples: jsonb("message_examples")
     .$type<MessageExample[][]>()
-    .default(sql`'[]'::jsonb`)
+    .default([])
     .notNull(),
   style: jsonb("style")
     .$type<{
@@ -48,5 +43,6 @@ export const charactersTable = pgTable("characters", {
       chat: string[]
       post: string[]
     }>()
-    .notNull(),
+    .notNull()
+    .default({ all: [], chat: [], post: [] }),
 })

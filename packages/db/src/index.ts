@@ -114,9 +114,15 @@ export const {
 
   postFeedbackTable,
   TEMP_postFeedbackDisplayTable,
+
+  onboardingTable,
 } = schema
 
 export type { BusinessFile } from "./schema/tracking/business-tracking-schema"
+export type {
+  GenerationStepData,
+  ScrapingStepData,
+} from "./schema/onboarding/onboarding-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

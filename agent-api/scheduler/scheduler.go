@@ -3,17 +3,20 @@ package scheduler
 import (
 	"fmt"
 	"net/http"
-	"os"
 	"time"
 )
 
 type Scheduler struct {
-	stopChan chan struct{}
+	stopChan      chan struct{}
+	expressApiUrl string
+	expressSecret string
 }
 
-func NewScheduler() *Scheduler {
+func NewScheduler(expressApiUrl string, expressSecret string) *Scheduler {
 	return &Scheduler{
-		stopChan: make(chan struct{}),
+		stopChan:      make(chan struct{}),
+		expressApiUrl: expressApiUrl,
+		expressSecret: expressSecret,
 	}
 }
 
@@ -40,12 +43,12 @@ func (s *Scheduler) runScheduler() {
 }
 
 func (s *Scheduler) collectHourlyAnalytics() {
-	req, err := http.NewRequest("POST", "http://express-api:8081/analytics/daily-analytics", nil)
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/analytics/daily-analytics", nil)
 	if err != nil {
 		fmt.Println("Error creating request: ", err)
 		return
 	}
-	req.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	req.Header.Set("X-Express-Secret", s.expressSecret)
 
 	client := &http.Client{}
 	_, err = client.Do(req)

@@ -1,0 +1,197 @@
+import { relations } from "drizzle-orm"
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
+import { usersTable } from "../user/user-schema"
+import { charactersTable } from "../character/character-schema"
+
+type TwitterCredentials = {
+  username: string
+  email: string
+  password: string
+}
+
+export const personalOrBrandEnum = pgEnum("personal_or_brand", [
+  "personal",
+  "brand",
+])
+export const overallGoalsEnum = pgEnum("overall_goals", [
+  "brand awareness",
+  "sales",
+  "funnel",
+  "account growth",
+])
+export const typicalPostLengthEnum = pgEnum("typical_post_length", [
+  "short",
+  "medium",
+  "long",
+  "no-preference",
+])
+
+export const generationStatusEnum = pgEnum("generation_status", [
+  "pending",
+  "running",
+  "completed",
+  "refining",
+  "failed",
+])
+
+// ? TYPES FOR TWITTER GENERATION STEP DATA for cool ts stuff (i love drizzle so much for this)
+
+export type ScrapingStepData = {
+  name: string
+  error: string | null
+  progress: number
+}
+
+// Discriminated union type for generation step data
+export type GenerationStepData = {
+  scrapingTwitter: {
+    data: ScrapingStepData[]
+    totalProgress: number
+    isSkipping: boolean
+  }
+  scrapingWebsite: {
+    data: ScrapingStepData[]
+    totalProgress: number
+    isSkipping: boolean
+  }
+  scrapingLinkedIn: {
+    data: ScrapingStepData[] // has 2 items
+    totalProgress: number
+    isSkipping: boolean
+  }
+  generation: {
+    data: ScrapingStepData[] // has 4 items
+    totalProgress: number
+    isSkipping: boolean
+  }
+  fineTuning: {
+    data: ScrapingStepData[] // has 5 items
+    totalProgress: number
+    isSkipping: boolean
+  }
+}
+
+// ? END OF TYPES FOR TWITTER GENERATION STEP DATA
+
+export const onboardingTable = pgTable("onboarding", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id)
+    .notNull(),
+  twitterCredentials: jsonb("twitter_credentials").$type<TwitterCredentials>(),
+
+  // Basic Information
+  personalOrBrand: personalOrBrandEnum("personal_or_brand").notNull(), // is this agent for a personal or company brand?
+  name: text("name").notNull(), // name of the character
+  shortDescription: text("short_description"), // in 1-3 sentences, what do you/your organization do?
+  background: text("background"), // Briefly, what is your background? (only if personalOrBrand is personal)
+  serviceDescription: text("service_description"), // If applicable what is the main service or value you offer?
+  location: text("location"), // where are you/your organization located?
+  industry: text("industry"), // what industry are you/your organization in?
+
+  // Goals
+  overallGoals: overallGoalsEnum("overall_goals").array().notNull().default([]), // what are your overall goals with this persona?
+  audienceTarget: text("audience_target"), // who is your target audience?
+  targetFunnel: text("target_funnel"), // What is the target funnel you are looking to drive users through? (only if funnel goal is selected)
+  accountGrowthGoals: text("account_growth_goals"), // How would you like to grow your social media accounts? (only if account growth goal is selected)?
+  productDescription: text("product_description"), // How would you describe the product or service you offer? (only if sales goal is selected)?
+  productValueProposition: text("product_value_proposition"), // What is the value proposition of your product or service? (only if sales goal is selected)?
+  brandAwarenessFeatures: text("brand_awareness_features"), // What aspects of your brand are you looking to bring awareness to? (only if brand awareness goal is selected)?
+  additionalGoals: text("additional_goals"), // Any additional goals you want to add?
+
+  // Voice and Tone
+  phrases: text("phrases").array().notNull().default([]), // Do you have any phrases or mottos your persona should use?
+
+  // Personality sliders
+  humorScale: integer("humor_scale").notNull().default(50), // 0 = no humor, 100 = comedian
+  sarcasmScale: integer("sarcasm_scale").notNull().default(50), // 0 = no sarcasm, 100 = sarcastic
+  imaginationScale: integer("imagination_scale").notNull().default(50), // 0 = facts only, no imagination, 100 = creative
+  optimismScale: integer("optimism_scale").notNull().default(50), // 0 = a true cynic, 100 = very optimistic
+  empathyScale: integer("empathy_scale").notNull().default(50), // 0 = objective, 100 = deeply empathetic
+  humilityScale: integer("humility_scale").notNull().default(50), // 0 = arrogant, 100 = humble
+
+  // Written language sliders (NOT USED)
+  languageFormalityScale: integer("language_formality_scale")
+    .notNull()
+    .default(50), // 0 = casual slang, 100 = extremely formal
+  languageConcisionScale: integer("language_concision_scale")
+    .notNull()
+    .default(50), // 0 = verbose, 100 = concise
+  languageComplexityScale: integer("language_complexity_scale")
+    .notNull()
+    .default(50), // 0 = simple, 100 = complex
+  languageEmojiScale: integer("language_emoji_scale").notNull().default(50), // 0 = no emojis, 100 = emoji-heavy
+
+  typicalPostLength: integer("typical_post_length")
+    .array()
+    .notNull()
+    .default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
+
+  typicalReplyLength: integer("typical_reply_length")
+    .array()
+    .notNull()
+    .default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
+
+  additionalVoiceInfo: text("additional_voice_info"), // Anything else you would like to add to your personas voice and personality?
+
+  // References
+  mainTwitterAccount: text("main_twitter_account"),
+  otherTwitterAccounts: text("other_twitter_accounts")
+    .array()
+    .notNull()
+    .default([]),
+  websites: text("websites").array().notNull().default([]),
+  linkedinUrl: text("linkedin_url"),
+  additionalReferencesInfo: text("additional_references_info"), // Anything else you would like your persona to know?
+
+  // for generation progress
+  characterId: uuid("character_id").references(() => charactersTable.id, {
+    onDelete: "cascade",
+  }),
+  generationStatus: generationStatusEnum("generation_status")
+    .notNull()
+    .default("pending"),
+  generationStepData: jsonb("generation_step_data")
+    .$type<GenerationStepData>()
+    .notNull()
+    .default({} as GenerationStepData),
+  generationOverallProgress: integer("generation_overall_progress")
+    .notNull()
+    .default(0),
+  generationErrors: jsonb("generation_errors")
+    .array()
+    .$type<
+      {
+        step: string
+
+        error: string
+      }[]
+    >()
+    .notNull()
+    .default([]),
+  generationStartedAt: timestamp("generation_started_at"),
+  generationCompletedAt: timestamp("generation_completed_at"),
+
+  notifyUserOnComplete: boolean("notify_user_on_complete")
+    .notNull()
+    .default(true),
+
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+})
+
+export const onboardingRelations = relations(onboardingTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [onboardingTable.userId],
+    references: [usersTable.id],
+  }),
+}))

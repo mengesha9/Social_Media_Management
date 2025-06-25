@@ -13,6 +13,7 @@ export default function validateCharacterFile(
   }
 
   const validatedFile: CharacterFile = {
+    system: "",
     bio: [],
     lore: [],
     knowledge: [],

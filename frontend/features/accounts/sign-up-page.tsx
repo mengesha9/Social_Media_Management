@@ -1,0 +1,207 @@
+"use client"
+import { PasswordCheckItem } from "@/components/custom/password-check-item"
+import { PasswordInput } from "@/components/custom/password-input"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import register from "@/mutations/user/register"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { TriangleAlertIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
+
+const PASSWORD_REQUIREMENTS = {
+  minLength: 8,
+  requireCapital: /[A-Z]/,
+  requireSpecial: /[^A-Za-z0-9]/,
+  requireNumber: /[0-9]/,
+} as const
+
+const PASSWORD_CHECKS = [
+  {
+    label: "Must be at least 8 characters",
+    validator: (password: string) =>
+      password.length >= PASSWORD_REQUIREMENTS.minLength,
+  },
+  {
+    label: "Must contain at least one capital letter",
+    validator: (password: string) =>
+      PASSWORD_REQUIREMENTS.requireCapital.test(password),
+  },
+  {
+    label: "Must contain at least one special character",
+    validator: (password: string) =>
+      PASSWORD_REQUIREMENTS.requireSpecial.test(password),
+  },
+  {
+    label: "Must contain at least one number",
+    validator: (password: string) =>
+      PASSWORD_REQUIREMENTS.requireNumber.test(password),
+  },
+] as const
+
+const renderErrorAlert = (error: string) => {
+  if (error === "user_already_exists") {
+    return (
+      <Alert variant="destructive">
+        <TriangleAlertIcon className="size-4" />
+        <AlertTitle>Email already exists</AlertTitle>
+        <AlertDescription>
+          <p>The email you entered is already in use.</p>
+        </AlertDescription>
+      </Alert>
+    )
+  } else if (error === "Invalid input data") {
+    return (
+      <Alert variant="destructive">
+        <TriangleAlertIcon className="size-4" />
+        <AlertTitle>Invalid input data</AlertTitle>
+        <AlertDescription>
+          <p>
+            The data you entered is invalid. Please check your input and try
+            again.
+          </p>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
+  return (
+    <Alert variant="destructive">
+      <TriangleAlertIcon className="size-4" />
+      <AlertTitle>Unexpected error</AlertTitle>
+      <AlertDescription>
+        <p>
+          An unexpected error occurred. Please try again later or contact
+          support.
+        </p>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+export default function SignUpPage() {
+  const form = useForm<z.infer<typeof signUpSchema>>({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: {
+      fullName: "",
+      email: "",
+      password: "",
+    },
+  })
+
+  const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
+  const password = form.watch("password")
+
+  const handleSubmit = async (values: z.infer<typeof signUpSchema>) => {
+    try {
+      setError(null)
+      const { error: registrationError } = await register(values)
+
+      if (registrationError) {
+        setError(registrationError)
+        return
+      }
+
+      router.push("/onboarding/checkout")
+    } catch (error) {
+      console.error(error)
+      setError("An unexpected error occurred")
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && renderErrorAlert(error)}
+
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="flex flex-col gap-4"
+        >
+          <FormField
+            control={form.control}
+            name="fullName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input
+                    withBackground
+                    placeholder="Enter your name..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    withBackground
+                    placeholder="Enter your email..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    withBackground
+                    placeholder="Enter a password..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+                <div className="mt-4 flex flex-col gap-2">
+                  {PASSWORD_CHECKS.map((check, index) => (
+                    <PasswordCheckItem
+                      key={index}
+                      label={check.label}
+                      condition={check.validator(password)}
+                    />
+                  ))}
+                </div>
+              </FormItem>
+            )}
+          />
+          <div className="mt-4 flex flex-col gap-4">
+            <Button
+              loading={form.formState.isSubmitting}
+              type="submit"
+              className="w-full"
+            >
+              Get started
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
+  )
+}
