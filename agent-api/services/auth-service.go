@@ -5,14 +5,18 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"os"
 )
 
 type AuthService struct {
+	expressApiUrl string
+	expressSecret string
 }
 
-func NewAuthService() *AuthService {
-	return &AuthService{}
+func NewAuthService(expressApiUrl string, expressSecret string) *AuthService {
+	return &AuthService{
+		expressApiUrl: expressApiUrl,
+		expressSecret: expressSecret,
+	}
 }
 
 func (s *AuthService) VerifyUser(username, email, password, userID string) (int, error) {
@@ -27,13 +31,13 @@ func (s *AuthService) VerifyUser(username, email, password, userID string) (int,
 		return 2, err
 	}
 
-	request, err := http.NewRequest("POST", "http://express-api:8081/users/verify", bytes.NewBuffer(jsonBody))
+	request, err := http.NewRequest("POST", s.expressApiUrl+"/users/verify", bytes.NewBuffer(jsonBody))
 	if err != nil {
 		return 2, err
 	}
 
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("X-Express-Secret", os.Getenv("EXPRESS_SECRET"))
+	request.Header.Set("X-Express-Secret", s.expressSecret)
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {

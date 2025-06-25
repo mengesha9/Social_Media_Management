@@ -1,6 +1,6 @@
-import { Tweet } from "rettiwt-api"
-import Together from "together-ai"
-import { tokenizeBatch, initializeBertTokenizer } from "../bert/bertTokenizer"
+// import { Tweet } from "rettiwt-api"
+// import Together from "together-ai"
+// import { tokenizeBatch, initializeBertTokenizer } from "../bert/bertTokenizer"
 import CHARACTER_BUILD_CONFIG, {
   CharacterFile,
   LLMProvider,
@@ -10,8 +10,8 @@ import CHARACTER_BUILD_CONFIG, {
 import detectAndRemoveRedundancy from "./detectAndRemoveRedundancy"
 import generatePosts from "../generation/generatePosts"
 import evaluateAuthenticity from "./evaluateAuthenticity"
-import calculateBERTScore from "./additionalMetrics/calculateBertScore"
-import calculateAdditionalMetrics from "./additionalMetrics/calculateAdditionalMetrics"
+// import calculateBERTScore from "./additionalMetrics/calculateBertScore"
+// import calculateAdditionalMetrics from "./additionalMetrics/calculateAdditionalMetrics"
 import generateImprovements from "./generateImprovements"
 
 // Global embedding cache

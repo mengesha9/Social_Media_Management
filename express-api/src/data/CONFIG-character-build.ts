@@ -9,7 +9,7 @@ const CHARACTER_BUILD_CONFIG = {
   REFINEMENT_CONFIG: {
     // Sample sizes
     maxGeneratedPostsForEvaluation: 8,
-    maxRealPostsForEvaluation: 100,
+    maxRealPostsForEvaluation: 80,
     tweetsPerAdditionalUser: 10,
     maxGeneratedPostsForBERT: 8,
     maxRealPostsForBERT: 15,
@@ -72,21 +72,22 @@ export type RettiwtScrapeResult = {
 }
 
 export type CharacterFile = {
-  bio: string[]
-  lore: string[]
-  knowledge: string[]
+  system: string // the system prompt for the character
+  bio: string[] // the users background
+  lore: string[] // the users backstory and lore
+  knowledge: string[] // things that the user knows about
   messageExamples: {
     user: string
     content: { text: string }
-  }[][]
-  postExamples: string[]
-  topics: string[]
+  }[][] // examples of a conversation the user has had
+  postExamples: string[] // examples of posts the user has made
+  topics: string[] // topics the user is interested in or likes to talk about
   style: {
-    all: string[]
-    chat: string[]
-    post: string[]
+    all: string[] // the users overall style of writing
+    chat: string[] // the users style of writing when in a conversation
+    post: string[] // the users style of writing when posting
   }
-  adjectives: string[]
+  adjectives: string[] // adjectives that describe the user and their writing
 }
 
 export type RefinementConfig = typeof CHARACTER_BUILD_CONFIG.REFINEMENT_CONFIG

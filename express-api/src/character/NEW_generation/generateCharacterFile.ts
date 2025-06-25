@@ -1,0 +1,328 @@
+import {
+  charactersTable,
+  db,
+  eq,
+  GenerationStepData,
+  onboardingTable,
+  postFeedbackDisplayTable,
+  ScrapingStepData,
+} from "@squib/db"
+import { UserInfoWithOnboarding } from "../../types"
+import scrapeUsersData from "./scraping/scrapeUsersData"
+import filterTweetsWithLLM from "./data_processing/filterTweetsWithLLM"
+import updateDbProgress from "./utils/updateDbProgress"
+import createInitialCharacterFile from "./character-file/initial/createInitialCharacterFile"
+import refineCharacterFile from "./character-file/refine/refineCharacterFile"
+import ensureCharacterFile from "./character-file/ensureCharacterFile"
+import removeRedundancy from "./character-file/removeRedundancy"
+import generatePosts from "./posts/generatePosts"
+import generateReplies from "./posts/generateReplies"
+import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
+
+export default async function generateCharacterFile(
+  user: UserInfoWithOnboarding
+) {
+  const twitterAccountList = [
+    user.onboarding.mainTwitterAccount
+      ? {
+          name: user.onboarding.mainTwitterAccount,
+          error: null,
+          progress: 0,
+        }
+      : null,
+    ...user.onboarding.otherTwitterAccounts.map((username) => ({
+      name: username,
+      error: null,
+      progress: 0,
+    })),
+  ].filter(Boolean) as ScrapingStepData[]
+  const websiteList = user.onboarding.websites.map((website) => ({
+    name: website,
+    error: null,
+    progress: 0,
+  }))
+
+  // create object that we will be
+  let progressObject: GenerationStepData = {
+    scrapingTwitter: {
+      data: twitterAccountList,
+      totalProgress: 0,
+      isSkipping: twitterAccountList.length === 0,
+    },
+    scrapingWebsite: {
+      data: websiteList,
+      totalProgress: 0,
+      isSkipping: websiteList.length === 0,
+    },
+    scrapingLinkedIn: {
+      data: [
+        {
+          name: "Read LinkedIn profile",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Optimize LinkedIn data",
+          error: null,
+          progress: 0,
+        },
+      ],
+      totalProgress: 0,
+      isSkipping: !user.onboarding.linkedinUrl,
+    },
+    generation: {
+      data: [
+        {
+          name: "Clean data",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Assemble persona",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Validate integrity",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Clean up",
+          error: null,
+          progress: 0,
+        },
+      ],
+      totalProgress: 0,
+      isSkipping: false,
+    },
+    fineTuning: {
+      data: [
+        {
+          name: "Simulate persona",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Gather data",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Evaluate performance",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Fine tune personality",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Fine tune style",
+          error: null,
+          progress: 0,
+        },
+        {
+          name: "Clean up",
+          error: null,
+          progress: 0,
+        },
+      ],
+      totalProgress: 0,
+      isSkipping: false,
+    },
+  }
+
+  await db
+    .update(onboardingTable)
+    .set({
+      generationStatus: "running",
+      generationStepData: progressObject,
+    })
+    .where(eq(onboardingTable.id, user.onboarding.id))
+
+  // scrape the users data based on what they put in.
+  const { twitterResults, websiteResults, linkedinResults } =
+    await scrapeUsersData(user, {
+      progressObject,
+      onboardingId: user.onboarding.id,
+    })
+
+  // now we are going to prepare the data for the character file from their onboarding data.
+  // first process tweets
+  const { data: filteredTweets, error: filteredTweetsError } =
+    await filterTweetsWithLLM(twitterResults)
+
+  progressObject.generation.data[0].progress = 1
+  if (filteredTweetsError || !filteredTweets) {
+    console.log(
+      `[Generate Character File] Error filtering tweets: ${filteredTweetsError}`
+    )
+    progressObject.generation.data[0].error = "Failed to clean data"
+    return {
+      error: filteredTweetsError,
+    }
+  }
+  await updateDbProgress(progressObject, user.onboarding.id)
+
+  // now lets start generating the character file with the proccessed tweets and linkedin data
+
+  const { characterFile } = await createInitialCharacterFile(
+    {
+      user,
+      tweets: filteredTweets,
+      linkedinData: linkedinResults,
+      websiteData: websiteResults,
+      progressObject,
+      onboardingId: user.onboarding.id,
+    },
+    progressObject
+  )
+  await new Promise((resolve) => setTimeout(resolve, 5000))
+
+  // this makes sure the character file covers all the data that we have from linkedin, onboarding form, and websites.
+  progressObject.generation.data[2].progress = 0.11
+  await updateDbProgress(progressObject, user.onboarding.id)
+  const ensuredCharacterFile = await ensureCharacterFile(characterFile, {
+    user,
+    tweets: filteredTweets,
+    linkedinData: linkedinResults,
+    websiteData: websiteResults,
+  })
+  await new Promise((resolve) => setTimeout(resolve, 5000))
+  progressObject.generation.data[2].progress = 1
+  await updateDbProgress(progressObject, user.onboarding.id)
+
+  progressObject.generation.data[3].progress = 0.11
+  await updateDbProgress(progressObject, user.onboarding.id)
+  const redundancyRemovedCharacterFile =
+    await removeRedundancy(ensuredCharacterFile)
+  await new Promise((resolve) => setTimeout(resolve, 5000))
+  progressObject.generation.data[3].progress = 1
+  await updateDbProgress(progressObject, user.onboarding.id)
+
+  const refinedData = await refineCharacterFile(
+    redundancyRemovedCharacterFile,
+    {
+      user,
+      tweets: filteredTweets,
+      linkedinData: linkedinResults,
+      websiteData: websiteResults,
+      progressObject,
+      onboardingId: user.onboarding.id,
+    }
+  )
+
+  progressObject.fineTuning.data[5].progress = 0.02
+  await updateDbProgress(progressObject, user.onboarding.id)
+  const { data: postsForGrading, error: postsForGradingError } =
+    await generatePosts(
+      refinedData.refinedCharacterFile,
+      30,
+      "anthropic",
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.typicalPostLength as [number, number]
+    )
+  if (postsForGradingError || !postsForGrading) {
+    console.error(
+      `[Generate Character File] Error generating posts: ${postsForGradingError}`
+    )
+    return { error: postsForGradingError }
+  }
+  progressObject.fineTuning.data[5].progress = 0.59
+  await updateDbProgress(progressObject, user.onboarding.id)
+
+  const { data: repliesForGrading, error: repliesForGradingError } =
+    await generateReplies(
+      refinedData.refinedCharacterFile,
+      15,
+      "anthropic",
+      user.onboarding.mainTwitterAccount || undefined,
+      user.onboarding.mainTwitterAccount || undefined
+    )
+
+  if (repliesForGradingError || !repliesForGrading) {
+    console.error(
+      `[Generate Character File] Error generating replies: ${repliesForGradingError}`
+    )
+    return { error: repliesForGradingError }
+  }
+
+  const [characterRow] = await db
+    .insert(charactersTable)
+    .values({
+      name: user.onboarding.name,
+      userId: user.id,
+      system: refinedData.refinedCharacterFile.system,
+      bio: refinedData.refinedCharacterFile.bio,
+      lore: refinedData.refinedCharacterFile.lore,
+      adjectives: refinedData.refinedCharacterFile.adjectives,
+      knowledge: refinedData.refinedCharacterFile.knowledge,
+      postExamples: refinedData.refinedCharacterFile.postExamples,
+      topics: refinedData.refinedCharacterFile.topics,
+      postLengthConstraints: {
+        min: user.onboarding.typicalPostLength[0] * 4,
+        max: user.onboarding.typicalPostLength[1] * 4,
+      },
+      replyLengthConstraints: {
+        min: user.onboarding.typicalReplyLength[0] * 4,
+        max: user.onboarding.typicalReplyLength[1] * 4,
+      },
+      messageExamples: refinedData.refinedCharacterFile.messageExamples,
+      style: refinedData.refinedCharacterFile.style,
+    })
+    .returning({ id: charactersTable.id })
+
+  // delete all existing posts and replies for the user
+  await db
+    .delete(postFeedbackDisplayTable)
+    .where(eq(postFeedbackDisplayTable.userId, user.id))
+
+  await new Promise((resolve) => setTimeout(resolve, 500))
+
+  await db.insert(postFeedbackDisplayTable).values(
+    postsForGrading.map((item) => ({
+      userId: user.id,
+      characterId: characterRow.id,
+      type: "post" as const,
+      post: item.post,
+      thought: item.thought,
+      selectedAdjective: item.context.selectedAdjective,
+      topic: item.context.selectedTopic,
+    }))
+  )
+
+  await db.insert(postFeedbackDisplayTable).values(
+    repliesForGrading.map((item) => ({
+      userId: user.id,
+      characterId: characterRow.id,
+      type: "reply" as const,
+      post: item.reply,
+      replyingTo: item.originalTweet,
+      thought: item.thought,
+      selectedAdjective: item.context.selectedAdjective,
+      topic: item.context.selectedTopic,
+    }))
+  )
+
+  // this will be the final thing that happens
+
+  progressObject.fineTuning.data[5].progress = 1
+  await updateDbProgress(progressObject, user.onboarding.id)
+
+  if (user.onboarding.notifyUserOnComplete) {
+    await sendEmailOnCompletion(user)
+  }
+
+  await db
+    .update(onboardingTable)
+    .set({
+      generationStatus: "completed",
+      generationCompletedAt: new Date(),
+    })
+    .where(eq(onboardingTable.id, user.onboarding.id))
+
+  return { success: true }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding" ADD COLUMN "reference_files" jsonb DEFAULT '[]'::jsonb NOT NULL;
