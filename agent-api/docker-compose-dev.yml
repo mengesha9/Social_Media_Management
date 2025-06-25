@@ -1,10 +1,11 @@
 services:
   manager:
     image: magacek/staging-squib:latest
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"
+      - “127.0.0.1:8080:8080”
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - “host.docker.internal:host-gateway”
     depends_on:
       - eliza-v2
     networks:
@@ -22,18 +23,19 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1"
+          cpus: “1”
           memory: 4G
         reservations:
-          cpus: "0.5"
+          cpus: “0.5"
     logging:
-      driver: "json-file"
+      driver: “json-file”
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: “10m”
+        max-file: “3”
     platform: linux/amd64
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
+    restart: unless-stopped
     stdin_open: true
     tty: true
     env_file:
@@ -49,20 +51,21 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2"
+          cpus: “2"
           memory: 4G
         reservations:
-          cpus: "1"
+          cpus: “1”
           memory: 2G
     logging:
-      driver: "json-file"
+      driver: “json-file”
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: “10m”
+        max-file: “3"
   express-api:
     image: magacek/staging-express-api:latest
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:8081:8081"
+      - “127.0.0.1:8081:8081”
     networks:
       - backend
     env_file:
@@ -80,13 +83,14 @@ services:
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - RAPID_API_KEY=${RAPID_API_KEY}
     depends_on:
       - manager
     logging:
-      driver: "json-file"
+      driver: “json-file”
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: “10m”
+        max-file: “3"
     security_opt:
       - no-new-privileges:true
     cap_drop:
