@@ -11,7 +11,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strings"
 )
 
 type CRMHandler struct {
@@ -30,18 +29,13 @@ func NewCRMHandler() *CRMHandler {
 
 // verifySignature verifies HMAC SHA-256 signature from Fireflies
 func verifySignature(payload []byte, signature string, secret string) bool {
-	// Remove 'sha256=' prefix if present
-	if strings.HasPrefix(signature, "sha256=") {
-		signature = signature[7:]
-	}
-
-	// Compute HMAC SHA-256
+	// Compute HMAC SHA-256 (following Fireflies' Node.js example)
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(payload)
-	expectedSignature := hex.EncodeToString(mac.Sum(nil))
+	expectedSignature := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 
 	// Compare signatures using constant time comparison
-	return hmac.Equal([]byte(strings.ToLower(signature)), []byte(strings.ToLower(expectedSignature)))
+	return hmac.Equal([]byte(signature), []byte(expectedSignature))
 }
 
 func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
@@ -83,9 +77,20 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Verify signature
-	if !verifySignature(payload, signature, endpointSecret) {
+	// Re-marshal the parsed data to match Fireflies' signature calculation
+	// This ensures we use the same JSON representation that Fireflies used
+	normalizedPayload, err := json.Marshal(webhookData)
+	if err != nil {
+		log.Printf("Error re-marshaling webhook data: %v", err)
+		http.Error(w, "Error processing webhook data", http.StatusInternalServerError)
+		return
+	}
+
+	// Verify signature using the normalized payload
+	if !verifySignature(normalizedPayload, signature, endpointSecret) {
 		log.Printf("Invalid signature for meeting %s", webhookData.MeetingID)
+		log.Printf("Received signature: %s", signature)
+		log.Printf("Payload used for verification: %s", string(normalizedPayload))
 		http.Error(w, "Invalid signature", http.StatusUnauthorized)
 		return
 	}
