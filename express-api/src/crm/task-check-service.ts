@@ -53,7 +53,6 @@ class TaskCheckService {
       result.totalTasks = dueTasks.length;
 
       if (dueTasks.length === 0) {
-        console.log("No due tasks found that need notifications");
         return result;
       }
 
@@ -92,10 +91,6 @@ class TaskCheckService {
             // Mark as notified to prevent duplicates
             await this.hubspotTaskService.markTaskAsNotified(task.taskId);
             result.successfulNotifications++;
-
-            console.log(
-              `✅ Successfully sent notification for task: ${task.title} (${task.taskId})`
-            );
 
             result.tasks.push({
               taskId: task.taskId,
