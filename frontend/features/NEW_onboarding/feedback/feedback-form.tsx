@@ -37,7 +37,7 @@ export default function FeedbackForm({ type }: { type: "post" | "reply" }) {
               Back
             </Button>
           )}
-          <Button onClick={() => handleSetFormStep(1)}>
+          <Button onClick={() => handleSetFormStep(type === "post" ? 1 : 2)}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>

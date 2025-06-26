@@ -4,6 +4,7 @@ import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
+import { charactersTable, db, eq, onboardingTable } from "@squib/db"
 import z from "zod"
 
 export default async function startFeedbackRefinement(
@@ -19,6 +20,17 @@ export default async function startFeedbackRefinement(
     if (!validatedData.success) {
       console.log(validatedData.error)
       return { error: "Invalid data" }
+    }
+    const onboarding = await db.query.onboardingTable.findFirst({
+      where: eq(onboardingTable.userId, user.id),
+    })
+    if (!onboarding) {
+      console.error("No onboarding found")
+      return { error: "No onboarding found" }
+    }
+    if (onboarding.generationStatus === "refining") {
+      console.error("Already refining, returning true but skipping")
+      return { error: null }
     }
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",

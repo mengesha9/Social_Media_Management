@@ -31,22 +31,39 @@ export default async function generatePosts(
     const model = CHARACTER_GEN_CONFIG.llmProvider
 
     console.log(
-      `Generating ${n} posts using ${model} (${minLength}-${maxLength} chars)`
+      `Generating ${n} posts using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
     )
 
     const generatedPosts: GeneratedPost[] = []
+    const parallelGenerations =
+      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
 
-    for (let i = 0; i < n; i++) {
-      const selectedAdjective =
-        characterFile.adjectives[
-          Math.floor(Math.random() * characterFile.adjectives.length)
-        ]
-      const selectedTopic =
-        characterFile.topics[
-          Math.floor(Math.random() * characterFile.topics.length)
-        ]
+    // Calculate batches for parallel processing
+    const totalBatches = Math.ceil(n / parallelGenerations)
 
-      const prompt = `# Task: Create a post in the voice and style and perspective of a persona.
+    for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+      const startIndex = batchIndex * parallelGenerations
+      const endIndex = Math.min(startIndex + parallelGenerations, n)
+      const batchSize = endIndex - startIndex
+
+      console.log(
+        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} posts)`
+      )
+
+      // Create array of promises for this batch
+      const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
+        const globalIndex = startIndex + i
+
+        const selectedAdjective =
+          characterFile.adjectives[
+            Math.floor(Math.random() * characterFile.adjectives.length)
+          ]
+        const selectedTopic =
+          characterFile.topics[
+            Math.floor(Math.random() * characterFile.topics.length)
+          ]
+
+        const prompt = `# Task: Create a post in the voice and style and perspective of a persona.
 
 Example task outputs:
 1. A post about the importance of AI in our lives
@@ -122,31 +139,43 @@ The "imagePrompt" field is optional and should be a prompt for an image that is 
 The "thought" field should be a short description of what the agent is thinking about before responding, including how they're embodying their ${selectedAdjective} trait in this post.
 Your response should ONLY contain the JSON block.`
 
-      const postResponseSchema = z.object({
-        thought: z.string(),
-        post: z.string(),
-        imagePrompt: z.string().optional(),
+        const postResponseSchema = z.object({
+          thought: z.string(),
+          post: z.string(),
+          imagePrompt: z.string().optional(),
+        })
+
+        const postResponse = await callLLMWithRetry<
+          z.infer<typeof postResponseSchema>
+        >(prompt, {
+          maxTokens: 2000,
+          zodSchema: postResponseSchema,
+        })
+
+        if (!postResponse) {
+          console.error(
+            `[Generate Posts] Couldn't generate post ${globalIndex + 1}`
+          )
+          return null
+        }
+
+        return {
+          post: postResponse.post,
+          thought: postResponse.thought,
+          imagePrompt: postResponse.imagePrompt,
+          selectedAdjective,
+          selectedTopic,
+        }
       })
 
-      const postResponse = await callLLMWithRetry<
-        z.infer<typeof postResponseSchema>
-      >(prompt, {
-        maxTokens: 2000,
-        zodSchema: postResponseSchema,
-      })
+      // Execute batch in parallel and collect results
+      const batchResults = await Promise.all(batchPromises)
 
-      if (!postResponse) {
-        console.error(`[Generate Posts] Couldn't generate post`)
-        continue
-      }
-      generatedPosts.push({
-        post: postResponse.post,
-        thought: postResponse.thought,
-        imagePrompt: postResponse.imagePrompt,
-
-        selectedAdjective,
-        selectedTopic,
-      })
+      // Filter out null results and add to generatedPosts
+      const successfulPosts = batchResults.filter(
+        (result) => result !== null
+      ) as GeneratedPost[]
+      generatedPosts.push(...successfulPosts)
     }
 
     return generatedPosts

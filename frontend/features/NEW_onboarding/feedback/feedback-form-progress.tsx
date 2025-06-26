@@ -1,3 +1,4 @@
+"use client"
 import { Progress } from "@/components/ui/progress"
 import React from "react"
 import useFeedback from "./feedback-provider"

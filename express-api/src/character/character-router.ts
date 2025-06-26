@@ -110,13 +110,11 @@ router.post("/generate-feedback", async (req, res) => {
     return res.status(404).json({ error: "Character not found" })
   }
 
-  const formValuesJson = JSON.parse(formValues)
-
   const oldDbFeedback = await db.query.agentFeedbackTable.findMany({
     where: eq(agentFeedbackTable.userId, userId),
   })
 
-  applyFeedback(user, character, formValuesJson, oldDbFeedback)
+  applyFeedback(user, character, formValues, oldDbFeedback)
 
   return res.status(200).json({ message: "Feedback being applied" })
 })

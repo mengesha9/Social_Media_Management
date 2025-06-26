@@ -63,22 +63,38 @@ export default async function generateReplies(
     const model = CHARACTER_GEN_CONFIG.llmProvider
 
     console.log(
-      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars)`
+      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
     )
 
     const generatedReplies: GeneratedReply[] = []
     const postScenarios = generateRandomPostScenarios(characterFile)
+    const parallelGenerations =
+      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
 
-    for (let i = 0; i < n; i++) {
-      const selectedAdjective = getRandomElement(characterFile.adjectives)
-      const selectedTopic = getRandomElement(characterFile.topics)
-      const originalPost = getRandomElement(postScenarios)
+    // Calculate batches for parallel processing
+    const totalBatches = Math.ceil(n / parallelGenerations)
+
+    for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+      const startIndex = batchIndex * parallelGenerations
+      const endIndex = Math.min(startIndex + parallelGenerations, n)
+      const batchSize = endIndex - startIndex
 
       console.log(
-        `Reply ${i + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`
+        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} replies)`
       )
 
-      const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+      // Create array of promises for this batch
+      const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
+        const globalIndex = startIndex + i
+        const selectedAdjective = getRandomElement(characterFile.adjectives)
+        const selectedTopic = getRandomElement(characterFile.topics)
+        const originalPost = getRandomElement(postScenarios)
+
+        console.log(
+          `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`
+        )
+
+        const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
 
 Example task outputs:
 1. Replying to a post about career advice
@@ -147,52 +163,59 @@ The "reply" field should be the actual reply you want to send.
 The "thought" field should explain your thinking and how you're embodying the ${selectedAdjective} trait.
 Your response should ONLY contain the JSON block.`
 
-      const replyResponseSchema = z.object({
-        thought: z.string(),
-        reply: z.string(),
+        const replyResponseSchema = z.object({
+          thought: z.string(),
+          reply: z.string(),
+        })
+
+        const replyResponse = await callLLMWithRetry<
+          z.infer<typeof replyResponseSchema>
+        >(prompt, {
+          maxTokens: 2000,
+          zodSchema: replyResponseSchema,
+        })
+
+        if (!replyResponse) {
+          console.error(
+            `[Generate Replies] Couldn't generate reply ${globalIndex + 1}`
+          )
+          return null
+        }
+
+        // Check character limits
+        if (
+          replyResponse.reply.length < minLength ||
+          replyResponse.reply.length > maxLength
+        ) {
+          console.error(
+            `[Generate Replies] Reply ${globalIndex + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`
+          )
+          return null
+        }
+
+        console.log(`Successfully generated reply ${globalIndex + 1}`)
+
+        return {
+          originalPost,
+          reply: replyResponse.reply,
+          thought: replyResponse.thought,
+          selectedAdjective,
+          selectedTopic,
+        }
       })
 
-      const replyResponse = await callLLMWithRetry<
-        z.infer<typeof replyResponseSchema>
-      >(prompt, {
-        maxTokens: 2000,
-        zodSchema: replyResponseSchema,
-      })
+      // Execute batch in parallel and collect results
+      const batchResults = await Promise.all(batchPromises)
 
-      if (!replyResponse) {
-        console.error(`[Generate Replies] Couldn't generate reply ${i + 1}`)
-        continue
-      }
-
-      // Check character limits
-      if (
-        replyResponse.reply.length < minLength ||
-        replyResponse.reply.length > maxLength
-      ) {
-        console.error(
-          `[Generate Replies] Reply ${i + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`
-        )
-        continue
-      }
-
-      generatedReplies.push({
-        originalPost,
-        reply: replyResponse.reply,
-        thought: replyResponse.thought,
-        selectedAdjective,
-        selectedTopic,
-      })
-
-      console.log(`Successfully generated reply ${i + 1}`)
-
-      // Small delay to avoid rate limiting
-      if (i < n - 1) {
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      }
+      // Filter out null results and add to generatedReplies
+      const successfulReplies = batchResults.filter(
+        (result) => result !== null
+      ) as GeneratedReply[]
+      generatedReplies.push(...successfulReplies)
     }
 
     console.log(
-      `Reply generation completed: ${generatedReplies.length}/${n} successful`
+      `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`
     )
 
     return generatedReplies

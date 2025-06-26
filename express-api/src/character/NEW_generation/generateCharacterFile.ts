@@ -11,7 +11,9 @@ import { UserInfoWithOnboarding } from "../../types"
 import scrapeUsersData from "./scraping/scrapeUsersData"
 import filterTweetsWithLLM from "./data_processing/filterTweetsWithLLM"
 import updateDbProgress from "./utils/updateDbProgress"
-import createInitialCharacterFile from "./character-file/initial/createInitialCharacterFile"
+import createInitialCharacterFile, {
+  CharacterFile,
+} from "./character-file/initial/createInitialCharacterFile"
 import refineCharacterFile from "./character-file/refine/refineCharacterFile"
 import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
@@ -230,17 +232,20 @@ export default async function generateCharacterFile(
   progressObject.generation.data[3].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const refinedData = await refineCharacterFile(
-    redundancyRemovedCharacterFile,
-    {
+  let refinedData: { refinedCharacterFile: CharacterFile }
+  if (twitterResults.length > 0) {
+    refinedData = await refineCharacterFile(redundancyRemovedCharacterFile, {
       user,
       tweets: twitterResults,
       linkedinData: linkedinResults,
       websiteData: websiteResults,
       progressObject,
       onboardingId: user.onboarding.id,
-    }
-  )
+    })
+  } else {
+    console.log("[Refinement loop], No twitter data, skipping refinement loop")
+    refinedData = { refinedCharacterFile: redundancyRemovedCharacterFile }
+  }
 
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
