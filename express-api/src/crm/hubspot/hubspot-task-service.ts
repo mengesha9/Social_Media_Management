@@ -373,8 +373,6 @@ Task Details:
 
   async hasTaskBeenNotified(taskId: string): Promise<boolean> {
     try {
-      console.log(`🔍 Checking if task ${taskId} has been notified...`);
-
       const result = await db
         .select()
         .from(notifiedTasksTable)
@@ -382,9 +380,6 @@ Task Details:
         .limit(1);
 
       const hasBeenNotified = result.length > 0;
-      console.log(
-        `📊 Task ${taskId} notification status: ${hasBeenNotified ? "already notified" : "not yet notified"}`
-      );
 
       return hasBeenNotified;
     } catch (error) {
@@ -418,10 +413,6 @@ Task Details:
         const alreadyNotified = await this.hasTaskBeenNotified(task.taskId);
         if (!alreadyNotified) {
           notYetNotified.push(task);
-        } else {
-          console.log(
-            `Skipping already notified task: ${task.title} (${task.taskId})`
-          );
         }
       }
 
@@ -439,8 +430,6 @@ Task Details:
       const fiveMinutesAgo = now - 5 * 60 * 1000;
       const fiveMinutesFromNow = now + 5 * 60 * 1000;
 
-      console.log("🔍 Checking HubSpot for due tasks...");
-
       // Get tasks from HubSpot that are due within the next 5 minutes
       const dueTasks = await this.getTasksByReminder(
         fiveMinutesAgo,
@@ -448,11 +437,8 @@ Task Details:
       );
 
       if (dueTasks.length === 0) {
-        console.log("No due tasks found in HubSpot");
         return [];
       }
-
-      console.log(`Found ${dueTasks.length} due task(s) in HubSpot`);
 
       // Convert HubSpot tasks to TaskScheduleData format
       const taskScheduleData: TaskScheduleData[] = [];
@@ -476,16 +462,10 @@ Task Details:
                 contactEmails.push(contactResponse.properties.email);
               }
             } catch (error) {
-              if (error instanceof Error && error.message === "NOT_FOUND") {
-                console.log(
-                  `📧 Contact ${contactId} not found when looking up task emails`
-                );
-              } else {
-                console.warn(
-                  `Failed to get email for contact ${contactId}:`,
-                  error
-                );
-              }
+              console.warn(
+                `Failed to get email for contact ${contactId}:`,
+                error
+              );
             }
           }
 
@@ -495,7 +475,7 @@ Task Details:
             notes: task.properties.hs_task_body || "",
             reminderTimestamp: parseInt(task.properties.hs_timestamp || "0"),
             contactEmails,
-            meetingTitle: "HubSpot Task", // We don't have meeting context for existing tasks
+            meetingTitle: "HubSpot Task", // We don't have meeting context for existing tasks so tossing this placeholder
             priority: this.mapHubSpotPriorityToLocal(
               task.properties.hs_task_priority
             ),

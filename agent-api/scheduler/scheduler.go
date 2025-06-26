@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -31,7 +32,7 @@ func (s *Scheduler) Stop() {
 
 func (s *Scheduler) runScheduler() {
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	crmTicker := time.NewTicker(1 * time.Minute)
+	crmTicker := time.NewTicker(5 * time.Minute) // every 5 mins
 	defer analyticsTicker.Stop()
 	defer crmTicker.Stop()
 
@@ -84,6 +85,12 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 	if resp.StatusCode == http.StatusOK {
 		log.Println("✅ CRM task check completed successfully")
 	} else {
+		// Read response body for more details
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		bodyString := string(bodyBytes)
 		log.Printf("⚠️ CRM task check returned status: %d", resp.StatusCode)
+		log.Printf("📝 Response body: %s", bodyString)
+		log.Printf("🔧 Request URL: %s", s.expressApiUrl+"/crm/tasks/check-and-notify")
+		log.Printf("🔐 Using Express Secret: %s", s.expressSecret[:10]+"...")
 	}
 }
