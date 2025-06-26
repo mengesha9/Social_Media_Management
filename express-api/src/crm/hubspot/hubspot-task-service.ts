@@ -1,16 +1,17 @@
-import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/base-prompt"
+import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
+import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db";
 
 interface HubSpotTask {
   properties: {
-    hs_task_subject: string
-    hs_task_body?: string
-    hs_task_type: string
-    hs_task_priority: string
-    hs_task_status: string
-    hs_timestamp: string // Unix timestamp in milliseconds when the task is due
-    hubspot_owner_id?: string
-    hs_task_reminders?: string // JSON string for reminder settings
-  }
+    hs_task_subject: string;
+    hs_task_body?: string;
+    hs_task_type: string;
+    hs_task_priority: string;
+    hs_task_status: string;
+    hs_timestamp: string;
+    hubspot_owner_id?: string;
+    hs_task_reminders?: string;
+  };
   associations?: Array<{
     to: {
       id: string
@@ -55,7 +56,8 @@ class HubSpotTaskService {
   private async makeRequest(
     endpoint: string,
     method: string = "GET",
-    data?: any
+    data?: any,
+    suppressNotFoundErrors: boolean = false
   ) {
     const url = `${this.baseUrl}${endpoint}`
 
@@ -75,7 +77,13 @@ class HubSpotTaskService {
       const response = await fetch(url, options)
 
       if (!response.ok) {
-        const errorText = await response.text()
+        const errorText = await response.text();
+
+        // Handle 404s more gracefully when expected
+        if (response.status === 404 && suppressNotFoundErrors) {
+          throw new Error(`NOT_FOUND`);
+        }
+
         console.error(
           `HubSpot API Error: ${response.status} ${response.statusText}`,
           errorText
@@ -88,8 +96,12 @@ class HubSpotTaskService {
       const result = await response.json()
       return result
     } catch (error) {
-      console.error("HubSpot API request failed:", error)
-      throw error
+      // Don't log NOT_FOUND errors as they're expected
+      if (error instanceof Error && error.message === "NOT_FOUND") {
+        throw error;
+      }
+      console.error("HubSpot API request failed:", error);
+      throw error;
     }
   }
 
@@ -157,14 +169,6 @@ class HubSpotTaskService {
           ],
         }))
       }
-
-      console.log("Creating HubSpot task:", {
-        title: taskRecommendation.title,
-        type: taskRecommendation.task_type,
-        priority: taskRecommendation.priority,
-        reminderDate: new Date(reminderTimestamp).toISOString(),
-        contactCount: contactIds.length,
-      })
 
       const response: HubSpotTaskResponse = await this.makeRequest(
         "/crm/v3/objects/tasks",
@@ -299,141 +303,103 @@ Task Details:
     }
   }
 
-  // Store task schedule data for Slack notifications
-  async storeTaskSchedule(
-    taskScheduleData: TaskScheduleData
-  ): Promise<boolean> {
-    try {
-      // For now, we'll store this in memory or a simple file
-      // In production, this should be stored in a database
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json"
-
-      let schedules: TaskScheduleData[] = []
-      try {
-        const { readFileSync } = await import("fs")
-        const data = readFileSync(scheduleFile, "utf8")
-        schedules = JSON.parse(data)
-      } catch (error) {
-        // File doesn't exist or is empty, start with empty array
-      }
-
-      schedules.push(taskScheduleData)
-
-      const { writeFileSync } = await import("fs")
-      writeFileSync(scheduleFile, JSON.stringify(schedules, null, 2))
-
-      console.log(`✅ Stored task schedule for task ${taskScheduleData.taskId}`)
-      return true
-    } catch (error) {
-      console.error("Failed to store task schedule:", error)
-      return false
-    }
-  }
-
-  async getTasksForNotification(): Promise<TaskScheduleData[]> {
-    try {
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json"
-      const { readFileSync } = await import("fs")
-
-      const data = readFileSync(scheduleFile, "utf8")
-      const allSchedules: TaskScheduleData[] = JSON.parse(data)
-      // early exit if we are doing dev and aren't alec
-      if (!Array.isArray(allSchedules)) {
-        return []
-      }
-
-      const now = Date.now()
-      const fiveMinutesAgo = now - 5 * 60 * 1000 // 5 minutes ago
-      const fiveMinutesFromNow = now + 5 * 60 * 1000 // 5 minutes from now
-
-      // Return tasks that should be reminded about now (within a 10-minute window)
-      return allSchedules.filter(
-        (schedule) =>
-          schedule.reminderTimestamp >= fiveMinutesAgo &&
-          schedule.reminderTimestamp <= fiveMinutesFromNow
-      )
-    } catch (error) {
-      console.error("Failed to get tasks for notification:", error)
-      return []
-    }
-  }
-
-  async removeTaskFromSchedule(taskId: string): Promise<boolean> {
-    try {
-      const scheduleFile =
-        process.env.TASK_SCHEDULE_FILE || "./task_schedules.json"
-      const { readFileSync, writeFileSync } = await import("fs")
-
-      const data = readFileSync(scheduleFile, "utf8")
-      const allSchedules: TaskScheduleData[] = JSON.parse(data)
-
-      const updatedSchedules = allSchedules.filter(
-        (schedule) => schedule.taskId !== taskId
-      )
-
-      writeFileSync(scheduleFile, JSON.stringify(updatedSchedules, null, 2))
-
-      console.log(`✅ Removed task ${taskId} from schedule`)
-      return true
-    } catch (error) {
-      console.error("Failed to remove task from schedule:", error)
-      return false
-    }
-  }
-
   // Track notified tasks to prevent duplicates
   async markTaskAsNotified(taskId: string): Promise<boolean> {
     try {
-      const notifiedFile =
-        process.env.NOTIFIED_TASKS_FILE || "./notified_tasks.json"
-      const { readFileSync, writeFileSync } = await import("fs")
+      console.log(`🔄 Attempting to mark task ${taskId} as notified...`);
 
-      let notifiedTasks: { taskId: string; notifiedAt: number }[] = []
-      try {
-        const data = readFileSync(notifiedFile, "utf8")
-        notifiedTasks = JSON.parse(data)
-      } catch (error) {
-        // File doesn't exist or is empty, start with empty array
+      // Log the insert attempt
+      console.log(`📝 Inserting task ${taskId} into notified_tasks table...`);
+
+      // Insert the task into the database
+      const insertResult = await db
+        .insert(notifiedTasksTable)
+        .values({
+          taskId,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      // Log the result
+      if (insertResult && insertResult.length > 0) {
+        console.log(
+          `✅ Successfully inserted task ${taskId} into notified_tasks:`,
+          insertResult[0]
+        );
+      } else {
+        console.log(
+          `⚠️ Task ${taskId} was not inserted (may already exist in notified_tasks)`
+        );
       }
 
-      // Add this task to notified list
-      notifiedTasks.push({
-        taskId,
-        notifiedAt: Date.now(),
-      })
-
       // Clean up old entries (older than 7 days)
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
-      notifiedTasks = notifiedTasks.filter(
-        (task) => task.notifiedAt > sevenDaysAgo
-      )
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      console.log(
+        `🧹 Cleaning up notified_tasks entries older than ${sevenDaysAgo.toISOString()}`
+      );
 
-      writeFileSync(notifiedFile, JSON.stringify(notifiedTasks, null, 2))
+      const deleteResult = await db
+        .delete(notifiedTasksTable)
+        .where(lt(notifiedTasksTable.notifiedAt, sevenDaysAgo))
+        .returning();
 
-      console.log(`✅ Marked task ${taskId} as notified`)
-      return true
+      if (deleteResult && deleteResult.length > 0) {
+        console.log(
+          `🗑️ Deleted ${deleteResult.length} old entries from notified_tasks`
+        );
+      }
+
+      console.log(`✅ Successfully marked task ${taskId} as notified`);
+      return true;
     } catch (error) {
-      console.error("Failed to mark task as notified:", error)
-      return false
+      console.error("❌ Failed to mark task as notified:", error);
+      console.error("Error details:", {
+        taskId,
+        errorMessage: error instanceof Error ? error.message : "Unknown error",
+        errorStack: error instanceof Error ? error.stack : undefined,
+        errorName: error instanceof Error ? error.name : undefined,
+      });
+
+      // Check if it's a database connection error
+      if (error instanceof Error && error.message.includes("relation")) {
+        console.error(
+          "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
+        );
+      }
+
+      return false;
     }
   }
 
   async hasTaskBeenNotified(taskId: string): Promise<boolean> {
     try {
-      const notifiedFile =
-        process.env.NOTIFIED_TASKS_FILE || "./notified_tasks.json"
-      const { readFileSync } = await import("fs")
+      const result = await db
+        .select()
+        .from(notifiedTasksTable)
+        .where(eq(notifiedTasksTable.taskId, taskId))
+        .limit(1);
 
-      const data = readFileSync(notifiedFile, "utf8")
-      const notifiedTasks: { taskId: string; notifiedAt: number }[] =
-        JSON.parse(data)
+      const hasBeenNotified = result.length > 0;
 
-      return notifiedTasks.some((task) => task.taskId === taskId)
+      return hasBeenNotified;
     } catch (error) {
-      // File doesn't exist or is empty, task hasn't been notified
-      return false
+      console.error("❌ Failed to check if task has been notified:", error);
+      console.error("Error details:", {
+        taskId,
+        errorMessage: error instanceof Error ? error.message : "Unknown error",
+        errorStack: error instanceof Error ? error.stack : undefined,
+        errorName: error instanceof Error ? error.name : undefined,
+      });
+
+      // Check if it's a database connection error
+      if (error instanceof Error && error.message.includes("relation")) {
+        console.error(
+          "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
+        );
+      }
+
+      // Return false to allow the notification to proceed in case of database errors
+      return false;
     }
   }
 
@@ -446,11 +412,7 @@ Task Details:
       for (const task of allDueTasks) {
         const alreadyNotified = await this.hasTaskBeenNotified(task.taskId)
         if (!alreadyNotified) {
-          notYetNotified.push(task)
-        } else {
-          console.log(
-            `Skipping already notified task: ${task.title} (${task.taskId})`
-          )
+          notYetNotified.push(task);
         }
       }
 
@@ -464,11 +426,9 @@ Task Details:
   // NEW METHOD: Get due tasks directly from HubSpot API
   async getDueTasksFromHubSpot(): Promise<TaskScheduleData[]> {
     try {
-      const now = Date.now()
-      const fiveMinutesAgo = now - 5 * 60 * 1000
-      const fiveMinutesFromNow = now + 5 * 60 * 1000
-
-      console.log("🔍 Checking HubSpot for due tasks...")
+      const now = Date.now();
+      const fiveMinutesAgo = now - 5 * 60 * 1000;
+      const fiveMinutesFromNow = now + 5 * 60 * 1000;
 
       // Get tasks from HubSpot that are due within the next 5 minutes
       const dueTasks = await this.getTasksByReminder(
@@ -477,11 +437,8 @@ Task Details:
       )
 
       if (dueTasks.length === 0) {
-        console.log("No due tasks found in HubSpot")
-        return []
+        return [];
       }
-
-      console.log(`Found ${dueTasks.length} due task(s) in HubSpot`)
 
       // Convert HubSpot tasks to TaskScheduleData format
       const taskScheduleData: TaskScheduleData[] = []
@@ -497,8 +454,10 @@ Task Details:
             try {
               const contactResponse = await this.makeRequest(
                 `/crm/v3/objects/contacts/${contactId}`,
-                "GET"
-              )
+                "GET",
+                undefined,
+                true // Suppress 404 errors for contact lookup
+              );
               if (contactResponse.properties?.email) {
                 contactEmails.push(contactResponse.properties.email)
               }
@@ -516,7 +475,7 @@ Task Details:
             notes: task.properties.hs_task_body || "",
             reminderTimestamp: parseInt(task.properties.hs_timestamp || "0"),
             contactEmails,
-            meetingTitle: "HubSpot Task", // We don't have meeting context for existing tasks
+            meetingTitle: "HubSpot Task", // We don't have meeting context for existing tasks so tossing this placeholder
             priority: this.mapHubSpotPriorityToLocal(
               task.properties.hs_task_priority
             ),
@@ -549,30 +508,18 @@ Task Details:
     }
   }
 
-  // Enhanced method that checks both local storage AND HubSpot
+  // Simplified method that checks HubSpot
   async getAllDueTasks(): Promise<TaskScheduleData[]> {
     try {
-      console.log("🔍 Checking for due tasks from all sources...")
+      console.log("🔍 Checking for due tasks from HubSpot...");
 
-      // Get tasks from both sources
-      const [localTasks, hubspotTasks] = await Promise.all([
-        this.getTasksForNotification(), // Local file-based tasks
-        this.getDueTasksFromHubSpot(), // Direct HubSpot API tasks
-      ])
+      // Get tasks only from HubSpot API
+      const hubspotTasks = await this.getDueTasksFromHubSpot();
 
-      // Combine and deduplicate by taskId
-      const allTasks = [...localTasks, ...hubspotTasks]
-      const uniqueTasks = allTasks.filter(
-        (task, index, self) =>
-          index === self.findIndex((t) => t.taskId === task.taskId)
-      )
+      console.log(`Found ${hubspotTasks.length} HubSpot tasks`);
+      console.log(`Total unique due tasks: ${hubspotTasks.length}`);
 
-      console.log(
-        `Found ${localTasks.length} local tasks, ${hubspotTasks.length} HubSpot tasks`
-      )
-      console.log(`Total unique due tasks: ${uniqueTasks.length}`)
-
-      return uniqueTasks
+      return hubspotTasks;
     } catch (error) {
       console.error("Failed to get all due tasks:", error)
       return []
