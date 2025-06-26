@@ -86,15 +86,7 @@ router.post("/process-meeting", async (req, res) => {
     const { meetingId, eventType, clientReferenceId, data, ...additionalData } =
       req.body;
 
-    // Log all the received data for testing
-    console.log("=== CRM MEETING DATA RECEIVED ===");
-    console.log("Meeting ID:", meetingId);
-    console.log("Event Type:", eventType);
-    console.log("Client Reference ID:", clientReferenceId);
-    console.log("Data:", data);
-    console.log("Additional Data:", additionalData);
     console.log("Full Request Body:", req.body);
-    console.log("=== END CRM MEETING DATA ===");
 
     // Basic validation
     if (!meetingId || !eventType) {
@@ -176,17 +168,12 @@ router.post("/process-meeting", async (req, res) => {
     } else {
       // We already have full data in the webhook
       firefliesData = data;
-      console.log(
-        "✅ Webhook contains full meeting data - proceeding with processing"
-      );
     }
 
     // Check if this is an internal meeting before processing
     const isInternal = PromptFactory.isInternalMeeting(firefliesData);
 
     if (isInternal) {
-      console.log("🏢 Detected internal meeting, routing to Slack...");
-
       // Still analyze with Claude to get participant names
       const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
@@ -219,24 +206,16 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
 
-    // Process external meetings with Claude for analysis
-    console.log("Processing meeting data with Claude...");
     const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
-    // Log Claude analysis results
-    console.log("=== CLAUDE ANALYSIS RESULTS ===");
-    if (claudeAnalysis) {
-      console.log(JSON.stringify(claudeAnalysis, null, 2));
-    } else {
+    if (!claudeAnalysis) {
       console.log(
         "⚠️ Claude analysis failed - proceeding with basic processing"
       );
     }
-    console.log("=== END CLAUDE ANALYSIS ===");
 
     // Check if Claude detected this as internal (double-check)
     if (claudeAnalysis && claudeAnalysis.flow_stage === "Internal") {
-      console.log("🏢 Claude detected internal meeting, routing to Slack...");
       // Send to Slack if service is available
       if (slackService) {
         const slackResult = await slackService.sendInternalMeetingNotification(

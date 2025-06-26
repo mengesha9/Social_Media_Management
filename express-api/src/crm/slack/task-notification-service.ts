@@ -51,9 +51,6 @@ class TaskNotificationService {
       console.log(
         `🔍 Sending to Slack webhook: ${webhookUrl.substring(0, 50)}...`
       );
-      console.log(
-        `📦 Payload size: ${JSON.stringify(payload).length} characters`
-      );
 
       const response = await fetch(webhookUrl, {
         method: "POST",
@@ -76,8 +73,6 @@ class TaskNotificationService {
       }
 
       const responseText = await response.text();
-      console.log("✅ Task notification sent to Slack successfully");
-      console.log(`📝 Slack response: ${responseText}`);
       return true;
     } catch (error) {
       console.error("Failed to send task notification to Slack:", error);

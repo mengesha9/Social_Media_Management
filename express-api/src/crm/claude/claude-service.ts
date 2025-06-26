@@ -19,12 +19,9 @@ class ClaudeService {
     firefliesData: FirefliesData
   ): Promise<ClaudeMeetingAnalysis | null> {
     try {
-      console.log("🤖 Starting Claude analysis of meeting data...");
-
       // Get the appropriate prompt based on meeting type
       const promptBuilder = PromptFactory.getPrompt(firefliesData);
       const prompt = promptBuilder.buildPrompt(firefliesData);
-      console.log("📝 Prompt length:", prompt.length, "characters");
 
       const message = await this.client.messages.create({
         model: "claude-3-7-sonnet-20250219",
@@ -41,11 +38,6 @@ class ClaudeService {
       if (response.type !== "text") {
         throw new Error("Unexpected response type from Claude");
       }
-
-      console.log(
-        "🔍 Raw Claude response:",
-        response.text.substring(0, 200) + "..."
-      );
 
       let jsonText = response.text.trim();
 
@@ -67,7 +59,6 @@ class ClaudeService {
       // Parse the extracted JSON
       const analysis = JSON.parse(jsonText) as ClaudeMeetingAnalysis;
 
-      console.log("✅ Claude analysis completed successfully");
       return analysis;
     } catch (error) {
       console.error("❌ Claude analysis failed:", error);
