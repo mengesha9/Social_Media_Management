@@ -3,6 +3,9 @@ const CHARACTER_GEN_CONFIG = {
   maxTimeout: 30000,
   maxRetries: 3,
 
+  // finish adding token counting calls under all callLLMWithRetry calls
+  countTokens: false,
+
   initialCharacterFile: {
     delayBetweenGenerations: 2000,
   },

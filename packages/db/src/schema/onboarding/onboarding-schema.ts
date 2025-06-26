@@ -185,7 +185,7 @@ export const onboardingTable = pgTable("onboarding", {
 
   notifyUserOnComplete: boolean("notify_user_on_complete")
     .notNull()
-    .default(true),
+    .default(false),
 
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),

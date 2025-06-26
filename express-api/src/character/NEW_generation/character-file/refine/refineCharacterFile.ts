@@ -9,6 +9,7 @@ import callLLMWithRetry from "../../utils/callLLMWithRetry"
 import getCosineSimilarity from "../../utils/getCosineSimilarity"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
 import updateDbProgress from "../../utils/updateDbProgress"
+import z from "zod"
 
 type ScoringResults = {
   voiceAuthenticity: number // 1-10: How well the generated content matches the user's voice
@@ -119,7 +120,23 @@ Return only this JSON format:
 }`
 
   try {
-    const response = await callLLMWithRetry<ScoringResults>(prompt, 4000)
+    const scoringSchema = z.object({
+      voiceAuthenticity: z.number(),
+      topicAlignment: z.number(),
+      styleConsistency: z.number(),
+      personalityReflection: z.number(),
+      lengthAppropriate: z.number(),
+      overall: z.number(),
+      reasoning: z.string(),
+    })
+
+    const response = await callLLMWithRetry<z.infer<typeof scoringSchema>>(
+      prompt,
+      {
+        maxTokens: 4000,
+        zodSchema: scoringSchema,
+      }
+    )
     if (!response) return null
 
     // Calculate cosine similarity for semantic comparison
@@ -227,11 +244,32 @@ Return only this JSON format:
 ]`
 
   try {
-    const response = await callLLMWithRetry<ImprovementSuggestion[]>(
-      prompt,
-      3000
+    const improvementSchema = z.array(
+      z.object({
+        property: z.string(),
+        subcategory: z.string().optional(),
+        action: z.string(),
+        items: z.array(z.string()),
+        reasoning: z.string(),
+        priority: z.number(),
+      })
     )
-    return response || []
+    const response = await callLLMWithRetry<z.infer<typeof improvementSchema>>(
+      prompt,
+      {
+        maxTokens: 3000,
+        zodSchema: improvementSchema,
+      }
+    )
+
+    if (!response) return []
+
+    return response.map((item) => ({
+      ...item,
+      property: item.property as keyof CharacterFile,
+      subcategory: item.subcategory as "all" | "chat" | "post",
+      action: item.action as "add" | "remove" | "modify",
+    }))
   } catch (error) {
     console.error("[Generate Improvement Suggestions] Error:", error)
     return []
@@ -384,7 +422,10 @@ Return an updated list that incorporates the modifications while keeping the bes
 Return only a JSON array: ["updated item 1", "updated item 2", ...]`
 
   try {
-    const response = await callLLMWithRetry<string[]>(prompt, 2000)
+    const response = await callLLMWithRetry<string[]>(prompt, {
+      maxTokens: 2000,
+      zodSchema: z.array(z.string()),
+    })
     return response || currentItems
   } catch (error) {
     console.error("[Modify Style Items] Error:", error)

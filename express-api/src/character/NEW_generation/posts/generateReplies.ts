@@ -195,7 +195,9 @@ export default async function generateReplies(
           )
 
           // Call LLM
-          const response = await callLLMWithRetry<string>(prompt, 2000, true)
+          const response = await callLLMWithRetry<string>(prompt, {
+            maxTokens: 2000,
+          })
 
           if (!response) {
             lastError = `No response from LLM on attempt ${attempt}`

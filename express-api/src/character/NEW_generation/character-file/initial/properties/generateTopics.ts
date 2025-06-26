@@ -1,6 +1,8 @@
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
+import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+
+const topicResponseSchema = z.array(z.string())
 
 type LinkedInDataForPrompt = {
   about: string
@@ -15,54 +17,6 @@ type LinkedInDataForPrompt = {
   skills: string[]
 }
 
-async function extractTopicRelevantInfo(fileContent: string, userName: string) {
-  const maxLength = 50000
-  const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
-
-  const extractionPrompt = `Analyze the following document content and extract information that would be relevant for identifying topics that ${userName} discusses or is interested in.
-
-Document content:
-${truncatedContent}
-
-Extract and return information about:
-1. Subject areas, industries, or fields mentioned
-2. Projects, initiatives, or work discussed
-3. Technologies, tools, or methodologies referenced
-4. Interests, hobbies, or passion areas
-5. Professional expertise areas
-6. Themes or recurring concepts
-
-Focus on identifying what topics this person would likely discuss based on the content. Return specific, actionable topic areas.
-
-Return 2-4 topics. If no relevant topics can be extracted, return an empty array: []
-
-Also return a summary of the file. This summary should be between 3-5 sentences and should be a summary of the contents, theme, and purpose of the file.
-
-IMPORTANT: Return ONLY a valid JSON object of the summary and strings containing the topic-relevant information. No other text or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`
-
-  const response = await callLLMWithRetry<{
-    summary: string
-    topics: string[]
-  }>(
-    extractionPrompt,
-    4000,
-    false,
-    `Return ONLY valid JSON. No other text, formatting, or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`
-  )
-
-  if (!response) {
-    console.log(
-      `[Extract Topic Info] Failed to extract topic information from file`
-    )
-    return null
-  }
-
-  return response
-}
-
 // for this we are only using tweets from the main user, bc its only topics they want to talk about
 // we are also using their linkedin if supplied
 // we are also using their form responses if supplied
@@ -73,19 +27,8 @@ export default async function generateTopics(data: CharacterFileData) {
     twitterBio: null as string | null,
     twitter: null as string[] | null,
     linkedIn: null as LinkedInDataForPrompt | null,
-    fileTopics: null as { summary: string; topics: string[] }[] | null,
+    fileTopics: data.files.topics,
   }
-
-  const fileParsePromises = data.files.map(async (fileContent, index) => {
-    const topicInfo = await extractTopicRelevantInfo(
-      fileContent,
-      data.user.onboarding.name
-    )
-    return topicInfo
-  })
-
-  const fileParseResults = await Promise.all(fileParsePromises)
-  promptData.fileTopics = fileParseResults.filter((result) => result !== null)
 
   if (data.user.onboarding.mainTwitterAccount && data.tweets) {
     const targetTwitterItem = data.tweets.find(
@@ -179,14 +122,11 @@ export default async function generateTopics(data: CharacterFileData) {
     
     IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    systemPrompt: `Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`,
+    zodSchema: topicResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Topics] Failed to generate topics")
     return []

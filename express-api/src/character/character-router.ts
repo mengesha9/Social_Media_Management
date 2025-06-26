@@ -1,6 +1,6 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
-import { charactersTable, db, eq, onboardingTable } from "@squib/db"
+import { db, eq, onboardingTable } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
 

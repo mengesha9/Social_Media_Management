@@ -13,6 +13,7 @@ import generateAdjectives from "./properties/generateAdjectives"
 import generateSystem from "./properties/generateSystem"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
 import updateDbProgress from "../../utils/updateDbProgress"
+import { ParsedFiles } from "../../data_processing/parseFiles"
 
 export type CharacterFileData = {
   user: UserInfoWithOnboarding
@@ -21,7 +22,7 @@ export type CharacterFileData = {
   websiteData?: any[]
   progressObject: GenerationStepData
   onboardingId: string
-  files: string[]
+  files: ParsedFiles
 }
 
 export type CharacterFile = {

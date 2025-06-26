@@ -1,5 +1,8 @@
 import { CharacterFile } from "./initial/createInitialCharacterFile"
 import callLLMWithRetry from "../utils/callLLMWithRetry"
+import z from "zod"
+import CHARACTER_GEN_CONFIG from "../character-gen-config"
+import countLLMTokens from "../utils/countLLMTokens"
 
 type RedundancyAnalysis = {
   redundantItems: {
@@ -104,7 +107,24 @@ Return a JSON object:
 Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties.`
 
   try {
-    const response = await callLLMWithRetry<RedundancyAnalysis>(prompt, 4000)
+    const response = await callLLMWithRetry<RedundancyAnalysis>(prompt, {
+      maxTokens: 4000,
+      zodSchema: z.object({
+        redundantItems: z.array(
+          z.object({
+            content: z.string(),
+            foundIn: z.array(z.string()),
+            shouldRemoveFrom: z.array(z.string()),
+            keepIn: z.string(),
+            reasoning: z.string(),
+          })
+        ),
+      }),
+    })
+    if (CHARACTER_GEN_CONFIG.countTokens) {
+      const tokenCount = await countLLMTokens(prompt)
+      console.log(`[Token count] analyzing redundancies: ${tokenCount}`)
+    }
     if (!response) {
       return { redundantItems: [] }
     }

@@ -4,6 +4,7 @@ import updateDbProgress from "../utils/updateDbProgress"
 import { UserInfoWithOnboarding } from "../../../types"
 import officeparser from "officeparser"
 import pdfParse from "pdf-parse"
+import extractInfoFromFiles from "./extractInfoFromFiles"
 
 const formatFileName = (fileName: string) => {
   const [baseName, extension] = fileName.split(".")
@@ -11,6 +12,64 @@ const formatFileName = (fileName: string) => {
     return `${baseName.substring(0, 15)}....${extension}`
   }
   return `${baseName}.${extension}`
+}
+
+export type ParsedFiles = {
+  topics: {
+    summary: string
+    topics: string[]
+  }[]
+  style: {
+    summary: string
+    style: {
+      all: string[]
+      chat: string[]
+      post: string[]
+    }
+  }[]
+  knowledge: {
+    summary: string
+    knowledge: string[]
+  }[]
+  bio: {
+    summary: string
+    bio: string[]
+  }[]
+  lore: {
+    summary: string
+    lore: string[]
+  }[]
+  adjectives: {
+    summary: string
+    adjectives: string[]
+  }[]
+  system: {
+    summary: string
+    characteristics: string[]
+  }[]
+  postExamples: {
+    summary: string
+    examples: string[]
+  }[]
+  messageExamples: {
+    summary: string
+    examples: {
+      user: string
+      content: { text: string }
+    }[][]
+  }[]
+}
+
+const emptyParsedFileReturn = {
+  topics: [],
+  style: [],
+  knowledge: [],
+  bio: [],
+  lore: [],
+  adjectives: [],
+  system: [],
+  postExamples: [],
+  messageExamples: [],
 }
 
 export type GenerationStepDataWithArrayErrors = GenerationStepData & {
@@ -27,7 +86,7 @@ export default async function parseFiles(
   user: UserInfoWithOnboarding
 ) {
   if (progressObject.parseFiles.isSkipping) {
-    return []
+    return emptyParsedFileReturn
   }
 
   const supabase = createClient()
@@ -115,5 +174,13 @@ export default async function parseFiles(
   progressObject.parseFiles.data[0].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  return parsedFiles
+  // NOW WE NEED TO EXTRACT INFO FROM THE FILES
+  const extractedInfo = await extractInfoFromFiles(
+    parsedFiles,
+    user.onboarding.name,
+    progressObject,
+    user
+  )
+
+  return extractedInfo as ParsedFiles
 }

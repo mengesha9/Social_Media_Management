@@ -3,6 +3,9 @@ import { FilteredTweet } from "../data_processing/filterTweetsWithLLM"
 import { LinkedInProfile } from "../scraping/scrapeLinkedIn"
 import { CharacterFile } from "./initial/createInitialCharacterFile"
 import callLLMWithRetry from "../utils/callLLMWithRetry"
+import { z } from "zod"
+import countLLMTokens from "../utils/countLLMTokens"
+import CHARACTER_GEN_CONFIG from "../character-gen-config"
 
 type MissingContent = {
   property: keyof CharacterFile
@@ -293,7 +296,20 @@ Return a JSON object indicating what's missing:
 If nothing is missing for a category, return an empty array for that category. Do not include any explanation or any other text in your response. Only return the JSON object.`
 
   try {
-    const analysis = await callLLMWithRetry<any>(prompt, 3000)
+    const styleZodSchema = z.object({
+      missingAdjectives: z.array(z.string()),
+      missingStyleAll: z.array(z.string()),
+      missingStyleChat: z.array(z.string()),
+      missingStylePost: z.array(z.string()),
+    })
+    const analysis = await callLLMWithRetry<any>(prompt, {
+      maxTokens: 3000,
+      zodSchema: styleZodSchema,
+    })
+    if (CHARACTER_GEN_CONFIG.countTokens) {
+      const tokenCount = await countLLMTokens(prompt)
+      console.log(`[Token count] ensuring character file style: ${tokenCount}`)
+    }
     if (!analysis) return []
 
     const missingContent: MissingContent[] = []
@@ -378,7 +394,19 @@ Return a JSON object:
 Focus on significant patterns that appear in multiple tweets. Limit each category to 3-5 items max. Do not include any explanation or any other text in your response. Only return the JSON object. If nothing is missing, return an empty JSON object.`
 
   try {
-    const analysis = await callLLMWithRetry<any>(prompt, 4000)
+    const twitterZodSchema = z.object({
+      missingTopics: z.array(z.string()),
+      missingStylePatterns: z.array(z.string()),
+      missingPostTypes: z.array(z.string()),
+    })
+    const analysis = await callLLMWithRetry<any>(prompt, {
+      maxTokens: 4000,
+      zodSchema: twitterZodSchema,
+    })
+    if (CHARACTER_GEN_CONFIG.countTokens) {
+      const tokenCount = await countLLMTokens(prompt)
+      console.log(`[Token count] analyzing twitter patterns: ${tokenCount}`)
+    }
     if (!analysis) return []
 
     const missingContent: MissingContent[] = []
@@ -474,7 +502,14 @@ async function generateMissingContent(
 ): Promise<string[]> {
   const prompt = buildGenerationPrompt(missing, data)
 
-  const response = await callLLMWithRetry<string[]>(prompt, 3000)
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: z.array(z.string()),
+  })
+  if (CHARACTER_GEN_CONFIG.countTokens) {
+    const tokenCount = await countLLMTokens(prompt)
+    console.log(`[Token count] generating missing content: ${tokenCount}`)
+  }
   if (!response) {
     console.error("No response from LLM for content generation")
     return []

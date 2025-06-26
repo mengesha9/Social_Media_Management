@@ -136,11 +136,9 @@ async function selectRelevantPosts(
     
     Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated by commas. For example: 3,7,12,18,23`
 
-            const selectedIndices = await callLLMWithRetry<string>(
-              prompt,
-              100,
-              true
-            )
+            const selectedIndices = await callLLMWithRetry<string>(prompt, {
+              maxTokens: 100,
+            })
 
             if (!selectedIndices) {
               throw new Error("No response from LLM or request timeout")
