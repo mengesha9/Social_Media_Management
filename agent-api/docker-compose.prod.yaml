@@ -81,6 +81,7 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
+      - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
     depends_on:
       - manager
     logging:

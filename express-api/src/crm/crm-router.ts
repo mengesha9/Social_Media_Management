@@ -6,6 +6,10 @@ import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
 import TaskCheckService from "./task-check-service";
+import {
+  FirefliesGraphQLService,
+  FirefliesWebhookPayload,
+} from "./fireflies/fireflies-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
@@ -14,6 +18,17 @@ const claudeService = new ClaudeService();
 const taskService = new HubSpotTaskService();
 const taskNotificationService = new TaskNotificationService();
 const taskCheckService = new TaskCheckService();
+
+// Initialize Fireflies service with error handling
+let firefliesService: FirefliesGraphQLService | null = null;
+try {
+  firefliesService = new FirefliesGraphQLService();
+} catch (error) {
+  console.warn("⚠️ Fireflies service initialization failed:", error);
+  console.warn(
+    "Fireflies webhook processing will be limited to basic functionality"
+  );
+}
 
 // Initialize Slack service with error handling
 let slackService: SlackService | null = null;
@@ -90,6 +105,8 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
 
+    let firefliesData = null;
+
     // Check if we have the meeting data in the expected format
     if (!data || !data.transcript) {
       console.warn("⚠️ Webhook received without full meeting data");
@@ -106,33 +123,77 @@ router.post("/process-meeting", async (req, res) => {
         dataKeys: data ? Object.keys(data) : null,
       });
 
-      return res.status(202).json({
-        success: true,
-        message: "Webhook notification received - awaiting full meeting data",
-        info: "This webhook appears to be a notification only. Full meeting processing requires the complete transcript data from Fireflies API.",
-        suggestion:
-          "If you need immediate processing, ensure your Fireflies webhook is configured to send full meeting data, or set up a separate process to fetch meeting details using the Fireflies API.",
-        data: {
+      // Try to fetch full meeting data using Fireflies GraphQL API
+      if (firefliesService) {
+        console.log(
+          "🔄 Attempting to fetch full meeting data from Fireflies API..."
+        );
+        const webhookPayload: FirefliesWebhookPayload = {
           meetingId,
           eventType,
-          processedAt: new Date().toISOString(),
-        },
-      });
+          clientReferenceId,
+          data,
+        };
+
+        firefliesData =
+          await firefliesService.processWebhookNotification(webhookPayload);
+
+        if (!firefliesData) {
+          console.warn("❌ Failed to fetch meeting data from Fireflies API");
+          return res.status(202).json({
+            success: true,
+            message:
+              "Webhook notification received but unable to fetch full meeting data",
+            info: "The webhook was a notification only and we could not retrieve the full meeting data from Fireflies API. This may be because the meeting is still processing or there was an API error.",
+            data: {
+              meetingId,
+              eventType,
+              processedAt: new Date().toISOString(),
+            },
+          });
+        }
+
+        console.log(
+          "✅ Successfully fetched full meeting data from Fireflies API"
+        );
+      } else {
+        console.warn(
+          "⚠️ Fireflies service not available - cannot fetch meeting data"
+        );
+        return res.status(202).json({
+          success: true,
+          message: "Webhook notification received - awaiting full meeting data",
+          info: "This webhook appears to be a notification only. Full meeting processing requires the complete transcript data from Fireflies API.",
+          suggestion:
+            "If you need immediate processing, ensure your Fireflies webhook is configured to send full meeting data, or set up a separate process to fetch meeting details using the Fireflies API.",
+          data: {
+            meetingId,
+            eventType,
+            processedAt: new Date().toISOString(),
+          },
+        });
+      }
+    } else {
+      // We already have full data in the webhook
+      firefliesData = data;
+      console.log(
+        "✅ Webhook contains full meeting data - proceeding with processing"
+      );
     }
 
     // Check if this is an internal meeting before processing
-    const isInternal = PromptFactory.isInternalMeeting(data);
+    const isInternal = PromptFactory.isInternalMeeting(firefliesData);
 
     if (isInternal) {
       console.log("🏢 Detected internal meeting, routing to Slack...");
 
       // Still analyze with Claude to get participant names
-      const claudeAnalysis = await claudeService.analyzeMeeting(data);
+      const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
       // Send to Slack if service is available
       if (slackService) {
         const slackResult = await slackService.sendInternalMeetingNotification(
-          data,
+          firefliesData,
           claudeAnalysis
         );
         if (!slackResult.success) {
@@ -160,7 +221,7 @@ router.post("/process-meeting", async (req, res) => {
 
     // Process external meetings with Claude for analysis
     console.log("Processing meeting data with Claude...");
-    const claudeAnalysis = await claudeService.analyzeMeeting(data);
+    const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
     // Log Claude analysis results
     console.log("=== CLAUDE ANALYSIS RESULTS ===");
@@ -179,7 +240,7 @@ router.post("/process-meeting", async (req, res) => {
       // Send to Slack if service is available
       if (slackService) {
         const slackResult = await slackService.sendInternalMeetingNotification(
-          data,
+          firefliesData,
           claudeAnalysis
         );
         if (!slackResult.success) {
@@ -205,7 +266,7 @@ router.post("/process-meeting", async (req, res) => {
     }
 
     const hubspotResult = await hubspotService.processFirefliesData(
-      data,
+      firefliesData,
       claudeAnalysis
     );
 
