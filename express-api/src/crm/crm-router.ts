@@ -92,10 +92,31 @@ router.post("/process-meeting", async (req, res) => {
 
     // Check if we have the meeting data in the expected format
     if (!data || !data.transcript) {
-      console.error("Missing meeting transcript data");
-      return res.status(400).json({
-        error: "Missing meeting transcript data",
-        message: "Expected data.transcript object not found",
+      console.warn("⚠️ Webhook received without full meeting data");
+      console.log(
+        "This is typically expected - Fireflies webhook sends notification first, then full data separately"
+      );
+
+      // Log what we received for debugging
+      console.log("Received webhook payload structure:", {
+        meetingId: !!meetingId,
+        eventType: !!eventType,
+        clientReferenceId: !!clientReferenceId,
+        hasData: !!data,
+        dataKeys: data ? Object.keys(data) : null,
+      });
+
+      return res.status(202).json({
+        success: true,
+        message: "Webhook notification received - awaiting full meeting data",
+        info: "This webhook appears to be a notification only. Full meeting processing requires the complete transcript data from Fireflies API.",
+        suggestion:
+          "If you need immediate processing, ensure your Fireflies webhook is configured to send full meeting data, or set up a separate process to fetch meeting details using the Fireflies API.",
+        data: {
+          meetingId,
+          eventType,
+          processedAt: new Date().toISOString(),
+        },
       });
     }
 

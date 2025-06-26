@@ -18,9 +18,11 @@ type CRMHandler struct {
 
 // FirefliesWebhookPayload represents the structure of Fireflies webhook data
 type FirefliesWebhookPayload struct {
-	MeetingID         string `json:"meetingId"`
-	EventType         string `json:"eventType"`
-	ClientReferenceID string `json:"clientReferenceId,omitempty"`
+	MeetingID         string      `json:"meetingId"`
+	EventType         string      `json:"eventType"`
+	ClientReferenceID string      `json:"clientReferenceId,omitempty"`
+	// Note: Fireflies webhook may include additional data in some cases
+	Data interface{} `json:"data,omitempty"`
 }
 
 func NewCRMHandler() *CRMHandler {
@@ -104,8 +106,9 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		// Forward to express-api for processing
 		err := h.forwardToExpressAPI(webhookData)
 		if err != nil {
-			log.Printf("Error forwarding to express-api: %v", err)
-			// Don't fail the webhook response even if forwarding fails
+			log.Printf("Warning: Error forwarding to express-api: %v", err)
+			log.Printf("This is expected if Fireflies webhook doesn't include full meeting data")
+			// Continue processing - don't fail the webhook response
 		}
 	}
 
@@ -153,10 +156,28 @@ func (h *CRMHandler) forwardToExpressAPI(webhookData FirefliesWebhookPayload) er
 	}
 
 	// Check if request was successful
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
+		log.Printf("Express-api responded with status %d: %s", resp.StatusCode, string(responseBody))
+		
+		// Parse response to check if it's an expected error about missing data
+		var errorResponse map[string]interface{}
+		if json.Unmarshal(responseBody, &errorResponse) == nil {
+			if errorMsg, ok := errorResponse["error"].(string); ok {
+				if errorMsg == "Missing meeting transcript data" {
+					return fmt.Errorf("express-api needs full meeting data - webhook contains only notification: %s", errorMsg)
+				}
+			}
+		}
+		
 		return fmt.Errorf("express-api returned status %d: %s", resp.StatusCode, string(responseBody))
 	}
 
-	log.Printf("Successfully forwarded webhook data to express-api")
+	// Handle successful responses
+	if resp.StatusCode == http.StatusAccepted {
+		log.Printf("Express-api accepted webhook notification (awaiting full meeting data)")
+	} else {
+		log.Printf("Successfully processed webhook data with express-api")
+	}
+
 	return nil
 }
