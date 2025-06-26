@@ -71,7 +71,6 @@ class HubSpotService {
       const existingProperty = await this.makeRequest(
         "/crm/v3/properties/contacts/from_where"
       );
-      console.log("from_where property already exists:", existingProperty);
       return;
     } catch (error: any) {
       // Property doesn't exist if we get a 404, so create it
@@ -484,16 +483,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     const processedContactIds: string[] = [];
     const errors: string[] = [];
     const processedCompanies = new Set<string>();
-
-    console.log(
-      `Processing ${emails.length} unique emails from Fireflies data`
-    );
-
-    if (claudeData) {
-      console.log(
-        `Using Claude analysis data for flow stage: ${claudeData.flow_stage}`
-      );
-    }
 
     for (const email of emails) {
       try {
