@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "./character-schema"
+import { postFeedbackDisplayTable } from "../tracking/post-feedback-schema"
 
 export const characterRelations = relations(
   charactersTable,
@@ -9,5 +10,6 @@ export const characterRelations = relations(
       fields: [charactersTable.userId],
       references: [usersTable.id],
     }),
+    postFeedbackDisplay: many(postFeedbackDisplayTable),
   })
 )

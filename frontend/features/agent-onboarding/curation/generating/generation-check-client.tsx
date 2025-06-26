@@ -136,7 +136,7 @@ export default function GenerationCheckClient({
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
           />
-          <SquibIcon className="w-26" />
+          <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
           <Button variant="ghost">
@@ -145,7 +145,7 @@ export default function GenerationCheckClient({
           <SignoutButton />
         </div>
       </nav>
-      <section className="mt-24 text-center">
+      <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">
           We are currently building your Persona
         </h1>

@@ -244,38 +244,27 @@ export default async function generateCharacterFile(
 
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
-  const { data: postsForGrading, error: postsForGradingError } =
-    await generatePosts(
-      refinedData.refinedCharacterFile,
-      30,
-      "anthropic",
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.typicalPostLength as [number, number]
-    )
-  if (postsForGradingError || !postsForGrading) {
-    console.error(
-      `[Generate Character File] Error generating posts: ${postsForGradingError}`
-    )
-    return { error: postsForGradingError }
+  const postsForGrading = await generatePosts(
+    refinedData.refinedCharacterFile,
+    12,
+    user.onboarding.typicalPostLength as [number, number]
+  )
+  if (postsForGrading.length === 0) {
+    console.error(`[Generate Character File] Error generating posts`)
+    return { error: "Error generating posts" }
   }
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const { data: repliesForGrading, error: repliesForGradingError } =
-    await generateReplies(
-      refinedData.refinedCharacterFile,
-      15,
-      "anthropic",
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.mainTwitterAccount || undefined
-    )
+  const repliesForGrading = await generateReplies(
+    refinedData.refinedCharacterFile,
+    6,
+    user.onboarding.typicalReplyLength as [number, number]
+  )
 
-  if (repliesForGradingError || !repliesForGrading) {
-    console.error(
-      `[Generate Character File] Error generating replies: ${repliesForGradingError}`
-    )
-    return { error: repliesForGradingError }
+  if (repliesForGrading.length === 0) {
+    console.error(`[Generate Character File] Error generating replies`)
+    return { error: "Error generating replies" }
   }
 
   const [characterRow] = await db
@@ -317,8 +306,8 @@ export default async function generateCharacterFile(
       type: "post" as const,
       post: item.post,
       thought: item.thought,
-      selectedAdjective: item.context.selectedAdjective,
-      topic: item.context.selectedTopic,
+      selectedAdjective: item.selectedAdjective,
+      topic: item.selectedTopic,
     }))
   )
 
@@ -328,10 +317,10 @@ export default async function generateCharacterFile(
       characterId: characterRow.id,
       type: "reply" as const,
       post: item.reply,
-      replyingTo: item.originalTweet,
+      replyingTo: item.originalPost,
       thought: item.thought,
-      selectedAdjective: item.context.selectedAdjective,
-      topic: item.context.selectedTopic,
+      selectedAdjective: item.selectedAdjective,
+      topic: item.selectedTopic,
     }))
   )
 

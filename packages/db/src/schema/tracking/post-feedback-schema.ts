@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
+import { relations } from "drizzle-orm"
 
 export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"])
 
@@ -51,3 +52,17 @@ export const postFeedbackDisplayTable = pgTable("temp_post_feedback_display", {
   topic: text("topic").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 })
+
+export const postFeedbackDisplayRelations = relations(
+  postFeedbackDisplayTable,
+  ({ one }) => ({
+    user: one(usersTable, {
+      fields: [postFeedbackDisplayTable.userId],
+      references: [usersTable.id],
+    }),
+    character: one(charactersTable, {
+      fields: [postFeedbackDisplayTable.characterId],
+      references: [charactersTable.id],
+    }),
+  })
+)

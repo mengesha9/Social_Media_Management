@@ -5,12 +5,10 @@ import { useResearch } from "./research-provider"
 import z from "zod"
 import { researchLocalStorageSchema } from "@/schemas/onboarding/research-schemas"
 import {
-  ChevronRight,
   ChevronRightIcon,
   HelpCircle,
   TargetIcon,
   UserIcon,
-  Volume2Icon,
 } from "lucide-react"
 import {
   Tooltip,

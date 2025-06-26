@@ -120,6 +120,32 @@ export function zodSchemaToString(schema: z.ZodTypeAny): string {
   const example = generateExample(schema)
   return JSON.stringify(example, null, 2)
 }
+
+function stripJsonMarkdown(input: string) {
+  const startFence = "```json"
+  const endFence = "```"
+
+  if (input.startsWith(startFence)) {
+    // Remove start fence and any following newline
+    let content = input.slice(startFence.length)
+    if (content.startsWith("\n")) {
+      content = content.slice(1)
+    }
+
+    // Remove trailing fence and any preceding newline
+    if (content.endsWith(endFence)) {
+      content = content.slice(0, -endFence.length)
+      if (content.endsWith("\n")) {
+        content = content.slice(0, -1)
+      }
+    }
+
+    return content
+  }
+
+  return input
+}
+
 export default async function callLLMWithRetry<T>(
   prompt: string,
   data: {
@@ -147,7 +173,7 @@ export default async function callLLMWithRetry<T>(
         setTimeout(() => reject(new Error("Timeout")), maxTimeout)
       })
 
-      const response = await Promise.race([
+      response = await Promise.race([
         callLLM<T>(
           prompt,
 
@@ -158,24 +184,12 @@ export default async function callLLMWithRetry<T>(
       ])
 
       if (response && !data.zodSchema) {
-        return response as T
+        return stripJsonMarkdown(response) as T
       }
       if (response && data.zodSchema) {
-        let parsedResponse: T
-        try {
-          const rawJsonResponse = JSON.parse(response)
-          parsedResponse = data.zodSchema.parse(rawJsonResponse) as T
-          return parsedResponse
-        } catch (parseError) {
-          console.log(`Failed to parse response:`, response)
-          const cleanedResponse = response
-            .replace(/```json\s*/gi, "")
-            .replace(/```\s*/gi, "")
-            .trim()
-          const rawJsonResponse = JSON.parse(cleanedResponse)
-          parsedResponse = data.zodSchema.parse(rawJsonResponse) as T
-          return parsedResponse
-        }
+        const rawJsonResponse = JSON.parse(stripJsonMarkdown(response))
+        const parsedResponse = data.zodSchema.parse(rawJsonResponse) as T
+        return parsedResponse
       }
 
       throw new Error("No response from LLM")
@@ -184,7 +198,10 @@ export default async function callLLMWithRetry<T>(
         console.error(`[Call LLM] Failed after ${maxRetries} retries`)
         return null
       }
-      console.error(`[Call LLM] LLM call attempt ${retryCount} failed:`, error)
+      console.error(
+        `[Call LLM] LLM call attempt ${retryCount} failed with response: `,
+        response
+      )
 
       await new Promise((resolve) => setTimeout(resolve, 5000))
     }

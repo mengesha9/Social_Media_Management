@@ -40,11 +40,6 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
-      toast({
-        title: "Implement next step",
-        description: "Next we go to a tracking page.",
-        variant: "default",
-      })
       router.push("/onboarding/curation")
     } catch (error) {
       toast({

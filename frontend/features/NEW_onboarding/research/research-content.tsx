@@ -77,7 +77,11 @@ export default function ResearchContent() {
           <ReviewResearch />
         </div>
       )}
-      {formStep === null && <div>No step selected</div>}
+      {formStep === null && (
+        <div className="flex h-full w-full items-center justify-center">
+          <Loader2Icon className="text-muted-foreground/50 size-14 animate-spin" />
+        </div>
+      )}
     </>
   )
 }

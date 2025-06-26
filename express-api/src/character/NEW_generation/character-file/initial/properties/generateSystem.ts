@@ -3,8 +3,6 @@ import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
 
-const systemResponseSchema = z.string()
-
 export default async function generateSystem(data: CharacterFileData) {
   const promptData = {
     name: data.user.onboarding.name,
@@ -103,7 +101,6 @@ IMPORTANT: Return ONLY the system prompt as a single string. No JSON formatting,
 
   const response = await callLLMWithRetry<string>(prompt, {
     maxTokens: 3000,
-    zodSchema: systemResponseSchema,
   })
   if (!response) {
     console.log("[Generate System] Failed to generate system")
