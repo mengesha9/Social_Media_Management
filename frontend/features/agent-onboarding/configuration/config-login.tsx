@@ -30,7 +30,9 @@ export default function ConfigLogin({
   defaultValues: z.infer<typeof configLoginSchema>
 }) {
   const { handleInputChange, handleSetFormStep } = useConfig()
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    defaultValues.password !== ""
+  )
 
   const form = useForm({
     defaultValues,
@@ -38,7 +40,10 @@ export default function ConfigLogin({
   })
 
   const onSubmit = async (data: z.infer<typeof configLoginSchema>) => {
-    handleSetFormStep(1)
+    handleInputChange(data, "login")
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    setIsAuthenticated(true)
   }
 
   return (
@@ -125,9 +130,19 @@ export default function ConfigLogin({
                 )}
               />
               <div className="flex items-center justify-end gap-2">
+                {isAuthenticated && (
+                  <Button
+                    type="button"
+                    onClick={() => setIsAuthenticated(false)}
+                    variant="outline"
+                  >
+                    Reset Authentication
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   form="target-form"
+                  disabled={isAuthenticated}
                   loading={form.formState.isSubmitting}
                 >
                   Authenticate account

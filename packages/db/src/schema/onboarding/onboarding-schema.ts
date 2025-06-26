@@ -203,6 +203,18 @@ export const onboardingTable = pgTable("onboarding", {
     .notNull()
     .default(false),
 
+  // behavior stuff
+  postBehavior: text("post_behavior").notNull().default("approval"),
+  likeBehavior: text("like_behavior").notNull().default("approval"),
+  replyBehavior: text("reply_behavior").notNull().default("approval"),
+  quoteBehavior: text("quote_behavior").notNull().default("approval"),
+  repostBehavior: text("repost_behavior").notNull().default("approval"),
+  postFrequency: integer("post_frequency").notNull().default(12),
+  likeFrequency: integer("like_frequency").notNull().default(12),
+  replyFrequency: integer("reply_frequency").notNull().default(12),
+  quoteFrequency: integer("quote_frequency").notNull().default(12),
+  repostFrequency: integer("repost_frequency").notNull().default(12),
+
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })

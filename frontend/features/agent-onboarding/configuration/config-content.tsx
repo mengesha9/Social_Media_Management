@@ -39,6 +39,7 @@ export default function ConfigContent() {
               : "animate-menu-fade-in"
           }
         >
+          {/* @ts-ignore can ignore this */}
           <ConfigBehavior defaultValues={fullConfigState} />
         </div>
       )}
