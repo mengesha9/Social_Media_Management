@@ -107,7 +107,7 @@ export default function ConfigBehavior({
       <Separator className="my-4" />
       <Form {...form}>
         <form
-          className="grid grid-cols-2 gap-6"
+          className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6"
           id="target-form"
           // @ts-ignore - we can safely ignore this because we are using the form prop
           onSubmit={form.handleSubmit(onSubmit)}
@@ -187,14 +187,14 @@ const ActionBehaviorItem = ({
                   handleInputChange(value, name)
                 }}
                 defaultValue={field.value as string}
-                className="grid grid-cols-3 gap-2"
+                className="grid gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3"
               >
                 <FormItem className="group">
                   <FormControl>
                     <RadioGroupItem value="auto" className="sr-only" />
                   </FormControl>
                   <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
-                    <span className="flex items-center gap-2 text-base group-[:has(input:checked)]:font-medium">
+                    <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
                       <SettingsIcon className="size-5" />
                       Auto
                     </span>
@@ -208,7 +208,7 @@ const ActionBehaviorItem = ({
                     <RadioGroupItem value="approval" className="sr-only" />
                   </FormControl>
                   <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
-                    <span className="flex items-center gap-2 text-base group-[:has(input:checked)]:font-medium">
+                    <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
                       <CheckCircleIcon className="size-5" />
                       Require Approval
                     </span>
@@ -217,12 +217,12 @@ const ActionBehaviorItem = ({
                     </p>
                   </FormLabel>
                 </FormItem>
-                <FormItem className="group">
+                <FormItem className="group col-span-2 lg:col-span-1 xl:col-span-2">
                   <FormControl>
                     <RadioGroupItem value="disabled" className="sr-only" />
                   </FormControl>
                   <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
-                    <span className="flex items-center gap-2 text-base group-[:has(input:checked)]:font-medium">
+                    <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
                       <XSquareIcon className="size-5" />
                       Disabled
                     </span>
