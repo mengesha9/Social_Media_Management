@@ -116,12 +116,14 @@ export const {
   postFeedbackDisplayTable,
 
   onboardingTable,
+  agentFeedbackTable,
 } = schema
 
 export type {
   GenerationStepData,
   ScrapingStepData,
   BusinessFile,
+  RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
 
 // Add cleanup handler for proper connection closing

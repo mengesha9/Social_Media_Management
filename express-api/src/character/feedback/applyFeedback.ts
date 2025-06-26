@@ -5,12 +5,17 @@ import {
   usersTable,
   db,
   eq,
+  onboardingTable,
+  RefinementProgressObject,
+  agentFeedbackTable,
+  postFeedbackDisplayTable,
 } from "@squib/db"
 import z from "zod"
 import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
 import generatePosts from "../NEW_generation/posts/generatePosts"
 import generateReplies from "../NEW_generation/posts/generateReplies"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
+import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -103,7 +108,7 @@ const characterRefinementSchema = z.object({
 })
 
 async function convertFeedbackToInstructions(
-  postsWithFeedback: InferSelectModel<typeof postFeedbackTable>[],
+  postsWithFeedback: PostWithFeedbackApplied[],
   character: InferSelectModel<typeof charactersTable>
 ): Promise<{
   instructions: Array<{
@@ -118,8 +123,8 @@ async function convertFeedbackToInstructions(
     .map((item) => ({
       post: item.post,
       feedback: item.feedback,
-      wasApproved: item.wasApproved,
-      adjective: item.adjective,
+      isRejected: item.isRejected,
+      adjective: item.selectedAdjective,
       topic: item.topic,
       type: item.type,
     }))
@@ -147,7 +152,7 @@ ${index + 1}. Post: "${item.post}"
    Type: ${item.type}
    Selected Adjective: ${item.adjective}
    Selected Topic: ${item.topic}
-   User Approved: ${item.wasApproved}
+   User Approved: ${item.isRejected}
    Feedback: "${item.feedback || "No specific feedback"}"
 `
   )
@@ -291,7 +296,8 @@ async function validatePostsAgainstFeedback(
     refinedInstruction: string
     category: string
     severity: string
-  }>
+  }>,
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
 ): Promise<{
   violations: any[]
   passRate: number
@@ -315,12 +321,25 @@ async function validatePostsAgainstFeedback(
     })),
   ]
 
+  // Convert old feedback to the same format as current instructions
+  const oldInstructions = oldFeedback
+    .filter((feedback) => feedback.enabled) // Only include enabled feedback
+    .map((feedback) => ({
+      originalFeedback: feedback.userFeedback,
+      refinedInstruction: feedback.refinedInstructions,
+      category: feedback.category,
+      severity: feedback.severity,
+    }))
+
+  // Combine current and old instructions
+  const allInstructions = [...instructions, ...oldInstructions]
+
   const prompt = `# Task: Validate generated content against user feedback instructions
 
 Analyze the generated posts and replies to identify violations of user feedback instructions.
 
-## User Instructions:
-${instructions
+## User Instructions (Current + Historical):
+${allInstructions
   .map(
     (inst, index) => `
 ${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
@@ -382,8 +401,22 @@ async function refineCharacterBasedOnViolations(
     refinedInstruction: string
     category: string
     severity: string
-  }>
+  }>,
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
 ): Promise<{ refinedCharacter: CharacterFile; refinements: string[] } | null> {
+  // Convert old feedback to the same format as current instructions
+  const oldInstructions = oldFeedback
+    .filter((feedback) => feedback.enabled)
+    .map((feedback) => ({
+      originalFeedback: feedback.userFeedback,
+      refinedInstruction: feedback.refinedInstructions,
+      category: feedback.category,
+      severity: feedback.severity,
+    }))
+
+  // Combine current and old instructions
+  const allInstructions = [...instructions, ...oldInstructions]
+
   const prompt = `# Task: Refine character file to address specific violations
 
 The character's generated content had violations that need to be addressed through character refinement.
@@ -393,8 +426,8 @@ The character's generated content had violations that need to be addressed throu
 ${JSON.stringify(character, null, 2)}
 \`\`\`
 
-## Original Instructions:
-${instructions.map((inst, index) => `${index + 1}. ${inst.refinedInstruction} (${inst.severity} severity)`).join("\n")}
+## All Instructions (Current + Historical):
+${allInstructions.map((inst, index) => `${index + 1}. ${inst.refinedInstruction} (${inst.severity} severity)`).join("\n")}
 
 ## Identified Violations:
 ${violations
@@ -445,12 +478,41 @@ Return the refined character file and list the specific refinements made.`
   }
 }
 
+export type PostWithFeedbackApplied = {
+  id: string
+  type: "post" | "reply"
+  post: string
+  replyingTo: string | undefined
+  thought: string
+  selectedAdjective: string
+  topic: string
+  isRejected: boolean | null
+  feedback: string | null
+}
+
 export default async function applyFeedback(
-  user: InferSelectModel<typeof usersTable>,
+  user: InferSelectModel<typeof usersTable> & {
+    onboarding: InferSelectModel<typeof onboardingTable>
+  },
   character: InferSelectModel<typeof charactersTable>,
-  postsWithFeedback: InferSelectModel<typeof postFeedbackTable>[]
+  postsWithFeedback: PostWithFeedbackApplied[],
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[]
 ): Promise<CharacterFile | null> {
   try {
+    const progressObject: RefinementProgressObject = {
+      postsFeedback: {
+        totalProgress: 0.04,
+        errors: [],
+      },
+      repliesFeedback: {
+        totalProgress: 0,
+        errors: [],
+      },
+      optimization: {
+        totalProgress: 0,
+        errors: [],
+      },
+    }
     console.log(
       `[Apply Feedback] Starting feedback application for user ${user.id}`
     )
@@ -459,10 +521,20 @@ export default async function applyFeedback(
     console.log(
       `[Apply Feedback] Converting ${postsWithFeedback.length} feedback items to instructions`
     )
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStatus: "refining",
+        generationStartedAt: new Date(),
+        generationStepData: progressObject,
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
     const instructionsResult = await convertFeedbackToInstructions(
       postsWithFeedback,
       character
     )
+    progressObject.postsFeedback.totalProgress = 0.22
+    await updateDbProgress(progressObject, user.onboarding.id)
 
     if (!instructionsResult || instructionsResult.instructions.length === 0) {
       console.log(`[Apply Feedback] No actionable instructions found`)
@@ -479,6 +551,8 @@ export default async function applyFeedback(
       character,
       instructionsResult.instructions
     )
+    progressObject.postsFeedback.totalProgress = 0.68
+    await updateDbProgress(progressObject, user.onboarding.id)
 
     if (!initialUpdateResult) {
       console.error(
@@ -505,6 +579,23 @@ export default async function applyFeedback(
       const testPosts = await generatePosts(currentCharacter, 20)
       const testReplies = await generateReplies(currentCharacter, 10)
 
+      // ik its jank, just tryna get done
+      switch (iteration) {
+        case 1:
+          progressObject.postsFeedback.totalProgress = 1
+          progressObject.repliesFeedback.totalProgress = 0.09
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 2:
+          progressObject.repliesFeedback.totalProgress = 0.58
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 3:
+          progressObject.repliesFeedback.totalProgress = 1
+          progressObject.optimization.totalProgress = 0.02
+          await updateDbProgress(progressObject, user.onboarding.id)
+      }
+
       if (testPosts.length === 0 && testReplies.length === 0) {
         console.error(
           `[Apply Feedback] Failed to generate test content for iteration ${iteration}`
@@ -516,11 +607,12 @@ export default async function applyFeedback(
         `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`
       )
 
-      // Validate against instructions
+      // Validate against instructions (including old feedback)
       const validationResult = await validatePostsAgainstFeedback(
         testPosts,
         testReplies,
-        instructionsResult.instructions
+        instructionsResult.instructions,
+        oldFeedback
       )
 
       if (!validationResult) {
@@ -556,8 +648,23 @@ export default async function applyFeedback(
       const refinementResult = await refineCharacterBasedOnViolations(
         currentCharacter,
         validationResult.violations,
-        instructionsResult.instructions
+        instructionsResult.instructions,
+        oldFeedback
       )
+
+      switch (iteration) {
+        case 1:
+          progressObject.repliesFeedback.totalProgress = 0.39
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 2:
+          progressObject.repliesFeedback.totalProgress = 0.72
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 3:
+          progressObject.optimization.totalProgress = 0.37
+          await updateDbProgress(progressObject, user.onboarding.id)
+      }
 
       if (!refinementResult) {
         console.error(
@@ -587,6 +694,52 @@ export default async function applyFeedback(
         style: currentCharacter.style,
       })
       .where(eq(charactersTable.id, character.id))
+
+    // create new posts
+    const newPosts = (await generatePosts(currentCharacter, 12)).map(
+      (post) => ({
+        ...post,
+        type: "post" as const,
+      })
+    )
+    const newReplies = (await generateReplies(currentCharacter, 6)).map(
+      (reply) => ({
+        ...reply,
+
+        type: "reply" as const,
+      })
+    )
+
+    // delete old display items
+    await db
+      .delete(postFeedbackDisplayTable)
+      .where(eq(postFeedbackDisplayTable.userId, user.id))
+
+    // add new ones
+    await db.insert(postFeedbackDisplayTable).values(
+      [...newPosts, ...newReplies].map((post) => ({
+        userId: user.id,
+        characterId: character.id,
+        type: post.type,
+        replyingTo: post.type === "reply" ? post.originalPost : undefined,
+        post: post.type === "post" ? post.post : post.reply,
+        thought: post.thought,
+        selectedAdjective: post.selectedAdjective,
+        topic: post.selectedTopic,
+      }))
+    )
+
+    progressObject.postsFeedback.totalProgress = 1
+    progressObject.repliesFeedback.totalProgress = 1
+    progressObject.optimization.totalProgress = 1
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStepData: progressObject,
+        generationStatus: "completed",
+        generationCompletedAt: new Date(),
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
 
     console.log(
       `[Apply Feedback] Successfully completed feedback application after ${iteration} iterations with ${(passRate * 100).toFixed(1)}% pass rate`

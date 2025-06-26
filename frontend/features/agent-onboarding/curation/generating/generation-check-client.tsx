@@ -75,7 +75,7 @@ export default function GenerationCheckClient({
 }) {
   const [generationData, setGenerationData] = useState<GenerationData>({
     status: user.onboarding.generationStatus,
-    data: user.onboarding.generationStepData,
+    data: user.onboarding.generationStepData as GenerationStepData,
     startedAt: user.onboarding.generationStartedAt,
     finishedAt: user.onboarding.generationCompletedAt,
   })
@@ -109,7 +109,7 @@ export default function GenerationCheckClient({
       if (data.status === "completed") {
         return
       }
-      timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
+      timeoutRef.current = setTimeout(checkIfGenerationExists, 10000)
     }
 
     if (user.onboarding.generationStatus === "completed") {

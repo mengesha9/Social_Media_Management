@@ -61,33 +61,37 @@ const FeedbackItem = ({
   const { handleItemStateChange } = useFeedback()
   const [isRejecting, setIsRejecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [rejectionFeedback, setRejectionFeedback] = useState<string>("")
   const feedbackInputRef = useRef<HTMLInputElement>(null)
 
   const handleApprove = () => {
+    setError(null)
     handleItemStateChange(false, null, post.id)
   }
 
-  const handleReject = () => {
-    setIsRejecting(true)
-  }
-
   const handleSumitRejection = () => {
-    if (rejectionFeedback.trim().length === 0) {
+    if (!feedbackInputRef.current) return
+    if (feedbackInputRef.current.value.trim().length === 0) {
       setError("Please provide feedback")
       return
     }
-    handleItemStateChange(false, rejectionFeedback, post.id)
+    setError(null)
+    setIsRejecting(false)
+    handleItemStateChange(true, feedbackInputRef.current.value, post.id)
   }
 
   const handleResetRejectionState = () => {
     setIsRejecting(false)
+    setError(null)
     handleItemStateChange(null, null, post.id)
   }
 
   return (
-    <div className="bg-background-elevated flex flex-col justify-between gap-4 rounded-lg border p-2 shadow-xs">
-      <div className="flex flex-col">
+    <div
+      className={`flex flex-col justify-between rounded-lg border p-2 shadow-xs transition-colors duration-100 ${
+        post.isRejected === null ? "bg-background-elevated" : "bg-background"
+      }`}
+    >
+      <div className="mb-4 flex flex-col">
         <div className="flex flex-col gap-2">
           {post.type === "reply" && (
             <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3">
@@ -131,6 +135,12 @@ const FeedbackItem = ({
             ref={feedbackInputRef}
             maxLength={500}
             placeholder="Enter feedback"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                handleSumitRejection()
+              }
+            }}
             className={`w-full ${isRejecting ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1.5 opacity-0"} transition-all duration-75`}
           />
           <div className="flex items-center justify-end gap-2">
@@ -140,6 +150,7 @@ const FeedbackItem = ({
                 if (!isRejecting) {
                   feedbackInputRef.current?.focus()
                 }
+                setError(null)
                 setIsRejecting(!isRejecting)
               }}
             >
@@ -147,7 +158,7 @@ const FeedbackItem = ({
             </Button>
             <Button
               variant={isRejecting ? "destructive-outline" : "outline-primary"}
-              onClick={isRejecting ? handleReject : handleApprove}
+              onClick={isRejecting ? handleSumitRejection : handleApprove}
             >
               {isRejecting ? "Reject" : "Approve"}
             </Button>
@@ -184,6 +195,9 @@ const FeedbackItem = ({
             Cancel
           </Button>
         </div>
+      )}
+      {error && (
+        <p className="text-destructive-foreground mx-2 mb-2 text-sm">{error}</p>
       )}
     </div>
   )

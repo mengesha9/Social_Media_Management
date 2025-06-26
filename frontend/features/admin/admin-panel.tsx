@@ -1,11 +1,14 @@
-"use client"
 import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
-import React from "react"
+import React, { Suspense } from "react"
+import CRMPanel from "./crm/crm-panel"
+import AgentManagementClient from "./agent-management/agent-management-client"
+import AgentManagement from "./agent-management/agent-management"
 
 export default function AdminPanel({ user }: { user: UserInfo }) {
   return (
@@ -16,6 +19,26 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
           You are logged in at {user.fullName}, ({user.email})
         </DialogDescription>
       </DialogHeader>
+      <Tabs>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="agent_management">Agents</TabsTrigger>
+          <TabsTrigger value="crm_analytics">CRM</TabsTrigger>
+        </TabsList>
+        <div className="max-h-[70vh] overflow-y-scroll">
+          <TabsContent value="overview">Overview</TabsContent>
+          <TabsContent value="agent_management">
+            <Suspense fallback={<div>Loading Agent Management...</div>}>
+              <AgentManagement />
+            </Suspense>
+          </TabsContent>
+          <TabsContent value="crm_analytics">
+            <Suspense fallback={<div>Loading CRM...</div>}>
+              <CRMPanel />
+            </Suspense>
+          </TabsContent>
+        </div>
+      </Tabs>
     </div>
   )
 }

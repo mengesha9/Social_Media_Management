@@ -5,7 +5,10 @@ import {
   feedbackReplySchema,
   fullFeedbackSchema,
 } from "@/schemas/onboarding/feedback-schemas"
-import { UserInfoWithPostFeedbackDisplay } from "@/types/user"
+import {
+  UserInfoWithOnboarding,
+  UserInfoWithPostFeedbackDisplay,
+} from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import React, { createContext, useContext, useState, useEffect } from "react"
 import z from "zod"
@@ -13,6 +16,8 @@ import z from "zod"
 const FeedbackContext = createContext<{
   fullFeedbackState: z.infer<typeof fullFeedbackSchema>
   setFullFeedbackState: (state: z.infer<typeof fullFeedbackSchema>) => void
+  isRefining: boolean
+  setIsRefining: (isRefining: boolean) => void
   didValuesLoad: boolean
   isAnimatingStepChange: boolean
   formStep: number | null
@@ -22,14 +27,18 @@ const FeedbackContext = createContext<{
     feedback: string | null,
     id: string
   ) => void
+  user: UserInfoWithOnboarding
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
+  isRefining: false,
+  setIsRefining: () => {},
   didValuesLoad: false,
   isAnimatingStepChange: false,
   formStep: null,
   handleSetFormStep: () => {},
   handleItemStateChange: () => {},
+  user: {} as UserInfoWithOnboarding,
 })
 
 const stepMap = {
@@ -51,6 +60,9 @@ export function FeedbackProvider({
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
+  const [isRefining, setIsRefining] = useState(
+    user.onboarding.generationStatus === "refining"
+  )
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -163,11 +175,14 @@ export function FeedbackProvider({
       value={{
         fullFeedbackState,
         setFullFeedbackState,
+        isRefining,
+        setIsRefining,
         didValuesLoad,
         isAnimatingStepChange,
         formStep,
         handleSetFormStep,
         handleItemStateChange,
+        user,
       }}
     >
       {children}

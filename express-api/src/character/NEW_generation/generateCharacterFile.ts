@@ -325,17 +325,34 @@ export default async function generateCharacterFile(
   )
 
   // this will be the final thing that happens
-
-  progressObject.fineTuning.data[5].progress = 1
-  await updateDbProgress(progressObject, user.onboarding.id)
-
   if (user.onboarding.notifyUserOnComplete) {
     await sendEmailOnCompletion(user)
   }
 
+  // set all values in progress object to 1 incase some bugged out
+  progressObject.scrapingTwitter.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.scrapingWebsite.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.scrapingLinkedIn.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.parseFiles.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.generation.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.fineTuning.data.forEach((item) => {
+    item.progress = 1
+  })
+
   await db
     .update(onboardingTable)
     .set({
+      generationStepData: progressObject,
       generationStatus: "completed",
       generationCompletedAt: new Date(),
     })

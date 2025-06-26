@@ -10,11 +10,14 @@ import FeedbackFormProgress from "./feedback-form-progress"
 import SignoutButton from "@/components/custom/sign-out-button"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import FeedbackContent from "./feedback-content"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 export default function FeedbackClient({
   user,
 }: {
-  user: UserInfoWithPostFeedbackDisplay
+  user: UserInfoWithPostFeedbackDisplay & {
+    onboarding: InferSelectModel<typeof onboardingTable>
+  }
 }) {
   return (
     <FeedbackProvider user={user}>

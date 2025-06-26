@@ -1,5 +1,9 @@
 const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
 
+if (!GO_API_URL) {
+  throw new Error("NEXT_PUBLIC_GO_API_URL is not set")
+}
+
 export const AGENT_API_STATUS_URL = `${GO_API_URL}/sigma/status`
 export const AGENT_API_START_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/start/${agentId}`
@@ -35,3 +39,5 @@ export const AGENT_SUBMIT_ANALYTICS_JOB_URL = (
 export const CREATE_NEW_CHARACTER_URL = `${GO_API_URL}/delta/create`
 
 export const AGENT_NEW_SCRAPE_URL = `${GO_API_URL}/enigma/create`
+
+export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/delta/generate-feedback`

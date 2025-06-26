@@ -25,5 +25,6 @@ export * from "./schema/user/user-schema"
 export * from "./schema/dumps/tweet-dump-schema"
 
 export * from "./schema/tracking/post-feedback-schema"
+export * from "./schema/tracking/agent-feedback-schema"
 
 export * from "./schema/onboarding/onboarding-schema"

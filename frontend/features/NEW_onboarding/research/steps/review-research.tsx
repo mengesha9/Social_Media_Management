@@ -57,9 +57,9 @@ export default function ReviewResearch() {
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-medium">References</h2>
+          <h2 className="text-2xl font-medium">Review</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide some references for your research.
+            Please review the information you have provided.
           </p>
         </div>
         <div className="flex items-center gap-2">

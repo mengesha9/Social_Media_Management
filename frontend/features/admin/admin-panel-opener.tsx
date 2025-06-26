@@ -6,7 +6,13 @@ import { ChevronRightIcon, WrenchIcon } from "lucide-react"
 import { UserInfo } from "@/types/user"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 
-export default function AdminPanelOpener({ user }: { user: UserInfo }) {
+export default function AdminPanelOpener({
+  user,
+  children,
+}: {
+  user: UserInfo
+  children: React.ReactNode
+}) {
   const [isHidden, setIsHidden] = useState(false)
 
   return (
@@ -28,9 +34,7 @@ export default function AdminPanelOpener({ user }: { user: UserInfo }) {
           <ChevronRightIcon className={isHidden ? "rotate-180" : ""} />
         </Button>
       </div>
-      <DialogContent>
-        <AdminPanel user={user} />
-      </DialogContent>
+      <DialogContent className="max-w-screen-lg!">{children}</DialogContent>
     </Dialog>
   )
 }

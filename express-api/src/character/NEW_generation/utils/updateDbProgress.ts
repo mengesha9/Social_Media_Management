@@ -1,7 +1,13 @@
-import { db, eq, GenerationStepData, onboardingTable } from "@squib/db"
+import {
+  db,
+  eq,
+  GenerationStepData,
+  onboardingTable,
+  RefinementProgressObject,
+} from "@squib/db"
 
 export default async function updateDbProgress(
-  progressObject: GenerationStepData,
+  progressObject: GenerationStepData | RefinementProgressObject,
   onboardingId: string
 ) {
   try {

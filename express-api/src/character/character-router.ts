@@ -1,6 +1,7 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
 import {
+  agentFeedbackTable,
   charactersTable,
   db,
   eq,
@@ -71,10 +72,13 @@ router.post("/create", async (req, res) => {
   return res.status(200).json({ message: "Character generation started" })
 })
 
-router.post("/feedback", async (req, res) => {
-  const { userId } = req.body
-  if (!userId) {
-    return res.status(400).json({ error: "Missing userId" })
+router.post("/generate-feedback", async (req, res) => {
+  const { userId, formValues } = req.body
+  if (!userId || !formValues) {
+    console.error(
+      `[Generate Feedback] Missing userId or formValues: ${userId} ${formValues}`
+    )
+    return res.status(400).json({ error: "Missing userId or formValues" })
   }
 
   const user = await db.query.usersTable.findFirst({
@@ -84,14 +88,17 @@ router.post("/feedback", async (req, res) => {
     },
   })
   if (!user) {
+    console.error(`[Generate Feedback] User not found: ${userId}`)
     return res.status(404).json({ error: "User not found" })
   }
 
   if (!user.onboarding) {
+    console.error(`[Generate Feedback] Onboarding not found: ${userId}`)
     return res.status(404).json({ error: "Onboarding not found" })
   }
 
   if (!user.onboarding.characterId) {
+    console.error(`[Generate Feedback] CharacterId not found: ${userId}`)
     return res.status(404).json({ error: "CharacterId not found" })
   }
 
@@ -103,58 +110,15 @@ router.post("/feedback", async (req, res) => {
     return res.status(404).json({ error: "Character not found" })
   }
 
-  const postsWithFeedback = await db.query.postFeedbackTable.findMany({
-    where: eq(postFeedbackTable.userId, userId),
+  const formValuesJson = JSON.parse(formValues)
+
+  const oldDbFeedback = await db.query.agentFeedbackTable.findMany({
+    where: eq(agentFeedbackTable.userId, userId),
   })
 
-  if (!postsWithFeedback) {
-    return res.status(404).json({ error: "Posts with feedback not found" })
-  }
-
-  applyFeedback(user, character, postsWithFeedback)
+  applyFeedback(user, character, formValuesJson, oldDbFeedback)
 
   return res.status(200).json({ message: "Feedback being applied" })
 })
-
-// router.post("/apply-feedback", async (req, res) => {
-//   const { userId } = req.body
-//   if (!userId) {
-//     return res.status(400).json({ error: "Missing userId" })
-//   }
-
-//   const character = await db.query.charactersTable.findFirst({
-//     where: eq(charactersTable.userId, userId),
-//   })
-
-//   if (!character) {
-//     return res.status(404).json({ error: "Character not found" })
-//   }
-
-//   const postsWithFeedback = await db.query.postFeedbackTable.findMany({
-//     where: eq(postFeedbackTable.userId, userId),
-//   })
-
-//   try {
-//     const result = await applyFeedback(character, postsWithFeedback, userId)
-
-//     if (result.error) {
-//       return res.status(500).json({ error: result.error })
-//     }
-
-//     return res.status(200).json({
-//       message: "Feedback applied successfully",
-//       data: result.data,
-//     })
-//   } catch (error) {
-//     console.error(
-//       `[Apply Feedback] Error applying feedback for user ${userId}:`,
-//       error
-//     )
-//     return res.status(500).json({
-//       error: "Failed to apply feedback",
-//       details: error instanceof Error ? error.message : "Unknown error",
-//     })
-//   }
-// })
 
 export default router

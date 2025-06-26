@@ -92,6 +92,21 @@ export type GenerationStepData = {
   }
 }
 
+export type RefinementProgressObject = {
+  postsFeedback: {
+    totalProgress: number
+    errors: string[]
+  }
+  repliesFeedback: {
+    totalProgress: number
+    errors: string[]
+  }
+  optimization: {
+    totalProgress: number
+    errors: string[]
+  }
+}
+
 // ? END OF TYPES FOR TWITTER GENERATION STEP DATA
 
 export const onboardingTable = pgTable("onboarding", {
@@ -177,11 +192,12 @@ export const onboardingTable = pgTable("onboarding", {
     .notNull()
     .default("pending"),
   generationStepData: jsonb("generation_step_data")
-    .$type<GenerationStepData>()
+    .$type<GenerationStepData | RefinementProgressObject>()
     .notNull()
     .default({} as GenerationStepData),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
+  refinementCount: integer("refinement_count").notNull().default(0),
 
   notifyUserOnComplete: boolean("notify_user_on_complete")
     .notNull()
