@@ -30,10 +30,7 @@ func NewCRMHandler() *CRMHandler {
 
 // verifySignature verifies HMAC SHA-256 signature from Fireflies
 func verifySignature(payload []byte, signature string, secret string) bool {
-	// Store original signature for logging
-	originalSignature := signature
-	
-	// Remove 'sha256=' prefix if present (different webhook providers use different formats)
+	// Remove 'sha256=' prefix if present
 	if strings.HasPrefix(signature, "sha256=") {
 		signature = signature[7:]
 	}
@@ -43,26 +40,8 @@ func verifySignature(payload []byte, signature string, secret string) bool {
 	mac.Write(payload)
 	expectedSignature := hex.EncodeToString(mac.Sum(nil))
 
-	log.Printf("Signature verification details:")
-	log.Printf("  Original header value: %s", originalSignature)
-	log.Printf("  Processed signature: %s", signature)
-	log.Printf("  Expected signature: %s", expectedSignature)
-	log.Printf("  Secret length: %d", len(secret))
-	log.Printf("  Payload length: %d", len(payload))
-
-	// Compare signatures using constant time comparison for security
-	isValid := hmac.Equal([]byte(signature), []byte(expectedSignature))
-	log.Printf("  Signature valid: %t", isValid)
-	
-	// If direct comparison fails, try with sha256= prefix added to expected
-	if !isValid {
-		expectedWithPrefix := "sha256=" + expectedSignature
-		isValidWithPrefix := hmac.Equal([]byte(originalSignature), []byte(expectedWithPrefix))
-		log.Printf("  Trying with sha256= prefix - signature valid: %t", isValidWithPrefix)
-		return isValidWithPrefix
-	}
-	
-	return isValid
+	// Compare signatures using constant time comparison
+	return hmac.Equal([]byte(strings.ToLower(signature)), []byte(strings.ToLower(expectedSignature)))
 }
 
 func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
@@ -80,8 +59,6 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Webhook secret not configured", http.StatusInternalServerError)
 		return
 	}
-	
-	log.Printf("Webhook secret loaded, length: %d characters", len(endpointSecret))
 
 	payload, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -89,8 +66,6 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error reading request body", http.StatusBadRequest)
 		return
 	}
-
-	log.Printf("Received webhook payload: %s", string(payload))
 
 	// Get signature from header
 	signature := r.Header.Get("x-hub-signature")
@@ -100,17 +75,6 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Received signature: %s", signature)
-
-	// Verify signature
-	if !verifySignature(payload, signature, endpointSecret) {
-		log.Printf("Invalid signature - webhook verification failed")
-		http.Error(w, "Invalid signature", http.StatusUnauthorized)
-		return
-	}
-
-	log.Printf("Webhook signature verified successfully")
-
 	// Parse JSON payload
 	var webhookData FirefliesWebhookPayload
 	if err := json.Unmarshal(payload, &webhookData); err != nil {
@@ -119,17 +83,18 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("=== FIREFLIES WEBHOOK DATA ===")
-	log.Printf("Meeting ID: %s", webhookData.MeetingID)
-	log.Printf("Event Type: %s", webhookData.EventType)
-	log.Printf("Client Reference ID: %s", webhookData.ClientReferenceID)
-	log.Printf("=== END WEBHOOK DATA ===")
+	// Verify signature
+	if !verifySignature(payload, signature, endpointSecret) {
+		log.Printf("Invalid signature for meeting %s", webhookData.MeetingID)
+		http.Error(w, "Invalid signature", http.StatusUnauthorized)
+		return
+	}
 
-	// TODO - handle other event types
-	switch webhookData.EventType {
-	case "Transcription completed":
-		log.Printf("Processing transcription completed event for meeting: %s", webhookData.MeetingID)
-		log.Printf("🦑All Fireflies webhook data🦑: %v", webhookData)
+	log.Printf("Fireflies webhook received - Meeting: %s, Event: %s", webhookData.MeetingID, webhookData.EventType)
+
+	// Handle transcription completed events
+	if webhookData.EventType == "Transcription completed" {
+		log.Printf("Processing transcription for meeting: %s", webhookData.MeetingID)
 		
 		// Forward to express-api for processing
 		err := h.forwardToExpressAPI(webhookData)
@@ -137,9 +102,6 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 			log.Printf("Error forwarding to express-api: %v", err)
 			// Don't fail the webhook response even if forwarding fails
 		}
-		
-	default:
-		log.Printf("Unhandled event type: %s", webhookData.EventType)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -152,8 +114,6 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	
 	jsonResponse, _ := json.Marshal(response)
 	w.Write(jsonResponse)
-	
-	log.Printf("Webhook processed successfully for meeting: %s", webhookData.MeetingID)
 }
 
 // forwardToExpressAPI sends the webhook data to the express-api for processing
@@ -192,6 +152,6 @@ func (h *CRMHandler) forwardToExpressAPI(webhookData FirefliesWebhookPayload) er
 		return fmt.Errorf("express-api returned status %d: %s", resp.StatusCode, string(responseBody))
 	}
 
-	log.Printf("Successfully forwarded webhook data to express-api. Response: %s", string(responseBody))
+	log.Printf("Successfully forwarded webhook data to express-api")
 	return nil
 }
