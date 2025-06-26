@@ -17,7 +17,7 @@ import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCha
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
 import { z } from "zod"
 import { toast } from "@/utils/toast"
-import ReferencesModel from "./references-model"
+import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 
 export default function ReviewResearch() {
@@ -72,11 +72,11 @@ export default function ReviewResearch() {
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <ReferencesModel>
+          <ReviewModal>
             <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
               Begin Training
             </Button>
-          </ReferencesModel>
+          </ReviewModal>
         </div>
       </div>
       <Separator className="my-4" />

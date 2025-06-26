@@ -21,6 +21,7 @@ export type CharacterFileData = {
   websiteData?: any[]
   progressObject: GenerationStepData
   onboardingId: string
+  files: string[]
 }
 
 export type CharacterFile = {

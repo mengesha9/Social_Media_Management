@@ -5,6 +5,7 @@ import scrapeTwitterAccounts, {
 } from "./scrapeTwitterAccounts"
 import scrapeLinkedIn, { TESTING_DATA } from "./scrapeLinkedIn"
 import updateDbProgress from "../utils/updateDbProgress"
+import { FilteredTweet } from "../data_processing/filterTweetsWithLLM"
 
 export default async function scrapeUsersData(
   user: UserInfoWithOnboarding,
@@ -16,7 +17,7 @@ export default async function scrapeUsersData(
     onboardingId: string
   }
 ) {
-  let twitterResults: RettiwtScrapeResult[] = []
+  let twitterResults: FilteredTweet[] = []
   let websiteResults: any[] = []
   let linkedinResults: any = null
 
@@ -32,7 +33,7 @@ export default async function scrapeUsersData(
         onboardingId: user.onboarding.id,
       }
     )
-    twitterResults = results
+    twitterResults = results as FilteredTweet[]
   }
 
   // then we scrape the website if they added one.

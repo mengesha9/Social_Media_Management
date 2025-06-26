@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
 import localFont from "next/font/local"
+import AdminBoundary from "@/features/admin/admin-boundary"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
@@ -163,6 +164,7 @@ export default async function RootLayout({
           />
         </div>
         {children}
+        <AdminBoundary />
         {/* </FlowgladProvider> */}
       </body>
     </html>

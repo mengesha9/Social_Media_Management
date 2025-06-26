@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { UserInfoWithOnboarding } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { GenerationStepData } from "@squib/db"
+import { format } from "date-fns"
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -29,7 +30,41 @@ type GenerationData = {
 
   startedAt: Date | null
   finishedAt: Date | null
-  totalProgress: number
+}
+
+const getStepToOpen = (generationData: GenerationData) => {
+  const twitterProgressSum = generationData.data.scrapingTwitter.data.reduce(
+    (acc, user) => acc + user.progress,
+    0
+  )
+  const websiteProgressSum = generationData.data.scrapingWebsite.data.reduce(
+    (acc, user) => acc + user.progress,
+    0
+  )
+  const linkedInProgressSum = generationData.data.scrapingLinkedIn.data.reduce(
+    (acc, user) => acc + user.progress,
+    0
+  )
+  const generationProgressSum = generationData.data.generation.data.reduce(
+    (acc, user) => acc + user.progress,
+    0
+  )
+  const fineTuningProgressSum = generationData.data.fineTuning.data.reduce(
+    (acc, user) => acc + user.progress,
+    0
+  )
+  if (generationData.status !== "running") return undefined
+  if (twitterProgressSum !== 0 && twitterProgressSum !== 1)
+    return "scrapingTwitter"
+  if (websiteProgressSum !== 0 && websiteProgressSum !== 1)
+    return "scrapingWebsite"
+  if (linkedInProgressSum !== 0 && linkedInProgressSum !== 1)
+    return "scrapingLinkedIn"
+  if (generationProgressSum !== 0 && generationProgressSum !== 1)
+    return "generation"
+  if (fineTuningProgressSum !== 0 && fineTuningProgressSum !== 1)
+    return "fineTuning"
+  return undefined
 }
 
 export default function GenerationCheckClient({
@@ -42,9 +77,11 @@ export default function GenerationCheckClient({
     data: user.onboarding.generationStepData,
     startedAt: user.onboarding.generationStartedAt,
     finishedAt: user.onboarding.generationCompletedAt,
-    totalProgress: 0,
   })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const [openItem, setOpenItem] = useState<string | undefined>(
+    getStepToOpen(generationData)
+  )
 
   useEffect(() => {
     const checkIfGenerationExists = async () => {
@@ -63,12 +100,19 @@ export default function GenerationCheckClient({
         return
       }
       const data = await response.json()
-      console.log(data)
       setGenerationData(data)
+      const newOpenItem = getStepToOpen(data)
+      if (newOpenItem !== openItem) {
+        setOpenItem(newOpenItem)
+      }
       if (data.status === "completed") {
         return
       }
       timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
+    }
+
+    if (user.onboarding.generationStatus === "completed") {
+      return
     }
 
     checkIfGenerationExists()
@@ -110,6 +154,8 @@ export default function GenerationCheckClient({
         </p>
         <Accordion
           type="single"
+          value={openItem}
+          onValueChange={setOpenItem}
           collapsible
           className="mx-auto flex w-full max-w-screen-md flex-col items-center gap-2"
         >
@@ -161,6 +207,15 @@ export default function GenerationCheckClient({
               finished="Gathered LinkedIn data"
             />
           )}
+          {!generationData.data.parseFiles.isSkipping && (
+            <ListStepDisplay
+              generationData={generationData}
+              property="parseFiles"
+              queued="Parsing files..."
+              running="Parsing files..."
+              finished="Parsed files"
+            />
+          )}
           {!generationData.data.generation.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
@@ -181,19 +236,30 @@ export default function GenerationCheckClient({
           )}
         </Accordion>
         {generationData.status === "completed" && (
-          <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
-            <div className="bg-primary-background border-primary-border rounded-md border p-2">
-              <CheckCircle2Icon className="text-primary-foreground size-5" />
+          <>
+            {generationData.finishedAt && generationData.startedAt && (
+              <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
+                <span className="text-muted-foreground text-xs">
+                  Finished at:{" "}
+                  {format(generationData.startedAt, "MMM d, yyyy h:mm a")}
+                </span>
+              </div>
+            )}
+
+            <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
+              <div className="bg-primary-background border-primary-border rounded-md border p-2">
+                <CheckCircle2Icon className="text-primary-foreground size-5" />
+              </div>
+              <p className="text-sm font-normal">
+                Your Persona was successfully created!
+              </p>
+              <Link href="/onboarding/curation/feedback" className="ml-auto">
+                <Button hoverArrow variant="outline">
+                  See your Persona
+                </Button>
+              </Link>
             </div>
-            <p className="text-sm font-normal">
-              Your Persona was successfully created!
-            </p>
-            <Link href="/onboarding/curation/feedback" className="ml-auto">
-              <Button hoverArrow variant="outline">
-                See your Persona
-              </Button>
-            </Link>
-          </div>
+          </>
         )}
         {(generationData.status === "pending" ||
           generationData.status === "running") && (

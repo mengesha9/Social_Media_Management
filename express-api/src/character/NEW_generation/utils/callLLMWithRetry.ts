@@ -1,12 +1,12 @@
 import CHARACTER_GEN_CONFIG, { LLMProvider } from "../character-gen-config"
 import getModelApi from "./getModelApi"
 
-async function callLLM(
+async function callLLM<T>(
   prompt: string,
   model: LLMProvider,
   maxTokens: number = 2000,
   systemPrompt?: string
-) {
+): Promise<T | null> {
   try {
     const { data: client, error: clientError } = await getModelApi(model)
     if (clientError || !client) {
@@ -66,14 +66,16 @@ export default async function callLLMWithRetry<T>(
   let retryCount = 0
 
   while (retryCount < maxRetries) {
+    retryCount++
     let response: any = null
+
     try {
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(() => reject(new Error("Timeout")), maxTimeout)
       })
 
       response = await Promise.race([
-        callLLM(
+        callLLM<T>(
           prompt,
           CHARACTER_GEN_CONFIG.llmProvider,
           maxTokens,
@@ -86,49 +88,30 @@ export default async function callLLMWithRetry<T>(
         return response as T
       }
       if (response) {
-        let parsedResponse: any
-        let parseAttempts = 0
-        const maxParseAttempts = 3
-
-        while (parseAttempts < maxParseAttempts) {
-          try {
-            parsedResponse = JSON.parse(response)
-            return parsedResponse as T
-          } catch (parseError) {
-            console.log("Full reponse on failiure", response)
-            parseAttempts++
-
-            if (parseAttempts >= maxParseAttempts) {
-              throw parseError
-            }
-
-            // Try to clean up the response by removing markdown code blocks
-            const cleanedResponse = response
-              .replace(/```json\s*/gi, "")
-              .replace(/```\s*/gi, "")
-              .trim()
-
-            try {
-              parsedResponse = JSON.parse(cleanedResponse)
-              return parsedResponse as T
-            } catch (secondParseError) {
-              // do nothing and continue to next retry
-            }
-          }
+        let parsedResponse: T
+        try {
+          parsedResponse = JSON.parse(response) as T
+          return parsedResponse
+        } catch (parseError) {
+          console.log(`Failed to parse response: ${response.slice(0, 100)}...`)
+          const cleanedResponse = response
+            .replace(/```json\s*/gi, "")
+            .replace(/```\s*/gi, "")
+            .trim()
+          parsedResponse = JSON.parse(cleanedResponse) as T
+          return parsedResponse
         }
       }
 
       throw new Error("No response from LLM")
     } catch (error) {
-      retryCount++
-
       if (retryCount >= maxRetries) {
         console.error(`[Call LLM] Failed after ${maxRetries} retries`)
         return null
       }
       console.error(`[Call LLM] LLM call attempt ${retryCount} failed:`, error)
 
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await new Promise((resolve) => setTimeout(resolve, 5000))
     }
   }
   return null

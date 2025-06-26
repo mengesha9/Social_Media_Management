@@ -15,13 +15,18 @@ import {
 } from "@/components/ui/tooltip"
 
 export default function ResearchFormMenu() {
-  const { formStep, handleSetFormStep, didValuesLoad, isReviewAvailable } =
-    useResearch()
+  const {
+    formStep,
+    handleSetFormStep,
+    didValuesLoad,
+    isReviewAvailable,
+    uploadingFiles,
+  } = useResearch()
 
   return (
     <nav>
       <ul
-        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
+        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? (uploadingFiles.length > 0 ? "pointer-events-none opacity-50" : "") : "pointer-events-none opacity-50"}`}
       >
         <FormMenuItem
           isActive={formStep === 0}

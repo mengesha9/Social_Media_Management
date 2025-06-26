@@ -1,7 +1,9 @@
+import { GenerationStepData } from "@squib/db"
 import CHARACTER_GEN_CONFIG, { LLMProvider } from "../character-gen-config"
 import { RettiwtScrapeResult } from "../scraping/scrapeTwitterAccounts"
 import callLLMWithRetry from "../utils/callLLMWithRetry"
 import getModelApi from "../utils/getModelApi"
+import updateDbProgress from "../utils/updateDbProgress"
 
 export type FilteredTweet = {
   username: string
@@ -15,20 +17,15 @@ export default async function filterTweetsWithLLM(
 ) {
   try {
     const startTime = new Date()
+    // make sure that atleast 1 user has more than 25 tweets
+
     console.log(
       `[Filtering Tweets] Starting tweet filtering process using ${CHARACTER_GEN_CONFIG.llmProvider}...`
     )
-    const { data: selectedTweetsData, error } = await selectRelevantPosts(
+    const { data: selectedTweetsData, errors } = await selectRelevantPosts(
       tweets,
       CHARACTER_GEN_CONFIG.llmProvider
     )
-
-    if (error) {
-      return {
-        data: null,
-        error: error,
-      }
-    }
 
     // Combine the original user data with their selected tweets
     const result = tweets.map((user, index) => ({
@@ -47,12 +44,12 @@ export default async function filterTweetsWithLLM(
 
     return {
       data: result as FilteredTweet[],
-      error: null,
+      errors: errors,
     }
   } catch (error) {
     return {
       data: null,
-      error: error instanceof Error ? error.message : "Unknown error",
+      errors: [error instanceof Error ? error.message : "Unknown error"],
     }
   }
 }
@@ -61,6 +58,7 @@ async function selectRelevantPosts(
   twitterScrapeResults: RettiwtScrapeResult[],
   provider: LLMProvider
 ) {
+  const errors: string[] = []
   try {
     const { data: client, error: clientError } = await getModelApi(provider)
     if (clientError || !client) {
@@ -70,12 +68,9 @@ async function selectRelevantPosts(
       )
       return {
         data: [],
-        error: clientError,
+        errors: ["Failed to filter"],
       }
     }
-
-    const maxTimeout = CHARACTER_GEN_CONFIG.maxTimeout
-    const maxRetries = CHARACTER_GEN_CONFIG.maxRetries
 
     const allSelectedTweets: string[][] = []
 
@@ -87,6 +82,7 @@ async function selectRelevantPosts(
         console.log(
           `[Filtering Tweets] No content strings found for user: ${username}`
         )
+        errors.push(`Not enough data for @${username}`)
         allSelectedTweets.push([])
         continue
       }
@@ -115,9 +111,9 @@ async function selectRelevantPosts(
 
       for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
         const group = groups[groupIndex]
-        let groupProcessed = false
-        let attempts = 0
         const maxAttempts = 3
+        let attempts = 0
+        let groupProcessed = false
 
         while (!groupProcessed && attempts < maxAttempts) {
           try {
@@ -156,34 +152,28 @@ async function selectRelevantPosts(
               .map((num: string) => parseInt(num.trim()) - 1) // Convert to 0-based indexing
               .filter((index: number) => index >= 0 && index < 25) // Validate indices
 
-            // Validate that we got exactly 5 valid indices
-            if (indices.length === 5) {
-              // Add the selected tweets to the user's collection
-              indices.forEach((index: number) => {
-                if (group[index]) {
-                  userSelectedTweets.push(group[index])
-                }
-              })
-              groupProcessed = true
-            } else {
+            if (indices.length !== 5) {
               throw new Error(
-                `Invalid response format: expected 5 indices, got ${selectedIndices} from model`
+                `Invalid response format: expected 5 indices, got ${indices.length} from model`
               )
             }
+            indices.forEach((index: number) => {
+              if (group[index]) {
+                userSelectedTweets.push(group[index])
+              }
+            })
+            groupProcessed = true
           } catch (error) {
             if (attempts >= maxAttempts) {
-              console.error(
-                `[Filtering Tweets] Failed to process group ${groupIndex + 1} for user ${username}, after ${maxAttempts} attempts, skipping this group`
-              )
+              errors.push(`Failed to process data for @${username}`)
               continue
             }
             console.error(
               `[Filtering Tweets] Error processing group ${groupIndex + 1} for user ${username}, attempt ${attempts}/${maxAttempts}:`,
               error
             )
-
-            // Wait 2 seconds before retrying
-            await new Promise((resolve) => setTimeout(resolve, 2000))
+            // Wait 5 seconds before retrying
+            await new Promise((resolve) => setTimeout(resolve, 5000))
           }
         }
       }
@@ -193,16 +183,21 @@ async function selectRelevantPosts(
 
     return {
       data: allSelectedTweets,
-      error: null,
+      errors: errors,
     }
   } catch (error) {
     console.error(
       `[Filtering Tweets] Error in selectRelevantPosts using ${provider}:`,
       error
     )
+    errors.push(
+      error instanceof Error
+        ? error.message
+        : "Unknown error in selectRelevantPosts"
+    )
     return {
       data: [],
-      error: error instanceof Error ? error.message : "Unknown error",
+      errors: errors as string[],
     }
   }
 }

@@ -54,7 +54,7 @@ export const generationStatusEnum = pgEnum("generation_status", [
 
 export type ScrapingStepData = {
   name: string
-  error: string | null
+  error: string | null | string[]
   progress: number
 }
 
@@ -72,6 +72,11 @@ export type GenerationStepData = {
   }
   scrapingLinkedIn: {
     data: ScrapingStepData[] // has 2 items
+    totalProgress: number
+    isSkipping: boolean
+  }
+  parseFiles: {
+    data: ScrapingStepData[]
     totalProgress: number
     isSkipping: boolean
   }
@@ -157,6 +162,10 @@ export const onboardingTable = pgTable("onboarding", {
     .notNull()
     .default([]),
   websites: text("websites").array().notNull().default([]),
+  referenceFiles: jsonb("reference_files")
+    .$type<BusinessFile[]>()
+    .notNull()
+    .default([]),
   linkedinUrl: text("linkedin_url"),
   additionalReferencesInfo: text("additional_references_info"), // Anything else you would like your persona to know?
 
@@ -173,10 +182,6 @@ export const onboardingTable = pgTable("onboarding", {
     .default({} as GenerationStepData),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
-  referenceFiles: jsonb("reference_files")
-    .$type<BusinessFile[]>()
-    .notNull()
-    .default([]),
 
   notifyUserOnComplete: boolean("notify_user_on_complete")
     .notNull()
