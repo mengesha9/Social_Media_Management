@@ -155,7 +155,9 @@ export default function PersonalVsTeamComparison({
           const userValue = item[userName]
           const teamValue = item["Team Average"]
           const isHigherBetter = !item.metric.includes("Filler Words")
-          const isPerformingWell = isHigherBetter ? userValue > teamValue : userValue < teamValue
+          const userValueNum = typeof userValue === 'string' ? parseFloat(userValue) : userValue
+          const teamValueNum = typeof teamValue === 'string' ? parseFloat(teamValue) : teamValue
+          const isPerformingWell = isHigherBetter ? userValueNum > teamValueNum : userValueNum < teamValueNum
           
           return (
             <div key={index} className="text-center p-2 bg-gray-50 rounded">
