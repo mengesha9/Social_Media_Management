@@ -1,1 +1,0 @@
-ALTER TABLE "onboarding" ADD COLUMN "refinement_count" integer DEFAULT 0 NOT NULL;

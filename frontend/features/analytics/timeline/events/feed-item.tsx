@@ -33,6 +33,11 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
 
   const isNewAction = newActionId !== null ? newActionId === action.id : null
 
+  if (action.type === "quote") {
+    // TODO: Fix this
+    return null
+  }
+
   return (
     <div
       className={`${isNewAction === true ? `${styles.timelineItem} border-primary/50 bg-primary/10` : "border-transparent bg-transparent"} rounded-lg border p-2 transition-colors delay-500 duration-500 ${isNewAction === false && styles.timelineItemToMove} flex gap-4`}
@@ -59,6 +64,7 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
             }}
           />
         )}
+
         {action.type === "reply" && (
           <>
             <FeedItemContent
