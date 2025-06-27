@@ -2,7 +2,6 @@ import { Router } from "express";
 import HubSpotService from "./hubspot/hubspot-service";
 import ClaudeService from "./claude/claude-service";
 import { SlackService } from "./slack/slack-service";
-import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
 import TaskCheckService from "./task-check-service";
@@ -144,10 +143,6 @@ router.post("/process-meeting", async (req, res) => {
             },
           });
         }
-
-        console.log(
-          "✅ Successfully fetched full meeting data from Fireflies API"
-        );
       } else {
         console.warn(
           "⚠️ Fireflies service not available - cannot fetch meeting data"
@@ -168,80 +163,58 @@ router.post("/process-meeting", async (req, res) => {
     } else {
       // We already have full data in the webhook
       firefliesData = data;
+      console.log(
+        "🔥 Raw Fireflies data received in webhook:",
+        JSON.stringify(firefliesData, null, 2)
+      );
     }
 
-    // Check if this is an internal meeting before processing
-    const isInternal = PromptFactory.isInternalMeeting(firefliesData);
-
-    if (isInternal) {
-      // Still analyze with Claude to get participant names
-      const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
-
-      // Send to Slack if service is available
-      if (slackService) {
-        const slackResult = await slackService.sendInternalMeetingNotification(
-          firefliesData,
-          claudeAnalysis
-        );
-        if (!slackResult.success) {
-          console.error(
-            "❌ Failed to send Slack notification:",
-            slackResult.error
-          );
-        }
-      } else {
-        console.warn("⚠️ Slack service not available, skipping notification");
-      }
-
-      return res.status(200).json({
-        success: true,
-        message: "Internal meeting processed and sent to Slack",
-        data: {
-          meetingId,
-          eventType,
-          isInternal: true,
-          processedAt: new Date().toISOString(),
-          claudeAnalysis,
-        },
-      });
-    }
-
+    // Let Claude analyze the meeting to determine if it's internal or external
     const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
     if (!claudeAnalysis) {
       console.log(
-        "⚠️ Claude analysis failed - proceeding with basic processing"
+        "⚠️ Claude analysis failed - treating as external meeting for safety"
       );
-    }
+      // Continue with HubSpot processing as fallback
+    } else {
+      // Check if Claude detected this as internal
+      if (claudeAnalysis.flow_stage === "Internal") {
+        console.log("🏢 Claude detected internal meeting - sending to Slack");
 
-    // Check if Claude detected this as internal (double-check)
-    if (claudeAnalysis && claudeAnalysis.flow_stage === "Internal") {
-      // Send to Slack if service is available
-      if (slackService) {
-        const slackResult = await slackService.sendInternalMeetingNotification(
-          firefliesData,
-          claudeAnalysis
-        );
-        if (!slackResult.success) {
-          console.error(
-            "❌ Failed to send Slack notification:",
-            slackResult.error
-          );
+        // Send to Slack if service is available
+        if (slackService) {
+          const slackResult =
+            await slackService.sendInternalMeetingNotification(
+              firefliesData,
+              claudeAnalysis
+            );
+          if (!slackResult.success) {
+            console.error(
+              "❌ Failed to send Slack notification:",
+              slackResult.error
+            );
+          }
+        } else {
+          console.warn("⚠️ Slack service not available, skipping notification");
         }
-      } else {
-        console.warn("⚠️ Slack service not available, skipping notification");
+
+        return res.status(200).json({
+          success: true,
+          message: "Internal meeting processed and sent to Slack",
+          data: {
+            meetingId,
+            eventType,
+            isInternal: true,
+            processedAt: new Date().toISOString(),
+            claudeAnalysis,
+          },
+        });
       }
-      return res.status(200).json({
-        success: true,
-        message: "Internal meeting processed and sent to Slack",
-        data: {
-          meetingId,
-          eventType,
-          isInternal: true,
-          processedAt: new Date().toISOString(),
-          claudeAnalysis,
-        },
-      });
+
+      console.log(
+        "🌐 Claude detected external meeting - processing with HubSpot"
+      );
     }
 
     const hubspotResult = await hubspotService.processFirefliesData(

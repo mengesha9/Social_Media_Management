@@ -10,6 +10,8 @@ MEETING DATA:
 - Title: ${data.transcript.title}
 - Duration: ${Math.round(data.transcript.duration)} minutes
 - Emails found: ${emails.join(", ")}
+- Organizer email: ${data.transcript.organizer_email}
+- Host email: ${data.transcript.host_email}
 
 MEETING SUMMARY:
 ${data.transcript.summary.gist}
