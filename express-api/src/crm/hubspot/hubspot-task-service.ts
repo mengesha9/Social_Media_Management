@@ -1,17 +1,17 @@
-import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
-import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db";
+import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt"
+import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db"
 
 interface HubSpotTask {
   properties: {
-    hs_task_subject: string;
-    hs_task_body?: string;
-    hs_task_type: string;
-    hs_task_priority: string;
-    hs_task_status: string;
-    hs_timestamp: string;
-    hubspot_owner_id?: string;
-    hs_task_reminders?: string;
-  };
+    hs_task_subject: string
+    hs_task_body?: string
+    hs_task_type: string
+    hs_task_priority: string
+    hs_task_status: string
+    hs_timestamp: string
+    hubspot_owner_id?: string
+    hs_task_reminders?: string
+  }
   associations?: Array<{
     to: {
       id: string
@@ -77,11 +77,11 @@ class HubSpotTaskService {
       const response = await fetch(url, options)
 
       if (!response.ok) {
-        const errorText = await response.text();
+        const errorText = await response.text()
 
         // Handle 404s more gracefully when expected
         if (response.status === 404 && suppressNotFoundErrors) {
-          throw new Error(`NOT_FOUND`);
+          throw new Error(`NOT_FOUND`)
         }
 
         console.error(
@@ -98,10 +98,10 @@ class HubSpotTaskService {
     } catch (error) {
       // Don't log NOT_FOUND errors as they're expected
       if (error instanceof Error && error.message === "NOT_FOUND") {
-        throw error;
+        throw error
       }
-      console.error("HubSpot API request failed:", error);
-      throw error;
+      console.error("HubSpot API request failed:", error)
+      throw error
     }
   }
 
@@ -306,10 +306,10 @@ Task Details:
   // Track notified tasks to prevent duplicates
   async markTaskAsNotified(taskId: string): Promise<boolean> {
     try {
-      console.log(`🔄 Attempting to mark task ${taskId} as notified...`);
+      console.log(`🔄 Attempting to mark task ${taskId} as notified...`)
 
       // Log the insert attempt
-      console.log(`📝 Inserting task ${taskId} into notified_tasks table...`);
+      console.log(`📝 Inserting task ${taskId} into notified_tasks table...`)
 
       // Insert the task into the database
       const insertResult = await db
@@ -318,56 +318,56 @@ Task Details:
           taskId,
         })
         .onConflictDoNothing()
-        .returning();
+        .returning()
 
       // Log the result
       if (insertResult && insertResult.length > 0) {
         console.log(
           `✅ Successfully inserted task ${taskId} into notified_tasks:`,
           insertResult[0]
-        );
+        )
       } else {
         console.log(
           `⚠️ Task ${taskId} was not inserted (may already exist in notified_tasks)`
-        );
+        )
       }
 
       // Clean up old entries (older than 7 days)
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
       console.log(
         `🧹 Cleaning up notified_tasks entries older than ${sevenDaysAgo.toISOString()}`
-      );
+      )
 
       const deleteResult = await db
         .delete(notifiedTasksTable)
         .where(lt(notifiedTasksTable.notifiedAt, sevenDaysAgo))
-        .returning();
+        .returning()
 
       if (deleteResult && deleteResult.length > 0) {
         console.log(
           `🗑️ Deleted ${deleteResult.length} old entries from notified_tasks`
-        );
+        )
       }
 
-      console.log(`✅ Successfully marked task ${taskId} as notified`);
-      return true;
+      console.log(`✅ Successfully marked task ${taskId} as notified`)
+      return true
     } catch (error) {
-      console.error("❌ Failed to mark task as notified:", error);
+      console.error("❌ Failed to mark task as notified:", error)
       console.error("Error details:", {
         taskId,
         errorMessage: error instanceof Error ? error.message : "Unknown error",
         errorStack: error instanceof Error ? error.stack : undefined,
         errorName: error instanceof Error ? error.name : undefined,
-      });
+      })
 
       // Check if it's a database connection error
       if (error instanceof Error && error.message.includes("relation")) {
         console.error(
           "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
-        );
+        )
       }
 
-      return false;
+      return false
     }
   }
 
@@ -377,29 +377,29 @@ Task Details:
         .select()
         .from(notifiedTasksTable)
         .where(eq(notifiedTasksTable.taskId, taskId))
-        .limit(1);
+        .limit(1)
 
-      const hasBeenNotified = result.length > 0;
+      const hasBeenNotified = result.length > 0
 
-      return hasBeenNotified;
+      return hasBeenNotified
     } catch (error) {
-      console.error("❌ Failed to check if task has been notified:", error);
+      console.error("❌ Failed to check if task has been notified:", error)
       console.error("Error details:", {
         taskId,
         errorMessage: error instanceof Error ? error.message : "Unknown error",
         errorStack: error instanceof Error ? error.stack : undefined,
         errorName: error instanceof Error ? error.name : undefined,
-      });
+      })
 
       // Check if it's a database connection error
       if (error instanceof Error && error.message.includes("relation")) {
         console.error(
           "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
-        );
+        )
       }
 
       // Return false to allow the notification to proceed in case of database errors
-      return false;
+      return false
     }
   }
 
@@ -412,7 +412,7 @@ Task Details:
       for (const task of allDueTasks) {
         const alreadyNotified = await this.hasTaskBeenNotified(task.taskId)
         if (!alreadyNotified) {
-          notYetNotified.push(task);
+          notYetNotified.push(task)
         }
       }
 
@@ -426,9 +426,9 @@ Task Details:
   // NEW METHOD: Get due tasks directly from HubSpot API
   async getDueTasksFromHubSpot(): Promise<TaskScheduleData[]> {
     try {
-      const now = Date.now();
-      const fiveMinutesAgo = now - 5 * 60 * 1000;
-      const fiveMinutesFromNow = now + 5 * 60 * 1000;
+      const now = Date.now()
+      const fiveMinutesAgo = now - 5 * 60 * 1000
+      const fiveMinutesFromNow = now + 5 * 60 * 1000
 
       // Get tasks from HubSpot that are due within the next 5 minutes
       const dueTasks = await this.getTasksByReminder(
@@ -437,7 +437,7 @@ Task Details:
       )
 
       if (dueTasks.length === 0) {
-        return [];
+        return []
       }
 
       // Convert HubSpot tasks to TaskScheduleData format
@@ -457,7 +457,7 @@ Task Details:
                 "GET",
                 undefined,
                 true // Suppress 404 errors for contact lookup
-              );
+              )
               if (contactResponse.properties?.email) {
                 contactEmails.push(contactResponse.properties.email)
               }
@@ -511,15 +511,15 @@ Task Details:
   // Simplified method that checks HubSpot
   async getAllDueTasks(): Promise<TaskScheduleData[]> {
     try {
-      console.log("🔍 Checking for due tasks from HubSpot...");
+      console.log("🔍 Checking for due tasks from HubSpot...")
 
       // Get tasks only from HubSpot API
-      const hubspotTasks = await this.getDueTasksFromHubSpot();
+      const hubspotTasks = await this.getDueTasksFromHubSpot()
 
-      console.log(`Found ${hubspotTasks.length} HubSpot tasks`);
-      console.log(`Total unique due tasks: ${hubspotTasks.length}`);
+      console.log(`Found ${hubspotTasks.length} HubSpot tasks`)
+      console.log(`Total unique due tasks: ${hubspotTasks.length}`)
 
-      return hubspotTasks;
+      return hubspotTasks
     } catch (error) {
       console.error("Failed to get all due tasks:", error)
       return []

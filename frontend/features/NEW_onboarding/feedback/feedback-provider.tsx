@@ -28,6 +28,8 @@ const FeedbackContext = createContext<{
     id: string
   ) => void
   user: UserInfoWithOnboarding
+  refinementCount: number
+  setRefinementCount: (count: number) => void
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
@@ -39,6 +41,8 @@ const FeedbackContext = createContext<{
   handleSetFormStep: () => {},
   handleItemStateChange: () => {},
   user: {} as UserInfoWithOnboarding,
+  refinementCount: 0,
+  setRefinementCount: () => {},
 })
 
 const stepMap = {
@@ -63,6 +67,9 @@ export function FeedbackProvider({
   const [isRefining, setIsRefining] = useState(
     user.onboarding.generationStatus === "refining"
   )
+  const [refinementCount, setRefinementCount] = useState(
+    user.onboarding.refinementCount
+  )
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -77,6 +84,21 @@ export function FeedbackProvider({
             JSON.parse(storedData)
           )
           if (parsedData.success) {
+            // check if we have new values
+            if (user.postFeedbackDisplay.length > 0) {
+              // check if any of the ids have changed
+              const newIds = user.postFeedbackDisplay.map((post) => post.id)
+              const oldIds = parsedData.data.map((post) => post.id)
+              const idsChanged = !newIds.every(
+                (id, index) => id === oldIds[index]
+              )
+              if (idsChanged) {
+                // remove the old values from localstorage
+                localStorage.removeItem("feedback-form-data")
+                loadFromDb()
+                return
+              }
+            }
             setFullFeedbackState(parsedData.data)
             setDidValuesLoad(true)
           }
@@ -183,6 +205,8 @@ export function FeedbackProvider({
         handleSetFormStep,
         handleItemStateChange,
         user,
+        refinementCount,
+        setRefinementCount,
       }}
     >
       {children}

@@ -1,6 +1,5 @@
 "use client"
 import React, { useState } from "react"
-import AdminPanel from "./admin-panel"
 import { Button } from "@/components/ui/button"
 import { ChevronRightIcon, WrenchIcon } from "lucide-react"
 import { UserInfo } from "@/types/user"

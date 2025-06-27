@@ -517,6 +517,7 @@ const startAgents = async (options: {
   const serverPort = await findNextAvailablePort(desiredPort);
 
   process.env.SERVER_PORT = serverPort.toString();
+  logger.info(`WE MADE THISC HANGE: ${serverPort}`);
 
   // Try to find a project or plugin in the current directory
   let isProject = false;

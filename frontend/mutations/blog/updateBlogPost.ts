@@ -1,8 +1,7 @@
 "use server"
 
-import { db, blogTable } from "@squib/db"
+import { db, blogTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 const updateBlogPostSchema = z.object({

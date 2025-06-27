@@ -13,20 +13,22 @@ import (
 
 type ElizaService struct {
 	elizaSecret string
+	elizaApiUrl string
 }
 
-func NewElizaService(elizaSecret string) *ElizaService {
+func NewElizaService(elizaSecret string, elizaApiUrl string) *ElizaService {
 	return &ElizaService{
 		elizaSecret: elizaSecret,
+		elizaApiUrl: elizaApiUrl,
 	}
 }
 
 func (s *ElizaService) GetAgentStatus(agentIDs []string, userID string) ([]byte, error) {
 	var url string
 	if userID != "" {
-		url = fmt.Sprintf("%s?userId=%s", string(models.Status), userID)
+		url = fmt.Sprintf("%s/api/agents/agent-status?userId=%s", s.elizaApiUrl, userID)
 	} else {
-		url = fmt.Sprintf("%s?agentIds=%s", string(models.Status), strings.Join(agentIDs, ","))
+		url = fmt.Sprintf("%s/api/agents/agent-status?agentIds=%s", s.elizaApiUrl, strings.Join(agentIDs, ","))
 	}
 	request, err := http.NewRequest("GET", url, nil)
 	if err != nil {
@@ -62,7 +64,7 @@ func (s *ElizaService) CreateAgent(character *models.ElizaV2Character) ([]byte, 
 		return nil, err
 	}
 
-	request, err := http.NewRequest("POST", string(models.CreateAgent), bytes.NewBuffer(jsonData))
+	request, err := http.NewRequest("POST", fmt.Sprintf("%s/api/agents", s.elizaApiUrl), bytes.NewBuffer(jsonData))
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +101,7 @@ func (s *ElizaService) CreateAgent(character *models.ElizaV2Character) ([]byte, 
 }
 
 func (s *ElizaService) DeleteAgent(agentID string) error {
-	url := fmt.Sprintf("%s%s", string(models.DeleteAgent), agentID)
+	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("DELETE", url, nil)
 	if err != nil {
 		return err
@@ -122,7 +124,7 @@ func (s *ElizaService) DeleteAgent(agentID string) error {
 }
 
 func (s *ElizaService) StartAgent(agentID string) error {
-	url := fmt.Sprintf("%s%s", string(models.Start), agentID)
+	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err
@@ -156,7 +158,7 @@ func (s *ElizaService) StartAgent(agentID string) error {
 }
 
 func (s *ElizaService) StopAgent(agentID string) error {
-	url := fmt.Sprintf("%s%s", string(models.Stop), agentID)
+	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("PUT", url, nil)
 	if err != nil {
 		return err
@@ -194,7 +196,7 @@ func (s *ElizaService) StopAgent(agentID string) error {
 }
 
 func (s *ElizaService) ApproveAction(actionID string) error {
-	url := fmt.Sprintf("%s%s", string(models.ApproveAction), actionID)
+	url := fmt.Sprintf("%s/api/agents/approve-action/%s", s.elizaApiUrl, actionID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err

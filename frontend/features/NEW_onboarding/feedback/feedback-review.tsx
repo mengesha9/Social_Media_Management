@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button"
 import React, { useState } from "react"
 import useFeedback from "./feedback-provider"
 import { Separator } from "@/components/ui/separator"
-import { CheckIcon, ChevronLeftIcon, XIcon } from "lucide-react"
-import FeedbackReviewModal from "./feedback-review-modal"
+import { CheckIcon, ChevronLeftIcon } from "lucide-react"
 import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
 import { toast } from "@/utils/toast"
 import {
@@ -13,10 +12,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import FeedbackDialogContent from "./feedback-dialog-content"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep } = useFeedback()
+  const {
+    fullFeedbackState,
+    setIsRefining,
+    handleSetFormStep,
+    refinementCount,
+  } = useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -74,11 +80,9 @@ export default function FeedbackReview() {
             Back
           </Button>
           {itemsPending.length === 0 ? (
-            <FeedbackReviewModal>
-              <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
-                Refine Persona
-              </Button>
-            </FeedbackReviewModal>
+            <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
+              Refine Persona
+            </Button>
           ) : (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -92,6 +96,16 @@ export default function FeedbackReview() {
                 </p>
               </TooltipContent>
             </Tooltip>
+          )}
+          {refinementCount > 0 && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>Complete Refinement</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <FeedbackDialogContent />
+              </DialogContent>
+            </Dialog>
           )}
         </div>
       </div>

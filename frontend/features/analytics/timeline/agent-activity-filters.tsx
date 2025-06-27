@@ -71,27 +71,29 @@ const StatusFilters = ({ view }: { view: "mobile" | "desktop" }) => {
       className={`${view === "mobile" && "animate-pop-up-in"} group`}
       style={{ animationDelay: "0.22s" }}
     >
-      <AccordionTrigger asChild>
-        <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
-          <div className="flex items-center gap-2">
-            <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
-            <h2 className="text-base font-semibold">Status</h2>
+      <AccordionTrigger>
+        <div>
+          <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
+            <div className="flex items-center gap-2">
+              <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
+              <h2 className="text-base font-semibold">Status</h2>
+            </div>
+            {changedFilters.length > 0 && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleFiltersChange({
+                    ...filters,
+                    status: statusFilterOptions,
+                  })
+                }}
+                className="text-muted-foreground bg-accent hover:text-foreground hover:bg-border flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors duration-75"
+              >
+                <XCircleIcon className="h-4 w-4" />
+                {changedFilters.length}
+              </button>
+            )}
           </div>
-          {changedFilters.length > 0 && (
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                handleFiltersChange({
-                  ...filters,
-                  status: statusFilterOptions,
-                })
-              }}
-              className="text-muted-foreground bg-accent hover:text-foreground hover:bg-border flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors duration-75"
-            >
-              <XCircleIcon className="h-4 w-4" />
-              {changedFilters.length}
-            </button>
-          )}
         </div>
       </AccordionTrigger>
       <AccordionContent>
@@ -140,28 +142,30 @@ const DateFilters = ({ view }: { view: "mobile" | "desktop" }) => {
       className={`${view === "mobile" && "animate-pop-up-in"} group`}
       style={{ animationDelay: "0.26s" }}
     >
-      <AccordionTrigger asChild>
-        <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
-          <div className="flex items-center gap-2">
-            <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
-            <h2 className="text-base font-semibold">Dates</h2>
+      <AccordionTrigger>
+        <div>
+          <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
+            <div className="flex items-center gap-2">
+              <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
+              <h2 className="text-base font-semibold">Dates</h2>
+            </div>
+            {changedFilters.length > 0 && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleFiltersChange({
+                    ...filters,
+                    startDate: undefined,
+                    endDate: undefined,
+                  })
+                }}
+                className="text-muted-foreground bg-accent hover:text-foreground hover:bg-border flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors duration-75"
+              >
+                <XCircleIcon className="h-4 w-4" />
+                {changedFilters.length}
+              </button>
+            )}
           </div>
-          {changedFilters.length > 0 && (
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                handleFiltersChange({
-                  ...filters,
-                  startDate: undefined,
-                  endDate: undefined,
-                })
-              }}
-              className="text-muted-foreground bg-accent hover:text-foreground hover:bg-border flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors duration-75"
-            >
-              <XCircleIcon className="h-4 w-4" />
-              {changedFilters.length}
-            </button>
-          )}
         </div>
       </AccordionTrigger>
       <AccordionContent>
@@ -356,7 +360,7 @@ function AgentActivitySort({ view }: { view: "mobile" | "desktop" }) {
       className={`${view === "mobile" && "animate-pop-up-in"} group`}
       style={{ animationDelay: "0.3s" }}
     >
-      <AccordionTrigger asChild>
+      <AccordionTrigger>
         <div className="hover:text-foreground hover:bg-accent text-muted-foreground group-data-[state=open]:text-foreground flex cursor-pointer items-center justify-between rounded-md px-2 transition-colors duration-75">
           <div className="flex items-center gap-2">
             <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />

@@ -517,9 +517,6 @@ export default async function refineCharacterFile(
       const postsResult = await generatePosts(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalPostLength[0],
           data.user.onboarding.typicalPostLength[1],
@@ -529,9 +526,6 @@ export default async function refineCharacterFile(
       const repliesResult = await generateReplies(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalReplyLength[0],
           data.user.onboarding.typicalReplyLength[1],
@@ -541,15 +535,15 @@ export default async function refineCharacterFile(
         Math.random() * 0.08 + 0.16
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (!postsResult.data || !repliesResult.data) {
+      if (postsResult.length === 0 || repliesResult.length === 0) {
         console.error(
           `[Refine Character File] Failed to generate content for iteration ${i + 1}`
         )
         continue
       }
 
-      const generatedPosts = postsResult.data.map((p) => p.post)
-      const generatedReplies = repliesResult.data.map((r) => r.reply)
+      const generatedPosts = postsResult.map((p) => p.post)
+      const generatedReplies = repliesResult.map((r) => r.reply)
 
       // Score the generated content
       console.log(
@@ -625,9 +619,6 @@ export default async function refineCharacterFile(
       const improvedPostsResult = await generatePosts(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalPostLength[0],
           data.user.onboarding.typicalPostLength[1],
@@ -637,9 +628,6 @@ export default async function refineCharacterFile(
       const improvedRepliesResult = await generateReplies(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalReplyLength[0],
           data.user.onboarding.typicalReplyLength[1],
@@ -650,15 +638,18 @@ export default async function refineCharacterFile(
         Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (!improvedPostsResult.data || !improvedRepliesResult.data) {
+      if (
+        improvedPostsResult.length === 0 ||
+        improvedRepliesResult.length === 0
+      ) {
         console.error(
           `[Refine Character File] Failed to generate improved content for iteration ${i + 1}`
         )
         continue
       }
 
-      const improvedPosts = improvedPostsResult.data.map((p) => p.post)
-      const improvedReplies = improvedRepliesResult.data.map((r) => r.reply)
+      const improvedPosts = improvedPostsResult.map((p) => p.post)
+      const improvedReplies = improvedRepliesResult.map((r) => r.reply)
 
       // Score the improved content
       const afterScore = await scoreGeneratedContent(

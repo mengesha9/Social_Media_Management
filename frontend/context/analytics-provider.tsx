@@ -6,8 +6,6 @@ import {
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
-import { updateAgentBehaviorLimits } from "@/mutations/agent/updateAgentBehaviorLimits"
-import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 import { ActionApprovalStates, ActionInfo, FullAgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -21,7 +19,6 @@ import {
   useState,
 } from "react"
 import { DateRange } from "react-day-picker"
-import { z } from "zod"
 
 export type TimeFilter = "7day" | "14day" | "30day"
 

@@ -26,6 +26,7 @@ const SCHEMA_ROUTES = [
 
   "./src/schema/onboarding/onboarding-schema.ts",
   "./src/schema/admin-dashboard/fireflies-schema.ts",
+  "./src/schema/tracking/agent-feedback-schema.ts",
 ]
 
 export default defineConfig({

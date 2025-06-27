@@ -100,7 +100,7 @@ export function zodSchemaToString(schema: z.ZodTypeAny): string {
 
       case "ZodEnum":
         const enumValues = schema._def.values
-        return enumValues[0]
+        return `${enumValues.map((value: string) => `"${value}"`).join(" | ")}`
 
       case "ZodLiteral":
         return schema._def.value
@@ -151,12 +151,13 @@ export default async function callLLMWithRetry<T>(
   data: {
     maxTokens?: number
     systemPrompt?: string
+    maxTimeout?: number
     zodSchema?: ZodSchema<T>
   } = {
     maxTokens: 2000,
   }
 ): Promise<T | null> {
-  const maxTimeout = CHARACTER_GEN_CONFIG.maxTimeout
+  const maxTimeout = data.maxTimeout || CHARACTER_GEN_CONFIG.maxTimeout
   const maxRetries = CHARACTER_GEN_CONFIG.maxRetries
   if (data.zodSchema && !data.systemPrompt) {
     data.systemPrompt = `ONLY RESPOND WITH A VALID JSON OBJECT. Do not include any other text, formatting, or explanation. Format: ${zodSchemaToString(data.zodSchema)}`
@@ -198,10 +199,14 @@ export default async function callLLMWithRetry<T>(
         console.error(`[Call LLM] Failed after ${maxRetries} retries`)
         return null
       }
-      console.error(
-        `[Call LLM] LLM call attempt ${retryCount} failed with response: `,
-        response
-      )
+      if (error instanceof Error && error.message === "Timeout") {
+        console.error(`[Call LLM] Timeout after ${maxTimeout}ms`)
+      } else {
+        console.error(
+          `[Call LLM] LLM call attempt ${retryCount} failed with response: `,
+          response
+        )
+      }
 
       await new Promise((resolve) => setTimeout(resolve, 5000))
     }

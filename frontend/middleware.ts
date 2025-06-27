@@ -68,10 +68,12 @@ export async function middleware(request: NextRequest) {
       new URL("/accounts/sign-in?redirectTo=" + request.url, request.url)
     )
   } else {
-    // admin users can go anywhere
-    if (user.data.user?.email === "admin@heysquib.com") {
-      return response
-    }
+    // if (
+    //   user.data.user?.email?.endsWith("@heysquib.com") &&
+    //   user.data.user.user_metadata.email_verified === true
+    // ) {
+    //   return response
+    // }
 
     const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
 
@@ -104,9 +106,9 @@ export async function middleware(request: NextRequest) {
       }
     }
     if (pendingAccess === 3) {
-      if (!request.nextUrl.pathname.startsWith("/dashboard/curation")) {
+      if (!request.nextUrl.pathname.startsWith("/onboarding/configure")) {
         return NextResponse.redirect(
-          new URL("/dashboard/curation", request.url)
+          new URL("/onboarding/configure", request.url)
         )
       } else {
         return response

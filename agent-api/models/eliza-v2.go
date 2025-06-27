@@ -1,17 +1,5 @@
 package models
 
-type ElizaEndpoint string
-
-const (
-	Status        ElizaEndpoint = "http://eliza-v2:3000/api/agents/agent-status"
-	CreateAgent   ElizaEndpoint = "http://eliza-v2:3000/api/agents"
-	DeleteAgent   ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
-	UpdateAgent   ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
-	Start         ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
-	Stop          ElizaEndpoint = "http://eliza-v2:3000/api/agents/"
-	ApproveAction ElizaEndpoint = "http://eliza-v2:3000/api/agents/approve-action/"
-)
-
 type ElizaV2Settings struct {
 	UserID          string `json:"USER_ID"`
 	Model           string `json:"model"`

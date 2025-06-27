@@ -242,7 +242,10 @@ export default function GenerationCheckClient({
               <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   Finished at:{" "}
-                  {format(generationData.startedAt, "MMM d, yyyy h:mm a")}
+                  {format(
+                    new Date(generationData.finishedAt),
+                    "MMM d, yyyy h:mm a"
+                  )}
                 </span>
               </div>
             )}

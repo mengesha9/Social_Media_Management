@@ -218,7 +218,7 @@ export class AgentServer {
           status: 'ok',
           message: 'Eliza Agent Server is running',
           timestamp: new Date().toISOString(),
-          agents: this.agents.size
+          agents: this.agents.size,
         });
       });
 

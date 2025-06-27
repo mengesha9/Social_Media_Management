@@ -1,5 +1,3 @@
-"use client"
-
 import { UserInfoWithPostFeedbackDisplay } from "@/types/user"
 import { FeedbackProvider } from "./feedback-provider"
 import SquibIcon from "@/components/interface/squib-icon"

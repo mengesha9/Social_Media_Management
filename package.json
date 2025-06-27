@@ -3,7 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.11.0",
   "scripts": {
-    "dev": "concurrently --kill-others --names \"frontend,express,agent,stripe\" \"pnpm --filter=frontend run dev --port 3001\" \"pnpm --filter=express-api run dev\" \"cd agent-api && go run main.go\" \"stripe listen --forward-to http://localhost:8080/stripe/webhook\""
+    "dev": "concurrently --kill-others --names \"frontend,express-api,agent-api,stripe-cli\" \"pnpm --filter=frontend run dev --port 3001\" \"pnpm --filter=express-api run dev\" \"cd agent-api && go run main.go\" \"stripe listen --forward-to http://localhost:8080/stripe/webhook\"",
+    "db-update": "cd packages/db && npx drizzle-kit generate && pnpm build && cd ../../frontend && supabase migration up",
+    "db-reset": "cd ./frontend && supabase db reset"
   },
   "engines": {
     "node": ">=20.0.0",
@@ -11,8 +13,7 @@
   },
   "workspaces": [
     "packages/*",
-    "frontend",
-    "eliza-v2/packages/*"
+    "frontend"
   ],
   "dependencies": {
     "mammoth": "^1.9.1",

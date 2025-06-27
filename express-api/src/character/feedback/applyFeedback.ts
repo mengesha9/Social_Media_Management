@@ -1,7 +1,6 @@
 import {
   charactersTable,
   InferSelectModel,
-  postFeedbackTable,
   usersTable,
   db,
   eq,
@@ -16,6 +15,7 @@ import generatePosts from "../NEW_generation/posts/generatePosts"
 import generateReplies from "../NEW_generation/posts/generateReplies"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
+import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -74,8 +74,6 @@ const postValidationSchema = z.object({
       severity: z.enum(["low", "medium", "high"]),
     })
   ),
-  passRate: z.number(),
-  totalPosts: z.number(),
   summary: z.string(),
 })
 
@@ -257,25 +255,31 @@ ${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
 4. **BE SPECIFIC**: Vague rules lead to inconsistent behavior
 
 ## Example Approaches:
-- Instead of "don't talk about crypto" → Remove crypto from topics, add "focuses on practical technology applications"
-- Instead of "less technical" → Add style rule "uses accessible language for general audiences"
-- Instead of "more humor" → Add adjective "witty", update style with "incorporates light humor"
+- Instead of "don't talk about crypto", Remove crypto from topics, add "focuses on practical technology applications"
+- Instead of "less technical", Add style rule "uses accessible language for general audiences"
+- Instead of "more humor", Add adjective "witty", update style with "incorporates light humor"
 
 Return the complete updated character file and a list of specific changes made.`
 
-  const response = await callLLMWithRetry<
-    z.infer<typeof characterUpdateSchema>
-  >(prompt, {
-    maxTokens: 6000,
-    zodSchema: characterUpdateSchema,
-  })
+  const maxRetries = 1
+  for (let i = 0; i < maxRetries; i++) {
+    const response = await callLLMWithRetry<
+      z.infer<typeof characterUpdateSchema>
+    >(prompt, {
+      maxTokens: 6000,
+      systemPrompt: "",
+      // this one takes forever sometimes, we give it 3 minutes max.
+      maxTimeout: 180000 * (i + 1), // double max timeout if first fails
+      zodSchema: characterUpdateSchema,
+    })
+    if (!response) continue
 
-  if (!response) return null
-
-  return {
-    updatedCharacter: response.updatedCharacter,
-    changes: response.changes,
+    return {
+      updatedCharacter: response.updatedCharacter,
+      changes: response.changes,
+    }
   }
+  return null
 }
 
 async function validatePostsAgainstFeedback(
@@ -298,12 +302,7 @@ async function validatePostsAgainstFeedback(
     severity: string
   }>,
   oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
-): Promise<{
-  violations: any[]
-  passRate: number
-  totalPosts: number
-  summary: string
-} | null> {
+) {
   const allContent = [
     ...posts.map((p, i) => ({
       index: i,
@@ -367,11 +366,9 @@ ${index + 1}. **${content.type.toUpperCase()}** (Adjective: ${content.adjective}
 1. Check each piece of content against ALL instructions
 2. Only flag clear violations, not borderline cases
 3. Focus on obvious rule breaks, not subtle interpretation issues
-4. Calculate pass rate as: (total content - violations) / total content
 
 ## Output Requirements:
 - List specific violations with post index and violation details
-- Calculate accurate pass rate percentage
 - Provide summary of overall compliance
 
 Be precise but not overly strict - the goal is to catch clear violations that need refinement.`
@@ -571,7 +568,10 @@ export default async function applyFeedback(
     let iteration = 0
     let passRate = 0
 
-    while (iteration < maxIterations && passRate < 0.85) {
+    while (
+      iteration < maxIterations &&
+      passRate < CHARACTER_GEN_CONFIG.feedback.cutoffPassRate
+    ) {
       iteration++
       console.log(`[Apply Feedback] Starting refinement iteration ${iteration}`)
 
@@ -622,7 +622,12 @@ export default async function applyFeedback(
         break
       }
 
-      passRate = validationResult.passRate
+      passRate =
+        (testPosts.length +
+          testReplies.length -
+          validationResult.violations.length) /
+        (testPosts.length + testReplies.length)
+
       console.log(
         `[Apply Feedback] Iteration ${iteration} pass rate: ${(passRate * 100).toFixed(1)}%`
       )
@@ -630,7 +635,7 @@ export default async function applyFeedback(
         `[Apply Feedback] Found ${validationResult.violations.length} violations`
       )
 
-      if (passRate >= 0.85) {
+      if (passRate >= CHARACTER_GEN_CONFIG.feedback.cutoffPassRate) {
         console.log(
           `[Apply Feedback] Target pass rate achieved: ${(passRate * 100).toFixed(1)}%`
         )
@@ -738,6 +743,7 @@ export default async function applyFeedback(
         generationStepData: progressObject,
         generationStatus: "completed",
         generationCompletedAt: new Date(),
+        refinementCount: user.onboarding.refinementCount + 1,
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
 

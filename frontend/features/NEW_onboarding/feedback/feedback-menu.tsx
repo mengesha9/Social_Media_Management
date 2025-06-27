@@ -1,11 +1,23 @@
 "use client"
 import React from "react"
 import useFeedback from "./feedback-provider"
-import { CheckCircle2Icon, MessageSquare, MessagesSquare } from "lucide-react"
+import {
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  MessageSquare,
+  MessagesSquare,
+} from "lucide-react"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import FeedbackDialogContent from "./feedback-dialog-content"
 
 export default function FeedbackMenu() {
-  const { didValuesLoad, formStep, handleSetFormStep, isRefining } =
-    useFeedback()
+  const {
+    didValuesLoad,
+    formStep,
+    handleSetFormStep,
+    isRefining,
+    refinementCount,
+  } = useFeedback()
 
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
@@ -33,6 +45,37 @@ export default function FeedbackMenu() {
           description="Review the feedback you have provided and apply it to your character."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
         />
+        {refinementCount > 0 && (
+          <Dialog>
+            <DialogTrigger asChild>
+              <li
+                className={`hover:bg-accent flex cursor-pointer items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
+              >
+                <div
+                  className={`text-primary/85 rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
+                >
+                  <ArrowRightIcon className="size-5 lg:size-6" />
+                </div>
+
+                <div className="flex flex-col">
+                  <h4
+                    className={`text-foreground/85 font-medium transition-colors duration-100`}
+                  >
+                    Complete Refinement
+                  </h4>
+                  <p
+                    className={`text-muted-foreground/85 text-sm transition-colors duration-100`}
+                  >
+                    Complete the refinement process and move to the final step.
+                  </p>
+                </div>
+              </li>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <FeedbackDialogContent />
+            </DialogContent>
+          </Dialog>
+        )}
       </ul>
     </nav>
   )
