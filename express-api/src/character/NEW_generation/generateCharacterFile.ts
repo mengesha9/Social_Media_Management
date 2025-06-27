@@ -11,13 +11,18 @@ import { UserInfoWithOnboarding } from "../../types"
 import scrapeUsersData from "./scraping/scrapeUsersData"
 import filterTweetsWithLLM from "./data_processing/filterTweetsWithLLM"
 import updateDbProgress from "./utils/updateDbProgress"
-import createInitialCharacterFile from "./character-file/initial/createInitialCharacterFile"
+import createInitialCharacterFile, {
+  CharacterFile,
+} from "./character-file/initial/createInitialCharacterFile"
 import refineCharacterFile from "./character-file/refine/refineCharacterFile"
 import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
 import generatePosts from "./posts/generatePosts"
 import generateReplies from "./posts/generateReplies"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
+import parseFiles, {
+  GenerationStepDataWithArrayErrors,
+} from "./data_processing/parseFiles"
 
 export default async function generateCharacterFile(
   user: UserInfoWithOnboarding
@@ -45,7 +50,14 @@ export default async function generateCharacterFile(
   // create object that we will be
   let progressObject: GenerationStepData = {
     scrapingTwitter: {
-      data: twitterAccountList,
+      data: [
+        ...twitterAccountList,
+        {
+          name: "Optimize data",
+          error: null,
+          progress: 0,
+        },
+      ],
       totalProgress: 0,
       isSkipping: twitterAccountList.length === 0,
     },
@@ -70,26 +82,52 @@ export default async function generateCharacterFile(
       totalProgress: 0,
       isSkipping: !user.onboarding.linkedinUrl,
     },
+    parseFiles: {
+      data: [
+        {
+          name: "Download files",
+          error: [],
+          progress: 0,
+        },
+        {
+          name: "Sanitize and parse files",
+          error: [],
+          progress: 0,
+        },
+        {
+          name: "Analyze files",
+          error: [],
+          progress: 0,
+        },
+        {
+          name: "Optimize file structure",
+          error: [],
+          progress: 0,
+        },
+      ],
+      totalProgress: 0,
+      isSkipping: user.onboarding.referenceFiles.length === 0,
+    },
     generation: {
       data: [
         {
           name: "Clean data",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Assemble persona",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Validate integrity",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Clean up",
-          error: null,
+          error: [],
           progress: 0,
         },
       ],
@@ -139,6 +177,7 @@ export default async function generateCharacterFile(
     .set({
       generationStatus: "running",
       generationStepData: progressObject,
+      generationStartedAt: new Date(),
     })
     .where(eq(onboardingTable.id, user.onboarding.id))
 
@@ -149,33 +188,24 @@ export default async function generateCharacterFile(
       onboardingId: user.onboarding.id,
     })
 
-  // now we are going to prepare the data for the character file from their onboarding data.
-  // first process tweets
-  const { data: filteredTweets, error: filteredTweetsError } =
-    await filterTweetsWithLLM(twitterResults)
-
-  progressObject.generation.data[0].progress = 1
-  if (filteredTweetsError || !filteredTweets) {
-    console.log(
-      `[Generate Character File] Error filtering tweets: ${filteredTweetsError}`
-    )
-    progressObject.generation.data[0].error = "Failed to clean data"
-    return {
-      error: filteredTweetsError,
-    }
-  }
-  await updateDbProgress(progressObject, user.onboarding.id)
+  // get the parsed files
+  const parsedFiles = await parseFiles(
+    user.onboarding.referenceFiles,
+    progressObject as GenerationStepDataWithArrayErrors,
+    user
+  )
 
   // now lets start generating the character file with the proccessed tweets and linkedin data
 
   const { characterFile } = await createInitialCharacterFile(
     {
       user,
-      tweets: filteredTweets,
+      tweets: twitterResults,
       linkedinData: linkedinResults,
       websiteData: websiteResults,
       progressObject,
       onboardingId: user.onboarding.id,
+      files: parsedFiles,
     },
     progressObject
   )
@@ -186,7 +216,7 @@ export default async function generateCharacterFile(
   await updateDbProgress(progressObject, user.onboarding.id)
   const ensuredCharacterFile = await ensureCharacterFile(characterFile, {
     user,
-    tweets: filteredTweets,
+    tweets: twitterResults,
     linkedinData: linkedinResults,
     websiteData: websiteResults,
   })
@@ -202,52 +232,44 @@ export default async function generateCharacterFile(
   progressObject.generation.data[3].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const refinedData = await refineCharacterFile(
-    redundancyRemovedCharacterFile,
-    {
+  let refinedData: { refinedCharacterFile: CharacterFile }
+  if (twitterResults.length > 0) {
+    refinedData = await refineCharacterFile(redundancyRemovedCharacterFile, {
       user,
-      tweets: filteredTweets,
+      tweets: twitterResults,
       linkedinData: linkedinResults,
       websiteData: websiteResults,
       progressObject,
       onboardingId: user.onboarding.id,
-    }
-  )
+    })
+  } else {
+    console.log("[Refinement loop], No twitter data, skipping refinement loop")
+    refinedData = { refinedCharacterFile: redundancyRemovedCharacterFile }
+  }
 
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
-  const { data: postsForGrading, error: postsForGradingError } =
-    await generatePosts(
-      refinedData.refinedCharacterFile,
-      30,
-      "anthropic",
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.typicalPostLength as [number, number]
-    )
-  if (postsForGradingError || !postsForGrading) {
-    console.error(
-      `[Generate Character File] Error generating posts: ${postsForGradingError}`
-    )
-    return { error: postsForGradingError }
+  const postsForGrading = await generatePosts(
+    refinedData.refinedCharacterFile,
+    12,
+    user.onboarding.typicalPostLength as [number, number]
+  )
+  if (postsForGrading.length === 0) {
+    console.error(`[Generate Character File] Error generating posts`)
+    return { error: "Error generating posts" }
   }
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const { data: repliesForGrading, error: repliesForGradingError } =
-    await generateReplies(
-      refinedData.refinedCharacterFile,
-      15,
-      "anthropic",
-      user.onboarding.mainTwitterAccount || undefined,
-      user.onboarding.mainTwitterAccount || undefined
-    )
+  const repliesForGrading = await generateReplies(
+    refinedData.refinedCharacterFile,
+    6,
+    user.onboarding.typicalReplyLength as [number, number]
+  )
 
-  if (repliesForGradingError || !repliesForGrading) {
-    console.error(
-      `[Generate Character File] Error generating replies: ${repliesForGradingError}`
-    )
-    return { error: repliesForGradingError }
+  if (repliesForGrading.length === 0) {
+    console.error(`[Generate Character File] Error generating replies`)
+    return { error: "Error generating replies" }
   }
 
   const [characterRow] = await db
@@ -289,8 +311,8 @@ export default async function generateCharacterFile(
       type: "post" as const,
       post: item.post,
       thought: item.thought,
-      selectedAdjective: item.context.selectedAdjective,
-      topic: item.context.selectedTopic,
+      selectedAdjective: item.selectedAdjective,
+      topic: item.selectedTopic,
     }))
   )
 
@@ -300,27 +322,45 @@ export default async function generateCharacterFile(
       characterId: characterRow.id,
       type: "reply" as const,
       post: item.reply,
-      replyingTo: item.originalTweet,
+      replyingTo: item.originalPost,
       thought: item.thought,
-      selectedAdjective: item.context.selectedAdjective,
-      topic: item.context.selectedTopic,
+      selectedAdjective: item.selectedAdjective,
+      topic: item.selectedTopic,
     }))
   )
 
   // this will be the final thing that happens
-
-  progressObject.fineTuning.data[5].progress = 1
-  await updateDbProgress(progressObject, user.onboarding.id)
-
   if (user.onboarding.notifyUserOnComplete) {
     await sendEmailOnCompletion(user)
   }
 
+  // set all values in progress object to 1 incase some bugged out
+  progressObject.scrapingTwitter.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.scrapingWebsite.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.scrapingLinkedIn.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.parseFiles.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.generation.data.forEach((item) => {
+    item.progress = 1
+  })
+  progressObject.fineTuning.data.forEach((item) => {
+    item.progress = 1
+  })
+
   await db
     .update(onboardingTable)
     .set({
+      generationStepData: progressObject,
       generationStatus: "completed",
       generationCompletedAt: new Date(),
+      characterId: characterRow.id,
     })
     .where(eq(onboardingTable.id, user.onboarding.id))
 

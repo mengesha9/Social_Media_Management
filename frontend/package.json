@@ -17,7 +17,8 @@
     "type-check:verbose": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --verbose --traceResolution --listFiles",
     "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck",
     "clean": "rm -rf .next",
-    "sentry:sourcemaps": "SENTRY_LOG_LEVEL=error sentry-cli sourcemaps inject .next > /dev/null 2>&1 && SENTRY_LOG_LEVEL=error sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next > /dev/null 2>&1"
+    "sentry:sourcemaps": "SENTRY_LOG_LEVEL=error sentry-cli sourcemaps inject .next > /dev/null 2>&1 && SENTRY_LOG_LEVEL=error sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next > /dev/null 2>&1",
+    "knip": "knip"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -47,7 +48,7 @@
     "@squib/db": "workspace:*",
     "@stripe/react-stripe-js": "^3.7.0",
     "@supabase/ssr": "^0.6.1",
-    "@supabase/supabase-js": "2.50.1-next.6",
+    "@supabase/supabase-js": "2.50.2",
     "canvas-confetti": "^1.9.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -102,6 +103,7 @@
     "eslint-plugin-drizzle": "^0.2.3",
     "eslint-plugin-tailwindcss": "4.0.0-alpha.0",
     "eslint-plugin-unicorn": "^59.0.1",
+    "knip": "^5.61.2",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.13",
     "stripe": "^17.7.0",

@@ -1,6 +1,8 @@
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
+import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+
+const topicResponseSchema = z.array(z.string())
 
 type LinkedInDataForPrompt = {
   about: string
@@ -18,13 +20,16 @@ type LinkedInDataForPrompt = {
 // for this we are only using tweets from the main user, bc its only topics they want to talk about
 // we are also using their linkedin if supplied
 // we are also using their form responses if supplied
+// we are also using their uploaded files if supplied
 export default async function generateTopics(data: CharacterFileData) {
   const promptData = {
     name: data.user.onboarding.name,
     twitterBio: null as string | null,
     twitter: null as string[] | null,
     linkedIn: null as LinkedInDataForPrompt | null,
+    fileTopics: data.files.topics,
   }
+
   if (data.user.onboarding.mainTwitterAccount && data.tweets) {
     const targetTwitterItem = data.tweets.find(
       (tweet) => tweet.username === data.user.onboarding.mainTwitterAccount
@@ -100,18 +105,28 @@ export default async function generateTopics(data: CharacterFileData) {
 
     ${data.user.onboarding.additionalReferencesInfo ? `Anything else you would like us to know about: ${data.user.onboarding.additionalReferencesInfo}` : ""}
 
+    ${
+      promptData.fileTopics && promptData.fileTopics.length > 0
+        ? `${promptData.name} added these files to give more context about their interests, expertise, and themselves. A list of the topics extracted from each file and a summary of each file is provided below:
+        
+    ${promptData.fileTopics.map((file, index) => {
+      return `
+        File ${index + 1} Summary: ${file.summary}
+        File ${index + 1} Topics: ${file.topics.join(", ")}
+      `
+    })}`
+        : ""
+    }
+
     Generate 20-30 topics that this person frequently discusses. These should be specific enough to be useful for content generation but broad enough to cover their range of interests.
     
     IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    systemPrompt: `Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`,
+    zodSchema: topicResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Topics] Failed to generate topics")
     return []

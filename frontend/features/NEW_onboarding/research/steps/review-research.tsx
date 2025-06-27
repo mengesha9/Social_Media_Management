@@ -17,7 +17,7 @@ import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCha
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
 import { z } from "zod"
 import { toast } from "@/utils/toast"
-import ReferencesModel from "./references-model"
+import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 
 export default function ReviewResearch() {
@@ -40,11 +40,6 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
-      toast({
-        title: "Implement next step",
-        description: "Next we go to a tracking page.",
-        variant: "default",
-      })
       router.push("/onboarding/curation")
     } catch (error) {
       toast({
@@ -62,9 +57,9 @@ export default function ReviewResearch() {
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-medium">References</h2>
+          <h2 className="text-2xl font-medium">Review</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide some references for your research.
+            Please review the information you have provided.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -72,11 +67,11 @@ export default function ReviewResearch() {
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <ReferencesModel>
+          <ReviewModal>
             <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
               Begin Training
             </Button>
-          </ReferencesModel>
+          </ReviewModal>
         </div>
       </div>
       <Separator className="my-4" />

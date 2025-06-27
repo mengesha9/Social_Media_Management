@@ -1,23 +1,22 @@
+import z from "zod"
 import { CharacterFile } from "../character-file/initial/createInitialCharacterFile"
-import { LLMProvider } from "../character-gen-config"
+import CHARACTER_GEN_CONFIG from "../character-gen-config"
 import callLLMWithRetry from "../utils/callLLMWithRetry"
 
 type GeneratedReply = {
+  originalPost: string
   reply: string
   thought: string
-  originalTweet: string
-  context: {
-    selectedAdjective: string
-    selectedTopic: string
-  }
+  selectedAdjective: string
+  selectedTopic: string
 }
 
 function getRandomElement<T>(array: T[]): T {
   return array[Math.floor(Math.random() * array.length)]
 }
 
-// Generate random tweet scenarios for the character to reply to
-function generateRandomTweetScenarios(characterFile: CharacterFile): string[] {
+// Generate random post scenarios for the character to reply to
+function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
   const scenarios = [
     `What's the best advice you've ever received about ${getRandomElement(characterFile.topics)}?`,
     `I'm struggling with ${getRandomElement(characterFile.topics)}. Any tips?`,
@@ -34,48 +33,98 @@ function generateRandomTweetScenarios(characterFile: CharacterFile): string[] {
     `What's the biggest misconception about ${getRandomElement(characterFile.topics)}?`,
     `How has ${getRandomElement(characterFile.topics)} changed your life?`,
     `Is ${getRandomElement(characterFile.topics)} worth the hype?`,
+    `The state of ${getRandomElement(characterFile.topics)} in 2024 is wild`,
+    `Remember when ${getRandomElement(characterFile.topics)} was simple?`,
+    `Why does everyone gatekeep ${getRandomElement(characterFile.topics)}?`,
+    `${getRandomElement(characterFile.topics)} changed my perspective on everything`,
+    `Controversial: ${getRandomElement(characterFile.topics)} might be reaching its limits`,
   ]
 
   return scenarios
 }
 
-function buildReplyPrompt(
+export default async function generateReplies(
   characterFile: CharacterFile,
-  originalTweet: string,
-  selectedAdjective: string,
-  selectedTopic: string,
-  twitterName: string,
-  username: string,
-  minLength: number,
-  maxLength: number
-): string {
-  return `# Task: Create a reply in the voice and style of ${twitterName} @${username} to the following tweet.
+  n: number,
+  typicalReplyLength?: [number, number]
+) {
+  try {
+    if (!characterFile) {
+      return [] as GeneratedReply[]
+    }
 
-Original Tweet: "${originalTweet}"
+    if (n <= 0) {
+      return [] as GeneratedReply[]
+    }
 
-Example reply outputs:
-1. Replying to a tweet about career advice
-<response>
-  <thought>This person is asking for career advice, I should share something helpful based on my experience</thought>
-  <reply>Focus on building real skills, not just collecting certifications. The market rewards problem-solvers.</reply>
-</response>
+    // Calculate character limits
+    const minLength = typicalReplyLength ? typicalReplyLength[0] * 4 : 60
+    const maxLength = typicalReplyLength ? typicalReplyLength[1] * 4 : 200
+    const model = CHARACTER_GEN_CONFIG.llmProvider
 
-2. Replying to a tweet about technology
-<response>
-  <thought>They seem frustrated with technology complexity, I can relate and offer perspective</thought>
-  <reply>I felt the same way when I started. Break it down into smaller pieces - it gets easier.</reply>
-</response>
+    console.log(
+      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
+    )
 
-# About ${twitterName}
-## ${twitterName}'s bio: ${characterFile.bio.join(", ")}
-## ${twitterName}'s backstory: ${characterFile.lore.join(", ")}
-## ${twitterName} could be described as: ${characterFile.adjectives.join(", ")}
-## ${twitterName} knows about: ${characterFile.knowledge.join(", ")}
+    const generatedReplies: GeneratedReply[] = []
+    const postScenarios = generateRandomPostScenarios(characterFile)
+    const parallelGenerations =
+      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
 
-# Reply style for ${twitterName}:
+    // Calculate batches for parallel processing
+    const totalBatches = Math.ceil(n / parallelGenerations)
+
+    for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+      const startIndex = batchIndex * parallelGenerations
+      const endIndex = Math.min(startIndex + parallelGenerations, n)
+      const batchSize = endIndex - startIndex
+
+      console.log(
+        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} replies)`
+      )
+
+      // Create array of promises for this batch
+      const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
+        const globalIndex = startIndex + i
+        const selectedAdjective = getRandomElement(characterFile.adjectives)
+        const selectedTopic = getRandomElement(characterFile.topics)
+        const originalPost = getRandomElement(postScenarios)
+
+        console.log(
+          `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`
+        )
+
+        const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+
+Example task outputs:
+1. Replying to a post about career advice
+{
+  "thought": "This person is asking for career advice, I should share something helpful based on my experience while being encouraging",
+  "reply": "Focus on building real skills, not just collecting certifications. The market rewards problem-solvers."
+}
+
+2. Replying to a post about technology complexity
+{
+  "thought": "They seem frustrated with technology complexity, I can relate and offer perspective from my own journey",
+  "reply": "I felt the same way when I started. Break it down into smaller pieces - it gets easier with practice."
+}
+
+3. Replying to a controversial opinion
+{
+  "thought": "This is a hot take but I can engage thoughtfully while sharing my perspective",
+  "reply": "Interesting perspective! I've found it depends on how you approach it. Context matters a lot here."
+}
+
+# About the persona
+## The persona's bio: ${characterFile.bio.join(", ")}
+## The persona's backstory and background: ${characterFile.lore.join(", ")}
+## The persona could be described as: ${characterFile.adjectives.join(", ")}
+## The persona knows about: ${characterFile.knowledge.join(", ")}
+
+# Reply style for the persona:
 ${characterFile.style.chat.join(", ")}, ${characterFile.style.all.join(", ")}
 
-# Example conversations ${twitterName} has had:
+# Example conversations the persona has had:
 ${characterFile.messageExamples
   .map((conversation) =>
     conversation.map((msg) => `${msg.user}: ${msg.content.text}`).join("\n")
@@ -83,205 +132,95 @@ ${characterFile.messageExamples
   .slice(0, 3)
   .join("\n\n")}
 
-Write a reply from ${twitterName} that:
-- Naturally embodies their ${selectedAdjective} personality 
-- Shows knowledge about ${selectedTopic} if relevant
-- Feels authentic to their voice and communication style
-- Is between ${minLength} and ${maxLength} characters
-- Responds helpfully and genuinely to the original tweet
+# Original post to reply to:
+"${originalPost}"
+
+Write a reply from the persona that naturally embodies their ${selectedAdjective} personality while engaging with the topic of ${selectedTopic} if relevant. The reply should feel authentic to their voice and communication style.
+
+Focus on:
+- Writing in the persona's authentic voice and style
+- Naturally incorporating their '${selectedAdjective}' personality trait
+- Engaging meaningfully with the original post
+- Matching the tone and style of their conversation examples
 
 Do not:
 - Force topics that don't fit naturally
 - Be overly promotional or sales-focused
 - Include hashtags unless they naturally fit
-- Exceed the character limit
+- Mention the adjective or topic directly
 
-Your output should be formatted in XML like this:
-<response>
-  <thought>Your thought process here</thought>
-  <reply>Your reply text here (${minLength}-${maxLength} characters)</reply>
-</response>
+The reply must be between ${minLength} and ${maxLength} characters. It cannot exceed ${maxLength} characters, and it cannot be less than ${minLength} characters.
 
-The "reply" field should be the actual reply you want to send. 
+Your response should be helpful, genuine, and conversational. Brief, concise statements only. The total character count MUST be between ${minLength} and ${maxLength} characters.
+
+Your output should be formatted in JSON like this:
+{
+  "thought": "Your thought process here",
+  "reply": "Your reply text here"
+}
+
+The "reply" field should be the actual reply you want to send.
 The "thought" field should explain your thinking and how you're embodying the ${selectedAdjective} trait.
-Your response should ONLY contain the XML block.`
-}
+Your response should ONLY contain the JSON block.`
 
-function parseXMLReplyResponse(
-  xmlString: string
-): { reply: string; thought: string } | null {
-  try {
-    // Extract thought
-    const thoughtMatch = xmlString.match(/<thought>(.*?)<\/thought>/s)
-    const thought = thoughtMatch ? thoughtMatch[1].trim() : ""
+        const replyResponseSchema = z.object({
+          thought: z.string(),
+          reply: z.string(),
+        })
 
-    // Extract reply
-    const replyMatch = xmlString.match(/<reply>(.*?)<\/reply>/s)
-    const reply = replyMatch ? replyMatch[1].trim() : ""
+        const replyResponse = await callLLMWithRetry<
+          z.infer<typeof replyResponseSchema>
+        >(prompt, {
+          maxTokens: 2000,
+          zodSchema: replyResponseSchema,
+        })
 
-    if (!reply || !thought) {
-      console.error("Failed to extract reply or thought from XML response")
-      return null
-    }
-
-    return { reply, thought }
-  } catch (error) {
-    console.error("Error parsing XML reply response:", error)
-    return null
-  }
-}
-
-export default async function generateReplies(
-  characterFile: CharacterFile,
-  n: number,
-  model: LLMProvider = "together",
-  twitterName?: string,
-  username?: string,
-  typicalReplyLength?: [number, number]
-) {
-  try {
-    if (!characterFile) {
-      return { data: null, error: "No character file provided" }
-    }
-
-    if (n <= 0) {
-      return { data: null, error: "Number of replies must be greater than 0" }
-    }
-
-    // Use provided names or fallback to placeholder
-    const name = twitterName || "User"
-    const handle = username || "user"
-
-    // Calculate character limits
-    const minLength = typicalReplyLength ? typicalReplyLength[0] * 4 : 60
-    const maxLength = typicalReplyLength ? typicalReplyLength[1] * 4 : 200
-
-    console.log(
-      `Generating ${n} replies for ${name} using ${model} (${minLength}-${maxLength} chars)`
-    )
-
-    const generatedReplies: GeneratedReply[] = []
-    const errors: string[] = []
-
-    // Generate random tweet scenarios to reply to
-    const tweetScenarios = generateRandomTweetScenarios(characterFile)
-
-    for (let i = 0; i < n; i++) {
-      let success = false
-      let lastError = ""
-
-      // Retry up to 3 times for each reply
-      for (let attempt = 1; attempt <= 3 && !success; attempt++) {
-        try {
-          // Randomly select elements for each reply
-          const selectedAdjective = getRandomElement(characterFile.adjectives)
-          const selectedTopic = getRandomElement(characterFile.topics)
-          const originalTweet = getRandomElement(tweetScenarios)
-
-          console.log(
-            `Reply ${i + 1} (attempt ${attempt}): Using adjective "${selectedAdjective}" responding to "${originalTweet.substring(0, 50)}..."`
+        if (!replyResponse) {
+          console.error(
+            `[Generate Replies] Couldn't generate reply ${globalIndex + 1}`
           )
-
-          // Build prompt
-          const prompt = buildReplyPrompt(
-            characterFile,
-            originalTweet,
-            selectedAdjective,
-            selectedTopic,
-            name,
-            handle,
-            minLength,
-            maxLength
-          )
-
-          // Call LLM
-          const response = await callLLMWithRetry<string>(prompt, 2000, true)
-
-          if (!response) {
-            lastError = `No response from LLM on attempt ${attempt}`
-            console.warn(`Reply ${i + 1} attempt ${attempt}: ${lastError}`)
-            continue
-          }
-
-          // Parse XML response
-          const parsed = parseXMLReplyResponse(response)
-
-          if (!parsed) {
-            lastError = `Failed to parse XML response on attempt ${attempt}`
-            console.warn(`Reply ${i + 1} attempt ${attempt}: ${lastError}`)
-            console.error(`Raw response was:`, response)
-            continue
-          }
-
-          // Check character limits
-          if (
-            parsed.reply.length < minLength ||
-            parsed.reply.length > maxLength
-          ) {
-            lastError = `Reply length ${parsed.reply.length} outside bounds (${minLength}-${maxLength})`
-            console.warn(`Reply ${i + 1} attempt ${attempt}: ${lastError}`)
-            continue
-          }
-
-          generatedReplies.push({
-            reply: parsed.reply,
-            thought: parsed.thought,
-            originalTweet,
-            context: {
-              selectedAdjective,
-              selectedTopic,
-            },
-          })
-
-          console.log(
-            `Successfully generated reply ${i + 1} on attempt ${attempt}`
-          )
-          success = true
-
-          // Small delay to avoid rate limiting
-          if (i < n - 1) {
-            await new Promise((resolve) => setTimeout(resolve, 500))
-          }
-        } catch (error) {
-          lastError = `Error on attempt ${attempt}: ${error instanceof Error ? error.message : "Unknown error"}`
-          console.error(`Reply ${i + 1} attempt ${attempt}: ${lastError}`)
-
-          // Small delay before retry
-          if (attempt < 3) {
-            await new Promise((resolve) => setTimeout(resolve, 1000))
-          }
+          return null
         }
-      }
 
-      // If all attempts failed, log the error
-      if (!success) {
-        const errorMsg = `Failed to generate reply ${i + 1} after 3 attempts. Last error: ${lastError}`
-        console.error(errorMsg)
-        errors.push(errorMsg)
-      }
+        // Check character limits
+        if (
+          replyResponse.reply.length < minLength ||
+          replyResponse.reply.length > maxLength
+        ) {
+          console.error(
+            `[Generate Replies] Reply ${globalIndex + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`
+          )
+          return null
+        }
+
+        console.log(`Successfully generated reply ${globalIndex + 1}`)
+
+        return {
+          originalPost,
+          reply: replyResponse.reply,
+          thought: replyResponse.thought,
+          selectedAdjective,
+          selectedTopic,
+        }
+      })
+
+      // Execute batch in parallel and collect results
+      const batchResults = await Promise.all(batchPromises)
+
+      // Filter out null results and add to generatedReplies
+      const successfulReplies = batchResults.filter(
+        (result) => result !== null
+      ) as GeneratedReply[]
+      generatedReplies.push(...successfulReplies)
     }
 
     console.log(
-      `Reply generation completed: ${generatedReplies.length}/${n} successful`
+      `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`
     )
 
-    if (generatedReplies.length === 0) {
-      return {
-        data: null,
-        error: `Failed to generate any replies. Errors: ${errors.join("; ")}`,
-      }
-    }
-
-    return {
-      data: generatedReplies as GeneratedReply[],
-      error:
-        errors.length > 0 ? `Some replies failed: ${errors.join("; ")}` : null,
-    }
+    return generatedReplies
   } catch (error) {
-    console.error("Error in generateReplies:", error)
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : "Unknown error",
-    }
+    console.error(`[Generate Replies] Error generating replies: ${error}`)
+    return [] as GeneratedReply[]
   }
 }

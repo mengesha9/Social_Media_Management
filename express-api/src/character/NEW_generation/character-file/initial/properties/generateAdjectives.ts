@@ -1,6 +1,10 @@
+import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+import countLLMTokens from "../../../utils/countLLMTokens"
+
+const adjectivesResponseSchema = z.array(z.string())
 
 export default async function generateAdjectives(data: CharacterFileData) {
   const promptData = {
@@ -16,6 +20,7 @@ export default async function generateAdjectives(data: CharacterFileData) {
     },
     additionalVoiceInfo: data.user.onboarding.additionalVoiceInfo,
     overallGoals: data.user.onboarding.overallGoals,
+    fileAdjectives: data.files.adjectives,
   }
 
   if (data.tweets && data.tweets.length > 0) {
@@ -46,6 +51,19 @@ Personality traits (scale 0-100):
 Goals: ${promptData.overallGoals.join(", ")}
 ${promptData.additionalVoiceInfo ? `Additional voice notes: ${promptData.additionalVoiceInfo}` : ""}
 
+${
+  promptData.fileAdjectives && promptData.fileAdjectives.length > 0
+    ? `${promptData.name} added these files that contain personality and character descriptions:
+    
+${promptData.fileAdjectives.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Character Adjectives: ${file.adjectives.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Generate 15-20 adjectives that describe their personality, communication style, and character. Focus on:
 
 1. **Personality adjectives**: How they come across as a person (e.g., "enthusiastic", "thoughtful", "direct")
@@ -60,14 +78,14 @@ Choose adjectives that:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["adjective1", "adjective2", "adjective3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["adjective1", "adjective2", "adjective3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: adjectivesResponseSchema,
+  })
+  if (CHARACTER_GEN_CONFIG.countTokens) {
+    const tokenCount = await countLLMTokens(prompt)
+    console.log(`[Token count] generating adjectives: ${tokenCount}`)
+  }
   if (!response) {
     console.log("[Generate Adjectives] Failed to generate adjectives")
     return []

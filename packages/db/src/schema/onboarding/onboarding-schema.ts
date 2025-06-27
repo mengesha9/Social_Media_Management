@@ -54,7 +54,7 @@ export const generationStatusEnum = pgEnum("generation_status", [
 
 export type ScrapingStepData = {
   name: string
-  error: string | null
+  error: string | null | string[]
   progress: number
 }
 
@@ -75,6 +75,11 @@ export type GenerationStepData = {
     totalProgress: number
     isSkipping: boolean
   }
+  parseFiles: {
+    data: ScrapingStepData[]
+    totalProgress: number
+    isSkipping: boolean
+  }
   generation: {
     data: ScrapingStepData[] // has 4 items
     totalProgress: number
@@ -84,6 +89,21 @@ export type GenerationStepData = {
     data: ScrapingStepData[] // has 5 items
     totalProgress: number
     isSkipping: boolean
+  }
+}
+
+export type RefinementProgressObject = {
+  postsFeedback: {
+    totalProgress: number
+    errors: string[]
+  }
+  repliesFeedback: {
+    totalProgress: number
+    errors: string[]
+  }
+  optimization: {
+    totalProgress: number
+    errors: string[]
   }
 }
 
@@ -157,6 +177,10 @@ export const onboardingTable = pgTable("onboarding", {
     .notNull()
     .default([]),
   websites: text("websites").array().notNull().default([]),
+  referenceFiles: jsonb("reference_files")
+    .$type<BusinessFile[]>()
+    .notNull()
+    .default([]),
   linkedinUrl: text("linkedin_url"),
   additionalReferencesInfo: text("additional_references_info"), // Anything else you would like your persona to know?
 
@@ -168,19 +192,28 @@ export const onboardingTable = pgTable("onboarding", {
     .notNull()
     .default("pending"),
   generationStepData: jsonb("generation_step_data")
-    .$type<GenerationStepData>()
+    .$type<GenerationStepData | RefinementProgressObject>()
     .notNull()
     .default({} as GenerationStepData),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
-  referenceFiles: jsonb("reference_files")
-    .$type<BusinessFile[]>()
-    .notNull()
-    .default([]),
+  refinementCount: integer("refinement_count").notNull().default(0),
 
   notifyUserOnComplete: boolean("notify_user_on_complete")
     .notNull()
-    .default(true),
+    .default(false),
+
+  // behavior stuff
+  postBehavior: text("post_behavior").notNull().default("approval"),
+  likeBehavior: text("like_behavior").notNull().default("approval"),
+  replyBehavior: text("reply_behavior").notNull().default("approval"),
+  quoteBehavior: text("quote_behavior").notNull().default("approval"),
+  repostBehavior: text("repost_behavior").notNull().default("approval"),
+  postFrequency: integer("post_frequency").notNull().default(12),
+  likeFrequency: integer("like_frequency").notNull().default(12),
+  replyFrequency: integer("reply_frequency").notNull().default(12),
+  quoteFrequency: integer("quote_frequency").notNull().default(12),
+  repostFrequency: integer("repost_frequency").notNull().default(12),
 
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),

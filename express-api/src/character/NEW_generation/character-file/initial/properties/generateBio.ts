@@ -1,6 +1,8 @@
+import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+import countLLMTokens from "../../../utils/countLLMTokens"
 
 type LinkedInDataForBio = {
   about: string
@@ -20,6 +22,8 @@ type LinkedInDataForBio = {
   }[]
 }
 
+const bioResponseSchema = z.array(z.string())
+
 export default async function generateBio(data: CharacterFileData) {
   const promptData = {
     name: data.user.onboarding.name,
@@ -30,6 +34,7 @@ export default async function generateBio(data: CharacterFileData) {
     location: data.user.onboarding.location,
     industry: data.user.onboarding.industry,
     linkedIn: null as LinkedInDataForBio | null,
+    fileBio: data.files.bio,
   }
 
   if (data.linkedinData) {
@@ -92,18 +97,27 @@ ${promptData.linkedIn.education
     : ""
 }
 
+${
+  promptData.fileBio && promptData.fileBio.length > 0
+    ? `${promptData.name} added these files that contain biographical information:
+    
+${promptData.fileBio.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Bio Details: ${file.bio.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Generate 3-5 concise biographical statements that capture their professional background, expertise, and key achievements. Each statement should be 1-2 sentences long and provide important context about who they are professionally.
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["bio statement 1", "bio statement 2", "bio statement 3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["bio statement 1", "bio statement 2", "bio statement 3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: bioResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Bio] Failed to generate bio")
     return []

@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server"
 export async function getUserInfo(
   optionalProperties: {
     withOnboarding?: boolean
-  } = { withOnboarding: false }
+    withPostFeedbackDisplay?: boolean
+  } = { withOnboarding: false, withPostFeedbackDisplay: false }
 ) {
   const client = await createClient()
   const { data, error } = await client.auth.getUser()
@@ -21,6 +22,9 @@ export async function getUserInfo(
     with: {
       agents: true,
       onboarding: optionalProperties.withOnboarding ? true : undefined,
+      postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay
+        ? true
+        : undefined,
     },
   })
 

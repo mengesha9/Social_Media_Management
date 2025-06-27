@@ -1,6 +1,34 @@
 import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
 import { z } from "zod"
 
+// for file uploads
+export const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
+export const MAX_FILE_COUNT = 10
+export const ACCEPTED_FILE_TYPES = {
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+    ".docx",
+  ],
+  // "image/png": [".png"],
+  // "image/jpeg": [".jpg", ".jpeg"],
+  // "image/gif": [".gif"],
+}
+
+export const fileSchema = z
+  .instanceof(File)
+  .refine(
+    (file) => file.size <= MAX_FILE_SIZE,
+    `File size must be less than ${MAX_FILE_SIZE / (1024 * 1024)}MB`
+  )
+  .refine(
+    (file) => {
+      const acceptedTypes = Object.keys(ACCEPTED_FILE_TYPES)
+      return acceptedTypes.includes(file.type)
+    },
+    `File type not accepted. Accepted types: ${Object.keys(ACCEPTED_FILE_TYPES).join(", ")}`
+  )
+
 // Individual item validation schemas for reuse in ArrayInput components
 export const twitterUsernameSchema = z
   .string()
@@ -124,6 +152,18 @@ export const researchLocalStorageSchema = z.object({
     z.string().url({ message: "is an invalid URL" }),
   ]),
   websites: z.array(websiteSchema),
+  referenceFiles: z
+    .array(
+      z.union([
+        fileSchema,
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        }),
+      ])
+    )
+    .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
@@ -237,6 +277,18 @@ export const researchReferencesSchema = z.object({
     ),
   otherTwitterAccounts: z.array(twitterUsernameSchema),
   websites: z.array(websiteSchema),
+  referenceFiles: z
+    .array(
+      z.union([
+        fileSchema,
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        }),
+      ])
+    )
+    .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
   linkedinUrl: z.union([
     z.literal(""),
     z.string().url({ message: "is an invalid URL" }),

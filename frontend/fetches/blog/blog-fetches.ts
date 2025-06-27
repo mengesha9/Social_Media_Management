@@ -1,7 +1,6 @@
 import "server-only"
 
-import { db, blogTable } from "@squib/db"
-import { and, desc, eq } from "drizzle-orm"
+import { db, blogTable, and, desc, eq } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 // Get all blog posts (requires authentication)

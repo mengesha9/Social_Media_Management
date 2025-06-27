@@ -6,6 +6,7 @@ import { db, desc, eq, GenerationStepData, tweetDumpTable } from "@squib/db"
 import { crawlTimeline } from "../utils/crawlTimeline"
 import { DatabaseTweet } from "../../../types"
 import updateDbProgress from "../utils/updateDbProgress"
+import filterTweetsWithLLM from "../data_processing/filterTweetsWithLLM"
 
 export type RettiwtScrapeResult = {
   username: string
@@ -202,7 +203,43 @@ const scrapeTwitterAccounts = async (
     iteration++
   }
 
-  return { results }
+  const usersWithMoreThan25Tweets = results.filter(
+    (user) => user.tweets.length >= 25
+  )
+  if (usersWithMoreThan25Tweets.length === 0) {
+    data.progressObject.scrapingTwitter.data[
+      data.progressObject.scrapingTwitter.data.length - 1
+    ].error = "Failed to optimize data"
+    data.progressObject.scrapingTwitter.data[
+      data.progressObject.scrapingTwitter.data.length - 1
+    ].progress = 1
+
+    await updateDbProgress(data.progressObject, data.onboardingId)
+    return {
+      results: [],
+      error: "No users with more than 25 tweets found",
+    }
+  }
+
+  data.progressObject.scrapingTwitter.data[
+    data.progressObject.scrapingTwitter.data.length - 1
+  ].progress = 0.08
+  await updateDbProgress(data.progressObject, data.onboardingId)
+
+  const { data: filteredTweets, errors: filteredTweetsErrors } =
+    await filterTweetsWithLLM(results)
+
+  data.progressObject.scrapingTwitter.data[
+    data.progressObject.scrapingTwitter.data.length - 1
+  ].progress = 1
+  if (filteredTweetsErrors.length > 0) {
+    data.progressObject.scrapingTwitter.data[
+      data.progressObject.scrapingTwitter.data.length - 1
+    ].error = filteredTweetsErrors
+  }
+  await updateDbProgress(data.progressObject, data.onboardingId)
+
+  return { results: filteredTweets, error: null }
 }
 
 export default scrapeTwitterAccounts

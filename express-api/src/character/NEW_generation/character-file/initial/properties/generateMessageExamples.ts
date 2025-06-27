@@ -1,11 +1,24 @@
+import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+import countLLMTokens from "../../../utils/countLLMTokens"
 
-type MessageExample = {
+export type MessageExample = {
   user: string
   content: { text: string }
 }
+
+const messageExamplesResponseSchema = z.array(
+  z.array(
+    z.object({
+      user: z.string(),
+      content: z.object({
+        text: z.string(),
+      }),
+    })
+  )
+)
 
 export default async function generateMessageExamples(data: CharacterFileData) {
   const promptData = {
@@ -22,6 +35,7 @@ export default async function generateMessageExamples(data: CharacterFileData) {
       empathy: data.user.onboarding.empathyScale,
       humility: data.user.onboarding.humilityScale,
     },
+    fileMessageExamples: data.files.messageExamples,
   }
 
   if (data.tweets && data.tweets.length > 0) {
@@ -55,6 +69,19 @@ ${promptData.tweets.slice(0, 8).join("\n")}`
     : ""
 }
 
+${
+  promptData.fileMessageExamples && promptData.fileMessageExamples.length > 0
+    ? `${promptData.name} added these files that contain conversation examples:
+    
+${promptData.fileMessageExamples.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Conversation Examples: ${file.examples.length} conversations
+  `
+})}`
+    : ""
+}
+
 Generate 3-4 conversation examples. Each conversation should be 2-4 exchanges and show different interaction patterns:
 1. Someone asking for advice/help
 2. A casual discussion about their expertise area
@@ -82,7 +109,10 @@ IMPORTANT: Return ONLY a valid JSON array of conversation arrays. Each conversat
   ]
 ]`
 
-  const response = await callLLMWithRetry<MessageExample[][]>(prompt, 3000)
+  const response = await callLLMWithRetry<MessageExample[][]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: messageExamplesResponseSchema,
+  })
   if (!response) {
     console.log(
       "[Generate Message Examples] Failed to generate message examples"

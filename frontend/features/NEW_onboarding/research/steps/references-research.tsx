@@ -26,14 +26,19 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import ResearchFileUpload from "./research-file-upload"
 
 export default function ReferencesResearch({
   defaultValues,
 }: {
   defaultValues: z.infer<typeof researchReferencesSchema>
 }) {
-  const { handleInputChange, isReviewAvailable, handleSetFormStep } =
-    useResearch()
+  const {
+    handleInputChange,
+    isReviewAvailable,
+    handleSetFormStep,
+    uploadingFiles,
+  } = useResearch()
   const form = useForm({
     defaultValues,
     resolver: zodResolver(researchReferencesSchema),
@@ -53,7 +58,11 @@ export default function ReferencesResearch({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleSetFormStep(2)}>
+          <Button
+            variant="outline"
+            onClick={() => handleSetFormStep(2)}
+            disabled={uploadingFiles.length > 0}
+          >
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
@@ -61,6 +70,7 @@ export default function ReferencesResearch({
             <Button
               type="submit"
               form="target-form"
+              disabled={uploadingFiles.length > 0}
               loading={form.formState.isSubmitting}
             >
               Save & Continue
@@ -189,6 +199,8 @@ export default function ReferencesResearch({
                 </FormItem>
               )}
             />
+
+            <ResearchFileUpload form={form} />
 
             <FormField
               control={form.control}

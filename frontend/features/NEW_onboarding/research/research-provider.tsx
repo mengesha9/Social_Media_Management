@@ -8,6 +8,8 @@ import { UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createContext, useContext, useEffect, useState } from "react"
 import z from "zod"
+import validateFiles from "@/mutations/onboarding/validateFiles"
+import { toast } from "@/utils/toast"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -61,6 +63,11 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   websites: [] as string[],
   linkedinUrl: "",
   additionalReferencesInfo: "",
+  referenceFiles: [] as {
+    name: string
+    path: string
+    size: number
+  }[],
 }
 
 const formObjectFromOnboardingData = (
@@ -102,6 +109,7 @@ const formObjectFromOnboardingData = (
     websites: onboarding?.websites || [],
     linkedinUrl: onboarding?.linkedinUrl || "",
     additionalReferencesInfo: onboarding?.additionalReferencesInfo || "",
+    referenceFiles: onboarding?.referenceFiles || [],
   }
   return obj
 }
@@ -109,8 +117,18 @@ const formObjectFromOnboardingData = (
 const ResearchContext = createContext({
   didValuesLoad: false,
   fullFormData: baseDefaultValues,
+  user: null as UserInfoWithOnboarding | null,
   handleInputChange: (
-    data: string | string[] | number | number[],
+    data:
+      | string
+      | string[]
+      | number
+      | number[]
+      | {
+          name: string
+          path: string
+          size: number
+        }[],
     name: keyof z.infer<typeof researchLocalStorageSchema>
   ) => {},
   setFullFormData: (data: z.infer<typeof researchLocalStorageSchema>) => {},
@@ -120,6 +138,8 @@ const ResearchContext = createContext({
   setIsAnimatingStepChange: (isAnimating: boolean) => {},
   isPersonal: false,
   isReviewAvailable: false,
+  uploadingFiles: [] as string[],
+  handleUploadFileToSupabase: (files: File[]) => {},
 })
 
 export function ResearchProvider({
@@ -135,6 +155,7 @@ export function ResearchProvider({
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isReviewAvailable, setIsReviewAvailable] = useState(false)
+  const [uploadingFiles, setUploadingFiles] = useState<string[]>([])
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -235,7 +256,16 @@ export function ResearchProvider({
   }
 
   const handleInputChange = (
-    data: string | string[] | number | number[],
+    data:
+      | string
+      | string[]
+      | number
+      | number[]
+      | {
+          name: string
+          path: string
+          size: number
+        }[],
     name: keyof z.infer<typeof researchLocalStorageSchema>
   ) => {
     try {
@@ -245,6 +275,7 @@ export function ResearchProvider({
         console.error(`Invalid ${name}:`, validatedData.error.issues)
         return
       }
+
       const newData = { ...fullFormData, [name]: validatedData.data }
 
       localStorage.setItem("research-form-data", JSON.stringify(newData))
@@ -260,11 +291,88 @@ export function ResearchProvider({
     }
   }
 
+  const handleUploadFileToSupabase = async (files: File[]) => {
+    setUploadingFiles((prev) => [...prev, ...files.map((file) => file.name)])
+    const { data, error } = await validateFiles(
+      files.map((file) => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      }))
+    )
+    if (error.length > 0 || data.length === 0) {
+      console.error("Error validating files:", error)
+      toast({
+        title: "Error validating files",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+      setUploadingFiles(
+        uploadingFiles.filter(
+          (file) => !files.map((f) => f.name).includes(file)
+        )
+      )
+      return
+    }
+    const errors = []
+    const uploadedFiles = []
+    for (const toUpload of data) {
+      const fileToUpload = files.find((file) => file.name === toUpload.name)
+      if (!fileToUpload) {
+        errors.push({
+          name: toUpload.name,
+          error: "File not found",
+        })
+        setUploadingFiles(
+          uploadingFiles.filter((file) => file !== toUpload.name)
+        )
+        continue
+      }
+      const uploadRes = await fetch(toUpload.signedUrl, {
+        method: "PUT",
+        body: fileToUpload,
+        headers: {
+          "Content-Type": fileToUpload.type,
+          "x-upsert": "false",
+        },
+      })
+      if (!uploadRes.ok) {
+        errors.push({
+          name: toUpload.name,
+          error: "Failed to upload file",
+        })
+        setUploadingFiles(
+          uploadingFiles.filter((file) => file !== toUpload.name)
+        )
+        continue
+      }
+      uploadedFiles.push({
+        name: toUpload.name,
+        path: toUpload.path,
+        size: fileToUpload.size,
+      })
+      setUploadingFiles(uploadingFiles.filter((file) => file !== toUpload.name))
+    }
+    if (errors.length > 0) {
+      console.error("Errors uploading files:", errors)
+      toast({
+        title: "Error uploading some files",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+    }
+    handleInputChange(
+      [...fullFormData.referenceFiles, ...uploadedFiles] as any,
+      "referenceFiles"
+    )
+  }
+
   const isPersonal = fullFormData.personalOrBrand === "personal"
 
   return (
     <ResearchContext.Provider
       value={{
+        user,
         isPersonal,
         didValuesLoad,
         fullFormData,
@@ -275,9 +383,12 @@ export function ResearchProvider({
         isAnimatingStepChange,
         setIsAnimatingStepChange,
         isReviewAvailable,
+        uploadingFiles,
+        handleUploadFileToSupabase,
       }}
     >
       {children}
+      {/* for when files are uploading */}
     </ResearchContext.Provider>
   )
 }

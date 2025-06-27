@@ -1,7 +1,6 @@
 "use server"
-import { db, actionsTable } from "@squib/db"
+import { db, actionsTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { eq } from "drizzle-orm"
 
 export const rejectAgentAction = async (actionId: string, reason?: string) => {
   try {

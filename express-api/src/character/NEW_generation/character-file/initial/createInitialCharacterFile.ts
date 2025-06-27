@@ -13,6 +13,7 @@ import generateAdjectives from "./properties/generateAdjectives"
 import generateSystem from "./properties/generateSystem"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
 import updateDbProgress from "../../utils/updateDbProgress"
+import { ParsedFiles } from "../../data_processing/parseFiles"
 
 export type CharacterFileData = {
   user: UserInfoWithOnboarding
@@ -21,6 +22,7 @@ export type CharacterFileData = {
   websiteData?: any[]
   progressObject: GenerationStepData
   onboardingId: string
+  files: ParsedFiles
 }
 
 export type CharacterFile = {
@@ -52,6 +54,8 @@ export default async function createInitialCharacterFile(
 
   // Generate one by one with 2 second delays to avoid rate limiting
 
+  progressObject.generation.data[0].progress = 0.34
+  await updateDbProgress(progressObject, data.onboardingId)
   const topics = await generateTopics(data)
   console.log(
     `[Create Initial Character File] Generated ${topics.length} topics`
@@ -96,7 +100,8 @@ export default async function createInitialCharacterFile(
   console.log(
     `[Create Initial Character File] Generated ${postExamples.length} post examples`
   )
-  progressObject.generation.data[1].progress = 0.52
+  progressObject.generation.data[0].progress = 1
+  progressObject.generation.data[1].progress = 0.47
   await updateDbProgress(progressObject, data.onboardingId)
   await new Promise((resolve) =>
     setTimeout(

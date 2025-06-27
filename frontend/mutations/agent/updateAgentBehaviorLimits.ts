@@ -1,8 +1,7 @@
 "use server"
 
-import { db, elizaAgentTable } from "@squib/db"
+import { db, elizaAgentTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 

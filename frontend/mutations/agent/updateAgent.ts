@@ -1,7 +1,12 @@
 "use server"
 
-import { charactersTable, db, elizaAgentTable } from "@squib/db"
-import { eq, InferSelectModel } from "drizzle-orm"
+import {
+  charactersTable,
+  db,
+  elizaAgentTable,
+  eq,
+  InferSelectModel,
+} from "@squib/db"
 
 type Character = InferSelectModel<typeof charactersTable>
 
@@ -21,14 +26,17 @@ export async function updateAgentWithCharacter({
     // Map character data to agent fields
     const agentUpdateData = {
       name: characterData.name,
-      username: characterData.username,
+      username: characterData.name.toLowerCase(),
       system: characterData.system,
       bio: characterData.bio,
       messageExamples: characterData.messageExamples,
       postExamples: characterData.postExamples,
       topics: characterData.topics,
       adjectives: characterData.adjectives,
-      knowledge: characterData.knowledge.map(item => ({ path: item, shared: false })),
+      knowledge: characterData.knowledge.map((item) => ({
+        path: item,
+        shared: false,
+      })),
       style: characterData.style,
       updatedAt: Date.now(),
     }

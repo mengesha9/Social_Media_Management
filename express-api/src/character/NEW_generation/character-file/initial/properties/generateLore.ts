@@ -1,6 +1,9 @@
+import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+
+const loreResponseSchema = z.array(z.string())
 
 export default async function generateLore(data: CharacterFileData) {
   const promptData = {
@@ -12,6 +15,7 @@ export default async function generateLore(data: CharacterFileData) {
     additionalVoiceInfo: data.user.onboarding.additionalVoiceInfo,
     additionalGoals: data.user.onboarding.additionalGoals,
     linkedInExperiences: null as any[] | null,
+    fileLore: data.files.lore,
   }
 
   if (data.linkedinData && data.linkedinData.experiences?.length > 0) {
@@ -51,6 +55,19 @@ ${promptData.linkedInExperiences
     : ""
 }
 
+${
+  promptData.fileLore && promptData.fileLore.length > 0
+    ? `${promptData.name} added these files that contain personal stories and character insights:
+    
+${promptData.fileLore.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Lore Elements: ${file.lore.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Generate 5-7 lore statements that reveal their personality, values, motivations, interesting background details, or character-defining experiences. These should feel personal and help someone understand what drives them and what makes them unique.
 
 Examples of good lore:
@@ -60,14 +77,10 @@ Examples of good lore:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["lore statement 1", "lore statement 2", "lore statement 3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["lore statement 1", "lore statement 2", "lore statement 3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: loreResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Lore] Failed to generate lore")
     return []
