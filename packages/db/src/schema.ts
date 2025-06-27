@@ -5,6 +5,9 @@ export * from "./schema/actions/action-schema"
 export * from "./schema/admin-dashboard/process-relations"
 export * from "./schema/admin-dashboard/process-schema"
 
+export * from "./schema/admin-dashboard/fireflies-schema"
+export * from "./schema/admin-dashboard/fireflies-relations"
+
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 

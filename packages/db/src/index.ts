@@ -54,6 +54,7 @@ export const db = drizzle({ client: getClient(), schema })
 export {
   and,
   between,
+  count,
   desc,
   eq,
   gt,
@@ -119,6 +120,12 @@ export const {
 
   onboardingTable,
   agentFeedbackTable,
+
+  // Fireflies Admin Dashboard tables
+  firefliesUsersTable,
+  userConversationsDailyTable,
+  teamAnalyticsDailyTable,
+  meetingsTable,
 } = schema
 
 export type {

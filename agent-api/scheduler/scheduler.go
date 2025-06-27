@@ -33,14 +33,18 @@ func (s *Scheduler) Stop() {
 
 func (s *Scheduler) runScheduler() {
 	analyticsTicker := time.NewTicker(24 * time.Hour)
+	firefliesTicker := time.NewTicker(2 * time.Hour) // every 2 hours
 	crmTicker := time.NewTicker(5 * time.Minute) // every 5 mins
 	defer analyticsTicker.Stop()
+	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
 
 	for {
 		select {
 		case <-analyticsTicker.C:
 			s.collectHourlyAnalytics()
+		case <-firefliesTicker.C:
+			s.syncFirefliesData()
 		case <-crmTicker.C:
 			s.triggerCRMTaskCheck()
 		case <-s.stopChan:
@@ -86,9 +90,7 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 	}
 	defer resp.Body.Close()
 	
-	if resp.StatusCode == http.StatusOK {
-		log.Println("✅ CRM task check completed successfully")
-	} else {
+	if resp.StatusCode != http.StatusOK {
 		// Read response body for more details
 		bodyBytes, _ := io.ReadAll(resp.Body)
 		bodyString := string(bodyBytes)
@@ -96,5 +98,41 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		log.Printf("📝 Response body: %s", bodyString)
 		log.Printf("🔧 Request URL: %s", fullUrl)
 		log.Printf("🔐 Using Express Secret: %s", s.expressSecret[:10]+"...")
+	}
+}
+
+// TriggerFirefliesSync manually triggers a Fireflies data sync
+func (s *Scheduler) TriggerFirefliesSync(daysBack int) error {
+	log.Printf("RUNNING TRIGGER FIREFLIES SYNC")
+	
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/crm/fireflies/sync"
+	fullUrl := baseUrl + endpoint
+	
+	requestBody := strings.NewReader(fmt.Sprintf(`{"daysBack": %d}`, daysBack))
+	
+	req, err := http.NewRequest("POST", fullUrl, requestBody)
+	if err != nil {
+		return fmt.Errorf("error creating Fireflies sync request: %v", err)
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+	
+	client := &http.Client{Timeout: 15 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("error triggering Fireflies sync: %v", err)
+	}
+	defer resp.Body.Close()
+	
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+	
+	if resp.StatusCode == 200 {
+		log.Printf("✅ Manual Fireflies sync completed successfully")
+		log.Printf("📊 Response: %s", bodyString)
+		return nil
+	} else {
+		return fmt.Errorf("fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

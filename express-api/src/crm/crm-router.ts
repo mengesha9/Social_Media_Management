@@ -10,6 +10,7 @@ import {
   FirefliesGraphQLService,
   FirefliesWebhookPayload,
 } from "./fireflies/fireflies-service";
+import { FirefliesAnalyticsService } from "./fireflies/fireflies-analytics-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
@@ -28,6 +29,15 @@ try {
   console.warn(
     "Fireflies webhook processing will be limited to basic functionality"
   );
+}
+
+// Initialize Fireflies Analytics service with error handling
+let firefliesAnalyticsService: FirefliesAnalyticsService | null = null;
+try {
+  firefliesAnalyticsService = new FirefliesAnalyticsService();
+} catch (error) {
+  console.warn("⚠️ Fireflies Analytics service initialization failed:", error);
+  console.warn("Fireflies data sync will not be available");
 }
 
 // Initialize Slack service with error handling
@@ -403,6 +413,83 @@ router.post("/tasks/test-notifications", async (req, res) => {
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Fireflies data synchronization endpoint
+router.post("/fireflies/sync", async (req, res) => {
+  try {
+    console.log("🔄 Fireflies sync request received");
+
+    if (!firefliesAnalyticsService) {
+      return res.status(503).json({
+        success: false,
+        message: "Fireflies Analytics service not available",
+        error: "Service initialization failed - check FIREFLIES_API_KEY",
+      });
+    }
+
+    const { daysBack = 30 } = req.body;
+
+    if (typeof daysBack !== "number" || daysBack < 1 || daysBack > 365) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid daysBack parameter",
+        error: "daysBack must be a number between 1 and 365",
+      });
+    }
+
+    console.log(`📅 Starting sync for last ${daysBack} days`);
+
+    const result = await firefliesAnalyticsService.syncAllData(daysBack);
+
+    let statusCode = 200;
+    if (!result.success) {
+      statusCode =
+        result.errors.length ===
+        result.usersProcessed +
+          result.analyticsProcessed +
+          result.meetingsProcessed +
+          result.teamAnalyticsProcessed
+          ? 500
+          : 207;
+    }
+
+    const duration =
+      (result.endTime.getTime() - result.startTime.getTime()) / 1000;
+
+    res.status(statusCode).json({
+      success: result.success,
+      message: result.success
+        ? `Fireflies sync completed successfully in ${duration}s`
+        : `Fireflies sync completed with errors in ${duration}s`,
+      data: {
+        duration: `${duration}s`,
+        usersProcessed: result.usersProcessed,
+        analyticsProcessed: result.analyticsProcessed,
+        meetingsProcessed: result.meetingsProcessed,
+        teamAnalyticsProcessed: result.teamAnalyticsProcessed,
+        totalProcessed:
+          result.usersProcessed +
+          result.analyticsProcessed +
+          result.meetingsProcessed +
+          result.teamAnalyticsProcessed,
+        errors: result.errors,
+        errorCount: result.errors.length,
+        startTime: result.startTime.toISOString(),
+        endTime: result.endTime.toISOString(),
+        daysBack,
+      },
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("❌ Fireflies sync endpoint failed:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error during Fireflies sync",
+      error: error instanceof Error ? error.message : "Unknown error",
+      timestamp: new Date().toISOString(),
     });
   }
 });
