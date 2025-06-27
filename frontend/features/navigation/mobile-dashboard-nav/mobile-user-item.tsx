@@ -4,7 +4,7 @@ import MobileUserItemClient from "./mobile-user-item-client"
 
 export default async function MobileUserItem() {
   return (
-    <Suspense fallback={<></>}>
+    <Suspense fallback={null}>
       <MobileUserItemFetch />
     </Suspense>
   )
@@ -14,7 +14,7 @@ const MobileUserItemFetch = async () => {
   const { data, error } = await getUserInfo()
 
   if (error || !data) {
-    return <></>
+    return null
   }
 
   return <MobileUserItemClient user={data} />

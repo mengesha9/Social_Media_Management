@@ -112,22 +112,22 @@ export default async function generateCharacterFile(
       data: [
         {
           name: "Clean data",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Assemble persona",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Validate integrity",
-          error: null,
+          error: [],
           progress: 0,
         },
         {
           name: "Clean up",
-          error: null,
+          error: [],
           progress: 0,
         },
       ],
@@ -360,6 +360,7 @@ export default async function generateCharacterFile(
       generationStepData: progressObject,
       generationStatus: "completed",
       generationCompletedAt: new Date(),
+      characterId: characterRow.id,
     })
     .where(eq(onboardingTable.id, user.onboarding.id))
 

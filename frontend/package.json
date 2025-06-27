@@ -47,7 +47,7 @@
     "@squib/db": "workspace:*",
     "@stripe/react-stripe-js": "^3.7.0",
     "@supabase/ssr": "^0.6.1",
-    "@supabase/supabase-js": "2.50.1-next.6",
+    "@supabase/supabase-js": "2.50.2",
     "canvas-confetti": "^1.9.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

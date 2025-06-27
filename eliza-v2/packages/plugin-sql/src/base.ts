@@ -250,13 +250,9 @@ export abstract class BaseDrizzleAdapter<
       try {
         await this.db.transaction(async (tx) => {
           // Create agent without userId for now to avoid foreign key constraint
-          // TODO: Implement proper user creation/association flow
-          const agentData = { ...agent };
-          delete agentData.settings?.USER_ID; // Remove USER_ID from settings if present
-
           await tx.insert(agentTable).values({
-            ...agentData,
-            userId: null, // Skip user association for now
+            ...agent,
+            userId: agent.settings?.USER_ID, // Skip user association for now
           });
         });
 

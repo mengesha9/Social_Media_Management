@@ -68,9 +68,12 @@ export async function middleware(request: NextRequest) {
       new URL("/accounts/sign-in?redirectTo=" + request.url, request.url)
     )
   } else {
-    if (user.data.user?.email?.endsWith("@heysquib.com")) {
-      return response
-    }
+    // if (
+    //   user.data.user?.email?.endsWith("@heysquib.com") &&
+    //   user.data.user.user_metadata.email_verified === true
+    // ) {
+    //   return response
+    // }
 
     const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
 

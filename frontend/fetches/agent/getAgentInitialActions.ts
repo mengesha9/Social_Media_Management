@@ -1,8 +1,5 @@
-import { desc, eq, or } from "drizzle-orm"
-import { actionsTable } from "@squib/db"
-import { db } from "@squib/db"
+import { actionsTable, db, eq, desc, and, or } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
-import { and } from "drizzle-orm"
 
 export default async function getAgentInitialActions(agentId: string) {
   const { data, error } = await getUserInfo()

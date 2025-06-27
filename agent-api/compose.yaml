@@ -384,6 +384,11 @@ services:
       - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
       - MONTHLY_PRICE_ID=price_1RbustFfI2kt71w5FvOg274F
       - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
+      - RAPID_API_KEY=6742669175msh18d7c63837d1805p1cc378jsne75d7994d2b7
+      - CHARACTER_GEN_ANTHROPIC_KEY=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
+      - HUBSPOT_ACCESS_TOKEN=pat-na1-b10a7d4d-33ab-44f5-acc4-9f2a04de2da7
+      - SLACK_CRM_WEBHOOK_URL=https://hooks.slack.com/services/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
+      - SLACK_WEBHOOK_URL=https://hooks.slack.com/services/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
     depends_on:
       - manager
     logging:

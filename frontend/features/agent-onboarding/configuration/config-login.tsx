@@ -23,6 +23,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { twitterLogin } from "@/mutations/onboarding/twitterLogin"
+import { toast } from "@/utils/toast"
 
 export default function ConfigLogin({
   defaultValues,
@@ -40,10 +42,21 @@ export default function ConfigLogin({
   })
 
   const onSubmit = async (data: z.infer<typeof configLoginSchema>) => {
+    const { error } = await twitterLogin(data)
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account",
+        variant: "destructive",
+      })
+      return
+    }
     handleInputChange(data, "login")
-
-    await new Promise((resolve) => setTimeout(resolve, 1000))
     setIsAuthenticated(true)
+    toast({
+      title: "Success",
+      description: "Account authenticated successfully",
+    })
   }
 
   return (
@@ -97,7 +110,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="science@squiblabs.ai" />
+                      <Input
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="science@squiblabs.ai"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,7 +127,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="SquibLabs" />
+                      <Input
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="SquibLabs"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,7 +144,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <PasswordInput {...field} placeholder="********" />
+                      <PasswordInput
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="********"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
