@@ -182,6 +182,7 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
       - EXPRESS_URL_FOR_GO=http://express-api:8081
+      - ELIZA_URL_FOR_GO=http://eliza-v2:3000
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
@@ -392,6 +393,7 @@ services:
       - HUBSPOT_ACCESS_TOKEN=pat-na1-b10a7d4d-33ab-44f5-acc4-9f2a04de2da7
       - SLACK_CRM_WEBHOOK_URL=https://hooks.slack.com/services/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
       - SLACK_WEBHOOK_URL=https://hooks.slack.com/services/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
+      - FIREFLIES_API_KEY=2c9f12d7-e7f7-4d16-8575-239bef3b9207
     depends_on:
       - manager
     logging:

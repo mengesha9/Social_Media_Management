@@ -68,6 +68,7 @@ export {
   not,
   notInArray,
   or,
+  asc,
   sql,
   type InferSelectModel,
 } from "drizzle-orm"
