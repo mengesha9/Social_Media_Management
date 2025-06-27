@@ -1,6 +1,7 @@
 services:
   manager:
     image: magacek/staging-squib:latest
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
     extra_hosts:
@@ -20,6 +21,7 @@ services:
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
       - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
+      - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
     deploy:
       resources:
@@ -36,6 +38,7 @@ services:
     platform: linux/amd64
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
+    restart: unless-stopped
     stdin_open: true
     tty: true
     env_file:
@@ -63,6 +66,7 @@ services:
         max-file: "3"
   express-api:
     image: magacek/staging-express-api:latest
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8081:8081"
     networks:
@@ -87,6 +91,7 @@ services:
       - SLACK_CRM_WEBHOOK_URL=${SLACK_CRM_WEBHOOK_URL}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
       - RAPID_API_KEY=${RAPID_API_KEY}
+      - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
     depends_on:
       - manager
     logging:

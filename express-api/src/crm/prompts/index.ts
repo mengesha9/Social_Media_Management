@@ -3,7 +3,7 @@ export {
   ClaudeParticipant,
   ClaudeMeetingAnalysis,
   BasePrompt,
-} from "./base-prompt";
-export { GeneralPrompt } from "./general-prompt";
-export { DemoPrompt } from "./demo-prompt";
-export { PromptFactory } from "./prompt-factory";
+} from "./basePrompt";
+export { GeneralPrompt } from "./generalPrompt";
+export { DemoPrompt } from "./demoPrompt";
+export { PromptFactory } from "./promptFactory";

@@ -1,6 +1,6 @@
-import { BasePrompt, FirefliesData } from "./base-prompt";
-import { GeneralPrompt } from "./general-prompt";
-import { DemoPrompt } from "./demo-prompt";
+import { BasePrompt, FirefliesData } from "./basePrompt";
+import { GeneralPrompt } from "./generalPrompt";
+import { DemoPrompt } from "./demoPrompt";
 
 export class PromptFactory {
   static getPrompt(data: FirefliesData): BasePrompt {
@@ -8,19 +8,9 @@ export class PromptFactory {
 
     // Check if this is a demo meeting
     if (title.includes("demo")) {
-      console.log(
-        "🎯 Detected Demo meeting from title, using specialized Demo prompt"
-      );
       return new DemoPrompt();
     }
 
-    // Add more specialized prompts here as needed
-    // if (title.includes('discovery')) {
-    //   return new DiscoveryPrompt();
-    // }
-
-    // Default to general prompt
-    console.log("📝 Using general prompt for meeting analysis");
     return new GeneralPrompt();
   }
 
@@ -29,10 +19,7 @@ export class PromptFactory {
     const title = data.transcript.title.toLowerCase();
 
     // Check if title contains internal keywords
-    if (
-      title.includes("internal") ||
-      title.includes("standup")
-    ) {
+    if (title.includes("internal") || title.includes("standup")) {
       return true;
     }
 
