@@ -9,6 +9,7 @@ import {
   FirefliesGraphQLService,
   FirefliesWebhookPayload,
 } from "./fireflies/fireflies-service";
+import { CRMSyncService } from "./sync/crm-sync-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
@@ -17,6 +18,7 @@ const claudeService = new ClaudeService();
 const taskService = new HubSpotTaskService();
 const taskNotificationService = new TaskNotificationService();
 const taskCheckService = new TaskCheckService();
+const crmSyncService = new CRMSyncService();
 
 // Initialize Fireflies service with error handling
 let firefliesService: FirefliesGraphQLService | null = null;
@@ -373,6 +375,81 @@ router.post("/tasks/test-notifications", async (req, res) => {
     });
   } catch (error) {
     console.error("Task notification test failed:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// CRM Sync endpoints
+
+// Trigger CRM sync from HubSpot
+router.post("/sync", async (req, res) => {
+  try {
+    const { syncType = "incremental", includeActivities = false } = req.body;
+
+    console.log("🔄 Starting CRM sync:", { syncType, includeActivities });
+
+    const result = await crmSyncService.syncFromHubSpot({
+      syncType,
+      includeActivities,
+    });
+
+    if (result.success) {
+      res.status(200).json({
+        success: true,
+        message: "CRM sync completed successfully",
+        data: result,
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        message: "CRM sync failed",
+        error: result.error,
+        syncLogId: result.syncLogId,
+      });
+    }
+  } catch (error) {
+    console.error("❌ CRM sync endpoint failed:", error);
+    res.status(500).json({
+      success: false,
+      message: "CRM sync failed with internal error",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Get CRM sync logs
+router.get("/sync/logs", async (req, res) => {
+  try {
+    const { limit = 10 } = req.query;
+    const logs = await crmSyncService.getSyncLogs(Number(limit));
+
+    res.status(200).json({
+      success: true,
+      data: logs,
+    });
+  } catch (error) {
+    console.error("❌ Failed to get sync logs:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Get CRM sync statistics
+router.get("/sync/stats", async (req, res) => {
+  try {
+    const stats = await crmSyncService.getSyncStats();
+
+    res.status(200).json({
+      success: true,
+      data: stats,
+    });
+  } catch (error) {
+    console.error("❌ Failed to get sync stats:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
