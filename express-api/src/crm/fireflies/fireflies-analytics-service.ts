@@ -332,7 +332,6 @@ export class FirefliesAnalyticsService {
 
       // 4. Calculate and sync team analytics
       try {
-        console.log("📈 Calculating team analytics...");
         result.teamAnalyticsProcessed = await this.calculateTeamAnalytics(
           startDateStr,
           endDateStr
@@ -348,13 +347,6 @@ export class FirefliesAnalyticsService {
 
       result.success = result.errors.length === 0;
       result.endTime = new Date();
-
-      const duration =
-        (result.endTime.getTime() - result.startTime.getTime()) / 1000;
-      console.log(`🎉 Fireflies sync completed in ${duration}s`);
-      console.log(
-        `📊 Summary: ${result.usersProcessed} users, ${result.analyticsProcessed} analytics, ${result.meetingsProcessed} meetings, ${result.teamAnalyticsProcessed} team analytics`
-      );
 
       if (result.errors.length > 0) {
         console.log(`⚠️ Errors encountered: ${result.errors.length}`);
@@ -704,12 +696,6 @@ export class FirefliesAnalyticsService {
       variables,
     };
 
-    console.log(`🔍 Making Fireflies API request:`, {
-      url: this.apiUrl,
-      queryStart: cleanedQuery.substring(0, 100) + "...",
-      variables,
-    });
-
     // Use a more compatible approach with plain JSON string
     const requestBodyString = JSON.stringify(requestBody, null, 0);
 
@@ -717,11 +703,6 @@ export class FirefliesAnalyticsService {
     const cleanRequestBody = requestBodyString
       .replace(/[""]/g, '"')
       .replace(/['']/g, "'");
-
-    console.log(
-      `📝 Cleaned request body sample:`,
-      cleanRequestBody.substring(0, 200)
-    );
 
     // Try using a different approach to avoid Unicode encoding issues
     const response = await this.makeHttpRequest(cleanRequestBody);

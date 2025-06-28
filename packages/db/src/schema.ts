@@ -16,6 +16,7 @@ export * from "./schema/eliza/eliza-schema"
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/crm/crm-schema"
+export * from "./schema/crm/crm-relations"
 export * from "./schema/tracking/business-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
 export * from "./schema/tracking/newsletter-schema"

@@ -1,12 +1,16 @@
 "use client"
 import React, { useEffect, useState } from "react"
-import { InferSelectModel } from "@squib/db"
-import { 
-  firefliesUsersTable, 
-  userConversationsDailyTable, 
-  teamAnalyticsDailyTable, 
-  meetingsTable 
-} from "@squib/db"
+import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient";
+import { getCRMStatsClient } from "@/fetches/crm/getCRMStatsClient";
+import { getFirefliesAnalyticsClient, type FirefliesAnalyticsData } from "@/fetches/admin/getFirefliesAnalyticsClient";
+import type { CRMContact, CRMStats } from "@/types/crm";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { RefreshCw, BarChart3, Users, Calendar, TrendingUp } from "lucide-react"
+import { LifecycleProgressionChart } from "./components/lifecycle-progression-chart"
 import {
   TeamSentimentChart,
   FillerWordsTrendChart,
@@ -19,110 +23,82 @@ import {
   PersonalVsTeamComparison,
   PersonalMeetingInsights
 } from "./components"
-import { getPersonalFirefliesAnalyticsClient } from "@/fetches/admin/getPersonalFirefliesAnalyticsClient"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-
-// Type definitions for our Fireflies data
-type FirefliesUser = InferSelectModel<typeof firefliesUsersTable>
-type UserConversationDaily = InferSelectModel<typeof userConversationsDailyTable>
-type TeamAnalyticsDaily = InferSelectModel<typeof teamAnalyticsDailyTable>
-type Meeting = InferSelectModel<typeof meetingsTable>
-
-interface FirefliesDashboardData {
-  users: FirefliesUser[] | null
-  userConversations: UserConversationDaily[] | null
-  teamAnalytics: TeamAnalyticsDaily[] | null
-  meetings: Meeting[] | null
-  summary: {
-    totalUsers: number
-    totalMeetings: number
-    dateRange: {
-      start?: string
-      end?: string
-    }
-  }
-}
 
 interface CRMPanelClientProps {
-  initialData: FirefliesDashboardData | null
+  initialContacts: CRMContact[] | null
+  initialStats: CRMStats | null
+  initialAnalyticsData: FirefliesAnalyticsData | null
+  analyticsError: string | null
   error: string | null
 }
 
-// Personal analytics data type
-interface PersonalAnalyticsData {
-  user: FirefliesUser
-  userConversations: UserConversationDaily[]
-  userMeetings: Meeting[]
-  teamAnalytics: TeamAnalyticsDaily[]
-  summary: {
-    totalMeetings: number
-    totalConversationDays: number
-    avgFillerWordsPerDay: number
-    avgQuestionsPerDay: number
-    avgSpeakDurationPerDay: number
-    avgWordsPerMinute: number
-    avgTalkListenRatio: number
-    dateRange: {
-      start?: string
-      end?: string
-    }
-  }
-}
+type ViewMode = "crm" | "analytics" | "personal"
 
-export default function CRMPanelClient({ initialData, error }: CRMPanelClientProps) {
-  const [data, setData] = useState<FirefliesDashboardData | null>(initialData)
+export default function CRMPanelClient({ 
+  initialContacts, 
+  initialStats, 
+  initialAnalyticsData,
+  analyticsError,
+  error 
+}: CRMPanelClientProps) {
+  const [contacts, setContacts] = useState<CRMContact[] | null>(initialContacts)
+  const [stats, setStats] = useState<CRMStats | null>(initialStats)
+  const [analyticsData, setAnalyticsData] = useState<FirefliesAnalyticsData | null>(initialAnalyticsData)
   const [loading, setLoading] = useState(false)
-  const [selectedDateRange, setSelectedDateRange] = useState({
-    start: "",
-    end: ""
+  const [viewMode, setViewMode] = useState<ViewMode>("crm")
+  const [selectedUser, setSelectedUser] = useState<string>("")
+  const [dateRange, setDateRange] = useState({
+    start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    end: new Date().toISOString().split('T')[0]
   })
-  
-  // Personal analytics state
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
-  const [personalData, setPersonalData] = useState<PersonalAnalyticsData | null>(null)
-  const [personalLoading, setPersonalLoading] = useState(false)
 
-  // Console log the data when component mounts or data changes
-  useEffect(() => {
-    if (data) {
-      console.log("Fireflies Dashboard Data:", data)
-      console.log("Users:", data.users)
-      console.log("User Conversations:", data.userConversations)
-      console.log("Team Analytics:", data.teamAnalytics)
-      console.log("Meetings:", data.meetings)
-      console.log("Summary:", data.summary)
-    }
-  }, [data])
-
-  // Handle user selection for personal analytics
-  const handleUserSelect = async (userId: string | null) => {
-    setSelectedUserId(userId)
-    setPersonalData(null)
-    
-    if (!userId) {
-      return
-    }
-
-    setPersonalLoading(true)
+  const handleRefresh = async () => {
+    setLoading(true)
     try {
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-      const startDate = thirtyDaysAgo.toISOString().split('T')[0]
-      const endDate = new Date().toISOString().split('T')[0]
+      const promises: Promise<any>[] = [
+        getCRMContactsClient(),
+        getCRMStatsClient(),
+      ]
 
-      const result = await getPersonalFirefliesAnalyticsClient(userId, startDate, endDate)
-      
-      if (result.error) {
-        console.error("Error fetching personal analytics:", result.error)
-        return
+      if (viewMode === "analytics" || viewMode === "personal") {
+        promises.push(getFirefliesAnalyticsClient(dateRange.start, dateRange.end))
       }
 
-      setPersonalData(result.data)
+      const results = await Promise.all(promises)
+      const [contactsResult, statsResult, analyticsResult] = results
+
+      if (contactsResult.data) {
+        setContacts(contactsResult.data)
+      }
+
+      if (statsResult.data) {
+        setStats(statsResult.data)
+      }
+
+      if (analyticsResult?.data) {
+        setAnalyticsData(analyticsResult.data)
+      }
     } catch (error) {
-      console.error("Error fetching personal analytics:", error)
+      console.error("Error refreshing data:", error)
     } finally {
-      setPersonalLoading(false)
+      setLoading(false)
+    }
+  }
+
+  const handleDateRangeChange = async (start: string, end: string) => {
+    setDateRange({ start, end })
+    if (viewMode === "analytics" || viewMode === "personal") {
+      setLoading(true)
+      try {
+        const result = await getFirefliesAnalyticsClient(start, end)
+        if (result.data) {
+          setAnalyticsData(result.data)
+        }
+      } catch (error) {
+        console.error("Error updating date range:", error)
+      } finally {
+        setLoading(false)
+      }
     }
   }
 
@@ -135,369 +111,418 @@ export default function CRMPanelClient({ initialData, error }: CRMPanelClientPro
     )
   }
 
+  const selectedUserData = selectedUser && analyticsData?.meetings 
+    ? analyticsData.meetings.filter(m => m.userId === selectedUser)
+    : analyticsData?.meetings || []
+
+  const selectedUserName = selectedUser && analyticsData?.users
+    ? analyticsData.users.find(u => u.userId === selectedUser)?.name || selectedUser
+    : "All Users"
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with View Toggles */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900">Fireflies CRM Analytics</h2>
-        {(loading || personalLoading) && (
-          <div className="text-blue-600 text-sm">Loading...</div>
-        )}
+        <div className="flex items-center space-x-4">
+          <h2 className="text-2xl font-bold text-gray-900">Admin Dashboard</h2>
+          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ViewMode)}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="crm" className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                CRM Data
+              </TabsTrigger>
+              <TabsTrigger value="analytics" className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4" />
+                Team Analytics
+              </TabsTrigger>
+              <TabsTrigger value="personal" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                Personal Analytics
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        
+        <div className="flex items-center space-x-4">
+          
+          <Button 
+            onClick={handleRefresh} 
+            disabled={loading}
+            variant="outline"
+            size="sm"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      {/* Person Filter */}
-      {data && data.users && data.users.length > 0 && (
-        <PersonFilter
-          users={data.users}
-          selectedUserId={selectedUserId}
-          onUserSelect={handleUserSelect}
-          loading={personalLoading}
-        />
-      )}
+      {/* Date Range Controls */}
+          {(viewMode === "analytics" || viewMode === "personal") && (
+            <div className="flex items-center space-x-2">
+              <input
+                type="date"
+                value={dateRange.start}
+                onChange={(e) => handleDateRangeChange(e.target.value, dateRange.end)}
+                className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+              />
+              <span className="text-gray-500">to</span>
+              <input
+                type="date"
+                value={dateRange.end}
+                onChange={(e) => handleDateRangeChange(dateRange.start, e.target.value)}
+                className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+              />
+            </div>
+          )}
 
-      {/* Summary Cards */}
-      {!selectedUserId && data && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-card p-4 rounded-lg border shadow-sm">
-            <h3 className="text-sm font-medium text-foreground">Total Users</h3>
-            <p className="text-2xl font-bold text-foreground">{data.summary.totalUsers}</p>
-          </div>
-          <div className="bg-card p-4 rounded-lg border shadow-sm">
-            <h3 className="text-sm font-medium text-foreground">Total Meetings</h3>
-            <p className="text-2xl font-bold text-foreground">{data.summary.totalMeetings}</p>
-          </div>
-          <div className="bg-card p-4 rounded-lg border shadow-sm">
-            <h3 className="text-sm font-medium text-foreground">Conversation Days</h3>
-            <p className="text-2xl font-bold text-foreground">{data.userConversations?.length || 0}</p>
-          </div>
-          <div className="bg-card p-4 rounded-lg border shadow-sm">
-            <h3 className="text-sm font-medium text-foreground">Analytics Days</h3>
-            <p className="text-2xl font-bold text-foreground">{data.teamAnalytics?.length || 0}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Team-Level Analytics Charts - only show when not viewing personal analytics */}
-      {!selectedUserId && data && data.teamAnalytics && data.teamAnalytics.length > 0 && (
+      {/* CRM View */}
+      {viewMode === "crm" && (
         <div className="space-y-6">
-          <h3 className="text-xl font-bold text-foreground">Team-Level Analytics</h3>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Team Sentiment Breakdown */}
-            <TeamSentimentChart data={data.teamAnalytics} />
-            
-            
-          </div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Filler Words Trend */}
-            <FillerWordsTrendChart data={data.teamAnalytics} />
-            
-            {/* Questions Per Meeting */}
-            <QuestionsPerMeetingChart data={data.teamAnalytics} />
-          </div>
-          
-          {/* Meetings & Duration Trends (full width) */}
-          {data.meetings && data.meetings.length > 0 && (
-            <MeetingsDurationTrendsChart 
-              teamData={data.teamAnalytics} 
-              meetingsData={data.meetings} 
-            />
+          {/* Stats Cards */}
+          {stats && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Contacts</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalContacts}</div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Companies</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalCompanies}</div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Lifecycle Stages</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {Object.keys(stats.contactsByLifecycleStage).length}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Lead Sources</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {Object.keys(stats.contactsByLeadSource).length}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Last Sync Info */}
+          {stats?.lastSyncInfo && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Last Sync</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-600">Completed At</p>
+                    <p className="font-medium">
+                      {new Date(stats.lastSyncInfo.completedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Contacts Processed</p>
+                    <p className="font-medium">{stats.lastSyncInfo.contactsProcessed}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Companies Processed</p>
+                    <p className="font-medium">{stats.lastSyncInfo.companiesProcessed}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Lifecycle Progression Chart */}
+          <LifecycleProgressionChart />
+
+          {/* Contacts Table */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Contacts</CardTitle>
+              <CardDescription>
+                Latest contacts from HubSpot ({contacts?.length || 0} total)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {contacts && contacts.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Lifecycle Stage</TableHead>
+                      <TableHead>Lead Source</TableHead>
+                      <TableHead>Created</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {contacts.slice(0, 10).map((contact) => (
+                      <TableRow key={contact.id}>
+                        <TableCell>
+                          {contact.firstName || contact.lastName 
+                            ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
+                            : 'N/A'
+                          }
+                        </TableCell>
+                        <TableCell>{contact.email}</TableCell>
+                        <TableCell>
+                          {contact.company?.name || 'N/A'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">
+                            {contact.lifecycleStage || 'Unknown'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {contact.leadSource || 'N/A'}
+                        </TableCell>
+                        <TableCell>
+                          {contact.createdAt 
+                            ? new Date(contact.createdAt).toLocaleDateString()
+                            : 'N/A'
+                          }
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  No contacts found. Try running a CRM sync.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Lifecycle Stages Breakdown */}
+          {stats && Object.keys(stats.contactsByLifecycleStage).length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Contacts by Lifecycle Stage</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {Object.entries(stats.contactsByLifecycleStage).map(([stage, count]) => (
+                    <div key={stage} className="text-center">
+                      <p className="text-2xl font-bold">{count}</p>
+                      <p className="text-sm text-gray-600 capitalize">{stage}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Lead Sources Breakdown */}
+          {stats && Object.keys(stats.contactsByLeadSource).length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Contacts by Lead Source</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {Object.entries(stats.contactsByLeadSource).map(([source, count]) => (
+                    <div key={source} className="text-center">
+                      <p className="text-2xl font-bold">{count}</p>
+                      <p className="text-sm text-gray-600">{source}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           )}
         </div>
       )}
 
-      {/* Personal Analytics Section - show when a user is selected */}
-      {selectedUserId && personalData && (
+      {/* Team Analytics View */}
+      {viewMode === "analytics" && (
         <div className="space-y-6">
-          <h3 className="text-xl font-bold text-foreground">
-            Personal Analytics - {personalData.user.name || personalData.user.email || personalData.user.userId}
-          </h3>
-          
-          {/* Personal Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-card p-4 rounded-lg border border-card-border">
-              <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-foreground">Personal Meetings</h3>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="w-4 h-4 rounded-full border-2 border-muted-foreground text-muted-foreground text-xs flex items-center justify-center cursor-pointer leading-none">
-                      ?
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Total number of meetings attended in the selected time period</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p className="text-2xl font-bold text-blue-900">{personalData.summary.totalMeetings}</p>
-            </div>
-            <div className="bg-card p-4 rounded-lg border border-card-border">
-              <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-foreground">Avg Questions/Day</h3>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="w-4 h-4 rounded-full border-2 border-muted-foreground text-muted-foreground text-xs flex items-center justify-center cursor-pointer leading-none">
-                      ?
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Average number of questions asked per conversation day</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p className="text-2xl font-bold text-purple-900">{personalData.summary.avgQuestionsPerDay.toFixed(1)}</p>
-            </div>
-            <div className="bg-card p-4 rounded-lg border border-card-border">
-              <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-foreground">Avg Talk/Listen Ratio</h3>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="w-4 h-4 rounded-full border-2 border-muted-foreground text-muted-foreground text-xs flex items-center justify-center cursor-pointer leading-none">
-                      ?
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Percentage of meeting time spent speaking vs listening</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p className="text-2xl font-bold text-cyan-900">{(personalData.summary.avgTalkListenRatio * 100).toFixed(1)}%</p>
-            </div>
-            <div className="bg-card p-4 rounded-lg border border-card-border">
-              <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-foreground">Activity Days</h3>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="w-4 h-4 rounded-full border-2 border-foreground text-foreground text-xs flex items-center justify-center cursor-pointer leading-none">
-                      ?
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Number of days with recorded conversation activity</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p className="text-2xl font-bold text-orange-900">{personalData.summary.totalConversationDays}</p>
-            </div>
-          </div>
+          {analyticsError ? (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center text-gray-500">
+                  <p>Analytics data unavailable</p>
+                  <p className="text-sm">{analyticsError}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : analyticsData && analyticsData.teamAnalytics && analyticsData.users ? (
+            <>
+              {/* Analytics Summary */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analyticsData.summary.totalUsers}</div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Meetings</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analyticsData.summary.totalMeetings}</div>
+                  </CardContent>
+                </Card>
 
-          {/* Personal Performance Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <PersonalPerformanceTrend
-              data={personalData.userConversations}
-              userName={personalData.user.name || personalData.user.email || personalData.user.userId}
-            />
-            
-            <PersonalVsTeamComparison
-              userConversations={personalData.userConversations}
-              teamAnalytics={personalData.teamAnalytics}
-              userName={personalData.user.name || personalData.user.email || personalData.user.userId}
-            />
-          </div>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Avg Daily Meetings</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {analyticsData.teamAnalytics && analyticsData.teamAnalytics.length > 0
+                        ? Math.round(analyticsData.teamAnalytics.reduce((sum, day) => sum + (day.totalMeetingsCount || 0), 0) / analyticsData.teamAnalytics.length)
+                        : 0
+                      }
+                    </div>
+                  </CardContent>
+                </Card>
 
-          {/* Personal Meeting Insights */}
-          {personalData.userMeetings && personalData.userMeetings.length > 0 && (
-            <PersonalMeetingInsights
-              meetings={personalData.userMeetings}
-              userName={personalData.user.name || personalData.user.email || personalData.user.userId}
-            />
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Date Range</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-sm">
+                      {new Date(dateRange.start).toLocaleDateString()} - {new Date(dateRange.end).toLocaleDateString()}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Team Charts */}
+              {analyticsData.teamAnalytics && analyticsData.teamAnalytics.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <TeamSentimentChart data={analyticsData.teamAnalytics} />
+                  <QuestionsPerMeetingChart data={analyticsData.teamAnalytics} />
+                  <FillerWordsTrendChart data={analyticsData.teamAnalytics} />
+                  <MeetingsDurationTrendsChart 
+                    teamData={analyticsData.teamAnalytics} 
+                    meetingsData={analyticsData.meetings || []} 
+                  />
+                </div>
+              )}
+
+              {/* User-level Charts */}
+              {analyticsData.userConversations && analyticsData.users && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <UserFillerWordsChart 
+                    conversationsData={analyticsData.userConversations} 
+                    usersData={analyticsData.users} 
+                  />
+                  <SpeakingTimeDistributionChart 
+                    conversationsData={analyticsData.userConversations} 
+                    usersData={analyticsData.users} 
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center text-gray-500">
+                  <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No analytics data available</p>
+                  <p className="text-sm">Try adjusting the date range or check if data has been synced</p>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </div>
       )}
 
-      {/* Personal Analytics Loading State */}
-      {selectedUserId && personalLoading && (
-        <div className="text-center py-12">
-          <div className="text-blue-600">Loading personal analytics...</div>
+      {/* Personal Analytics View */}
+      {viewMode === "personal" && (
+        <div className="space-y-6">
+          {analyticsError ? (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center text-gray-500">
+                  <p>Personal analytics unavailable</p>
+                  <p className="text-sm">{analyticsError}</p>
+                </div>
+              </CardContent>
+            </Card>
+                     ) : analyticsData && analyticsData.users && analyticsData.users.length > 0 ? (
+            <>
+              {/* User Filter */}
+              <PersonFilter 
+                users={analyticsData.users}
+                selectedUserId={selectedUser || null}
+                onUserSelect={(userId) => setSelectedUser(userId || "")}
+              />
+
+              {/* Personal Analytics Components */}
+              {selectedUser && analyticsData.userConversations && analyticsData.teamAnalytics && (
+                <>
+                  <PersonalMeetingInsights 
+                    meetings={selectedUserData}
+                    userName={selectedUserName}
+                  />
+                  
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <PersonalPerformanceTrend 
+                      data={analyticsData.userConversations.filter(c => c.userId === selectedUser)}
+                      userName={selectedUserName}
+                    />
+                    
+                    <PersonalVsTeamComparison 
+                      userConversations={analyticsData.userConversations.filter(c => c.userId === selectedUser)}
+                      teamAnalytics={analyticsData.teamAnalytics}
+                      userName={selectedUserName}
+                    />
+                  </div>
+                </>
+              )}
+
+              {!selectedUser && (
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="text-center text-gray-500">
+                      <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>Select a user to view personal analytics</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No user data available for personal analytics</p>
+                  <p className="text-sm">Check if Fireflies data has been synced</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
-
-      {/* Personal Analytics No Data State */}
-      {selectedUserId && !personalLoading && !personalData && (
-        <div className="text-center py-12">
-          <p className="text-gray-500">No personal data available for selected user</p>
-        </div>
-      )}
-
-      {/* Data Preview Tables (Collapsible) - only show when not viewing personal analytics */}
-      {!selectedUserId && data && (data.users || data.userConversations || data.teamAnalytics || data.meetings) && (
-        <details className="bg-card border rounded-lg">
-          <summary className="p-4 cursor-pointer font-medium text-foreground hover:bg-card-border">
-            📊 View Raw Data Tables (Click to expand)
-          </summary>
-          <div className="p-4 border-t bg-card space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Users Preview */}
-              {data.users && data.users.length > 0 && (
-                <div className="bg-card p-6 rounded-lg border shadow-sm">
-                  <h3 className="text-lg font-semibold mb-4">Fireflies Users</h3>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-2">Name</th>
-                          <th className="text-left py-2">Email</th>
-                          <th className="text-left py-2">Admin</th>
-                          <th className="text-left py-2">Transcripts</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.users.slice(0, 5).map((user) => (
-                          <tr key={user.id} className="border-b">
-                            <td className="py-2">{user.name || "N/A"}</td>
-                            <td className="py-2">{user.email || "N/A"}</td>
-                            <td className="py-2">
-                              <span className={`px-2 py-1 rounded text-xs ${
-                                user.isAdmin 
-                                  ? "bg-success-background text-success-foreground" 
-                                  : "bg-card-border text-foreground"
-                              }`}>
-                                {user.isAdmin ? "Admin" : "User"}
-                              </span>
-                            </td>
-                            <td className="py-2">{user.numTranscripts}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {data.users.length > 5 && (
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Showing 5 of {data.users.length} users
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Recent Meetings Preview */}
-              {data.meetings && data.meetings.length > 0 && (
-                <div className="bg-card p-6 rounded-lg border shadow-sm">
-                  <h3 className="text-lg font-semibold mb-4">Recent Meetings</h3>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-2">Title</th>
-                          <th className="text-left py-2">Date</th>
-                          <th className="text-left py-2">Duration</th>
-                          <th className="text-left py-2">Participants</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.meetings.slice(0, 5).map((meeting) => (
-                          <tr key={meeting.id} className="border-b">
-                            <td className="py-2 truncate max-w-32">
-                              {meeting.meetingTitle || "Untitled Meeting"}
-                            </td>
-                            <td className="py-2">{meeting.date}</td>
-                            <td className="py-2">
-                              {meeting.duration ? `${Math.round(meeting.duration)}min` : "N/A"}
-                            </td>
-                            <td className="py-2">{meeting.participantEmails.length}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {data.meetings.length > 5 && (
-                      <p className="text-sm text-gray-500 mt-2">
-                        Showing 5 of {data.meetings.length} meetings
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Team Analytics Preview */}
-              {data.teamAnalytics && data.teamAnalytics.length > 0 && (
-                <div className="bg-card p-6 rounded-lg border shadow-sm">
-                  <h3 className="text-lg font-semibold mb-4">Team Analytics (Recent)</h3>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-2">Date</th>
-                          <th className="text-left py-2">Avg Sentiment+</th>
-                          <th className="text-left py-2">Avg Questions</th>
-                          <th className="text-left py-2">Total Meetings</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.teamAnalytics.slice(0, 5).map((analytics) => (
-                          <tr key={analytics.id} className="border-b">
-                            <td className="py-2">{analytics.date}</td>
-                            <td className="py-2">
-                              {analytics.averageSentimentPositive 
-                                ? `${(analytics.averageSentimentPositive * 100).toFixed(1)}%` 
-                                : "N/A"}
-                            </td>
-                            <td className="py-2">
-                              {analytics.averageQuestions?.toFixed(1) || "N/A"}
-                            </td>
-                            <td className="py-2">{analytics.totalMeetingsCount}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {data.teamAnalytics.length > 5 && (
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Showing 5 of {data.teamAnalytics.length} analytics records
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* User Conversations Preview */}
-              {data.userConversations && data.userConversations.length > 0 && (
-                <div className="bg-card p-6 rounded-lg border shadow-sm">
-                  <h3 className="text-lg font-semibold mb-4">User Conversations (Recent)</h3>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left py-2">Date</th>
-                          <th className="text-left py-2">User</th>
-                          <th className="text-left py-2">Talk/Listen</th>
-                          <th className="text-left py-2">Filler Words</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.userConversations.slice(0, 5).map((conversation) => (
-                          <tr key={conversation.id} className="border-b">
-                            <td className="py-2">{conversation.date}</td>
-                            <td className="py-2 truncate max-w-24">{conversation.userId}</td>
-                            <td className="py-2">
-                              {conversation.talkListenRatio?.toFixed(2) || "N/A"}
-                            </td>
-                            <td className="py-2">{conversation.userFillerWords || 0}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {data.userConversations.length > 5 && (
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Showing 5 of {data.userConversations.length} conversation records
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </details>
-      )}
-
-      {/* No Data State */}
-      {!data && !error && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">No Fireflies data available</p>
-          <p className="text-sm text-muted-foreground mt-2">
-            Data will appear here once Fireflies analytics are synced
-          </p>
-        </div>
-      )}
-      
     </div>
   )
 }

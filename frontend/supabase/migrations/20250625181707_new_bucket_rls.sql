@@ -75,7 +75,7 @@ CREATE POLICY "Users can update their own files" ON storage.objects
 
 --   GONNA SQUASH ALL THESE BELOW
 
-CREATE TABLE "notified_tasks" (
+CREATE TABLE IF NOT EXISTS "notified_tasks" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"task_id" text NOT NULL,
 	"notified_at" timestamp DEFAULT now() NOT NULL,

@@ -2,9 +2,8 @@ import {
   FirefliesData,
   ClaudeMeetingAnalysis,
   ClaudeParticipant,
-  ClaudeTaskRecommendation,
 } from "../prompts/basePrompt";
-import HubSpotTaskService, { TaskScheduleData } from "./hubspot-task-service";
+import HubSpotTaskService from "./hubspot-task-service";
 import TaskNotificationService from "../slack/task-notification-service";
 
 interface HubSpotContact {
@@ -161,7 +160,7 @@ class HubSpotService {
     );
   }
 
-  private async makeRequest(
+  async makeRequest(
     endpoint: string,
     method: string = "GET",
     data?: any,

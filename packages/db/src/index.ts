@@ -85,6 +85,11 @@ export const {
   charactersTable,
 
   notifiedTasksTable,
+  crmContactsTable,
+  crmCompaniesTable,
+  crmActivitiesTable,
+  crmSyncLogsTable,
+  crmContactLifecycleHistoryTable,
 
   elizaAgentTable,
   elizaCacheTable,
