@@ -20,6 +20,7 @@ import {
 import { toast } from "@/utils/toast"
 import { UserInfo } from "@/types/user"
 import { createMonthlyCheckout } from "@/mutations/stripe/stripe-client"
+import { renewUserPlan } from "@/mutations/stripe/renewUserPlan"
 import { suspendUserPlan } from "@/mutations/stripe/suspendUserPlan"
 import { getSubscriptionInfo } from "@/fetches/user/getSubscriptionInfo"
 import { Download } from "lucide-react"
@@ -43,6 +44,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false)
   const [isCancellingSubscription, setIsCancellingSubscription] =
     useState(false)
+  const [isRenewingSubscription, setIsRenewingSubscription] = useState(false)
   const [subscriptionInfo, setSubscriptionInfo] =
     useState<SubscriptionInfo | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
@@ -118,6 +120,29 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     window.location.reload()
 
     setIsCancellingSubscription(false)
+  }
+
+  const handleRenewSubscription = async () => {
+    setIsRenewingSubscription(true)
+
+    const { error } = await renewUserPlan()
+    if (error) {
+      toast({
+        title: "Failed to renew subscription",
+        description: error,
+        variant: "destructive",
+      })
+      return
+    }
+
+    toast({
+      title: "Subscription Renewed",
+      description: "Your subscription has been successfully renewed.",
+      variant: "default",
+    })
+    window.location.reload()
+
+    setIsRenewingSubscription(false)
   }
 
   const getSubscriptionType = (plan: Stripe.Plan | null) => {
@@ -215,7 +240,10 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         <CardHeader>
           <CardTitle>Monthly Plan</CardTitle>
           <CardDescription>
-            You&apos;re currently subscribed to the monthly plan.
+            {isCancelled 
+              ? "Your subscription has been cancelled and will expire at the end of your current billing period."
+              : "You're currently subscribed to the monthly plan."
+            }
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -248,20 +276,31 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
 
           <div className="border-t pt-4">
-            <Button
-              onClick={handleCancelSubscription}
-              loading={isCancellingSubscription || isLoadingSubscription}
-              variant="destructive"
-              className="w-full"
-              disabled={isCancelled}
-            >
-              {isCancelled ? "Subscription Cancelled" : "Cancel Subscription"}
-            </Button>
-            <p className="text-muted-foreground mt-2 text-xs">
-              {isCancelled && periodEndDate
-                ? `You'll retain access until ${periodEndDate}.`
-                : "You'll retain access until the end of your current billing period."}
-            </p>
+            {isCancelled ? (
+              <div className="space-y-3">
+                <Button
+                  onClick={handleRenewSubscription}
+                  loading={isRenewingSubscription || isLoadingSubscription}
+                  className="w-full"
+                >
+                  Renew Subscription
+                </Button>
+                <p className="text-muted-foreground text-xs">
+                  {periodEndDate && `You'll retain access until ${periodEndDate}.`}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <Button
+                  onClick={handleCancelSubscription}
+                  loading={isCancellingSubscription || isLoadingSubscription}
+                  variant="destructive"
+                  className="w-full"
+                >
+                  Cancel Subscription
+                </Button>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
