@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCRMContacts } from "@/fetches/crm/getCRMContacts";
 import { getCRMStats } from "@/fetches/crm/getCRMStats";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import type { CRMContactsResponse, CRMStatsResponse } from "@/types/crm";
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
     };
 
     // Fetch data in parallel based on what's requested
-    const promises: Promise<any>[] = [];
+    const promises: Promise<CRMContactsResponse | CRMStatsResponse>[] = [];
     const promiseNames: string[] = [];
 
     if (include.includes('contacts')) {
@@ -52,7 +53,10 @@ export async function GET(request: NextRequest) {
     const results = await Promise.all(promises);
     
     // Map results back to their named keys
-    const response: any = { data: {}, errors: {} };
+    const response: { 
+      data: Record<string, unknown>, 
+      errors: Record<string, string | null> 
+    } = { data: {}, errors: {} };
     
     results.forEach((result, index) => {
       const name = promiseNames[index];
@@ -61,7 +65,7 @@ export async function GET(request: NextRequest) {
         response.data[name] = null;
       } else {
         response.data[name] = result.data;
-        if (name === 'contacts' && result.total !== undefined) {
+        if (name === 'contacts' && 'total' in result && result.total !== undefined) {
           response.data.contactsTotal = result.total;
         }
       }

@@ -1,15 +1,13 @@
 import { 
   db, 
   crmContactsTable, 
-  crmCompaniesTable,
   eq, 
   ilike, 
   and, 
   or, 
   desc, 
   asc,
-  sql,
-  type InferSelectModel 
+  sql
 } from "@squib/db";
 import type { 
   CRMContactsFilters, 
@@ -17,10 +15,6 @@ import type {
   CRMContactsResponse 
 } from "@/types/crm";
 import { transformContactsForClient, handleCRMError } from "@/lib/crm-utils";
-
-type DatabaseContact = InferSelectModel<typeof crmContactsTable> & {
-  company?: InferSelectModel<typeof crmCompaniesTable> | null;
-};
 
 export async function getCRMContacts(
   filters: CRMContactsFilters = {},
@@ -56,8 +50,9 @@ export async function getCRMContacts(
       );
     }
 
+    // TODO: will clean this up later
     if (lifecycleStage) {
-      conditions.push(eq(crmContactsTable.lifecycleStage, lifecycleStage as any));
+      conditions.push(eq(crmContactsTable.lifecycleStage, lifecycleStage as "lead" | "customer" | "other" | "future" | "demo" | "networking" | "internal" | "hiring" | "quickchat" | "discover" | "catchall"));
     }
 
     if (leadSource) {

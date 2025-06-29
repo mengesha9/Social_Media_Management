@@ -90,6 +90,7 @@ export const {
   crmActivitiesTable,
   crmSyncLogsTable,
   crmContactLifecycleHistoryTable,
+  lifecycleStageEnum,
 
   elizaAgentTable,
   elizaCacheTable,

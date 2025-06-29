@@ -103,8 +103,6 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 }
 
 func (s *Scheduler) syncFirefliesData() {
-	log.Printf("🔄 Running scheduled Fireflies data sync...")
-	
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/fireflies/sync"
 	fullUrl := baseUrl + endpoint

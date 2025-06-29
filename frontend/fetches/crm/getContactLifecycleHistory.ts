@@ -6,8 +6,6 @@ import {
   desc,
   asc,
   and,
-  gte,
-  lte,
   sql,
   isNotNull
 } from "@squib/db";
@@ -142,12 +140,13 @@ export async function getContactsLifecycleHistory(
   } = {}
 ): Promise<{ data: ContactLifecycleJourney[] | null; error: string | null; total: number }> {
   try {
-    const { limit = 50, offset = 0, stage, dateFrom, dateTo } = options;
+    const { limit = 50, offset = 0, stage } = options;
 
     // Build where conditions
+    // TODO: will clean this up later
     const conditions = [];
     if (stage) {
-      conditions.push(eq(crmContactsTable.lifecycleStage, stage as any));
+      conditions.push(eq(crmContactsTable.lifecycleStage, stage as "lead" | "customer" | "other" | "future" | "demo" | "networking" | "internal" | "hiring" | "quickchat" | "discover" | "catchall"));
     }
 
     // Get contacts with their latest lifecycle stage
@@ -190,7 +189,13 @@ export async function getContactsLifecycleHistory(
 /**
  * Get lifecycle stage conversion funnel data
  */
-export async function getLifecycleFunnelData(): Promise<{ data: any | null; error: string | null }> {
+interface LifecycleFunnelData {
+  stageDistribution: { stage: string | null; count: number }[];
+  transitions: { from: string | null; to: string; count: number }[];
+  avgTimeInStage: { stage: string; avgDays: number }[];
+}
+
+export async function getLifecycleFunnelData(): Promise<{ data: LifecycleFunnelData | null; error: string | null }> {
   try {
     // Get current stage distribution
     const stageDistribution = await db
@@ -249,7 +254,7 @@ export async function getLifecycleFunnelData(): Promise<{ data: any | null; erro
           to: row.toStage,
           count: Number(row.count)
         })),
-        avgTimeInStage: (avgTimeInStage as any[]).map((row: any) => ({
+        avgTimeInStage: (avgTimeInStage as unknown as { stage: string; avg_days: number }[]).map((row: { stage: string; avg_days: number }) => ({
           stage: row.stage,
           avgDays: Number(row.avg_days) || 0
         }))

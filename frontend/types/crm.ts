@@ -23,7 +23,7 @@ export interface CRMContact {
   state?: string | null;
   country?: string | null;
   postalCode?: string | null;
-  customProperties?: any;
+  customProperties?: Record<string, unknown>;
   hubspotCreatedAt?: string | null;
   hubspotUpdatedAt?: string | null;
   lastSyncedAt?: string | null;
