@@ -269,7 +269,7 @@ export class FirefliesAnalyticsService {
   /**
    * Sync all Fireflies data to database
    */
-  async syncAllData(daysBack: number = 30): Promise<FirefliesSyncResult> {
+  async syncAllData(daysBack: number = 1): Promise<FirefliesSyncResult> {
     const startTime = new Date();
     const result: FirefliesSyncResult = {
       success: false,

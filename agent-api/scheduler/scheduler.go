@@ -102,13 +102,14 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 	}
 }
 
+// Sync Fireflies data
 func (s *Scheduler) syncFirefliesData() {
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/fireflies/sync"
 	fullUrl := baseUrl + endpoint
 	
-	// Sync data from the last 60 days by default for scheduled runs
-	requestBody := strings.NewReader(`{"daysBack": 60}`)
+	// Sync data from the last 1 day by default for scheduled runs
+	requestBody := strings.NewReader(`{"daysBack": 1}`)
 	
 	req, err := http.NewRequest("POST", fullUrl, requestBody)
 	if err != nil {
@@ -170,40 +171,5 @@ func (s *Scheduler) syncHubspotData() {
 		log.Printf("✅ Scheduled HubSpot sync completed successfully")
 	} else {
 		log.Printf("❌ HubSpot sync failed with status %d: %s", resp.StatusCode, bodyString)
-	}
-}
-
-// TriggerFirefliesSync manually triggers a Fireflies data sync
-func (s *Scheduler) TriggerFirefliesSync(daysBack int) error {
-	log.Printf("RUNNING TRIGGER FIREFLIES SYNC")
-	
-	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
-	endpoint := "/crm/fireflies/sync"
-	fullUrl := baseUrl + endpoint
-	
-	requestBody := strings.NewReader(fmt.Sprintf(`{"daysBack": %d}`, daysBack))
-	
-	req, err := http.NewRequest("POST", fullUrl, requestBody)
-	if err != nil {
-		return fmt.Errorf("error creating Fireflies sync request: %v", err)
-	}
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-	
-	client := &http.Client{Timeout: 15 * time.Minute}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("error triggering Fireflies sync: %v", err)
-	}
-	defer resp.Body.Close()
-	
-	bodyBytes, _ := io.ReadAll(resp.Body)
-	bodyString := string(bodyBytes)
-	
-	if resp.StatusCode == 200 {
-		log.Printf("✅ Manual Fireflies sync completed successfully")
-		return nil
-	} else {
-		return fmt.Errorf("fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

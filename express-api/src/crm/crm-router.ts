@@ -438,7 +438,7 @@ router.get("/sync/stats", async (req, res) => {
 // Fireflies sync endpoint
 router.post("/fireflies/sync", async (req, res) => {
   try {
-    const { daysBack = 30 } = req.body;
+    const { daysBack = 1 } = req.body;
 
     console.log(`🔄 Starting Fireflies data sync for last ${daysBack} days...`);
 
