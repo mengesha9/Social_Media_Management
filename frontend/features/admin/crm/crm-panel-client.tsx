@@ -1,5 +1,5 @@
 "use client"
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
 import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient";
 import { getCRMStatsClient } from "@/fetches/crm/getCRMStatsClient";
 import { getFirefliesAnalyticsClient, type FirefliesAnalyticsData } from "@/fetches/admin/getFirefliesAnalyticsClient";
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RefreshCw, BarChart3, Users, Calendar, TrendingUp } from "lucide-react"
 import { LifecycleProgressionChart } from "./components/lifecycle-progression-chart"
 import {
@@ -23,6 +23,11 @@ import {
   PersonalVsTeamComparison,
   PersonalMeetingInsights
 } from "./components"
+import { BookingStats } from "./components/booking-stats"
+import { UpcomingBookings } from "./components/upcoming-bookings"
+import { ContactDetailModal } from "./components/contact-detail-modal"
+import { ContactFilter } from "./components/contact-filter"
+import { ContactInformationPanel } from "./components/contact-information-panel"
 
 interface CRMPanelClientProps {
   initialContacts: CRMContact[] | null
@@ -47,6 +52,9 @@ export default function CRMPanelClient({
   const [loading, setLoading] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("crm")
   const [selectedUser, setSelectedUser] = useState<string>("")
+  const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
+  const [contactModalOpen, setContactModalOpen] = useState(false)
+  const [filteredContact, setFilteredContact] = useState<CRMContact | null>(null)
   const [dateRange, setDateRange] = useState({
     start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     end: new Date().toISOString().split('T')[0]
@@ -102,6 +110,11 @@ export default function CRMPanelClient({
     }
   }
 
+  const handleContactClick = (contact: CRMContact) => {
+    setSelectedContact(contact)
+    setContactModalOpen(true)
+  }
+
   if (error) {
     return (
       <div className="p-6 bg-red-50 border border-red-200 rounded-lg">
@@ -124,7 +137,6 @@ export default function CRMPanelClient({
       {/* Header with View Toggles */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <h2 className="text-2xl font-bold text-gray-900">Admin Dashboard</h2>
           <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ViewMode)}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="crm" className="flex items-center gap-2">
@@ -179,6 +191,20 @@ export default function CRMPanelClient({
       {/* CRM View */}
       {viewMode === "crm" && (
         <div className="space-y-6">
+          {/* Contact Filter */}
+          <ContactFilter 
+            onContactSelect={setFilteredContact}
+            selectedContact={filteredContact}
+          />
+
+          {/* Contact Information Panel */}
+          {filteredContact && (
+            <ContactInformationPanel contact={filteredContact} />
+          )}
+
+          {/* Cal.com Booking Stats */}
+          <BookingStats />
+
           {/* Stats Cards */}
           {stats && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -224,6 +250,9 @@ export default function CRMPanelClient({
             </div>
           )}
 
+          {/* Upcoming Bookings */}
+          <UpcomingBookings />
+
           {/* Last Sync Info */}
           {stats?.lastSyncInfo && (
             <Card>
@@ -259,7 +288,7 @@ export default function CRMPanelClient({
             <CardHeader>
               <CardTitle>Recent Contacts</CardTitle>
               <CardDescription>
-                Latest contacts from HubSpot ({contacts?.length || 0} total)
+                Latest contacts from HubSpot ({contacts?.length || 0} total) - Click to view details
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -277,7 +306,11 @@ export default function CRMPanelClient({
                   </TableHeader>
                   <TableBody>
                     {contacts.slice(0, 10).map((contact) => (
-                      <TableRow key={contact.id}>
+                      <TableRow 
+                        key={contact.id}
+                        className="cursor-pointer hover:bg-muted/50"
+                        onClick={() => handleContactClick(contact)}
+                      >
                         <TableCell>
                           {contact.firstName || contact.lastName 
                             ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
@@ -523,6 +556,13 @@ export default function CRMPanelClient({
           )}
         </div>
       )}
+
+      {/* Contact Detail Modal */}
+      <ContactDetailModal 
+        contact={selectedContact}
+        open={contactModalOpen}
+        onOpenChange={setContactModalOpen}
+      />
     </div>
   )
 }

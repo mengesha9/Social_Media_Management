@@ -24,7 +24,7 @@ export async function getCRMContactsClient(
     if (pagination.sortBy) params.append('sortBy', pagination.sortBy);
     if (pagination.sortOrder) params.append('sortOrder', pagination.sortOrder);
 
-    const response = await fetch(`/api/crm/contacts?${params.toString()}`);
+    const response = await fetch(`/api/admin/crm/contacts?${params.toString()}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

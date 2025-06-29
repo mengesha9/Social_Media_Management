@@ -132,6 +132,11 @@ export const {
   userConversationsDailyTable,
   teamAnalyticsDailyTable,
   meetingsTable,
+
+  // Cal.com integration tables
+  calBookingsTable,
+  calWebhookLogsTable,
+  bookingStatusEnum,
 } = schema
 
 export type {
