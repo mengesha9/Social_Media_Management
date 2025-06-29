@@ -118,7 +118,6 @@ class HubSpotService {
           "POST",
           propertyData
         );
-        console.log("✅ Successfully created from_where custom property");
       } else {
         console.error("Error checking from_where property:", error);
         throw error;
@@ -649,9 +648,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
             claudeData.task_recommendation.priority
           );
 
-          console.log(
-            `✅ Created task "${claudeData.task_recommendation.title}" with ID: ${taskResult.taskId}`
-          );
         }
       } catch (error) {
         console.error("Failed to create task:", error);

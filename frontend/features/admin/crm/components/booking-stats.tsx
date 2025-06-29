@@ -21,7 +21,7 @@ export function BookingStats() {
   useEffect(() => {
     async function fetchStats() {
       try {
-        const response = await fetchWithAuthClient("/api/cal/bookings/stats")
+        const response = await fetchWithAuthClient("/api/admin/crm/cal/bookings/stats")
         const data = await response.json()
         
         if (data.success) {

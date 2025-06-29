@@ -133,7 +133,6 @@ func (s *Scheduler) syncFirefliesData() {
 	
 	if resp.StatusCode == 200 {
 		log.Printf("✅ Scheduled Fireflies sync completed successfully")
-		log.Printf("📊 Response: %s", bodyString)
 	} else {
 		log.Printf("❌ Fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
@@ -171,7 +170,6 @@ func (s *Scheduler) syncHubspotData() {
 	
 	if resp.StatusCode == 200 {
 		log.Printf("✅ Scheduled HubSpot sync completed successfully")
-		log.Printf("📊 Response: %s", bodyString)
 	} else {
 		log.Printf("❌ HubSpot sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
@@ -206,7 +204,6 @@ func (s *Scheduler) TriggerFirefliesSync(daysBack int) error {
 	
 	if resp.StatusCode == 200 {
 		log.Printf("✅ Manual Fireflies sync completed successfully")
-		log.Printf("📊 Response: %s", bodyString)
 		return nil
 	} else {
 		return fmt.Errorf("fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)

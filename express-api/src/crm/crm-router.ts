@@ -44,7 +44,6 @@ try {
 // Endpoint for Go service to trigger task checks
 router.post("/tasks/check-and-notify", async (req, res) => {
   try {
-    console.log("🔔 Task check request received from Go service");
 
     const result = await taskCheckService.checkDueTasksAndNotify();
 

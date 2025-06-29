@@ -83,7 +83,6 @@ export class FirefliesGraphQLService {
       }
 
       const transcript = result.data.transcript;
-      console.log("✅ Successfully fetched meeting data from Fireflies API");
 
       // Transform to our expected FirefliesData format
       const firefliesData: FirefliesData = {
@@ -135,7 +134,6 @@ export class FirefliesGraphQLService {
 
     // Check if we already have full data in the webhook
     if (webhookPayload.data?.transcript) {
-      console.log("✅ Webhook already contains full meeting data");
       return webhookPayload.data as FirefliesData;
     }
 

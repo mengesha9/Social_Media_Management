@@ -1,7 +1,6 @@
 "use client"
-import React, { useState } from "react"
-import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient";
-import { getCRMStatsClient } from "@/fetches/crm/getCRMStatsClient";
+import React, { useState, useCallback, useMemo } from "react"
+import { getCRMDashboardDataClient } from "@/fetches/crm/getCRMDashboardData";
 import { getFirefliesAnalyticsClient, type FirefliesAnalyticsData } from "@/fetches/admin/getFirefliesAnalyticsClient";
 import type { CRMContact, CRMStats } from "@/types/crm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -10,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RefreshCw, BarChart3, Users, Calendar, TrendingUp } from "lucide-react"
-import { LifecycleProgressionChart } from "./components/lifecycle-progression-chart"
+import { LeadSourceLifecycleSankey } from "./components/lead-source-lifecycle-sankey"
 import {
   TeamSentimentChart,
   FillerWordsTrendChart,
@@ -23,11 +22,26 @@ import {
   PersonalVsTeamComparison,
   PersonalMeetingInsights
 } from "./components"
-import { BookingStats } from "./components/booking-stats"
-import { UpcomingBookings } from "./components/upcoming-bookings"
 import { ContactDetailModal } from "./components/contact-detail-modal"
 import { ContactFilter } from "./components/contact-filter"
 import { ContactInformationPanel } from "./components/contact-information-panel"
+
+// Lazy load these components to improve initial load
+const LazyLifecycleProgressionChart = React.lazy(() => 
+  import("./components/lifecycle-progression-chart").then(m => ({ 
+    default: m.LifecycleProgressionChart 
+  }))
+)
+const LazyBookingStats = React.lazy(() => 
+  import("./components/booking-stats").then(m => ({ 
+    default: m.BookingStats 
+  }))
+)
+const LazyUpcomingBookings = React.lazy(() => 
+  import("./components/upcoming-bookings").then(m => ({ 
+    default: m.UpcomingBookings 
+  }))
+)
 
 interface CRMPanelClientProps {
   initialContacts: CRMContact[] | null
@@ -38,6 +52,20 @@ interface CRMPanelClientProps {
 }
 
 type ViewMode = "crm" | "analytics" | "personal"
+
+// Component skeleton for lazy loaded components
+function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="h-6 bg-muted rounded animate-pulse w-48" />
+      </CardHeader>
+      <CardContent>
+        <div className={`${height} bg-muted rounded animate-pulse`} />
+      </CardContent>
+    </Card>
+  )
+}
 
 export default function CRMPanelClient({ 
   initialContacts, 
@@ -50,6 +78,7 @@ export default function CRMPanelClient({
   const [stats, setStats] = useState<CRMStats | null>(initialStats)
   const [analyticsData, setAnalyticsData] = useState<FirefliesAnalyticsData | null>(initialAnalyticsData)
   const [loading, setLoading] = useState(false)
+  const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("crm")
   const [selectedUser, setSelectedUser] = useState<string>("")
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
@@ -60,29 +89,56 @@ export default function CRMPanelClient({
     end: new Date().toISOString().split('T')[0]
   })
 
-  const handleRefresh = async () => {
+  // Lazy load analytics data when switching to analytics views
+  const loadAnalyticsData = useCallback(async () => {
+    if (analyticsData || analyticsLoading) return
+    
+    setAnalyticsLoading(true)
+    try {
+      const result = await getFirefliesAnalyticsClient(dateRange.start, dateRange.end)
+      if (result.data) {
+        setAnalyticsData(result.data)
+      }
+    } catch (error) {
+      console.error("Error loading analytics data:", error)
+    } finally {
+      setAnalyticsLoading(false)
+    }
+  }, [analyticsData, analyticsLoading, dateRange])
+
+  // Handle view mode changes with lazy loading
+  const handleViewModeChange = useCallback(async (newMode: ViewMode) => {
+    setViewMode(newMode)
+    
+    // Lazy load analytics data when needed
+    if ((newMode === "analytics" || newMode === "personal") && !analyticsData) {
+      await loadAnalyticsData()
+    }
+  }, [analyticsData, loadAnalyticsData])
+
+  // Optimized refresh with combined API call
+  const handleRefresh = useCallback(async () => {
     setLoading(true)
     try {
-      const promises: Promise<any>[] = [
-        getCRMContactsClient(),
-        getCRMStatsClient(),
-      ]
+      const dashboardPromise = getCRMDashboardDataClient()
+
+      const promises: Promise<any>[] = [dashboardPromise]
 
       if (viewMode === "analytics" || viewMode === "personal") {
         promises.push(getFirefliesAnalyticsClient(dateRange.start, dateRange.end))
       }
 
       const results = await Promise.all(promises)
-      const [contactsResult, statsResult, analyticsResult] = results
+      const [dashboardResult, analyticsResult] = results
 
-      if (contactsResult.data) {
-        setContacts(contactsResult.data)
+      if (dashboardResult.data) {
+        if (dashboardResult.data.contacts) {
+          setContacts(dashboardResult.data.contacts)
+        }
+        if (dashboardResult.data.stats) {
+          setStats(dashboardResult.data.stats)
+        }
       }
-
-      if (statsResult.data) {
-        setStats(statsResult.data)
-      }
-
       if (analyticsResult?.data) {
         setAnalyticsData(analyticsResult.data)
       }
@@ -91,12 +147,13 @@ export default function CRMPanelClient({
     } finally {
       setLoading(false)
     }
-  }
+  }, [viewMode, dateRange])
 
-  const handleDateRangeChange = async (start: string, end: string) => {
+  // Optimized date range change with debouncing
+  const handleDateRangeChange = useCallback(async (start: string, end: string) => {
     setDateRange({ start, end })
     if (viewMode === "analytics" || viewMode === "personal") {
-      setLoading(true)
+      setAnalyticsLoading(true)
       try {
         const result = await getFirefliesAnalyticsClient(start, end)
         if (result.data) {
@@ -105,15 +162,31 @@ export default function CRMPanelClient({
       } catch (error) {
         console.error("Error updating date range:", error)
       } finally {
-        setLoading(false)
+        setAnalyticsLoading(false)
       }
     }
-  }
+  }, [viewMode])
 
-  const handleContactClick = (contact: CRMContact) => {
+  const handleContactClick = useCallback((contact: CRMContact) => {
     setSelectedContact(contact)
     setContactModalOpen(true)
-  }
+  }, [])
+
+  // Memoized computations to prevent unnecessary re-renders
+  const selectedUserData = useMemo(() => {
+    return selectedUser && analyticsData?.meetings 
+      ? analyticsData.meetings.filter(m => m.userId === selectedUser)
+      : analyticsData?.meetings || []
+  }, [selectedUser, analyticsData])
+
+  const selectedUserName = useMemo(() => {
+    return selectedUser && analyticsData?.users
+      ? analyticsData.users.find(u => u.userId === selectedUser)?.name || selectedUser
+      : "All Users"
+  }, [selectedUser, analyticsData])
+
+  // Memoized Sankey data to prevent recalculation
+  const sankeyStats = useMemo(() => stats, [stats])
 
   if (error) {
     return (
@@ -124,20 +197,12 @@ export default function CRMPanelClient({
     )
   }
 
-  const selectedUserData = selectedUser && analyticsData?.meetings 
-    ? analyticsData.meetings.filter(m => m.userId === selectedUser)
-    : analyticsData?.meetings || []
-
-  const selectedUserName = selectedUser && analyticsData?.users
-    ? analyticsData.users.find(u => u.userId === selectedUser)?.name || selectedUser
-    : "All Users"
-
   return (
     <div className="space-y-6">
       {/* Header with View Toggles */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ViewMode)}>
+          <Tabs value={viewMode} onValueChange={(value) => handleViewModeChange(value as ViewMode)}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
@@ -156,7 +221,6 @@ export default function CRMPanelClient({
         </div>
         
         <div className="flex items-center space-x-4">
-          
           <Button 
             onClick={handleRefresh} 
             disabled={loading}
@@ -169,24 +233,30 @@ export default function CRMPanelClient({
         </div>
       </div>
 
-      {/* Date Range Controls */}
-          {(viewMode === "analytics" || viewMode === "personal") && (
-            <div className="flex items-center space-x-2">
-              <input
-                type="date"
-                value={dateRange.start}
-                onChange={(e) => handleDateRangeChange(e.target.value, dateRange.end)}
-                className="px-3 py-1 border border-gray-300 rounded-md text-sm"
-              />
-              <span className="text-gray-500">to</span>
-              <input
-                type="date"
-                value={dateRange.end}
-                onChange={(e) => handleDateRangeChange(dateRange.start, e.target.value)}
-                className="px-3 py-1 border border-gray-300 rounded-md text-sm"
-              />
+      {/* Date Range Controls for Analytics Views */}
+      {(viewMode === "analytics" || viewMode === "personal") && (
+        <div className="flex items-center space-x-2">
+          <input
+            type="date"
+            value={dateRange.start}
+            onChange={(e) => handleDateRangeChange(e.target.value, dateRange.end)}
+            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+          />
+          <span className="text-gray-500">to</span>
+          <input
+            type="date"
+            value={dateRange.end}
+            onChange={(e) => handleDateRangeChange(dateRange.start, e.target.value)}
+            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+          />
+          {analyticsLoading && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              Loading analytics...
             </div>
           )}
+        </div>
+      )}
 
       {/* CRM View */}
       {viewMode === "crm" && (
@@ -202,12 +272,14 @@ export default function CRMPanelClient({
             <ContactInformationPanel contact={filteredContact} />
           )}
 
-          {/* Cal.com Booking Stats */}
-          <BookingStats />
+          {/* Lazy loaded booking components with suspense */}
+          <React.Suspense fallback={<ComponentSkeleton />}>
+            <LazyBookingStats />
+          </React.Suspense>
 
           {/* Stats Cards */}
           {stats && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Contacts</CardTitle>
@@ -225,33 +297,13 @@ export default function CRMPanelClient({
                   <div className="text-2xl font-bold">{stats.totalCompanies}</div>
                 </CardContent>
               </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Lifecycle Stages</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {Object.keys(stats.contactsByLifecycleStage).length}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Lead Sources</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {Object.keys(stats.contactsByLeadSource).length}
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           )}
 
-          {/* Upcoming Bookings */}
-          <UpcomingBookings />
+          {/* Lazy loaded upcoming bookings */}
+          <React.Suspense fallback={<ComponentSkeleton />}>
+            <LazyUpcomingBookings />
+          </React.Suspense>
 
           {/* Last Sync Info */}
           {stats?.lastSyncInfo && (
@@ -280,8 +332,10 @@ export default function CRMPanelClient({
             </Card>
           )}
 
-          {/* Lifecycle Progression Chart */}
-          <LifecycleProgressionChart />
+          {/* Lazy loaded lifecycle chart */}
+          <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
+            <LazyLifecycleProgressionChart />
+          </React.Suspense>
 
           {/* Contacts Table */}
           <Card>
@@ -366,23 +420,11 @@ export default function CRMPanelClient({
             </Card>
           )}
 
-          {/* Lead Sources Breakdown */}
-          {stats && Object.keys(stats.contactsByLeadSource).length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Contacts by Lead Source</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {Object.entries(stats.contactsByLeadSource).map(([source, count]) => (
-                    <div key={source} className="text-center">
-                      <p className="text-2xl font-bold">{count}</p>
-                      <p className="text-sm text-gray-600">{source}</p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+          {/* Memoized Sankey Chart */}
+          {sankeyStats && 
+           Object.keys(sankeyStats.contactsByLeadSource).some(source => sankeyStats.contactsByLeadSource[source] > 0) && 
+           Object.keys(sankeyStats.contactsByLifecycleStage).some(stage => sankeyStats.contactsByLifecycleStage[stage] > 0) && (
+            <LeadSourceLifecycleSankey stats={sankeyStats} />
           )}
         </div>
       )}
@@ -399,6 +441,12 @@ export default function CRMPanelClient({
                 </div>
               </CardContent>
             </Card>
+          ) : analyticsLoading ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <ComponentSkeleton key={i} />
+              ))}
+            </div>
           ) : analyticsData && analyticsData.teamAnalytics && analyticsData.users ? (
             <>
               {/* Analytics Summary */}
@@ -500,7 +548,13 @@ export default function CRMPanelClient({
                 </div>
               </CardContent>
             </Card>
-                     ) : analyticsData && analyticsData.users && analyticsData.users.length > 0 ? (
+          ) : analyticsLoading ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {[...Array(2)].map((_, i) => (
+                <ComponentSkeleton key={i} />
+              ))}
+            </div>
+          ) : analyticsData && analyticsData.users && analyticsData.users.length > 0 ? (
             <>
               {/* User Filter */}
               <PersonFilter 

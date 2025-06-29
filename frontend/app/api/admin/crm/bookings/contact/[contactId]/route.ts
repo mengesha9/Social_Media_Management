@@ -1,11 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 
 export async function GET(
-  request: NextRequest,
-  { params }: { params: { contactId: string } }
+  { params }: { params: Promise<{ contactId: string }> }
 ) {
   try {
-    const { contactId } = params
+    const { contactId } = await params
 
     const response = await fetch(
       `${process.env.EXPRESS_URL}/cal/bookings/contact/${contactId}`,

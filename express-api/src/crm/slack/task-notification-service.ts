@@ -370,29 +370,6 @@ class TaskNotificationService {
     }
   }
 
-  async testConnection(): Promise<boolean> {
-    try {
-      const message: SlackTaskNotification = {
-        text: "Task Notification System Test",
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "🧪 *Task Notification System Test*\n\nThis is a test message to verify the task notification system is working correctly.",
-            },
-          },
-        ],
-        icon_emoji: ":test_tube:",
-      };
-
-      return await this.sendSlackMessage(message);
-    } catch (error) {
-      console.error("Task notification test failed:", error);
-      return false;
-    }
-  }
-
   async sendTaskSystemNotification(
     title: string,
     message: string,

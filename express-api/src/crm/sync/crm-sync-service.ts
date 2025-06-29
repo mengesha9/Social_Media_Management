@@ -92,7 +92,7 @@ export class CRMSyncService {
       // Step 2: Sync contacts
       const contactsResult = await this.syncContacts(syncLog.id, options);
       console.log("Contacts Result:", contactsResult);
-      console.log("Sync Log:", syncLog);
+
       // Step 3: Sync activities (if requested)
       let activitiesResult = {
         processed: 0,
@@ -301,7 +301,7 @@ export class CRMSyncService {
         after = response.paging?.next?.after;
       } while (after);
 
-      console.log(`✅ Fetched ${companies.length} companies from HubSpot`);
+      console.log(`Fetched ${companies.length} companies from HubSpot`);
       return companies;
     } catch (error) {
       console.error("❌ Failed to fetch companies from HubSpot:", error);
@@ -343,7 +343,7 @@ export class CRMSyncService {
         after = response.paging?.next?.after;
       } while (after);
 
-      console.log(`✅ Fetched ${contacts.length} contacts from HubSpot`);
+      console.log(`Fetched ${contacts.length} contacts from HubSpot`);
       return contacts;
     } catch (error) {
       console.error("❌ Failed to fetch contacts from HubSpot:", error);

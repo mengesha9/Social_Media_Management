@@ -42,7 +42,7 @@ export function UpcomingBookings() {
   useEffect(() => {
     async function fetchUpcomingBookings() {
       try {
-        const response = await fetchWithAuthClient("/api/cal/bookings/upcoming?limit=5")
+        const response = await fetchWithAuthClient("/api/admin/crm/cal/bookings/upcoming")
         const data = await response.json()
         
         if (data.success) {

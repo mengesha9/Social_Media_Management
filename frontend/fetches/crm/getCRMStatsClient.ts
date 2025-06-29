@@ -3,7 +3,7 @@ import { handleCRMError } from "@/lib/crm-utils";
 
 export async function getCRMStatsClient(): Promise<CRMStatsResponse> {
   try {
-    const response = await fetch('/api/crm/stats');
+    const response = await fetch('/api/admin/crm/stats');
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

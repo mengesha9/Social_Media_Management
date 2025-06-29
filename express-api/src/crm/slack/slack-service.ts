@@ -461,16 +461,6 @@ export class SlackService {
   }
 
   /**
-   * Test webhook connectivity
-   */
-  async testConnection(): Promise<SlackSendResult> {
-    return this.sendTestMessage(
-      undefined,
-      "Testing Slack webhook connectivity..."
-    );
-  }
-
-  /**
    * Get service configuration info
    */
   getConfig(): Partial<SlackServiceConfig> {

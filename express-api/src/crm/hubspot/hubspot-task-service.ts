@@ -176,8 +176,6 @@ class HubSpotTaskService {
         taskData
       )
 
-      console.log(`✅ Successfully created HubSpot task: ${response.id}`)
-
       return {
         taskId: response.id,
         reminderTimestamp,
@@ -321,12 +319,7 @@ Task Details:
         .returning()
 
       // Log the result
-      if (insertResult && insertResult.length > 0) {
-        console.log(
-          `✅ Successfully inserted task ${taskId} into notified_tasks:`,
-          insertResult[0]
-        )
-      } else {
+      if (!(insertResult && insertResult.length > 0)) {
         console.log(
           `⚠️ Task ${taskId} was not inserted (may already exist in notified_tasks)`
         )
@@ -334,9 +327,6 @@ Task Details:
 
       // Clean up old entries (older than 7 days)
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-      console.log(
-        `🧹 Cleaning up notified_tasks entries older than ${sevenDaysAgo.toISOString()}`
-      )
 
       const deleteResult = await db
         .delete(notifiedTasksTable)
@@ -348,8 +338,6 @@ Task Details:
           `🗑️ Deleted ${deleteResult.length} old entries from notified_tasks`
         )
       }
-
-      console.log(`✅ Successfully marked task ${taskId} as notified`)
       return true
     } catch (error) {
       console.error("❌ Failed to mark task as notified:", error)

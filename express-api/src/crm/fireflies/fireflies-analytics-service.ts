@@ -297,7 +297,6 @@ export class FirefliesAnalyticsService {
 
       // 1. Sync Users
       try {
-        console.log("👥 Syncing users...");
         const users = await this.fetchUsers();
         result.usersProcessed = await this.syncUsers(users);
         console.log(`✅ Synced ${result.usersProcessed} users`);
@@ -309,7 +308,6 @@ export class FirefliesAnalyticsService {
 
       // 2. Sync Analytics
       try {
-        console.log("📊 Syncing analytics...");
         const analytics = await this.fetchAnalytics(startDateStr, endDateStr);
         result.analyticsProcessed = await this.syncAnalytics(analytics);
         console.log(`✅ Synced ${result.analyticsProcessed} analytics records`);
@@ -321,7 +319,6 @@ export class FirefliesAnalyticsService {
 
       // 3. Sync Meetings/Transcripts
       try {
-        console.log("🎙️ Syncing meetings...");
         result.meetingsProcessed = await this.syncMeetings(daysBack);
         console.log(`✅ Synced ${result.meetingsProcessed} meetings`);
       } catch (error) {
@@ -335,9 +332,6 @@ export class FirefliesAnalyticsService {
         result.teamAnalyticsProcessed = await this.calculateTeamAnalytics(
           startDateStr,
           endDateStr
-        );
-        console.log(
-          `✅ Calculated ${result.teamAnalyticsProcessed} team analytics records`
         );
       } catch (error) {
         const errorMsg = `Failed to calculate team analytics: ${error instanceof Error ? error.message : "Unknown error"}`;
