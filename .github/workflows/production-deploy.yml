@@ -203,6 +203,10 @@ jobs:
           ssh -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
             cd ~/app/deployment
             docker compose down --remove-orphans --volumes || true
+            
+            # Clean up any conflicting Docker configs
+            docker config ls --format 'table {{.Name}}' | grep -E '^app-env' | xargs -r docker config rm || true
+            
             docker container prune -f
             docker network prune -f
             rm -f docker-compose.yml

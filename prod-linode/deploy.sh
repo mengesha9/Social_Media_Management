@@ -41,6 +41,10 @@ else
   grep -q "REDIS_PASSWORD" .env && sed -i "s/REDIS_PASSWORD=.*/REDIS_PASSWORD=$REDIS_PASSWORD/" .env || echo "REDIS_PASSWORD=$REDIS_PASSWORD" >> .env
 fi
 
+# Remove any existing Docker configs that might conflict
+echo "Cleaning up existing Docker configs..."
+docker config ls --format "table {{.Name}}" | grep "app-env" | xargs -r docker config rm || true
+
 # Restart services
 echo "Restarting services..."
 docker compose down
