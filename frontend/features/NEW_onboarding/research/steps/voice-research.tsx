@@ -67,6 +67,11 @@ export default function VoiceResearch({
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
             onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+              }
+            }}
           >
             <FormField
               control={form.control}

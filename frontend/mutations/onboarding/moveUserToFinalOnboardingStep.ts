@@ -8,7 +8,7 @@ export const moveUserToFinalOnboardingStep = async () => {
   if (error || !user) {
     return { error: "User not found" }
   }
-  if (!user.onboarding || user.onboarding.refinementCount <= 0) {
+  if (!user.onboarding) {
     return { error: "User has not completed the refinement process" }
   }
   const { error: updateError } = await supabase.auth.updateUser({

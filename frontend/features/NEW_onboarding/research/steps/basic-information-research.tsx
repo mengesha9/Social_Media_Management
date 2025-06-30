@@ -82,6 +82,11 @@ export default function BasicInformationResearch({
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
             onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+              }
+            }}
           >
             <div className="grid grid-cols-2 items-start gap-6">
               <FormField
@@ -129,8 +134,7 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       What is the name{" "}
-                      {isPersonal ? "of the person" : "of the business"}
-                      ?
+                      {isPersonal ? "of the person" : "of the business"}?
                     </FormLabel>
                     <FormControl>
                       <Input

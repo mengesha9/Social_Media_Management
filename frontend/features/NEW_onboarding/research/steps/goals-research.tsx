@@ -74,6 +74,11 @@ export default function GoalsResearch({
             className="space-y-4 lg:space-y-6"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+              }
+            }}
           >
             <FormField
               control={form.control}

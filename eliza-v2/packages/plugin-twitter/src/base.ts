@@ -10,6 +10,7 @@ import {
 } from '@elizaos/core';
 import { Client, type QueryTweetsResponse, SearchMode, type Tweet } from './client/index';
 import { TwitterInteractionPayload } from './types';
+import { decryptPassword } from './utils';
 
 interface TwitterUser {
   id_str: string;
@@ -154,21 +155,24 @@ export class ClientBase {
         logger.warn('Invalid tweet object provided to cacheTweet');
         return;
       }
-      
+
       // Deep clone to ensure proper JSON serialization
       const safeTweet = JSON.parse(JSON.stringify(tweet));
-      
+
       // Ensure all properties that should be strings are strings
       if (safeTweet.id && typeof safeTweet.id !== 'string') {
         safeTweet.id = String(safeTweet.id);
       }
-      
+
       if (safeTweet.text && typeof safeTweet.text !== 'string') {
         safeTweet.text = String(safeTweet.text);
       }
-      
+
       // Set the cache with the cleaned tweet
-      await this.runtime.setCache<Tweet>(`twitter/${this.profile.username}/tweet/${safeTweet.id}`, safeTweet);
+      await this.runtime.setCache<Tweet>(
+        `twitter/${this.profile.username}/tweet/${safeTweet.id}`,
+        safeTweet
+      );
     } catch (error) {
       logger.error('Error caching tweet:', error);
       logger.error('Tweet data:', tweet ? { id: tweet.id, type: typeof tweet } : 'undefined');
@@ -388,7 +392,13 @@ export class ClientBase {
           logger.info('Successfully logged in.');
           break;
         }
-        await this.twitterClient.login(username, password, email, twitter2faSecret);
+
+        logger.log('Logging in and decrypting password...');
+        const decryptedPassword = await decryptPassword(password);
+        if (decryptedPassword.error || !decryptedPassword.data) {
+          throw new Error('Failed to decrypt password');
+        }
+        await this.twitterClient.login(username, decryptedPassword.data, email, twitter2faSecret);
         if (await this.twitterClient.isLoggedIn()) {
           // fresh login, store new cookies
           logger.info('Successfully logged in.');
@@ -777,27 +787,27 @@ export class ClientBase {
         logger.warn('Message has no content, cannot save');
         return;
       }
-      
+
       // Ensure content.text is a string
       if (message.content.text && typeof message.content.text !== 'string') {
         logger.warn(`Converting non-string message text to string: ${typeof message.content.text}`);
         message.content.text = String(message.content.text);
       }
-      
-      // UUID fields need special handling - log warning but don't try to convert 
+
+      // UUID fields need special handling - log warning but don't try to convert
       // as they need to maintain the specific UUID format
       if (message.id && typeof message.id !== 'string') {
         logger.warn(`Warning: message.id is not a string: ${typeof message.id}`);
       }
-      
+
       if (message.roomId && typeof message.roomId !== 'string') {
         logger.warn(`Warning: message.roomId is not a string: ${typeof message.roomId}`);
       }
-      
+
       if (message.entityId && typeof message.entityId !== 'string') {
         logger.warn(`Warning: message.entityId is not a string: ${typeof message.entityId}`);
       }
-      
+
       if (message.agentId && typeof message.agentId !== 'string') {
         logger.warn(`Warning: message.agentId is not a string: ${typeof message.agentId}`);
       }
@@ -826,15 +836,15 @@ export class ClientBase {
       }
     } catch (error) {
       logger.error('Error in saveRequestMessage:', error);
-      
+
       // Log detailed information to help with debugging
       logger.error('Message details:', {
         id: message.id ? typeof message.id : 'undefined',
         roomId: message.roomId ? typeof message.roomId : 'undefined',
         contentType: message.content ? typeof message.content : 'undefined',
-        textType: message.content?.text ? typeof message.content.text : 'undefined'
+        textType: message.content?.text ? typeof message.content.text : 'undefined',
       });
-      
+
       throw error;
     }
   }

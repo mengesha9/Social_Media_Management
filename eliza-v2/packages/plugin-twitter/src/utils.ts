@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Media, ModelTypeName, State } from '@elizaos/core';
+import type { Media, State } from '@elizaos/core';
 import {
-  ChannelType,
   type Content,
   type IAgentRuntime,
   type Memory,
@@ -15,17 +14,53 @@ import {
 } from '@elizaos/core';
 import type { ClientBase } from './base';
 import type { Tweet } from './client';
-import type { Tweet as ClientTweet } from './client/tweets';
 import type { SttTtsPlugin } from './sttTtsSpaces';
 import type { ActionResponse, MediaData } from './types';
-import type { Tweet as CoreTweet } from './types';
 import { TWEET_CHAR_LIMIT } from './constants';
+import { createDecipheriv } from 'crypto';
 
 export const wait = (minTime = 1000, maxTime = 3000) => {
   const waitTime = Math.floor(Math.random() * (maxTime - minTime + 1)) + minTime;
   return new Promise((resolve) => setTimeout(resolve, waitTime));
 };
 
+export async function decryptPassword(encrypted: string) {
+  const key = process.env.ENCRYPTION_KEY;
+  if (!key) {
+    return { data: null, error: 'ENCRYPTION_KEY is not set' };
+  }
+  if (key.length !== 32) {
+    return {
+      data: null,
+      error: 'ENCRYPTION_KEY must be exactly 32 bytes',
+    };
+  }
+
+  try {
+    // Decode the base64 payload
+    const payload = Buffer.from(encrypted, 'base64');
+
+    // Extract nonce (12 bytes), authTag (16 bytes), and ciphertext
+    const nonce = payload.slice(0, 12);
+    const authTag = payload.slice(payload.length - 16);
+    const ciphertext = payload.slice(12, payload.length - 16);
+
+    // Create decipher
+    const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+    decipher.setAuthTag(authTag);
+
+    // Decrypt
+    let decrypted = decipher.update(ciphertext, undefined, 'utf8');
+    decrypted += decipher.final('utf8');
+
+    return { data: decrypted, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Decryption failed',
+    };
+  }
+}
 export const isValidTweet = (tweet: Tweet): boolean => {
   // Filter out tweets with too many hashtags, @s, or $ signs, probably spam or garbage
   const hashtagCount = (tweet.text?.match(/#/g) || []).length;

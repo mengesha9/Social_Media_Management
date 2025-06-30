@@ -102,6 +102,11 @@ export default function ReferencesResearch({
             className="space-y-4 lg:space-y-6"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+              }
+            }}
           >
             <FormField
               control={form.control}
@@ -109,7 +114,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    If you want to clone it, enter your X handle without '@' (Optional and should be if you have a post history)
+                    If you want to clone it, enter your X handle without '@'
+                    (Optional and should be if you have a post history)
                   </FormLabel>
                   <Input
                     {...field}
@@ -156,7 +162,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Would you like your agent to analyze your LinkedIn profile? If so, enter your full LinkedIn profile URL.
+                    Would you like your agent to analyze your LinkedIn profile?
+                    If so, enter your full LinkedIn profile URL.
                   </FormLabel>
                   <Input
                     {...field}
