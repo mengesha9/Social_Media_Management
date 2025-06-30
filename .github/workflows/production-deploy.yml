@@ -194,95 +194,20 @@ jobs:
           echo "Contents of docker-compose.yml.new (first 20 lines):"
           head -n 20 ./docker-compose.yml.new
 
-      - name: Deploy to production server
+      - name: Deploy to production swarm
         run: |
-          VERSION=$(grep VERSION version.txt | cut -d= -f2)
-          echo "Deploying version $VERSION to production server"
-
-          # Clean up existing deployment
-          ssh -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
-            cd ~/app/deployment
+            VERSION=$(grep VERSION version.txt | cut -d= -f2)
             
-            # Stop all services to release configs
-            echo 'Stopping all services...'
-            docker service ls --format 'table {{.Name}}' | grep -v 'NAME' | xargs -r docker service rm || true
-            docker stack rm mystack || true
+            # Update compose file with version tags
+            sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
+            sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new  
+            sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
             
-            # Wait for services to fully stop
-            sleep 10
+            # Deploy to swarm using deploy.sh
+            scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
             
-            # Clean up Docker Swarm resources
-            docker service ls --format 'table {{.Name}}' | grep -v 'NAME' | xargs -r docker service rm || true
-            docker network ls --filter driver=overlay --format 'table {{.Name}}' | grep -v 'NAME' | grep -v 'ingress' | xargs -r docker network rm || true
-            
-            # Now clean up configs that should be free
-            echo 'Cleaning up Docker configs...'
-            docker config ls --format 'table {{.Name}}' | grep -E '^app-env' | xargs -r docker config rm || true
-            
-            # Clean up containers and networks
-            docker compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
-            rm -f docker-compose.yml
-          "
-
-          # Deploy new version
-          # Copy version file and docker-compose to the server
-          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@172.234.215.64:~/app/deployment/
-          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
-
-          # Run deployment commands
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
-            cd ~/app/deployment
-            
-            # Log version being deployed
-            echo 'Deploying version: ${VERSION}'
-            
-            # Debug: Check what configs exist before deployment
-            echo 'Current Docker configs:'
-            docker config ls || true
-            echo 'Current Docker services:'
-            docker service ls || true
-            
-            # Pre-deployment: Handle any remaining config conflicts
-            echo 'Checking for config conflicts...'
-            if docker config ls | grep -q 'app-env'; then
-              echo 'Found existing app-env configs, attempting cleanup...'
-              
-              # Get services using app-env configs
-              SERVICES_USING_CONFIG=\$(docker service ls --format 'table {{.Name}}' | grep -v 'NAME' | xargs -I {} sh -c 'docker service inspect {} --format \"{{.Spec.Name}}: {{range .Spec.TaskTemplate.ContainerSpec.Configs}}{{.ConfigName}} {{end}}\"' 2>/dev/null | grep app-env || true)
-              
-              if [ ! -z \"\$SERVICES_USING_CONFIG\" ]; then
-                echo 'Services using app-env configs:'
-                echo \"\$SERVICES_USING_CONFIG\"
-                echo 'Stopping these services first...'
-                echo \"\$SERVICES_USING_CONFIG\" | cut -d: -f1 | xargs -r docker service rm || true
-                sleep 5
-              fi
-              
-              # Now remove the configs
-              docker config ls --format 'table {{.Name}}' | grep app-env | xargs -r docker config rm || true
-            fi
-            
-            # Run deploy script if it exists, otherwise use docker compose
-            if [ -f ./deploy.sh ]; then
-              chmod +x ./deploy.sh
-              echo 'Running deployment script...'
+            ssh adminuser@172.234.215.64 "
+              cd ~/app/deployment
               ./deploy.sh
-            else
-              # Pull and start containers
-              echo 'Running docker compose deployment...'
-              docker compose pull
-              VERSION_TAG=${VERSION} docker compose up -d
-              docker compose ps
-              docker ps
-            fi
-            
-            # Post-deployment status
-            echo 'Post-deployment status:'
-            docker config ls || true
-            docker service ls || true
-            docker ps || true
-          "
-
-          echo "Deployment finished successfully!"
+              docker service ls
+            "
