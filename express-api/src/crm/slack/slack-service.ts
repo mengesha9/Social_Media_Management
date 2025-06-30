@@ -75,10 +75,6 @@ export class SlackService {
       defaultUsername: process.env.SLACK_BOT_USERNAME || "Squib CRM Bot",
       defaultIcon: process.env.SLACK_BOT_ICON || ":robot_face:",
     };
-
-    console.log(
-      `✅ Slack service initialized with webhook: ${this.config.webhookUrl.substring(0, 50)}...`
-    );
   }
 
   /**

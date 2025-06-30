@@ -282,7 +282,6 @@ Task Details:
         },
       })
 
-      console.log(`✅ Marked task ${taskId} as completed`)
       return true
     } catch (error) {
       console.error(`Failed to mark task ${taskId} as completed:`, error)
@@ -304,10 +303,6 @@ Task Details:
   // Track notified tasks to prevent duplicates
   async markTaskAsNotified(taskId: string): Promise<boolean> {
     try {
-      console.log(`🔄 Attempting to mark task ${taskId} as notified...`)
-
-      // Log the insert attempt
-      console.log(`📝 Inserting task ${taskId} into notified_tasks table...`)
 
       // Insert the task into the database
       const insertResult = await db
@@ -499,13 +494,10 @@ Task Details:
   // Simplified method that checks HubSpot
   async getAllDueTasks(): Promise<TaskScheduleData[]> {
     try {
-      console.log("🔍 Checking for due tasks from HubSpot...")
+
 
       // Get tasks only from HubSpot API
       const hubspotTasks = await this.getDueTasksFromHubSpot()
-
-      console.log(`Found ${hubspotTasks.length} HubSpot tasks`)
-      console.log(`Total unique due tasks: ${hubspotTasks.length}`)
 
       return hubspotTasks
     } catch (error) {

@@ -283,8 +283,6 @@ export class FirefliesAnalyticsService {
     };
 
     try {
-      console.log("🔄 Starting Fireflies data synchronization...");
-
       // Calculate date range
       const endDate = new Date();
       const startDate = new Date();
@@ -293,13 +291,10 @@ export class FirefliesAnalyticsService {
       const startDateStr = startDate.toISOString().split("T")[0];
       const endDateStr = endDate.toISOString().split("T")[0];
 
-      console.log(`📅 Syncing data from ${startDateStr} to ${endDateStr}`);
-
       // 1. Sync Users
       try {
         const users = await this.fetchUsers();
         result.usersProcessed = await this.syncUsers(users);
-        console.log(`✅ Synced ${result.usersProcessed} users`);
       } catch (error) {
         const errorMsg = `Failed to sync users: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
@@ -310,7 +305,6 @@ export class FirefliesAnalyticsService {
       try {
         const analytics = await this.fetchAnalytics(startDateStr, endDateStr);
         result.analyticsProcessed = await this.syncAnalytics(analytics);
-        console.log(`✅ Synced ${result.analyticsProcessed} analytics records`);
       } catch (error) {
         const errorMsg = `Failed to sync analytics: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
@@ -320,7 +314,6 @@ export class FirefliesAnalyticsService {
       // 3. Sync Meetings/Transcripts
       try {
         result.meetingsProcessed = await this.syncMeetings(daysBack);
-        console.log(`✅ Synced ${result.meetingsProcessed} meetings`);
       } catch (error) {
         const errorMsg = `Failed to sync meetings: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
@@ -702,7 +695,6 @@ export class FirefliesAnalyticsService {
     const response = await this.makeHttpRequest(cleanRequestBody);
 
     const responseText = await response.text();
-    console.log(`📝 Fireflies API response status: ${response.status}`);
 
     if (!response.ok) {
       console.error(`❌ Fireflies API error response:`, responseText);
@@ -728,7 +720,6 @@ export class FirefliesAnalyticsService {
       );
     }
 
-    console.log(`✅ Fireflies API request successful`);
     return result;
   }
 

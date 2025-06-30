@@ -367,8 +367,6 @@ router.post("/sync", async (req, res) => {
   try {
     const { syncType = "incremental", includeActivities = false } = req.body;
 
-    console.log("🔄 Starting CRM sync:", { syncType, includeActivities });
-
     const result = await crmSyncService.syncFromHubSpot({
       syncType,
       includeActivities,
@@ -439,8 +437,6 @@ router.get("/sync/stats", async (req, res) => {
 router.post("/fireflies/sync", async (req, res) => {
   try {
     const { daysBack = 1 } = req.body;
-
-    console.log(`🔄 Starting Fireflies data sync for last ${daysBack} days...`);
 
     // Initialize Fireflies Analytics Service
     const firefliesAnalyticsService = new FirefliesAnalyticsService();

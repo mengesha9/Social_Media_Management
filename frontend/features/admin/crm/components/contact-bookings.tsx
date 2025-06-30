@@ -37,7 +37,7 @@ export function ContactBookings({ contactId }: ContactBookingsProps) {
   useEffect(() => {
     async function fetchBookings() {
       try {
-        const response = await fetchWithAuthClient(`/api/cal/bookings/contact/${contactId}`)
+        const response = await fetchWithAuthClient(`/api/admin/crm/cal/bookings/contact/${contactId}`)
         const data = await response.json()
         
         if (data.success) {
