@@ -70,6 +70,8 @@ export {
   or,
   asc,
   sql,
+  cosineDistance,
+  count,
   type InferSelectModel,
 } from "drizzle-orm"
 
