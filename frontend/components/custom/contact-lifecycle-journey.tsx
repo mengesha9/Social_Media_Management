@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchContactLifecycleHistory, fetchContactsLifecycleHistory, fetchLifecycleFunnelData } from "@/fetches/crm/getContactLifecycleHistoryClient";
 import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory";
@@ -30,7 +29,7 @@ interface ContactLifecycleJourneyProps {
   showSearch?: boolean;
 }
 
-export function ContactLifecycleJourneyComponent({ contactId, showSearch = true }: ContactLifecycleJourneyProps) {
+export function ContactLifecycleJourneyComponent({ contactId }: ContactLifecycleJourneyProps) {
   const [journey, setJourney] = useState<ContactLifecycleJourney | null>(null);
   const [journeys, setJourneys] = useState<ContactLifecycleJourney[]>([]);
   const [funnelData, setFunnelData] = useState<LifecycleFunnelData | null>(null);
