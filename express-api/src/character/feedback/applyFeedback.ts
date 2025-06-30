@@ -48,7 +48,7 @@ const characterUpdateSchema = z.object({
     messageExamples: z.array(
       z.array(
         z.object({
-          user: z.string(),
+          name: z.string(),
           content: z.object({
             text: z.string(),
           }),
@@ -89,7 +89,7 @@ const characterRefinementSchema = z.object({
     messageExamples: z.array(
       z.array(
         z.object({
-          user: z.string(),
+          name: z.string(),
           content: z.object({
             text: z.string(),
           }),
