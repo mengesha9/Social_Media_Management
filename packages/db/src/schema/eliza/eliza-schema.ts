@@ -48,6 +48,15 @@ export type ElizaAgentSettings = {
   MAX_REPLIES_PER_DAY: number
   MAX_POSTS_PER_DAY: number
 
+  POST_LENGTH_CONSTRAINTS: {
+    min: number
+    max: number
+  }
+  REPLY_LENGTH_CONSTRAINTS: {
+    min: number
+    max: number
+  }
+
   QUOTE_BEHAVIOR: "auto" | "approval" | "disabled"
   POST_BEHAVIOR: "auto" | "approval" | "disabled"
   LIKE_BEHAVIOR: "auto" | "approval" | "disabled"
@@ -109,6 +118,10 @@ export const elizaAgentTable = elizaSchema.table("agents", {
   settings: jsonb("settings")
     .$type<ElizaAgentSettings>()
     .default(sql`'{}'::jsonb`)
+    .notNull(),
+  lore: jsonb("lore")
+    .$type<string[]>()
+    .default(sql`'[]'::jsonb`)
     .notNull(),
   style: jsonb("style")
     .$type<{

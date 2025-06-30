@@ -1,6 +1,7 @@
 services:
   manager:
     image: magacek/staging-squib:latest
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
     extra_hosts:
@@ -18,7 +19,10 @@ services:
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
-      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
+      - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
+      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
+      - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
+      - EXPRESS_SECRET=${EXPRESS_SECRET}
     deploy:
       resources:
         limits:
@@ -34,6 +38,7 @@ services:
     platform: linux/amd64
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
+    restart: unless-stopped
     stdin_open: true
     tty: true
     env_file:
@@ -61,6 +66,7 @@ services:
         max-file: "3"
   express-api:
     image: magacek/staging-express-api:latest
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8081:8081"
     networks:
@@ -80,6 +86,12 @@ services:
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CHARACTER_GEN_ANTHROPIC_KEY=${CHARACTER_GEN_ANTHROPIC_KEY}
+      - HUBSPOT_ACCESS_TOKEN=${HUBSPOT_ACCESS_TOKEN}
+      - SLACK_CRM_WEBHOOK_URL=${SLACK_CRM_WEBHOOK_URL}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+      - RAPID_API_KEY=${RAPID_API_KEY}
+      - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
     depends_on:
       - manager
     logging:

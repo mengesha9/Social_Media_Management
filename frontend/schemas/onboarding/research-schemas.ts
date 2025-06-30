@@ -1,0 +1,304 @@
+import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
+import { z } from "zod"
+
+// for file uploads
+export const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
+export const MAX_FILE_COUNT = 10
+export const ACCEPTED_FILE_TYPES = {
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+    ".docx",
+  ],
+  // "image/png": [".png"],
+  // "image/jpeg": [".jpg", ".jpeg"],
+  // "image/gif": [".gif"],
+}
+
+export const fileSchema = z
+  .instanceof(File)
+  .refine(
+    (file) => file.size <= MAX_FILE_SIZE,
+    `File size must be less than ${MAX_FILE_SIZE / (1024 * 1024)}MB`
+  )
+  .refine(
+    (file) => {
+      const acceptedTypes = Object.keys(ACCEPTED_FILE_TYPES)
+      return acceptedTypes.includes(file.type)
+    },
+    `File type not accepted. Accepted types: ${Object.keys(ACCEPTED_FILE_TYPES).join(", ")}`
+  )
+
+// Individual item validation schemas for reuse in ArrayInput components
+export const twitterUsernameSchema = z
+  .string()
+  .min(1, "X username is required")
+  .max(28, "must be less than 28 characters")
+  .refine(
+    (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
+    "must contain only letters, numbers, and underscores"
+  )
+
+export const websiteSchema = z
+  .string()
+  .url({ message: "is an invalid URL" })
+  .min(1, "Website is required")
+
+export const phraseSchema = z
+  .string()
+  .min(1, "Phrase is required")
+  .max(255, "Phrase must be less than 255 characters")
+
+export const researchLocalStorageSchema = z.object({
+  userId: z.string().optional(),
+  personalOrBrand: z.enum(["personal", "brand", ""]),
+  name: z.string().max(100, "Name must be less than 100 characters"),
+  shortDescription: z
+    .string()
+    .max(400, "Short description must be less than 400 characters"),
+  background: z
+    .string()
+    .max(400, "Background must be less than 400 characters"),
+  serviceDescription: z
+    .string()
+    .max(400, "Service description must be less than 400 characters"),
+  location: z.string().max(100, "Location must be less than 100 characters"),
+  industry: z.string().max(100, "Industry must be less than 100 characters"),
+  overallGoals: z.array(
+    z.enum(
+      researchGoalsCheckboxItems.map((item) => item.value) as [
+        string,
+        ...string[],
+      ]
+    )
+  ),
+  audienceTarget: z
+    .string()
+    .max(400, "Audience target must be less than 400 characters"),
+  targetFunnel: z
+    .string()
+    .max(400, "Target funnel must be less than 400 characters"),
+  accountGrowthGoals: z
+    .string()
+    .max(400, "Account growth goals must be less than 400 characters"),
+  productDescription: z
+    .string()
+    .max(400, "Product description must be less than 400 characters"),
+  productValueProposition: z
+    .string()
+    .max(400, "Product value proposition must be less than 400 characters"),
+  brandAwarenessFeatures: z
+    .string()
+    .max(400, "Brand awareness features must be less than 400 characters"),
+  additionalGoals: z
+    .string()
+    .max(400, "Additional goals must be less than 400 characters"),
+
+  phrases: z.array(phraseSchema),
+
+  // personality sliders
+  humorScale: z.number().min(0).max(100), // 0 = no humor, 100 = comedian
+  sarcasmScale: z.number().min(0).max(100), // 0 = no sarcasm, 100 = sarcastic
+  imaginationScale: z.number().min(0).max(100), // 0 = facts only, no imagination, 100 = creative
+  optimismScale: z.number().min(0).max(100), // 0 = a true cynic, 100 = very optimistic
+  empathyScale: z.number().min(0).max(100), // 0 = objective, 100 = deeply empathetic
+  humilityScale: z.number().min(0).max(100), // 0 = arrogant, 100 = humble
+
+  // written language sliders
+  languageFormalityScale: z.number().min(0).max(100), // 0 = casual slang, 100 = extremely formal
+  languageConcisionScale: z.number().min(0).max(100), // 0 = verbose, 100 = concise
+  languageComplexityScale: z.number().min(0).max(100), // 0 = simple, 100 = complex
+  languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
+
+  typicalPostLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max post length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum post length must be less than maximum"
+    ),
+  typicalReplyLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max reply length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum reply length must be less than maximum"
+    ),
+
+  additionalVoiceInfo: z
+    .string()
+    .max(400, "Additional voice info must be less than 400 characters"),
+
+  // references
+  mainTwitterAccount: z
+    .string()
+    .max(28, "X usernames are less than 28 characters")
+    .refine(
+      (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
+      "X usernames can only contain letters, numbers, and underscores"
+    ),
+  otherTwitterAccounts: z.array(
+    z
+      .string()
+      .min(1, "X username is required")
+      .max(28, "X usernames are less than 28 characters")
+      .refine(
+        (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
+        "X usernames can only contain letters, numbers, and underscores"
+      )
+  ),
+  linkedinUrl: z.union([
+    z.literal(""),
+    z.string().url({ message: "is an invalid URL" }),
+  ]),
+  websites: z.array(websiteSchema),
+  referenceFiles: z
+    .array(
+      z.union([
+        fileSchema,
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        }),
+      ])
+    )
+    .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
+  additionalReferencesInfo: z
+    .string()
+    .max(400, "Additional references info must be less than 400 characters"),
+})
+
+export const researchBasicInformationSchema = z.object({
+  personalOrBrand: z
+    .enum(["personal", "brand", ""])
+    .refine((val) => val !== "", {
+      message: "Personal or brand is required",
+    }),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(100, "Name must be less than 100 characters"),
+  shortDescription: z
+    .string()
+    .max(400, "Short description must be less than 400 characters"),
+
+  background: z
+    .string()
+    .max(400, "Background must be less than 400 characters"),
+
+  serviceDescription: z
+    .string()
+    .max(400, "Service description must be less than 400 characters"),
+
+  location: z.string().max(100, "Location must be less than 100 characters"),
+  industry: z.string().max(100, "Industry must be less than 100 characters"),
+})
+
+export const researchGoalsSchema = z.object({
+  overallGoals: z
+    .array(
+      z.enum(
+        researchGoalsCheckboxItems.map((item) => item.value) as [
+          string,
+          ...string[],
+        ]
+      )
+    )
+    .min(1, "At least one goal must be selected"),
+
+  audienceTarget: z
+    .string()
+    .max(400, "Audience target must be less than 400 characters"), // describe the audience you want to target
+  targetFunnel: z
+    .string()
+    .max(400, "Target funnel must be less than 400 characters"),
+  accountGrowthGoals: z
+    .string()
+    .max(400, "Account growth goals must be less than 400 characters"),
+  productDescription: z
+    .string()
+    .max(400, "Product description must be less than 400 characters"),
+  productValueProposition: z
+    .string()
+    .max(400, "Product value must be less than 400 characters"),
+  brandAwarenessFeatures: z
+    .string()
+    .max(400, "Brand awareness features must be less than 400 characters"),
+  additionalGoals: z
+    .string()
+    .max(400, "Additional goals must be less than 400 characters"),
+})
+
+export const researchVoiceAndToneSchema = z.object({
+  phrases: z.array(phraseSchema),
+
+  // personality sliders
+  humorScale: z.number().min(0).max(100), // 0 = no humor, 100 = comedian
+  sarcasmScale: z.number().min(0).max(100), // 0 = no sarcasm, 100 = sarcastic
+  imaginationScale: z.number().min(0).max(100), // 0 = facts only, no imagination, 100 = creative
+  optimismScale: z.number().min(0).max(100), // 0 = a true cynic, 100 = very optimistic
+  empathyScale: z.number().min(0).max(100), // 0 = objective, 100 = deeply empathetic
+  humilityScale: z.number().min(0).max(100), // 0 = arrogant, 100 = humble
+
+  // written language sliders
+  languageFormalityScale: z.number().min(0).max(100), // 0 = casual slang, 100 = extremely formal
+  languageConcisionScale: z.number().min(0).max(100), // 0 = verbose, 100 = concise
+  languageComplexityScale: z.number().min(0).max(100), // 0 = simple, 100 = complex
+  languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
+
+  typicalPostLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max post length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum post length must be less than maximum"
+    ),
+  typicalReplyLength: z
+    .array(z.number().min(8).max(70))
+    .length(2, "Must provide a min and max reply length")
+    .refine(
+      ([min, max]) => min < max,
+      "Minimum reply length must be less than maximum"
+    ),
+
+  additionalVoiceInfo: z
+    .string()
+    .max(400, "Additional voice info must be less than 400 characters"),
+})
+
+export const researchReferencesSchema = z.object({
+  mainTwitterAccount: z
+    .string()
+    .max(28, "X usernames are less than 28 characters")
+    .refine(
+      (val) => val === "" || /^[a-zA-Z0-9_]+$/.test(val),
+      "X usernames can only contain letters, numbers, and underscores"
+    ),
+  otherTwitterAccounts: z.array(twitterUsernameSchema),
+  websites: z.array(websiteSchema),
+  referenceFiles: z
+    .array(
+      z.union([
+        fileSchema,
+        z.object({
+          name: z.string(),
+          path: z.string(),
+          size: z.number(),
+        }),
+      ])
+    )
+    .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
+  linkedinUrl: z.union([
+    z.literal(""),
+    z.string().url({ message: "is an invalid URL" }),
+  ]),
+  additionalReferencesInfo: z
+    .string()
+    .max(400, "Additional references info must be less than 400 characters"),
+})
+
+export const researchFullSchema = researchBasicInformationSchema
+  .merge(researchGoalsSchema)
+  .merge(researchVoiceAndToneSchema)
+  .merge(researchReferencesSchema)

@@ -98,21 +98,20 @@ function getAdjectiveExamples(
 }
 
 function buildRandomUserPostPrompt(topic: string): string {
-  return `Generate a Twitter post from a random, average Twitter user about ${topic}. 
+  return `Generate a Twitter post from a regular Twitter user about ${topic}. 
 
-This should NOT be from any specific personality or character - just a regular person on Twitter posting about this topic. The post should:
-- Sound like an average Twitter user
-- Be casual and conversational
-- Be about ${topic} but in a way that invites discussion or responses
+This should be from an average person posting about this topic in a way that invites discussion. The post should:
+- Sound natural and conversational but not overly casual
+- Be about ${topic} in a way that encourages thoughtful responses
 - Be under 280 characters
-- NOT be overly professional or polished
-- Include natural typos, casual language, or informal tone occasionally
-- Be the kind of post someone might reply to
+- Be neither too formal nor too casual - aim for balanced tone
+- Use proper capitalization and avoid excessive informal shortcuts
+- Be the kind of post that would get quality replies
 
-Examples of the style:
-- "anyone else think ${topic} is getting way too complicated these days?? like why cant things just be simple"
-- "hot take: ${topic} is overhyped but still pretty cool i guess 🤷‍♀️"
-- "been thinking about ${topic} lately and idk, feels like everyone has an opinion but nobody really knows what theyre talking about"
+Examples of the balanced style:
+- "Has anyone else noticed how ${topic} has evolved lately? Curious about different perspectives on this"
+- "Thoughts on ${topic}? I've been reading about it but would love to hear real experiences"
+- "Quick question about ${topic} - seeing mixed opinions online. What's the consensus from people actually using it?"
 
 Generate ONE post about ${topic}. Return only the post text, nothing else.`
 }
@@ -146,16 +145,24 @@ ${adjectiveExamples.map((example) => `- ${example}`).join("\n")}
 # Topics ${twitterName} often discusses:
 ${characterFile.topics.join(", ")}
 
+# Important Style Guidelines:
+- Always capitalize the first letter of sentences
+- Avoid profanity or strong language
+- Maintain professional tone while being conversational
+- Use proper punctuation and formatting
+- Balance confidence with professionalism
+
 Write a reply from ${twitterName} that:
 - Responds naturally to the original post
 - Stays true to ${twitterName}'s personality and ${selectedAdjective} nature
 - Uses ${twitterName}'s authentic voice and communication style
 - Is helpful, engaging, or adds value to the conversation
-- Feels like a natural Twitter reply (casual, conversational)
+- Maintains a professional yet conversational tone (avoid overly casual language)
 - Is under 280 characters
+- Uses proper capitalization and punctuation
 - Does not mention being an AI or assistant
 
-Your response should be brief and conversational, like a real Twitter reply. 
+Your response should be brief and appropriate to the original post, like a professional but friendly Twitter reply. 
 
 Your output should be formatted in XML like this:
 <response>

@@ -1,12 +1,16 @@
 import { db, eq, usersTable } from "@squib/db"
 
-export default async function getUserInfo(userId: string) {
+export default async function getUserInfo(
+  userId: string,
+  optionalProperties: {
+    withOnboarding?: boolean
+  } = { withOnboarding: false }
+) {
   try {
     const user = await db.query.usersTable.findFirst({
       where: eq(usersTable.id, userId),
       with: {
-        business: true,
-        onboardingProcess: true,
+        onboarding: optionalProperties.withOnboarding ? true : undefined,
       },
     })
     if (!user) {

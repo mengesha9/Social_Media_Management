@@ -1,0 +1,226 @@
+import z from "zod"
+import { CharacterFile } from "../character-file/initial/createInitialCharacterFile"
+import CHARACTER_GEN_CONFIG from "../character-gen-config"
+import callLLMWithRetry from "../utils/callLLMWithRetry"
+
+type GeneratedReply = {
+  originalPost: string
+  reply: string
+  thought: string
+  selectedAdjective: string
+  selectedTopic: string
+}
+
+function getRandomElement<T>(array: T[]): T {
+  return array[Math.floor(Math.random() * array.length)]
+}
+
+// Generate random post scenarios for the character to reply to
+function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
+  const scenarios = [
+    `What's the best advice you've ever received about ${getRandomElement(characterFile.topics)}?`,
+    `I'm struggling with ${getRandomElement(characterFile.topics)}. Any tips?`,
+    `Hot take: ${getRandomElement(characterFile.topics)} is overrated. Thoughts?`,
+    `Just started learning about ${getRandomElement(characterFile.topics)}. Where should I begin?`,
+    `Anyone else think ${getRandomElement(characterFile.topics)} is getting too complicated?`,
+    `What's one thing you wish people knew about ${getRandomElement(characterFile.topics)}?`,
+    `Can someone explain ${getRandomElement(characterFile.topics)} in simple terms?`,
+    `Unpopular opinion: ${getRandomElement(characterFile.topics)} isn't as important as people think`,
+    `What are your thoughts on the future of ${getRandomElement(characterFile.topics)}?`,
+    `I just had a breakthrough with ${getRandomElement(characterFile.topics)}! Anyone else experienced this?`,
+    `Why is ${getRandomElement(characterFile.topics)} so difficult to understand?`,
+    `Share your best ${getRandomElement(characterFile.topics)} resource`,
+    `What's the biggest misconception about ${getRandomElement(characterFile.topics)}?`,
+    `How has ${getRandomElement(characterFile.topics)} changed your life?`,
+    `Is ${getRandomElement(characterFile.topics)} worth the hype?`,
+    `The state of ${getRandomElement(characterFile.topics)} in 2024 is wild`,
+    `Remember when ${getRandomElement(characterFile.topics)} was simple?`,
+    `Why does everyone gatekeep ${getRandomElement(characterFile.topics)}?`,
+    `${getRandomElement(characterFile.topics)} changed my perspective on everything`,
+    `Controversial: ${getRandomElement(characterFile.topics)} might be reaching its limits`,
+  ]
+
+  return scenarios
+}
+
+export default async function generateReplies(
+  characterFile: CharacterFile,
+  n: number,
+  typicalReplyLength?: [number, number]
+) {
+  try {
+    if (!characterFile) {
+      return [] as GeneratedReply[]
+    }
+
+    if (n <= 0) {
+      return [] as GeneratedReply[]
+    }
+
+    // Calculate character limits
+    const minLength = typicalReplyLength ? typicalReplyLength[0] * 4 : 60
+    const maxLength = typicalReplyLength ? typicalReplyLength[1] * 4 : 200
+    const model = CHARACTER_GEN_CONFIG.llmProvider
+
+    console.log(
+      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
+    )
+
+    const generatedReplies: GeneratedReply[] = []
+    const postScenarios = generateRandomPostScenarios(characterFile)
+    const parallelGenerations =
+      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
+
+    // Calculate batches for parallel processing
+    const totalBatches = Math.ceil(n / parallelGenerations)
+
+    for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+      const startIndex = batchIndex * parallelGenerations
+      const endIndex = Math.min(startIndex + parallelGenerations, n)
+      const batchSize = endIndex - startIndex
+
+      console.log(
+        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} replies)`
+      )
+
+      // Create array of promises for this batch
+      const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
+        const globalIndex = startIndex + i
+        const selectedAdjective = getRandomElement(characterFile.adjectives)
+        const selectedTopic = getRandomElement(characterFile.topics)
+        const originalPost = getRandomElement(postScenarios)
+
+        console.log(
+          `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`
+        )
+
+        const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+
+Example task outputs:
+1. Replying to a post about career advice
+{
+  "thought": "This person is asking for career advice, I should share something helpful based on my experience while being encouraging",
+  "reply": "Focus on building real skills, not just collecting certifications. The market rewards problem-solvers."
+}
+
+2. Replying to a post about technology complexity
+{
+  "thought": "They seem frustrated with technology complexity, I can relate and offer perspective from my own journey",
+  "reply": "I felt the same way when I started. Break it down into smaller pieces - it gets easier with practice."
+}
+
+3. Replying to a controversial opinion
+{
+  "thought": "This is a hot take but I can engage thoughtfully while sharing my perspective",
+  "reply": "Interesting perspective! I've found it depends on how you approach it. Context matters a lot here."
+}
+
+# About the persona
+## The persona's bio: ${characterFile.bio.join(", ")}
+## The persona's backstory and background: ${characterFile.lore.join(", ")}
+## The persona could be described as: ${characterFile.adjectives.join(", ")}
+## The persona knows about: ${characterFile.knowledge.join(", ")}
+
+# Reply style for the persona:
+${characterFile.style.chat.join(", ")}, ${characterFile.style.all.join(", ")}
+
+# Example conversations the persona has had:
+${characterFile.messageExamples
+  .map((conversation) =>
+    conversation.map((msg) => `${msg.name}: ${msg.content.text}`).join("\n")
+  )
+  .slice(0, 3)
+  .join("\n\n")}
+
+# Original post to reply to:
+"${originalPost}"
+
+Write a reply from the persona that naturally embodies their ${selectedAdjective} personality while engaging with the topic of ${selectedTopic} if relevant. The reply should feel authentic to their voice and communication style.
+
+Focus on:
+- Writing in the persona's authentic voice and style
+- Naturally incorporating their '${selectedAdjective}' personality trait
+- Engaging meaningfully with the original post
+- Matching the tone and style of their conversation examples
+
+Do not:
+- Force topics that don't fit naturally
+- Be overly promotional or sales-focused
+- Include hashtags unless they naturally fit
+- Mention the adjective or topic directly
+
+The reply must be between ${minLength} and ${maxLength} characters. It cannot exceed ${maxLength} characters, and it cannot be less than ${minLength} characters.
+
+Your response should be helpful, genuine, and conversational. Brief, concise statements only. The total character count MUST be between ${minLength} and ${maxLength} characters.
+
+Your output should be formatted in JSON like this:
+{
+  "thought": "Your thought process here",
+  "reply": "Your reply text here"
+}
+
+The "reply" field should be the actual reply you want to send.
+The "thought" field should explain your thinking and how you're embodying the ${selectedAdjective} trait.
+Your response should ONLY contain the JSON block.`
+
+        const replyResponseSchema = z.object({
+          thought: z.string(),
+          reply: z.string(),
+        })
+
+        const replyResponse = await callLLMWithRetry<
+          z.infer<typeof replyResponseSchema>
+        >(prompt, {
+          maxTokens: 2000,
+          zodSchema: replyResponseSchema,
+        })
+
+        if (!replyResponse) {
+          console.error(
+            `[Generate Replies] Couldn't generate reply ${globalIndex + 1}`
+          )
+          return null
+        }
+
+        // Check character limits
+        if (
+          replyResponse.reply.length < minLength ||
+          replyResponse.reply.length > maxLength
+        ) {
+          console.error(
+            `[Generate Replies] Reply ${globalIndex + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`
+          )
+          return null
+        }
+
+        console.log(`Successfully generated reply ${globalIndex + 1}`)
+
+        return {
+          originalPost,
+          reply: replyResponse.reply,
+          thought: replyResponse.thought,
+          selectedAdjective,
+          selectedTopic,
+        }
+      })
+
+      // Execute batch in parallel and collect results
+      const batchResults = await Promise.all(batchPromises)
+
+      // Filter out null results and add to generatedReplies
+      const successfulReplies = batchResults.filter(
+        (result) => result !== null
+      ) as GeneratedReply[]
+      generatedReplies.push(...successfulReplies)
+    }
+
+    console.log(
+      `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`
+    )
+
+    return generatedReplies
+  } catch (error) {
+    console.error(`[Generate Replies] Error generating replies: ${error}`)
+    return [] as GeneratedReply[]
+  }
+}

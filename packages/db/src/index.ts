@@ -68,7 +68,10 @@ export {
   not,
   notInArray,
   or,
+  asc,
   sql,
+  cosineDistance,
+  count,
   type InferSelectModel,
 } from "drizzle-orm"
 
@@ -81,6 +84,8 @@ export const {
   processTable,
 
   charactersTable,
+
+  notifiedTasksTable,
 
   elizaAgentTable,
   elizaCacheTable,
@@ -113,10 +118,20 @@ export const {
   tweetDumpTable,
 
   postFeedbackTable,
-  TEMP_postFeedbackDisplayTable,
+  postFeedbackDisplayTable,
+
+  onboardingTable,
+  agentFeedbackTable,
 } = schema
 
-export type { BusinessFile } from "./schema/tracking/business-tracking-schema"
+export type {
+  GenerationStepData,
+  ScrapingStepData,
+  BusinessFile,
+  RefinementProgressObject,
+} from "./schema/onboarding/onboarding-schema"
+
+export type { MessageExample } from "./types/agent"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

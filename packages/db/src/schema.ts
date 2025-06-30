@@ -12,6 +12,7 @@ export * from "./schema/eliza/eliza-schema"
 
 export * from "./schema/metrics/metrics-schema"
 
+export * from "./schema/crm/crm-schema"
 export * from "./schema/tracking/business-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
 export * from "./schema/tracking/newsletter-schema"
@@ -25,3 +26,6 @@ export * from "./schema/user/user-schema"
 export * from "./schema/dumps/tweet-dump-schema"
 
 export * from "./schema/tracking/post-feedback-schema"
+export * from "./schema/tracking/agent-feedback-schema"
+
+export * from "./schema/onboarding/onboarding-schema"

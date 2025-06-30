@@ -264,6 +264,7 @@ export default async function createCharacterFile(data: CharacterFileData) {
     console.log(`Generated ${messageExamples.length} message examples`)
 
     const characterFile: CharacterFile = {
+      system: "",
       bio,
       lore,
       knowledge,

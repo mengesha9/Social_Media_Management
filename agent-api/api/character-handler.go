@@ -29,10 +29,8 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	fmt.Println("body creating agent")
 
 	var requestBody struct {
-		Username string   `json:"username"`
-		Name     string   `json:"name"`
-		UserId   string   `json:"userId,omitempty"`
-		Websites []string `json:"websites,omitempty"`
+		UserId     string          `json:"userId"`
+		FormValues json.RawMessage `json:"formValues"`
 	}
 
 	err = json.Unmarshal(body, &requestBody)
@@ -41,17 +39,7 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if requestBody.Username == "" {
-		http.Error(w, "Username is required", http.StatusBadRequest)
-		return
-	}
-
-	if requestBody.Name == "" {
-		http.Error(w, "Name is required", http.StatusBadRequest)
-		return
-	}
-
-	responseBody, err := h.characterService.CreateCharacter(requestBody.Username, requestBody.Name, requestBody.Websites, requestBody.UserId)
+	responseBody, err := h.characterService.CreateCharacter(requestBody.UserId, requestBody.FormValues)
 	if err != nil {
 		fmt.Println("Failed to create character: ", err)
 		http.Error(w, "Failed to create character", http.StatusInternalServerError)
@@ -98,4 +86,49 @@ func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Reques
 
 	w.WriteHeader(http.StatusOK)
 	w.Write(replies)
+}
+
+func (h *CharacterHandler) GenerateFeedback(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		fmt.Println("[GenerateFeedback] Failed to get user ID from auth")
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("[GenerateFeedback] Failed to read request body: ", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		UserId     string          `json:"userId"`
+		FormValues json.RawMessage `json:"formValues"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		fmt.Println("[GenerateFeedback] Invalid request body: ", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if requestBody.UserId != user.ID {
+		fmt.Println("[GenerateFeedback] Unauthorized")
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	responseBody, err := h.characterService.GenerateFeedback(user.ID, requestBody.FormValues)
+	if err != nil {
+		fmt.Println("[GenerateFeedback] Failed to generate feedback: ", err)
+		http.Error(w, "Failed to generate feedback", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(responseBody)
 }

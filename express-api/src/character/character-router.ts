@@ -1,15 +1,28 @@
 import { Router } from "express"
-import generateCharacterWithPosts from "./generateCharacterFile"
 import getUserInfo from "../utils/getUserInfo"
+import {
+  agentFeedbackTable,
+  charactersTable,
+  db,
+  eq,
+  onboardingTable,
+  postFeedbackDisplayTable,
+  postFeedbackTable,
+  usersTable,
+} from "@squib/db"
+import createClient from "../utils/createClient"
+import generateCharacterFile from "./NEW_generation/generateCharacterFile"
+import generatePosts from "./NEW_generation/posts/generatePosts"
+import generateReplies from "./NEW_generation/posts/generateReplies"
+import applyFeedback from "./feedback/applyFeedback"
 
 const router = Router()
 
 router.post("/create", async (req, res) => {
-  const { userId } = req.body
-  if (!userId) {
-    return res.status(400).json({ error: "Missing userId" })
+  const { userId, formValues } = req.body // values have already been validated by the frontend server
+  if (!userId || !formValues) {
+    return res.status(400).json({ error: "Missing userId or formValues" })
   }
-  // gonna uncomment this when we start the official onboarding
   const { data: user, error: userError } = await getUserInfo(userId)
 
   if (userError || !user) {
@@ -18,20 +31,92 @@ router.post("/create", async (req, res) => {
     )
     return res.status(404).json({ error: "User not found" })
   }
-  if (!user.business || !user.onboardingProcess) {
-    console.error(`[Character Creation] User is not onboarded: ${userId}`)
-    return res.status(400).json({ error: "User is not onboarded" })
+
+  let newOnboarding
+  if (user.onboarding) {
+    const [newOnboardingReturned] = await db
+      .update(onboardingTable)
+      .set(formValues)
+      .where(eq(onboardingTable.userId, user.id))
+      .returning()
+    newOnboarding = newOnboardingReturned
+  } else {
+    const [newOnboardingReturned] = await db
+      .insert(onboardingTable)
+      .values({
+        ...formValues,
+        userId: user.id,
+      })
+      .returning()
+    newOnboarding = newOnboardingReturned
   }
 
-  //   // now queue character creation
+  const supabase = createClient()
 
-  generateCharacterWithPosts(user)
+  const { data, error } = await supabase.auth.admin.getUserById(user.id)
 
-  return res
-    .status(200)
-    .json({ data: "Character creation started successfully" })
+  if (!data.user || error) {
+    console.log("Failed to update user, no user returned or error")
+    return { data: null, error: "User not found" }
+  }
 
-  // return res.status(200).json(linkedinData)
+  if (parseInt(data.user.user_metadata.pending_access) !== 4) {
+    // only if they are a new user, then they are in onboarding flow
+    await supabase.auth.admin.updateUserById(user.id, {
+      user_metadata: { pending_access: 2 },
+    })
+  }
+
+  generateCharacterFile({ ...user, onboarding: newOnboarding })
+
+  return res.status(200).json({ message: "Character generation started" })
+})
+
+router.post("/generate-feedback", async (req, res) => {
+  const { userId, formValues } = req.body
+  if (!userId || !formValues) {
+    console.error(
+      `[Generate Feedback] Missing userId or formValues: ${userId} ${formValues}`
+    )
+    return res.status(400).json({ error: "Missing userId or formValues" })
+  }
+
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+    with: {
+      onboarding: true,
+    },
+  })
+  if (!user) {
+    console.error(`[Generate Feedback] User not found: ${userId}`)
+    return res.status(404).json({ error: "User not found" })
+  }
+
+  if (!user.onboarding) {
+    console.error(`[Generate Feedback] Onboarding not found: ${userId}`)
+    return res.status(404).json({ error: "Onboarding not found" })
+  }
+
+  if (!user.onboarding.characterId) {
+    console.error(`[Generate Feedback] CharacterId not found: ${userId}`)
+    return res.status(404).json({ error: "CharacterId not found" })
+  }
+
+  const character = await db.query.charactersTable.findFirst({
+    where: eq(charactersTable.id, user.onboarding.characterId),
+  })
+
+  if (!character) {
+    return res.status(404).json({ error: "Character not found" })
+  }
+
+  const oldDbFeedback = await db.query.agentFeedbackTable.findMany({
+    where: eq(agentFeedbackTable.userId, userId),
+  })
+
+  applyFeedback(user, character, formValues, oldDbFeedback)
+
+  return res.status(200).json({ message: "Feedback being applied" })
 })
 
 export default router

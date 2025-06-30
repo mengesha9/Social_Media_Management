@@ -28,6 +28,20 @@ func main() {
 		log.Printf("SUPABASE_JWT_SECRET is set to %s", jwt)
 	}
 
+	expressApiUrl := os.Getenv("EXPRESS_URL_FOR_GO")
+	if expressApiUrl == "" {
+		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
+	} else {
+		log.Printf("EXPRESS_URL_FOR_GO is set to %s", expressApiUrl)
+	}
+
+	elizaApiUrl := os.Getenv("ELIZA_URL_FOR_GO")
+	if elizaApiUrl == "" {
+		log.Fatalf("ELIZA_URL_FOR_GO is not set")
+	} else {
+		log.Printf("ELIZA_URL_FOR_GO is set to %s", elizaApiUrl)
+	}
+
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
@@ -41,22 +55,24 @@ func main() {
 	}
 
 	// Initialize and start the scheduler service
-	schedulerService := scheduler.NewScheduler()
+	schedulerService := scheduler.NewScheduler(expressApiUrl, expressSecret)
 	schedulerService.Start()
 	defer schedulerService.Stop()
 
 	// ! New creation of handlers and services
 
-	elizaService := service.NewElizaService(elizaSecret)
+	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
-	characterService := service.NewCharacterService(elizaService)
+	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
 	characterHandler := api.NewCharacterHandler(characterService)
 
-	authService := service.NewAuthService()
+	authService := service.NewAuthService(expressApiUrl, expressSecret)
 	authHandler := api.NewAuthHandler(authService)
 
-	stripeHandler := api.NewStripeHandler()
+	stripeHandler := api.NewStripeHandler(expressSecret, expressApiUrl)
+
+	crmHandler := api.NewCRMHandler()
 
 	// ! End new creation of handlers and services
 
@@ -79,14 +95,14 @@ func main() {
 		w.Write([]byte("OK"))
 	}).Methods("GET")
 
-	// enigma means character creation stuff
+	// delta means character creation stuff
 	// sigma is eliza stuff
-	// delta is internal character optimization and modifictaion
 
 	userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-feedback", characterHandler.GenerateFeedback).Methods("POST")
 
-	userAuth.HandleFunc("/enigma/create", characterHandler.CreateCharacter).Methods("POST")
+	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
 
@@ -101,6 +117,7 @@ func main() {
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
+	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",
@@ -110,6 +127,7 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
+		"x-hub-signature", // fireflies webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",
 	})
@@ -153,7 +171,7 @@ func main() {
 				return
 			}
 
-			r, err := http.Get("http://eliza-v2:3000/")
+			r, err := http.Get(elizaApiUrl)
 			if err != nil {
 				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
@@ -182,7 +200,7 @@ func main() {
 				return
 			}
 
-			req, err := http.NewRequest("GET", "http://express-api:8081/health", nil)
+			req, err := http.NewRequest("GET", expressApiUrl+"/health", nil)
 			if err != nil {
 				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
