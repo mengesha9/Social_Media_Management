@@ -50,6 +50,8 @@ export class CalService {
     this.hubspotService = new HubSpotService();
   }
 
+  // Processes Cal.com webhook events by logging and handling booking operations, creating or updating contacts
+  // and returning processing results.
   async processWebhook(webhookData: CalWebhookPayload) {
     console.log("🗓️ Processing Cal.com webhook:", webhookData.triggerEvent);
 
@@ -94,6 +96,8 @@ export class CalService {
     }
   }
 
+  // Handles booking events by creating/updating HubSpot contacts, adding notes, and storing booking data locally,
+  // returning comprehensive booking processing results.
   private async handleBookingEvent(webhookData: CalWebhookPayload) {
     const { triggerEvent, payload } = webhookData;
     const booking = payload as CalBookingPayload;
@@ -337,6 +341,7 @@ export class CalService {
     };
   }
 
+  // Maps booking event types and titles to HubSpot lifecycle stages, determining lead qualification based on meeting type and status.
   private mapBookingToLifecycleStage(
     bookingTitle: string,
     bookingStatus: string
@@ -368,6 +373,7 @@ export class CalService {
     }
   }
 
+  // Maps booking information to local lifecycle stage classifications for internal tracking and analytics purposes.
   private mapBookingToLocalLifecycleStage(
     bookingTitle: string,
     bookingStatus: string
@@ -408,6 +414,7 @@ export class CalService {
     }
   }
 
+  // Formats booking information into structured notes for HubSpot contact records, including meeting details and participant information.
   private formatBookingNoteForHubSpot(
     booking: CalBookingPayload,
     status: string
@@ -437,6 +444,7 @@ export class CalService {
     return noteContent;
   }
 
+  // Calculates meeting duration from start and end times, returning formatted duration string for display purposes.
   private calculateDuration(startTime: string, endTime: string): string {
     const start = new Date(startTime);
     const end = new Date(endTime);
@@ -446,7 +454,7 @@ export class CalService {
     return durationMinutes.toString();
   }
 
-  // Get bookings for a specific contact
+  // Retrieves all bookings associated with a specific contact from local database, returning booking history and details.
   async getContactBookings(contactId: string) {
     const bookings = await db
       .select()
@@ -457,7 +465,7 @@ export class CalService {
     return bookings;
   }
 
-  // Get upcoming bookings
+  // Fetches upcoming bookings from local database with optional limit, returning future scheduled meetings sorted by date.
   async getUpcomingBookings(limit: number = 10) {
     const now = new Date();
     const bookings = await db
@@ -482,7 +490,7 @@ export class CalService {
     return bookings;
   }
 
-  // Get booking statistics
+  // Generates booking statistics including total counts, status distribution, and performance metrics from local booking data.
   async getBookingStats() {
     // Get total bookings
     const totalBookings = await db.select().from(calBookingsTable);
@@ -527,7 +535,7 @@ export class CalService {
     };
   }
 
-  // Get meeting types from booking titles
+  // Retrieves available meeting types from Cal.com configuration, returning bookable event types with their settings and availability.
   async getMeetingTypes() {
     const bookings = await db
       .select({

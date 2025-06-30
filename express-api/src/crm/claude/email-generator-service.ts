@@ -32,6 +32,8 @@ class EmailGeneratorService {
     }
   }
 
+  // Generates AI-powered email content for task reminders using Claude,
+  // creating professional email templates with personalized content based on task context and returning formatted email data.
   async generateEmailForTask(
     request: EmailGenerationRequest
   ): Promise<EmailGenerationResult> {
@@ -98,6 +100,8 @@ class EmailGeneratorService {
     }
   }
 
+  // Builds comprehensive prompts for Claude email generation including task context,
+  // contact information, and Squib business details for AI-powered email creation.
   private buildEmailGenerationPrompt(request: EmailGenerationRequest): string {
     const { taskData, additionalContext } = request;
 
@@ -175,7 +179,8 @@ Important:
 `;
   }
 
-  // did some testing and this seems to help claude with more context - can add more/optimize when I have more time
+  // Analyzes task titles and notes to provide contextual guidance for Claude email generation,
+  // categorizing task types for appropriate email tone and content.
   private getTaskTypeContext(title: string, notes: string): string {
     const titleLower = title.toLowerCase();
     const notesLower = notes.toLowerCase();

@@ -85,9 +85,8 @@ export class FirefliesAnalyticsService {
     }
   }
 
-  /**
-   * Fetch all users from Fireflies
-   */
+  // Fetches all users from Fireflies API with their consumption metrics, returning user data including
+  // transcript counts and minutes consumed.
   async fetchUsers(): Promise<FirefliesUser[]> {
     const query = `
       query GetUsers {
@@ -123,9 +122,7 @@ export class FirefliesAnalyticsService {
     }
   }
 
-  /**
-   * Fetch analytics data from transcripts for a specific date range
-   */
+  // Fetches analytics data from transcripts within a date range, extracting speaker metrics and sentiment analysis for local storage.
   async fetchAnalytics(
     startDate: string,
     endDate: string
@@ -210,9 +207,8 @@ export class FirefliesAnalyticsService {
     }
   }
 
-  /**
-   * Fetch transcripts with pagination and date filtering
-   */
+  // Fetches meeting transcripts from Fireflies API with optional date filtering and limits,
+  // returning transcript metadata and user associations.
   async fetchTranscripts(
     limit: number = 50,
     fromDate?: string,
@@ -266,9 +262,8 @@ export class FirefliesAnalyticsService {
     }
   }
 
-  /**
-   * Sync all Fireflies data to database
-   */
+  // Synchronizes all Fireflies data including users, analytics, meetings, and team metrics
+  // for a specified time period, returning comprehensive sync results.
   async syncAllData(daysBack: number = 1): Promise<FirefliesSyncResult> {
     const startTime = new Date();
     const result: FirefliesSyncResult = {
@@ -350,9 +345,7 @@ export class FirefliesAnalyticsService {
     }
   }
 
-  /**
-   * Sync users to database
-   */
+  // Syncs user data to local database, upserting user records with current metrics and returning count of processed users.
   private async syncUsers(users: FirefliesUser[]): Promise<number> {
     let processed = 0;
 
@@ -388,9 +381,7 @@ export class FirefliesAnalyticsService {
     return processed;
   }
 
-  /**
-   * Sync analytics to database
-   */
+  // Syncs analytics data to local database with conflict resolution, aggregating and storing user conversation metrics by date.
   private async syncAnalytics(
     analytics: FirefliesAnalytics[]
   ): Promise<number> {
@@ -462,9 +453,7 @@ export class FirefliesAnalyticsService {
     return processed;
   }
 
-  /**
-   * Sync meetings to database
-   */
+  // Syncs meeting data from Fireflies API to local database, fetching and storing meeting records for the specified time period.
   private async syncMeetings(daysBack: number): Promise<number> {
     let processed = 0;
 
@@ -541,9 +530,7 @@ export class FirefliesAnalyticsService {
     return processed;
   }
 
-  /**
-   * Calculate and sync team analytics
-   */
+  // Calculates and stores team-wide analytics by aggregating individual user metrics, generating daily team performance summaries.
   private async calculateTeamAnalytics(
     startDate: string,
     endDate: string
@@ -664,9 +651,7 @@ export class FirefliesAnalyticsService {
     return processed;
   }
 
-  /**
-   * Make GraphQL request to Fireflies API
-   */
+  // Makes GraphQL requests to Fireflies API with authentication and error handling, returning parsed response data.
   private async makeGraphQLRequest(
     query: string,
     variables?: any
@@ -723,9 +708,7 @@ export class FirefliesAnalyticsService {
     return result;
   }
 
-  /**
-   * Make HTTP request using Node's built-in https module for better Unicode handling
-   */
+  // Makes HTTP requests with custom agent configuration for API communication, handling SSL and connection settings.
   private async makeHttpRequest(body: string): Promise<Response> {
     return new Promise((resolve, reject) => {
       const parsedUrl = url.parse(this.apiUrl);

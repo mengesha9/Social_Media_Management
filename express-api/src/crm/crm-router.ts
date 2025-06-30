@@ -41,10 +41,10 @@ try {
   console.warn("Internal meetings will not be sent to Slack");
 }
 
-// Endpoint for Go service to trigger task checks
+// Triggers automated task checking and notification system for due HubSpot tasks,
+// processing reminders and sending Slack notifications, returning notification statistics and success status.
 router.post("/tasks/check-and-notify", async (req, res) => {
   try {
-
     const result = await taskCheckService.checkDueTasksAndNotify();
 
     // Determine appropriate HTTP status based on results
@@ -79,9 +79,8 @@ router.post("/tasks/check-and-notify", async (req, res) => {
   }
 });
 
-// Note: Notification status and cleanup are now handled automatically in the database
-
-// Process meeting data from Fireflies webhook
+// Processes incoming meeting data from Fireflies webhooks, analyzing meeting content with Claude AI to determine internal vs
+// external meetings, then either sends to Slack or creates HubSpot contacts/companies and follow-up tasks.
 router.post("/process-meeting", async (req, res) => {
   try {
     const { meetingId, eventType, clientReferenceId, data, ...additionalData } =
@@ -275,7 +274,8 @@ router.post("/process-meeting", async (req, res) => {
   }
 });
 
-// Health check endpoint for HubSpot integration
+// Performs a health check on the HubSpot integration by testing API connectivity and authentication,
+// returning status and timestamp for monitoring purposes.
 router.get("/hubspot/health", async (req, res) => {
   try {
     // Test HubSpot connection by trying to retrieve properties
@@ -299,7 +299,8 @@ router.get("/hubspot/health", async (req, res) => {
 
 // Task management endpoints
 
-// Get all due tasks from HubSpot (for testing/debugging)
+// Retrieves all overdue and due tasks from HubSpot with contact information and meeting context,
+// formatted for testing and debugging purposes, returning task details and metadata.
 router.get("/tasks/due", async (req, res) => {
   try {
     const dueTasks = await taskService.getAllDueTasks();
@@ -327,7 +328,8 @@ router.get("/tasks/due", async (req, res) => {
   }
 });
 
-// Mark task as completed
+// Marks a specific HubSpot task as completed and sends notification to Slack, updating task status and
+// logging completion details, returning success confirmation.
 router.post("/tasks/:taskId/complete", async (req, res) => {
   try {
     const { taskId } = req.params;
@@ -362,7 +364,8 @@ router.post("/tasks/:taskId/complete", async (req, res) => {
   }
 });
 
-// Trigger CRM sync from HubSpot
+// Initiates CRM synchronization from HubSpot to local database with configurable sync type and activity inclusion,
+// processing contacts, companies, and activities, returning sync results and statistics.
 router.post("/sync", async (req, res) => {
   try {
     const { syncType = "incremental", includeActivities = false } = req.body;
@@ -396,7 +399,8 @@ router.post("/sync", async (req, res) => {
   }
 });
 
-// Get CRM sync logs
+// Retrieves historical CRM synchronization logs with pagination support, showing sync status, timestamps, and
+// error details for monitoring sync performance.
 router.get("/sync/logs", async (req, res) => {
   try {
     const { limit = 10 } = req.query;
@@ -415,7 +419,8 @@ router.get("/sync/logs", async (req, res) => {
   }
 });
 
-// Get CRM sync statistics
+// Generates CRM synchronization statistics including success rates, record counts, and performance metrics,
+// aggregating sync history data for analytics dashboard.
 router.get("/sync/stats", async (req, res) => {
   try {
     const stats = await crmSyncService.getSyncStats();
@@ -433,7 +438,8 @@ router.get("/sync/stats", async (req, res) => {
   }
 });
 
-// Fireflies sync endpoint
+// Synchronizes Fireflies meeting data including user analytics, team metrics, and meeting transcripts over a
+// specified time period, processing and storing comprehensive meeting intelligence data.
 router.post("/fireflies/sync", async (req, res) => {
   try {
     const { daysBack = 1 } = req.body;

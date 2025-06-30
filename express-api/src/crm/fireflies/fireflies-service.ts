@@ -19,9 +19,8 @@ export class FirefliesGraphQLService {
     this.apiKey = apiKey;
   }
 
-  /**
-   * Fetch complete meeting data from Fireflies GraphQL API
-   */
+  // Fetches complete meeting data from Fireflies GraphQL API using meeting ID, retrieving transcript,
+  // participants, and summary information.
   async fetchMeetingData(meetingId: string): Promise<FirefliesData | null> {
     try {
       console.log(`🔍 Fetching meeting data for ID: ${meetingId}`);
@@ -113,9 +112,8 @@ export class FirefliesGraphQLService {
     }
   }
 
-  /**
-   * Process webhook notification by fetching full meeting data
-   */
+  // Processes webhook notification by fetching full meeting data for transcription completed events,
+  // returning complete meeting information or null for other events.
   async processWebhookNotification(
     webhookPayload: FirefliesWebhookPayload
   ): Promise<FirefliesData | null> {

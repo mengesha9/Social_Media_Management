@@ -31,6 +31,7 @@ class TaskNotificationService {
     }
   }
 
+  // Sends formatted Slack messages via webhook with error handling and payload logging, returning success status of message delivery.
   private async sendSlackMessage(
     message: SlackTaskNotification
   ): Promise<boolean> {
@@ -81,6 +82,7 @@ class TaskNotificationService {
     }
   }
 
+  // Formats task priority levels with colored emoji indicators for visual priority representation in Slack notifications.
   private formatPriorityIcon(priority: string): string {
     switch (priority.toLowerCase()) {
       case "high":
@@ -94,6 +96,8 @@ class TaskNotificationService {
     }
   }
 
+  // Generates AI-powered email content for task reminders using Claude, falling back to basic notifications on failure,
+  // returning delivery success status.
   async sendTaskReminder(taskData: TaskScheduleData): Promise<boolean> {
     try {
       console.log("🔔 Generating email for task reminder...");
@@ -117,6 +121,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends comprehensive Slack notifications with generated email content, including subject, body, and actionable
+  // buttons for task management.
   private async sendEmailTaskNotification(
     taskData: TaskScheduleData,
     generatedEmail: GeneratedEmail
@@ -217,6 +223,7 @@ class TaskNotificationService {
     return await this.sendSlackMessage(message);
   }
 
+  // Sends basic task reminder notifications without AI-generated content, providing essential task details and HubSpot integration links.
   private async sendBasicTaskReminder(
     taskData: TaskScheduleData
   ): Promise<boolean> {
@@ -277,6 +284,8 @@ class TaskNotificationService {
     return await this.sendSlackMessage(message);
   }
 
+  // Sends notifications for newly created tasks with contact information and reminder scheduling details,
+  // returning notification success status.
   async sendTaskCreatedNotification(
     taskTitle: string,
     taskId: string,
@@ -317,6 +326,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends completion notifications for finished tasks with completion metadata and assignee information,
+  // returning delivery confirmation.
   async sendTaskCompletedNotification(
     taskTitle: string,
     taskId: string,
@@ -344,6 +355,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends error notifications for task processing failures with context information and debugging details,
+  // returning notification status.
   async sendTaskErrorNotification(
     error: string,
     context?: string
@@ -370,6 +383,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends general system notifications with configurable message types and severity levels for task-related system events,
+  // returning delivery status.
   async sendTaskSystemNotification(
     title: string,
     message: string,

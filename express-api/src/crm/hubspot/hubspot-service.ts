@@ -63,7 +63,8 @@ class HubSpotService {
     this.taskNotificationService = new TaskNotificationService();
   }
 
-  // Ensure the from_where custom property exists in HubSpot
+  // Ensures the custom "from_where" property exists in HubSpot contacts, creating it with predefined options if missing,
+  // for lead source tracking.
   async ensureFromWhereProperty(): Promise<void> {
     try {
       // Check if property already exists
@@ -125,7 +126,8 @@ class HubSpotService {
     }
   }
 
-  // Map Claude flow stages to HubSpot lifecycle stage IDs
+  // Maps Claude AI flow stage classifications to HubSpot lifecycle stage IDs, translating meeting analysis
+  // into CRM-compatible lead status values.
   private mapClaudeStageToHubSpotLifecycle(claudeStage: string): string {
     const stageMapping: { [key: string]: string } = {
       Demo: "1097722021",
@@ -143,7 +145,8 @@ class HubSpotService {
     return stageMapping[claudeStage] || "lead";
   }
 
-  // Find Claude participant data by email
+  // Finds Claude participant data by email address within meeting analysis results, returning matching
+  // participant information or null if not found.
   private findClaudeParticipantByEmail(
     email: string,
     claudeData: ClaudeMeetingAnalysis | null
@@ -159,6 +162,8 @@ class HubSpotService {
     );
   }
 
+  // Makes authenticated HTTP requests to HubSpot API with error handling and optional 404 suppression,
+  // returning parsed JSON response data.
   async makeRequest(
     endpoint: string,
     method: string = "GET",
@@ -211,6 +216,7 @@ class HubSpotService {
     }
   }
 
+  // Searches HubSpot for existing contacts by email address using API lookup, returning contact data or null if not found.
   async findContactByEmail(
     email: string
   ): Promise<HubSpotContactResponse | null> {
@@ -234,6 +240,7 @@ class HubSpotService {
     }
   }
 
+  // Creates new contacts in HubSpot with provided contact information, returning the created contact data including assigned ID.
   async createContact(
     contactData: HubSpotContact
   ): Promise<HubSpotContactResponse> {
@@ -245,6 +252,7 @@ class HubSpotService {
     return result;
   }
 
+  // Updates existing HubSpot contacts with new property values, modifying contact records and returning updated contact information.
   async updateContact(
     contactId: string,
     updateData: Partial<HubSpotContact["properties"]>
@@ -257,6 +265,7 @@ class HubSpotService {
     return result;
   }
 
+  // Adds meeting notes to HubSpot contacts with timestamp and formatted content, creating activity records for relationship tracking.
   async addNoteToContact(contactId: string, noteContent: string): Promise<any> {
     const noteData = {
       properties: {
@@ -286,6 +295,8 @@ class HubSpotService {
     return result;
   }
 
+  // Extracts email addresses from Fireflies meeting data by parsing participant lists and host information,
+  // returning deduplicated email array.
   extractEmailsFromFirefliesData(data: FirefliesData): string[] {
     const blacklistedDomains = ["@heysquib.com", "@squiblabs.ai"];
     const emails = new Set<string>();
@@ -318,6 +329,8 @@ class HubSpotService {
     return Array.from(emails);
   }
 
+  // Creates HubSpot contact objects from email addresses with Fireflies and Claude data enrichment,
+  // setting lifecycle stages and lead sources.
   createContactFromEmail(
     email: string,
     firefliesData: FirefliesData,
@@ -387,11 +400,12 @@ class HubSpotService {
     return contactData;
   }
 
+  // Capitalizes the first letter of strings for proper name formatting in contact records and display purposes.
   private capitalize(str: string): string {
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   }
 
-  // Extract company name from email domain
+  // Extracts company names from email domains by removing common email providers and formatting business domain names.
   private extractCompanyFromEmailDomain(email: string): string | undefined {
     const genericDomains = [
       "gmail.com",
@@ -419,6 +433,8 @@ class HubSpotService {
     return companyName;
   }
 
+  // Formats Fireflies meeting data into structured notes with participant details, meeting summary,
+  // and Claude analysis for HubSpot contact records.
   formatFirefliesDataForNote(
     data: FirefliesData,
     claudeData: ClaudeMeetingAnalysis | null = null
@@ -460,6 +476,8 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     return noteContent.trim();
   }
 
+  // Processes complete Fireflies meeting data by creating/updating contacts and companies, adding notes,
+  // and creating follow-up tasks, returning comprehensive processing results.
   async processFirefliesData(
     firefliesData: FirefliesData,
     claudeData: ClaudeMeetingAnalysis | null = null
@@ -647,7 +665,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
             new Date(taskResult.reminderTimestamp),
             claudeData.task_recommendation.priority
           );
-
         }
       } catch (error) {
         console.error("Failed to create task:", error);
@@ -669,6 +686,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     };
   }
 
+  // Searches HubSpot for existing companies by domain name using API lookup, returning company data or null if not found.
   async findCompanyByDomain(
     domain: string
   ): Promise<HubSpotCompanyResponseV2 | null> {
@@ -697,6 +715,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     }
   }
 
+  // Creates new companies in HubSpot with name and optional domain information, returning created company data with assigned ID.
   async createCompany(
     name: string,
     domain?: string
@@ -715,6 +734,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     return result;
   }
 
+  // Updates existing HubSpot company records with new name information, modifying company properties and returning updated data.
   async updateCompany(
     companyId: number,
     name: string
@@ -729,6 +749,8 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     return result;
   }
 
+  // Handles company creation or lookup for contacts based on email domain and Claude participant data,
+  // returning company ID for association.
   private async handleCompanyForContact(
     email: string,
     claudeParticipant: ClaudeParticipant | null
@@ -790,6 +812,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     }
   }
 
+  // Associates HubSpot contacts with companies using API relationships, creating business connections for organizational tracking.
   async associateContactWithCompany(
     contactId: string,
     companyId: string

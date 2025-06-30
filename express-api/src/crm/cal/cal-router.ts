@@ -4,7 +4,8 @@ import { CalService, CalWebhookPayload } from "./cal-service";
 const router = Router();
 const calService = new CalService();
 
-// Process Cal.com webhook
+// Processes Cal.com webhook notifications to handle booking events, extracting booking data and syncing it with CRM systems,
+// returning success status and processed data.
 router.post("/webhook", async (req, res) => {
   try {
     const webhookData: CalWebhookPayload = req.body;
@@ -31,7 +32,8 @@ router.post("/webhook", async (req, res) => {
   }
 });
 
-// Get bookings for a specific contact
+// Retrieves all bookings associated with a specific contact ID from Cal.com, filtering by contact reference and
+// returning an array of booking details.
 router.get("/bookings/contact/:contactId", async (req, res) => {
   try {
     const { contactId } = req.params;
@@ -50,7 +52,8 @@ router.get("/bookings/contact/:contactId", async (req, res) => {
   }
 });
 
-// Get upcoming bookings
+// Fetches upcoming bookings from Cal.com with an optional limit parameter, sorting by date and returning a
+// list of future scheduled meetings.
 router.get("/bookings/upcoming", async (req, res) => {
   try {
     const limit = parseInt(req.query.limit as string) || 10;
@@ -69,7 +72,8 @@ router.get("/bookings/upcoming", async (req, res) => {
   }
 });
 
-// Get booking statistics
+// Generates booking statistics including total bookings, completion rates, and trends,
+// aggregating Cal.com data to return analytical metrics.
 router.get("/bookings/stats", async (req, res) => {
   try {
     const stats = await calService.getBookingStats();
@@ -87,7 +91,8 @@ router.get("/bookings/stats", async (req, res) => {
   }
 });
 
-// Get meeting types
+// Retrieves all available meeting types configured in Cal.com, including their settings and availability rules,
+// returning a list of bookable event types.
 router.get("/meeting-types", async (req, res) => {
   try {
     const meetingTypes = await calService.getMeetingTypes();
