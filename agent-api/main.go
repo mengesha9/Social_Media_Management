@@ -61,7 +61,7 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl)
+	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
 	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
@@ -113,6 +113,8 @@ func main() {
 
 	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
 	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
+
+	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
