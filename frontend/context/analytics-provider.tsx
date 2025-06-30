@@ -310,19 +310,25 @@ export function AgentAnalyticsProvider({
       })
 
       let postAtTime = new Date()
+      let status: ActionApprovalStates = "pending"
+      
       if (postAt === "instant") {
         postAtTime = new Date()
+        status = "approved"
       } else if (postAt === "auto") {
         postAtTime = new Date(0)
+        status = "scheduled"
       } else {
         postAtTime = postAt
+        status = "scheduled"
       }
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "scheduled"
-        prev.All[index].postAt = postAtTime
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex((action) => action.id === actionId)
+        newActions.All[index].status = status
+        newActions.All[index].postAt = postAtTime
 
-        return prev
+        return newActions
       })
     } catch (error) {
       console.error(error)
@@ -350,10 +356,11 @@ export function AgentAnalyticsProvider({
         description: "Item rejected",
       })
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "rejected"
-        prev.All[index].rejectionReason = reason
-        return prev
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex((action) => action.id === actionId)
+        newActions.All[index].status = "rejected"
+        newActions.All[index].rejectionReason = reason
+        return newActions
       })
     } catch (error) {
       console.error(error)
@@ -381,10 +388,11 @@ export function AgentAnalyticsProvider({
         description: "Pending action cancelled",
       })
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "pending"
-        prev.All[index].postAt = null
-        return prev
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex((action) => action.id === actionId)
+        newActions.All[index].status = "pending"
+        newActions.All[index].postAt = null
+        return newActions
       })
     } catch (error) {
       console.error(error)
