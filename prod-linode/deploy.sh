@@ -1,54 +1,64 @@
 #!/bin/bash
 set -e
-
 # Log deployment start
 echo "Starting deployment at $(date)"
+# Pull the latest preview env from Vercel
+echo "[$(date)] Pulling env variables from Vercel"
+vercel env pull ~/app/deployment/.env --yes --environment=production
+# Temporarily disable Docker Content Trust (we’re using unsigned images)
+export DOCKER_CONTENT_TRUST=0
+# ————————————————————————————————
+#  TEAR DOWN
+# ————————————————————————————————
+echo "[$(date)] Stopping existing containers (remove orphans & volumes)…"
+docker compose down -v --remove-orphans --volumes
+echo "[$(date)] Pruning unused containers and networks…"
+docker container prune 
+docker network prune 
+echo "[$(date)] Pruning unused volumes…"
+docker volume prune 
 
-# Change to app directory
-cd ~/app/deployment
+docker image prune
 
-# Ensure Redis password is set
-if [ -z "$REDIS_PASSWORD" ]; then
-  echo "Setting Redis password environment variable"
-  # Generate a random password if not present (for first-time setup)
-  export REDIS_PASSWORD=$(openssl rand -base64 24)
-  # Save it to environment file for persistence
-  grep -q "REDIS_PASSWORD" ~/.bashrc || echo "export REDIS_PASSWORD=\"$REDIS_PASSWORD\"" >> ~/.bashrc
-fi
-
+# ————————————————————————————————
+#  UPDATE IMAGES
+# ————————————————————————————————
 # Pull the latest images
 echo "Pulling latest Docker images..."
-docker pull magacek/prod-vector:latest
-docker pull magacek/prod-scrapper:latest
 docker pull magacek/prod-squib:latest
 docker pull magacek/prod-eliza:latest
-docker pull magacek/prod-twitter-scraper:latest
 docker pull magacek/express-api:latest
-docker pull redis:7-alpine
-
 # Check if we need to update docker-compose.yml
-if [ -f docker-compose.yml.new ]; then
-  echo "Updating docker-compose.yml..."
-  mv docker-compose.yml.new docker-compose.yml
-fi
 
-# Create .env file if it doesn't exist to store REDIS_PASSWORD
-if [ ! -f .env ]; then
-  echo "Creating .env file"
-  echo "REDIS_PASSWORD=$REDIS_PASSWORD" > .env
-else
-  # Update REDIS_PASSWORD in .env if it exists
-  grep -q "REDIS_PASSWORD" .env && sed -i "s/REDIS_PASSWORD=.*/REDIS_PASSWORD=$REDIS_PASSWORD/" .env || echo "REDIS_PASSWORD=$REDIS_PASSWORD" >> .env
-fi
-
-# Remove any existing Docker configs that might conflict
-echo "Cleaning up existing Docker configs..."
-docker config ls --format "table {{.Name}}" | grep "app-env" | xargs -r docker config rm || true
-
-# Restart services
-echo "Restarting services..."
-docker compose down
+# ————————————————————————————————
+#  START UP
+# ————————————————————————————————
+echo "[$(date)] Starting services in detached mode…"
 docker compose up -d
-
+echo "[$(date)] Checking service status…"
+docker compose ps
 # Log deployment completion
-echo "Deployment completed at $(date)"
+echo "Deployment completed at $(date)"i
+# ————————————————————————————————
+#  TRIGGER DEPLOYMENT ON OTHER NODE
+# ————————————————————————————————
+echo "----------------------------------------------------"
+# ————————————————————————————————
+#  TRIGGER DEPLOYMENT ON OTHER NODE
+# ————————————————————————————————
+echo "[$(date)] Syncing configuration to second node..."
+# Copy docker-compose.yml to the second node
+echo "[$(date)] Copying docker-compose.yml to second node..."
+scp -o ConnectTimeout=10 -o StrictHostKeyChecking=no docker-compose.yml adminuser@172.233.223.164:~/app/deployment/docker-compose.yml
+# Optional: Copy any other config files you might have
+# scp -o ConnectTimeout=10 -o StrictHostKeyChecking=no nginx.conf adminuser@172.233.209.253:~/app/deployment/
+echo "[$(date)] Triggering deployment on second node..."
+# Execute deployment on the second node
+ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no adminuser@172.233.223.164 "cd ~/app/deployment && ./deploy.sh"
+# Option 2: If you want to handle errors gracefully
+# if ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no adminuser@172.233.209.253 "cd ~/app/deployment && ./deploy.sh"; then
+#     echo "[$(date)] Remote deployment completed successfully"
+# else
+#     echo "[$(date)] WARNING: Remote deployment failed on 172.233.209.253"
+#     echo "You may need to deploy manually on the second node"
+# fi
