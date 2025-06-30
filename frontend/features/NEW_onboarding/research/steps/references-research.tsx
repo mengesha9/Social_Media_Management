@@ -109,8 +109,7 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    If you want to clone it, what is your X account? (Enter X
-                    handle without '@')
+                    If you want to clone it, enter your X handle without '@' (Optional and should be if you have a post history)
                   </FormLabel>
                   <Input
                     {...field}
@@ -132,7 +131,7 @@ export default function ReferencesResearch({
                 <FormItem>
                   <FormLabel>
                     Do you want your Persona to take inspiration from any other
-                    X accounts? (Enter X handle without '@')
+                    X accounts? (Enter X handle without '@').
                   </FormLabel>
                   <ArrayInput
                     placeholder="elonmusk"
@@ -157,8 +156,7 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do you want your Persona to know about your LinkedIn? (Enter
-                    LinkedIn profile URL)
+                    Would you like your agent to analyze your LinkedIn profile? If so, enter your full LinkedIn profile URL.
                   </FormLabel>
                   <Input
                     {...field}
@@ -213,7 +211,7 @@ export default function ReferencesResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="I secretly made the song Year of the Cat by Al Stewart..."
+                    placeholder="I love hiking and I'm a big fan of the outdoors..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(

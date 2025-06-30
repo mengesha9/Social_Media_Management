@@ -78,7 +78,7 @@ export default function VoiceResearch({
                     phrases or mottos your agent should use?
                   </FormLabel>
                   <ArrayInput
-                    placeholder="We will LITERALLY clone you..."
+                    placeholder="Building AI to model humans at scale..."
                     maxItems={10}
                     maxLength={255}
                     value={field.value}
@@ -119,7 +119,7 @@ export default function VoiceResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="Make sure to mention that you love dogs..."
+                    placeholder="Make sure to mention that I love dogs..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalVoiceInfo")

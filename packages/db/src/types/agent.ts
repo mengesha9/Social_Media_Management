@@ -1,3 +1,5 @@
+import { UUID } from "crypto"
+
 export type ActionMetadata = {
   postContent?: string
   replyContent?: string
@@ -81,8 +83,55 @@ export type AgentAuthData = {
 }
 
 export type MessageExample = {
-  user: string
+  name: string
   content: {
-    text: string
+    thought?: string
+
+    /** The main text content visible to users */
+    text?: string
+
+    /** Optional actions to be performed */
+    actions?: string[]
+
+    /** Optional providers to use for context generation */
+    providers?: string[]
+
+    /** Optional source/origin of the content */
+    source?: string
+
+    /** URL of the original message/post (e.g. tweet URL, Discord message link) */
+    url?: string
+
+    /** UUID of parent message if this is a reply/thread */
+    inReplyTo?: UUID
+
+    /** Array of media attachments */
+    attachments?: {
+      id: string
+
+      /** Media URL */
+      url: string
+
+      /** Media title */
+      title: string
+
+      /** Media source */
+      source: string
+
+      /** Media description */
+      description: string
+
+      /** Text content */
+      text: string
+
+      /** Content type */
+      contentType?: string
+    }
+
+    /**
+     * Additional dynamic properties
+     * Use specific properties above instead of this when possible
+     */
+    [key: string]: unknown
   }
 }
