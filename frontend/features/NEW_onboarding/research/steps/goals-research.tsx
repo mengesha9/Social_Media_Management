@@ -137,7 +137,7 @@ export default function GoalsResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="Anyone who is interested in drones and autonomous vehicles..."
+                    placeholder="Founders, business owners, and entrepreneurs who are..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "audienceTarget")
@@ -161,7 +161,7 @@ export default function GoalsResearch({
                     <TextareaWithLimit
                       {...field}
                       className="h-24"
-                      placeholder="We want to highlight our brands commitment to sustainability..."
+                      placeholder="I want to highlight our brands commitment to sustainability..."
                       maxLength={400}
                       onBlur={(e) => {
                         handleInputChange(
@@ -216,7 +216,7 @@ export default function GoalsResearch({
                       <TextareaWithLimit
                         {...field}
                         className="h-24"
-                        placeholder="Our drone has the longest battery life on the market..."
+                        placeholder="Our drone can be flown autonomously..."
                         maxLength={400}
                         onBlur={(e) => {
                           handleInputChange(
@@ -245,7 +245,7 @@ export default function GoalsResearch({
                     <TextareaWithLimit
                       {...field}
                       className="h-24"
-                      placeholder="We want to drive users to our website, then we want to..."
+                      placeholder="We want to organically drive users to our website, then we want to..."
                       maxLength={400}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "targetFunnel")
@@ -269,7 +269,7 @@ export default function GoalsResearch({
                     <TextareaWithLimit
                       {...field}
                       className="h-24"
-                      placeholder="I want more followers on X, and I want to be active in my community by..."
+                      placeholder="I want to grow a following of entrepreneurs focused on..."
                       maxLength={400}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "accountGrowthGoals")
@@ -291,7 +291,7 @@ export default function GoalsResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="We want to get Elon Musk to repost one of our posts..."
+                    placeholder="I want to get Elon Musk to repost one of my posts..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalGoals")

@@ -23,7 +23,7 @@ export default function loading() {
         >
           <LoadingFormMenuItem
             label="Basic Information"
-            description="Provide some basic information about yourself or your brand."
+            description="Provide some basic information about yourself and your brand."
             icon={<UserIcon className="size-5 lg:size-6" />}
           />
           <LoadingFormMenuItem

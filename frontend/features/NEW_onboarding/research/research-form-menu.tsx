@@ -32,7 +32,7 @@ export default function ResearchFormMenu() {
           isActive={formStep === 0}
           onClick={() => handleSetFormStep(0)}
           label="Basic Information"
-          description="Provide some basic information about yourself or your brand."
+          description="Provide some basic information about yourself and your brand."
           icon={<UserIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
