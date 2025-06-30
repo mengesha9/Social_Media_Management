@@ -194,43 +194,20 @@ jobs:
           echo "Contents of docker-compose.yml.new (first 20 lines):"
           head -n 20 ./docker-compose.yml.new
 
-      - name: Deploy to production server
+      - name: Deploy to production swarm
         run: |
-          VERSION=$(grep VERSION version.txt | cut -d= -f2)
-          echo "Deploying version $VERSION to production server"
-
-          # Clean up existing deployment
-          ssh -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
-            cd ~/app/deployment
-            docker compose down --remove-orphans --volumes || true
-            docker container prune -f
-            docker network prune -f
-            rm -f docker-compose.yml
-          "
-
-          # Deploy new version
-          # Copy version file and docker-compose to the server
-          scp -v -o StrictHostKeyChecking=accept-new ./version.txt adminuser@172.234.215.64:~/app/deployment/
-          scp -v -o StrictHostKeyChecking=accept-new ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
-
-          # Run deployment commands
-          ssh -v -o StrictHostKeyChecking=accept-new adminuser@172.234.215.64 "
-            cd ~/app/deployment
+            VERSION=$(grep VERSION version.txt | cut -d= -f2)
             
-            # Log version being deployed
-            echo 'Deploying version: ${VERSION}'
+            # Update compose file with version tags
+            sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
+            sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new  
+            sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
             
-            # Run deploy script if it exists, otherwise use docker compose
-            if [ -f ./deploy.sh ]; then
-              chmod +x ./deploy.sh
+            # Deploy to swarm using deploy.sh
+            scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
+            
+            ssh adminuser@172.234.215.64 "
+              cd ~/app/deployment
               ./deploy.sh
-            else
-              # Pull and start containers
-              docker compose pull
-              VERSION_TAG=${VERSION} docker compose up -d
-              docker compose ps
-              docker ps
-            fi
-          "
-
-          echo "Deployment finished successfully!"
+              docker service ls
+            "
