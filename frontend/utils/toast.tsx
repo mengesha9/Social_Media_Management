@@ -15,7 +15,7 @@ interface ToastProps {
   id: string | number
   title: string
   variant?: "default" | "destructive" | "success" | "warning"
-  description?: string
+  description?: string | React.ReactNode
   hideIcon?: boolean
   icon?: React.ReactNode
   button?: {

@@ -15,19 +15,24 @@ import {
 } from "@/components/ui/tooltip"
 
 export default function ResearchFormMenu() {
-  const { formStep, handleSetFormStep, didValuesLoad, isReviewAvailable } =
-    useResearch()
+  const {
+    formStep,
+    handleSetFormStep,
+    didValuesLoad,
+    isReviewAvailable,
+    uploadingFiles,
+  } = useResearch()
 
   return (
     <nav>
       <ul
-        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
+        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? (uploadingFiles.length > 0 ? "pointer-events-none opacity-50" : "") : "pointer-events-none opacity-50"}`}
       >
         <FormMenuItem
           isActive={formStep === 0}
           onClick={() => handleSetFormStep(0)}
           label="Basic Information"
-          description="Provide some basic information about yourself or your brand."
+          description="Provide some basic information about yourself and your brand."
           icon={<UserIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem

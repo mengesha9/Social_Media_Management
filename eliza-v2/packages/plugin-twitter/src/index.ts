@@ -127,14 +127,18 @@ export class TwitterService extends Service {
           return existingClient;
         }
       } catch (err) {
-        logger.error("error at line 129", err);
+        logger.error('error at line 129', err);
       }
-       
+
       // Validate state object to ensure it contains proper string values
       if (state && typeof state === 'object') {
         Object.entries(state).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && typeof value !== 'string' && 
-              (key.startsWith('TWITTER_') || key === 'config')) {
+          if (
+            value !== undefined &&
+            value !== null &&
+            typeof value !== 'string' &&
+            (key.startsWith('TWITTER_') || key === 'config')
+          ) {
             logger.warn(`Converting non-string config value for ${key}: ${typeof value} to string`);
             state[key] = String(value);
           }
@@ -149,10 +153,12 @@ export class TwitterService extends Service {
         await client.client.init();
       } catch (initError) {
         logger.error(`Failed to initialize Twitter client:`, initError);
-        
+
         // Handle specific initialization errors
         if (initError.message?.includes('string argument')) {
-          logger.error(`Type error during initialization. Check that all credentials are proper strings.`);
+          logger.error(
+            `Type error during initialization. Check that all credentials are proper strings.`
+          );
         }
         throw initError;
       }
@@ -197,16 +203,16 @@ export class TwitterService extends Service {
       return client;
     } catch (error) {
       logger.error(`Failed to create Twitter client for ${clientId}:`, error);
-      
+
       // Log more detailed information about the error
       if (error instanceof TypeError) {
         logger.error('Type error details:', {
           message: error.message,
           stack: error.stack,
-          state: typeof state === 'object' ? Object.keys(state) : typeof state
+          state: typeof state === 'object' ? Object.keys(state) : typeof state,
         });
       }
-      
+
       throw error;
     }
   }
@@ -330,18 +336,22 @@ export class TwitterService extends Service {
 
     // Check for character-level Twitter credentials and ensure all values are strings or undefined
     const twitterConfig: Partial<TwitterConfig> = {
-      TWITTER_USERNAME: runtime.getSetting('TWITTER_USERNAME') !== null
-        ? String(runtime.getSetting('TWITTER_USERNAME') || '')
-        : undefined,
-      TWITTER_PASSWORD: runtime.getSetting('TWITTER_PASSWORD') !== null
-        ? String(runtime.getSetting('TWITTER_PASSWORD') || '')
-        : undefined,
-      TWITTER_EMAIL: runtime.getSetting('TWITTER_EMAIL') !== null
-        ? String(runtime.getSetting('TWITTER_EMAIL') || '')
-        : undefined,
-      TWITTER_2FA_SECRET: runtime.getSetting('TWITTER_2FA_SECRET') !== null
-        ? String(runtime.getSetting('TWITTER_2FA_SECRET') || '')
-        : undefined,
+      TWITTER_USERNAME:
+        runtime.getSetting('TWITTER_USERNAME') !== null
+          ? String(runtime.getSetting('TWITTER_USERNAME') || '')
+          : undefined,
+      TWITTER_PASSWORD:
+        runtime.getSetting('TWITTER_PASSWORD') !== null
+          ? String(runtime.getSetting('TWITTER_PASSWORD') || '')
+          : undefined,
+      TWITTER_EMAIL:
+        runtime.getSetting('TWITTER_EMAIL') !== null
+          ? String(runtime.getSetting('TWITTER_EMAIL') || '')
+          : undefined,
+      TWITTER_2FA_SECRET:
+        runtime.getSetting('TWITTER_2FA_SECRET') !== null
+          ? String(runtime.getSetting('TWITTER_2FA_SECRET') || '')
+          : undefined,
     };
 
     // Filter out undefined values
@@ -353,10 +363,10 @@ export class TwitterService extends Service {
     if (config.TWITTER_USERNAME && config.TWITTER_PASSWORD && config.TWITTER_EMAIL) {
       try {
         logger.info('Creating default Twitter client from character settings');
-        
+
         // Deep clone the config to avoid reference issues
         const safeConfig = JSON.parse(JSON.stringify(config));
-        
+
         // Additional validation to ensure we're passing proper string values
         Object.entries(safeConfig).forEach(([key, value]) => {
           if (typeof value !== 'string' && value !== undefined) {
@@ -368,21 +378,23 @@ export class TwitterService extends Service {
             }
           }
         });
-        
+
         await twitterClientManager.createClient(runtime, runtime.agentId, safeConfig);
       } catch (error) {
         logger.error('Failed to create default Twitter client:', error);
-        
+
         // More detailed error analysis
         if (error instanceof TypeError) {
           logger.error(`Type error in Twitter client: ${error.message}`);
-          
-          if (error.message.includes("must be of type string")) {
-            logger.error('Database expects string but received another type. Check the config values:');
+
+          if (error.message.includes('must be of type string')) {
+            logger.error(
+              'Database expects string but received another type. Check the config values:'
+            );
             logger.error(JSON.stringify(config, null, 2));
           }
         }
-        
+
         // Don't throw, gracefully degrade instead of crashing
         // Just log the error and continue without Twitter functionality
       }
@@ -400,12 +412,12 @@ export class TwitterService extends Service {
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
       for (const [key, client] of this.clients.entries()) {
-        if (client.post) {
+        if (client.post && action.type === 'post') {
           const post = await client.post.createPost(action.data.postContent);
-          
+
           // Ensure we're not sending any non-primitive objects to the database
           const safePost = JSON.parse(JSON.stringify(post));
-          
+
           await db
             .update(actionsTable)
             .set({
@@ -420,6 +432,60 @@ export class TwitterService extends Service {
             success: true,
             error: null,
           };
+        } else if (client.timeline && action.type === 'like') {
+          await client.timeline.likeTweet(action.data.tweet);
+
+          await db
+            .update(actionsTable)
+            .set({
+              status: 'approved',
+            })
+            .where(eq(actionsTable.id, action.id));
+
+          return {
+            success: true,
+            error: null,
+          };
+        } else if (client.timeline && action.type === 'reply') {
+          await client.timeline.replyToTweet(action.data.tweet, action.data.replyContent);
+
+          await db
+            .update(actionsTable)
+            .set({
+              status: 'approved',
+            })
+            .where(eq(actionsTable.id, action.id));
+
+          return {
+            success: true,
+            error: null,
+          };
+        } else if (client.timeline && action.type === 'quote') {
+          await client.timeline.quoteTweet(action.data.tweet, action.data.quoteContent);
+
+          await db
+            .update(actionsTable)
+            .set({
+              status: 'approved',
+            })
+            .where(eq(actionsTable.id, action.id));
+          return {
+            success: true,
+            error: null,
+          };
+        } else if (client.timeline && action.type === 'repost') {
+          await client.timeline.repostTweet(action.data.tweet);
+
+          await db
+            .update(actionsTable)
+            .set({
+              status: 'approved',
+            })
+            .where(eq(actionsTable.id, action.id));
+          return {
+            success: true,
+            error: null,
+          };
         }
       }
       return {
@@ -428,7 +494,7 @@ export class TwitterService extends Service {
       };
     } catch (error) {
       logger.error('Error in approveAction:', error);
-      
+
       // If we encounter a type error related to strings, log detailed information
       if (error instanceof TypeError && error.message.includes('string argument')) {
         logger.error('Type error when saving to database. Action data:', {
@@ -436,10 +502,10 @@ export class TwitterService extends Service {
           contentType: typeof action.data.postContent,
         });
       }
-      
+
       return {
-        success: false, 
-        error: error instanceof Error ? error.message : String(error)
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }

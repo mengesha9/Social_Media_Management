@@ -1,6 +1,8 @@
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
+import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
+
+const knowledgeResponseSchema = z.array(z.string())
 
 export default async function generateKnowledge(data: CharacterFileData) {
   const promptData = {
@@ -12,6 +14,7 @@ export default async function generateKnowledge(data: CharacterFileData) {
     linkedInSkills: null as string[] | null,
     linkedInExperienceDetails: null as string[] | null,
     twitterContent: null as string[] | null,
+    fileKnowledge: data.files.knowledge,
   }
 
   if (data.linkedinData) {
@@ -56,6 +59,19 @@ ${promptData.twitterContent.join("\n")}`
     : ""
 }
 
+${
+  promptData.fileKnowledge && promptData.fileKnowledge.length > 0
+    ? `${promptData.name} added these files that contain knowledge-related information:
+    
+${promptData.fileKnowledge.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Knowledge Areas: ${file.knowledge.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Generate 10-15 specific knowledge areas they would have expertise in. These should be concrete enough to be useful for generating informed content. Include both technical skills and domain knowledge.
 
 Examples of good knowledge statements:
@@ -67,14 +83,10 @@ Examples of good knowledge statements:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["knowledge area 1", "knowledge area 2", "knowledge area 3"]`
 
-  const response = await callLLMWithRetry<string[]>(
-    prompt,
-    3000,
-    false,
-    `
-    Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["knowledge area 1", "knowledge area 2", "knowledge area 3"]
-  `
-  )
+  const response = await callLLMWithRetry<string[]>(prompt, {
+    maxTokens: 3000,
+    zodSchema: knowledgeResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Knowledge] Failed to generate knowledge")
     return []

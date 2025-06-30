@@ -14,7 +14,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
     "dotenv": "^16.5.0",
-    "drizzle-orm": "^0.42.0",
+    "drizzle-orm": "^0.44.2",
     "postgres": "^3.4.5"
   },
   "devDependencies": {
@@ -22,5 +22,8 @@
     "drizzle-kit": "^0.31.0",
     "tsx": "^4.19.3",
     "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.44.2"
   }
 }

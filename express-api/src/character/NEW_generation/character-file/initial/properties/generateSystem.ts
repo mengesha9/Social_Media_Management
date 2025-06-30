@@ -1,3 +1,4 @@
+import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
@@ -27,6 +28,7 @@ export default async function generateSystem(data: CharacterFileData) {
     linkedInHeadline: data.linkedinData?.headline || null,
     linkedInAbout: data.linkedinData?.about || null,
     sampleTweets: null as string[] | null,
+    fileCharacteristics: data.files.system,
   }
 
   if (data.tweets && data.tweets.length > 0) {
@@ -72,6 +74,19 @@ ${promptData.sampleTweets.slice(0, 5).join("\n")}`
     : ""
 }
 
+${
+  promptData.fileCharacteristics && promptData.fileCharacteristics.length > 0
+    ? `${promptData.name} added these files that reveal personality and behavioral characteristics:
+    
+${promptData.fileCharacteristics.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Key Characteristics: ${file.characteristics.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Create a system prompt that:
 1. Establishes their identity and role clearly
 2. Captures their personality and communication style
@@ -84,7 +99,9 @@ The system prompt should be comprehensive but concise, giving clear direction fo
 
 IMPORTANT: Return ONLY the system prompt as a single string. No JSON formatting, quotes, or additional explanation.`
 
-  const response = await callLLMWithRetry<string>(prompt, 3000, true)
+  const response = await callLLMWithRetry<string>(prompt, {
+    maxTokens: 3000,
+  })
   if (!response) {
     console.log("[Generate System] Failed to generate system")
     return ""

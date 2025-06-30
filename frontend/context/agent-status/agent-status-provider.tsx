@@ -68,7 +68,44 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         return
       }
 
-      setAgentStatus(data)
+      // Only update agent status if we're not in initial loading state
+      // and preserve the status of agents that are currently being loaded
+      if (isLoading !== "all") {
+        setAgentStatus((prevStatus) => {
+          // Get the list of agents currently being loaded
+          const currentlyLoadingAgents = isLoading as string[]
+
+          // Create a new status array that preserves the status of loading agents
+          const newStatus = [...data]
+
+          // For each agent that's currently being loaded, preserve its current status
+          currentlyLoadingAgents.forEach((loadingAgentId) => {
+            const wasRunningBefore = prevStatus.includes(loadingAgentId)
+            const isRunningInNewData = data.includes(loadingAgentId)
+
+            // If the agent was running before and is currently being loaded,
+            // keep it in the running state regardless of what the API says
+            if (wasRunningBefore && !isRunningInNewData) {
+              if (!newStatus.includes(loadingAgentId)) {
+                newStatus.push(loadingAgentId)
+              }
+            }
+            // If the agent was not running before and is currently being loaded,
+            // keep it in the stopped state regardless of what the API says
+            else if (!wasRunningBefore && isRunningInNewData) {
+              const index = newStatus.indexOf(loadingAgentId)
+              if (index > -1) {
+                newStatus.splice(index, 1)
+              }
+            }
+          })
+
+          return newStatus
+        })
+      } else {
+        // Initial load - set the data directly
+        setAgentStatus(data)
+      }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         // Ignore abort errors
@@ -80,7 +117,10 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         variant: "destructive",
       })
     } finally {
-      setIsLoading([])
+      // Only set loading to empty array if we're not in initial "all" state
+      if (isLoading === "all") {
+        setIsLoading([])
+      }
     }
   }
 

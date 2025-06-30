@@ -1,99 +1,45 @@
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import Logo from "@/components/interface/logo"
-import { CalendarIcon, MessageCircleIcon, PencilIcon } from "lucide-react"
 import React from "react"
+import SquibIcon from "@/components/interface/squib-icon"
+import { Skeleton } from "@/components/ui/skeleton"
 
-export default function loading() {
+export default function Loading() {
   return (
-    <div className="bg-accent-background flex h-fit flex-col">
-      <div className="flex h-fit min-h-screen px-4 py-6 lg:px-8">
-        <div className="w-72 flex-shrink-0 pr-4 lg:w-96 lg:pr-6">
-          <div className="sticky top-6 h-fit">
-            <div className="flex flex-1 flex-col gap-6">
-              <div className="flex flex-col gap-6 lg:gap-12">
-                <Logo href="/" />
-                <div className="flex flex-col gap-2">
-                  <h2 className="text-lg font-medium">Curation</h2>
-                  <p className="text-muted-foreground text-sm">
-                    Review and fine tune the way your agent will post and reply
-                    to content.
-                  </p>
-                </div>
-              </div>
-              {/* Menu items */}
-              <div className="flex flex-col gap-4">
-                <button
-                  type="button"
-                  disabled
-                  className={`flex translate-y-3 items-start gap-2 rounded-md border p-2 opacity-10 lg:gap-4 lg:p-3`}
-                >
-                  <div
-                    className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5`}
-                  >
-                    <PencilIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <h3 className="font-medium">Posts</h3>
-                    <p className="text-muted-foreground text-sm">
-                      Fine tune the way your agent posts.
-                    </p>
-                  </div>
-                  <div
-                    className={`ml-auto h-5 w-5 flex-shrink-0 opacity-0 lg:h-6 lg:w-6`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className={`flex translate-y-3 items-start gap-2 rounded-md border p-2 opacity-10 lg:gap-4 lg:p-3`}
-                >
-                  <div
-                    className={`bg-background flex flex-shrink-0 items-center justify-center rounded-md border p-2 lg:p-2.5`}
-                  >
-                    <MessageCircleIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <h3 className="font-medium">Replies</h3>
-                    <p className="text-muted-foreground text-sm">
-                      Fine tune the way your agent replies.
-                    </p>
-                  </div>
-                  <div
-                    className={`ml-auto h-5 w-5 flex-shrink-0 opacity-0 lg:h-6 lg:w-6`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className={`flex translate-y-3 items-start gap-2 rounded-md border p-2 opacity-10 lg:gap-4 lg:p-3`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={`bg-background flex items-center justify-center rounded-md border p-2 lg:p-2.5`}
-                    >
-                      <CalendarIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                    </div>
-                    <div className="flex flex-col text-left">
-                      <h3 className="font-medium">Schedule</h3>
-                      <p className="text-muted-foreground text-sm">
-                        Schedule your second curation.
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className={`ml-auto h-5 w-5 flex-shrink-0 opacity-0 lg:h-6 lg:w-6`}
-                  />
-                </button>
-              </div>
-            </div>
-          </div>
+    <main className="min-h-screen px-8 py-4">
+      <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
+        <div className="py-2">
+          <SquibIcon className="w-26" />
         </div>
-        <div className="bg-background flex w-full flex-col rounded-md border p-6">
-          <div className="flex h-full w-full flex-col items-center justify-center">
-            <AnimatedLogoOutline className="h-20 w-20" />
-          </div>
+        <Skeleton className="h-9 w-28.25" />
+      </nav>
+      <section className="mt-24 text-center">
+        <h1 className="mb-2 text-2xl font-medium">
+          We are currently building your Persona
+        </h1>
+        <p className="text-muted-foreground mb-8 text-sm">
+          This can take a while, feel free to leave this page and come back
+          later.
+        </p>
+        <div className="mx-auto flex w-full max-w-screen-md flex-col items-center gap-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <LoadingItemLine key={`${i}-loading-item-line`} />
+          ))}
         </div>
+      </section>
+    </main>
+  )
+}
+
+const LoadingItemLine = () => {
+  return (
+    <div className="flex w-full items-center justify-start gap-2 rounded-lg border p-1 opacity-50">
+      <div className="bg-muted rounded-md border p-2">
+        <div className="size-5 rounded-full border" />
       </div>
+      <Skeleton
+        className="h-5"
+        style={{ width: `${Math.floor(Math.random() * 51) + 100}px` }}
+      />
+      <Skeleton className="mr-2 ml-auto h-5 w-11.25" />
     </div>
   )
 }

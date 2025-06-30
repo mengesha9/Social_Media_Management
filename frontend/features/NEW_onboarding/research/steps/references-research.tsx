@@ -26,14 +26,19 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import ResearchFileUpload from "./research-file-upload"
 
 export default function ReferencesResearch({
   defaultValues,
 }: {
   defaultValues: z.infer<typeof researchReferencesSchema>
 }) {
-  const { handleInputChange, isReviewAvailable, handleSetFormStep } =
-    useResearch()
+  const {
+    handleInputChange,
+    isReviewAvailable,
+    handleSetFormStep,
+    uploadingFiles,
+  } = useResearch()
   const form = useForm({
     defaultValues,
     resolver: zodResolver(researchReferencesSchema),
@@ -53,7 +58,11 @@ export default function ReferencesResearch({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleSetFormStep(2)}>
+          <Button
+            variant="outline"
+            onClick={() => handleSetFormStep(2)}
+            disabled={uploadingFiles.length > 0}
+          >
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
@@ -61,6 +70,7 @@ export default function ReferencesResearch({
             <Button
               type="submit"
               form="target-form"
+              disabled={uploadingFiles.length > 0}
               loading={form.formState.isSubmitting}
             >
               Save & Continue
@@ -92,6 +102,11 @@ export default function ReferencesResearch({
             className="space-y-4 lg:space-y-6"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+              }
+            }}
           >
             <FormField
               control={form.control}
@@ -99,8 +114,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    If you want to clone it, what is your X account? (Enter X
-                    handle without '@')
+                    If you want to clone it, enter your X handle without '@'
+                    (Optional and should be if you have a post history)
                   </FormLabel>
                   <Input
                     {...field}
@@ -122,7 +137,7 @@ export default function ReferencesResearch({
                 <FormItem>
                   <FormLabel>
                     Do you want your Persona to take inspiration from any other
-                    X accounts? (Enter X handle without '@')
+                    X accounts? (Enter X handle without '@').
                   </FormLabel>
                   <ArrayInput
                     placeholder="elonmusk"
@@ -147,8 +162,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do you want your Persona to know about your LinkedIn? (Enter
-                    LinkedIn profile URL)
+                    Would you like your agent to analyze your LinkedIn profile?
+                    If so, enter your full LinkedIn profile URL.
                   </FormLabel>
                   <Input
                     {...field}
@@ -190,6 +205,8 @@ export default function ReferencesResearch({
               )}
             />
 
+            <ResearchFileUpload form={form} />
+
             <FormField
               control={form.control}
               name="additionalReferencesInfo"
@@ -201,7 +218,7 @@ export default function ReferencesResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="I secretly made the song Year of the Cat by Al Stewart..."
+                    placeholder="I love hiking and I'm a big fan of the outdoors..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(

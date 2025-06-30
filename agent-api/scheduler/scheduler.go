@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -65,15 +66,18 @@ func (s *Scheduler) collectHourlyAnalytics() {
 }
 
 func (s *Scheduler) triggerCRMTaskCheck() {
-	log.Println("🔍 Triggering CRM task reminder check...")
-	
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/crm/tasks/check-and-notify", nil)
+	// Clean up URL to prevent double slashes
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/crm/tasks/check-and-notify"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
 	if err != nil {
 		log.Printf("Error creating CRM task check request: %v", err)
 		return
 	}
 	req.Header.Set("X-Express-Secret", s.expressSecret)
-	
+
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -81,7 +85,7 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	if resp.StatusCode == http.StatusOK {
 		log.Println("✅ CRM task check completed successfully")
 	} else {
@@ -90,7 +94,7 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		bodyString := string(bodyBytes)
 		log.Printf("⚠️ CRM task check returned status: %d", resp.StatusCode)
 		log.Printf("📝 Response body: %s", bodyString)
-		log.Printf("🔧 Request URL: %s", s.expressApiUrl+"/crm/tasks/check-and-notify")
+		log.Printf("🔧 Request URL: %s", fullUrl)
 		log.Printf("🔐 Using Express Secret: %s", s.expressSecret[:10]+"...")
 	}
 }

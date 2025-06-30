@@ -8,13 +8,9 @@ export class PromptFactory {
 
     // Check if this is a demo meeting
     if (title.includes("demo")) {
-      console.log(
-        "🎯 Detected Demo meeting from title, using specialized Demo prompt"
-      );
       return new DemoPrompt();
     }
-    
-    console.log("📝 Using general prompt for meeting analysis");
+
     return new GeneralPrompt();
   }
 

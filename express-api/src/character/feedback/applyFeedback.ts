@@ -1,473 +1,759 @@
-// import { InferSelectModel } from "drizzle-orm"
-// import { CharacterFile } from "../../data/CONFIG-character-build"
-// import { charactersTable, db, TEMP_postFeedbackDisplayTable } from "@squib/db"
-// import { postFeedbackTable } from "@squib/db"
-// import generatePosts from "../generation/generatePosts"
-// import generateReplies from "../generation/generateReplies"
+import {
+  charactersTable,
+  InferSelectModel,
+  usersTable,
+  db,
+  eq,
+  onboardingTable,
+  RefinementProgressObject,
+  agentFeedbackTable,
+  postFeedbackDisplayTable,
+} from "@squib/db"
+import z from "zod"
+import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
+import generatePosts from "../NEW_generation/posts/generatePosts"
+import generateReplies from "../NEW_generation/posts/generateReplies"
+import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
+import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
+import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 
-// type ApplyFeedbackResult = {
-//   data: {
-//     updatedCharacterFile: CharacterFile
-//     newPosts: any[]
-//     newReplies: any[]
-//     characterId: string
-//     feedbackInsights: {
-//       approvalRate: number
-//       mainIssuesFixed: string[]
-//       successfulPatterns: number
-//       totalFeedbackProcessed: number
-//     }
-//   } | null
-//   error: string | null
-// }
+// Zod schemas for LLM responses
+const feedbackInstructionsSchema = z.object({
+  instructions: z.array(
+    z.object({
+      originalFeedback: z.string(),
+      refinedInstruction: z.string(),
+      category: z.enum([
+        "style",
+        "topics",
+        "tone",
+        "content",
+        "knowledge",
+        "personality",
+      ]),
+      severity: z.enum(["low", "medium", "high"]),
+    })
+  ),
+})
 
-// function analyzeFeedbackPatterns(
-//   postsWithFeedback: InferSelectModel<typeof postFeedbackTable>[]
-// ) {
-//   const rejectedPosts = postsWithFeedback.filter((p) => p.wasApproved === false)
-//   const approvedPosts = postsWithFeedback.filter((p) => p.wasApproved === true)
+const characterUpdateSchema = z.object({
+  updatedCharacter: z.object({
+    system: z.string(),
+    bio: z.array(z.string()),
+    lore: z.array(z.string()),
+    adjectives: z.array(z.string()),
+    knowledge: z.array(z.string()),
+    postExamples: z.array(z.string()),
+    topics: z.array(z.string()),
+    messageExamples: z.array(
+      z.array(
+        z.object({
+          name: z.string(),
+          content: z.object({
+            text: z.string(),
+          }),
+        })
+      )
+    ),
+    style: z.object({
+      all: z.array(z.string()),
+      chat: z.array(z.string()),
+      post: z.array(z.string()),
+    }),
+  }),
+  changes: z.array(z.string()),
+})
 
-//   // Analyze common feedback themes
-//   const feedbackThemes = {
-//     casualityIssues: rejectedPosts.filter(
-//       (p) =>
-//         p.feedback?.toLowerCase().includes("casual") ||
-//         p.feedback?.toLowerCase().includes("professional")
-//     ),
-//     profanityIssues: rejectedPosts.filter(
-//       (p) =>
-//         p.feedback?.toLowerCase().includes("curse") ||
-//         p.feedback?.toLowerCase().includes("profanity") ||
-//         p.feedback?.toLowerCase().includes("swear")
-//     ),
-//     capitalizationIssues: rejectedPosts.filter(
-//       (p) =>
-//         p.feedback?.toLowerCase().includes("capitalize") ||
-//         p.feedback?.toLowerCase().includes("capital")
-//     ),
-//     toneIssues: rejectedPosts.filter(
-//       (p) =>
-//         p.feedback?.toLowerCase().includes("tone") ||
-//         p.feedback?.toLowerCase().includes("formal")
-//     ),
-//   }
+const postValidationSchema = z.object({
+  violations: z.array(
+    z.object({
+      postIndex: z.number(),
+      postText: z.string(),
+      violationType: z.string(),
+      violatedInstruction: z.string(),
+      severity: z.enum(["low", "medium", "high"]),
+    })
+  ),
+  summary: z.string(),
+})
 
-//   // Successful adjective/topic combinations
-//   const successfulCombinations = approvedPosts.map((p) => ({
-//     adjective: p.adjective,
-//     topic: p.topic,
-//     post: p.post,
-//   }))
+const characterRefinementSchema = z.object({
+  refinedCharacter: z.object({
+    system: z.string(),
+    bio: z.array(z.string()),
+    lore: z.array(z.string()),
+    adjectives: z.array(z.string()),
+    knowledge: z.array(z.string()),
+    postExamples: z.array(z.string()),
+    topics: z.array(z.string()),
+    messageExamples: z.array(
+      z.array(
+        z.object({
+          name: z.string(),
+          content: z.object({
+            text: z.string(),
+          }),
+        })
+      )
+    ),
+    style: z.object({
+      all: z.array(z.string()),
+      chat: z.array(z.string()),
+      post: z.array(z.string()),
+    }),
+  }),
+  refinements: z.array(z.string()),
+})
 
-//   // Problematic adjective/topic combinations
-//   const problematicCombinations = rejectedPosts.map((p) => ({
-//     adjective: p.adjective,
-//     topic: p.topic,
-//     post: p.post,
-//     feedback: p.feedback,
-//   }))
+async function convertFeedbackToInstructions(
+  postsWithFeedback: PostWithFeedbackApplied[],
+  character: InferSelectModel<typeof charactersTable>
+): Promise<{
+  instructions: Array<{
+    originalFeedback: string
+    refinedInstruction: string
+    category: string
+    severity: string
+  }>
+} | null> {
+  const feedbackItems = postsWithFeedback
+    .filter((item) => item.feedback && item.feedback.trim().length > 0)
+    .map((item) => ({
+      post: item.post,
+      feedback: item.feedback,
+      isRejected: item.isRejected,
+      adjective: item.selectedAdjective,
+      topic: item.topic,
+      type: item.type,
+    }))
 
-//   return {
-//     feedbackThemes,
-//     successfulCombinations,
-//     problematicCombinations,
-//     totalApproved: approvedPosts.length,
-//     totalRejected: rejectedPosts.length,
-//   }
-// }
+  if (feedbackItems.length === 0) {
+    return { instructions: [] }
+  }
 
-// function generateStyleImprovements(
-//   patterns: ReturnType<typeof analyzeFeedbackPatterns>
-// ) {
-//   const improvements = []
+  const prompt = `# Task: Convert user feedback into actionable character instructions
 
-//   // Add specific style guidelines based on feedback
-//   if (patterns.feedbackThemes.casualityIssues.length > 0) {
-//     improvements.push("maintain professional tone even in casual contexts")
-//     improvements.push("avoid overly informal language in business discussions")
-//   }
+You are analyzing user feedback on posts generated by an AI character. Convert vague or contextual feedback into specific, actionable instructions.
 
-//   if (patterns.feedbackThemes.profanityIssues.length > 0) {
-//     improvements.push("never use profanity or strong language")
-//     improvements.push(
-//       "replace casual expletives with professional alternatives"
-//     )
-//     improvements.push("maintain clean, professional vocabulary at all times")
-//   }
+## Character Context:
+**Bio:** ${character.bio?.join(", ") || "None"}
+**Topics:** ${character.topics?.join(", ") || "None"}
+**Adjectives:** ${character.adjectives?.join(", ") || "None"}
+**Style (All):** ${character.style?.all?.join(", ") || "None"}
+**Style (Posts):** ${character.style?.post?.join(", ") || "None"}
 
-//   if (patterns.feedbackThemes.capitalizationIssues.length > 0) {
-//     improvements.push("always capitalize the first letter of sentences")
-//     improvements.push("use proper sentence structure and punctuation")
-//     improvements.push("maintain consistent capitalization throughout")
-//   }
+## Feedback to Process:
+${feedbackItems
+  .map(
+    (item, index) => `
+${index + 1}. Post: "${item.post}"
+   Type: ${item.type}
+   Selected Adjective: ${item.adjective}
+   Selected Topic: ${item.topic}
+   User Approved: ${item.isRejected}
+   Feedback: "${item.feedback || "No specific feedback"}"
+`
+  )
+  .join("\n")}
 
-//   if (patterns.feedbackThemes.toneIssues.length > 0) {
-//     improvements.push("balance confidence with professionalism")
-//     improvements.push("avoid overly casual tone in technical discussions")
-//   }
+## Instructions:
+For each piece of feedback, create a refined instruction that:
+1. Is specific and actionable
+2. Can be applied to character generation
+3. Addresses the root cause, not just the symptom
 
-//   return improvements
-// }
+Categories:
+- **style**: Writing style, tone, formatting preferences
+- **topics**: Subject matter preferences 
+- **tone**: Emotional tone or personality expression
+- **content**: What to include/exclude in posts
+- **knowledge**: Expertise areas or information domains
+- **personality**: Character traits and behavioral patterns
 
-// async function callAnthropicForFeedbackAnalysis(
-//   characterFile: CharacterFile,
-//   postsWithFeedback: InferSelectModel<typeof postFeedbackTable>[]
-// ): Promise<CharacterFile | null> {
-//   try {
-//     const Anthropic = (await import("@anthropic-ai/sdk")).default
-//     const apiKey = process.env.ANTHROPIC_API_KEY
-//     if (!apiKey) throw new Error("ANTHROPIC_API_KEY not set")
+Severity levels:
+- **low**: Minor preference, nice to have
+- **medium**: Important guideline that should usually be followed
+- **high**: Critical requirement that must always be followed
 
-//     const client = new Anthropic({ apiKey })
+Examples:
+- "dont talk about that" (about crypto post) → "Avoid discussing cryptocurrency and blockchain topics"
+- "too technical" → "Use simpler language and avoid technical jargon"
+- "not funny enough" → "Incorporate more humor and light-hearted commentary"
+- "sounds robotic" → "Use more conversational and natural language patterns"
 
-//     // Analyze feedback patterns
-//     const patterns = analyzeFeedbackPatterns(postsWithFeedback)
-//     const styleImprovements = generateStyleImprovements(patterns)
+Convert ALL feedback into specific instructions, even if the original feedback is already clear.`
 
-//     // Prepare feedback analysis
-//     const approvedPosts = postsWithFeedback.filter(
-//       (p) => p.wasApproved === true
-//     )
-//     const rejectedPosts = postsWithFeedback.filter(
-//       (p) => p.wasApproved === false
-//     )
+  const response = await callLLMWithRetry<
+    z.infer<typeof feedbackInstructionsSchema>
+  >(prompt, {
+    maxTokens: 4000,
+    zodSchema: feedbackInstructionsSchema,
+  })
 
-//     const prompt = `# Task: Analyze user feedback and improve a Twitter character file
+  return response
+}
 
-// You are helping to refine a character file for a Twitter personality based on user feedback on generated posts and replies.
+async function applyInstructionsToCharacter(
+  character: InferSelectModel<typeof charactersTable>,
+  instructions: Array<{
+    originalFeedback: string
+    refinedInstruction: string
+    category: string
+    severity: string
+  }>
+): Promise<{ updatedCharacter: CharacterFile; changes: string[] } | null> {
+  const characterFile: CharacterFile = {
+    system: character.system || "",
+    bio: character.bio || [],
+    lore: character.lore || [],
+    adjectives: character.adjectives || [],
+    knowledge: character.knowledge || [],
+    postExamples: character.postExamples || [],
+    topics: character.topics || [],
+    messageExamples: character.messageExamples || [],
+    style: character.style || { all: [], chat: [], post: [] },
+  }
 
-// ## Current Character File:
-// **Bio:** ${characterFile.bio.join(", ")}
-// **Backstory/Lore:** ${characterFile.lore.join(", ")}
-// **Adjectives:** ${characterFile.adjectives.join(", ")}
-// **Knowledge Areas:** ${characterFile.knowledge.join(", ")}
-// **Topics:** ${characterFile.topics.join(", ")}
-// **Post Examples:** ${characterFile.postExamples.join(" | ")}
-// **Writing Style (All):** ${characterFile.style.all.join(", ")}
-// **Writing Style (Posts):** ${characterFile.style.post.join(", ")}
-// **Writing Style (Chat):** ${characterFile.style.chat.join(", ")}
+  const prompt = `# Task: Apply user feedback instructions to character file
 
-// ## Feedback Analysis Results:
-// **Total Approved:** ${patterns.totalApproved} posts/replies
-// **Total Rejected:** ${patterns.totalRejected} posts/replies
+You are updating an AI character's configuration based on user feedback instructions.
 
-// ### Successful Patterns (REINFORCE THESE):
-// ${patterns.successfulCombinations
-//   .map((combo) => `- ${combo.adjective} + ${combo.topic}: "${combo.post}"`)
-//   .join("\n")}
+## Current Character File:
+\`\`\`json
+${JSON.stringify(characterFile, null, 2)}
+\`\`\`
 
-// ### Problematic Patterns (AVOID THESE):
-// ${patterns.problematicCombinations
-//   .map(
-//     (combo) =>
-//       `- ${combo.adjective} + ${combo.topic}: "${combo.post}"
-//     Issue: ${combo.feedback}`
-//   )
-//   .join("\n")}
+## Instructions to Apply:
+${instructions
+  .map(
+    (inst, index) => `
+${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
+   Original Feedback: "${inst.originalFeedback}"
+   Instruction: "${inst.refinedInstruction}"
+`
+  )
+  .join("\n")}
 
-// ### Specific Style Improvements Needed:
-// ${styleImprovements.map((imp) => `- ${imp}`).join("\n")}
+## Guidelines for Updates:
 
-// ## User Feedback Analysis:
+**System Prompt:** Update to reinforce key behavioral changes and constraints
+**Bio:** Add/modify professional background elements that influence posting style
+**Lore:** Include personal experiences that naturally guide content preferences  
+**Adjectives:** Add/remove personality traits that align with desired behavior
+**Knowledge:** Expand/limit expertise areas based on content preferences
+**Post Examples:** Replace examples that violate instructions with better ones
+**Topics:** Add preferred topics, remove problematic ones naturally
+**Style Rules:**
+  - **all:** Universal style rules for all content
+  - **post:** Specific rules for social media posts
+  - **chat:** Specific rules for conversational replies
 
-// ### Approved Posts/Replies (${approvedPosts.length} items):
-// ${approvedPosts.map((p) => `- ${p.type.toUpperCase()}: "${p.post}" (Topic: ${p.topic}, Adjective: ${p.adjective})`).join("\n")}
+## Important Requirements:
+1. **NO NEGATIVE INSTRUCTIONS**: Don't add "do not talk about X" or "avoid Y"
+2. **NATURAL GUIDANCE**: Shape behavior through positive examples and style rules
+3. **MAINTAIN AUTHENTICITY**: Keep the character's core personality intact
+4. **BE SPECIFIC**: Vague rules lead to inconsistent behavior
 
-// ### Rejected Posts/Replies with Feedback (${rejectedPosts.length} items):
-// ${rejectedPosts
-//   .map(
-//     (p) => `- ${p.type.toUpperCase()}: "${p.post}"
-//   Topic: ${p.topic}, Adjective: ${p.adjective}
-//   User Feedback: "${p.feedback || "No specific feedback provided"}"
-// `
-//   )
-//   .join("\n")}
+## Example Approaches:
+- Instead of "don't talk about crypto", Remove crypto from topics, add "focuses on practical technology applications"
+- Instead of "less technical", Add style rule "uses accessible language for general audiences"
+- Instead of "more humor", Add adjective "witty", update style with "incorporates light humor"
 
-// ## Instructions:
-// Based on the feedback analysis, intelligently modify the character file to:
+Return the complete updated character file and a list of specific changes made.`
 
-// 1. **Reinforce successful patterns** from approved posts (specific adjective+topic combinations that worked)
-// 2. **Address specific issues** identified in the feedback analysis
-// 3. **Add the style improvements** listed above to prevent future similar issues
-// 4. **Update adjectives** to remove or modify ones that consistently led to problems
-// 5. **Refine post examples** by replacing problematic ones with successful patterns
-// 6. **Update topics** to emphasize successful areas and de-emphasize problematic ones
+  const maxRetries = 1
+  for (let i = 0; i < maxRetries; i++) {
+    const response = await callLLMWithRetry<
+      z.infer<typeof characterUpdateSchema>
+    >(prompt, {
+      maxTokens: 6000,
+      systemPrompt: "",
+      // this one takes forever sometimes, we give it 3 minutes max.
+      maxTimeout: 180000 * (i + 1), // double max timeout if first fails
+      zodSchema: characterUpdateSchema,
+    })
+    if (!response) continue
 
-// Key Focus Areas:
-// - If profanity issues were found, add strict language guidelines
-// - If casualness was criticized, add professionalism requirements
-// - If capitalization was mentioned, add proper formatting rules
-// - Learn from successful adjective+topic combinations
+    return {
+      updatedCharacter: response.updatedCharacter,
+      changes: response.changes,
+    }
+  }
+  return null
+}
 
-// ## Response Format:
-// Return a JSON object with the updated character file in this exact structure:
+async function validatePostsAgainstFeedback(
+  posts: Array<{
+    post: string
+    thought: string
+    selectedAdjective: string
+    selectedTopic: string
+  }>,
+  replies: Array<{
+    reply: string
+    thought: string
+    selectedAdjective: string
+    selectedTopic: string
+  }>,
+  instructions: Array<{
+    originalFeedback: string
+    refinedInstruction: string
+    category: string
+    severity: string
+  }>,
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
+) {
+  const allContent = [
+    ...posts.map((p, i) => ({
+      index: i,
+      type: "post",
+      text: p.post,
+      adjective: p.selectedAdjective,
+      topic: p.selectedTopic,
+    })),
+    ...replies.map((r, i) => ({
+      index: i + posts.length,
+      type: "reply",
+      text: r.reply,
+      adjective: r.selectedAdjective,
+      topic: r.selectedTopic,
+    })),
+  ]
 
-// {
-//   "bio": ["array", "of", "bio", "elements"],
-//   "lore": ["array", "of", "backstory", "elements"],
-//   "adjectives": ["array", "of", "personality", "adjectives"],
-//   "knowledge": ["array", "of", "knowledge", "areas"],
-//   "topics": ["array", "of", "discussion", "topics"],
-//   "postExamples": ["array", "of", "example", "posts"],
-//   "style": {
-//     "all": ["general", "style", "guidelines"],
-//     "post": ["post-specific", "style", "guidelines"],
-//     "chat": ["chat-specific", "style", "guidelines"]
-//   },
-//   "messageExamples": []
-// }
+  // Convert old feedback to the same format as current instructions
+  const oldInstructions = oldFeedback
+    .filter((feedback) => feedback.enabled) // Only include enabled feedback
+    .map((feedback) => ({
+      originalFeedback: feedback.userFeedback,
+      refinedInstruction: feedback.refinedInstructions,
+      category: feedback.category,
+      severity: feedback.severity,
+    }))
 
-// Return ONLY the JSON object, no additional text or explanation.`
+  // Combine current and old instructions
+  const allInstructions = [...instructions, ...oldInstructions]
 
-//     const response = await client.messages.create({
-//       model: "claude-3-5-sonnet-20241022",
-//       max_tokens: 3000,
-//       temperature: 0.2, // Lower temperature for more consistent improvements
-//       messages: [{ role: "user", content: prompt }],
-//     })
+  const prompt = `# Task: Validate generated content against user feedback instructions
 
-//     const responseText =
-//       response.content[0]?.type === "text"
-//         ? response.content[0].text.trim()
-//         : null
-//     if (!responseText) {
-//       console.error("Empty response from Anthropic")
-//       return null
-//     }
+Analyze the generated posts and replies to identify violations of user feedback instructions.
 
-//     try {
-//       const updatedCharacterFile = JSON.parse(responseText) as CharacterFile
+## User Instructions (Current + Historical):
+${allInstructions
+  .map(
+    (inst, index) => `
+${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
+   "${inst.refinedInstruction}"
+`
+  )
+  .join("\n")}
 
-//       // Validate the structure
-//       if (
-//         !updatedCharacterFile.bio ||
-//         !updatedCharacterFile.lore ||
-//         !updatedCharacterFile.adjectives ||
-//         !updatedCharacterFile.knowledge ||
-//         !updatedCharacterFile.topics ||
-//         !updatedCharacterFile.postExamples ||
-//         !updatedCharacterFile.style
-//       ) {
-//         console.error("Invalid character file structure returned from LLM")
-//         return null
-//       }
+## Generated Content to Validate:
+${allContent
+  .map(
+    (content, index) => `
+${index + 1}. **${content.type.toUpperCase()}** (Adjective: ${content.adjective}, Topic: ${content.topic}):
+   "${content.text}"
+`
+  )
+  .join("\n")}
 
-//       console.log(
-//         `[Feedback Analysis] Applied ${styleImprovements.length} style improvements`
-//       )
-//       console.log(
-//         `[Feedback Analysis] Analyzed ${patterns.totalApproved} approved, ${patterns.totalRejected} rejected patterns`
-//       )
+## Validation Criteria:
+- **High severity** violations: Critical rule violations that must be caught
+- **Medium severity** violations: Important guidelines that are clearly broken
+- **Low severity** violations: Minor preferences that are noticeably off
 
-//       return updatedCharacterFile
-//     } catch (parseError) {
-//       console.error("Failed to parse LLM response as JSON:", parseError)
-//       console.error("Raw response:", responseText)
-//       return null
-//     }
-//   } catch (error) {
-//     console.error("Error calling Anthropic for feedback analysis:", error)
-//     return null
-//   }
-// }
+## Analysis Instructions:
+1. Check each piece of content against ALL instructions
+2. Only flag clear violations, not borderline cases
+3. Focus on obvious rule breaks, not subtle interpretation issues
 
-// export default async function applyFeedback(
-//   character: InferSelectModel<typeof charactersTable>,
-//   postsWithFeedback: InferSelectModel<typeof postFeedbackTable>[],
-//   userId: string
-// ): Promise<ApplyFeedbackResult> {
-//   try {
-//     console.log(
-//       `[Apply Feedback] Starting feedback application for user ${userId}`
-//     )
+## Output Requirements:
+- List specific violations with post index and violation details
+- Provide summary of overall compliance
 
-//     // Convert character to character file
-//     const characterFile: CharacterFile = {
-//       bio: character.bio,
-//       lore: character.lore,
-//       knowledge: character.knowledge,
-//       postExamples: character.postExamples,
-//       topics: character.topics,
-//       style: character.style,
-//       adjectives: character.adjectives,
-//       messageExamples: character.messageExamples,
-//     }
+Be precise but not overly strict - the goal is to catch clear violations that need refinement.`
 
-//     // If no feedback provided, return error
-//     if (postsWithFeedback.length === 0) {
-//       return {
-//         data: null,
-//         error: "No feedback provided to apply",
-//       }
-//     }
+  const response = await callLLMWithRetry<z.infer<typeof postValidationSchema>>(
+    prompt,
+    {
+      maxTokens: 4000,
+      zodSchema: postValidationSchema,
+    }
+  )
 
-//     console.log(
-//       `[Apply Feedback] Analyzing ${postsWithFeedback.length} feedback items`
-//     )
+  return response
+}
 
-//     // Analyze patterns before LLM call for additional insights
-//     const patterns = analyzeFeedbackPatterns(postsWithFeedback)
-//     const styleImprovements = generateStyleImprovements(patterns)
+async function refineCharacterBasedOnViolations(
+  character: CharacterFile,
+  violations: Array<{
+    postIndex: number
+    postText: string
+    violationType: string
+    violatedInstruction: string
+    severity: string
+  }>,
+  instructions: Array<{
+    originalFeedback: string
+    refinedInstruction: string
+    category: string
+    severity: string
+  }>,
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
+): Promise<{ refinedCharacter: CharacterFile; refinements: string[] } | null> {
+  // Convert old feedback to the same format as current instructions
+  const oldInstructions = oldFeedback
+    .filter((feedback) => feedback.enabled)
+    .map((feedback) => ({
+      originalFeedback: feedback.userFeedback,
+      refinedInstruction: feedback.refinedInstructions,
+      category: feedback.category,
+      severity: feedback.severity,
+    }))
 
-//     console.log(
-//       `[Apply Feedback] Identified ${styleImprovements.length} style improvements`
-//     )
-//     console.log(
-//       `[Apply Feedback] Success rate: ${patterns.totalApproved}/${patterns.totalApproved + patterns.totalRejected} (${Math.round((patterns.totalApproved / (patterns.totalApproved + patterns.totalRejected)) * 100)}%)`
-//     )
+  // Combine current and old instructions
+  const allInstructions = [...instructions, ...oldInstructions]
 
-//     // Call LLM to analyze feedback and update character file
-//     const updatedCharacterFile = await callAnthropicForFeedbackAnalysis(
-//       characterFile,
-//       postsWithFeedback
-//     )
+  const prompt = `# Task: Refine character file to address specific violations
 
-//     if (!updatedCharacterFile) {
-//       return {
-//         data: null,
-//         error: "Failed to generate updated character file from feedback",
-//       }
-//     }
+The character's generated content had violations that need to be addressed through character refinement.
 
-//     console.log(`[Apply Feedback] Successfully updated character file`)
+## Current Character File:
+\`\`\`json
+${JSON.stringify(character, null, 2)}
+\`\`\`
 
-//     // Save updated character file to database with feedback metadata
-//     const feedbackSummary = {
-//       totalFeedbackItems: postsWithFeedback.length,
-//       approvalRate:
-//         patterns.totalApproved /
-//         (patterns.totalApproved + patterns.totalRejected),
-//       mainIssues: styleImprovements,
-//       successfulCombinations: patterns.successfulCombinations.slice(0, 5), // Top 5
-//       appliedAt: new Date().toISOString(),
-//     }
+## All Instructions (Current + Historical):
+${allInstructions.map((inst, index) => `${index + 1}. ${inst.refinedInstruction} (${inst.severity} severity)`).join("\n")}
 
-//     const newCharacterRecord = await db
-//       .insert(charactersTable)
-//       .values({
-//         userId: userId,
-//         name: `Feedback-improved character ${new Date().toISOString()}`,
-//         username: character.username,
-//         websites: character.websites || "",
-//         error: null,
-//         finishedAt: new Date(),
-//         system: `Improved from feedback. ${JSON.stringify(feedbackSummary)}`,
-//         bio: updatedCharacterFile.bio,
-//         lore: updatedCharacterFile.lore,
-//         adjectives: updatedCharacterFile.adjectives,
-//         knowledge: updatedCharacterFile.knowledge,
-//         postExamples: updatedCharacterFile.postExamples,
-//         topics: updatedCharacterFile.topics,
-//         messageExamples: updatedCharacterFile.messageExamples,
-//         style: updatedCharacterFile.style,
-//       })
-//       .returning({ id: charactersTable.id })
+## Identified Violations:
+${violations
+  .map(
+    (violation, index) => `
+${index + 1}. **${violation.severity.toUpperCase()} SEVERITY**
+   Post: "${violation.postText}"
+   Violation: ${violation.violationType}
+   Violated Rule: "${violation.violatedInstruction}"
+`
+  )
+  .join("\n")}
 
-//     const characterId = newCharacterRecord[0].id
+## Refinement Strategy:
+Focus on the ROOT CAUSES that led to these violations:
 
-//     console.log(
-//       `[Apply Feedback] Saved updated character to database with ID: ${characterId}`
-//     )
+1. **System Prompt**: Strengthen core behavioral constraints
+2. **Style Rules**: Add specific guidance for problematic patterns
+3. **Examples**: Replace any examples that model violation behavior
+4. **Topics/Knowledge**: Adjust to naturally steer away from problem areas
+5. **Adjectives**: Refine personality traits that guide content decisions
 
-//     // Generate new posts with updated character file - fewer initially to test improvements
-//     const { data: newPostsData, error: postsError } = await generatePosts(
-//       updatedCharacterFile,
-//       30, // Reduced from 20 to 15 for initial testing
-//       "anthropic",
-//       character.username || "user",
-//       character.username || "user"
-//     )
+## Requirements:
+- **TARGET ROOT CAUSES**: Address why violations occurred, not just symptoms
+- **STRENGTHEN CONSTRAINTS**: Make rules more explicit in character design
+- **MAINTAIN AUTHENTICITY**: Keep character personality while improving compliance
+- **POSITIVE GUIDANCE**: Use encouraging rather than restrictive language
 
-//     let newPosts: any[] = []
-//     if (postsError || !newPostsData) {
-//       console.error(
-//         `[Apply Feedback] Error generating new posts: ${postsError}`
-//       )
-//     } else {
-//       newPosts = newPostsData
-//       // Save new posts to display table with feedback tracking
-//       await db.insert(TEMP_postFeedbackDisplayTable).values(
-//         newPostsData.map((post) => ({
-//           userId: userId,
-//           type: "post" as const,
-//           post: post.post,
-//           adjectiveExamples: post.context.adjectiveExamples,
-//           selectedAdjective: post.context.selectedAdjective,
-//           topic: post.context.selectedTopic,
-//           display: true,
-//           thought: post.thought,
-//         }))
-//       )
-//       console.log(
-//         `[Apply Feedback] Generated and saved ${newPostsData.length} new posts`
-//       )
-//     }
+## Approach Examples:
+- If posts were too technical: Add style rule "explains concepts in everyday language"
+- If wrong topics appeared: Adjust topics list and add style guidance on content focus
+- If tone was off: Refine adjectives and add style rules for desired tone
 
-//     // Generate new replies with updated character file
-//     const { data: newRepliesData, error: repliesError } = await generateReplies(
-//       updatedCharacterFile,
-//       15, // Reduced from 10 to 8 for initial testing
-//       "anthropic",
-//       character.username || "user",
-//       character.username || "user"
-//     )
+Return the refined character file and list the specific refinements made.`
 
-//     let newReplies: any[] = []
-//     if (repliesError || !newRepliesData) {
-//       console.error(
-//         `[Apply Feedback] Error generating new replies: ${repliesError}`
-//       )
-//     } else {
-//       newReplies = newRepliesData
-//       // Save new replies to display table
-//       await db.insert(TEMP_postFeedbackDisplayTable).values(
-//         newRepliesData.map((reply) => ({
-//           userId: userId,
-//           type: "reply" as const,
-//           post: reply.reply,
-//           replyingTo: reply.originalPost,
-//           adjectiveExamples: reply.context.adjectiveExamples,
-//           selectedAdjective: reply.context.selectedAdjective,
-//           topic: reply.context.selectedTopic,
-//           display: true,
-//           thought: reply.thought,
-//         }))
-//       )
-//       console.log(
-//         `[Apply Feedback] Generated and saved ${newRepliesData.length} new replies`
-//       )
-//     }
+  const response = await callLLMWithRetry<
+    z.infer<typeof characterRefinementSchema>
+  >(prompt, {
+    maxTokens: 6000,
+    zodSchema: characterRefinementSchema,
+  })
 
-//     console.log(
-//       `[Apply Feedback] Successfully completed feedback application for user ${userId}`
-//     )
-//     console.log(
-//       `[Apply Feedback] Summary: ${patterns.totalApproved} approved, ${patterns.totalRejected} rejected, ${styleImprovements.length} improvements applied`
-//     )
+  if (!response) return null
 
-//     return {
-//       data: {
-//         updatedCharacterFile,
-//         newPosts,
-//         newReplies,
-//         characterId,
-//         // Add feedback insights to response
-//         feedbackInsights: {
-//           approvalRate:
-//             patterns.totalApproved /
-//             (patterns.totalApproved + patterns.totalRejected),
-//           mainIssuesFixed: styleImprovements,
-//           successfulPatterns: patterns.successfulCombinations.length,
-//           totalFeedbackProcessed: postsWithFeedback.length,
-//         },
-//       },
-//       error: null,
-//     }
-//   } catch (error) {
-//     console.error("[Apply Feedback] Error in applyFeedback:", error)
-//     return {
-//       data: null,
-//       error: error instanceof Error ? error.message : "Unknown error occurred",
-//     }
-//   }
-// }
+  return {
+    refinedCharacter: response.refinedCharacter,
+    refinements: response.refinements,
+  }
+}
+
+export type PostWithFeedbackApplied = {
+  id: string
+  type: "post" | "reply"
+  post: string
+  replyingTo: string | undefined
+  thought: string
+  selectedAdjective: string
+  topic: string
+  isRejected: boolean | null
+  feedback: string | null
+}
+
+export default async function applyFeedback(
+  user: InferSelectModel<typeof usersTable> & {
+    onboarding: InferSelectModel<typeof onboardingTable>
+  },
+  character: InferSelectModel<typeof charactersTable>,
+  postsWithFeedback: PostWithFeedbackApplied[],
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[]
+): Promise<CharacterFile | null> {
+  try {
+    const progressObject: RefinementProgressObject = {
+      postsFeedback: {
+        totalProgress: 0.04,
+        errors: [],
+      },
+      repliesFeedback: {
+        totalProgress: 0,
+        errors: [],
+      },
+      optimization: {
+        totalProgress: 0,
+        errors: [],
+      },
+    }
+    console.log(
+      `[Apply Feedback] Starting feedback application for user ${user.id}`
+    )
+
+    // Step 1: Convert feedback to actionable instructions
+    console.log(
+      `[Apply Feedback] Converting ${postsWithFeedback.length} feedback items to instructions`
+    )
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStatus: "refining",
+        generationStartedAt: new Date(),
+        generationStepData: progressObject,
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
+    const instructionsResult = await convertFeedbackToInstructions(
+      postsWithFeedback,
+      character
+    )
+    progressObject.postsFeedback.totalProgress = 0.22
+    await updateDbProgress(progressObject, user.onboarding.id)
+
+    if (!instructionsResult || instructionsResult.instructions.length === 0) {
+      console.log(`[Apply Feedback] No actionable instructions found`)
+      return null
+    }
+
+    console.log(
+      `[Apply Feedback] Generated ${instructionsResult.instructions.length} instructions`
+    )
+
+    // Step 2: Apply initial instructions to character
+    console.log(`[Apply Feedback] Applying instructions to character file`)
+    const initialUpdateResult = await applyInstructionsToCharacter(
+      character,
+      instructionsResult.instructions
+    )
+    progressObject.postsFeedback.totalProgress = 0.68
+    await updateDbProgress(progressObject, user.onboarding.id)
+
+    if (!initialUpdateResult) {
+      console.error(
+        `[Apply Feedback] Failed to apply instructions to character`
+      )
+      return null
+    }
+
+    let currentCharacter = initialUpdateResult.updatedCharacter
+    console.log(
+      `[Apply Feedback] Applied initial changes: ${initialUpdateResult.changes.join(", ")}`
+    )
+
+    // Step 3: Iterative refinement (up to 3 iterations)
+    const maxIterations = 3
+    let iteration = 0
+    let passRate = 0
+
+    while (
+      iteration < maxIterations &&
+      passRate < CHARACTER_GEN_CONFIG.feedback.cutoffPassRate
+    ) {
+      iteration++
+      console.log(`[Apply Feedback] Starting refinement iteration ${iteration}`)
+
+      // Generate test posts and replies
+      const testPosts = await generatePosts(currentCharacter, 20)
+      const testReplies = await generateReplies(currentCharacter, 10)
+
+      // ik its jank, just tryna get done
+      switch (iteration) {
+        case 1:
+          progressObject.postsFeedback.totalProgress = 1
+          progressObject.repliesFeedback.totalProgress = 0.09
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 2:
+          progressObject.repliesFeedback.totalProgress = 0.58
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 3:
+          progressObject.repliesFeedback.totalProgress = 1
+          progressObject.optimization.totalProgress = 0.02
+          await updateDbProgress(progressObject, user.onboarding.id)
+      }
+
+      if (testPosts.length === 0 && testReplies.length === 0) {
+        console.error(
+          `[Apply Feedback] Failed to generate test content for iteration ${iteration}`
+        )
+        break
+      }
+
+      console.log(
+        `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`
+      )
+
+      // Validate against instructions (including old feedback)
+      const validationResult = await validatePostsAgainstFeedback(
+        testPosts,
+        testReplies,
+        instructionsResult.instructions,
+        oldFeedback
+      )
+
+      if (!validationResult) {
+        console.error(
+          `[Apply Feedback] Failed to validate content for iteration ${iteration}`
+        )
+        break
+      }
+
+      passRate =
+        (testPosts.length +
+          testReplies.length -
+          validationResult.violations.length) /
+        (testPosts.length + testReplies.length)
+
+      console.log(
+        `[Apply Feedback] Iteration ${iteration} pass rate: ${(passRate * 100).toFixed(1)}%`
+      )
+      console.log(
+        `[Apply Feedback] Found ${validationResult.violations.length} violations`
+      )
+
+      if (passRate >= CHARACTER_GEN_CONFIG.feedback.cutoffPassRate) {
+        console.log(
+          `[Apply Feedback] Target pass rate achieved: ${(passRate * 100).toFixed(1)}%`
+        )
+        break
+      }
+
+      if (validationResult.violations.length === 0) {
+        console.log(
+          `[Apply Feedback] No violations found but pass rate calculation may be off`
+        )
+        break
+      }
+
+      // Refine character based on violations
+      const refinementResult = await refineCharacterBasedOnViolations(
+        currentCharacter,
+        validationResult.violations,
+        instructionsResult.instructions,
+        oldFeedback
+      )
+
+      switch (iteration) {
+        case 1:
+          progressObject.repliesFeedback.totalProgress = 0.39
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 2:
+          progressObject.repliesFeedback.totalProgress = 0.72
+          await updateDbProgress(progressObject, user.onboarding.id)
+          break
+        case 3:
+          progressObject.optimization.totalProgress = 0.37
+          await updateDbProgress(progressObject, user.onboarding.id)
+      }
+
+      if (!refinementResult) {
+        console.error(
+          `[Apply Feedback] Failed to refine character for iteration ${iteration}`
+        )
+        break
+      }
+
+      currentCharacter = refinementResult.refinedCharacter
+      console.log(
+        `[Apply Feedback] Applied refinements: ${refinementResult.refinements.join(", ")}`
+      )
+    }
+
+    // Step 4: Update character in database
+    await db
+      .update(charactersTable)
+      .set({
+        system: currentCharacter.system,
+        bio: currentCharacter.bio,
+        lore: currentCharacter.lore,
+        adjectives: currentCharacter.adjectives,
+        knowledge: currentCharacter.knowledge,
+        postExamples: currentCharacter.postExamples,
+        topics: currentCharacter.topics,
+        messageExamples: currentCharacter.messageExamples,
+        style: currentCharacter.style,
+      })
+      .where(eq(charactersTable.id, character.id))
+
+    // create new posts
+    const newPosts = (await generatePosts(currentCharacter, 12)).map(
+      (post) => ({
+        ...post,
+        type: "post" as const,
+      })
+    )
+    const newReplies = (await generateReplies(currentCharacter, 6)).map(
+      (reply) => ({
+        ...reply,
+
+        type: "reply" as const,
+      })
+    )
+
+    // delete old display items
+    await db
+      .delete(postFeedbackDisplayTable)
+      .where(eq(postFeedbackDisplayTable.userId, user.id))
+
+    // add new ones
+    await db.insert(postFeedbackDisplayTable).values(
+      [...newPosts, ...newReplies].map((post) => ({
+        userId: user.id,
+        characterId: character.id,
+        type: post.type,
+        replyingTo: post.type === "reply" ? post.originalPost : undefined,
+        post: post.type === "post" ? post.post : post.reply,
+        thought: post.thought,
+        selectedAdjective: post.selectedAdjective,
+        topic: post.selectedTopic,
+      }))
+    )
+
+    progressObject.postsFeedback.totalProgress = 1
+    progressObject.repliesFeedback.totalProgress = 1
+    progressObject.optimization.totalProgress = 1
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStepData: progressObject,
+        generationStatus: "completed",
+        generationCompletedAt: new Date(),
+        refinementCount: user.onboarding.refinementCount + 1,
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
+
+    console.log(
+      `[Apply Feedback] Successfully completed feedback application after ${iteration} iterations with ${(passRate * 100).toFixed(1)}% pass rate`
+    )
+
+    return currentCharacter
+  } catch (error) {
+    console.error(`[Apply Feedback] Error applying feedback:`, error)
+    return null
+  }
+}

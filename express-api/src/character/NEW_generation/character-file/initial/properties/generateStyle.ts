@@ -1,4 +1,4 @@
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
+import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
 
@@ -7,6 +7,12 @@ type StyleData = {
   chat: string[]
   post: string[]
 }
+
+const styleResponseSchema = z.object({
+  all: z.array(z.string()),
+  chat: z.array(z.string()),
+  post: z.array(z.string()),
+})
 
 export default async function generateStyle(data: CharacterFileData) {
   const promptData = {
@@ -24,6 +30,7 @@ export default async function generateStyle(data: CharacterFileData) {
     additionalVoiceInfo: data.user.onboarding.additionalVoiceInfo,
     typicalPostLength: data.user.onboarding.typicalPostLength,
     typicalReplyLength: data.user.onboarding.typicalReplyLength,
+    fileStyle: data.files.style,
   }
 
   if (data.tweets && data.tweets.length > 0) {
@@ -56,6 +63,22 @@ ${promptData.additionalVoiceInfo ? `Additional voice notes: ${promptData.additio
 Typical post length: ${promptData.typicalPostLength[0] * 4}-${promptData.typicalPostLength[1] * 4} characters
 Typical reply length: ${promptData.typicalReplyLength[0] * 4}-${promptData.typicalReplyLength[1] * 4} characters
 
+${
+  promptData.fileStyle && promptData.fileStyle.length > 0
+    ? `${promptData.name} added these files that contain style-related information:
+    
+${promptData.fileStyle.map((file, index) => {
+  return `
+    File ${index + 1} Summary: ${file.summary}
+    File ${index + 1} Style Guidelines:
+    - General: ${file.style.all.join(", ")}
+    - Chat: ${file.style.chat.join(", ")}
+    - Post: ${file.style.post.join(", ")}
+  `
+})}`
+    : ""
+}
+
 Generate style guidelines in three categories:
 
 1. **all**: General style rules that apply to all communication
@@ -77,7 +100,10 @@ IMPORTANT: Return ONLY a valid JSON object with the three categories. Format:
   "post": ["post rule 1", "post rule 2", "post rule 3"]
 }`
 
-  const response = await callLLMWithRetry<StyleData>(prompt, 3000)
+  const response = await callLLMWithRetry<StyleData>(prompt, {
+    maxTokens: 3000,
+    zodSchema: styleResponseSchema,
+  })
   if (!response) {
     console.log("[Generate Style] Failed to generate style")
     return {

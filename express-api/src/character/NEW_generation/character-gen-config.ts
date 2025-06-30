@@ -1,7 +1,18 @@
 const CHARACTER_GEN_CONFIG = {
   llmProvider: "anthropic" as LLMProvider,
-  maxTimeout: 30000,
+  maxTimeout: 120000, // in ms
   maxRetries: 3,
+
+  // finish adding token counting calls under all callLLMWithRetry calls
+  countTokens: false,
+
+  feedback: {
+    cutoffPassRate: 0.9,
+  },
+
+  postGeneration: {
+    parallelGenerations: 2,
+  },
 
   initialCharacterFile: {
     delayBetweenGenerations: 2000,
@@ -19,8 +30,8 @@ const CHARACTER_GEN_CONFIG = {
   },
 
   twitterScraper: {
-    mainUserTweets: 750,
-    otherUserTweets: 250,
+    mainUserTweets: 350,
+    otherUserTweets: 150,
     keepCursors: false, // for if we want to try to reverse engineer the cursors
   },
 

@@ -25,6 +25,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/post-feedback-schema.ts",
 
   "./src/schema/onboarding/onboarding-schema.ts",
+  "./src/schema/tracking/agent-feedback-schema.ts",
 ]
 
 export default defineConfig({

@@ -3,8 +3,19 @@ import {
   SortType,
 } from "@/context/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
-import { actionsTable, db, elizaAgentTable } from "@squib/db"
-import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm"
+import {
+  actionsTable,
+  db,
+  elizaAgentTable,
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  or,
+} from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 interface GetAgentActionsProps {

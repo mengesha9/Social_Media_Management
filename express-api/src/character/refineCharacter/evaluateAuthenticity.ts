@@ -1,3 +1,4 @@
+import z from "zod"
 import { LLMProvider } from "../../data/CONFIG-character-build"
 import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
 
@@ -41,7 +42,22 @@ export default async function evaluateAuthenticity(
     ]
   }`
 
-  const response = await callLLMWithRetry<any>(prompt, 3000, true)
+  const response = await callLLMWithRetry<{
+    authenticityScore: number
+    styleConsistency: number
+    vocabularyMatch: number
+    topicAlignment: number
+    specificFeedback: string[]
+  }>(prompt, {
+    maxTokens: 3000,
+    zodSchema: z.object({
+      authenticityScore: z.number(),
+      styleConsistency: z.number(),
+      vocabularyMatch: z.number(),
+      topicAlignment: z.number(),
+      specificFeedback: z.array(z.string()),
+    }),
+  })
 
   if (!response) {
     console.error("Failed to get evaluation response")
@@ -54,30 +70,15 @@ export default async function evaluateAuthenticity(
     }
   }
 
-  try {
-    const evaluation = JSON.parse(response)
-    const overallScore =
-      (evaluation.authenticityScore || 0) * 0.4 +
-      (evaluation.styleConsistency || 0) * 0.25 +
-      (evaluation.vocabularyMatch || 0) * 0.2 +
-      (evaluation.topicAlignment || 0) * 0.15
-
-    return {
-      authenticityScore: evaluation.authenticityScore || 0,
-      styleConsistency: evaluation.styleConsistency || 0,
-      vocabularyMatch: evaluation.vocabularyMatch || 0,
-      topicAlignment: evaluation.topicAlignment || 0,
-      overallScore: overallScore,
-    }
-  } catch (error) {
-    console.error("Failed to parse evaluation response:", error)
-    console.error("Raw response:", response)
-    return {
-      authenticityScore: 0,
-      styleConsistency: 0,
-      vocabularyMatch: 0,
-      topicAlignment: 0,
-      overallScore: 0,
-    }
+  return {
+    authenticityScore: response.authenticityScore || 0,
+    styleConsistency: response.styleConsistency || 0,
+    vocabularyMatch: response.vocabularyMatch || 0,
+    topicAlignment: response.topicAlignment || 0,
+    overallScore:
+      (response.authenticityScore || 0) * 0.4 +
+      (response.styleConsistency || 0) * 0.25 +
+      (response.vocabularyMatch || 0) * 0.2 +
+      (response.topicAlignment || 0) * 0.15,
   }
 }

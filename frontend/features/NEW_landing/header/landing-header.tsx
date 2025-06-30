@@ -4,6 +4,7 @@ import Link from "next/link"
 import React, { Suspense } from "react"
 import LandingHeaderAuth, { SignedOutUserView } from "./landing-header-auth"
 import LandingMobileHeaderClient from "./landing-mobile-header-client"
+import DesktopHeader from "./desktop-header"
 
 export default function LandingHeader() {
   return (
@@ -18,7 +19,7 @@ export default function LandingHeader() {
   )
 }
 
-const DesktopHeader = () => {
+const DesktopHeaderOld = () => {
   return (
     <>
       <header className="absolute top-0 right-0 left-0 z-50 px-4 py-3 max-md:hidden lg:px-8 xl:px-12">

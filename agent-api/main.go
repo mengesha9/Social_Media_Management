@@ -61,7 +61,7 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	elizaService := service.NewElizaService(elizaSecret)
+	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
 	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
@@ -100,6 +100,7 @@ func main() {
 
 	userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-feedback", characterHandler.GenerateFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
 
@@ -112,6 +113,8 @@ func main() {
 
 	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
 	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
+
+	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
@@ -159,35 +162,35 @@ func main() {
 	exposedHeadersOk := handlers.ExposedHeaders([]string{"Content-Length", "Content-Type"})
 	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
-	// go func() {
-	// 	log.Println("Starting health check for eliza-v2...")
-	// 	maxRetries := 30
-	// 	retryCount := 0
+	go func() {
+		log.Println("Starting health check for eliza-v2...")
+		maxRetries := 30
+		retryCount := 0
 
-	// 	for {
-	// 		if retryCount >= maxRetries {
-	// 			log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
-	// 			return
-	// 		}
+		for {
+			if retryCount >= maxRetries {
+				log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
+				return
+			}
 
-	// 		r, err := http.Get(elizaApiUrl)
-	// 		if err != nil {
-	// 			log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
-	// 			retryCount++
-	// 			time.Sleep(10 * time.Second)
-	// 			continue
-	// 		}
+			r, err := http.Get(elizaApiUrl)
+			if err != nil {
+				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
 
-	// 		if r.StatusCode == 200 {
-	// 			log.Println("Eliza-v2 is healthy!")
-	// 			return
-	// 		}
+			if r.StatusCode == 200 {
+				log.Println("Eliza-v2 is healthy!")
+				return
+			}
 
-	// 		log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
-	// 		retryCount++
-	// 		time.Sleep(10 * time.Second)
-	// 	}
-	// }()
+			log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			retryCount++
+			time.Sleep(10 * time.Second)
+		}
+	}()
 	go func() {
 		log.Println("Starting health check for express API...")
 		maxRetries := 30

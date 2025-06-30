@@ -68,7 +68,10 @@ export {
   not,
   notInArray,
   or,
+  asc,
   sql,
+  cosineDistance,
+  count,
   type InferSelectModel,
 } from "drizzle-orm"
 
@@ -118,13 +121,17 @@ export const {
   postFeedbackDisplayTable,
 
   onboardingTable,
+  agentFeedbackTable,
 } = schema
 
 export type {
   GenerationStepData,
   ScrapingStepData,
   BusinessFile,
+  RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
+
+export type { MessageExample } from "./types/agent"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

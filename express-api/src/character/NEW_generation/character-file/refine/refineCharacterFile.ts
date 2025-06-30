@@ -9,6 +9,7 @@ import callLLMWithRetry from "../../utils/callLLMWithRetry"
 import getCosineSimilarity from "../../utils/getCosineSimilarity"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
 import updateDbProgress from "../../utils/updateDbProgress"
+import z from "zod"
 
 type ScoringResults = {
   voiceAuthenticity: number // 1-10: How well the generated content matches the user's voice
@@ -119,7 +120,23 @@ Return only this JSON format:
 }`
 
   try {
-    const response = await callLLMWithRetry<ScoringResults>(prompt, 4000)
+    const scoringSchema = z.object({
+      voiceAuthenticity: z.number(),
+      topicAlignment: z.number(),
+      styleConsistency: z.number(),
+      personalityReflection: z.number(),
+      lengthAppropriate: z.number(),
+      overall: z.number(),
+      reasoning: z.string(),
+    })
+
+    const response = await callLLMWithRetry<z.infer<typeof scoringSchema>>(
+      prompt,
+      {
+        maxTokens: 4000,
+        zodSchema: scoringSchema,
+      }
+    )
     if (!response) return null
 
     // Calculate cosine similarity for semantic comparison
@@ -227,11 +244,32 @@ Return only this JSON format:
 ]`
 
   try {
-    const response = await callLLMWithRetry<ImprovementSuggestion[]>(
-      prompt,
-      3000
+    const improvementSchema = z.array(
+      z.object({
+        property: z.string(),
+        subcategory: z.string().optional(),
+        action: z.string(),
+        items: z.array(z.string()),
+        reasoning: z.string(),
+        priority: z.number(),
+      })
     )
-    return response || []
+    const response = await callLLMWithRetry<z.infer<typeof improvementSchema>>(
+      prompt,
+      {
+        maxTokens: 3000,
+        zodSchema: improvementSchema,
+      }
+    )
+
+    if (!response) return []
+
+    return response.map((item) => ({
+      ...item,
+      property: item.property as keyof CharacterFile,
+      subcategory: item.subcategory as "all" | "chat" | "post",
+      action: item.action as "add" | "remove" | "modify",
+    }))
   } catch (error) {
     console.error("[Generate Improvement Suggestions] Error:", error)
     return []
@@ -384,7 +422,10 @@ Return an updated list that incorporates the modifications while keeping the bes
 Return only a JSON array: ["updated item 1", "updated item 2", ...]`
 
   try {
-    const response = await callLLMWithRetry<string[]>(prompt, 2000)
+    const response = await callLLMWithRetry<string[]>(prompt, {
+      maxTokens: 2000,
+      zodSchema: z.array(z.string()),
+    })
     return response || currentItems
   } catch (error) {
     console.error("[Modify Style Items] Error:", error)
@@ -476,9 +517,6 @@ export default async function refineCharacterFile(
       const postsResult = await generatePosts(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalPostLength[0],
           data.user.onboarding.typicalPostLength[1],
@@ -488,9 +526,6 @@ export default async function refineCharacterFile(
       const repliesResult = await generateReplies(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalReplyLength[0],
           data.user.onboarding.typicalReplyLength[1],
@@ -500,15 +535,15 @@ export default async function refineCharacterFile(
         Math.random() * 0.08 + 0.16
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (!postsResult.data || !repliesResult.data) {
+      if (postsResult.length === 0 || repliesResult.length === 0) {
         console.error(
           `[Refine Character File] Failed to generate content for iteration ${i + 1}`
         )
         continue
       }
 
-      const generatedPosts = postsResult.data.map((p) => p.post)
-      const generatedReplies = repliesResult.data.map((r) => r.reply)
+      const generatedPosts = postsResult.map((p) => p.post)
+      const generatedReplies = repliesResult.map((r) => r.reply)
 
       // Score the generated content
       console.log(
@@ -584,9 +619,6 @@ export default async function refineCharacterFile(
       const improvedPostsResult = await generatePosts(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalPostLength[0],
           data.user.onboarding.typicalPostLength[1],
@@ -596,9 +628,6 @@ export default async function refineCharacterFile(
       const improvedRepliesResult = await generateReplies(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        "anthropic",
-        data.user.onboarding.name,
-        data.user.onboarding.mainTwitterAccount?.replace("@", "") || "user",
         [
           data.user.onboarding.typicalReplyLength[0],
           data.user.onboarding.typicalReplyLength[1],
@@ -609,15 +638,18 @@ export default async function refineCharacterFile(
         Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (!improvedPostsResult.data || !improvedRepliesResult.data) {
+      if (
+        improvedPostsResult.length === 0 ||
+        improvedRepliesResult.length === 0
+      ) {
         console.error(
           `[Refine Character File] Failed to generate improved content for iteration ${i + 1}`
         )
         continue
       }
 
-      const improvedPosts = improvedPostsResult.data.map((p) => p.post)
-      const improvedReplies = improvedRepliesResult.data.map((r) => r.reply)
+      const improvedPosts = improvedPostsResult.map((p) => p.post)
+      const improvedReplies = improvedRepliesResult.map((r) => r.reply)
 
       // Score the improved content
       const afterScore = await scoreGeneratedContent(

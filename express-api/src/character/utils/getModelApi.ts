@@ -19,11 +19,11 @@ export default async function getModelApi(provider: LLMProvider) {
 
     case "anthropic":
       const Anthropic = (await import("@anthropic-ai/sdk")).default
-      apiKey = process.env.ANTHROPIC_API_KEY
+      apiKey = process.env.CHARACTER_GEN_ANTHROPIC_KEY
       if (!apiKey) {
         return {
           data: null,
-          error: "ANTHROPIC_API_KEY not set",
+          error: "CHARACTER_GEN_ANTHROPIC_KEY not set",
         }
       }
       client = new Anthropic({ apiKey })

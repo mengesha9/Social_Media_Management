@@ -13,7 +13,7 @@ export const researchGoalsCheckboxItems = [
     value: "sales",
     label: "Sales",
     icon: <ShoppingBagIcon className="size-4" />,
-    description: "Increase sales and revenue for your business or product.",
+    description: "Drive more purchases and boost revenue of your product or service.",
   },
   {
     value: "funnel",

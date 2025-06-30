@@ -18,9 +18,9 @@ type CRMHandler struct {
 
 // FirefliesWebhookPayload represents the structure of Fireflies webhook data
 type FirefliesWebhookPayload struct {
-	MeetingID         string      `json:"meetingId"`
-	EventType         string      `json:"eventType"`
-	ClientReferenceID string      `json:"clientReferenceId,omitempty"`
+	MeetingID         string `json:"meetingId"`
+	EventType         string `json:"eventType"`
+	ClientReferenceID string `json:"clientReferenceId,omitempty"`
 	// Note: Fireflies webhook may include additional data in some cases
 	Data interface{} `json:"data,omitempty"`
 }
@@ -103,7 +103,7 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	// Handle transcription completed events
 	if webhookData.EventType == "Transcription completed" {
 		log.Printf("Processing transcription for meeting: %s", webhookData.MeetingID)
-		
+
 		// Forward to express-api for processing
 		err := h.forwardToExpressAPI(webhookData)
 		if err != nil {
@@ -115,12 +115,12 @@ func (h *CRMHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	
+
 	response := map[string]string{
 		"status":  "success",
 		"message": "Webhook processed successfully",
 	}
-	
+
 	jsonResponse, _ := json.Marshal(response)
 	w.Write(jsonResponse)
 }
@@ -159,7 +159,7 @@ func (h *CRMHandler) forwardToExpressAPI(webhookData FirefliesWebhookPayload) er
 	// Check if request was successful
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
 		log.Printf("Express-api responded with status %d: %s", resp.StatusCode, string(responseBody))
-		
+
 		// Parse response to check if it's an expected error about missing data
 		var errorResponse map[string]interface{}
 		if json.Unmarshal(responseBody, &errorResponse) == nil {
@@ -169,7 +169,7 @@ func (h *CRMHandler) forwardToExpressAPI(webhookData FirefliesWebhookPayload) er
 				}
 			}
 		}
-		
+
 		return fmt.Errorf("express-api returned status %d: %s", resp.StatusCode, string(responseBody))
 	}
 

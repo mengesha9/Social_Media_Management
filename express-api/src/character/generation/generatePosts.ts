@@ -1,5 +1,7 @@
 import { CharacterFile } from "../../data/CONFIG-character-build"
+import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
+import countLLMTokens from "../NEW_generation/utils/countLLMTokens"
 
 type LLMProvider = "together" | "anthropic" | "openai"
 
@@ -200,7 +202,11 @@ export default async function generatePosts(
           )
 
           // Call LLM
-          const response = await callLLMWithRetry<string>(prompt, 2000, true)
+          const response = await callLLMWithRetry<string>(prompt)
+          if (CHARACTER_GEN_CONFIG.countTokens) {
+            const tokenCount = await countLLMTokens(prompt)
+            console.log(`[Token count] generating posts: ${tokenCount}`)
+          }
 
           if (!response) {
             lastError = `No response from LLM on attempt ${attempt}`

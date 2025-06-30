@@ -1,6 +1,5 @@
-import { db, agentTopTweetsTable } from "@squib/db"
+import { db, agentTopTweetsTable, eq } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
-import { eq } from "drizzle-orm"
 
 export async function getAgentTopTweets(agentId: string) {
   try {
