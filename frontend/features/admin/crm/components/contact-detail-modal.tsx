@@ -1,11 +1,10 @@
 "use client"
 
-import { useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Building2, Mail, Phone, Globe, MapPin, Calendar } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Building2, Mail, Phone, Globe, MapPin } from "lucide-react"
 import { CRMContact } from "@/types/crm"
 import { ContactBookings } from "./contact-bookings"
 
@@ -36,10 +35,9 @@ export function ContactDetailModal({ contact, open, onOpenChange }: ContactDetai
         </DialogHeader>
 
         <Tabs defaultValue="overview" className="mt-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="bookings">Bookings</TabsTrigger>
-            <TabsTrigger value="activity">Activity</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
@@ -170,22 +168,6 @@ export function ContactDetailModal({ contact, open, onOpenChange }: ContactDetai
 
           <TabsContent value="bookings">
             <ContactBookings contactId={contact.id} />
-          </TabsContent>
-
-          <TabsContent value="activity" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Activity Timeline</CardTitle>
-                <CardDescription>
-                  Recent activities and interactions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Activity timeline coming soon
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
         </Tabs>
       </DialogContent>

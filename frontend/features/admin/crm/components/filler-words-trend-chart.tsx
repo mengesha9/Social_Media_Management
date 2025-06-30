@@ -53,9 +53,9 @@ export default function FillerWordsTrendChart({ data }: FillerWordsTrendChartPro
 
   return (
     <div className="bg-white p-6 rounded-lg border shadow-sm">
-      <h3 className="text-lg font-semibold mb-4">Avg Filler Words Over Time</h3>
-      <div className="mb-2 text-sm text-gray-600">
-        Tracking average filler words per meeting across {chartData.length} days
+      <h3 className="text-lg font-semibold">Avg Filler Words Over Time</h3>
+      <div className="mb-6 text-sm text-gray-600">
+        Tracking average filler words per meeting across <strong>{chartData.length} days</strong>
       </div>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
@@ -69,7 +69,7 @@ export default function FillerWordsTrendChart({ data }: FillerWordsTrendChartPro
           />
           <YAxis 
             tick={{ fontSize: 12 }}
-            label={{ value: 'Avg Filler Words', angle: -90, position: 'insideLeft' }}
+            label={{ value: 'Avg Filler Words', angle: -90, position: 'Left' }}
           />
           <Tooltip content={<CustomTooltip />} />
           <Line 

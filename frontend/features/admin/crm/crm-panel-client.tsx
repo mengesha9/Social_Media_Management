@@ -2,6 +2,7 @@
 import React, { useState, useCallback, useMemo } from "react"
 import { getCRMDashboardDataClient } from "@/fetches/crm/getCRMDashboardData";
 import { getFirefliesAnalyticsClient, type FirefliesAnalyticsData } from "@/fetches/admin/getFirefliesAnalyticsClient";
+import { getMeetingTypes, type MeetingType } from "@/fetches/crm/getMeetingTypes";
 import type { CRMContact, CRMStats } from "@/types/crm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,13 +10,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RefreshCw, BarChart3, Users, Calendar, TrendingUp } from "lucide-react"
-import { LeadSourceLifecycleSankey } from "./components/lead-source-lifecycle-sankey"
+import { UserFlowAnalysis } from "./components/lead-source-lifecycle-sankey"
 import {
   TeamSentimentChart,
   FillerWordsTrendChart,
   QuestionsPerMeetingChart,
   MeetingsDurationTrendsChart,
-  UserFillerWordsChart,
   SpeakingTimeDistributionChart,
   PersonFilter,
   PersonalPerformanceTrend,
@@ -25,6 +25,7 @@ import {
 import { ContactDetailModal } from "./components/contact-detail-modal"
 import { ContactFilter } from "./components/contact-filter"
 import { ContactInformationPanel } from "./components/contact-information-panel"
+import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
 
 // Lazy load these components to improve initial load
 const LazyLifecycleProgressionChart = React.lazy(() => 
@@ -82,6 +83,8 @@ export default function CRMPanelClient({
   const [viewMode, setViewMode] = useState<ViewMode>("crm")
   const [selectedUser, setSelectedUser] = useState<string>("")
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
+  const [meetingTypes, setMeetingTypes] = useState<MeetingType[]>([])
+  const [selectedMeetingType, setSelectedMeetingType] = useState<string>("all")
   const [contactModalOpen, setContactModalOpen] = useState(false)
   const [filteredContact, setFilteredContact] = useState<CRMContact | null>(null)
   const [dateRange, setDateRange] = useState({
@@ -116,20 +119,33 @@ export default function CRMPanelClient({
     }
   }, [analyticsData, loadAnalyticsData])
 
+  // Load meeting types
+  const loadMeetingTypes = useCallback(async () => {
+    try {
+      const result = await getMeetingTypes()
+      if (result.data) {
+        setMeetingTypes(result.data)
+      }
+    } catch (error) {
+      console.error("Error loading meeting types:", error)
+    }
+  }, [])
+
   // Optimized refresh with combined API call
   const handleRefresh = useCallback(async () => {
     setLoading(true)
     try {
       const dashboardPromise = getCRMDashboardDataClient()
+      const meetingTypesPromise = getMeetingTypes()
 
-      const promises: Promise<any>[] = [dashboardPromise]
+      const promises: Promise<any>[] = [dashboardPromise, meetingTypesPromise]
 
       if (viewMode === "analytics" || viewMode === "personal") {
         promises.push(getFirefliesAnalyticsClient(dateRange.start, dateRange.end))
       }
 
       const results = await Promise.all(promises)
-      const [dashboardResult, analyticsResult] = results
+      const [dashboardResult, meetingTypesResult, analyticsResult] = results
 
       if (dashboardResult.data) {
         if (dashboardResult.data.contacts) {
@@ -138,6 +154,9 @@ export default function CRMPanelClient({
         if (dashboardResult.data.stats) {
           setStats(dashboardResult.data.stats)
         }
+      }
+      if (meetingTypesResult?.data) {
+        setMeetingTypes(meetingTypesResult.data)
       }
       if (analyticsResult?.data) {
         setAnalyticsData(analyticsResult.data)
@@ -185,8 +204,18 @@ export default function CRMPanelClient({
       : "All Users"
   }, [selectedUser, analyticsData])
 
+  // Load meeting types on mount
+  React.useEffect(() => {
+    loadMeetingTypes()
+  }, [loadMeetingTypes])
+
   // Memoized Sankey data to prevent recalculation
   const sankeyStats = useMemo(() => stats, [stats])
+
+  // Extract meeting type names for the filter
+  const meetingTypeNames = useMemo(() => {
+    return meetingTypes.map(mt => mt.type)
+  }, [meetingTypes])
 
   if (error) {
     return (
@@ -271,6 +300,9 @@ export default function CRMPanelClient({
           {filteredContact && (
             <ContactInformationPanel contact={filteredContact} />
           )}
+
+          {/* Contact Lifecycle Journey - Always Visible */}
+          <ContactLifecycleJourneyComponent showSearch={true} />
 
           {/* Lazy loaded booking components with suspense */}
           <React.Suspense fallback={<ComponentSkeleton />}>
@@ -424,7 +456,12 @@ export default function CRMPanelClient({
           {sankeyStats && 
            Object.keys(sankeyStats.contactsByLeadSource).some(source => sankeyStats.contactsByLeadSource[source] > 0) && 
            Object.keys(sankeyStats.contactsByLifecycleStage).some(stage => sankeyStats.contactsByLifecycleStage[stage] > 0) && (
-            <LeadSourceLifecycleSankey stats={sankeyStats} />
+            <UserFlowAnalysis 
+              stats={sankeyStats}
+              meetingTypes={meetingTypeNames}
+              selectedMeetingType={selectedMeetingType}
+              onMeetingTypeChange={setSelectedMeetingType}
+            />
           )}
         </div>
       )}
@@ -510,11 +547,7 @@ export default function CRMPanelClient({
 
               {/* User-level Charts */}
               {analyticsData.userConversations && analyticsData.users && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <UserFillerWordsChart 
-                    conversationsData={analyticsData.userConversations} 
-                    usersData={analyticsData.users} 
-                  />
+                <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
                   <SpeakingTimeDistributionChart 
                     conversationsData={analyticsData.userConversations} 
                     usersData={analyticsData.users} 

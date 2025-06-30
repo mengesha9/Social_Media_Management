@@ -76,9 +76,9 @@ export default function MeetingsDurationTrendsChart({ teamData, meetingsData }: 
 
   return (
     <div className="bg-white p-6 rounded-lg border shadow-sm">
-      <h3 className="text-lg font-semibold mb-4">Meetings & Duration Trends</h3>
-      <div className="mb-4 text-sm text-foreground">
-        Tracking meeting frequency and average duration over {chartData.length} days
+      <h3 className="text-lg font-semibold">Meetings & Duration Trends</h3>
+      <div className="mb-6 text-sm text-foreground">
+        Tracking meeting frequency and average duration over <strong>{chartData.length} days</strong>
       </div>
       
       <ResponsiveContainer width="100%" height={300}>

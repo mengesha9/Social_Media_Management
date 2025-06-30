@@ -297,7 +297,7 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="stage" />
-            <YAxis label={{ value: 'Days', angle: -90, position: 'insideLeft' }} />
+            <YAxis label={{ value: 'Days', angle: -90, position: 'left' }} />
             <Tooltip 
               formatter={(value, name) => [`${value} days`, 'Duration']}
               labelFormatter={(label) => `Stage: ${label}`}

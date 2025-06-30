@@ -207,10 +207,10 @@ export function ContactLifecycleJourneyComponent({ contactId, showSearch = true 
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-lg">Contact Journeys</h3>
         <Select value={selectedStage} onValueChange={setSelectedStage}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-48 bg-white">
             <SelectValue placeholder="Filter by stage" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-white">
             <SelectItem value="all">All Stages</SelectItem>
             <SelectItem value="lead">Lead</SelectItem>
             <SelectItem value="demo">Demo</SelectItem>
@@ -334,13 +334,6 @@ export function ContactLifecycleJourneyComponent({ contactId, showSearch = true 
           
           <div className="flex space-x-2">
             <Button 
-              variant={view === "single" ? "primary" : "outline"} 
-              size="sm"
-              onClick={() => setView("single")}
-            >
-              Single Contact
-            </Button>
-            <Button 
               variant={view === "list" ? "primary" : "outline"} 
               size="sm"
               onClick={() => setView("list")}
@@ -356,20 +349,6 @@ export function ContactLifecycleJourneyComponent({ contactId, showSearch = true 
             </Button>
           </div>
         </div>
-
-        {showSearch && view === "single" && (
-          <div className="flex space-x-2">
-            <Input
-              placeholder="Enter contact ID..."
-              value={searchContactId}
-              onChange={(e) => setSearchContactId(e.target.value)}
-              className="flex-1"
-            />
-            <Button onClick={() => loadContactJourney(searchContactId)} disabled={!searchContactId || loading}>
-              {loading ? "Loading..." : "Load Journey"}
-            </Button>
-          </div>
-        )}
       </CardHeader>
 
       <CardContent>

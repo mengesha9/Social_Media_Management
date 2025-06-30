@@ -87,4 +87,22 @@ router.get("/bookings/stats", async (req, res) => {
   }
 });
 
+// Get meeting types
+router.get("/meeting-types", async (req, res) => {
+  try {
+    const meetingTypes = await calService.getMeetingTypes();
+
+    res.status(200).json({
+      success: true,
+      data: meetingTypes,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching meeting types:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
 export default router;

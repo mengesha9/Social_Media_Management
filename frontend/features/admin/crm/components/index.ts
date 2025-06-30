@@ -6,7 +6,6 @@ export { default as QuestionsPerMeetingChart } from "./questions-per-meeting-cha
 export { default as MeetingsDurationTrendsChart } from "./meetings-duration-trends-chart"
 
 // User-level charts
-export { default as UserFillerWordsChart } from "./user-filler-words-chart"
 export { default as SpeakingTimeDistributionChart } from "./speaking-time-distribution-chart"
 
 // Personal analytics components

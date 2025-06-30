@@ -526,4 +526,49 @@ export class CalService {
       upcoming_bookings: upcomingBookings.length,
     };
   }
+
+  // Get meeting types from booking titles
+  async getMeetingTypes() {
+    const bookings = await db
+      .select({
+        title: calBookingsTable.title,
+      })
+      .from(calBookingsTable)
+      .where(eq(calBookingsTable.status, "confirmed"));
+
+    // Extract meeting types from titles
+    const meetingTypeCounts = new Map<string, number>();
+
+    bookings.forEach((booking) => {
+      const title = booking.title.toLowerCase();
+      let meetingType = "other";
+
+      if (title.includes("demo")) {
+        meetingType = "demo";
+      } else if (
+        title.includes("founder") ||
+        title.includes("chat with founders")
+      ) {
+        meetingType = "founder chat";
+      } else if (title.includes("discovery") || title.includes("discover")) {
+        meetingType = "discovery";
+      } else if (title.includes("networking")) {
+        meetingType = "networking";
+      } else if (title.includes("quickchat") || title.includes("quick chat")) {
+        meetingType = "quickchat";
+      } else if (title.includes("interview") || title.includes("hiring")) {
+        meetingType = "interview";
+      }
+
+      meetingTypeCounts.set(
+        meetingType,
+        (meetingTypeCounts.get(meetingType) || 0) + 1
+      );
+    });
+
+    // Convert to array format
+    return Array.from(meetingTypeCounts.entries())
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => b.count - a.count); // Sort by count descending
+  }
 }
