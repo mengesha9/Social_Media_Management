@@ -57,7 +57,7 @@ export default function BasicInformationResearch({
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Basic Information</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide some basic information about yourself or your
+            Please provide some basic information about yourself and your
             company.
           </p>
         </div>
@@ -129,7 +129,7 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       What is the name{" "}
-                      {isPersonal ? "of the person" : "of the company/business"}
+                      {isPersonal ? "of the person" : "of the business"}
                       ?
                     </FormLabel>
                     <FormControl>
@@ -154,7 +154,7 @@ export default function BasicInformationResearch({
                 <FormItem>
                   <FormLabel>
                     In 1-3 sentences, what do
-                    {isPersonal ? " you" : "es your company/business"} do?
+                    {isPersonal ? " you" : "es your business"} do?
                   </FormLabel>
                   <FormControl>
                     <TextareaWithLimit
@@ -210,7 +210,7 @@ export default function BasicInformationResearch({
                   <FormLabel>
                     {isPersonal
                       ? "If applicable, what is the main service or value you offer?"
-                      : "What is the main service or value your company/business offers?"}
+                      : "What is the main service or value your business offers?"}
                   </FormLabel>
                   <FormControl>
                     <TextareaWithLimit
@@ -239,7 +239,7 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       Where
-                      {isPersonal ? " are you " : " is your company/business "}
+                      {isPersonal ? " are you " : " is your business "}
                       located?
                     </FormLabel>
                     <FormControl>
@@ -263,7 +263,7 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       What is the main industry
-                      {isPersonal ? " you are " : " your company/business is "}
+                      {isPersonal ? " you are " : " your business is "}
                       in?
                     </FormLabel>
                     <FormControl>
