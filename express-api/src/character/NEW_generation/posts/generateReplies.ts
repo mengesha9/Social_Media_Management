@@ -127,7 +127,7 @@ ${characterFile.style.chat.join(", ")}, ${characterFile.style.all.join(", ")}
 # Example conversations the persona has had:
 ${characterFile.messageExamples
   .map((conversation) =>
-    conversation.map((msg) => `${msg.user}: ${msg.content.text}`).join("\n")
+    conversation.map((msg) => `${msg.name}: ${msg.content.text}`).join("\n")
   )
   .slice(0, 3)
   .join("\n\n")}

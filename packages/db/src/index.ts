@@ -131,6 +131,8 @@ export type {
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
 
+export type { MessageExample } from "./types/agent"
+
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts
 if (process.env.NODE_ENV !== "production") {

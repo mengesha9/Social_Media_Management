@@ -1,4 +1,9 @@
-import { BusinessFile, GenerationStepData, ScrapingStepData } from "@squib/db"
+import {
+  BusinessFile,
+  GenerationStepData,
+  MessageExample,
+  ScrapingStepData,
+} from "@squib/db"
 import createClient from "../../../utils/createClient"
 import updateDbProgress from "../utils/updateDbProgress"
 import { UserInfoWithOnboarding } from "../../../types"
@@ -53,10 +58,7 @@ export type ParsedFiles = {
   }[]
   messageExamples: {
     summary: string
-    examples: {
-      user: string
-      content: { text: string }
-    }[][]
+    examples: MessageExample[][]
   }[]
 }
 
