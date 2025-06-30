@@ -30,6 +30,16 @@ export const getSubscriptionInfo = async () => {
       limit: 1,
     })
 
+    const invoices = await stripe.invoices.list({
+      customer: user.stripeCustomerId,
+      limit: 3,
+    })
+
+    const charges = await stripe.charges.list({
+      customer: user.stripeCustomerId,
+      limit: 3,
+    });
+
     if (subscriptions.data.length === 0) {
       return { data: null, error: "No active subscription found." }
     }
@@ -42,6 +52,8 @@ export const getSubscriptionInfo = async () => {
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
         currentPeriodEnd: subscription.current_period_end,
         cancelAt: subscription.cancel_at,
+        invoices: invoices.data,
+        charges: charges.data,
       },
       error: null,
     }
