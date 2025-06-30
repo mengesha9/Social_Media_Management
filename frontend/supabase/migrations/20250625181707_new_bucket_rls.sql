@@ -25,19 +25,39 @@ DROP POLICY IF EXISTS "Authenticated users can update files" ON storage.objects;
 	$$;
 	
 	-- 2) Create the new bucket
-	INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-    VALUES (
-      'onboarding-research-files',
-      'Onboarding Research Files',
-      false, -- Not public by default for security
-      262144000, -- 250MB in bytes
-      ARRAY['application/pdf', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']::text[]
-    );
+	DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM storage.buckets
+     WHERE id = 'onboarding-research-files'
+  ) THEN
+    INSERT INTO storage.buckets
+      (id, name, public, file_size_limit, allowed_mime_types)
+    VALUES
+      (
+        'onboarding-research-files',
+        'Onboarding Research Files',
+        false,
+        262144000,
+        ARRAY[
+          'application/pdf',
+          'text/plain',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ]::text[]
+      );
+  END IF;
+END;
+$$;
 	
 	
 
 -- INSERT (upload) policy
 
+-- ! this is a hack to get around the fact that the policy already exists
+DROP POLICY IF EXISTS "Users can upload to own folder" ON storage.objects;
+
+-- ! this is the actual policy
 	CREATE POLICY "Users can upload to own folder"
 	  ON storage.objects
 	  FOR INSERT TO authenticated
@@ -49,6 +69,11 @@ DROP POLICY IF EXISTS "Authenticated users can update files" ON storage.objects;
 	  );
 
 -- SELECT (download/list) policy
+
+-- ! this is a hack to get around the fact that the policy already exists
+DROP POLICY IF EXISTS "Users can view their own files" ON storage.objects;
+
+-- ! this is the actual policy
 CREATE POLICY "Users can view their own files" ON storage.objects
   FOR SELECT TO authenticated
   USING (
@@ -56,6 +81,11 @@ CREATE POLICY "Users can view their own files" ON storage.objects
   );
 
 -- DELETE policy
+
+-- ! this is a hack to get around the fact that the policy already exists
+DROP POLICY IF EXISTS "Users can delete their own files" ON storage.objects;
+
+-- ! this is the actual policy
 CREATE POLICY "Users can delete their own files" ON storage.objects
   FOR DELETE TO authenticated
   USING (
@@ -64,6 +94,11 @@ CREATE POLICY "Users can delete their own files" ON storage.objects
   );
 
 -- UPDATE policy (if you really need it)
+
+-- ! this is a hack to get around the fact that the policy already exists
+DROP POLICY IF EXISTS "Users can update their own files" ON storage.objects;
+
+-- ! this is the actual policy
 CREATE POLICY "Users can update their own files" ON storage.objects
   FOR UPDATE TO authenticated
   WITH CHECK (
