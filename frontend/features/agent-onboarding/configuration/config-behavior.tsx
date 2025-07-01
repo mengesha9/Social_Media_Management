@@ -123,7 +123,7 @@ export default function ConfigBehavior({
             form={form}
             name="likeBehavior"
             sliderName="likeFrequency"
-            wordForDesc="post"
+            wordForDesc="like"
             icon={<HeartIcon className="size-6" />}
           />
           <ActionBehaviorItem
