@@ -30,8 +30,9 @@ export default function ReviewModal({
         <DialogHeader>
           <DialogTitle>Are you sure?</DialogTitle>
           <DialogDescription>
-            Copy here about any missing steps and how they cannot go back to
-            this screen.
+            Once you continue, you won't be able to return to this step to make
+            changes. Please review your research configuration carefully before
+            proceeding.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex justify-end gap-2">
