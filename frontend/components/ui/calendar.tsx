@@ -22,9 +22,9 @@ function Calendar({
         caption_label: "text-sm font-medium mr-auto",
         nav: "flex items-center gap-1",
         nav_button: cn(
-           buttonVariants({ variant: "outline" }),
-           "flex size-7 bg-transparent p-0 opacity-50 hover:opacity-100 ml-auto"
-         ),
+          buttonVariants({ variant: "outline" }),
+          "flex size-7 bg-transparent p-0 opacity-50 hover:opacity-100 ml-auto"
+        ),
         nav_button_previous: "flex",
         nav_button_next: "flex",
         table: "w-full border-collapse",
