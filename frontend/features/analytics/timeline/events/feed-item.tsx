@@ -93,7 +93,7 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
           />
         )}
         {action.status === "pending" && !action.rejectionReason && (
-          <FeedItemFooter actionId={action.id} />
+          <FeedItemFooter actionId={action.id} action={action} />
         )}
         {action.status === "rejected" && action.rejectionReason && (
           <FeedItemRejected rejectionReason={action.rejectionReason} />

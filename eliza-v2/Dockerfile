@@ -39,6 +39,9 @@ COPY eliza-v2/package.json eliza-v2/turbo.json eliza-v2/tsconfig.json eliza-v2/l
 COPY eliza-v2/scripts ./scripts
 COPY eliza-v2/packages ./packages
 
+# Clean up any problematic node_modules directories
+RUN find ./packages -name "node_modules" -type d -exec rm -rf {} + 2>/dev/null || true
+
 # Fix the file paths in package.json files to point to the correct location
 RUN find ./packages -name "package.json" -exec sed -i 's|"@squib/db": "file:../../../packages/db"|"@squib/db": "file:../db"|g' {} \;
 

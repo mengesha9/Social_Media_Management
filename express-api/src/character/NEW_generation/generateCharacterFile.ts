@@ -330,7 +330,13 @@ export default async function generateCharacterFile(
   )
 
   // this will be the final thing that happens
-  if (user.onboarding.notifyUserOnComplete) {
+  const notifyUser = await db
+    .select({
+      notifyUserOnComplete: onboardingTable.notifyUserOnComplete,
+    })
+    .from(onboardingTable)
+    .where(eq(onboardingTable.id, user.onboarding.id))
+  if (notifyUser[0].notifyUserOnComplete) {
     await sendEmailOnCompletion(user)
   }
 

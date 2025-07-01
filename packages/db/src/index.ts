@@ -71,6 +71,8 @@ export {
   or,
   asc,
   sql,
+  cosineDistance,
+  count,
   type InferSelectModel,
 } from "drizzle-orm"
 
@@ -146,6 +148,8 @@ export type {
   BusinessFile,
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
+
+export type { MessageExample } from "./types/agent"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

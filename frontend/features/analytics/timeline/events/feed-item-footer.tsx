@@ -25,14 +25,31 @@ import {
 } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/context/analytics-provider"
+import { ActionInfo } from "@/types/agent"
 import { cn } from "@/utils/ui/utils"
 import { format } from "date-fns"
-import { AlertCircleIcon, CalendarIcon, HelpCircleIcon } from "lucide-react"
+import {
+  AlertCircleIcon,
+  CalendarIcon,
+  HelpCircleIcon,
+  EditIcon,
+} from "lucide-react"
 import React, { ReactNode, useState } from "react"
 
-export default function FeedItemFooter({ actionId }: { actionId: string }) {
+export default function FeedItemFooter({
+  actionId,
+  action,
+}: {
+  actionId: string
+  action: ActionInfo
+}) {
   const [isPending, setIsPending] = useState<"approve" | "reject" | null>(null)
-  const { handleApproveItem, handleRejectItem, agentData } = useAgentAnalytics()
+  const {
+    handleApproveItem,
+    handleRejectItem,
+    handleUpdateActionContent,
+    agentData,
+  } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
 
   const handleApprove = async (postAt: Date | "instant" | "auto") => {
@@ -96,6 +113,40 @@ export default function FeedItemFooter({ actionId }: { actionId: string }) {
           Reject
         </Button>
       </RejectDialog>
+      {(action.type === "post" ||
+        action.type === "reply" ||
+        action.type === "quote") && (
+        <>
+          {agentStatus.find((status) => status === agentData.id) ? (
+            <EditContentDialog
+              action={action}
+              onEdit={handleUpdateActionContent}
+            >
+              <Button variant="ghost" size="sm" loading={isPending !== null}>
+                <EditIcon className="h-4 w-4" />
+                Edit
+              </Button>
+            </EditContentDialog>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button variant="ghost" size="sm" disabled>
+                    <EditIcon className="h-4 w-4" />
+                    Edit
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>
+                  This agent is not running. Please start the agent to edit
+                  actions.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </>
+      )}
     </div>
   )
 }
@@ -130,12 +181,13 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
       const scheduledTime = new Date(
         `${format(scheduleDate, "yyyy-MM-dd")}T${scheduleTime}`
       )
-      const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000)
+      const fiveMinutesFromNow = new Date(Date.now() + 1 * 60 * 1000)
       if (scheduledTime < fiveMinutesFromNow) {
-        setError("Please select a time at least 5 minutes in the future")
+        setError("Please select a time at least 1 minutes in the future")
         e.preventDefault()
         return
       }
+      // Send as ISO string to ensure consistent parsing
       onAccept(scheduledTime)
       setError(null)
     } else {
@@ -168,7 +220,7 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
               <RadioGroupItem value="instant" />
               <span className="text-sm font-medium">Post now</span>
             </label>
-            <label
+            {/* <label
               className={`flex w-fit items-center gap-2 ${postAt === "auto" ? "cursor-default" : "cursor-pointer"}`}
             >
               <RadioGroupItem value="auto" />
@@ -186,7 +238,7 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
                   </TooltipContent>
                 </Tooltip>
               </span>
-            </label>
+            </label> */}
             <label
               className={`flex w-fit items-center gap-2 ${postAt === "schedule" ? "cursor-default" : "cursor-pointer"}`}
             >
@@ -262,6 +314,134 @@ const AcceptDialog = ({ onAccept, children }: AcceptDialogProps) => {
               size="sm"
             >
               Approve
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface EditContentDialogProps {
+  children: ReactNode
+  action: ActionInfo
+  onEdit: (
+    actionId: string,
+    content: string,
+    actionType: "post" | "reply" | "quote"
+  ) => Promise<void>
+}
+
+const EditContentDialog = ({
+  onEdit,
+  action,
+  children,
+}: EditContentDialogProps) => {
+  const [content, setContent] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+
+  // Initialize content based on action type
+  React.useEffect(() => {
+    switch (action.type) {
+      case "post":
+        setContent(action.data.postContent || "")
+        break
+      case "reply":
+        setContent(action.data.replyContent || "")
+        break
+      case "quote":
+        setContent(action.data.quoteContent || "")
+        break
+      default:
+        setContent("")
+    }
+  }, [action])
+
+  const handleSubmit = async () => {
+    if (!content.trim()) return
+
+    setIsLoading(true)
+    try {
+      await onEdit(
+        action.id,
+        content.trim(),
+        action.type as "post" | "reply" | "quote"
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const getDialogTitle = () => {
+    switch (action.type) {
+      case "post":
+        return "Edit Post"
+      case "reply":
+        return "Edit Reply"
+      case "quote":
+        return "Edit Quote"
+      default:
+        return "Edit Content"
+    }
+  }
+
+  const getPlaceholder = () => {
+    switch (action.type) {
+      case "post":
+        return "Enter your post content..."
+      case "reply":
+        return "Enter your reply..."
+      case "quote":
+        return "Enter your quote..."
+      default:
+        return "Enter content..."
+    }
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{getDialogTitle()}</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Edit the content of this {action.type}. Changes will be saved
+          immediately.
+        </DialogDescription>
+        <div className="flex flex-col gap-2">
+          <Textarea
+            placeholder={getPlaceholder()}
+            rows={4}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            maxLength={280}
+          />
+          <p
+            className={`${
+              content.length === 280
+                ? "text-destructive"
+                : "text-muted-foreground"
+            } text-xs transition-colors duration-100`}
+          >
+            {content.length} / 280
+          </p>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" type="button" size="sm">
+              Cancel
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button
+              disabled={!content.trim() || isLoading}
+              type="submit"
+              onClick={handleSubmit}
+              size="sm"
+              loading={isLoading}
+            >
+              Save Changes
             </Button>
           </DialogClose>
         </DialogFooter>
