@@ -251,10 +251,10 @@ export default function GenerationCheckClient({
               <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   Finished at:{" "}
-                  {format(
-                    new Date(generationData.finishedAt),
-                    "MMM d, yyyy h:mm a"
-                  )}
+                  {generationData.finishedAt instanceof Date &&
+                  !isNaN(generationData.finishedAt.getTime())
+                    ? format(generationData.finishedAt, "MMM d, yyyy h:mm a")
+                    : "Unknown time"}
                 </span>
               </div>
             )}
