@@ -5,6 +5,7 @@ if (!GO_API_URL) {
 }
 
 export const AGENT_API_STATUS_URL = `${GO_API_URL}/sigma/status`
+
 export const AGENT_API_START_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/start/${agentId}`
 export const AGENT_API_STOP_URL = (agentId: string) =>

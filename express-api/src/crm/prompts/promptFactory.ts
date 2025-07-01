@@ -1,0 +1,64 @@
+import { BasePrompt, FirefliesData } from "./basePrompt";
+import { GeneralPrompt } from "./generalPrompt";
+import { DemoPrompt } from "./demoPrompt";
+
+export class PromptFactory {
+  static getPrompt(data: FirefliesData): BasePrompt {
+    const title = data.transcript.title.toLowerCase();
+
+    // Check if this is a demo meeting
+    if (title.includes("demo")) {
+      return new DemoPrompt();
+    }
+
+    return new GeneralPrompt();
+  }
+
+  static isInternalMeeting(data: FirefliesData): boolean {
+    const internalDomains = ["@heysquib.com", "@squiblabs.ai"];
+    const title = data.transcript.title.toLowerCase();
+
+    // Check if title contains internal keywords
+    if (title.includes("internal") || title.includes("standup")) {
+      return true;
+    }
+
+    // Check if all participants are from internal domains
+    const emails = new Set<string>();
+
+    if (data.transcript.host_email) {
+      emails.add(data.transcript.host_email.toLowerCase());
+    }
+    if (data.transcript.organizer_email) {
+      emails.add(data.transcript.organizer_email.toLowerCase());
+    }
+
+    data.transcript.participants.forEach((participant) => {
+      if (typeof participant === "string") {
+        participant.split(",").forEach((email) => {
+          const cleanEmail = email.toLowerCase().trim();
+          if (cleanEmail && cleanEmail.includes("@")) {
+            emails.add(cleanEmail);
+          }
+        });
+      }
+    });
+
+    // If all emails are internal, it's an internal meeting
+    const emailArray = Array.from(emails);
+    if (emailArray.length > 0) {
+      const allInternal = emailArray.every((email) =>
+        internalDomains.some((domain) => email.endsWith(domain))
+      );
+
+      if (allInternal) {
+        console.log(
+          "🏢 Detected internal meeting based on participant domains"
+        );
+        return true;
+      }
+    }
+
+    return false;
+  }
+}

@@ -2,7 +2,7 @@ import React from "react"
 import SquibIcon from "@/components/interface/squib-icon"
 import { Skeleton } from "@/components/ui/skeleton"
 
-export default function loading() {
+export default function Loading() {
   return (
     <main className="min-h-screen px-8 py-4">
       <nav className="mx-auto flex max-w-screen-xl items-center justify-between">

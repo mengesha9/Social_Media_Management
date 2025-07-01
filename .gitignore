@@ -38,3 +38,9 @@ coverage/
 
 # Local development
 *.local 
+
+# for dom
+wsl.txt
+go
+*.tar.gz
+_tmp_*

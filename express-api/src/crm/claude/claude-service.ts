@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/base-prompt";
-import { PromptFactory } from "../prompts/prompt-factory";
+import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
+import { PromptFactory } from "../prompts/promptFactory";
 
 class ClaudeService {
   private client: Anthropic;
@@ -19,12 +19,9 @@ class ClaudeService {
     firefliesData: FirefliesData
   ): Promise<ClaudeMeetingAnalysis | null> {
     try {
-      console.log("🤖 Starting Claude analysis of meeting data...");
-
       // Get the appropriate prompt based on meeting type
       const promptBuilder = PromptFactory.getPrompt(firefliesData);
       const prompt = promptBuilder.buildPrompt(firefliesData);
-      console.log("📝 Prompt length:", prompt.length, "characters");
 
       const message = await this.client.messages.create({
         model: "claude-3-7-sonnet-20250219",
@@ -42,12 +39,6 @@ class ClaudeService {
         throw new Error("Unexpected response type from Claude");
       }
 
-      console.log(
-        "🔍 Raw Claude response:",
-        response.text.substring(0, 200) + "..."
-      );
-
-      // Extract JSON from markdown code blocks if present
       let jsonText = response.text.trim();
 
       // Check if response is wrapped in markdown code blocks
@@ -68,7 +59,6 @@ class ClaudeService {
       // Parse the extracted JSON
       const analysis = JSON.parse(jsonText) as ClaudeMeetingAnalysis;
 
-      console.log("✅ Claude analysis completed successfully");
       return analysis;
     } catch (error) {
       console.error("❌ Claude analysis failed:", error);

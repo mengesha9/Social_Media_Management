@@ -1,6 +1,5 @@
-import { db, usersTable } from "@squib/db"
+import { db, usersTable, eq } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
-import { eq } from "drizzle-orm"
 
 export async function getUserPlanUpdate() {
   const supabase = await createClient()

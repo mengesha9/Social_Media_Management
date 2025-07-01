@@ -1,4 +1,4 @@
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/base-prompt";
+import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
 
 export interface SlackBlock {
   type: string;
@@ -82,7 +82,7 @@ export class SlackService {
   }
 
   /**
-   * Send a raw Slack message with full control over content
+   * Send a raw Slack message 
    */
   async sendMessage(
     message: SlackMessage,
@@ -147,7 +147,7 @@ export class SlackService {
   }
 
   /**
-   * Send internal meeting notification to CRM team
+   * Send internal meeting notification
    */
   async sendInternalMeetingNotification(
     firefliesData: FirefliesData,

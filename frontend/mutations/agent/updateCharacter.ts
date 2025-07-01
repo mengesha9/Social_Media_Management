@@ -1,7 +1,6 @@
 "use server"
 
-import { charactersTable, db } from "@squib/db"
-import { eq } from "drizzle-orm"
+import { charactersTable, db, eq } from "@squib/db"
 
 type Character = typeof charactersTable.$inferSelect
 type CharacterUpdate = Partial<Omit<Character, "id" | "userId" | "finishedAt">>

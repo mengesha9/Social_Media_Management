@@ -685,6 +685,22 @@ ${tweet.text}`;
     }
   }
 
+  async replyToTweet(tweet: Tweet, replyContent: string) {
+    return sendTweet(this.client, replyContent, [], tweet.id);
+  }
+
+  async quoteTweet(tweet: Tweet, quoteContent: string) {
+    return this.twitterClient.sendQuoteTweet(quoteContent, tweet.id);
+  }
+
+  async repostTweet(tweet: Tweet) {
+    return this.twitterClient.retweet(tweet.id);
+  }
+
+  async likeTweet(tweet: Tweet) {
+    return this.twitterClient.likeTweet(tweet.id);
+  }
+
   async stop() {
     // Flag to stop all loops
     this.stopProcessingActions = true;

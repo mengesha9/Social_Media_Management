@@ -1,5 +1,6 @@
 "use client"
 
+import Loading from "@/app/onboarding/curation/loading"
 import HoverArrow from "@/components/custom/hover-arrow"
 import SignoutButton from "@/components/custom/sign-out-button"
 import SquibIcon from "@/components/interface/squib-icon"
@@ -34,6 +35,10 @@ type GenerationData = {
 }
 
 const getStepToOpen = (generationData: GenerationData) => {
+  if (!generationData.data) {
+    return undefined
+  }
+
   const twitterProgressSum = generationData.data.scrapingTwitter.data.reduce(
     (acc, user) => acc + user.progress,
     0
@@ -124,6 +129,10 @@ export default function GenerationCheckClient({
       }
     }
   }, [])
+
+  if (!generationData.data) {
+    return <Loading />
+  }
 
   return (
     <main className="min-h-screen px-8 py-4">
@@ -242,7 +251,8 @@ export default function GenerationCheckClient({
               <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   Finished at:{" "}
-                  {generationData.finishedAt instanceof Date && !isNaN(generationData.finishedAt.getTime())
+                  {generationData.finishedAt instanceof Date &&
+                  !isNaN(generationData.finishedAt.getTime())
                     ? format(generationData.finishedAt, "MMM d, yyyy h:mm a")
                     : "Unknown time"}
                 </span>

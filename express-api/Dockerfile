@@ -91,6 +91,10 @@ RUN tsc
 WORKDIR /app/express-api  
 RUN pnpm run build
 
+# Create test data directory and empty PDF file
+RUN mkdir -p ./test/data && \
+    touch ./test/data/05-versions-space.pdf
+
 # Give ownership of the entire app directory to pptruser BEFORE switching users
 RUN chown -R pptruser:pptruser /app
 
@@ -110,6 +114,8 @@ WORKDIR /app/express-api
 
 # Expose port
 EXPOSE 8080
+
+
 
 # Create .env file if it doesn't exist (for development)
 RUN echo "# Environment variables are set via docker-compose" > .env

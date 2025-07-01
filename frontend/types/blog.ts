@@ -1,6 +1,5 @@
 import { getBlogPosts, getBlogPost } from "@/fetches/blog/blog-fetches"
-import { blogTable } from "@squib/db"
-import { InferSelectModel } from "drizzle-orm"
+import { blogTable, InferSelectModel } from "@squib/db"
 
 export type BlogPost = InferSelectModel<typeof blogTable>
 

@@ -23,6 +23,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { twitterLogin } from "@/mutations/onboarding/twitterLogin"
+import { toast } from "@/utils/toast"
 
 export default function ConfigLogin({
   defaultValues,
@@ -40,10 +42,21 @@ export default function ConfigLogin({
   })
 
   const onSubmit = async (data: z.infer<typeof configLoginSchema>) => {
+    const { error } = await twitterLogin(data)
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to authenticate account",
+        variant: "destructive",
+      })
+      return
+    }
     handleInputChange(data, "login")
-
-    await new Promise((resolve) => setTimeout(resolve, 1000))
     setIsAuthenticated(true)
+    toast({
+      title: "Success",
+      description: "Account authenticated successfully",
+    })
   }
 
   return (
@@ -97,7 +110,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="science@squiblabs.ai" />
+                      <Input
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="science@squiblabs.ai"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,7 +127,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="SquibLabs" />
+                      <Input
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="SquibLabs"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,7 +144,11 @@ export default function ConfigLogin({
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <PasswordInput {...field} placeholder="********" />
+                      <PasswordInput
+                        {...field}
+                        disabled={isAuthenticated}
+                        placeholder="********"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -152,7 +177,15 @@ export default function ConfigLogin({
           </Form>
           <div className="flex flex-col gap-4 rounded-md border p-4 text-center">
             <InfoIcon className="size-8" />
-            Here we talk about how its super encrypted and stuff.
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium">Secure Authentication</h3>
+              <p className="text-muted-foreground text-sm">
+                Your credentials are encrypted using industry-standard AES-256
+                encryption before being stored. We never store your password in
+                plain text, and all data transmission occurs over secure HTTPS
+                connections.
+              </p>
+            </div>
           </div>
         </div>
       </div>

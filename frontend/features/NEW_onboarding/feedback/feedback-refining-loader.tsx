@@ -206,7 +206,7 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               hoverArrow
               onClick={() => {
                 localStorage.removeItem("feedback-form-data")
-                setIsRefining(false)
+                window.location.reload()
               }}
             >
               See new posts

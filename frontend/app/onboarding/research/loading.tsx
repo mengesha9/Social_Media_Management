@@ -12,8 +12,8 @@ import {
 
 export default function loading() {
   return (
-    <div className="bg-accent-background flex min-h-screen gap-4 py-6 lg:gap-8 lg:px-8 lg:py-8 md:pt-8 sm:pt-8 pr-4">
-      <div className="group sticky top-6 hidden max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col lg:flex lg:top-8 lg:w-72 xl:w-82">
+    <div className="bg-accent-background flex min-h-screen gap-4 py-6 pr-4 sm:pt-8 md:pt-8 lg:gap-8 lg:px-8 lg:py-8">
+      <div className="group sticky top-6 hidden max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col lg:top-8 lg:flex lg:w-72 xl:w-82">
         <div className="flex h-full flex-col justify-between gap-2">
           <div className="flex flex-col gap-2">
             <div className="py-2">
@@ -25,7 +25,7 @@ export default function loading() {
             >
               <LoadingFormMenuItem
                 label="Basic Information"
-                description="Provide some basic information about yourself or your brand."
+                description="Provide some basic information about yourself and your brand."
                 icon={<UserIcon className="size-5 lg:size-6" />}
               />
               <LoadingFormMenuItem
@@ -49,23 +49,24 @@ export default function loading() {
                 icon={<CheckCircleIcon className="size-5 lg:size-6" />}
               />
             </div>
-          </div>
 
-          <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-2">
-              <h3 className="text-muted-foreground text-sm font-medium">
-                Completion
-              </h3>
-              <Progress value={0} />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-9 flex-grow" />
-              <Skeleton className="h-9 w-9" />
+              <div className="flex flex-col gap-2">
+                <h3 className="text-muted-foreground text-sm font-medium">
+                  Completion
+                </h3>
+                <Progress value={0} />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-9 flex-grow" />
+                <Skeleton className="h-9 w-9" />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div className="bg-background flex flex-grow items-center justify-center rounded-lg border px-4 py-3 lg:px-6 lg:py-5">        <Loader2Icon className="text-muted-foreground/50 size-14 animate-spin" />
+        <div className="bg-background flex flex-grow items-center justify-center rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
+          <Loader2Icon className="text-muted-foreground/50 size-14 animate-spin" />
+        </div>
       </div>
     </div>
   )

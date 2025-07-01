@@ -38,7 +38,7 @@ export async function middleware(request: NextRequest) {
   const user = await supabase.auth.getUser()
 
   // signed in and out can access no matter what
-  const publicRoutes = ["/", "/contact", "/terms", "/privacy", "/blog", "/docs"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
 
   // only signed out can access these routes
   const signedOutRoutes = [
@@ -48,7 +48,8 @@ export async function middleware(request: NextRequest) {
   ]
 
   // if the route is public, allow access
-  if (publicRoutes.includes(request.nextUrl.pathname)) {
+
+  if (publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "")) {
     return response
   }
 
@@ -68,9 +69,12 @@ export async function middleware(request: NextRequest) {
       new URL("/accounts/sign-in?redirectTo=" + request.url, request.url)
     )
   } else {
-    if (user.data.user?.email?.endsWith("@heysquib.com")) {
-      return response
-    }
+    // if (
+    //   user.data.user?.email?.endsWith("@heysquib.com") &&
+    //   user.data.user.user_metadata.email_verified === true
+    // ) {
+    //   return response
+    // }
 
     const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
 

@@ -181,6 +181,8 @@ services:
       - CLIENT_CERT_URL
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
+      - EXPRESS_URL_FOR_GO=http://express-api:8081
+      - ELIZA_URL_FOR_GO=http://eliza-v2:3000
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
@@ -374,6 +376,8 @@ services:
       - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       - TOGETHER_API_KEY=b5b7f0eed48ba96badda30bfd438b870020bdf0cae5dc048514890a7507f29b1
+      - HUBSPOT_ACCESS_TOKEN
+      - SLACK_CRM_WEBHOOK_URL
       # uncomment below for deploymnet
       # - SUPABASE_URL=https://rpookrxnhklylzjqfazm.supabase.co
       # - DATABASE_URL=postgres://postgres.rpookrxnhklylzjqfazm:N6BXdXcDItsydkPb@aws-0-us-east-2.pooler.supabase.com:6543/postgres
@@ -384,6 +388,12 @@ services:
       - HOURLY_PRICE_ID=price_1R1LQ3FfI2kt71w5GrJd61sY
       - MONTHLY_PRICE_ID=price_1RbustFfI2kt71w5FvOg274F
       - ADDITIONAL_AGENT_PRICE_ID=price_1R1hQsFfI2kt71w5I2uZjimh
+      - RAPID_API_KEY=6742669175msh18d7c63837d1805p1cc378jsne75d7994d2b7
+      - CHARACTER_GEN_ANTHROPIC_KEY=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
+      - HUBSPOT_ACCESS_TOKEN=pat-na1-b10a7d4d-33ab-44f5-acc4-9f2a04de2da7
+      - SLACK_CRM_WEBHOOK_URL=https://hooks.slack.com/services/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
+      - SLACK_WEBHOOK_URL=https://hooks.slack.com/services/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
+      - FIREFLIES_API_KEY=2c9f12d7-e7f7-4d16-8575-239bef3b9207
     depends_on:
       - manager
     logging:

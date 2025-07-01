@@ -1,18 +1,12 @@
 import z from "zod"
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
 import { CharacterFileData } from "../createInitialCharacterFile"
-import countLLMTokens from "../../../utils/countLLMTokens"
-
-export type MessageExample = {
-  user: string
-  content: { text: string }
-}
+import { MessageExample } from "@squib/db"
 
 const messageExamplesResponseSchema = z.array(
   z.array(
     z.object({
-      user: z.string(),
+      name: z.string(),
       content: z.object({
         text: z.string(),
       }),
