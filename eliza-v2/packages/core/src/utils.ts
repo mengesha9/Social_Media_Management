@@ -435,6 +435,7 @@ export function parseKeyValueXml(text: string): Record<string, any> | null {
         .replace(/&amp;/g, '&')
         .replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'")
+        .replace(/\\n/g, '\n') // Convert \n text to actual newlines
         .trim();
 
       // Handle potential comma-separated lists for specific keys

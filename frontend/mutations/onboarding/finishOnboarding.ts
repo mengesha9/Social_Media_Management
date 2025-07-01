@@ -24,7 +24,7 @@ export async function finishOnboarding(behaviorConfig: {}) {
       return { error: "User not onboarded" }
     }
     if (!user.onboarding.characterId) {
-      return { error: "Character already created" }
+      return { error: "Character not created" }
     }
     const supabase = await createClient()
 

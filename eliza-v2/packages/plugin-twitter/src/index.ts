@@ -395,8 +395,7 @@ export class TwitterService extends Service {
           }
         }
 
-        // Don't throw, gracefully degrade instead of crashing
-        // Just log the error and continue without Twitter functionality
+        throw error;
       }
     } else {
       logger.warn('Missing Twitter credentials, skipping client creation');
@@ -415,17 +414,10 @@ export class TwitterService extends Service {
         if (client.post && action.type === 'post') {
           const post = await client.post.createPost(action.data.postContent);
 
-          // Ensure we're not sending any non-primitive objects to the database
-          const safePost = JSON.parse(JSON.stringify(post));
-
           await db
             .update(actionsTable)
             .set({
               status: 'approved',
-              data: {
-                ...action.data,
-                posted: safePost,
-              },
             })
             .where(eq(actionsTable.id, action.id));
           return {

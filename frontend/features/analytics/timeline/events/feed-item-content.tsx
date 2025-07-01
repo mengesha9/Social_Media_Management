@@ -15,7 +15,9 @@ export default function FeedItemContent({
       className={`bg-background-elevated flex flex-col gap-2 rounded-md border p-3 ${disabled ? "cursor-default opacity-50" : ""}`}
     >
       {post.username && <p className="text-xs">{post.username}</p>}
-      <p className="w-full text-sm">{post.content}</p>
+      <p className="w-full text-sm break-words whitespace-pre-wrap">
+        {post.content}
+      </p>
     </div>
   )
 }
