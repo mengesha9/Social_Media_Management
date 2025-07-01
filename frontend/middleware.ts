@@ -38,7 +38,7 @@ export async function middleware(request: NextRequest) {
   const user = await supabase.auth.getUser()
 
   // signed in and out can access no matter what
-  const publicRoutes = ["/", "/contact", "/terms", "/privacy", "/blog", "/docs"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
 
   // only signed out can access these routes
   const signedOutRoutes = [
@@ -48,7 +48,8 @@ export async function middleware(request: NextRequest) {
   ]
 
   // if the route is public, allow access
-  if (publicRoutes.includes(request.nextUrl.pathname)) {
+
+  if (publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "")) {
     return response
   }
 
