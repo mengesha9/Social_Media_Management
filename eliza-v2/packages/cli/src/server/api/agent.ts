@@ -741,7 +741,7 @@ export function agentRouter(
     } catch (error) {
       logger.error('[AGENT START] Error starting agent:', error);
 
-      if (error instanceof Error && error.message === 'account_blocked') {
+      if (error instanceof Error && error.message.includes('temporarily locked')) {
         res.status(500).json({
           success: false,
           error: {
