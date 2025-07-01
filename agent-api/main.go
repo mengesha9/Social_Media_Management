@@ -24,29 +24,21 @@ func main() {
 	jwt := os.Getenv("SUPABASE_JWT_SECRET")
 	if jwt == "" {
 		log.Fatalf("SUPABASE_JWT_SECRET is not set")
-	} else {
-		log.Printf("SUPABASE_JWT_SECRET is set to %s", jwt)
 	}
 
 	expressApiUrl := os.Getenv("EXPRESS_URL_FOR_GO")
 	if expressApiUrl == "" {
 		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
-	} else {
-		log.Printf("EXPRESS_URL_FOR_GO is set to %s", expressApiUrl)
 	}
 
 	elizaApiUrl := os.Getenv("ELIZA_URL_FOR_GO")
 	if elizaApiUrl == "" {
 		log.Fatalf("ELIZA_URL_FOR_GO is not set")
-	} else {
-		log.Printf("ELIZA_URL_FOR_GO is set to %s", elizaApiUrl)
 	}
 
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
-	} else {
-		log.Printf("EXPRESS_SECRET is set to %s", expressSecret)
 	}
 
 	elizaSecret := os.Getenv("ELIZA_SECRET")
@@ -60,6 +52,8 @@ func main() {
 	defer schedulerService.Stop()
 
 	// ! New creation of handlers and services
+
+	adminHandler := api.NewAdminHandler(elizaApiUrl)
 
 	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
@@ -82,6 +76,9 @@ func main() {
 	userAuth := m.PathPrefix("").Subrouter()
 	userAuth.Use(middleware.AuthMiddleware)
 
+	adminAuth := m.PathPrefix("").Subrouter()
+	adminAuth.Use(middleware.AdminAuthMiddleware)
+
 	// eliza routes, this is just going to be checking a simple env var, bc these requests are all internal
 	elizaAuth := m.PathPrefix("").Subrouter()
 	elizaAuth.Use(middleware.ElizaAuthMiddleware)
@@ -97,6 +94,10 @@ func main() {
 
 	// delta means character creation stuff
 	// sigma is eliza stuff
+
+	adminAuth.HandleFunc("/admin/agent-status", adminHandler.GetAgentStatus).Methods("GET")
+	adminAuth.HandleFunc("/admin/start-agent/{id}", adminHandler.StartAgent).Methods("POST")
+	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
 	userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")

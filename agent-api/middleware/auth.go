@@ -19,6 +19,59 @@ type AuthContextKey string
 
 const AuthUserContextKey AuthContextKey = "authUser"
 
+// adminAuthMiddleware only allows requests from users authenticated with the @heysquib.com email
+func AdminAuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Get the Authorization header
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
+			log.Printf("No token provided")
+			http.Error(w, "Unauthorized - No token provided", http.StatusUnauthorized)
+			return
+		}
+
+		// Check if it's a Bearer token
+		parts := strings.Split(authHeader, " ")
+		if len(parts) != 2 || parts[0] != "Bearer" {
+			log.Printf("Invalid token format: %v", parts)
+			http.Error(w, "Unauthorized - Invalid token format", http.StatusUnauthorized)
+			return
+		}
+
+		tokenString := parts[1]
+		token, err := verifyToken(tokenString)
+		if err != nil {
+			log.Printf("Error verifying token: %v", err)
+			http.Error(w, "Unauthorized - Invalid token", http.StatusUnauthorized)
+			return
+		}
+
+		// Extract claims
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok || !token.Valid {
+			log.Printf("Invalid token claims: %v", claims)
+			http.Error(w, "Unauthorized - Invalid token claims", http.StatusUnauthorized)
+			return
+		}
+
+		// Create auth user
+		authUser := &AuthUser{
+			ID:    claims["sub"].(string),
+			Email: claims["email"].(string),
+		}
+
+		if !strings.HasSuffix(authUser.Email, "@heysquib.com") {
+			log.Printf("Unauthorized - Admin only: %v", authUser.Email)
+			http.Error(w, "Unauthorized - Admin only", http.StatusUnauthorized)
+			return
+		}
+
+		// Add user to context
+		ctx := context.WithValue(r.Context(), AuthUserContextKey, authUser)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Get the Authorization header

@@ -6,6 +6,13 @@ if (!GO_API_URL) {
 
 export const AGENT_API_STATUS_URL = `${GO_API_URL}/sigma/status`
 
+export const AGENT_ADMIN_STATUS_URL = `${GO_API_URL}/admin/agent-status`
+
+export const AGENT_ADMIN_START_URL = (agentId: string) =>
+  `${GO_API_URL}/admin/start-agent/${agentId}`
+export const AGENT_ADMIN_STOP_URL = (agentId: string) =>
+  `${GO_API_URL}/admin/stop-agent/${agentId}`
+
 export const AGENT_API_START_URL = (agentId: string) =>
   `${GO_API_URL}/sigma/start/${agentId}`
 export const AGENT_API_STOP_URL = (agentId: string) =>
