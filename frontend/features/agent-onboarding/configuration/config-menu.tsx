@@ -3,7 +3,11 @@ import React from "react"
 import { CheckCircle2Icon, KeyRoundIcon, Settings2Icon } from "lucide-react"
 import { useConfig } from "./config-provider"
 
-export default function ConfigMenu() {
+export default function ConfigMenu({
+  setIsDrawerOpen,
+}: {
+  setIsDrawerOpen: (isOpen: boolean) => void
+}) {
   const { formStep, handleSetFormStep, isSubmitting, didValuesLoad } =
     useConfig()
 
@@ -14,21 +18,30 @@ export default function ConfigMenu() {
       >
         <FormMenuItem
           isActive={isSubmitting ? false : formStep === 0}
-          onClick={() => handleSetFormStep(0)}
+          onClick={() => {
+            handleSetFormStep(0)
+            setIsDrawerOpen(false)
+          }}
           label="Login"
           description="Login to your Twitter account."
           icon={<KeyRoundIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={isSubmitting ? false : formStep === 1}
-          onClick={() => handleSetFormStep(1)}
+          onClick={() => {
+            handleSetFormStep(1)
+            setIsDrawerOpen(false)
+          }}
           label="Behavior"
           description="Set the behavior limits of your Persona."
           icon={<Settings2Icon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={isSubmitting ? false : formStep === 2}
-          onClick={() => handleSetFormStep(2)}
+          onClick={() => {
+            handleSetFormStep(2)
+            setIsDrawerOpen(false)
+          }}
           label="Review"
           description="Review your Persona's configuration."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
