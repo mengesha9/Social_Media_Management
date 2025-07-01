@@ -42,6 +42,15 @@ export class FirefliesGraphQLService {
               bullet_gist
               gist
             }
+            sentences {
+              index
+              speaker_name
+              speaker_id
+              text
+              raw_text
+              start_time
+              end_time
+            }
           }
         }
       `;
@@ -102,6 +111,17 @@ export class FirefliesGraphQLService {
             bullet_gist: transcript.summary?.bullet_gist || "",
             gist: transcript.summary?.gist || "",
           },
+          sentences: Array.isArray(transcript.sentences)
+            ? transcript.sentences.map((sentence: any) => ({
+                index: sentence.index || 0,
+                speaker_name: sentence.speaker_name || "",
+                speaker_id: sentence.speaker_id || "",
+                text: sentence.text || "",
+                raw_text: sentence.raw_text || "",
+                start_time: sentence.start_time || 0,
+                end_time: sentence.end_time || 0,
+              }))
+            : [],
         },
       };
 

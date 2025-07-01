@@ -328,6 +328,51 @@ router.get("/tasks/due", async (req, res) => {
   }
 });
 
+// Retrieves only overdue tasks from HubSpot with overdue status information,
+// useful for monitoring and debugging overdue task handling.
+router.get("/tasks/overdue", async (req, res) => {
+  try {
+    const overdueTasks = await taskService.getOverdueTasks();
+    const now = Date.now();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalOverdueTasks: overdueTasks.length,
+        tasks: overdueTasks.map((task) => {
+          const hoursOverdue = Math.floor(
+            (now - task.reminderTimestamp) / (1000 * 60 * 60)
+          );
+          const daysOverdue = Math.floor(hoursOverdue / 24);
+
+          return {
+            taskId: task.taskId,
+            title: task.title,
+            priority: task.priority,
+            dueDate: new Date(task.reminderTimestamp).toISOString(),
+            contactEmails: task.contactEmails,
+            meetingTitle: task.meetingTitle,
+            hoursOverdue,
+            daysOverdue,
+            overdueStatus:
+              daysOverdue >= 7
+                ? "CRITICAL"
+                : daysOverdue >= 1
+                  ? "URGENT"
+                  : "OVERDUE",
+          };
+        }),
+      },
+    });
+  } catch (error) {
+    console.error("Failed to get overdue tasks:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
 // Marks a specific HubSpot task as completed and sends notification to Slack, updating task status and
 // logging completion details, returning success confirmation.
 router.post("/tasks/:taskId/complete", async (req, res) => {

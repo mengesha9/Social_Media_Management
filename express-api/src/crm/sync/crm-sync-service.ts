@@ -87,11 +87,9 @@ export class CRMSyncService {
 
       // Step 1: Sync companies first (contacts may reference them)
       const companiesResult = await this.syncCompanies(syncLog.id, options);
-      console.log("Companies Result:", companiesResult);
 
       // Step 2: Sync contacts
       const contactsResult = await this.syncContacts(syncLog.id, options);
-      console.log("Contacts Result:", contactsResult);
 
       // Step 3: Sync activities (if requested)
       let activitiesResult = {
@@ -103,8 +101,6 @@ export class CRMSyncService {
       if (options.includeActivities) {
         activitiesResult = await this.syncActivities(syncLog.id, options);
       }
-
-      console.log("Activities Result:", activitiesResult);
 
       const duration = Math.floor((Date.now() - startTime) / 1000);
 

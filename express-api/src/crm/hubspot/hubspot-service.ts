@@ -446,7 +446,6 @@ class HubSpotService {
 🕐 Date: ${new Date(data.transcript.date).toLocaleDateString()}
 ⏱️ Duration: ${Math.round(data.transcript.duration)} minutes
 🔗 Transcript: ${data.transcript.transcript_url}
-🔗 Meeting Link: ${data.transcript.meeting_link}
 
 👥 Participants:
 ${data.transcript.participants.join("\n")}

@@ -212,14 +212,11 @@ Meeting Context:
 • Date: ${meetingDate}
 • Duration: ${duration} minutes
 • Participants: ${firefliesData.transcript.participants.join(", ")}
-• Meeting Link: ${firefliesData.transcript.meeting_link}
 • Transcript: ${firefliesData.transcript.transcript_url}
 
 Task Details:
 • Type: ${taskRecommendation.task_type}
 • Priority: ${taskRecommendation.priority}
-• Estimated Duration: ${taskRecommendation.estimated_duration_minutes || "Not specified"} minutes
-• Assigned to: ${taskRecommendation.assigned_to}
     `.trim();
   }
 
@@ -420,16 +417,19 @@ Task Details:
     }
   }
 
-  // Fetches overdue and due tasks directly from HubSpot API, filtering by reminder timestamps and formatting for local processing.
+  // Fetches overdue and due tasks from HubSpot API within a 6-hour lookback window (to catch missed tasks during downtime)
+  // and 5-minute lookahead window (for upcoming tasks), then formats them for notification processing.
   async getDueTasksFromHubSpot(): Promise<TaskScheduleData[]> {
     try {
       const now = Date.now();
-      const fiveMinutesAgo = now - 5 * 60 * 1000;
+      // Look back 6 hours for overdue tasks to catch any missed due to system downtime
+      const sixHoursAgo = now - 6 * 60 * 60 * 1000;
+      // Look ahead 5 minutes for upcoming tasks
       const fiveMinutesFromNow = now + 5 * 60 * 1000;
 
-      // Get tasks from HubSpot that are due within the next 5 minutes
+      // Get tasks from HubSpot that are overdue (up to 6 hours) or due within the next 5 minutes
       const dueTasks = await this.getTasksByReminder(
-        fiveMinutesAgo,
+        sixHoursAgo,
         fiveMinutesFromNow
       );
 
@@ -466,11 +466,26 @@ Task Details:
             }
           }
 
+          const reminderTimestamp = parseInt(
+            task.properties.hs_timestamp || "0"
+          );
+          const isOverdue = reminderTimestamp < now;
+
+          // Log overdue tasks for monitoring
+          if (isOverdue) {
+            const hoursOverdue = Math.floor(
+              (now - reminderTimestamp) / (1000 * 60 * 60)
+            );
+            console.log(
+              `⏰ Found overdue task: "${task.properties.hs_task_subject}" (${hoursOverdue} hours overdue)`
+            );
+          }
+
           const scheduleData: TaskScheduleData = {
             taskId: task.id,
             title: task.properties.hs_task_subject || "Untitled Task",
             notes: task.properties.hs_task_body || "",
-            reminderTimestamp: parseInt(task.properties.hs_timestamp || "0"),
+            reminderTimestamp,
             contactEmails,
             meetingTitle: "HubSpot Task", // We don't have meeting context for existing tasks so tossing this placeholder
             priority: this.mapHubSpotPriorityToLocal(
@@ -484,6 +499,9 @@ Task Details:
         }
       }
 
+      console.log(
+        `📋 Found ${taskScheduleData.length} total due/overdue tasks from HubSpot`
+      );
       return taskScheduleData;
     } catch (error) {
       console.error("Failed to get due tasks from HubSpot:", error);
@@ -514,6 +532,47 @@ Task Details:
       return hubspotTasks;
     } catch (error) {
       console.error("Failed to get all due tasks:", error);
+      return [];
+    }
+  }
+
+  // Retrieves only overdue tasks from HubSpot that are past their due date.
+  async getOverdueTasks(): Promise<TaskScheduleData[]> {
+    try {
+      const allTasks = await this.getDueTasksFromHubSpot();
+      const now = Date.now();
+
+      const overdueTasks = allTasks.filter(
+        (task) => task.reminderTimestamp < now
+      );
+
+      console.log(`🚨 Found ${overdueTasks.length} overdue tasks`);
+      return overdueTasks;
+    } catch (error) {
+      console.error("Failed to get overdue tasks:", error);
+      return [];
+    }
+  }
+
+  // Retrieves overdue tasks that haven't been notified yet.
+  async getOverdueTasksNotYetNotified(): Promise<TaskScheduleData[]> {
+    try {
+      const overdueTasks = await this.getOverdueTasks();
+      const notYetNotified: TaskScheduleData[] = [];
+
+      for (const task of overdueTasks) {
+        const alreadyNotified = await this.hasTaskBeenNotified(task.taskId);
+        if (!alreadyNotified) {
+          notYetNotified.push(task);
+        }
+      }
+
+      console.log(
+        `📬 Found ${notYetNotified.length} overdue tasks that need notifications`
+      );
+      return notYetNotified;
+    } catch (error) {
+      console.error("Failed to get overdue tasks not yet notified:", error);
       return [];
     }
   }

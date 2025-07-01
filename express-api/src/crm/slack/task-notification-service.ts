@@ -127,15 +127,39 @@ class TaskNotificationService {
     taskData: TaskScheduleData,
     generatedEmail: GeneratedEmail
   ): Promise<boolean> {
-    const priorityIcon = this.formatPriorityIcon(taskData.priority);
     const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
+
+    // Calculate overdue status
+    const now = Date.now();
+    const isOverdue = taskData.reminderTimestamp < now;
+    const timeDifference = Math.abs(now - taskData.reminderTimestamp);
+    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60));
+    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+
+    let overdueStatus = "";
+    let headerEmoji = "📧";
+
+    // If our service goes down or for any reason we don't catch tasks quickly, we get
+    // stronger ( ⏰ -> ⚠️ -> 🚨) emojis to get the attention of the team.
+    if (isOverdue) {
+      if (daysOverdue >= 7) {
+        overdueStatus = `🚨 CRITICAL: ${daysOverdue} days overdue`;
+        headerEmoji = "🚨";
+      } else if (daysOverdue >= 1) {
+        overdueStatus = `⚠️ URGENT: ${daysOverdue} day(s) overdue`;
+        headerEmoji = "⚠️";
+      } else if (hoursOverdue >= 1) {
+        overdueStatus = `⏰ ${hoursOverdue} hour(s) overdue`;
+        headerEmoji = "⏰";
+      }
+    }
 
     const blocks: any[] = [
       {
         type: "header",
         text: {
           type: "plain_text",
-          text: `${priorityIcon} Task Email Generated`,
+          text: `${headerEmoji} Draft Email${overdueStatus ? ` - ${overdueStatus}` : ""}`,
           emoji: true,
         },
       },
@@ -156,7 +180,7 @@ class TaskNotificationService {
           },
           {
             type: "mrkdwn",
-            text: `*Due:* ${reminderTime}`,
+            text: `*Due:* ${reminderTime}${isOverdue ? ` (${overdueStatus})` : ""}`,
           },
         ],
       },
@@ -167,7 +191,7 @@ class TaskNotificationService {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*📧 Generated Email Subject:*\n${generatedEmail.subject}`,
+          text: `*Email Subject:*\n${generatedEmail.subject}`,
         },
       },
       {
@@ -214,12 +238,14 @@ class TaskNotificationService {
     ];
 
     const message: SlackTaskNotification = {
-      text: `Task Email Generated: ${generatedEmail.subject}`,
+      text: `Task Email Generated: ${generatedEmail.subject}${overdueStatus ? ` (${overdueStatus})` : ""}`,
       blocks,
-      icon_emoji: ":email:",
+      icon_emoji: isOverdue ? ":warning:" : ":email:",
     };
 
-    console.log(`🔍 Sending email notification for task: ${taskData.title}`);
+    console.log(
+      `🔍 Sending email notification for task: ${taskData.title}${overdueStatus ? ` - ${overdueStatus}` : ""}`
+    );
     return await this.sendSlackMessage(message);
   }
 
