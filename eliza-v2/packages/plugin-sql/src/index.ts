@@ -72,16 +72,18 @@ export function createDatabaseAdapter(
       );
     }
     return new PgDatabaseAdapter(agentId, globalSingletons.postgresConnectionManager);
+  } else {
+    throw new Error('No postgresUrl provided');
   }
 
-  const dataDir =
-    config.dataDir ?? path.join(os.homedir(), '.eliza', stringToUuid(process.cwd()), 'pglite');
+  // const dataDir =
+  //   config.dataDir ?? path.join(os.homedir(), '.eliza', stringToUuid(process.cwd()), 'pglite');
 
-  if (!globalSingletons.pgLiteClientManager) {
-    globalSingletons.pgLiteClientManager = new PGliteClientManager({ dataDir });
-  }
+  // if (!globalSingletons.pgLiteClientManager) {
+  //   globalSingletons.pgLiteClientManager = new PGliteClientManager({ dataDir });
+  // }
 
-  return new PgliteDatabaseAdapter(agentId, globalSingletons.pgLiteClientManager);
+  // return new PgliteDatabaseAdapter(agentId, globalSingletons.pgLiteClientManager);
 }
 
 /**

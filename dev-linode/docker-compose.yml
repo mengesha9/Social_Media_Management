@@ -2,7 +2,7 @@ services:
   manager:
     image: magacek/staging-squib:latest
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -12,14 +12,13 @@ services:
     env_file:
       - .env
     environment:
-      - SCRAPER_SECRET=DKJBVKBERFDJB
       - DATABASE_URL=${DATABASE_URL}
       - SERVICE_KEY=${SERVICE_KEY}
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
-      - EXPRESS_SECRET=${EXPRESS_SECRET}
+      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
     deploy:
       resources:
         limits:
@@ -35,7 +34,6 @@ services:
     platform: linux/amd64
   eliza-v2:
     image: magacek/staging-eliza-v2:latest
-    platform: linux/amd64
     stdin_open: true
     tty: true
     env_file:
@@ -64,7 +62,7 @@ services:
   express-api:
     image: magacek/staging-express-api:latest
     ports:
-      - "8082:8081"
+      - "127.0.0.1:8082:8081"
     networks:
       - backend
     env_file:
@@ -73,12 +71,15 @@ services:
       - PORT=8081
       - SUPABASE_URL=${SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
-      - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
+      - EXPRESS_SECRET=${EXPRESS_SECRET}
       - STRIPE_SK=${STRIPE_SK}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - manager
     logging:

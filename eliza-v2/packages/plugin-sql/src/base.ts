@@ -13,29 +13,43 @@ import {
   type World,
   type Log,
   logger,
-  stringToUuid,
   TaskMetadata,
   ChannelType,
   RoomMetadata,
+  MessageExample,
 } from '@elizaos/core';
-import { and, cosineDistance, count, desc, eq, gte, inArray, lte, or, sql, not } from 'drizzle-orm';
 import { v4 } from 'uuid';
 import { DIMENSION_MAP, type EmbeddingDimensionColumn } from './schema/embedding';
-import {
-  agentTable,
-  cacheTable,
-  componentTable,
-  embeddingTable,
-  entityTable,
-  logTable,
-  memoryTable,
-  participantTable,
-  relationshipTable,
-  roomTable,
-  taskTable,
-  worldTable,
-} from './schema/index';
+
 import type { DrizzleDatabase } from './types';
+import {
+  db,
+  eq,
+  inArray,
+  and,
+  cosineDistance,
+  count,
+  desc,
+  gte,
+  lte,
+  or,
+  sql,
+  elizaAgentTable,
+  elizaComponentTable,
+  elizaEntityTable,
+  elizaLogTable,
+  elizaParticipantTable,
+  elizaRelationshipTable,
+  elizaRoomTable,
+  elizaTaskTable,
+  elizaWorldTable,
+  elizaEmbeddingTable,
+  elizaMemoryTable,
+  elizaCacheTable,
+} from '@squib/db';
+import { PgTransaction } from 'drizzle-orm/pg-core';
+import { PostgresJsDatabase, PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
+import { ExtractTablesWithRelations } from 'drizzle-orm';
 
 // Define the metadata type inline since we can't import it
 /**
@@ -64,6 +78,7 @@ import type { DrizzleDatabase } from './types';
  *
  * @template TDrizzleDatabase - The type of Drizzle operations supported by the adapter.
  */
+
 export abstract class BaseDrizzleAdapter<
   TDrizzleDatabase extends DrizzleDatabase,
 > extends DatabaseAdapter<TDrizzleDatabase> {
@@ -172,18 +187,16 @@ export abstract class BaseDrizzleAdapter<
    */
   async ensureEmbeddingDimension(dimension: number) {
     return this.withDatabase(async () => {
-      const existingMemory = await this.db
-        .select({
-          embedding: embeddingTable,
-        })
-        .from(memoryTable)
-        .innerJoin(embeddingTable, eq(embeddingTable.memoryId, memoryTable.id))
-        .where(eq(memoryTable.agentId, this.agentId))
+      const existingMemory = await db
+        .select()
+        .from(elizaMemoryTable)
+        .innerJoin(elizaEmbeddingTable, eq(elizaEmbeddingTable.memoryId, elizaMemoryTable.id))
+        .where(eq(elizaMemoryTable.agentId, this.agentId))
         .limit(1);
 
       if (existingMemory.length > 0) {
-        const usedDimension = Object.entries(DIMENSION_MAP).find(
-          ([_, colName]) => existingMemory[0].embedding[colName] !== null
+        Object.entries(DIMENSION_MAP).find(
+          ([_, colName]) => (existingMemory[0] as any).embeddings[colName] !== null
         );
         // We don't actually need to use usedDimension for now, but it's good to know it's there.
       }
@@ -199,10 +212,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async getAgent(agentId: UUID): Promise<Agent | null> {
     return this.withDatabase(async () => {
-      const rows = await this.db
+      const rows = await db
         .select()
-        .from(agentTable)
-        .where(eq(agentTable.id, agentId))
+        .from(elizaAgentTable)
+        .where(eq(elizaAgentTable.id, agentId))
         .limit(1);
 
       if (rows.length === 0) return null;
@@ -225,13 +238,13 @@ export abstract class BaseDrizzleAdapter<
    */
   async getAgents(): Promise<Partial<Agent>[]> {
     return this.withDatabase(async () => {
-      const rows = await this.db
+      const rows = await db
         .select({
-          id: agentTable.id,
-          name: agentTable.name,
-          bio: agentTable.bio,
+          id: elizaAgentTable.id,
+          name: elizaAgentTable.name,
+          bio: elizaAgentTable.bio,
         })
-        .from(agentTable);
+        .from(elizaAgentTable);
       return rows.map((row) => ({
         ...row,
         id: row.id as UUID,
@@ -248,9 +261,9 @@ export abstract class BaseDrizzleAdapter<
   async createAgent(agent: Agent): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           // Create agent without userId for now to avoid foreign key constraint
-          await tx.insert(agentTable).values({
+          await tx.insert(elizaAgentTable).values({
             ...agent,
             userId: agent.settings?.USER_ID, // Skip user association for now
           });
@@ -283,19 +296,19 @@ export abstract class BaseDrizzleAdapter<
           throw new Error('Agent ID is required for update');
         }
 
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           // Handle settings update if present
           if (agent?.settings) {
-            agent.settings = await this.mergeAgentSettings(tx, agentId, agent.settings);
+            agent.settings = await this.mergeAgentSettings(tx as any, agentId, agent.settings);
           }
 
           await tx
-            .update(agentTable)
+            .update(elizaAgentTable)
             .set({
               ...agent,
-              updatedAt: Date.now(),
+              updatedAt: new Date().getTime() as number,
             })
-            .where(eq(agentTable.id, agentId));
+            .where(eq(elizaAgentTable.id, agentId));
         });
 
         logger.debug('Agent updated successfully:', {
@@ -329,9 +342,9 @@ export abstract class BaseDrizzleAdapter<
   ): Promise<any> {
     // First get the current agent data
     const currentAgent = await tx
-      .select({ settings: agentTable.settings })
-      .from(agentTable)
-      .where(eq(agentTable.id, agentId))
+      .select({ settings: elizaAgentTable.settings })
+      .from(elizaAgentTable)
+      .where(eq(elizaAgentTable.id, agentId as string))
       .limit(1);
 
     const currentSettings =
@@ -423,225 +436,227 @@ export abstract class BaseDrizzleAdapter<
             reject(new Error('Database transaction timeout'));
           }, 30000);
 
-          this.db
-            .transaction(async (tx: DrizzleDatabase) => {
-              try {
-                // Step 1: Find all entities belonging to this agent
-                logger.debug(`[DB] Fetching entities for agent: ${agentId}`);
-                const entities = await tx
-                  .select({ entityId: entityTable.id })
-                  .from(entityTable)
-                  .where(eq(entityTable.agentId, agentId));
+          db.transaction(async (tx) => {
+            try {
+              // Step 1: Find all entities belonging to this agent
+              logger.debug(`[DB] Fetching entities for agent: ${agentId}`);
+              const entities = await tx
+                .select({ entityId: elizaEntityTable.id })
+                .from(elizaEntityTable)
+                .where(eq(elizaEntityTable.agentId, agentId));
 
-                const entityIds = entities.map((e) => e.entityId);
-                logger.debug(
-                  `[DB] Found ${entityIds.length} entities to delete for agent ${agentId}`
-                );
+              const entityIds = entities.map((e) => e.entityId);
+              logger.debug(
+                `[DB] Found ${entityIds.length} entities to delete for agent ${agentId}`
+              );
 
-                // Step 2: Find all rooms for this agent
-                logger.debug(`[DB] Fetching rooms for agent: ${agentId}`);
-                const rooms = await tx
-                  .select({ roomId: roomTable.id })
-                  .from(roomTable)
-                  .where(eq(roomTable.agentId, agentId));
+              // Step 2: Find all rooms for this agent
+              logger.debug(`[DB] Fetching rooms for agent: ${agentId}`);
+              const rooms = await tx
+                .select({ roomId: elizaRoomTable.id })
+                .from(elizaRoomTable)
+                .where(eq(elizaRoomTable.agentId, agentId));
 
-                const roomIds = rooms.map((r) => r.roomId);
-                logger.debug(`[DB] Found ${roomIds.length} rooms for agent ${agentId}`);
+              const roomIds = rooms.map((r) => r.roomId);
+              logger.debug(`[DB] Found ${roomIds.length} rooms for agent ${agentId}`);
 
-                // Delete logs first directly, addressing the foreign key constraint
-                logger.debug(
-                  `[DB] Explicitly deleting ALL logs with matching entityIds and roomIds`
-                );
+              // Delete logs first directly, addressing the foreign key constraint
+              logger.debug(`[DB] Explicitly deleting ALL logs with matching entityIds and roomIds`);
 
-                // Delete logs by entity IDs
-                if (entityIds.length > 0) {
-                  logger.debug(`[DB] Deleting logs for ${entityIds.length} entities (first batch)`);
-                  // Break into smaller batches if there are many entities
-                  const BATCH_SIZE = 50;
-                  for (let i = 0; i < entityIds.length; i += BATCH_SIZE) {
-                    const batch = entityIds.slice(i, i + BATCH_SIZE);
-                    logger.debug(
-                      `[DB] Processing entity logs batch ${i / BATCH_SIZE + 1} with ${batch.length} entities`
-                    );
-                    await tx.delete(logTable).where(inArray(logTable.entityId, batch));
-                  }
-                  logger.debug(`[DB] Entity logs deletion completed successfully`);
+              // Delete logs by entity IDs
+              if (entityIds.length > 0) {
+                logger.debug(`[DB] Deleting logs for ${entityIds.length} entities (first batch)`);
+                // Break into smaller batches if there are many entities
+                const BATCH_SIZE = 50;
+                for (let i = 0; i < entityIds.length; i += BATCH_SIZE) {
+                  const batch = entityIds.slice(i, i + BATCH_SIZE);
+                  logger.debug(
+                    `[DB] Processing entity logs batch ${i / BATCH_SIZE + 1} with ${batch.length} entities`
+                  );
+                  await tx.delete(elizaLogTable).where(inArray(elizaLogTable.entityId, batch));
                 }
-
-                // Delete logs by room IDs
-                if (roomIds.length > 0) {
-                  logger.debug(`[DB] Deleting logs for ${roomIds.length} rooms (first batch)`);
-                  // Break into smaller batches if there are many rooms
-                  const BATCH_SIZE = 50;
-                  for (let i = 0; i < roomIds.length; i += BATCH_SIZE) {
-                    const batch = roomIds.slice(i, i + BATCH_SIZE);
-                    logger.debug(
-                      `[DB] Processing room logs batch ${i / BATCH_SIZE + 1} with ${batch.length} rooms`
-                    );
-                    await tx.delete(logTable).where(inArray(logTable.roomId, batch));
-                  }
-                  logger.debug(`[DB] Room logs deletion completed successfully`);
-                }
-
-                // Step 3: Find memories that belong to entities
-                let memoryIds: UUID[] = [];
-                if (entityIds.length > 0) {
-                  logger.debug(`[DB] Finding memories belonging to entities`);
-                  const memories = await tx
-                    .select({ id: memoryTable.id })
-                    .from(memoryTable)
-                    .where(inArray(memoryTable.entityId, entityIds));
-
-                  memoryIds = memories.map((m) => m.id as UUID);
-                  logger.debug(`[DB] Found ${memoryIds.length} memories belonging to entities`);
-                }
-
-                // Step 4: Find memories that belong to the agent
-                logger.debug(`[DB] Finding memories belonging to agent directly`);
-                const agentMemories = await tx
-                  .select({ id: memoryTable.id })
-                  .from(memoryTable)
-                  .where(eq(memoryTable.agentId, agentId));
-
-                memoryIds = [...memoryIds, ...agentMemories.map((m) => m.id as UUID)];
-                logger.debug(`[DB] Found total of ${memoryIds.length} memories to delete`);
-
-                // Step 5: Find memories that belong to the rooms
-                if (roomIds.length > 0) {
-                  logger.debug(`[DB] Finding memories belonging to rooms`);
-                  const roomMemories = await tx
-                    .select({ id: memoryTable.id })
-                    .from(memoryTable)
-                    .where(inArray(memoryTable.roomId, roomIds));
-
-                  memoryIds = [...memoryIds, ...roomMemories.map((m) => m.id as UUID)];
-                  logger.debug(`[DB] Updated total to ${memoryIds.length} memories to delete`);
-                }
-
-                // Step 6: Delete embeddings for memories
-                if (memoryIds.length > 0) {
-                  logger.debug(`[DB] Deleting embeddings for ${memoryIds.length} memories`);
-                  // Delete in smaller batches if there are many memories
-                  const BATCH_SIZE = 100;
-                  for (let i = 0; i < memoryIds.length; i += BATCH_SIZE) {
-                    const batch = memoryIds.slice(i, i + BATCH_SIZE);
-                    await tx.delete(embeddingTable).where(inArray(embeddingTable.memoryId, batch));
-                  }
-                  logger.debug(`[DB] Embeddings deleted successfully`);
-                }
-
-                // Step 7: Delete memories
-                if (memoryIds.length > 0) {
-                  logger.debug(`[DB] Deleting ${memoryIds.length} memories`);
-                  // Delete in smaller batches if there are many memories
-                  const BATCH_SIZE = 100;
-                  for (let i = 0; i < memoryIds.length; i += BATCH_SIZE) {
-                    const batch = memoryIds.slice(i, i + BATCH_SIZE);
-                    await tx.delete(memoryTable).where(inArray(memoryTable.id, batch));
-                  }
-                  logger.debug(`[DB] Memories deleted successfully`);
-                }
-
-                // Step 8: Delete components for entities
-                if (entityIds.length > 0) {
-                  logger.debug(`[DB] Deleting components for entities`);
-                  await tx
-                    .delete(componentTable)
-                    .where(inArray(componentTable.entityId, entityIds));
-                  logger.debug(`[DB] Components deleted successfully`);
-                }
-
-                // Step 9: Delete source entity references in components
-                if (entityIds.length > 0) {
-                  logger.debug(`[DB] Deleting source entity references in components`);
-                  await tx
-                    .delete(componentTable)
-                    .where(inArray(componentTable.sourceEntityId, entityIds));
-                  logger.debug(`[DB] Source entity references deleted successfully`);
-                }
-
-                // Step 10: Delete participations for rooms
-                if (roomIds.length > 0) {
-                  logger.debug(`[DB] Deleting participations for rooms`);
-                  await tx
-                    .delete(participantTable)
-                    .where(inArray(participantTable.roomId, roomIds));
-                  logger.debug(`[DB] Participations deleted for rooms`);
-                }
-
-                // Step 11: Delete agent-related participations
-                logger.debug(`[DB] Deleting agent participations`);
-                await tx.delete(participantTable).where(eq(participantTable.agentId, agentId));
-                logger.debug(`[DB] Agent participations deleted`);
-
-                // Step 12: Delete rooms
-                if (roomIds.length > 0) {
-                  logger.debug(`[DB] Deleting rooms`);
-                  await tx.delete(roomTable).where(inArray(roomTable.id, roomIds));
-                  logger.debug(`[DB] Rooms deleted successfully`);
-                }
-
-                // Step 13: Delete cache entries
-                logger.debug(`[DB] Deleting cache entries`);
-                await tx.delete(cacheTable).where(eq(cacheTable.agentId, agentId));
-                logger.debug(`[DB] Cache entries deleted successfully`);
-
-                // Step 14: Delete relationships
-                logger.debug(`[DB] Deleting relationships`);
-                // First delete where source entity is from this agent
-                if (entityIds.length > 0) {
-                  await tx
-                    .delete(relationshipTable)
-                    .where(inArray(relationshipTable.sourceEntityId, entityIds));
-                  // Then delete where target entity is from this agent
-                  await tx
-                    .delete(relationshipTable)
-                    .where(inArray(relationshipTable.targetEntityId, entityIds));
-                }
-                // Finally, delete by agent ID
-                await tx.delete(relationshipTable).where(eq(relationshipTable.agentId, agentId));
-                logger.debug(`[DB] Relationships deleted successfully`);
-
-                // Step 15: Delete entities
-                if (entityIds.length > 0) {
-                  logger.debug(`[DB] Deleting entities`);
-                  await tx.delete(entityTable).where(eq(entityTable.agentId, agentId));
-                  logger.debug(`[DB] Entities deleted successfully`);
-                }
-
-                // Step 16: Handle world references
-                logger.debug(`[DB] Checking for world references`);
-                const worlds = await tx
-                  .select({ id: worldTable.id })
-                  .from(worldTable)
-                  .where(eq(worldTable.agentId, agentId));
-
-                if (worlds.length > 0) {
-                  const worldIds = worlds.map((w) => w.id);
-                  logger.debug(`[DB] Found ${worldIds.length} worlds to delete`);
-
-                  // Step 17: Delete worlds
-                  await tx.delete(worldTable).where(inArray(worldTable.id, worldIds));
-                  logger.debug(`[DB] Worlds deleted successfully`);
-                } else {
-                  logger.debug(`[DB] No worlds found for this agent`);
-                }
-
-                // Step 18: Finally, delete the agent
-                logger.debug(`[DB] Deleting agent ${agentId}`);
-                await tx.delete(agentTable).where(eq(agentTable.id, agentId));
-                logger.debug(`[DB] Agent deleted successfully`);
-
-                resolve(true);
-              } catch (error) {
-                logger.error(`[DB] Error in transaction:`, error);
-                reject(error);
+                logger.debug(`[DB] Entity logs deletion completed successfully`);
               }
-            })
-            .catch((transactionError) => {
-              clearTimeout(timeoutId);
-              reject(transactionError);
-            });
+
+              // Delete logs by room IDs
+              if (roomIds.length > 0) {
+                logger.debug(`[DB] Deleting logs for ${roomIds.length} rooms (first batch)`);
+                // Break into smaller batches if there are many rooms
+                const BATCH_SIZE = 50;
+                for (let i = 0; i < roomIds.length; i += BATCH_SIZE) {
+                  const batch = roomIds.slice(i, i + BATCH_SIZE);
+                  logger.debug(
+                    `[DB] Processing room logs batch ${i / BATCH_SIZE + 1} with ${batch.length} rooms`
+                  );
+                  await tx.delete(elizaLogTable).where(inArray(elizaLogTable.roomId, batch));
+                }
+                logger.debug(`[DB] Room logs deletion completed successfully`);
+              }
+
+              // Step 3: Find memories that belong to entities
+              let memoryIds: UUID[] = [];
+              if (entityIds.length > 0) {
+                logger.debug(`[DB] Finding memories belonging to entities`);
+                const memories = await tx
+                  .select({ id: elizaMemoryTable.id })
+                  .from(elizaMemoryTable)
+                  .where(inArray(elizaMemoryTable.entityId, entityIds));
+
+                memoryIds = memories.map((m) => m.id as UUID);
+                logger.debug(`[DB] Found ${memoryIds.length} memories belonging to entities`);
+              }
+
+              // Step 4: Find memories that belong to the agent
+              logger.debug(`[DB] Finding memories belonging to agent directly`);
+              const agentMemories = await tx
+                .select({ id: elizaMemoryTable.id })
+                .from(elizaMemoryTable)
+                .where(eq(elizaMemoryTable.agentId, agentId));
+
+              memoryIds = [...memoryIds, ...agentMemories.map((m) => m.id as UUID)];
+              logger.debug(`[DB] Found total of ${memoryIds.length} memories to delete`);
+
+              // Step 5: Find memories that belong to the rooms
+              if (roomIds.length > 0) {
+                logger.debug(`[DB] Finding memories belonging to rooms`);
+                const roomMemories = await tx
+                  .select({ id: elizaMemoryTable.id })
+                  .from(elizaMemoryTable)
+                  .where(inArray(elizaMemoryTable.roomId, roomIds));
+
+                memoryIds = [...memoryIds, ...roomMemories.map((m) => m.id as UUID)];
+                logger.debug(`[DB] Updated total to ${memoryIds.length} memories to delete`);
+              }
+
+              // Step 6: Delete embeddings for memories
+              if (memoryIds.length > 0) {
+                logger.debug(`[DB] Deleting embeddings for ${memoryIds.length} memories`);
+                // Delete in smaller batches if there are many memories
+                const BATCH_SIZE = 100;
+                for (let i = 0; i < memoryIds.length; i += BATCH_SIZE) {
+                  const batch = memoryIds.slice(i, i + BATCH_SIZE);
+                  await tx
+                    .delete(elizaEmbeddingTable)
+                    .where(inArray(elizaEmbeddingTable.memoryId, batch));
+                }
+                logger.debug(`[DB] Embeddings deleted successfully`);
+              }
+
+              // Step 7: Delete memories
+              if (memoryIds.length > 0) {
+                logger.debug(`[DB] Deleting ${memoryIds.length} memories`);
+                // Delete in smaller batches if there are many memories
+                const BATCH_SIZE = 100;
+                for (let i = 0; i < memoryIds.length; i += BATCH_SIZE) {
+                  const batch = memoryIds.slice(i, i + BATCH_SIZE);
+                  await tx.delete(elizaMemoryTable).where(inArray(elizaMemoryTable.id, batch));
+                }
+                logger.debug(`[DB] Memories deleted successfully`);
+              }
+
+              // Step 8: Delete components for entities
+              if (entityIds.length > 0) {
+                logger.debug(`[DB] Deleting components for entities`);
+                await tx
+                  .delete(elizaComponentTable)
+                  .where(inArray(elizaComponentTable.entityId, entityIds));
+                logger.debug(`[DB] Components deleted successfully`);
+              }
+
+              // Step 9: Delete source entity references in components
+              if (entityIds.length > 0) {
+                logger.debug(`[DB] Deleting source entity references in components`);
+                await tx
+                  .delete(elizaComponentTable)
+                  .where(inArray(elizaComponentTable.sourceEntityId, entityIds));
+                logger.debug(`[DB] Source entity references deleted successfully`);
+              }
+
+              // Step 10: Delete participations for rooms
+              if (roomIds.length > 0) {
+                logger.debug(`[DB] Deleting participations for rooms`);
+                await tx
+                  .delete(elizaParticipantTable)
+                  .where(inArray(elizaParticipantTable.roomId, roomIds));
+                logger.debug(`[DB] Participations deleted for rooms`);
+              }
+
+              // Step 11: Delete agent-related participations
+              logger.debug(`[DB] Deleting agent participations`);
+              await tx
+                .delete(elizaParticipantTable)
+                .where(eq(elizaParticipantTable.agentId, agentId));
+              logger.debug(`[DB] Agent participations deleted`);
+
+              // Step 12: Delete rooms
+              if (roomIds.length > 0) {
+                logger.debug(`[DB] Deleting rooms`);
+                await tx.delete(elizaRoomTable).where(inArray(elizaRoomTable.id, roomIds));
+                logger.debug(`[DB] Rooms deleted successfully`);
+              }
+
+              // Step 13: Delete cache entries
+              logger.debug(`[DB] Deleting cache entries`);
+              await tx.delete(elizaCacheTable).where(eq(elizaCacheTable.agentId, agentId));
+              logger.debug(`[DB] Cache entries deleted successfully`);
+
+              // Step 14: Delete relationships
+              logger.debug(`[DB] Deleting relationships`);
+              // First delete where source entity is from this agent
+              if (entityIds.length > 0) {
+                await tx
+                  .delete(elizaRelationshipTable)
+                  .where(inArray(elizaRelationshipTable.sourceEntityId, entityIds));
+                // Then delete where target entity is from this agent
+                await tx
+                  .delete(elizaRelationshipTable)
+                  .where(inArray(elizaRelationshipTable.targetEntityId, entityIds));
+              }
+              // Finally, delete by agent ID
+              await tx
+                .delete(elizaRelationshipTable)
+                .where(eq(elizaRelationshipTable.agentId, agentId));
+              logger.debug(`[DB] Relationships deleted successfully`);
+
+              // Step 15: Delete entities
+              if (entityIds.length > 0) {
+                logger.debug(`[DB] Deleting entities`);
+                await tx.delete(elizaEntityTable).where(eq(elizaEntityTable.agentId, agentId));
+                logger.debug(`[DB] Entities deleted successfully`);
+              }
+
+              // Step 16: Handle world references
+              logger.debug(`[DB] Checking for world references`);
+              const worlds = await tx
+                .select({ id: elizaWorldTable.id })
+                .from(elizaWorldTable)
+                .where(eq(elizaWorldTable.agentId, agentId));
+
+              if (worlds.length > 0) {
+                const worldIds = worlds.map((w) => w.id);
+                logger.debug(`[DB] Found ${worldIds.length} worlds to delete`);
+
+                // Step 17: Delete worlds
+                await tx.delete(elizaWorldTable).where(inArray(elizaWorldTable.id, worldIds));
+                logger.debug(`[DB] Worlds deleted successfully`);
+              } else {
+                logger.debug(`[DB] No worlds found for this agent`);
+              }
+
+              // Step 18: Finally, delete the agent
+              logger.debug(`[DB] Deleting agent ${agentId}`);
+              await tx.delete(elizaAgentTable).where(eq(elizaAgentTable.id, agentId));
+              logger.debug(`[DB] Agent deleted successfully`);
+
+              resolve(true);
+            } catch (error) {
+              logger.error(`[DB] Error in transaction:`, error);
+              reject(error);
+            }
+          }).catch((transactionError) => {
+            clearTimeout(timeoutId);
+            reject(transactionError);
+          });
         });
 
         await deletePromise;
@@ -669,7 +684,7 @@ export abstract class BaseDrizzleAdapter<
   async countAgents(): Promise<number> {
     return this.withDatabase(async () => {
       try {
-        const result = await this.db.select({ count: count() }).from(agentTable);
+        const result = await db.select({ count: count() }).from(elizaAgentTable);
 
         return result[0]?.count || 0;
       } catch (error) {
@@ -689,7 +704,7 @@ export abstract class BaseDrizzleAdapter<
   async cleanupAgents(): Promise<void> {
     return this.withDatabase(async () => {
       try {
-        await this.db.delete(agentTable);
+        await db.delete(elizaAgentTable);
         logger.success('Successfully cleaned up agent table');
       } catch (error) {
         logger.error('Error cleaning up agent table:', {
@@ -707,14 +722,14 @@ export abstract class BaseDrizzleAdapter<
    */
   async getEntityById(entityId: UUID): Promise<Entity | null> {
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select({
-          entity: entityTable,
-          components: componentTable,
+          entity: elizaEntityTable,
+          components: elizaComponentTable,
         })
-        .from(entityTable)
-        .leftJoin(componentTable, eq(componentTable.entityId, entityTable.id))
-        .where(eq(entityTable.id, entityId))
+        .from(elizaEntityTable)
+        .leftJoin(elizaComponentTable, eq(elizaComponentTable.entityId, elizaEntityTable.id))
+        .where(eq(elizaEntityTable.id, entityId))
         .limit(1);
 
       if (result.length === 0) return null;
@@ -742,22 +757,25 @@ export abstract class BaseDrizzleAdapter<
    */
   async getEntitiesForRoom(roomId: UUID, includeComponents?: boolean): Promise<Entity[]> {
     return this.withDatabase(async () => {
-      const query = this.db
+      const query = db
         .select({
-          entity: entityTable,
-          ...(includeComponents && { components: componentTable }),
+          entity: elizaEntityTable,
+          ...(includeComponents && { components: elizaComponentTable }),
         })
-        .from(participantTable)
+        .from(elizaParticipantTable)
         .leftJoin(
-          entityTable,
-          and(eq(participantTable.entityId, entityTable.id), eq(entityTable.agentId, this.agentId))
+          elizaEntityTable,
+          and(
+            eq(elizaParticipantTable.entityId, elizaEntityTable.id),
+            eq(elizaEntityTable.agentId, this.agentId)
+          )
         );
 
       if (includeComponents) {
-        query.leftJoin(componentTable, eq(componentTable.entityId, entityTable.id));
+        query.leftJoin(elizaComponentTable, eq(elizaComponentTable.entityId, elizaEntityTable.id));
       }
 
-      const result = await query.where(eq(participantTable.roomId, roomId));
+      const result = await query.where(eq(elizaParticipantTable.roomId, roomId));
 
       // Group components by entity if includeComponents is true
       const entitiesByIdMap = new Map<UUID, Entity>();
@@ -800,16 +818,19 @@ export abstract class BaseDrizzleAdapter<
   async createEntity(entity: Entity): Promise<Entity | null> {
     return this.withDatabase(async () => {
       try {
-        return await this.db.transaction(async (tx) => {
+        return await db.transaction(async (tx) => {
           // Insert the entity
-          await tx.insert(entityTable).values(entity);
+          await tx.insert(elizaEntityTable).values(entity);
 
           // Immediately verify the entity was created by retrieving it within the same transaction
           const result = await tx
             .select()
-            .from(entityTable)
+            .from(elizaEntityTable)
             .where(
-              and(eq(entityTable.id, entity.id as UUID), eq(entityTable.agentId, entity.agentId))
+              and(
+                eq(elizaEntityTable.id, entity.id as UUID),
+                eq(elizaEntityTable.agentId, entity.agentId)
+              )
             )
             .limit(1);
 
@@ -880,10 +901,15 @@ export abstract class BaseDrizzleAdapter<
    */
   async updateEntity(entity: Entity): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db
-        .update(entityTable)
+      await db
+        .update(elizaEntityTable)
         .set(entity)
-        .where(and(eq(entityTable.id, entity.id as UUID), eq(entityTable.agentId, entity.agentId)));
+        .where(
+          and(
+            eq(elizaEntityTable.id, entity.id as UUID),
+            eq(elizaEntityTable.agentId, entity.agentId)
+          )
+        );
     });
   }
 
@@ -894,19 +920,22 @@ export abstract class BaseDrizzleAdapter<
     sourceEntityId?: UUID
   ): Promise<Component | null> {
     return this.withDatabase(async () => {
-      const conditions = [eq(componentTable.entityId, entityId), eq(componentTable.type, type)];
+      const conditions = [
+        eq(elizaComponentTable.entityId, entityId),
+        eq(elizaComponentTable.type, type),
+      ];
 
       if (worldId) {
-        conditions.push(eq(componentTable.worldId, worldId));
+        conditions.push(eq(elizaComponentTable.worldId, worldId));
       }
 
       if (sourceEntityId) {
-        conditions.push(eq(componentTable.sourceEntityId, sourceEntityId));
+        conditions.push(eq(elizaComponentTable.sourceEntityId, sourceEntityId));
       }
 
-      const result = await this.db
+      const result = await db
         .select()
-        .from(componentTable)
+        .from(elizaComponentTable)
         .where(and(...conditions));
 
       if (result.length === 0) return null;
@@ -935,29 +964,29 @@ export abstract class BaseDrizzleAdapter<
    */
   async getComponents(entityId: UUID, worldId?: UUID, sourceEntityId?: UUID): Promise<Component[]> {
     return this.withDatabase(async () => {
-      const conditions = [eq(componentTable.entityId, entityId)];
+      const conditions = [eq(elizaComponentTable.entityId, entityId)];
 
       if (worldId) {
-        conditions.push(eq(componentTable.worldId, worldId));
+        conditions.push(eq(elizaComponentTable.worldId, worldId));
       }
 
       if (sourceEntityId) {
-        conditions.push(eq(componentTable.sourceEntityId, sourceEntityId));
+        conditions.push(eq(elizaComponentTable.sourceEntityId, sourceEntityId));
       }
 
-      const result = await this.db
+      const result = await db
         .select({
-          id: componentTable.id,
-          entityId: componentTable.entityId,
-          type: componentTable.type,
-          data: componentTable.data,
-          worldId: componentTable.worldId,
-          agentId: componentTable.agentId,
-          roomId: componentTable.roomId,
-          sourceEntityId: componentTable.sourceEntityId,
-          createdAt: componentTable.createdAt,
+          id: elizaComponentTable.id,
+          entityId: elizaComponentTable.entityId,
+          type: elizaComponentTable.type,
+          data: elizaComponentTable.data,
+          worldId: elizaComponentTable.worldId,
+          agentId: elizaComponentTable.agentId,
+          roomId: elizaComponentTable.roomId,
+          sourceEntityId: elizaComponentTable.sourceEntityId,
+          createdAt: elizaComponentTable.createdAt,
         })
-        .from(componentTable)
+        .from(elizaComponentTable)
         .where(and(...conditions));
 
       if (result.length === 0) return [];
@@ -984,7 +1013,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async createComponent(component: Component): Promise<boolean> {
     return this.withDatabase(async () => {
-      await this.db.insert(componentTable).values(component);
+      await db.insert(elizaComponentTable).values(component);
       return true;
     });
   }
@@ -996,10 +1025,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async updateComponent(component: Component): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db
-        .update(componentTable)
+      await db
+        .update(elizaComponentTable)
         .set(component)
-        .where(eq(componentTable.id, component.id));
+        .where(eq(elizaComponentTable.id, component.id));
     });
   }
 
@@ -1010,7 +1039,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async deleteComponent(componentId: UUID): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.delete(componentTable).where(eq(componentTable.id, componentId));
+      await db.delete(elizaComponentTable).where(eq(elizaComponentTable.id, componentId));
     });
   }
 
@@ -1044,56 +1073,56 @@ export abstract class BaseDrizzleAdapter<
     //   throw new Error('roomId, entityId, agentId, or worldId is required');
 
     return this.withDatabase(async () => {
-      const conditions = [eq(memoryTable.type, tableName)];
+      const conditions = [eq(elizaMemoryTable.type, tableName)];
 
       if (start) {
-        conditions.push(gte(memoryTable.createdAt, start));
+        conditions.push(gte(elizaMemoryTable.createdAt, start));
       }
 
       if (entityId) {
-        conditions.push(eq(memoryTable.entityId, entityId));
+        conditions.push(eq(elizaMemoryTable.entityId, entityId));
       }
 
       if (roomId) {
-        conditions.push(eq(memoryTable.roomId, roomId));
+        conditions.push(eq(elizaMemoryTable.roomId, roomId));
       }
 
       // Add worldId condition
       if (worldId) {
-        conditions.push(eq(memoryTable.worldId, worldId));
+        conditions.push(eq(elizaMemoryTable.worldId, worldId));
       }
 
       if (end) {
-        conditions.push(lte(memoryTable.createdAt, end));
+        conditions.push(lte(elizaMemoryTable.createdAt, end));
       }
 
       if (unique) {
-        conditions.push(eq(memoryTable.unique, true));
+        conditions.push(eq(elizaMemoryTable.unique, true));
       }
 
       if (agentId) {
-        conditions.push(eq(memoryTable.agentId, agentId));
+        conditions.push(eq(elizaMemoryTable.agentId, agentId));
       }
 
-      const query = this.db
+      const query = db
         .select({
           memory: {
-            id: memoryTable.id,
-            type: memoryTable.type,
-            createdAt: memoryTable.createdAt,
-            content: memoryTable.content,
-            entityId: memoryTable.entityId,
-            agentId: memoryTable.agentId,
-            roomId: memoryTable.roomId,
-            unique: memoryTable.unique,
-            metadata: memoryTable.metadata,
+            id: elizaMemoryTable.id,
+            type: elizaMemoryTable.type,
+            createdAt: elizaMemoryTable.createdAt,
+            content: elizaMemoryTable.content,
+            entityId: elizaMemoryTable.entityId,
+            agentId: elizaMemoryTable.agentId,
+            roomId: elizaMemoryTable.roomId,
+            unique: elizaMemoryTable.unique,
+            metadata: elizaMemoryTable.metadata,
           },
-          embedding: embeddingTable[this.embeddingDimension],
+          embedding: elizaEmbeddingTable[this.embeddingDimension],
         })
-        .from(memoryTable)
-        .leftJoin(embeddingTable, eq(embeddingTable.memoryId, memoryTable.id))
+        .from(elizaMemoryTable)
+        .leftJoin(elizaEmbeddingTable, eq(elizaEmbeddingTable.memoryId, elizaMemoryTable.id))
         .where(and(...conditions))
-        .orderBy(desc(memoryTable.createdAt));
+        .orderBy(desc(elizaMemoryTable.createdAt));
 
       const rows = params.count ? await query.limit(params.count) : await query;
 
@@ -1132,27 +1161,27 @@ export abstract class BaseDrizzleAdapter<
       if (params.roomIds.length === 0) return [];
 
       const conditions = [
-        eq(memoryTable.type, params.tableName),
-        inArray(memoryTable.roomId, params.roomIds),
+        eq(elizaMemoryTable.type, params.tableName),
+        inArray(elizaMemoryTable.roomId, params.roomIds),
       ];
 
-      conditions.push(eq(memoryTable.agentId, this.agentId));
+      conditions.push(eq(elizaMemoryTable.agentId, this.agentId));
 
-      const query = this.db
+      const query = db
         .select({
-          id: memoryTable.id,
-          type: memoryTable.type,
-          createdAt: memoryTable.createdAt,
-          content: memoryTable.content,
-          entityId: memoryTable.entityId,
-          agentId: memoryTable.agentId,
-          roomId: memoryTable.roomId,
-          unique: memoryTable.unique,
-          metadata: memoryTable.metadata,
+          id: elizaMemoryTable.id,
+          type: elizaMemoryTable.type,
+          createdAt: elizaMemoryTable.createdAt,
+          content: elizaMemoryTable.content,
+          entityId: elizaMemoryTable.entityId,
+          agentId: elizaMemoryTable.agentId,
+          roomId: elizaMemoryTable.roomId,
+          unique: elizaMemoryTable.unique,
+          metadata: elizaMemoryTable.metadata,
         })
-        .from(memoryTable)
+        .from(elizaMemoryTable)
         .where(and(...conditions))
-        .orderBy(desc(memoryTable.createdAt));
+        .orderBy(desc(elizaMemoryTable.createdAt));
 
       const rows = params.limit ? await query.limit(params.limit) : await query;
 
@@ -1176,14 +1205,14 @@ export abstract class BaseDrizzleAdapter<
    */
   async getMemoryById(id: UUID): Promise<Memory | null> {
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select({
-          memory: memoryTable,
-          embedding: embeddingTable[this.embeddingDimension],
+          memory: elizaMemoryTable,
+          embedding: elizaEmbeddingTable[this.embeddingDimension],
         })
-        .from(memoryTable)
-        .leftJoin(embeddingTable, eq(memoryTable.id, embeddingTable.memoryId))
-        .where(eq(memoryTable.id, id))
+        .from(elizaMemoryTable)
+        .leftJoin(elizaEmbeddingTable, eq(elizaMemoryTable.id, elizaEmbeddingTable.memoryId))
+        .where(eq(elizaMemoryTable.id, id))
         .limit(1);
 
       if (result.length === 0) return null;
@@ -1217,21 +1246,21 @@ export abstract class BaseDrizzleAdapter<
     return this.withDatabase(async () => {
       if (memoryIds.length === 0) return [];
 
-      const conditions = [inArray(memoryTable.id, memoryIds)];
+      const conditions = [inArray(elizaMemoryTable.id, memoryIds)];
 
       if (tableName) {
-        conditions.push(eq(memoryTable.type, tableName));
+        conditions.push(eq(elizaMemoryTable.type, tableName));
       }
 
-      const rows = await this.db
+      const rows = await db
         .select({
-          memory: memoryTable,
-          embedding: embeddingTable[this.embeddingDimension],
+          memory: elizaMemoryTable,
+          embedding: elizaEmbeddingTable[this.embeddingDimension],
         })
-        .from(memoryTable)
-        .leftJoin(embeddingTable, eq(embeddingTable.memoryId, memoryTable.id))
+        .from(elizaMemoryTable)
+        .leftJoin(elizaEmbeddingTable, eq(elizaEmbeddingTable.memoryId, elizaMemoryTable.id))
         .where(and(...conditions))
-        .orderBy(desc(memoryTable.createdAt));
+        .orderBy(desc(elizaMemoryTable.createdAt));
 
       return rows.map((row) => ({
         id: row.memory.id as UUID,
@@ -1271,7 +1300,7 @@ export abstract class BaseDrizzleAdapter<
   }): Promise<{ embedding: number[]; levenshtein_score: number }[]> {
     return this.withDatabase(async () => {
       try {
-        const results = await this.db.execute<{
+        const results = await db.execute<{
           embedding: number[];
           levenshtein_score: number;
         }>(sql`
@@ -1362,8 +1391,8 @@ export abstract class BaseDrizzleAdapter<
         // This ensures any problematic characters are properly escaped during JSON serialization
         const jsonString = JSON.stringify(sanitizedBody);
 
-        await this.db.transaction(async (tx) => {
-          await tx.insert(logTable).values({
+        await db.transaction(async (tx) => {
+          await tx.insert(elizaLogTable).values({
             body: sql`${jsonString}::jsonb`,
             entityId: params.entityId,
             roomId: params.roomId,
@@ -1444,17 +1473,17 @@ export abstract class BaseDrizzleAdapter<
   }): Promise<Log[]> {
     const { entityId, roomId, type, count, offset } = params;
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select()
-        .from(logTable)
+        .from(elizaLogTable)
         .where(
           and(
-            eq(logTable.entityId, entityId),
-            roomId ? eq(logTable.roomId, roomId) : undefined,
-            type ? eq(logTable.type, type) : undefined
+            eq(elizaLogTable.entityId, entityId),
+            roomId ? eq(elizaLogTable.roomId, roomId) : undefined,
+            type ? eq(elizaLogTable.type, type) : undefined
           )
         )
-        .orderBy(desc(logTable.createdAt))
+        .orderBy(desc(elizaLogTable.createdAt))
         .limit(count ?? 10)
         .offset(offset ?? 0);
 
@@ -1480,7 +1509,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async deleteLog(logId: UUID): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.delete(logTable).where(eq(logTable.id, logId));
+      await db.delete(elizaLogTable).where(eq(elizaLogTable.id, logId));
     });
   }
 
@@ -1550,41 +1579,41 @@ export abstract class BaseDrizzleAdapter<
       const cleanVector = embedding.map((n) => (Number.isFinite(n) ? Number(n.toFixed(6)) : 0));
 
       const similarity = sql<number>`1 - (${cosineDistance(
-        embeddingTable[this.embeddingDimension],
+        elizaEmbeddingTable[this.embeddingDimension],
         cleanVector
       )})`;
 
-      const conditions = [eq(memoryTable.type, params.tableName)];
+      const conditions = [eq(elizaMemoryTable.type, params.tableName)];
 
       if (params.unique) {
-        conditions.push(eq(memoryTable.unique, true));
+        conditions.push(eq(elizaMemoryTable.unique, true));
       }
 
-      conditions.push(eq(memoryTable.agentId, this.agentId));
+      conditions.push(eq(elizaMemoryTable.agentId, this.agentId));
 
       // Add filters based on direct params
       if (params.roomId) {
-        conditions.push(eq(memoryTable.roomId, params.roomId));
+        conditions.push(eq(elizaMemoryTable.roomId, params.roomId));
       }
       if (params.worldId) {
-        conditions.push(eq(memoryTable.worldId, params.worldId));
+        conditions.push(eq(elizaMemoryTable.worldId, params.worldId));
       }
       if (params.entityId) {
-        conditions.push(eq(memoryTable.entityId, params.entityId));
+        conditions.push(eq(elizaMemoryTable.entityId, params.entityId));
       }
 
       if (params.match_threshold) {
         conditions.push(gte(similarity, params.match_threshold));
       }
 
-      const results = await this.db
+      const results = await db
         .select({
-          memory: memoryTable,
+          memory: elizaMemoryTable,
           similarity,
-          embedding: embeddingTable[this.embeddingDimension],
+          embedding: elizaEmbeddingTable[this.embeddingDimension],
         })
-        .from(embeddingTable)
-        .innerJoin(memoryTable, eq(memoryTable.id, embeddingTable.memoryId))
+        .from(elizaEmbeddingTable)
+        .innerJoin(elizaMemoryTable, eq(elizaMemoryTable.id, elizaEmbeddingTable.memoryId))
         .where(and(...conditions))
         .orderBy(desc(similarity))
         .limit(params.count ?? 10);
@@ -1739,12 +1768,12 @@ export abstract class BaseDrizzleAdapter<
     }
 
     try {
-      await this.db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         // Safely convert to a string then to jsonb, this prevents the type error
         const contentStr = JSON.stringify(contentToInsert);
         const metadataStr = JSON.stringify(memory.metadata || {});
 
-        await tx.insert(memoryTable).values([
+        await tx.insert(elizaMemoryTable).values([
           {
             id: memoryId,
             type: tableName,
@@ -1772,7 +1801,7 @@ export abstract class BaseDrizzleAdapter<
 
           embeddingValues[this.embeddingDimension] = cleanVector;
 
-          await tx.insert(embeddingTable).values([embeddingValues]);
+          await tx.insert(elizaEmbeddingTable).values([embeddingValues]);
         }
       });
     } catch (error) {
@@ -1783,7 +1812,7 @@ export abstract class BaseDrizzleAdapter<
       });
 
       // If it fails due to foreign key constraints, try with the agent ID as entity ID
-      if (error.message?.includes('foreign key constraint')) {
+      if (error instanceof Error && error.message?.includes('foreign key constraint')) {
         logger.warn(`Attempting to save memory with agent as entity instead`, {
           originalEntityId: memory.entityId,
           newEntityId: this.agentId,
@@ -1792,14 +1821,14 @@ export abstract class BaseDrizzleAdapter<
 
         try {
           // Create the memory with the agent as the entity instead
-          await this.db.transaction(async (tx) => {
+          await db.transaction(async (tx) => {
             const contentStr = JSON.stringify(contentToInsert);
             const metadataStr = JSON.stringify({
               ...memory.metadata,
               original_entity_id: memory.entityId, // Store original entity ID in metadata
             });
 
-            await tx.insert(memoryTable).values([
+            await tx.insert(elizaMemoryTable).values([
               {
                 id: memoryId,
                 type: tableName,
@@ -1827,7 +1856,7 @@ export abstract class BaseDrizzleAdapter<
 
               embeddingValues[this.embeddingDimension] = cleanVector;
 
-              await tx.insert(embeddingTable).values([embeddingValues]);
+              await tx.insert(elizaEmbeddingTable).values([embeddingValues]);
             }
           });
 
@@ -1862,27 +1891,27 @@ export abstract class BaseDrizzleAdapter<
           hasEmbedding: !!memory.embedding,
         });
 
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           // Update memory content if provided
           if (memory.content) {
             const contentToUpdate =
               typeof memory.content === 'string' ? JSON.parse(memory.content) : memory.content;
 
             await tx
-              .update(memoryTable)
+              .update(elizaMemoryTable)
               .set({
                 content: sql`${contentToUpdate}::jsonb`,
                 ...(memory.metadata && { metadata: sql`${memory.metadata}::jsonb` }),
               })
-              .where(eq(memoryTable.id, memory.id));
+              .where(eq(elizaMemoryTable.id, memory.id));
           } else if (memory.metadata) {
             // Update only metadata if content is not provided
             await tx
-              .update(memoryTable)
+              .update(elizaMemoryTable)
               .set({
                 metadata: sql`${memory.metadata}::jsonb`,
               })
-              .where(eq(memoryTable.id, memory.id));
+              .where(eq(elizaMemoryTable.id, memory.id));
           }
 
           // Update embedding if provided
@@ -1893,9 +1922,9 @@ export abstract class BaseDrizzleAdapter<
 
             // Check if embedding exists
             const existingEmbedding = await tx
-              .select({ id: embeddingTable.id })
-              .from(embeddingTable)
-              .where(eq(embeddingTable.memoryId, memory.id))
+              .select({ id: elizaEmbeddingTable.id })
+              .from(elizaEmbeddingTable)
+              .where(eq(elizaEmbeddingTable.memoryId, memory.id))
               .limit(1);
 
             if (existingEmbedding.length > 0) {
@@ -1904,9 +1933,9 @@ export abstract class BaseDrizzleAdapter<
               updateValues[this.embeddingDimension] = cleanVector;
 
               await tx
-                .update(embeddingTable)
+                .update(elizaEmbeddingTable)
                 .set(updateValues)
-                .where(eq(embeddingTable.memoryId, memory.id));
+                .where(eq(elizaEmbeddingTable.memoryId, memory.id));
             } else {
               // Create new embedding
               const embeddingValues: Record<string, unknown> = {
@@ -1916,7 +1945,7 @@ export abstract class BaseDrizzleAdapter<
               };
               embeddingValues[this.embeddingDimension] = cleanVector;
 
-              await tx.insert(embeddingTable).values([embeddingValues]);
+              await tx.insert(elizaEmbeddingTable).values([embeddingValues]);
             }
           }
         });
@@ -1942,15 +1971,15 @@ export abstract class BaseDrizzleAdapter<
    */
   async deleteMemory(memoryId: UUID): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         // See if there are any fragments that we need to delete
         await this.deleteMemoryFragments(tx, memoryId);
 
         // Then delete the embedding for the main memory
-        await tx.delete(embeddingTable).where(eq(embeddingTable.memoryId, memoryId));
+        await tx.delete(elizaEmbeddingTable).where(eq(elizaEmbeddingTable.memoryId, memoryId));
 
         // Finally delete the memory itself
-        await tx.delete(memoryTable).where(eq(memoryTable.id, memoryId));
+        await tx.delete(elizaMemoryTable).where(eq(elizaMemoryTable.id, memoryId));
       });
 
       logger.debug('Memory and related fragments removed successfully:', {
@@ -1965,17 +1994,19 @@ export abstract class BaseDrizzleAdapter<
    * @param documentId The UUID of the document memory whose fragments should be deleted
    * @private
    */
-  private async deleteMemoryFragments(tx: DrizzleDatabase, documentId: UUID): Promise<void> {
+  private async deleteMemoryFragments(tx: any, documentId: UUID): Promise<void> {
     const fragmentsToDelete = await this.getMemoryFragments(tx, documentId);
 
     if (fragmentsToDelete.length > 0) {
       const fragmentIds = fragmentsToDelete.map((f) => f.id) as UUID[];
 
       // Delete embeddings for fragments
-      await tx.delete(embeddingTable).where(inArray(embeddingTable.memoryId, fragmentIds));
+      await tx
+        .delete(elizaEmbeddingTable)
+        .where(inArray(elizaEmbeddingTable.memoryId, fragmentIds));
 
       // Delete the fragments
-      await tx.delete(memoryTable).where(inArray(memoryTable.id, fragmentIds));
+      await tx.delete(elizaMemoryTable).where(inArray(elizaMemoryTable.id, fragmentIds));
 
       logger.debug('Deleted related fragments:', {
         documentId,
@@ -1991,14 +2022,14 @@ export abstract class BaseDrizzleAdapter<
    * @returns An array of memory fragments
    * @private
    */
-  private async getMemoryFragments(tx: DrizzleDatabase, documentId: UUID): Promise<{ id: UUID }[]> {
+  private async getMemoryFragments(tx: any, documentId: UUID): Promise<{ id: UUID }[]> {
     const fragments = await tx
-      .select({ id: memoryTable.id })
-      .from(memoryTable)
+      .select({ id: elizaMemoryTable.id })
+      .from(elizaMemoryTable)
       .where(
         and(
-          eq(memoryTable.agentId, this.agentId),
-          sql`${memoryTable.metadata}->>'documentId' = ${documentId}`
+          eq(elizaMemoryTable.agentId, this.agentId),
+          sql`${elizaMemoryTable.metadata}->>'documentId' = ${documentId}`
         )
       );
 
@@ -2013,12 +2044,12 @@ export abstract class BaseDrizzleAdapter<
    */
   async deleteAllMemories(roomId: UUID, tableName: string): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         // 1) fetch all memory IDs for this room + table
         const rows = await tx
-          .select({ id: memoryTable.id })
-          .from(memoryTable)
-          .where(and(eq(memoryTable.roomId, roomId), eq(memoryTable.type, tableName)));
+          .select({ id: elizaMemoryTable.id })
+          .from(elizaMemoryTable)
+          .where(and(eq(elizaMemoryTable.roomId, roomId), eq(elizaMemoryTable.type, tableName)));
 
         const ids = rows.map((r) => r.id);
         logger.debug('[deleteAllMemories] memory IDs to delete:', { roomId, tableName, ids });
@@ -2030,15 +2061,15 @@ export abstract class BaseDrizzleAdapter<
         // 2) delete any fragments for "document" memories & their embeddings
         await Promise.all(
           ids.map(async (memoryId) => {
-            await this.deleteMemoryFragments(tx, memoryId);
-            await tx.delete(embeddingTable).where(eq(embeddingTable.memoryId, memoryId));
+            await this.deleteMemoryFragments(tx, memoryId as UUID);
+            await tx.delete(elizaEmbeddingTable).where(eq(elizaEmbeddingTable.memoryId, memoryId));
           })
         );
 
         // 3) delete the memories themselves
         await tx
-          .delete(memoryTable)
-          .where(and(eq(memoryTable.roomId, roomId), eq(memoryTable.type, tableName)));
+          .delete(elizaMemoryTable)
+          .where(and(eq(elizaMemoryTable.roomId, roomId), eq(elizaMemoryTable.type, tableName)));
       });
 
       logger.debug('All memories removed successfully:', { roomId, tableName });
@@ -2056,15 +2087,18 @@ export abstract class BaseDrizzleAdapter<
     if (!tableName) throw new Error('tableName is required');
 
     return this.withDatabase(async () => {
-      const conditions = [eq(memoryTable.roomId, roomId), eq(memoryTable.type, tableName)];
+      const conditions = [
+        eq(elizaMemoryTable.roomId, roomId),
+        eq(elizaMemoryTable.type, tableName),
+      ];
 
       if (unique) {
-        conditions.push(eq(memoryTable.unique, true));
+        conditions.push(eq(elizaMemoryTable.unique, true));
       }
 
-      const result = await this.db
+      const result = await db
         .select({ count: sql<number>`count(*)` })
-        .from(memoryTable)
+        .from(elizaMemoryTable)
         .where(and(...conditions));
 
       return Number(result[0]?.count ?? 0);
@@ -2078,20 +2112,20 @@ export abstract class BaseDrizzleAdapter<
    */
   async getRoom(roomId: UUID): Promise<Room | null> {
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select({
-          id: roomTable.id,
-          name: roomTable.name, // Added name
-          channelId: roomTable.channelId,
-          agentId: roomTable.agentId,
-          serverId: roomTable.serverId,
-          worldId: roomTable.worldId,
-          type: roomTable.type,
-          source: roomTable.source,
-          metadata: roomTable.metadata, // Added metadata
+          id: elizaRoomTable.id,
+          name: elizaRoomTable.name, // Added name
+          channelId: elizaRoomTable.channelId,
+          agentId: elizaRoomTable.agentId,
+          serverId: elizaRoomTable.serverId,
+          worldId: elizaRoomTable.worldId,
+          type: elizaRoomTable.type,
+          source: elizaRoomTable.source,
+          metadata: elizaRoomTable.metadata, // Added metadata
         })
-        .from(roomTable)
-        .where(and(eq(roomTable.id, roomId), eq(roomTable.agentId, this.agentId)))
+        .from(elizaRoomTable)
+        .where(and(eq(elizaRoomTable.id, roomId), eq(elizaRoomTable.agentId, this.agentId)))
         .limit(1);
       if (result.length === 0) return null;
 
@@ -2117,7 +2151,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async getRooms(worldId: UUID): Promise<Room[]> {
     return this.withDatabase(async () => {
-      const result = await this.db.select().from(roomTable).where(eq(roomTable.worldId, worldId));
+      const result = await db
+        .select()
+        .from(elizaRoomTable)
+        .where(eq(elizaRoomTable.worldId, worldId));
       const rooms = result.map((room) => ({
         ...room,
         id: room.id as UUID,
@@ -2141,10 +2178,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async updateRoom(room: Room): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db
-        .update(roomTable)
+      await db
+        .update(elizaRoomTable)
         .set({ ...room, agentId: this.agentId })
-        .where(eq(roomTable.id, room.id));
+        .where(eq(elizaRoomTable.id, room.id));
     });
   }
 
@@ -2168,8 +2205,8 @@ export abstract class BaseDrizzleAdapter<
 
     return this.withDatabase(async () => {
       const newRoomId = id || v4();
-      await this.db
-        .insert(roomTable)
+      await db
+        .insert(elizaRoomTable)
         .values({
           id: newRoomId,
           name,
@@ -2181,7 +2218,7 @@ export abstract class BaseDrizzleAdapter<
           worldId,
           metadata,
         })
-        .onConflictDoNothing({ target: roomTable.id });
+        .onConflictDoNothing({ target: elizaRoomTable.id });
       return newRoomId as UUID;
     });
   }
@@ -2194,8 +2231,8 @@ export abstract class BaseDrizzleAdapter<
   async deleteRoom(roomId: UUID): Promise<void> {
     if (!roomId) throw new Error('Room ID is required');
     return this.withDatabase(async () => {
-      await this.db.transaction(async (tx) => {
-        await tx.delete(roomTable).where(eq(roomTable.id, roomId));
+      await db.transaction(async (tx) => {
+        await tx.delete(elizaRoomTable).where(eq(elizaRoomTable.id, roomId));
       });
     });
   }
@@ -2207,11 +2244,16 @@ export abstract class BaseDrizzleAdapter<
    */
   async getRoomsForParticipant(entityId: UUID): Promise<UUID[]> {
     return this.withDatabase(async () => {
-      const result = await this.db
-        .select({ roomId: participantTable.roomId })
-        .from(participantTable)
-        .innerJoin(roomTable, eq(participantTable.roomId, roomTable.id))
-        .where(and(eq(participantTable.entityId, entityId), eq(roomTable.agentId, this.agentId)));
+      const result = await db
+        .select({ roomId: elizaParticipantTable.roomId })
+        .from(elizaParticipantTable)
+        .innerJoin(elizaRoomTable, eq(elizaParticipantTable.roomId, elizaRoomTable.id))
+        .where(
+          and(
+            eq(elizaParticipantTable.entityId, entityId),
+            eq(elizaRoomTable.agentId, this.agentId)
+          )
+        );
 
       return result.map((row) => row.roomId as UUID);
     });
@@ -2224,12 +2266,15 @@ export abstract class BaseDrizzleAdapter<
    */
   async getRoomsForParticipants(entityIds: UUID[]): Promise<UUID[]> {
     return this.withDatabase(async () => {
-      const result = await this.db
-        .selectDistinct({ roomId: participantTable.roomId })
-        .from(participantTable)
-        .innerJoin(roomTable, eq(participantTable.roomId, roomTable.id))
+      const result = await db
+        .selectDistinct({ roomId: elizaParticipantTable.roomId })
+        .from(elizaParticipantTable)
+        .innerJoin(elizaRoomTable, eq(elizaParticipantTable.roomId, elizaRoomTable.id))
         .where(
-          and(inArray(participantTable.entityId, entityIds), eq(roomTable.agentId, this.agentId))
+          and(
+            inArray(elizaParticipantTable.entityId, entityIds),
+            eq(elizaRoomTable.agentId, this.agentId)
+          )
         );
 
       return result.map((row) => row.roomId as UUID);
@@ -2257,8 +2302,8 @@ export abstract class BaseDrizzleAdapter<
         }
 
         // Now try to add the participant
-        await this.db
-          .insert(participantTable)
+        await db
+          .insert(elizaParticipantTable)
           .values({
             entityId,
             roomId,
@@ -2305,20 +2350,20 @@ export abstract class BaseDrizzleAdapter<
 
       // If not found for this agent, check if it exists at all in the database
       // by performing a direct query that bypasses the agent filter
-      const result = await this.db
-        .select({ id: entityTable.id })
-        .from(entityTable)
-        .where(eq(entityTable.id, entityId))
+      const result = await db
+        .select({ id: elizaEntityTable.id })
+        .from(elizaEntityTable)
+        .where(eq(elizaEntityTable.id, entityId))
         .limit(1);
 
       if (result.length > 0) {
         // Entity exists in another agent context, let's try to create a local reference
         try {
           // Get the original entity details
-          const originalEntity = await this.db
+          const originalEntity = await db
             .select()
-            .from(entityTable)
-            .where(eq(entityTable.id, entityId))
+            .from(elizaEntityTable)
+            .where(eq(elizaEntityTable.id, entityId))
             .limit(1);
 
           if (originalEntity.length > 0) {
@@ -2369,11 +2414,14 @@ export abstract class BaseDrizzleAdapter<
   async removeParticipant(entityId: UUID, roomId: UUID): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
-        const result = await this.db.transaction(async (tx) => {
+        const result = await db.transaction(async (tx) => {
           return await tx
-            .delete(participantTable)
+            .delete(elizaParticipantTable)
             .where(
-              and(eq(participantTable.entityId, entityId), eq(participantTable.roomId, roomId))
+              and(
+                eq(elizaParticipantTable.entityId, entityId),
+                eq(elizaParticipantTable.roomId, roomId)
+              )
             )
             .returning();
         });
@@ -2404,14 +2452,14 @@ export abstract class BaseDrizzleAdapter<
    */
   async getParticipantsForEntity(entityId: UUID): Promise<Participant[]> {
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select({
-          id: participantTable.id,
-          entityId: participantTable.entityId,
-          roomId: participantTable.roomId,
+          id: elizaParticipantTable.id,
+          entityId: elizaParticipantTable.entityId,
+          roomId: elizaParticipantTable.roomId,
         })
-        .from(participantTable)
-        .where(eq(participantTable.entityId, entityId));
+        .from(elizaParticipantTable)
+        .where(eq(elizaParticipantTable.entityId, entityId));
 
       const entity = await this.getEntityById(entityId);
 
@@ -2433,10 +2481,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async getParticipantsForRoom(roomId: UUID): Promise<UUID[]> {
     return this.withDatabase(async () => {
-      const result = await this.db
-        .select({ entityId: participantTable.entityId })
-        .from(participantTable)
-        .where(eq(participantTable.roomId, roomId));
+      const result = await db
+        .select({ entityId: elizaParticipantTable.entityId })
+        .from(elizaParticipantTable)
+        .where(eq(elizaParticipantTable.roomId, roomId));
 
       return result.map((row) => row.entityId as UUID);
     });
@@ -2453,14 +2501,14 @@ export abstract class BaseDrizzleAdapter<
     entityId: UUID
   ): Promise<'FOLLOWED' | 'MUTED' | null> {
     return this.withDatabase(async () => {
-      const result = await this.db
-        .select({ roomState: participantTable.roomState })
-        .from(participantTable)
+      const result = await db
+        .select({ roomState: elizaParticipantTable.roomState })
+        .from(elizaParticipantTable)
         .where(
           and(
-            eq(participantTable.roomId, roomId),
-            eq(participantTable.entityId, entityId),
-            eq(participantTable.agentId, this.agentId)
+            eq(elizaParticipantTable.roomId, roomId),
+            eq(elizaParticipantTable.entityId, entityId),
+            eq(elizaParticipantTable.agentId, this.agentId)
           )
         )
         .limit(1);
@@ -2483,15 +2531,15 @@ export abstract class BaseDrizzleAdapter<
   ): Promise<void> {
     return this.withDatabase(async () => {
       try {
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           await tx
-            .update(participantTable)
+            .update(elizaParticipantTable)
             .set({ roomState: state })
             .where(
               and(
-                eq(participantTable.roomId, roomId),
-                eq(participantTable.entityId, entityId),
-                eq(participantTable.agentId, this.agentId)
+                eq(elizaParticipantTable.roomId, roomId),
+                eq(elizaParticipantTable.entityId, entityId),
+                eq(elizaParticipantTable.agentId, this.agentId)
               )
             );
         });
@@ -2533,7 +2581,7 @@ export abstract class BaseDrizzleAdapter<
         metadata: params.metadata || {},
       };
       try {
-        await this.db.insert(relationshipTable).values(saveParams);
+        await db.insert(elizaRelationshipTable).values(saveParams);
         return true;
       } catch (error) {
         logger.error('Error creating relationship:', {
@@ -2553,13 +2601,13 @@ export abstract class BaseDrizzleAdapter<
   async updateRelationship(relationship: Relationship): Promise<void> {
     return this.withDatabase(async () => {
       try {
-        await this.db
-          .update(relationshipTable)
+        await db
+          .update(elizaRelationshipTable)
           .set({
             tags: relationship.tags || [],
             metadata: relationship.metadata || {},
           })
-          .where(eq(relationshipTable.id, relationship.id));
+          .where(eq(elizaRelationshipTable.id, relationship.id));
       } catch (error) {
         logger.error('Error updating relationship:', {
           error: error instanceof Error ? error.message : String(error),
@@ -2583,14 +2631,14 @@ export abstract class BaseDrizzleAdapter<
   }): Promise<Relationship | null> {
     return this.withDatabase(async () => {
       try {
-        const result = await this.db
+        const result = await db
           .select()
-          .from(relationshipTable)
+          .from(elizaRelationshipTable)
           .where(
             and(
-              eq(relationshipTable.sourceEntityId, params.sourceEntityId),
-              eq(relationshipTable.targetEntityId, params.targetEntityId),
-              eq(relationshipTable.agentId, this.agentId)
+              eq(elizaRelationshipTable.sourceEntityId, params.sourceEntityId),
+              eq(elizaRelationshipTable.targetEntityId, params.targetEntityId),
+              eq(elizaRelationshipTable.agentId, this.agentId)
             )
           )
           .limit(1);
@@ -2629,22 +2677,22 @@ export abstract class BaseDrizzleAdapter<
     return this.withDatabase(async () => {
       const conditions = [
         or(
-          eq(relationshipTable.sourceEntityId, params.entityId),
-          eq(relationshipTable.targetEntityId, params.entityId)
+          eq(elizaRelationshipTable.sourceEntityId, params.entityId),
+          eq(elizaRelationshipTable.targetEntityId, params.entityId)
         ),
-        eq(relationshipTable.agentId, this.agentId),
+        eq(elizaRelationshipTable.agentId, this.agentId),
         ...(params.tags && params.tags.length > 0
           ? [
-              sql`${relationshipTable.tags} @> ARRAY[${sql.raw(
+              sql`${elizaRelationshipTable.tags} @> ARRAY[${sql.raw(
                 params.tags.map((tag) => `'${tag.replace(/'/g, "''")}'`).join(', ')
               )}]::text[]`,
             ]
           : []),
       ];
 
-      const results = await this.db
+      const results = await db
         .select()
-        .from(relationshipTable)
+        .from(elizaRelationshipTable)
         .where(and(...conditions));
 
       return results.map((row) => ({
@@ -2667,10 +2715,10 @@ export abstract class BaseDrizzleAdapter<
   async getCache<T>(key: string): Promise<T | undefined> {
     return this.withDatabase(async () => {
       try {
-        const result = await this.db
+        const result = await db
           .select()
-          .from(cacheTable)
-          .where(and(eq(cacheTable.agentId, this.agentId), eq(cacheTable.key, key)));
+          .from(elizaCacheTable)
+          .where(and(eq(elizaCacheTable.agentId, this.agentId), eq(elizaCacheTable.key, key)));
 
         return result[0]?.value as T | undefined;
       } catch (error) {
@@ -2693,16 +2741,16 @@ export abstract class BaseDrizzleAdapter<
   async setCache<T>(key: string, value: T): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           await tx
-            .insert(cacheTable)
+            .insert(elizaCacheTable)
             .values({
               key: key,
               agentId: this.agentId,
               value: value,
             })
             .onConflictDoUpdate({
-              target: [cacheTable.key, cacheTable.agentId],
+              target: [elizaCacheTable.key, elizaCacheTable.agentId],
               set: {
                 value: value,
               },
@@ -2728,10 +2776,10 @@ export abstract class BaseDrizzleAdapter<
   async deleteCache(key: string): Promise<boolean> {
     return this.withDatabase(async () => {
       try {
-        await this.db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           await tx
-            .delete(cacheTable)
-            .where(and(eq(cacheTable.agentId, this.agentId), eq(cacheTable.key, key)));
+            .delete(elizaCacheTable)
+            .where(and(eq(elizaCacheTable.agentId, this.agentId), eq(elizaCacheTable.key, key)));
         });
         return true;
       } catch (error) {
@@ -2753,7 +2801,7 @@ export abstract class BaseDrizzleAdapter<
   async createWorld(world: World): Promise<UUID> {
     return this.withDatabase(async () => {
       const newWorldId = world.id || v4();
-      await this.db.insert(worldTable).values({
+      await db.insert(elizaWorldTable).values({
         ...world,
         id: newWorldId,
         name: world.name || '',
@@ -2769,7 +2817,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async getWorld(id: UUID): Promise<World | null> {
     return this.withDatabase(async () => {
-      const result = await this.db.select().from(worldTable).where(eq(worldTable.id, id));
+      const result = await db.select().from(elizaWorldTable).where(eq(elizaWorldTable.id, id));
       return result[0] as World | null;
     });
   }
@@ -2780,10 +2828,10 @@ export abstract class BaseDrizzleAdapter<
    */
   async getAllWorlds(): Promise<World[]> {
     return this.withDatabase(async () => {
-      const result = await this.db
+      const result = await db
         .select()
-        .from(worldTable)
-        .where(eq(worldTable.agentId, this.agentId));
+        .from(elizaWorldTable)
+        .where(eq(elizaWorldTable.agentId, this.agentId));
       return result as World[];
     });
   }
@@ -2795,7 +2843,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async updateWorld(world: World): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.update(worldTable).set(world).where(eq(worldTable.id, world.id));
+      await db.update(elizaWorldTable).set(world).where(eq(elizaWorldTable.id, world.id));
     });
   }
 
@@ -2806,7 +2854,7 @@ export abstract class BaseDrizzleAdapter<
    */
   async removeWorld(id: UUID): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.delete(worldTable).where(eq(worldTable.id, id));
+      await db.delete(elizaWorldTable).where(eq(elizaWorldTable.id, id));
     });
   }
 
@@ -2836,7 +2884,7 @@ export abstract class BaseDrizzleAdapter<
           updatedAt: now,
           agentId: this.agentId as UUID,
         };
-        const result = await this.db.insert(taskTable).values(values).returning();
+        const result = await db.insert(elizaTaskTable).values(values).returning();
 
         return result[0].id as UUID;
       });
@@ -2855,16 +2903,16 @@ export abstract class BaseDrizzleAdapter<
   }): Promise<Task[]> {
     return this.withRetry(async () => {
       return this.withDatabase(async () => {
-        const result = await this.db
+        const result = await db
           .select()
-          .from(taskTable)
+          .from(elizaTaskTable)
           .where(
             and(
-              eq(taskTable.agentId, this.agentId),
-              ...(params.roomId ? [eq(taskTable.roomId, params.roomId)] : []),
+              eq(elizaTaskTable.agentId, this.agentId),
+              ...(params.roomId ? [eq(elizaTaskTable.roomId, params.roomId)] : []),
               ...(params.tags && params.tags.length > 0
                 ? [
-                    sql`${taskTable.tags} @> ARRAY[${sql.raw(
+                    sql`${elizaTaskTable.tags} @> ARRAY[${sql.raw(
                       params.tags.map((t) => `'${t.replace(/'/g, "''")}'`).join(', ')
                     )}]::text[]`,
                   ]
@@ -2893,10 +2941,10 @@ export abstract class BaseDrizzleAdapter<
   async getTasksByName(name: string): Promise<Task[]> {
     return this.withRetry(async () => {
       return this.withDatabase(async () => {
-        const result = await this.db
+        const result = await db
           .select()
-          .from(taskTable)
-          .where(and(eq(taskTable.name, name), eq(taskTable.agentId, this.agentId)));
+          .from(elizaTaskTable)
+          .where(and(eq(elizaTaskTable.name, name), eq(elizaTaskTable.agentId, this.agentId)));
 
         return result.map((row) => ({
           id: row.id as UUID,
@@ -2919,10 +2967,10 @@ export abstract class BaseDrizzleAdapter<
   async getTask(id: UUID): Promise<Task | null> {
     return this.withRetry(async () => {
       return this.withDatabase(async () => {
-        const result = await this.db
+        const result = await db
           .select()
-          .from(taskTable)
-          .where(and(eq(taskTable.id, id), eq(taskTable.agentId, this.agentId)))
+          .from(elizaTaskTable)
+          .where(and(eq(elizaTaskTable.id, id), eq(elizaTaskTable.agentId, this.agentId)))
           .limit(1);
 
         if (result.length === 0) {
@@ -2981,11 +3029,11 @@ export abstract class BaseDrizzleAdapter<
           }
         }
 
-        await this.db
-          .update(taskTable)
+        await db
+          .update(elizaTaskTable)
           // createdAt is hella borked, number / Date
           .set(updateValues as any)
-          .where(and(eq(taskTable.id, id), eq(taskTable.agentId, this.agentId)));
+          .where(and(eq(elizaTaskTable.id, id), eq(elizaTaskTable.agentId, this.agentId)));
       });
     });
   }
@@ -2998,9 +3046,9 @@ export abstract class BaseDrizzleAdapter<
   async deleteTask(id: UUID): Promise<void> {
     await this.withRetry(async () => {
       await this.withDatabase(async () => {
-        await this.db
-          .delete(taskTable)
-          .where(and(eq(taskTable.id, id), eq(taskTable.agentId, this.agentId)));
+        await db
+          .delete(elizaTaskTable)
+          .where(and(eq(elizaTaskTable.id, id), eq(elizaTaskTable.agentId, this.agentId)));
       });
     });
   }
@@ -3018,25 +3066,25 @@ export abstract class BaseDrizzleAdapter<
   async getMemoriesByServerId(params: { serverId: UUID; count?: number }): Promise<Memory[]> {
     return this.withDatabase(async () => {
       // Step 1: Fetch all room IDs associated with the given serverId
-      const roomIdsResult = await this.db
-        .select({ roomId: roomTable.id })
-        .from(roomTable)
-        .where(eq(roomTable.serverId, params.serverId));
+      const roomIdsResult = await db
+        .select({ roomId: elizaRoomTable.id })
+        .from(elizaRoomTable)
+        .where(eq(elizaRoomTable.serverId, params.serverId));
 
       if (roomIdsResult.length === 0) return [];
 
       const roomIds = roomIdsResult.map((row) => row.roomId);
 
       // Step 2: Fetch all memories for these rooms, ordered from latest to oldest
-      const query = this.db
+      const query = db
         .select({
-          memory: memoryTable,
-          embedding: embeddingTable[this.embeddingDimension],
+          memory: elizaMemoryTable,
+          embedding: elizaEmbeddingTable[this.embeddingDimension],
         })
-        .from(memoryTable)
-        .leftJoin(embeddingTable, eq(embeddingTable.memoryId, memoryTable.id))
-        .where(inArray(memoryTable.roomId, roomIds))
-        .orderBy(desc(memoryTable.createdAt));
+        .from(elizaMemoryTable)
+        .leftJoin(elizaEmbeddingTable, eq(elizaEmbeddingTable.memoryId, elizaMemoryTable.id))
+        .where(inArray(elizaMemoryTable.roomId, roomIds))
+        .orderBy(desc(elizaMemoryTable.createdAt));
 
       // Step 3: Apply the count limit if provided
       const rows = params.count ? await query.limit(params.count) : await query;
@@ -3065,34 +3113,36 @@ export abstract class BaseDrizzleAdapter<
    */
   async deleteRoomsByServerId(serverId: UUID): Promise<void> {
     return this.withDatabase(async () => {
-      await this.db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         const roomIdsResult = await tx
-          .select({ roomId: roomTable.id })
-          .from(roomTable)
-          .where(eq(roomTable.serverId, serverId));
+          .select({ roomId: elizaRoomTable.id })
+          .from(elizaRoomTable)
+          .where(eq(elizaRoomTable.serverId, serverId));
 
         if (roomIdsResult.length === 0) return;
 
         const roomIds = roomIdsResult.map((row) => row.roomId);
 
         await tx
-          .delete(embeddingTable)
+          .delete(elizaEmbeddingTable)
           .where(
             inArray(
-              embeddingTable.memoryId,
+              elizaEmbeddingTable.memoryId,
               tx
-                .select({ id: memoryTable.id })
-                .from(memoryTable)
-                .where(inArray(memoryTable.roomId, roomIds))
+                .select({ id: elizaMemoryTable.id })
+                .from(elizaMemoryTable)
+                .where(inArray(elizaMemoryTable.roomId, roomIds))
             )
           );
-        await tx.delete(memoryTable).where(inArray(memoryTable.roomId, roomIds));
+        await tx.delete(elizaMemoryTable).where(inArray(elizaMemoryTable.roomId, roomIds));
 
-        await tx.delete(participantTable).where(inArray(participantTable.roomId, roomIds));
+        await tx
+          .delete(elizaParticipantTable)
+          .where(inArray(elizaParticipantTable.roomId, roomIds));
 
-        await tx.delete(logTable).where(inArray(logTable.roomId, roomIds));
+        await tx.delete(elizaLogTable).where(inArray(elizaLogTable.roomId, roomIds));
 
-        await tx.delete(roomTable).where(inArray(roomTable.id, roomIds));
+        await tx.delete(elizaRoomTable).where(inArray(elizaRoomTable.id, roomIds));
       });
 
       logger.debug('Rooms and related logs deleted successfully for server:', {

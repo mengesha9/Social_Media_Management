@@ -1,4 +1,4 @@
-import { GenerationStepData } from "@squib/db"
+import { GenerationStepData, MessageExample } from "@squib/db"
 import { FilteredTweet } from "../../data_processing/filterTweetsWithLLM"
 import { UserInfoWithOnboarding } from "../../../../types"
 import { LinkedInProfile } from "../../scraping/scrapeLinkedIn"
@@ -30,10 +30,7 @@ export type CharacterFile = {
   bio: string[] // the users background
   lore: string[] // the users backstory and lore
   knowledge: string[] // things that the user knows about
-  messageExamples: {
-    user: string
-    content: { text: string }
-  }[][] // examples of a conversation the user has had
+  messageExamples: MessageExample[][] // examples of a conversation the user has had
   postExamples: string[] // examples of posts the user has made
   topics: string[] // topics the user is interested in or likes to talk about
   style: {

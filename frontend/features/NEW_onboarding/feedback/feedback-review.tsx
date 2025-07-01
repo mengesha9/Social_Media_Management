@@ -80,9 +80,22 @@ export default function FeedbackReview() {
             Back
           </Button>
           {itemsPending.length === 0 ? (
-            <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
-              Refine Persona
-            </Button>
+            itemsRejected.length === 0 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled>Refine Persona</Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You must reject a post or reply to refine the persona.</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
+                Refine Persona
+              </Button>
+            )
           ) : (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -97,7 +110,8 @@ export default function FeedbackReview() {
               </TooltipContent>
             </Tooltip>
           )}
-          {refinementCount > 0 && (
+          {(refinementCount > 0 ||
+            (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>

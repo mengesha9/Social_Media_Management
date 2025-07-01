@@ -21,7 +21,7 @@ export async function startTrainingNewCharacter(
       return { data: null, error: "User not found" }
     }
 
-    if (user.onboarding && user.onboarding.generationStatus !== "running") {
+    if (user.onboarding && user.onboarding.generationStatus === "running") {
       return { data: null, error: "You already have a character being trained" }
     }
 

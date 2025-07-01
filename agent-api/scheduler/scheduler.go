@@ -70,14 +70,14 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/tasks/check-and-notify"
 	fullUrl := baseUrl + endpoint
-	
+
 	req, err := http.NewRequest("POST", fullUrl, nil)
 	if err != nil {
 		log.Printf("Error creating CRM task check request: %v", err)
 		return
 	}
 	req.Header.Set("X-Express-Secret", s.expressSecret)
-	
+
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -85,7 +85,7 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	if resp.StatusCode == http.StatusOK {
 		log.Println("✅ CRM task check completed successfully")
 	} else {

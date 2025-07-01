@@ -6,6 +6,7 @@ import {
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { ActionApprovalStates, ActionInfo, FullAgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -47,6 +48,11 @@ interface AgentAnalyticsContextType {
   ) => Promise<void>
   handleCancelPendingAction: (actionId: string) => Promise<void>
   handleRejectItem: (actionId: string, reason: string) => Promise<void>
+  handleUpdateActionContent: (
+    actionId: string,
+    content: string,
+    actionType: "post" | "reply" | "quote"
+  ) => Promise<void>
   filters: AgentActivityFiltersType
   selectedPeriod: string
   setSelectedPeriod: (period: string) => void
@@ -310,19 +316,27 @@ export function AgentAnalyticsProvider({
       })
 
       let postAtTime = new Date()
+      let status: ActionApprovalStates = "pending"
+
       if (postAt === "instant") {
         postAtTime = new Date()
+        status = "approved"
       } else if (postAt === "auto") {
         postAtTime = new Date(0)
+        status = "scheduled"
       } else {
         postAtTime = postAt
+        status = "scheduled"
       }
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "scheduled"
-        prev.All[index].postAt = postAtTime
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex(
+          (action) => action.id === actionId
+        )
+        newActions.All[index].status = status
+        newActions.All[index].postAt = postAtTime
 
-        return prev
+        return newActions
       })
     } catch (error) {
       console.error(error)
@@ -350,10 +364,13 @@ export function AgentAnalyticsProvider({
         description: "Item rejected",
       })
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "rejected"
-        prev.All[index].rejectionReason = reason
-        return prev
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex(
+          (action) => action.id === actionId
+        )
+        newActions.All[index].status = "rejected"
+        newActions.All[index].rejectionReason = reason
+        return newActions
       })
     } catch (error) {
       console.error(error)
@@ -381,13 +398,84 @@ export function AgentAnalyticsProvider({
         description: "Pending action cancelled",
       })
       setAgentActions((prev) => {
-        const index = prev.All.findIndex((action) => action.id === actionId)
-        prev.All[index].status = "pending"
-        prev.All[index].postAt = null
-        return prev
+        const newActions = { ...prev }
+        const index = newActions.All.findIndex(
+          (action) => action.id === actionId
+        )
+        newActions.All[index].status = "pending"
+        newActions.All[index].postAt = null
+        return newActions
       })
     } catch (error) {
       console.error(error)
+    }
+  }
+
+  const handleUpdateActionContent = async (
+    actionId: string,
+    content: string,
+    actionType: "post" | "reply" | "quote"
+  ) => {
+    try {
+      const { error } = await updateActionContent(actionId, content, actionType)
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive",
+        })
+        return
+      }
+      toast({
+        title: "Success",
+        description: "Action content updated",
+      })
+
+      // Update the local state
+      setAgentActions((prev) => {
+        const newActions = { ...prev }
+        const updateAction = (actions: ActionInfo[]) => {
+          const index = actions.findIndex((action) => action.id === actionId)
+          if (index >= 0) {
+            const updatedAction = { ...actions[index] }
+            switch (actionType) {
+              case "post":
+                updatedAction.data = {
+                  ...updatedAction.data,
+                  postContent: content,
+                }
+                break
+              case "reply":
+                updatedAction.data = {
+                  ...updatedAction.data,
+                  replyContent: content,
+                }
+                break
+              case "quote":
+                updatedAction.data = {
+                  ...updatedAction.data,
+                  quoteContent: content,
+                }
+                break
+            }
+            actions[index] = updatedAction
+          }
+        }
+
+        updateAction(newActions.All)
+        updateAction(newActions.Posts)
+        updateAction(newActions.Replies)
+        updateAction(newActions.Interactions)
+
+        return newActions
+      })
+    } catch (error) {
+      console.error(error)
+      toast({
+        title: "Error",
+        description: "Failed to update action content",
+        variant: "destructive",
+      })
     }
   }
 
@@ -515,6 +603,7 @@ export function AgentAnalyticsProvider({
 
         handleApproveItem,
         handleRejectItem,
+        handleUpdateActionContent,
 
         filters,
         selectedPeriod,
