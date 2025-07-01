@@ -45,7 +45,7 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
