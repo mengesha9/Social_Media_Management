@@ -4,6 +4,7 @@ import { BasePrompt, FirefliesData } from "./basePrompt";
 export class DemoPrompt extends BasePrompt {
   buildPrompt(data: FirefliesData): string {
     const emails = this.extractEmailsFromFirefliesData(data);
+    const rawTranscript = this.formatRawTranscript(data);
 
     return `You are an AI assistant that analyzes DEMO meeting transcripts. This meeting has already been identified as a Demo based on the title.
 
@@ -17,6 +18,9 @@ ${data.transcript.summary.gist}
 
 KEY POINTS:
 ${data.transcript.summary.bullet_gist}
+
+RAW TRANSCRIPT:
+${rawTranscript}
 
 TASKS:
 

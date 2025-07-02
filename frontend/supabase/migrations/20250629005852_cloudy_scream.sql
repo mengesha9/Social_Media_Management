@@ -1,0 +1,1 @@
+ALTER TABLE "cal_bookings" ADD COLUMN "hubspot_contact_id" text;

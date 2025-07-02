@@ -37,7 +37,7 @@ export async function sendEnterpriseNotification() {
         ],
         from: {
           email: "matt@heysquib.com",
-          name: "HeySquib",
+          name: "Squib Labs",
         },
         content: [
           {

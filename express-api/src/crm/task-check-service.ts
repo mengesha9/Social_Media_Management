@@ -33,8 +33,6 @@ class TaskCheckService {
    * Main method called by Go service to check for due tasks and send notifications
    */
   async checkDueTasksAndNotify(): Promise<TaskCheckResult> {
-    console.log("🔍 Checking for due tasks from Go service request...");
-
     const result: TaskCheckResult = {
       success: true,
       totalTasks: 0,

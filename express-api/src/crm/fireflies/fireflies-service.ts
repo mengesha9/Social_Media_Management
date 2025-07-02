@@ -19,9 +19,8 @@ export class FirefliesGraphQLService {
     this.apiKey = apiKey;
   }
 
-  /**
-   * Fetch complete meeting data from Fireflies GraphQL API
-   */
+  // Fetches complete meeting data from Fireflies GraphQL API using meeting ID, retrieving transcript,
+  // participants, and summary information.
   async fetchMeetingData(meetingId: string): Promise<FirefliesData | null> {
     try {
       console.log(`🔍 Fetching meeting data for ID: ${meetingId}`);
@@ -42,6 +41,15 @@ export class FirefliesGraphQLService {
               short_overview
               bullet_gist
               gist
+            }
+            sentences {
+              index
+              speaker_name
+              speaker_id
+              text
+              raw_text
+              start_time
+              end_time
             }
           }
         }
@@ -83,7 +91,6 @@ export class FirefliesGraphQLService {
       }
 
       const transcript = result.data.transcript;
-      console.log("✅ Successfully fetched meeting data from Fireflies API");
 
       // Transform to our expected FirefliesData format
       const firefliesData: FirefliesData = {
@@ -104,6 +111,17 @@ export class FirefliesGraphQLService {
             bullet_gist: transcript.summary?.bullet_gist || "",
             gist: transcript.summary?.gist || "",
           },
+          sentences: Array.isArray(transcript.sentences)
+            ? transcript.sentences.map((sentence: any) => ({
+                index: sentence.index || 0,
+                speaker_name: sentence.speaker_name || "",
+                speaker_id: sentence.speaker_id || "",
+                text: sentence.text || "",
+                raw_text: sentence.raw_text || "",
+                start_time: sentence.start_time || 0,
+                end_time: sentence.end_time || 0,
+              }))
+            : [],
         },
       };
 
@@ -114,9 +132,8 @@ export class FirefliesGraphQLService {
     }
   }
 
-  /**
-   * Process webhook notification by fetching full meeting data
-   */
+  // Processes webhook notification by fetching full meeting data for transcription completed events,
+  // returning complete meeting information or null for other events.
   async processWebhookNotification(
     webhookPayload: FirefliesWebhookPayload
   ): Promise<FirefliesData | null> {
@@ -135,7 +152,6 @@ export class FirefliesGraphQLService {
 
     // Check if we already have full data in the webhook
     if (webhookPayload.data?.transcript) {
-      console.log("✅ Webhook already contains full meeting data");
       return webhookPayload.data as FirefliesData;
     }
 

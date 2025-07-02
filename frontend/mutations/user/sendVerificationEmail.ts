@@ -46,7 +46,7 @@ export async function sendVerificationEmail(email: string) {
         ],
         from: {
           email: "matt@heysquib.com",
-          name: "HeySquib",
+          name: "Squib Labs",
         },
         content: [
           {

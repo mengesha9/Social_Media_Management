@@ -54,6 +54,7 @@ export const db = drizzle({ client: getClient(), schema })
 export {
   and,
   between,
+  count,
   desc,
   eq,
   gt,
@@ -71,7 +72,6 @@ export {
   asc,
   sql,
   cosineDistance,
-  count,
   type InferSelectModel,
 } from "drizzle-orm"
 
@@ -86,6 +86,12 @@ export const {
   charactersTable,
 
   notifiedTasksTable,
+  crmContactsTable,
+  crmCompaniesTable,
+  crmActivitiesTable,
+  crmSyncLogsTable,
+  crmContactLifecycleHistoryTable,
+  lifecycleStageEnum,
 
   elizaAgentTable,
   elizaCacheTable,
@@ -122,6 +128,17 @@ export const {
 
   onboardingTable,
   agentFeedbackTable,
+
+  // Fireflies Admin Dashboard tables
+  firefliesUsersTable,
+  userConversationsDailyTable,
+  teamAnalyticsDailyTable,
+  meetingsTable,
+
+  // Cal.com integration tables
+  calBookingsTable,
+  calWebhookLogsTable,
+  bookingStatusEnum,
 } = schema
 
 export type {
