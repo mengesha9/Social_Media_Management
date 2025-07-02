@@ -137,7 +137,9 @@ export const config = {
      * - Authentication pages
      * - images - .svg, .png, .jpg, .jpeg, .gif, .webp
      * - manifest.json
+     * - sitemap.xml
+     * - robots.txt
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
