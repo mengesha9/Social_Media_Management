@@ -21,6 +21,8 @@ services:
       - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
+      labels:
+        com.app.deploy.timestamp: "20250702072132"
       replicas: 2 # Run on both nodes for high availability
       update_config:
         parallelism: 1
@@ -45,7 +47,7 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
-  # target: /.env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -70,6 +72,8 @@ services:
       - CACHE_DIR=./eliza/cache
       - HOST=0.0.0.0 # Make sure it binds to all interfaces
     deploy:
+      labels:
+        com.app.deploy.timestamp: "20250702072132"
       replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
@@ -98,6 +102,9 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
+    configs:
+      - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -116,7 +123,7 @@ services:
       - SUPABASE_URL=${SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - STRIPE_SK=${STRIPE_SK}
@@ -131,6 +138,8 @@ services:
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
     deploy:
+      labels:
+        com.app.deploy.timestamp: "20250702072132"
       replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
@@ -159,6 +168,9 @@ services:
       timeout: 10s
       retries: 5
       start_period: 40s
+    configs:
+      - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -178,6 +190,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     deploy:
+      labels:
+        com.app.deploy.timestamp: "20250702072132"
       placement:
         constraints: [node.role == manager]
       replicas: 1
@@ -196,6 +210,8 @@ services:
     depends_on:
       - visualizer
     deploy:
+      labels:
+        com.app.deploy.timestamp: "20250702072132"
       placement:
         constraints: [node.role == manager]
       replicas: 1
@@ -218,4 +234,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-v1
+    name: app-env-temp-1751440892
