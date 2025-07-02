@@ -393,11 +393,11 @@ export class ClientBase {
           break;
         }
 
-        logger.log('Logging in and decrypting password...');
         const decryptedPassword = await decryptPassword(password);
         if (decryptedPassword.error || !decryptedPassword.data) {
-          throw new Error('Failed to decrypt password');
+          throw new Error(`Failed to decrypt password ${decryptedPassword.error}`);
         }
+
         await this.twitterClient.login(username, decryptedPassword.data, email, twitter2faSecret);
         if (await this.twitterClient.isLoggedIn()) {
           // fresh login, store new cookies

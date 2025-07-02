@@ -177,7 +177,15 @@ export default function ConfigLogin({
           </Form>
           <div className="flex flex-col gap-4 rounded-md border p-4 text-center">
             <InfoIcon className="size-8" />
-            Here we talk about how its super encrypted and stuff.
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium">Secure Authentication</h3>
+              <p className="text-muted-foreground text-sm">
+                Your credentials are encrypted using industry-standard AES-256
+                encryption before being stored. We never store your password in
+                plain text, and all data transmission occurs over secure HTTPS
+                connections.
+              </p>
+            </div>
           </div>
         </div>
       </div>

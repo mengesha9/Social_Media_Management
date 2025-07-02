@@ -272,8 +272,9 @@ export function agentRouter(
   router.get('/agent-status', async (req, res) => {
     const agentIds = req.query.agentIds as string;
     const userID = req.query.userId as string;
+    const admin = req.query.admin as string;
 
-    if (!agentIds && !userID) {
+    if (!agentIds && !userID && !admin) {
       res.status(400).json({
         success: false,
         error: {
@@ -281,6 +282,12 @@ export function agentRouter(
           message: 'Either agentIds or userId must be provided',
         },
       });
+      return;
+    }
+
+    if (admin === 'true') {
+      const runtimes = Array.from(agents.keys());
+      res.status(200).json(runtimes);
       return;
     }
 
@@ -741,7 +748,7 @@ export function agentRouter(
     } catch (error) {
       logger.error('[AGENT START] Error starting agent:', error);
 
-      if (error instanceof Error && error.message === 'account_blocked') {
+      if (error instanceof Error && error.message.includes('temporarily locked')) {
         res.status(500).json({
           success: false,
           error: {

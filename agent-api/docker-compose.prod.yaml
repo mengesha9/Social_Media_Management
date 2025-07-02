@@ -1,10 +1,10 @@
-version: '3.8'
+version: "3.8"
 
 services:
   manager:
     image: magacek/prod-squib:latest
     ports:
-      - "8080:8080"  # Exposed to nodebalancer for health checks and user access
+      - "8080:8080" # Exposed to nodebalancer for health checks and user access
     networks:
       backend:
         aliases:
@@ -18,10 +18,10 @@ services:
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
-      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO} 
+      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
-      replicas: 2  # Run on both nodes for high availability
+      replicas: 2 # Run on both nodes for high availability
       update_config:
         parallelism: 1
         delay: 10s
@@ -45,7 +45,7 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -55,20 +55,22 @@ services:
   eliza-v2:
     image: magacek/prod-eliza:latest
     # Internal service - no ports exposed publicly
-    command: ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
+    command:
+      ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
     networks:
       backend:
         aliases:
           - eliza-v2
     environment:
       - LOG_LEVEL=info
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - DATABASE_URL=${DATABASE_URL}
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache
-      - HOST=0.0.0.0  # Make sure it binds to all interfaces
+      - HOST=0.0.0.0 # Make sure it binds to all interfaces
     deploy:
-      replicas: 2  # Run on both nodes for redundancy
+      replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
         delay: 10s
@@ -129,7 +131,7 @@ services:
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
     deploy:
-      replicas: 2  # Run on both nodes for redundancy
+      replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
         delay: 10s
@@ -188,7 +190,7 @@ services:
   visualizer-auth:
     image: caddy:2
     ports:
-      - "8090:8090"  # Public access through authenticated proxy
+      - "8090:8090" # Public access through authenticated proxy
     volumes:
       - ./visualizer-auth/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:

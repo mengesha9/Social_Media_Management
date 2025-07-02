@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import CRMPanel from "./crm/crm-panel"
-import AgentManagementClient from "./agent-management/agent-management-client"
 import AgentManagement from "./agent-management/agent-management"
 
 export default function AdminPanel({ user }: { user: UserInfo }) {
