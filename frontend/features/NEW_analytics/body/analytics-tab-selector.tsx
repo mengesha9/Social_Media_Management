@@ -2,13 +2,18 @@
 import React, { useEffect, useRef } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ListIcon, LogsIcon, SettingsIcon } from "lucide-react"
+import {
+  AlertTriangleIcon,
+  ListIcon,
+  LogsIcon,
+  SettingsIcon,
+} from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 
@@ -62,6 +67,12 @@ export default function AnalyticsTabSelector() {
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <LogsIcon className="size-5" />
             Logs
+            {errorData && errorData.errorCount && errorData.errorCount > 0 ? (
+              <span className="bg-destructive-foreground text-destructive-foreground-foreground border-destructive-foreground ml-1 flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
+                <AlertTriangleIcon className="size-2.5" />
+                {errorData.errorCount}
+              </span>
+            ) : null}
           </span>
         </Tabs.Trigger>
       </Tabs.List>

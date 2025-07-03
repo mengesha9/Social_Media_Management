@@ -1,5 +1,7 @@
+import { Button } from "@/components/ui/button"
 import { AgentErrorInfo } from "@/types/agent"
 import { AgentError } from "@squib/db"
+import { HelpCircleIcon } from "lucide-react"
 import React from "react"
 
 const getTitle = (type: AgentError["type"]) => {
@@ -122,6 +124,15 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
           </div>
         </div>
       )}
+      <div className="flex items-center gap-2">
+        <Button variant={"ghost"}>
+          <HelpCircleIcon />
+          Contact support
+        </Button>
+        <Button variant={"outline"}>
+          Clear {error.severity === "info" ? "message" : error.severity}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -6,10 +6,13 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useMemo } from "react"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
+import { Button } from "@/components/ui/button"
+import { PauseIcon, PlayIcon } from "lucide-react"
 
 export default function AnalyticsHeader() {
   const { agentData } = useAgentAnalytics()
-  const { agentStatus, isLoading } = useAgentStatus()
+  const { agentStatus, isLoading, handleStartAgent, handleStopAgent } =
+    useAgentStatus()
 
   const isAgentLoading = useMemo(
     () => isLoading === "all" || isLoading.includes(agentData.id),
@@ -53,7 +56,24 @@ export default function AnalyticsHeader() {
           )}
         </span>
       </div>
-      <div className="flex items-center gap-2"></div>
+      <div className="flex items-center gap-2">
+        {isAgentLoading ? (
+          <Button loading={true}>
+            <PlayIcon />
+            Start Persona
+          </Button>
+        ) : isAgentRunning ? (
+          <Button onClick={() => handleStopAgent(agentData.id)}>
+            <PauseIcon />
+            Stop Persona
+          </Button>
+        ) : (
+          <Button onClick={() => handleStartAgent(agentData.id)}>
+            <PlayIcon />
+            Start Persona
+          </Button>
+        )}
+      </div>
     </div>
   )
 }
