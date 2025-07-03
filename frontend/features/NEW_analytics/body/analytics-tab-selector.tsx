@@ -2,9 +2,10 @@
 import React, { useEffect, useRef } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ListIcon, SettingsIcon } from "lucide-react"
+import { ListIcon, LogsIcon, SettingsIcon } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
+import AnalyticsErrors from "./errors/analytics-errors"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab } = useAgentAnalytics()
@@ -57,12 +58,21 @@ export default function AnalyticsTabSelector() {
             Settings
           </span>
         </Tabs.Trigger>
+        <Tabs.Trigger value="errors" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <LogsIcon className="size-5" />
+            Logs
+          </span>
+        </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="actions">
         <AgentTimeline />
       </Tabs.Content>
       <Tabs.Content value="settings" className="p-4">
         <AgentSettings />
+      </Tabs.Content>
+      <Tabs.Content value="errors">
+        <AnalyticsErrors />
       </Tabs.Content>
     </Tabs.Root>
   )

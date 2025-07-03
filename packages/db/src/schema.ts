@@ -35,3 +35,5 @@ export * from "./schema/tracking/post-feedback-schema"
 export * from "./schema/tracking/agent-feedback-schema"
 
 export * from "./schema/onboarding/onboarding-schema"
+
+export * from "./schema/errors/errors-schema"

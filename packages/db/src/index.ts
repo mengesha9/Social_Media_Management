@@ -73,6 +73,7 @@ export {
   sql,
   cosineDistance,
   type InferSelectModel,
+  type SQL,
 } from "drizzle-orm"
 
 // Export schema tables
@@ -139,6 +140,11 @@ export const {
   calBookingsTable,
   calWebhookLogsTable,
   bookingStatusEnum,
+
+  userPreferences,
+
+  // Errors
+  agentErrorsTable,
 } = schema
 
 export type {
@@ -148,7 +154,11 @@ export type {
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
 
+export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
+
 export type { MessageExample } from "./types/agent"
+
+export type { AgentError } from "./schema/errors/errors-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

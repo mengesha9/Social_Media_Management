@@ -6,7 +6,7 @@ export default async function checkIsAdmin() {
   if (error || !data) {
     return false
   }
-  if (data.email.endsWith("@heysquib.com") && data.emailVerified) {
+  if (data.email.endsWith("@heysquib.com") && data.metadata.email_verified) {
     return true
   } else {
     return false

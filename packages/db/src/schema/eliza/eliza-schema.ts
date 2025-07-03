@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
 import { usersTable } from "../user/user-schema"
+import { agentErrorsTable } from "../errors/errors-schema"
 
 export const elizaSchema = pgSchema("eliza")
 
@@ -141,6 +142,7 @@ export const elizaAgentRelations = relations(
       references: [usersTable.id],
     }),
     actions: many(actionsTable),
+    errors: many(agentErrorsTable),
   })
 )
 

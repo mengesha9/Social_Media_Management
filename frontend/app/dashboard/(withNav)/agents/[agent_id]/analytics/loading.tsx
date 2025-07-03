@@ -1,5 +1,5 @@
-import { AnalyticsPageSkeleton } from "@/features/analytics/analytics-page"
+import React from "react"
 
 export default function loading() {
-  return <AnalyticsPageSkeleton />
+  return <div>loading</div>
 }
