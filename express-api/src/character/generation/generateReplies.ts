@@ -63,11 +63,11 @@ async function callLLM(
         client = new OpenAI({ apiKey })
 
         response = await client.chat.completions.create({
-          model: "gpt-4o",
+          model: "gpt-4o-mini",
           messages: [{ role: "user", content: prompt }],
           max_tokens: 1000,
           temperature: 0.8,
-        })
+        });
         return response.choices[0]?.message?.content?.trim()
 
       default:

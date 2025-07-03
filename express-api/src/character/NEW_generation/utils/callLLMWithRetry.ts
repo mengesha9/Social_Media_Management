@@ -44,7 +44,7 @@ async function callLLM<T>(
 
       case "openai":
         response = await client.chat.completions.create({
-          model: "gpt-4o",
+          model: "gpt-4o-mini",
           messages: systemPrompt
             ? [
                 { role: "system", content: systemPrompt },
@@ -53,7 +53,7 @@ async function callLLM<T>(
             : [{ role: "user", content: prompt }],
           max_tokens: maxTokens,
           temperature: 0.7,
-        })
+        });
         return response.choices[0]?.message?.content?.trim()
     }
   } catch (error) {
