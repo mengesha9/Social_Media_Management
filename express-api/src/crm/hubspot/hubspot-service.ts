@@ -231,9 +231,6 @@ class HubSpotService {
     } catch (error: any) {
       // If contact doesn't exist, HubSpot returns 404
       if (error.message === "NOT_FOUND") {
-        console.log(
-          `📧 Contact ${email} not found in HubSpot, will create new contact`
-        );
         return null;
       }
       throw error;

@@ -53,7 +53,6 @@ export class CalService {
   // Processes Cal.com webhook events by logging and handling booking operations, creating or updating contacts
   // and returning processing results.
   async processWebhook(webhookData: CalWebhookPayload) {
-    console.log("🗓️ Processing Cal.com webhook:", webhookData.triggerEvent);
 
     // Log the webhook for debugging
     const [webhookLog] = await db
@@ -121,10 +120,6 @@ export class CalService {
 
     const attendeeName = booking.attendees[0].name;
     const attendeePhone = booking.responses?.phone || null;
-
-    console.log(
-      `🔍 Processing booking for ${attendeeEmail} - Status: ${bookingStatus}`
-    );
 
     // Step 1: Search HubSpot for existing contact
     let hubspotContact =
@@ -198,7 +193,6 @@ export class CalService {
       bookingStatus
     );
     await this.hubspotService.addNoteToContact(hubspotContactId, noteContent);
-    console.log(`📝 Added booking note to HubSpot contact`);
 
     // Step 5: Find or create local contact with HubSpot ID
     let localContact = await db
@@ -211,9 +205,6 @@ export class CalService {
 
     if (localContact.length === 0) {
       // Create local contact with HubSpot ID
-      console.log(
-        `💾 Creating local contact linked to HubSpot ID: ${hubspotContactId}`
-      );
       const [newContact] = await db
         .insert(crmContactsTable)
         .values({

@@ -300,31 +300,6 @@ export const UserFlowAnalysis = React.memo(function UserFlowAnalysis({
             </div>
           </TabsContent>
         </Tabs>
-
-        {/* Summary Stats */}
-        <div className="mt-6 pt-6 border-t">
-          <h4 className="font-medium mb-3">Key Insights</h4>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-card border rounded-lg">
-              <div className="text-2xl font-bold text-accent-foreground">
-                {Object.values(stats.contactsByLifecycleStage).reduce((sum, count) => sum + count, 0)}
-              </div>
-              <div className="text-sm text-accent-foreground">Total Contacts in Funnel</div>
-            </div>
-            <div className="p-4 bg-card border rounded-lg">
-              <div className="text-2xl font-bold text-accent-foreground">
-                {Object.keys(stats.contactsByLeadSource).length}
-              </div>
-              <div className="text-sm text-accent-foreground">Active Lead Sources</div>
-            </div>
-            <div className="p-4 bg-card border rounded-lg">
-              <div className="text-2xl font-bold text-accent-foreground">
-                {Object.keys(stats.contactsByLifecycleStage).length}
-              </div>
-              <div className="text-sm text-accent-foreground">Active Lifecycle Stages</div>
-            </div>
-          </div>
-        </div>
       </CardContent>
     </Card>
   )
