@@ -41,8 +41,8 @@ export default function page() {
             <div className="flex flex-col gap-1">
               <h4 className="text-md font-semibold">Book a Demo</h4>
               <p className="text-muted-foreground text-sm">
-                Schedule a demo with our team to explore how our platform can
-                transform your business workflow and boost productivity.
+                Schedule a demo with our team to explore how Persona can grow
+                your brand on social media and save you hours every week.
               </p>
             </div>
           </div>
