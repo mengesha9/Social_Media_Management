@@ -9,7 +9,6 @@ import {
 } from "drizzle-orm/pg-core"
 import { elizaAgentTable } from "../eliza/eliza-schema"
 import { relations } from "drizzle-orm"
-import { usersTable } from "../user/user-schema"
 
 export const errorSeverityEnum = pgEnum("error_severity", [
   "error",
@@ -22,9 +21,6 @@ export const agentErrorsTable = pgTable("agent_errors", {
   agentId: uuid("agent_id")
     .references(() => elizaAgentTable.id, { onDelete: "cascade" })
     .notNull(),
-  userId: uuid("user_id")
-    .references(() => usersTable.id, { onDelete: "cascade" })
-    .notNull(),
   severity: errorSeverityEnum("severity").notNull().default("error"),
   data: jsonb("data").$type<AgentError>().notNull(),
   hasSeen: boolean("has_seen").notNull().default(false),
@@ -35,10 +31,6 @@ export const agentErrorsRelations = relations(agentErrorsTable, ({ one }) => ({
   agent: one(elizaAgentTable, {
     fields: [agentErrorsTable.agentId],
     references: [elizaAgentTable.id],
-  }),
-  user: one(usersTable, {
-    fields: [agentErrorsTable.userId],
-    references: [usersTable.id],
   }),
 }))
 
@@ -81,17 +73,20 @@ export type AgentRepostError = {
 
 export type AgentLoginError = {
   type: "login"
-  platform: "twitter"
+  platform: string
 }
 
 export type AgentCrashError = {
   type: "crash"
-  platform: "twitter"
 }
 
 export type AgentRestartWarning = {
   type: "restart"
-  platform: "twitter"
+}
+
+export type AgentTwitterBlockedError = {
+  type: "blocked"
+  platform: string
 }
 
 export type AgentError =
@@ -103,3 +98,4 @@ export type AgentError =
   | AgentLoginError
   | AgentCrashError
   | AgentRestartWarning
+  | AgentTwitterBlockedError

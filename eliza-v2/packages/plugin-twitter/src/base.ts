@@ -11,6 +11,7 @@ import {
 import { Client, type QueryTweetsResponse, SearchMode, type Tweet } from './client/index';
 import { TwitterInteractionPayload } from './types';
 import { decryptPassword } from './utils';
+import { agentErrorsTable, db as dbSquib } from '@squib/db';
 
 interface TwitterUser {
   id_str: string;
@@ -405,6 +406,8 @@ export class ClientBase {
           logger.info('Caching cookies');
           await this.cacheCookies(username, await this.twitterClient.getCookies());
           break;
+        } else {
+          throw new Error('bad_password');
         }
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
