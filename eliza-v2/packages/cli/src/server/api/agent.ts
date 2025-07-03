@@ -789,6 +789,14 @@ export function agentRouter(
         return;
       }
 
+      await dbSquib.insert(agentErrorsTable).values({
+        agentId,
+        severity: 'error',
+        data: {
+          type: 'failed_start',
+          platform: 'twitter',
+        },
+      });
       res.status(500).json({
         success: false,
         error: {

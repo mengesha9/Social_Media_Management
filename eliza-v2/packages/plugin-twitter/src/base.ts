@@ -396,7 +396,8 @@ export class ClientBase {
 
         const decryptedPassword = await decryptPassword(password);
         if (decryptedPassword.error || !decryptedPassword.data) {
-          throw new Error(`Failed to decrypt password ${decryptedPassword.error}`);
+          logger.error('Failed to decrypt password', decryptedPassword);
+          throw new Error('bad_password');
         }
 
         await this.twitterClient.login(username, decryptedPassword.data, email, twitter2faSecret);

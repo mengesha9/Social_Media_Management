@@ -1,1 +1,0 @@
-ALTER TABLE "agent_errors" DROP COLUMN "error";

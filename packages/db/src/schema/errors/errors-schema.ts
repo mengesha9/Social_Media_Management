@@ -76,6 +76,11 @@ export type AgentLoginError = {
   platform: string
 }
 
+export type AgentStartError = {
+  type: "failed_start"
+  platform: string
+}
+
 export type AgentCrashError = {
   type: "crash"
 }
@@ -99,3 +104,4 @@ export type AgentError =
   | AgentCrashError
   | AgentRestartWarning
   | AgentTwitterBlockedError
+  | AgentStartError
