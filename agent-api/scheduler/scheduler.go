@@ -139,7 +139,6 @@ func (s *Scheduler) syncFirefliesData() {
 
 // Pull current contacts and companies from Hubspot and sync to db
 func (s *Scheduler) syncHubspotData() {
-	log.Printf("🔄 Running scheduled HubSpot data sync...")
 	
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/sync"

@@ -297,7 +297,6 @@ export class CRMSyncService {
         after = response.paging?.next?.after;
       } while (after);
 
-      console.log(`Fetched ${companies.length} companies from HubSpot`);
       return companies;
     } catch (error) {
       console.error("❌ Failed to fetch companies from HubSpot:", error);
@@ -339,7 +338,6 @@ export class CRMSyncService {
         after = response.paging?.next?.after;
       } while (after);
 
-      console.log(`Fetched ${contacts.length} contacts from HubSpot`);
       return contacts;
     } catch (error) {
       console.error("❌ Failed to fetch contacts from HubSpot:", error);

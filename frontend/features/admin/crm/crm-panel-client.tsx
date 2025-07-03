@@ -231,13 +231,19 @@ export default function CRMPanelClient({
       {/* Header with View Toggles */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Tabs value={viewMode} onValueChange={(value) => handleViewModeChange(value as ViewMode)}>
+          <Tabs
+            value={viewMode}
+            onValueChange={(value) => handleViewModeChange(value as ViewMode)}
+          >
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 CRM Data
               </TabsTrigger>
-              <TabsTrigger value="analytics" className="flex items-center gap-2">
+              <TabsTrigger
+                value="analytics"
+                className="flex items-center gap-2"
+              >
                 <BarChart3 className="h-4 w-4" />
                 Team Analytics
               </TabsTrigger>
@@ -248,15 +254,17 @@ export default function CRMPanelClient({
             </TabsList>
           </Tabs>
         </div>
-        
+
         <div className="flex items-center space-x-4">
-          <Button 
-            onClick={handleRefresh} 
+          <Button
+            onClick={handleRefresh}
             disabled={loading}
             variant="outline"
             size="sm"
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
         </div>
@@ -268,18 +276,22 @@ export default function CRMPanelClient({
           <input
             type="date"
             value={dateRange.start}
-            onChange={(e) => handleDateRangeChange(e.target.value, dateRange.end)}
-            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+            onChange={(e) =>
+              handleDateRangeChange(e.target.value, dateRange.end)
+            }
+            className="rounded-md border border-gray-300 px-3 py-1 text-sm"
           />
           <span className="text-gray-500">to</span>
           <input
             type="date"
             value={dateRange.end}
-            onChange={(e) => handleDateRangeChange(dateRange.start, e.target.value)}
-            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+            onChange={(e) =>
+              handleDateRangeChange(dateRange.start, e.target.value)
+            }
+            className="rounded-md border border-gray-300 px-3 py-1 text-sm"
           />
           {analyticsLoading && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="text-muted-foreground flex items-center gap-2 text-sm">
               <RefreshCw className="h-4 w-4 animate-spin" />
               Loading analytics...
             </div>
@@ -291,7 +303,7 @@ export default function CRMPanelClient({
       {viewMode === "crm" && (
         <div className="space-y-6">
           {/* Contact Filter */}
-          <ContactFilter 
+          <ContactFilter
             onContactSelect={setFilteredContact}
             selectedContact={filteredContact}
           />
@@ -311,22 +323,30 @@ export default function CRMPanelClient({
 
           {/* Stats Cards */}
           {stats && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Contacts</CardTitle>
+                  <CardTitle className="text-sm font-medium">
+                    Total Contacts
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalContacts}</div>
+                  <div className="text-2xl font-bold">
+                    {stats.totalContacts}
+                  </div>
                 </CardContent>
               </Card>
-              
+
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Companies</CardTitle>
+                  <CardTitle className="text-sm font-medium">
+                    Total Companies
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalCompanies}</div>
+                  <div className="text-2xl font-bold">
+                    {stats.totalCompanies}
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -348,16 +368,22 @@ export default function CRMPanelClient({
                   <div>
                     <p className="text-sm text-gray-600">Completed At</p>
                     <p className="font-medium">
-                      {new Date(stats.lastSyncInfo.completedAt).toLocaleString()}
+                      {new Date(
+                        stats.lastSyncInfo.completedAt
+                      ).toLocaleString()}
                     </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Contacts Processed</p>
-                    <p className="font-medium">{stats.lastSyncInfo.contactsProcessed}</p>
+                    <p className="font-medium">
+                      {stats.lastSyncInfo.contactsProcessed}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Companies Processed</p>
-                    <p className="font-medium">{stats.lastSyncInfo.companiesProcessed}</p>
+                    <p className="font-medium">
+                      {stats.lastSyncInfo.companiesProcessed}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -374,7 +400,8 @@ export default function CRMPanelClient({
             <CardHeader>
               <CardTitle>Recent Contacts</CardTitle>
               <CardDescription>
-                Latest contacts from HubSpot ({contacts?.length || 0} total) - Click to view details
+                Latest contacts from HubSpot ({contacts?.length || 0} total) -
+                Click to view details
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -392,41 +419,35 @@ export default function CRMPanelClient({
                   </TableHeader>
                   <TableBody>
                     {contacts.slice(0, 10).map((contact) => (
-                      <TableRow 
+                      <TableRow
                         key={contact.id}
-                        className="cursor-pointer hover:bg-muted/50"
+                        className="hover:bg-muted/50 cursor-pointer"
                         onClick={() => handleContactClick(contact)}
                       >
                         <TableCell>
-                          {contact.firstName || contact.lastName 
-                            ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
-                            : 'N/A'
-                          }
+                          {contact.firstName || contact.lastName
+                            ? `${contact.firstName || ""} ${contact.lastName || ""}`.trim()
+                            : "N/A"}
                         </TableCell>
                         <TableCell>{contact.email}</TableCell>
-                        <TableCell>
-                          {contact.company?.name || 'N/A'}
-                        </TableCell>
+                        <TableCell>{contact.company?.name || "N/A"}</TableCell>
                         <TableCell>
                           <Badge variant="secondary">
-                            {contact.lifecycleStage || 'Unknown'}
+                            {contact.lifecycleStage || "Unknown"}
                           </Badge>
                         </TableCell>
+                        <TableCell>{contact.leadSource || "N/A"}</TableCell>
                         <TableCell>
-                          {contact.leadSource || 'N/A'}
-                        </TableCell>
-                        <TableCell>
-                          {contact.createdAt 
+                          {contact.createdAt
                             ? new Date(contact.createdAt).toLocaleDateString()
-                            : 'N/A'
-                          }
+                            : "N/A"}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-8 text-gray-500">
+                <div className="py-8 text-center text-gray-500">
                   No contacts found. Try running a CRM sync.
                 </div>
               )}
@@ -440,29 +461,61 @@ export default function CRMPanelClient({
                 <CardTitle>Contacts by Lifecycle Stage</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {Object.entries(stats.contactsByLifecycleStage).map(([stage, count]) => (
-                    <div key={stage} className="text-center">
-                      <p className="text-2xl font-bold">{count}</p>
-                      <p className="text-sm text-gray-600 capitalize">{stage}</p>
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                  {Object.entries(stats.contactsByLifecycleStage).map(
+                    ([stage, count]) => (
+                      <div key={stage} className="text-center">
+                        <p className="text-2xl font-bold">{count}</p>
+                        <p className="text-sm text-gray-600 capitalize">
+                          {stage}
+                        </p>
+                      </div>
+                    )
+                  )}
+                </div>
+                <div className="mt-6 border-t pt-6">
+                  <h4 className="mb-3 font-medium">Key Insights</h4>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="bg-card rounded-lg border p-4">
+                      <div className="text-accent-foreground text-2xl font-bold">
+                        {Object.values(stats.contactsByLifecycleStage).reduce(
+                          (sum, count) => sum + count,
+                          0
+                        )}
+                      </div>
+                      <div className="text-accent-foreground text-sm">
+                        Total Contacts in Funnel
+                      </div>
                     </div>
-                  ))}
+                    <div className="bg-card rounded-lg border p-4">
+                      <div className="text-accent-foreground text-2xl font-bold">
+                        {Object.keys(stats.contactsByLifecycleStage).length}
+                      </div>
+                      <div className="text-accent-foreground text-sm">
+                        Total Lifecycle Stages
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           )}
 
           {/* Memoized Sankey Chart */}
-          {sankeyStats && 
-           Object.keys(sankeyStats.contactsByLeadSource).some(source => sankeyStats.contactsByLeadSource[source] > 0) && 
-           Object.keys(sankeyStats.contactsByLifecycleStage).some(stage => sankeyStats.contactsByLifecycleStage[stage] > 0) && (
-            <UserFlowAnalysis 
-              stats={sankeyStats}
-              meetingTypes={meetingTypeNames}
-              selectedMeetingType={selectedMeetingType}
-              onMeetingTypeChange={setSelectedMeetingType}
-            />
-          )}
+          {sankeyStats &&
+            Object.keys(sankeyStats.contactsByLeadSource).some(
+              (source) => sankeyStats.contactsByLeadSource[source] > 0
+            ) &&
+            Object.keys(sankeyStats.contactsByLifecycleStage).some(
+              (stage) => sankeyStats.contactsByLifecycleStage[stage] > 0
+            ) && (
+              <UserFlowAnalysis
+                stats={sankeyStats}
+                meetingTypes={meetingTypeNames}
+                selectedMeetingType={selectedMeetingType}
+                onMeetingTypeChange={setSelectedMeetingType}
+              />
+            )}
         </div>
       )}
 
@@ -479,78 +532,101 @@ export default function CRMPanelClient({
               </CardContent>
             </Card>
           ) : analyticsLoading ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {[...Array(4)].map((_, i) => (
                 <ComponentSkeleton key={i} />
               ))}
             </div>
-          ) : analyticsData && analyticsData.teamAnalytics && analyticsData.users ? (
+          ) : analyticsData &&
+            analyticsData.teamAnalytics &&
+            analyticsData.users ? (
             <>
               {/* Analytics Summary */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{analyticsData.summary.totalUsers}</div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Meetings</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{analyticsData.summary.totalMeetings}</div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Avg Daily Meetings</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Total Users
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
-                      {analyticsData.teamAnalytics && analyticsData.teamAnalytics.length > 0
-                        ? Math.round(analyticsData.teamAnalytics.reduce((sum, day) => sum + (day.totalMeetingsCount || 0), 0) / analyticsData.teamAnalytics.length)
-                        : 0
-                      }
+                      {analyticsData.summary.totalUsers}
                     </div>
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Date Range</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Total Meetings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {analyticsData.summary.totalMeetings}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Avg Daily Meetings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {analyticsData.teamAnalytics &&
+                      analyticsData.teamAnalytics.length > 0
+                        ? Math.round(
+                            analyticsData.teamAnalytics.reduce(
+                              (sum, day) => sum + (day.totalMeetingsCount || 0),
+                              0
+                            ) / analyticsData.teamAnalytics.length
+                          )
+                        : 0}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Date Range
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-sm">
-                      {new Date(dateRange.start).toLocaleDateString()} - {new Date(dateRange.end).toLocaleDateString()}
+                      {new Date(dateRange.start).toLocaleDateString()} -{" "}
+                      {new Date(dateRange.end).toLocaleDateString()}
                     </div>
                   </CardContent>
                 </Card>
               </div>
 
               {/* Team Charts */}
-              {analyticsData.teamAnalytics && analyticsData.teamAnalytics.length > 0 && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <TeamSentimentChart data={analyticsData.teamAnalytics} />
-                  <QuestionsPerMeetingChart data={analyticsData.teamAnalytics} />
-                  <FillerWordsTrendChart data={analyticsData.teamAnalytics} />
-                  <MeetingsDurationTrendsChart 
-                    teamData={analyticsData.teamAnalytics} 
-                    meetingsData={analyticsData.meetings || []} 
-                  />
-                </div>
-              )}
+              {analyticsData.teamAnalytics &&
+                analyticsData.teamAnalytics.length > 0 && (
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <TeamSentimentChart data={analyticsData.teamAnalytics} />
+                    <QuestionsPerMeetingChart
+                      data={analyticsData.teamAnalytics}
+                    />
+                    <FillerWordsTrendChart data={analyticsData.teamAnalytics} />
+                    <MeetingsDurationTrendsChart
+                      teamData={analyticsData.teamAnalytics}
+                      meetingsData={analyticsData.meetings || []}
+                    />
+                  </div>
+                )}
 
               {/* User-level Charts */}
               {analyticsData.userConversations && analyticsData.users && (
-                <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
-                  <SpeakingTimeDistributionChart 
-                    conversationsData={analyticsData.userConversations} 
-                    usersData={analyticsData.users} 
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-1">
+                  <SpeakingTimeDistributionChart
+                    conversationsData={analyticsData.userConversations}
+                    usersData={analyticsData.users}
                   />
                 </div>
               )}
@@ -559,9 +635,12 @@ export default function CRMPanelClient({
             <Card>
               <CardContent className="pt-6">
                 <div className="text-center text-gray-500">
-                  <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <Calendar className="mx-auto mb-4 h-12 w-12 opacity-50" />
                   <p>No analytics data available</p>
-                  <p className="text-sm">Try adjusting the date range or check if data has been synced</p>
+                  <p className="text-sm">
+                    Try adjusting the date range or check if data has been
+                    synced
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -582,48 +661,56 @@ export default function CRMPanelClient({
               </CardContent>
             </Card>
           ) : analyticsLoading ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {[...Array(2)].map((_, i) => (
                 <ComponentSkeleton key={i} />
               ))}
             </div>
-          ) : analyticsData && analyticsData.users && analyticsData.users.length > 0 ? (
+          ) : analyticsData &&
+            analyticsData.users &&
+            analyticsData.users.length > 0 ? (
             <>
               {/* User Filter */}
-              <PersonFilter 
+              <PersonFilter
                 users={analyticsData.users}
                 selectedUserId={selectedUser || null}
                 onUserSelect={(userId) => setSelectedUser(userId || "")}
               />
 
               {/* Personal Analytics Components */}
-              {selectedUser && analyticsData.userConversations && analyticsData.teamAnalytics && (
-                <>
-                  <PersonalMeetingInsights 
-                    meetings={selectedUserData}
-                    userName={selectedUserName}
-                  />
-                  
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <PersonalPerformanceTrend 
-                      data={analyticsData.userConversations.filter(c => c.userId === selectedUser)}
+              {selectedUser &&
+                analyticsData.userConversations &&
+                analyticsData.teamAnalytics && (
+                  <>
+                    <PersonalMeetingInsights
+                      meetings={selectedUserData}
                       userName={selectedUserName}
                     />
-                    
-                    <PersonalVsTeamComparison 
-                      userConversations={analyticsData.userConversations.filter(c => c.userId === selectedUser)}
-                      teamAnalytics={analyticsData.teamAnalytics}
-                      userName={selectedUserName}
-                    />
-                  </div>
-                </>
-              )}
+
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                      <PersonalPerformanceTrend
+                        data={analyticsData.userConversations.filter(
+                          (c) => c.userId === selectedUser
+                        )}
+                        userName={selectedUserName}
+                      />
+
+                      <PersonalVsTeamComparison
+                        userConversations={analyticsData.userConversations.filter(
+                          (c) => c.userId === selectedUser
+                        )}
+                        teamAnalytics={analyticsData.teamAnalytics}
+                        userName={selectedUserName}
+                      />
+                    </div>
+                  </>
+                )}
 
               {!selectedUser && (
                 <Card>
                   <CardContent className="pt-6">
                     <div className="text-center text-gray-500">
-                      <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <Users className="mx-auto mb-4 h-12 w-12 opacity-50" />
                       <p>Select a user to view personal analytics</p>
                     </div>
                   </CardContent>
@@ -634,9 +721,11 @@ export default function CRMPanelClient({
             <Card>
               <CardContent className="pt-6">
                 <div className="text-center text-gray-500">
-                  <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <Users className="mx-auto mb-4 h-12 w-12 opacity-50" />
                   <p>No user data available for personal analytics</p>
-                  <p className="text-sm">Check if Fireflies data has been synced</p>
+                  <p className="text-sm">
+                    Check if Fireflies data has been synced
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -645,7 +734,7 @@ export default function CRMPanelClient({
       )}
 
       {/* Contact Detail Modal */}
-      <ContactDetailModal 
+      <ContactDetailModal
         contact={selectedContact}
         open={contactModalOpen}
         onOpenChange={setContactModalOpen}

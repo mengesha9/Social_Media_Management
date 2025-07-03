@@ -1,11 +1,23 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { RefreshCw, TrendingUp, Calendar } from "lucide-react";
+import { useEffect, useState } from "react"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { RefreshCw, TrendingUp, Calendar } from "lucide-react"
 import {
   LineChart,
   Line,
@@ -22,13 +34,17 @@ import {
   PieChart,
   Pie,
   Cell,
-} from "recharts";
-import { fetchContactLifecycleHistory, fetchContactsLifecycleHistory, fetchLifecycleFunnelData } from "@/fetches/crm/getContactLifecycleHistoryClient";
-import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory";
+} from "recharts"
+import {
+  fetchContactLifecycleHistory,
+  fetchContactsLifecycleHistory,
+  fetchLifecycleFunnelData,
+} from "@/fetches/crm/getContactLifecycleHistoryClient"
+import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory"
 
 const STAGE_COLORS = {
   lead: "#3B82F6",
-  demo: "#8B5CF6", 
+  demo: "#8B5CF6",
   customer: "#10B981",
   future: "#F59E0B",
   networking: "#F97316",
@@ -38,76 +54,81 @@ const STAGE_COLORS = {
   discover: "#6366F1",
   catchall: "#EF4444",
   other: "#64748B",
-};
+}
 
 interface LifecycleProgressionChartProps {
-  className?: string;
+  className?: string
 }
 
 interface TimelineData {
-  date: string;
-  [key: string]: string | number;
+  date: string
+  [key: string]: string | number
 }
 
 interface StageTransitionData {
-  contact: string;
+  contact: string
   stages: Array<{
-    stage: string;
-    startDate: string;
-    endDate: string | null;
-    duration: number;
-    order: number;
-  }>;
+    stage: string
+    startDate: string
+    endDate: string | null
+    duration: number
+    order: number
+  }>
 }
 
-export function LifecycleProgressionChart({ className }: LifecycleProgressionChartProps) {
-  const [contacts, setContacts] = useState<ContactLifecycleJourney[]>([]);
-  const [selectedContact, setSelectedContact] = useState<string>("all");
-  const [chartType, setChartType] = useState<"timeline" | "funnel" | "individual">("timeline");
-  const [timelineData, setTimelineData] = useState<TimelineData[]>([]);
-  const [funnelData, setFunnelData] = useState<any[]>([]);
-  const [individualData, setIndividualData] = useState<StageTransitionData | null>(null);
-  const [loading, setLoading] = useState(false);
+export function LifecycleProgressionChart({
+  className,
+}: LifecycleProgressionChartProps) {
+  const [contacts, setContacts] = useState<ContactLifecycleJourney[]>([])
+  const [selectedContact, setSelectedContact] = useState<string>("all")
+  const [chartType, setChartType] = useState<
+    "timeline" | "funnel" | "individual"
+  >("timeline")
+  const [timelineData, setTimelineData] = useState<TimelineData[]>([])
+  const [funnelData, setFunnelData] = useState<any[]>([])
+  const [individualData, setIndividualData] =
+    useState<StageTransitionData | null>(null)
+  const [loading, setLoading] = useState(false)
 
   // Load contacts and process data
   const loadData = async () => {
-    setLoading(true);
+    setLoading(true)
     try {
       // Get all contacts with their lifecycle history
-      const result = await fetchContactsLifecycleHistory({ limit: 100 });
+      const result = await fetchContactsLifecycleHistory({ limit: 100 })
       if (result?.data) {
-        setContacts(result.data);
-        processTimelineData(result.data);
+        setContacts(result.data)
+        processTimelineData(result.data)
       }
 
       // Get funnel data
-      const funnel = await fetchLifecycleFunnelData();
+      const funnel = await fetchLifecycleFunnelData()
       if (funnel) {
-        processFunnelData(funnel);
+        processFunnelData(funnel)
       }
     } catch (error) {
-      console.error("Error loading lifecycle data:", error);
+      console.error("Error loading lifecycle data:", error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   // Process data for timeline chart (stage distribution over time)
   const processTimelineData = (journeys: ContactLifecycleJourney[]) => {
-    const dateMap = new Map<string, Record<string, number>>();
-    
-    journeys.forEach(journey => {
-      journey.history.forEach(entry => {
-        const date = new Date(entry.changedAt).toISOString().split('T')[0];
-        
+    const dateMap = new Map<string, Record<string, number>>()
+
+    journeys.forEach((journey) => {
+      journey.history.forEach((entry) => {
+        const date = new Date(entry.changedAt).toISOString().split("T")[0]
+
         if (!dateMap.has(date)) {
-          dateMap.set(date, {});
+          dateMap.set(date, {})
         }
-        
-        const dayData = dateMap.get(date)!;
-        dayData[entry.newStage] = (dayData[entry.newStage] || 0) + 1;
-      });
-    });
+
+        const dayData = dateMap.get(date)!
+        dayData[entry.newStage] = (dayData[entry.newStage] || 0) + 1
+      })
+    })
 
     const timeline = Array.from(dateMap.entries())
       .map(([date, stages]) => ({
@@ -115,25 +136,27 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
         ...stages,
       }))
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .slice(-30); // Last 30 days
+      .slice(-30) // Last 30 days
 
-    setTimelineData(timeline);
-  };
+    setTimelineData(timeline)
+  }
 
   // Process data for funnel chart
   const processFunnelData = (funnel: any) => {
     const data = funnel.stageDistribution.map((item: any) => ({
       stage: item.stage,
       count: item.count,
-      fill: STAGE_COLORS[item.stage as keyof typeof STAGE_COLORS] || STAGE_COLORS.other,
-    }));
-    setFunnelData(data);
-  };
+      fill:
+        STAGE_COLORS[item.stage as keyof typeof STAGE_COLORS] ||
+        STAGE_COLORS.other,
+    }))
+    setFunnelData(data)
+  }
 
   // Process data for individual contact progression
   const processIndividualData = async (contactId: string) => {
-    const contact = contacts.find(c => c.contactId === contactId);
-    if (!contact) return;
+    const contact = contacts.find((c) => c.contactId === contactId)
+    if (!contact) return
 
     const stages = contact.history.map((entry, index) => ({
       stage: entry.newStage,
@@ -141,47 +164,47 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
       endDate: contact.history[index + 1]?.changedAt || null,
       duration: contact.stageDurations[index]?.durationDays || 0,
       order: index,
-    }));
+    }))
 
     setIndividualData({
       contact: contact.contactName,
       stages,
-    });
-  };
+    })
+  }
 
   useEffect(() => {
-    loadData();
-  }, []);
+    loadData()
+  }, [])
 
   useEffect(() => {
     if (selectedContact !== "all" && chartType === "individual") {
-      processIndividualData(selectedContact);
+      processIndividualData(selectedContact)
     }
-  }, [selectedContact, chartType, contacts]);
+  }, [selectedContact, chartType, contacts])
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric'
-    });
-  };
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    })
+  }
 
   const renderTimelineChart = () => (
     <ResponsiveContainer width="100%" height={400}>
       <AreaChart data={timelineData}>
         <CartesianGrid strokeDasharray="3 3" />
-        <XAxis 
-          dataKey="date" 
+        <XAxis
+          dataKey="date"
           tickFormatter={formatDate}
           interval="preserveStartEnd"
         />
         <YAxis />
-        <Tooltip 
+        <Tooltip
           labelFormatter={(value) => `Date: ${formatDate(value as string)}`}
           formatter={(value, name) => [value, `${name} contacts`]}
         />
         <Legend />
-        {Object.keys(STAGE_COLORS).map(stage => (
+        {Object.keys(STAGE_COLORS).map((stage) => (
           <Area
             key={stage}
             type="monotone"
@@ -194,13 +217,13 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
         ))}
       </AreaChart>
     </ResponsiveContainer>
-  );
+  )
 
   const renderFunnelChart = () => (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Pie Chart */}
       <div>
-        <h4 className="font-medium mb-4">Stage Distribution</h4>
+        <h4 className="mb-4 font-medium">Stage Distribution</h4>
         <ResponsiveContainer width="100%" height={300}>
           <PieChart>
             <Pie
@@ -208,7 +231,9 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
               cx="50%"
               cy="50%"
               labelLine={false}
-              label={({ stage, percent }) => `${stage} ${(percent * 100).toFixed(0)}%`}
+              label={({ stage, percent }) =>
+                `${stage} ${(percent * 100).toFixed(0)}%`
+              }
               outerRadius={80}
               fill="#8884d8"
               dataKey="count"
@@ -224,11 +249,11 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
 
       {/* Bar Chart */}
       <div>
-        <h4 className="font-medium mb-4">Contact Counts by Stage</h4>
+        <h4 className="mb-4 font-medium">Contact Counts by Stage</h4>
         <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={funnelData}>
+          <BarChart data={funnelData} margin={{ bottom: 30 }}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="stage" />
+            <XAxis dataKey="stage" interval={0} angle={-20} dy={5} />
             <YAxis />
             <Tooltip />
             <Bar dataKey="count" fill="#8884d8">
@@ -240,27 +265,36 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
         </ResponsiveContainer>
       </div>
     </div>
-  );
+  )
 
   const renderIndividualChart = () => {
-    if (!individualData) return <div className="text-center py-8">Select a contact to view their progression</div>;
+    if (!individualData)
+      return (
+        <div className="py-8 text-center">
+          Select a contact to view their progression
+        </div>
+      )
 
     const chartData = individualData.stages.map((stage, index) => ({
       order: index + 1,
       stage: stage.stage,
       duration: stage.duration,
       startDate: stage.startDate,
-      color: STAGE_COLORS[stage.stage as keyof typeof STAGE_COLORS] || STAGE_COLORS.other,
-    }));
+      color:
+        STAGE_COLORS[stage.stage as keyof typeof STAGE_COLORS] ||
+        STAGE_COLORS.other,
+    }))
 
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h4 className="font-medium">Journey for: {individualData.contact}</h4>
           <div className="flex items-center space-x-2">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">
-              {individualData.stages.length} stages • {individualData.stages.reduce((sum, s) => sum + s.duration, 0)} total days
+            <Calendar className="text-muted-foreground h-4 w-4" />
+            <span className="text-muted-foreground text-sm">
+              {individualData.stages.length} stages •{" "}
+              {individualData.stages.reduce((sum, s) => sum + s.duration, 0)}{" "}
+              total days
             </span>
           </div>
         </div>
@@ -268,17 +302,19 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
         {/* Stage progression timeline */}
         <div className="flex items-center space-x-2 overflow-x-auto pb-4">
           {individualData.stages.map((stage, index) => (
-            <div key={index} className="flex items-center space-x-2 min-w-fit">
+            <div key={index} className="flex min-w-fit items-center space-x-2">
               <div className="flex flex-col items-center space-y-2">
-                <Badge 
-                  style={{ 
-                    backgroundColor: STAGE_COLORS[stage.stage as keyof typeof STAGE_COLORS] || STAGE_COLORS.other,
-                    color: 'white'
+                <Badge
+                  style={{
+                    backgroundColor:
+                      STAGE_COLORS[stage.stage as keyof typeof STAGE_COLORS] ||
+                      STAGE_COLORS.other,
+                    color: "white",
                   }}
                 >
                   {stage.stage}
                 </Badge>
-                <div className="text-xs text-center">
+                <div className="text-center text-xs">
                   <div className="font-medium">{stage.duration} days</div>
                   <div className="text-muted-foreground">
                     {formatDate(stage.startDate)}
@@ -286,7 +322,7 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
                 </div>
               </div>
               {index < individualData.stages.length - 1 && (
-                <div className="flex-1 h-0.5 bg-gray-300 min-w-8"></div>
+                <div className="h-0.5 min-w-8 flex-1 bg-gray-300"></div>
               )}
             </div>
           ))}
@@ -297,9 +333,9 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="stage" />
-            <YAxis label={{ value: 'Days', angle: -90, position: 'left' }} />
-            <Tooltip 
-              formatter={(value, name) => [`${value} days`, 'Duration']}
+            <YAxis label={{ value: "Days", angle: -90, position: "left" }} />
+            <Tooltip
+              formatter={(value, name) => [`${value} days`, "Duration"]}
               labelFormatter={(label) => `Stage: ${label}`}
             />
             <Bar dataKey="duration" fill="#8884d8">
@@ -310,8 +346,8 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
           </BarChart>
         </ResponsiveContainer>
       </div>
-    );
-  };
+    )
+  }
 
   return (
     <Card className={className}>
@@ -326,21 +362,26 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
               Visual analysis of contact lifecycle stage progressions over time
             </CardDescription>
           </div>
-          
-          <Button 
-            onClick={loadData} 
+
+          <Button
+            onClick={loadData}
             disabled={loading}
             variant="outline"
             size="sm"
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
         </div>
 
         {/* Controls */}
         <div className="flex space-x-4">
-          <Select value={chartType} onValueChange={(value: any) => setChartType(value)}>
+          <Select
+            value={chartType}
+            onValueChange={(value: any) => setChartType(value)}
+          >
             <SelectTrigger className="w-48">
               <SelectValue placeholder="Chart Type" />
             </SelectTrigger>
@@ -372,7 +413,7 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
       <CardContent>
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <RefreshCw className="h-6 w-6 animate-spin mr-2" />
+            <RefreshCw className="mr-2 h-6 w-6 animate-spin" />
             <span>Loading analytics...</span>
           </div>
         ) : (
@@ -384,5 +425,5 @@ export function LifecycleProgressionChart({ className }: LifecycleProgressionCha
         )}
       </CardContent>
     </Card>
-  );
-} 
+  )
+}
