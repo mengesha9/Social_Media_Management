@@ -17,14 +17,22 @@ export default function DesktopHeader() {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (!navRef.current) return
+      if (!navRef.current) {
+        return
+      }
       setIsOpen(navRef.current.getBoundingClientRect().top <= 16)
     }
     window.addEventListener("scroll", handleScroll)
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  console.log(buttonRef.current?.clientWidth, buttonRef.current?.scrollWidth)
+  const width = buttonRef.current
+    ? isOpen
+      ? `${buttonRef.current.scrollWidth}px`
+      : `0px`
+    : "0px"
+
+  console.log(width, isOpen)
 
   return (
     <>
@@ -45,21 +53,12 @@ export default function DesktopHeader() {
           </div>
         </nav>
       </header>
-      <div className="sticky top-4 left-0 z-50 mt-12 flex w-full justify-center">
+      <div className="sticky top-4 left-0 z-50 mt-12 -mb-12 flex w-full justify-center">
         <nav
           ref={navRef}
-          style={{
-            width:
-              isOpen && navRef.current && buttonRef.current
-                ? `${navRef.current.scrollWidth}`
-                : !navRef.current || !buttonRef.current
-                  ? "auto"
-                  : `calc(${navRef.current?.scrollWidth}px - ${buttonRef.current?.scrollWidth}px - 0.5rem)`,
-            transition: "width 0.3s ease-in-out",
-          }}
-          className={`bg-background/50 w-fit overflow-hidden rounded-full border p-1 backdrop-blur-sm`}
+          className={`bg-background/75 rounded-full border p-1 backdrop-blur-md`}
         >
-          <div className="flex items-center gap-1">
+          <div className="relative flex items-center gap-1 overflow-hidden rounded-full">
             <Link href="/#features" className={className.button}>
               Features
             </Link>
@@ -72,13 +71,20 @@ export default function DesktopHeader() {
             <Link href="/docs" className={className.button}>
               Docs
             </Link>
-            <Link
-              href="/accounts/sign-up"
-              ref={buttonRef}
-              className={`border-primary-border hover:bg-foreground/90 group bg-foreground text-primary flex flex-shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-3 py-1 text-sm font-medium`}
+            <div
+              style={{
+                width: width,
+              }}
+              className="absolute -right-0 overflow-hidden rounded-full transition-all duration-300"
             >
-              Get started <HoverArrow />
-            </Link>
+              <Link
+                href="/accounts/sign-up"
+                ref={buttonRef}
+                className={`group bg-muted text-foreground flex flex-shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-3 py-1 text-sm font-medium`}
+              >
+                Get started <HoverArrow />
+              </Link>
+            </div>
           </div>
         </nav>
       </div>
