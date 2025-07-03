@@ -16,7 +16,7 @@ export default function Loading() {
           We are currently building your Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This can take a while, feel free to leave this page and come back
+          This may take a while, feel free to leave this page and come back
           later.
         </p>
         <div className="mx-auto flex w-full max-w-screen-md flex-col items-center gap-2">
