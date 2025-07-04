@@ -101,31 +101,42 @@ export default function AgentManagementClient({
           Refresh
         </Button>
       </div>
-      {data.map((agent, index) => (
-        <div key={agent.id} className="grid grid-cols-4 gap-2">
-          <div className="col-span-1">{agent.user.fullName}</div>
-          <div className="col-span-1">{agent.user.email}</div>
-          <div className="col-span-1">{agent.name}</div>
-          <div className="flex items-center justify-end gap-2">
-            {runningAgents.includes(agent.id) ? (
-              <Button
-                onClick={() => handleStopAgent(agent.id)}
-                variant="destructive"
-                loading={loadingAgentChanges.includes(agent.id)}
-              >
-                Stop agent
-              </Button>
-            ) : (
-              <Button
-                onClick={() => handleStartAgent(agent.id)}
-                loading={loadingAgentChanges.includes(agent.id)}
-              >
-                Start agent
-              </Button>
-            )}
-          </div>
-        </div>
-      ))}
+      <table>
+        <thead>
+          <tr>
+            <th>User's name</th>
+            <th>User's email</th>
+            <th>Agent's name</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((agent) => (
+            <tr key={agent.id}>
+              <td>{agent.user.fullName}</td>
+              <td>{agent.user.email}</td>
+              <td>{agent.name}</td>
+              <td className="flex items-center justify-end gap-2">
+                {runningAgents.includes(agent.id) ? (
+                  <Button
+                    onClick={() => handleStopAgent(agent.id)}
+                    loading={loadingAgentChanges.includes(agent.id)}
+                  >
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => handleStartAgent(agent.id)}
+                    loading={loadingAgentChanges.includes(agent.id)}
+                  >
+                    Start
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

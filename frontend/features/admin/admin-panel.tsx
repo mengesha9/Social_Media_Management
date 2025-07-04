@@ -18,7 +18,7 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
           You are logged in at {user.fullName}, ({user.email})
         </DialogDescription>
       </DialogHeader>
-      <Tabs defaultValue="crm_analytics">
+      <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="agent_management">Agents</TabsTrigger>

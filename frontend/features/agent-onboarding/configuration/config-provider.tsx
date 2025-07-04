@@ -94,8 +94,14 @@ export default function ConfigProvider({
       setDidValuesLoad(false)
 
       setFullConfigState({
-        quoteBehavior: "",
-        postBehavior: "",
+        quoteBehavior: user.onboarding.quoteBehavior as
+          | "auto"
+          | "approval"
+          | "disabled",
+        postBehavior: user.onboarding.postBehavior as
+          | "auto"
+          | "approval"
+          | "disabled",
         likeBehavior: user.onboarding.likeBehavior as
           | "auto"
           | "approval"
