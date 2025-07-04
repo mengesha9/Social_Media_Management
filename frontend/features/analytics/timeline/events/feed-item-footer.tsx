@@ -33,6 +33,7 @@ import {
   CalendarIcon,
   HelpCircleIcon,
   EditIcon,
+  SquarePenIcon,
 } from "lucide-react"
 import React, { ReactNode, useState } from "react"
 
@@ -94,6 +95,20 @@ export default function FeedItemFooter({
             <p>
               This agent is not running. Please start the agent to reject
               actions.
+            </p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <Button variant="ghost" size="icon" disabled>
+                <SquarePenIcon />
+              </Button>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>
+              This agent is not running. Please start the agent to edit actions.
             </p>
           </TooltipContent>
         </Tooltip>

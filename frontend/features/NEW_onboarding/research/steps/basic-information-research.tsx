@@ -33,7 +33,7 @@ export default function BasicInformationResearch({
     "personalOrBrand"
   > & { personalOrBrand: "personal" | "brand" | "" }
 }) {
-  const { handleInputChange, handleSetFormStep } = useResearch()
+  const { handleInputChange, handleSetFormStep, markFieldAsTouched, shouldHighlightField } = useResearch()
 
   const form = useForm({
     defaultValues,
@@ -95,7 +95,7 @@ export default function BasicInformationResearch({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Is this agent for personal or company brand?
+                      Is this agent for your personal or your company brand?
                     </FormLabel>
                     <Select
                       onValueChange={(value) => {
@@ -141,9 +141,15 @@ export default function BasicInformationResearch({
                         {...field}
                         onBlur={(e) => {
                           field.onBlur()
+                          markFieldAsTouched("name")
                           handleInputChange(e.target.value, "name")
                         }}
                         placeholder={isPersonal ? "John Doe..." : "Acme Inc..."}
+                        className={
+                          shouldHighlightField("name") 
+                            ? "border-destructive focus:ring-destructive" 
+                            : ""
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -163,7 +169,11 @@ export default function BasicInformationResearch({
                   <FormControl>
                     <TextareaWithLimit
                       {...field}
-                      className="h-32"
+                      className={`h-32 ${
+                        shouldHighlightField("shortDescription") 
+                          ? "border-destructive focus:ring-destructive" 
+                          : ""
+                      }`}
                       maxLength={400}
                       placeholder={
                         isPersonal
@@ -171,6 +181,7 @@ export default function BasicInformationResearch({
                           : "We build software for small businesses..."
                       }
                       onBlur={(e) => {
+                        markFieldAsTouched("shortDescription")
                         handleInputChange(e.target.value, "shortDescription")
                       }}
                     />
@@ -190,12 +201,17 @@ export default function BasicInformationResearch({
                     <FormControl>
                       <TextareaWithLimit
                         {...field}
-                        className="h-32"
+                        className={`h-32 ${
+                          shouldHighlightField("background") 
+                            ? "border-destructive focus:ring-destructive" 
+                            : ""
+                        }`}
                         maxLength={400}
                         placeholder={
                           "I grew up in San Francisco and went to Stanford..."
                         }
                         onBlur={(e) => {
+                          markFieldAsTouched("background")
                           handleInputChange(e.target.value, "background")
                         }}
                       />
@@ -244,7 +260,7 @@ export default function BasicInformationResearch({
                     <FormLabel>
                       Where
                       {isPersonal ? " are you " : " is your business "}
-                      located?
+                      {isPersonal ? "located?" : "headquartered?"}
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -267,8 +283,8 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       What is the main industry
-                      {isPersonal ? " you are " : " your business is "}
-                      in?
+                      {isPersonal ? " you are " : " your business "}
+                      {isPersonal ? "in?" : "operates?"}
                     </FormLabel>
                     <FormControl>
                       <Input

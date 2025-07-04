@@ -54,6 +54,7 @@ export const db = drizzle({ client: getClient(), schema })
 export {
   and,
   between,
+  count,
   desc,
   eq,
   gt,
@@ -71,8 +72,8 @@ export {
   asc,
   sql,
   cosineDistance,
-  count,
   type InferSelectModel,
+  type SQL,
 } from "drizzle-orm"
 
 // Export schema tables
@@ -86,6 +87,12 @@ export const {
   charactersTable,
 
   notifiedTasksTable,
+  crmContactsTable,
+  crmCompaniesTable,
+  crmActivitiesTable,
+  crmSyncLogsTable,
+  crmContactLifecycleHistoryTable,
+  lifecycleStageEnum,
 
   elizaAgentTable,
   elizaCacheTable,
@@ -122,6 +129,22 @@ export const {
 
   onboardingTable,
   agentFeedbackTable,
+
+  // Fireflies Admin Dashboard tables
+  firefliesUsersTable,
+  userConversationsDailyTable,
+  teamAnalyticsDailyTable,
+  meetingsTable,
+
+  // Cal.com integration tables
+  calBookingsTable,
+  calWebhookLogsTable,
+  bookingStatusEnum,
+
+  userPreferences,
+
+  // Errors
+  agentErrorsTable,
 } = schema
 
 export type {
@@ -131,7 +154,11 @@ export type {
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
 
+export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
+
 export type { MessageExample } from "./types/agent"
+
+export type { AgentError } from "./schema/errors/errors-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

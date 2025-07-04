@@ -1,14 +1,61 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable, eq } from "@squib/db"
+import {
+  db,
+  usersTable,
+  eq,
+  userPreferences,
+  InferSelectModel,
+} from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+
+export type SupabaseUserMetadata = {
+  sub: string
+  email: string
+  timezone: string
+  full_name: string
+  isRegistered: boolean
+  email_verified: boolean
+  pending_access: number
+  phone_verified: boolean
+  onboard_complete: boolean
+  stripe_customer_id: string
+}
+
+// for users that existed before we added this to the db, we will remove this later once all users have preferences
+const defaultPreferences = {
+  analyticsCardView: ["total_count", "count_with_filters", "approval_count"],
+} as InferSelectModel<typeof userPreferences>
+
+const createUserPreferences = async (
+  userId: string
+): Promise<InferSelectModel<typeof userPreferences> | undefined> => {
+  try {
+    const [newPreferences] = await db
+      .insert(userPreferences)
+      .values({
+        ...defaultPreferences,
+        userId,
+      })
+      .returning()
+    return newPreferences
+  } catch (error) {
+    console.error("Error creating user preferences", error)
+    return undefined
+  }
+}
 
 export async function getUserInfo(
   optionalProperties: {
     withOnboarding?: boolean
     withPostFeedbackDisplay?: boolean
-  } = { withOnboarding: false, withPostFeedbackDisplay: false }
+    withPreferences?: boolean
+  } = {
+    withOnboarding: false,
+    withPostFeedbackDisplay: false,
+    withPreferences: false,
+  }
 ) {
   const client = await createClient()
   const { data, error } = await client.auth.getUser()
@@ -25,6 +72,7 @@ export async function getUserInfo(
       postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay
         ? true
         : undefined,
+      preferences: optionalProperties.withPreferences ? true : undefined,
     },
   })
 
@@ -33,7 +81,16 @@ export async function getUserInfo(
   }
   let returnedUser = {
     ...user,
-    metadata: data.user.user_metadata,
+    metadata: data.user.user_metadata as SupabaseUserMetadata,
+  }
+
+  if (!returnedUser.preferences && optionalProperties.withPreferences) {
+    const newPreferences = await createUserPreferences(data.user.id)
+    if (newPreferences) {
+      returnedUser.preferences = newPreferences
+    } else {
+      returnedUser.preferences = defaultPreferences
+    }
   }
 
   return { data: returnedUser, error: null }

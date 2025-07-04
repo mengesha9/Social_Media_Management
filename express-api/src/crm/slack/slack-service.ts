@@ -75,15 +75,10 @@ export class SlackService {
       defaultUsername: process.env.SLACK_BOT_USERNAME || "Squib CRM Bot",
       defaultIcon: process.env.SLACK_BOT_ICON || ":robot_face:",
     };
-
-    console.log(
-      `✅ Slack service initialized with webhook: ${this.config.webhookUrl.substring(0, 50)}...`
-    );
   }
 
-  /**
-   * Send a raw Slack message 
-   */
+  // Sends a raw Slack message with formatting, applying default configuration and handling errors,
+  // returning success status and channel information.
   async sendMessage(
     message: SlackMessage,
     options?: {
@@ -146,9 +141,8 @@ export class SlackService {
     }
   }
 
-  /**
-   * Send internal meeting notification
-   */
+  // Sends a formatted notification to Slack for internal meetings, including meeting details and Claude analysis,
+  // returning delivery status and metadata.
   async sendInternalMeetingNotification(
     firefliesData: FirefliesData,
     claudeAnalysis: ClaudeMeetingAnalysis | null,
@@ -165,9 +159,8 @@ export class SlackService {
     });
   }
 
-  /**
-   * Send sales alert for high-value prospects
-   */
+  // Sends sales alert notifications with priority levels and custom fields, formatting content with emojis and
+  // structured blocks, returning delivery confirmation.
   async sendSalesAlert(
     title: string,
     content: string,
@@ -229,9 +222,8 @@ export class SlackService {
     });
   }
 
-  /**
-   * Send system alert for technical issues
-   */
+  // Sends system alert notifications for errors and debugging, including context data and formatted error details,
+  // returning notification status.
   async sendSystemAlert(
     title: string,
     error: string,
@@ -282,9 +274,8 @@ export class SlackService {
     });
   }
 
-  /**
-   * Send a test message to verify Slack integration
-   */
+  // Sends test messages to verify Slack integration functionality, with customizable content and channel targeting,
+  // returning verification results.
   async sendTestMessage(
     channel?: string,
     customMessage?: string
@@ -328,9 +319,8 @@ export class SlackService {
     });
   }
 
-  /**
-   * Build internal meeting message blocks
-   */
+  // Builds formatted Slack message blocks for internal meeting notifications, extracting key details from Fireflies data
+  // and Claude analysis for presentation.
   private buildInternalMeetingMessage(
     data: FirefliesData,
     claudeAnalysis: ClaudeMeetingAnalysis | null
@@ -460,19 +450,7 @@ export class SlackService {
     };
   }
 
-  /**
-   * Test webhook connectivity
-   */
-  async testConnection(): Promise<SlackSendResult> {
-    return this.sendTestMessage(
-      undefined,
-      "Testing Slack webhook connectivity..."
-    );
-  }
-
-  /**
-   * Get service configuration info
-   */
+  // Returns the current Slack service configuration excluding sensitive webhook URLs, providing visibility into service settings.
   getConfig(): Partial<SlackServiceConfig> {
     return {
       defaultChannel: this.config.defaultChannel,

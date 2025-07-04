@@ -1367,7 +1367,7 @@ export async function createQuoteTweetRequest(
  * @param auth The authentication object.
  * @returns A promise that resolves when the tweet is liked.
  */
-export async function likeTweet(tweetId: string, auth: TwitterAuth): Promise<void> {
+export async function likeTweet(tweetId: string, auth: TwitterAuth) {
   // Prepare the GraphQL endpoint and payload
   const likeTweetUrl = 'https://twitter.com/i/api/graphql/lI07N6Otwv1PhnEgXILM7A/FavoriteTweet';
 
@@ -1403,8 +1403,14 @@ export async function likeTweet(tweetId: string, auth: TwitterAuth): Promise<voi
 
   // Check for errors in the response
   if (!response.ok) {
-    throw new Error(await response.text());
+    return {
+      error: await response.text(),
+    };
   }
+
+  return {
+    error: null,
+  };
 }
 
 /**
@@ -1413,7 +1419,7 @@ export async function likeTweet(tweetId: string, auth: TwitterAuth): Promise<voi
  * @param auth The authentication object.
  * @returns A promise that resolves when the tweet is retweeted.
  */
-export async function retweet(tweetId: string, auth: TwitterAuth): Promise<void> {
+export async function retweet(tweetId: string, auth: TwitterAuth) {
   // Prepare the GraphQL endpoint and payload
   const retweetUrl = 'https://twitter.com/i/api/graphql/ojPdsZsimiJrUGLR1sjUtA/CreateRetweet';
 
@@ -1450,8 +1456,14 @@ export async function retweet(tweetId: string, auth: TwitterAuth): Promise<void>
 
   // Check for errors in the response
   if (!response.ok) {
-    throw new Error(await response.text());
+    return {
+      error: await response.text(),
+    };
   }
+
+  return {
+    error: null,
+  };
 }
 
 export async function createCreateLongTweetRequest(

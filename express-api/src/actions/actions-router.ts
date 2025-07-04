@@ -1,4 +1,12 @@
-import { actionsTable, db, eq, InferSelectModel } from "@squib/db"
+import {
+  actionsTable,
+  db,
+  eq,
+  InferSelectModel,
+  and,
+  isNotNull,
+  gte,
+} from "@squib/db"
 import { Router } from "express"
 
 const router = Router()
@@ -52,6 +60,54 @@ router.put("/status/:id", async (req, res) => {
   } catch (error) {
     console.error("Error updating action status:", error)
     res.status(500).json({ error: "Failed to update action status" })
+  }
+})
+
+// New endpoint to get scheduled actions by agent ID
+router.get("/scheduled/:agentId", async (req, res) => {
+  const { agentId } = req.params
+  if (!agentId) {
+    return res.status(400).json({ error: "Missing agent ID" })
+  }
+
+  try {
+    const scheduledActions = await db.query.actionsTable.findMany({
+      where: and(
+        eq(actionsTable.agentId, agentId),
+        eq(actionsTable.status, "scheduled"),
+        isNotNull(actionsTable.postAt),
+        gte(actionsTable.postAt, new Date()) // Only future actions
+      ),
+      orderBy: (actions, { asc }) => [asc(actions.postAt)],
+    })
+
+    res.json(scheduledActions)
+  } catch (error) {
+    console.error("Error retrieving scheduled actions:", error)
+    res.status(500).json({ error: "Failed to retrieve scheduled actions" })
+  }
+})
+
+// New endpoint to get action info by action ID
+router.get("/info/:id", async (req, res) => {
+  const { id } = req.params
+  if (!id) {
+    return res.status(400).json({ error: "Missing action ID" })
+  }
+
+  try {
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      return res.status(404).json({ error: "Action not found" })
+    }
+
+    res.json(action)
+  } catch (error) {
+    console.error("Error retrieving action info:", error)
+    res.status(500).json({ error: "Failed to retrieve action info" })
   }
 })
 

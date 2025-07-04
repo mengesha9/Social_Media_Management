@@ -4,10 +4,10 @@ import {
   PresentationChartBarIcon,
 } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
-import { useRouter } from "next/router"
 import Header from "./header/header"
 import Cal, { getCalApi } from "@calcom/embed-react"
 import { Button } from "@/components/ui/button"
+import ContactFormComponent from "@/components/custom/contact-form"
 
 import { cn } from "@/utils/ui/utils"
 
@@ -155,76 +155,11 @@ const ContactForm = () => {
           <h1 className="text-foreground text-lg font-medium">
             Welcome to Squib
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground mb-4 text-sm">
             Please provide the following information to proceed:
           </p>
         </div>
-
-        {/* Go High Level form with dark mode support */}
-        <div
-          className={cn("ghl-form-container", theme === "dark" && "dark-theme")}
-        >
-          <iframe
-            src="https://api.leadconnectorhq.com/widget/form/477aek7QMyrAPnJpEmFO"
-            style={{
-              width: "100%",
-              height: "500px",
-              overflow: "hidden",
-              border: "none",
-              borderRadius: "3px",
-            }}
-            id="inline-477aek7QMyrAPnJpEmFO"
-            data-layout="{'id':'INLINE'}"
-            data-trigger-type="alwaysShow"
-            data-trigger-value=""
-            data-activation-type="alwaysActivated"
-            data-activation-value=""
-            data-deactivation-type="neverDeactivate"
-            data-deactivation-value=""
-            data-form-name="Contact form"
-            data-layout-iframe-id="inline-477aek7QMyrAPnJpEmFO"
-            data-form-id="477aek7QMyrAPnJpEmFO"
-            title="Contact form"
-          />
-          <script src="https://link.msgsndr.com/js/form_embed.js"></script>
-
-          {/* Bullshit dark mode CSS injection that we need to do because GHL is a piece of shit */}
-          <style jsx global>{`
-            .ghl-form-container {
-              transition: all 0.3s ease;
-            }
-
-            ${theme === "dark"
-              ? `
-              .dark-theme iframe {
-                filter: invert(0.92) hue-rotate(150deg) brightness(1.2) contrast(0.8) saturate(1.3);
-                background: hsl(var(--background)) !important;
-                border-radius: 6px;
-              }
-              
-              .dark-theme iframe img,
-              .dark-theme iframe video,
-              .dark-theme iframe [style*="background-image"] {
-                filter: invert(1) hue-rotate(150deg);
-              }
-              
-              /* Ensure the iframe blends well with dark theme */
-              .dark-theme iframe::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: hsl(var(--background));
-                opacity: 0.1;
-                pointer-events: none;
-                z-index: 1;
-              }
-            `
-              : ""}
-          `}</style>
-        </div>
+        <ContactFormComponent onSuccess={() => setDidSubmit(true)} />
       </div>
     </div>
   )
@@ -282,13 +217,23 @@ const SectionContact = () => {
     )
   }
 
-  const [dotPatternColor, setDotPatternColor] = useState(() =>
-    getDotPatternColor()
+  // Start with a consistent default to avoid hydration mismatch
+  const [dotPatternColor, setDotPatternColor] = useState(
+    "rgba(100, 100, 100, 0.6)"
   )
+  const [isClient, setIsClient] = useState(false)
 
+  // Set client flag after hydration
   useEffect(() => {
-    setDotPatternColor(getDotPatternColor())
-  }, [theme])
+    setIsClient(true)
+  }, [])
+
+  // Update pattern color only after client-side hydration
+  useEffect(() => {
+    if (isClient) {
+      setDotPatternColor(getDotPatternColor())
+    }
+  }, [theme, isClient])
 
   return (
     <div
@@ -446,8 +391,6 @@ const SectionContact = () => {
 export default SectionContact
 
 const DidSubmitView = () => {
-  const router = useRouter()
-
   return (
     <div className="w-full">
       <div className="border-border bg-card mx-auto w-full max-w-2xl rounded-md border p-6">
@@ -474,15 +417,15 @@ const DidSubmitView = () => {
           </h2>
 
           <p className="text-muted-foreground max-w-md">
-            We've received your inquiry and our team will get back to you
-            wickedly fast. We appreciate your interest in Squib!
+            We've received your message and our team will get back to you as
+            soon as possible. We appreciate your interest in Squib!
           </p>
 
           <Button
             className="mt-2"
             onClick={() => {
               localStorage.removeItem("did_submit_contact")
-              router.reload()
+              window.location.reload()
             }}
           >
             Submit another message

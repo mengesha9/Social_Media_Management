@@ -23,7 +23,7 @@ router.post("/create", async (req, res) => {
   if (!userId || !formValues) {
     return res.status(400).json({ error: "Missing userId or formValues" })
   }
-  const { data: user, error: userError } = await getUserInfo(userId)
+  const { data: user, error: userError } = await getUserInfo(userId, { withOnboarding: true })
 
   if (userError || !user) {
     console.error(

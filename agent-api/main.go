@@ -68,6 +68,8 @@ func main() {
 
 	crmHandler := api.NewCRMHandler()
 
+	calHandler := api.NewCalHandler()
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -121,6 +123,7 @@ func main() {
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
+	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",
@@ -130,7 +133,8 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
-		"x-hub-signature", // fireflies webhook signature
+		"x-hub-signature",     // fireflies webhook signature
+		"X-Cal-Signature-256", // cal.com webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",
 	})

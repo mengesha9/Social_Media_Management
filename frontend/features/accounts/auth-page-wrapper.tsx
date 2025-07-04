@@ -26,11 +26,11 @@ const PAGE_CONTENT: Record<AuthRoute, { title: string; description: string }> =
   {
     "sign-in": {
       title: "Log in to your account",
-      description: "Start your journey with HeySquib",
+      description: "Start your journey with Persona by Squib",
     },
     "sign-up": {
       title: "Create an account",
-      description: "Start your journey with HeySquib",
+      description: "Start your journey with Persona by Squib",
     },
     "forgot-password": {
       title: "Forgot your password",

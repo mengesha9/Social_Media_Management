@@ -1,7 +1,7 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 
 export default async function generateSystem(data: CharacterFileData) {
   const promptData = {
@@ -102,9 +102,8 @@ IMPORTANT: Return ONLY the system prompt as a single string. No JSON formatting,
   const response = await callLLMWithRetry<string>(prompt, {
     maxTokens: 3000,
   })
-  if (!response) {
-    console.log("[Generate System] Failed to generate system")
-    return ""
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate System] Failed to generate system")
   }
   return response
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"strings"
 	"sync"
@@ -29,6 +30,9 @@ type ElizaService struct {
 }
 
 func NewElizaService(elizaSecret string, elizaApiUrl string, expressApiUrl string, expressSecret string) *ElizaService {
+	// Initialize random number generator
+	rand.Seed(time.Now().UnixNano())
+
 	return &ElizaService{
 		elizaSecret:      elizaSecret,
 		elizaApiUrl:      elizaApiUrl,
@@ -256,12 +260,26 @@ func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType str
 		return s.ApproveAction(actionID)
 
 	case "auto":
-		// Update database to scheduled status and let eliza handle timing
-		err := s.updateActionStatus(actionID, "scheduled", time.Time{})
+		// Find optimal time using the auto-scheduling algorithm
+		// First, we need to extract the agent ID from the action
+		agentID, err := s.getAgentIDFromAction(actionID)
+		if err != nil {
+			return fmt.Errorf("failed to get agent ID for action: %v", err)
+		}
+
+		optimalTime, err := s.findOptimalPostTime(agentID)
+		if err != nil {
+			return fmt.Errorf("failed to find optimal post time: %v", err)
+		}
+
+		// Update database to scheduled status with the calculated time
+		err = s.updateActionStatus(actionID, "scheduled", optimalTime)
 		if err != nil {
 			return fmt.Errorf("failed to update action status: %v", err)
 		}
-		return s.ApproveAction(actionID)
+
+		// Schedule the action for the optimal time
+		return s.scheduleAction(actionID, optimalTime)
 
 	case "schedule":
 		fmt.Println("scheduledTime", scheduledTime)
@@ -394,4 +412,157 @@ func (s *ElizaService) updateActionStatus(actionID string, status string, postAt
 	}
 
 	return nil
+}
+
+// ScheduledAction represents an action with its scheduled time
+type ScheduledActionResponse struct {
+	ID     string    `json:"id"`
+	PostAt time.Time `json:"postAt"`
+}
+
+func (s *ElizaService) getScheduledActions(agentID string) ([]ScheduledActionResponse, error) {
+	url := fmt.Sprintf("%s/actions/scheduled/%s", s.expressApiUrl, agentID)
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != 200 {
+		responseBody, _ := io.ReadAll(response.Body)
+		return nil, fmt.Errorf("failed to get scheduled actions: %s", string(responseBody))
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var scheduledActions []ScheduledActionResponse
+	err = json.Unmarshal(responseBody, &scheduledActions)
+	if err != nil {
+		return nil, err
+	}
+
+	return scheduledActions, nil
+}
+
+func (s *ElizaService) findOptimalPostTime(agentID string) (time.Time, error) {
+	scheduledActions, err := s.getScheduledActions(agentID)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	fmt.Printf("Auto-scheduling: Found %d existing scheduled actions for agent %s\n", len(scheduledActions), agentID)
+
+	now := time.Now()
+	oneHour := time.Hour
+
+	// If no scheduled actions exist, start from 1 hour from now
+	if len(scheduledActions) == 0 {
+		randomMinutes := rand.Intn(31) // 0 to 30 minutes
+		finalTime := now.Add(oneHour).Add(time.Duration(randomMinutes) * time.Minute)
+		fmt.Printf("Auto-scheduling: No existing actions, scheduling for %s\n", finalTime.Format(time.RFC3339))
+		return finalTime, nil
+	}
+
+	// Start checking from 1 hour from now
+	candidateTime := now.Add(oneHour)
+
+	// Convert scheduled times to a sorted slice for easier processing
+	scheduledTimes := make([]time.Time, len(scheduledActions))
+	for i, action := range scheduledActions {
+		scheduledTimes[i] = action.PostAt
+	}
+
+	fmt.Printf("Auto-scheduling: Existing scheduled times: %v\n", scheduledTimes)
+
+	// Find a time slot where there's no conflict within 1 hour before or after
+	maxIterations := 100 // Prevent infinite loops
+	iteration := 0
+
+	for iteration < maxIterations {
+		// Check if this candidate time conflicts with any scheduled action
+		hasConflict := false
+		for _, scheduledTime := range scheduledTimes {
+			// Check if candidate time is within 1 hour of any scheduled time
+			timeDiff := candidateTime.Sub(scheduledTime)
+			if timeDiff < 0 {
+				timeDiff = -timeDiff
+			}
+
+			if timeDiff < oneHour {
+				hasConflict = true
+				// Move candidate time to 1 hour after this scheduled time
+				candidateTime = scheduledTime.Add(oneHour)
+				fmt.Printf("Auto-scheduling: Conflict detected, moving to %s\n", candidateTime.Format(time.RFC3339))
+				break
+			}
+		}
+
+		if !hasConflict {
+			break
+		}
+
+		// Safety check: don't schedule more than 7 days in the future
+		if candidateTime.Sub(now) > 7*24*time.Hour {
+			candidateTime = now.Add(2 * oneHour) // Default to 2 hours from now
+			fmt.Printf("Auto-scheduling: Hit 7-day limit, defaulting to %s\n", candidateTime.Format(time.RFC3339))
+			break
+		}
+
+		iteration++
+	}
+
+	// Add random 0-30 minutes to the candidate time
+	randomMinutes := rand.Intn(31) // 0 to 30 minutes
+	finalTime := candidateTime.Add(time.Duration(randomMinutes) * time.Minute)
+
+	fmt.Printf("Auto-scheduling: Final scheduled time: %s (added %d random minutes)\n", finalTime.Format(time.RFC3339), randomMinutes)
+	return finalTime, nil
+}
+
+func (s *ElizaService) getAgentIDFromAction(actionID string) (string, error) {
+	url := fmt.Sprintf("%s/actions/info/%s", s.expressApiUrl, actionID)
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return "", err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != 200 {
+		responseBody, _ := io.ReadAll(response.Body)
+		return "", fmt.Errorf("failed to get action info: %s", string(responseBody))
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return "", err
+	}
+
+	var actionInfo struct {
+		AgentID string `json:"agentId"`
+	}
+	err = json.Unmarshal(responseBody, &actionInfo)
+	if err != nil {
+		return "", err
+	}
+
+	return actionInfo.AgentID, nil
 }

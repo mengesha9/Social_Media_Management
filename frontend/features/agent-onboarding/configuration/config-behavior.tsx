@@ -199,7 +199,7 @@ const ActionBehaviorItem = ({
                       Auto
                     </span>
                     <p className="text-muted-foreground text-sm">
-                      Automatically {wordForDesc} when your persona wants to.
+                      Automatically {wordForDesc} hands-free.
                     </p>
                   </FormLabel>
                 </FormItem>

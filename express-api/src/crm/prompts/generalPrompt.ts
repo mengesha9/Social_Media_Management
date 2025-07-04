@@ -3,6 +3,7 @@ import { BasePrompt, FirefliesData } from "./basePrompt";
 export class GeneralPrompt extends BasePrompt {
   buildPrompt(data: FirefliesData): string {
     const emails = this.extractEmailsFromFirefliesData(data);
+    const rawTranscript = this.formatRawTranscript(data);
 
     return `You are an AI assistant that analyzes meeting transcripts to identify participants and classify meeting stages.
 
@@ -10,12 +11,17 @@ MEETING DATA:
 - Title: ${data.transcript.title}
 - Duration: ${Math.round(data.transcript.duration)} minutes
 - Emails found: ${emails.join(", ")}
+- Organizer email: ${data.transcript.organizer_email}
+- Host email: ${data.transcript.host_email}
 
 MEETING SUMMARY:
 ${data.transcript.summary.gist}
 
 KEY POINTS:
 ${data.transcript.summary.bullet_gist}
+
+RAW TRANSCRIPT:
+${rawTranscript}
 
 TASKS:
 

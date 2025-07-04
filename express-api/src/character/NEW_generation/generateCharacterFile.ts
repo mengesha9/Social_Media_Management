@@ -13,6 +13,7 @@ import filterTweetsWithLLM from "./data_processing/filterTweetsWithLLM"
 import updateDbProgress from "./utils/updateDbProgress"
 import createInitialCharacterFile, {
   CharacterFile,
+  InsufficientDataError,
 } from "./character-file/initial/createInitialCharacterFile"
 import refineCharacterFile from "./character-file/refine/refineCharacterFile"
 import ensureCharacterFile from "./character-file/ensureCharacterFile"
@@ -196,20 +197,62 @@ export default async function generateCharacterFile(
   )
 
   // now lets start generating the character file with the proccessed tweets and linkedin data
+  let characterFile: CharacterFile;
+  try {
+    const characterFileResult = await createInitialCharacterFile(
+      {
+        user,
+        tweets: twitterResults,
+        linkedinData: linkedinResults,
+        websiteData: websiteResults,
+        progressObject,
+        onboardingId: user.onboarding.id,
+        files: parsedFiles,
+      },
+      progressObject
+    )
+    if (!characterFileResult?.characterFile) {
+      throw new Error("Failed to generate character file")
+    }
+    characterFile = characterFileResult.characterFile;
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+  } catch (error) {
+    if (error instanceof InsufficientDataError) {
+      console.log(`[Generate Character File] Insufficient data error: ${error.message}`)
+      
+      // Store error information in generationStepData
+      progressObject.generation.data[0].error = "insufficient_data"
+      
+      // Update the database to indicate insufficient data and redirect to onboarding
+      await db
+        .update(onboardingTable)
+        .set({
+          generationStatus: "failed",
+          generationStepData: progressObject,
+          generationCompletedAt: new Date(),
+        })
+        .where(eq(onboardingTable.id, user.onboarding.id))
+      
+      return { error: "insufficient_data", message: error.message }
+    }
 
-  const { characterFile } = await createInitialCharacterFile(
-    {
-      user,
-      tweets: twitterResults,
-      linkedinData: linkedinResults,
-      websiteData: websiteResults,
-      progressObject,
-      onboardingId: user.onboarding.id,
-      files: parsedFiles,
-    },
-    progressObject
-  )
-  await new Promise((resolve) => setTimeout(resolve, 5000))
+    // Handle other errors
+    console.error(`[Generate Character File] Unexpected error: ${error}`)
+    
+    // Store error information in generationStepData
+    progressObject.generation.data[0].error = "generation_failed"
+    
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStatus: "failed",
+        generationStepData: progressObject,
+        generationCompletedAt: new Date(),
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
+    
+    return { error: "generation_failed", message: "Character generation failed" }
+  }
 
   // this makes sure the character file covers all the data that we have from linkedin, onboarding form, and websites.
   progressObject.generation.data[2].progress = 0.11
@@ -337,7 +380,14 @@ export default async function generateCharacterFile(
     .from(onboardingTable)
     .where(eq(onboardingTable.id, user.onboarding.id))
   if (notifyUser[0].notifyUserOnComplete) {
-    await sendEmailOnCompletion(user)
+    try {
+      const { success, error } = await sendEmailOnCompletion(user)
+      if (!success || error) {
+        console.error(`[Generate Character File] Error sending email: `, error)
+      }
+    } catch (error) {
+      console.error(`[Generate Character File] Error sending email: `, error)
+    }
   }
 
   // set all values in progress object to 1 incase some bugged out

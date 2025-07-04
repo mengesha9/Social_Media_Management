@@ -40,7 +40,7 @@ export default function VoiceResearch({
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Voice & Personality</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide some voice and personality for your research.
+            Please provide some voice and personality for your persona.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -103,13 +103,13 @@ export default function VoiceResearch({
 
             <div className="grid grid-cols-2 gap-4 lg:gap-6">
               <SliderInputWithPreview
-                label="How long should your Persona's posts be?"
+                label="How long should your persona's posts be?"
                 name="typicalPostLength"
                 form={form}
               />
 
               <SliderInputWithPreview
-                label="How long should your Persona's replies be?"
+                label="How long should your persona's replies be?"
                 name="typicalReplyLength"
                 form={form}
               />

@@ -9,6 +9,7 @@ export async function twitterLogin(data: z.infer<typeof configLoginSchema>) {
   try {
     const validated = configLoginSchema.safeParse(data)
     if (!validated.success) {
+      console.error("[twitterLogin.ts] Invalid data", validated.error)
       return { error: "Invalid data" }
     }
 
@@ -16,18 +17,21 @@ export async function twitterLogin(data: z.infer<typeof configLoginSchema>) {
       withOnboarding: true,
     })
     if (error || !user) {
+      console.error("[twitterLogin.ts] User not found", user)
       return { error: "User not found" }
     }
     if (!user.onboarding) {
+      console.error("[twitterLogin.ts] User not onboarded", user)
       return { error: "User not onboarded" }
     }
-
-    // this is gonna be where we try to login
-    await new Promise((resolve) => setTimeout(resolve, 1000))
 
     const { data: encryptedPassword, error: encryptError } =
       await encryptPassword(validated.data.password)
     if (encryptError || !encryptedPassword) {
+      console.error(
+        "[twitterLogin.ts] Failed to encrypt password",
+        encryptError
+      )
       return { error: "Failed to encrypt password" }
     }
 
@@ -44,7 +48,7 @@ export async function twitterLogin(data: z.infer<typeof configLoginSchema>) {
 
     return { error: null }
   } catch (error) {
-    console.error(error)
+    console.error("[twitterLogin.ts] Failed to login", error)
     return { error: "Failed to login" }
   }
 }

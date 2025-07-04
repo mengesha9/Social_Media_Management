@@ -42,7 +42,9 @@ const character: Character = {
   plugins: [
     '@elizaos/plugin-sql',
     '@elizaos/plugin-anthropic',
-    '@elizaos/plugin-openai',
+    // '@elizaos/plugin-openai', OPENAI REMOVAL
+    '@elizaos/plugin-together',
+    '@elizaos/plugin-anthropic',
     '@elizaos/plugin-discord',
     '@elizaos/plugin-twitter',
     '@elizaos/plugin-pdf',
