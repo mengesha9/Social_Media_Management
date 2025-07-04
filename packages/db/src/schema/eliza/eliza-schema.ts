@@ -70,6 +70,7 @@ type ElizaAgentPlugin =
   | "@elizaos/plugin-bootstrap"
   | "@elizaos/plugin-sql"
   | "@elizaos/plugin-twitter"
+  | "@elizaos/plugin-custom-models"
 
 export const elizaAgentTable = elizaSchema.table("agents", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
