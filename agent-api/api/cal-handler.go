@@ -25,20 +25,20 @@ type CalWebhookPayload struct {
 
 // CalBookingPayload represents the booking data from Cal.com
 type CalBookingPayload struct {
-	ID               int                    `json:"id"`
-	UID              string                 `json:"uid"`
-	EventTypeID      int                    `json:"eventTypeId"`
-	Title            string                 `json:"title"`
-	Description      string                 `json:"description,omitempty"`
-	StartTime        string                 `json:"startTime"`
-	EndTime          string                 `json:"endTime"`
-	Attendees        []CalAttendee          `json:"attendees"`
-	User             CalUser                `json:"user"`
-	Location         string                 `json:"location,omitempty"`
-	MeetingURL       string                 `json:"meetingUrl,omitempty"`
-	Status           string                 `json:"status"`
-	Metadata         map[string]interface{} `json:"metadata,omitempty"`
-	Responses        map[string]interface{} `json:"responses,omitempty"`
+	ID          int                    `json:"id"`
+	UID         string                 `json:"uid"`
+	EventTypeID int                    `json:"eventTypeId"`
+	Title       string                 `json:"title"`
+	Description string                 `json:"description,omitempty"`
+	StartTime   string                 `json:"startTime"`
+	EndTime     string                 `json:"endTime"`
+	Attendees   []CalAttendee          `json:"attendees"`
+	User        CalUser                `json:"user"`
+	Location    string                 `json:"location,omitempty"`
+	MeetingURL  string                 `json:"meetingUrl,omitempty"`
+	Status      string                 `json:"status"`
+	Metadata    map[string]interface{} `json:"metadata,omitempty"`
+	Responses   map[string]interface{} `json:"responses,omitempty"`
 }
 
 // CalAttendee represents an attendee in the booking
@@ -129,12 +129,12 @@ func (h *CalHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	
+
 	response := map[string]string{
 		"status":  "success",
 		"message": "Webhook processed successfully",
 	}
-	
+
 	jsonResponse, _ := json.Marshal(response)
 	w.Write(jsonResponse)
 }
@@ -176,4 +176,4 @@ func (h *CalHandler) forwardToExpressAPI(webhookData CalWebhookPayload) error {
 		return fmt.Errorf("express-api returned status %d: %s", resp.StatusCode, string(responseBody))
 	}
 	return nil
-} 
+}

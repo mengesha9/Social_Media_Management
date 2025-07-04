@@ -67,7 +67,7 @@ func main() {
 	stripeHandler := api.NewStripeHandler(expressSecret, expressApiUrl)
 
 	crmHandler := api.NewCRMHandler()
-	
+
 	calHandler := api.NewCalHandler()
 
 	// ! End new creation of handlers and services
@@ -133,7 +133,7 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
-		"x-hub-signature", // fireflies webhook signature
+		"x-hub-signature",     // fireflies webhook signature
 		"X-Cal-Signature-256", // cal.com webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",

@@ -33,12 +33,12 @@ func (s *Scheduler) Stop() {
 
 func (s *Scheduler) runScheduler() {
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	firefliesTicker := time.NewTicker(5 * time.Minute) // every 5 minutes
-	crmTicker := time.NewTicker(5 * time.Minute) // every 5 mins
+	firefliesTicker := time.NewTicker(5 * time.Minute)   // every 5 minutes
+	crmTicker := time.NewTicker(5 * time.Minute)         // every 5 mins
 	hubspotSyncTicker := time.NewTicker(5 * time.Minute) // every 5 mins
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
-	defer crmTicker.Stop()	
+	defer crmTicker.Stop()
 	defer hubspotSyncTicker.Stop()
 
 	for {
@@ -93,7 +93,7 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, _ := io.ReadAll(resp.Body)
 		bodyString := string(bodyBytes)
@@ -107,10 +107,10 @@ func (s *Scheduler) syncFirefliesData() {
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/fireflies/sync"
 	fullUrl := baseUrl + endpoint
-	
+
 	// Sync data from the last 1 day by default for scheduled runs
 	requestBody := strings.NewReader(`{"daysBack": 1}`)
-	
+
 	req, err := http.NewRequest("POST", fullUrl, requestBody)
 	if err != nil {
 		log.Printf("Error creating Fireflies sync request: %v", err)
@@ -118,7 +118,7 @@ func (s *Scheduler) syncFirefliesData() {
 	}
 	req.Header.Set("X-Express-Secret", s.expressSecret)
 	req.Header.Set("Content-Type", "application/json")
-	
+
 	client := &http.Client{Timeout: 10 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -126,10 +126,10 @@ func (s *Scheduler) syncFirefliesData() {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	bodyBytes, _ := io.ReadAll(resp.Body)
 	bodyString := string(bodyBytes)
-	
+
 	if resp.StatusCode == 200 {
 		log.Printf("✅ Scheduled Fireflies sync completed successfully")
 	} else {
@@ -139,14 +139,14 @@ func (s *Scheduler) syncFirefliesData() {
 
 // Pull current contacts and companies from Hubspot and sync to db
 func (s *Scheduler) syncHubspotData() {
-	
+
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
 	endpoint := "/crm/sync"
 	fullUrl := baseUrl + endpoint
-	
+
 	// Use incremental sync for scheduled runs to be more efficient
 	requestBody := strings.NewReader(`{"syncType": "incremental", "includeActivities": false}`)
-	
+
 	req, err := http.NewRequest("POST", fullUrl, requestBody)
 	if err != nil {
 		log.Printf("Error creating HubSpot sync request: %v", err)
@@ -154,7 +154,7 @@ func (s *Scheduler) syncHubspotData() {
 	}
 	req.Header.Set("X-Express-Secret", s.expressSecret)
 	req.Header.Set("Content-Type", "application/json")
-	
+
 	client := &http.Client{Timeout: 15 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -162,10 +162,10 @@ func (s *Scheduler) syncHubspotData() {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	bodyBytes, _ := io.ReadAll(resp.Body)
 	bodyString := string(bodyBytes)
-	
+
 	if resp.StatusCode == 200 {
 		log.Printf("✅ Scheduled HubSpot sync completed successfully")
 	} else {
