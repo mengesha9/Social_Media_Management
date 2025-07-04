@@ -7,7 +7,7 @@ import AnalyticsMobileFilters from "./analytics-mobile-filters"
 
 export default function AnalyticsMobileHeader() {
   const { agentData, user } = useAgentAnalytics()
-  const { agentStatus, isLoading } = useAgentStatus()
+  const { agentStatus, isLoading, agentChanging } = useAgentStatus()
   const [isStuck, setIsStuck] = useState(false)
   const navRef = useRef<HTMLDivElement>(null)
 
@@ -26,7 +26,7 @@ export default function AnalyticsMobileHeader() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  const statusLoading = isLoading === "all" || isLoading.includes(agentData.id)
+  const statusLoading = isLoading || agentChanging.includes(agentData.id)
   const isRunning = !!agentStatus.find((status) => status === agentData.id)
 
   return (

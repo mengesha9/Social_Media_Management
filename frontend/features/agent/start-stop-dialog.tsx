@@ -17,10 +17,15 @@ export default function StartStopDialog({
   agent: AgentInfo
   size?: "default" | "icon"
 }) {
-  const { agentStatus, isLoading, handleStartAgent, handleStopAgent } =
-    useAgentStatus()
+  const {
+    agentStatus,
+    isLoading,
+    handleStartAgent,
+    handleStopAgent,
+    agentChanging,
+  } = useAgentStatus()
 
-  const statusLoading = isLoading === "all" || isLoading.includes(agent.id)
+  const statusLoading = isLoading || agentChanging.includes(agent.id)
   const isRunning = !!agentStatus.find((status) => status === agent.id)
   const isUnderAgentLimit = agentStatus.length < user.agentLimit
 

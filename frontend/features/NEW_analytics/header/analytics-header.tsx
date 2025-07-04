@@ -11,11 +11,16 @@ import { PauseIcon, PlayIcon } from "lucide-react"
 
 export default function AnalyticsHeader() {
   const { agentData } = useAgentAnalytics()
-  const { agentStatus, isLoading, handleStartAgent, handleStopAgent } =
-    useAgentStatus()
+  const {
+    agentStatus,
+    isLoading,
+    handleStartAgent,
+    handleStopAgent,
+    agentChanging,
+  } = useAgentStatus()
 
   const isAgentLoading = useMemo(
-    () => isLoading === "all" || isLoading.includes(agentData.id),
+    () => isLoading || agentChanging.includes(agentData.id),
     [isLoading, agentData.id]
   )
   const isAgentRunning = useMemo(

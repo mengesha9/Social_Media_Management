@@ -41,10 +41,11 @@ export default function AgentCard({
     handleStartAgent,
     handleStopAgent,
     handleUserChangedAgentList,
+    agentChanging,
   } = useAgentStatus()
   const router = useRouter()
 
-  const statusLoading = isLoading === "all" || isLoading.includes(agent.id)
+  const statusLoading = isLoading || agentChanging.includes(agent.id)
   const isRunning = !!agentStatus.find((status) => status === agent.id)
 
   const handleDelete = async () => {

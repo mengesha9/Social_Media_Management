@@ -286,7 +286,7 @@ export default function AnalyticsProvider({
           url.searchParams.set("endDate", filters.endDate.toISOString())
         }
         if (
-          !actionData.totalCount &&
+          actionData.totalCount === undefined &&
           user.preferences.analyticsCardView.includes("total_count")
         ) {
           url.searchParams.set("totalCount", "true")
@@ -295,19 +295,19 @@ export default function AnalyticsProvider({
           url.searchParams.set("countWithFilters", "true")
         }
         if (
-          !actionData.approvalCount &&
+          actionData.approvalCount === undefined &&
           user.preferences.analyticsCardView.includes("approval_count")
         ) {
           url.searchParams.set("approvalCount", "true")
         }
         if (
-          !actionData.approvalRate &&
+          actionData.approvalRate === undefined &&
           user.preferences.analyticsCardView.includes("approval_rate")
         ) {
           url.searchParams.set("approvalRate", "true")
         }
         if (
-          !actionData.pendingCount &&
+          actionData.pendingCount === undefined &&
           user.preferences.analyticsCardView.includes("pending_count")
         ) {
           url.searchParams.set("pendingCount", "true")
@@ -409,13 +409,13 @@ export default function AnalyticsProvider({
         if (errorFilters.endDate) {
           url.searchParams.set("endDate", errorFilters.endDate.toISOString())
         }
-        if (!errorData.errorCount) {
+        if (errorData.errorCount === undefined) {
           url.searchParams.set("errorCount", "true")
         }
-        if (!errorData.warningCount) {
+        if (errorData.warningCount === undefined) {
           url.searchParams.set("warningCount", "true")
         }
-        if (!errorData.infoCount) {
+        if (errorData.infoCount === undefined) {
           url.searchParams.set("infoCount", "true")
         }
         setIsErrorLoading(true)
