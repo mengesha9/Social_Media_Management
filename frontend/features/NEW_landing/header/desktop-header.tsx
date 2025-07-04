@@ -32,8 +32,6 @@ export default function DesktopHeader() {
       : `0px`
     : "0px"
 
-  console.log(width, isOpen)
-
   return (
     <>
       <header className="absolute top-0 right-0 left-0 z-50 flex flex-col max-md:hidden">

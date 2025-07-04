@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { Textarea } from "./textarea"
 
 export default function TextareaWithLimit({
@@ -11,6 +11,12 @@ export default function TextareaWithLimit({
     setLength(e.target.value.length)
     props.onChange?.(e)
   }
+
+  useEffect(() => {
+    if (typeof props.value === "string") {
+      setLength(props.value.length)
+    }
+  }, [props.value])
 
   return (
     <div className="relative">

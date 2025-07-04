@@ -254,10 +254,12 @@ const getCounts = async (
       })()
     )
   }
+
   const results = await Promise.all(promises)
 
   results.forEach((result) => {
     Object.assign(counts, result)
   })
+
   return counts
 }

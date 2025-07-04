@@ -343,31 +343,26 @@ export default function AnalyticsProvider({
           })
         )
         setActionData({
-          totalCount: data.totalCount
-            ? data.totalCount
-            : actionData.totalCount
+          totalCount:
+            data.totalCount === undefined
               ? actionData.totalCount
-              : undefined,
-          countWithFilters: data.countWithFilters
-            ? data.countWithFilters
-            : actionData.countWithFilters
+              : data.totalCount,
+          countWithFilters:
+            data.countWithFilters === undefined
               ? actionData.countWithFilters
-              : undefined,
-          approvalCount: data.approvalCount
-            ? data.approvalCount
-            : actionData.approvalCount
+              : data.countWithFilters,
+          approvalCount:
+            data.approvalCount === undefined
               ? actionData.approvalCount
-              : undefined,
-          approvalRate: data.approvalRate
-            ? data.approvalRate
-            : actionData.approvalRate
+              : data.approvalCount,
+          approvalRate:
+            data.approvalRate === undefined
               ? actionData.approvalRate
-              : undefined,
-          pendingCount: data.pendingCount
-            ? data.pendingCount
-            : actionData.pendingCount
+              : data.approvalRate,
+          pendingCount:
+            data.pendingCount === undefined
               ? actionData.pendingCount
-              : undefined,
+              : data.pendingCount,
         })
         setActions(fixedData)
         setIsLoading(false)
@@ -432,21 +427,16 @@ export default function AnalyticsProvider({
         }
         setErrors(data.errors)
         setErrorData({
-          errorCount: data.errorCount
-            ? data.errorCount
-            : errorData.errorCount
+          errorCount:
+            data.errorCount === undefined
               ? errorData.errorCount
-              : undefined,
-          warningCount: data.warningCount
-            ? data.warningCount
-            : errorData.warningCount
+              : data.errorCount,
+          warningCount:
+            data.warningCount === undefined
               ? errorData.warningCount
-              : undefined,
-          infoCount: data.infoCount
-            ? data.infoCount
-            : errorData.infoCount
-              ? errorData.infoCount
-              : undefined,
+              : data.warningCount,
+          infoCount:
+            data.infoCount === undefined ? errorData.infoCount : data.infoCount,
         })
         setIsErrorLoading(false)
       } catch (error) {

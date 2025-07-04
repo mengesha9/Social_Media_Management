@@ -14,7 +14,6 @@ export default function StripeCheckout() {
     try {
       setIsLoading(true)
       const res = await createMonthlyCheckout()
-      console.log(res)
     } catch (error) {
       console.error(error)
       toast({

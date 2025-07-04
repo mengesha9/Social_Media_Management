@@ -18,15 +18,10 @@ export default function FeedItem({ action }: { action: ActionInfo }) {
 
   useEffect(() => {
     if (!containerRef.current) {
-      console.log("No container ref")
       return
     }
 
     if (newActionId === action.id) {
-      console.log(
-        "Setting new action height",
-        containerRef.current.scrollHeight
-      )
       setNewActionHeight(containerRef.current.scrollHeight)
     }
   }, [newActionId, setNewActionHeight])

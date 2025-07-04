@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       )
     }
     if (!user.agents.some((agent) => agent.id === agentId)) {
-      console.log(
+      console.error(
         "[api/errors/GET] User does not have access to this agent",
         user.agents,
         agentId

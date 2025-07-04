@@ -52,7 +52,10 @@ export default function FeedItem({
           <>
             <FeedItemContent
               disabled={action.status === "rejected"}
-              post={{ content: action.data.tweet.text ?? "" }}
+              post={{
+                username: `@${action.data.tweet.username}`,
+                content: action.data.tweet.text ?? "",
+              }}
             />
             <p className="text-muted-foreground/80 text-sm">and say</p>
             <FeedItemContent
