@@ -29,7 +29,7 @@ const SectionHeader: React.FC = () => {
 
   const textContent = {
     shimmerButton: "23/50 spots available",
-    heading1: "Your AI Twin for Twitter",
+    heading1: "Your AI Twin for",
     heading2: "Always",
     rotatingTexts: [
       "Posting",
