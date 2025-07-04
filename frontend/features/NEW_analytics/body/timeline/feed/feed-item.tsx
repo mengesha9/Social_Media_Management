@@ -48,6 +48,19 @@ export default function FeedItem({
             post={{ content: action.data.postContent ?? "" }}
           />
         )}
+        {action.type === "quote" && (
+          <>
+            <FeedItemContent
+              disabled={action.status === "rejected"}
+              post={{ content: action.data.tweet.text ?? "" }}
+            />
+            <p className="text-muted-foreground/80 text-sm">and say</p>
+            <FeedItemContent
+              disabled={action.status === "rejected"}
+              post={{ content: action.data.quoteContent ?? "" }}
+            />
+          </>
+        )}
         {action.type === "reply" && (
           <>
             <FeedItemContent

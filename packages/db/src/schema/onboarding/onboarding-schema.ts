@@ -112,7 +112,9 @@ export type RefinementProgressObject = {
 export const onboardingTable = pgTable("onboarding", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   userId: uuid("user_id")
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   twitterCredentials: jsonb("twitter_credentials").$type<TwitterCredentials>(),
 
