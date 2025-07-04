@@ -16,7 +16,9 @@ export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"])
 export const postFeedbackTable = pgTable("post_feedback", {
   id: text("id").primaryKey().notNull(),
   userId: uuid("user_id")
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   type: postFeedbackType("type").notNull(),
   replyingTo: text("replying_to"),
@@ -39,10 +41,14 @@ export const postFeedbackTable = pgTable("post_feedback", {
 export const postFeedbackDisplayTable = pgTable("temp_post_feedback_display", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   userId: uuid("user_id")
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   characterId: uuid("character_id")
-    .references(() => charactersTable.id)
+    .references(() => charactersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   type: postFeedbackType("type").notNull(),
   replyingTo: text("replying_to"),

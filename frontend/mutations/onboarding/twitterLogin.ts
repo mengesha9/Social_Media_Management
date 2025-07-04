@@ -22,9 +22,6 @@ export async function twitterLogin(data: z.infer<typeof configLoginSchema>) {
       return { error: "User not onboarded" }
     }
 
-    // this is gonna be where we try to login
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
     const { data: encryptedPassword, error: encryptError } =
       await encryptPassword(validated.data.password)
     if (encryptError || !encryptedPassword) {

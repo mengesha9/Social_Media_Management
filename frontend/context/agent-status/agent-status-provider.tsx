@@ -38,6 +38,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const [agentStatus, setAgentStatus] = useState<AgentStatusReturn>([])
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const counterRef = useRef<number>(0)
 
   const fetchAgentStatus = async () => {
     // Create new AbortController for this request
@@ -48,11 +49,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         signal: abortControllerRef.current.signal,
       })
       if (!res.ok) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
+        counterRef.current++
+        if (counterRef.current % 4 === 0) {
+          toast({
+            title: "Error fetching agent status",
+            description: "Please try again later",
+            variant: "destructive",
+          })
+        }
         return
       }
       const data = (await res.json()) as AgentStatusReturn
@@ -60,11 +64,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
 
       // @ts-ignore
       if (data.success === false) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
+        counterRef.current++
+        if (counterRef.current % 4 === 0) {
+          toast({
+            title: "Error fetching agent status",
+            description: "Please try again later",
+            variant: "destructive",
+          })
+        }
         return
       }
 
@@ -111,11 +118,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         // Ignore abort errors
         return
       }
-      toast({
-        title: "Error fetching agent status",
-        description: "Please try again later",
-        variant: "destructive",
-      })
+      counterRef.current++
+      if (counterRef.current % 4 === 0) {
+        toast({
+          title: "Error fetching agent status",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+      }
     } finally {
       // Only set loading to empty array if we're not in initial "all" state
       if (isLoading === "all") {

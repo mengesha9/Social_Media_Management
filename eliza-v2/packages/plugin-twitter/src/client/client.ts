@@ -825,9 +825,9 @@ export class Client {
    * @param tweetId The ID of the tweet to like.
    * @returns A promise that resolves when the tweet is liked.
    */
-  public async likeTweet(tweetId: string): Promise<void> {
+  public async likeTweet(tweetId: string) {
     // Call the likeTweet function from tweets.ts
-    await likeTweet(tweetId, this.auth);
+    return await likeTweet(tweetId, this.auth);
   }
 
   /**
@@ -835,9 +835,9 @@ export class Client {
    * @param tweetId The ID of the tweet to retweet.
    * @returns A promise that resolves when the tweet is retweeted.
    */
-  public async retweet(tweetId: string): Promise<void> {
+  public async retweet(tweetId: string) {
     // Call the retweet function from tweets.ts
-    await retweet(tweetId, this.auth);
+    return await retweet(tweetId, this.auth);
   }
 
   /**

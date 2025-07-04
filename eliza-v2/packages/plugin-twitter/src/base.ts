@@ -11,6 +11,7 @@ import {
 import { Client, type QueryTweetsResponse, SearchMode, type Tweet } from './client/index';
 import { TwitterInteractionPayload } from './types';
 import { decryptPassword } from './utils';
+import { agentErrorsTable, db as dbSquib } from '@squib/db';
 
 interface TwitterUser {
   id_str: string;
@@ -395,7 +396,8 @@ export class ClientBase {
 
         const decryptedPassword = await decryptPassword(password);
         if (decryptedPassword.error || !decryptedPassword.data) {
-          throw new Error(`Failed to decrypt password ${decryptedPassword.error}`);
+          logger.error('Failed to decrypt password', decryptedPassword);
+          throw new Error('bad_password');
         }
 
         await this.twitterClient.login(username, decryptedPassword.data, email, twitter2faSecret);
@@ -405,6 +407,8 @@ export class ClientBase {
           logger.info('Caching cookies');
           await this.cacheCookies(username, await this.twitterClient.getCookies());
           break;
+        } else {
+          throw new Error('bad_password');
         }
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
