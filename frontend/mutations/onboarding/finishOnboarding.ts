@@ -4,7 +4,6 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { configBehaviorSchema } from "@/schemas/onboarding/config-schemas"
 import { charactersTable, db, elizaAgentTable, eq } from "@squib/db"
-import z from "zod"
 
 export async function finishOnboarding(behaviorConfig: {}) {
   try {
@@ -62,7 +61,7 @@ export async function finishOnboarding(behaviorConfig: {}) {
       style: character.style,
 
       plugins: [
-        "@elizaos/plugin-openai",
+        "@elizaos/plugin-custom-models",
         "@elizaos/plugin-bootstrap",
         "@elizaos/plugin-sql",
         "@elizaos/plugin-twitter",
