@@ -21,9 +21,5 @@ export default async function page() {
   //   redirect("/onboarding/curation/feedback")
   // }
 
-  if (data.onboarding.generationStatus === "failed") {
-    return <div>Generation failed</div>
-  }
-
   return <GenerationCheckClient user={data} />
 }

@@ -1,6 +1,6 @@
 import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 
 const topicResponseSchema = z.array(z.string())
 
@@ -127,9 +127,8 @@ export default async function generateTopics(data: CharacterFileData) {
     systemPrompt: `Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`,
     zodSchema: topicResponseSchema,
   })
-  if (!response) {
-    console.log("[Generate Topics] Failed to generate topics")
-    return []
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate Topics] Failed to generate topics")
   }
   return response
 }

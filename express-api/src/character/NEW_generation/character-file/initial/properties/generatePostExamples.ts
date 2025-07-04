@@ -1,6 +1,6 @@
 import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 
 const postExamplesResponseSchema = z.array(z.string())
 
@@ -116,9 +116,8 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
     maxTokens: 3000,
     zodSchema: postExamplesResponseSchema,
   })
-  if (!response) {
-    console.log("[Generate Post Examples] Failed to generate post examples")
-    return []
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate Post Examples] Failed to generate post examples")
   }
 
   // make sure that posts are within the length range +- 20 characters (up to 280 characters)

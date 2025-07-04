@@ -11,6 +11,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
+import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
 import { UserInfoWithOnboarding } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -23,6 +24,7 @@ import {
   Loader2Icon,
 } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 
 type GenerationData = {
@@ -32,6 +34,7 @@ type GenerationData = {
 
   startedAt: Date | null
   finishedAt: Date | null
+  errorType?: string | null
 }
 
 const getStepToOpen = (generationData: GenerationData) => {
@@ -78,6 +81,7 @@ export default function GenerationCheckClient({
 }: {
   user: UserInfoWithOnboarding
 }) {
+  const router = useRouter()
   const [generationData, setGenerationData] = useState<GenerationData>({
     status: user.onboarding.generationStatus,
     data: user.onboarding.generationStepData as GenerationStepData,
@@ -88,6 +92,8 @@ export default function GenerationCheckClient({
   const [openItem, setOpenItem] = useState<string | undefined>(
     getStepToOpen(generationData)
   )
+  const [generationFailed, setGenerationFailed] = useState(false)
+  const [resetIsLoading, setResetIsLoading] = useState(false)
 
   useEffect(() => {
     const checkIfGenerationExists = async () => {
@@ -106,10 +112,20 @@ export default function GenerationCheckClient({
         return
       }
       const data = await response.json()
-      setGenerationData(data)
+      const fixedData = {
+        ...data,
+        finishedAt: typeof data.finishedAt === "string" ? new Date(data.finishedAt) : data.finishedAt,
+        startedAt: typeof data.startedAt === "string" ? new Date(data.startedAt) : data.startedAt,
+      }
+      setGenerationData(fixedData)
       const newOpenItem = getStepToOpen(data)
       if (newOpenItem !== openItem) {
         setOpenItem(newOpenItem)
+      }
+      
+      // Check for insufficient data error and redirect
+      if (data.status === "failed" && data.errorType === "insufficient_data") {
+        setGenerationFailed(true)
       }
       if (data.status === "completed") {
         return
@@ -128,10 +144,26 @@ export default function GenerationCheckClient({
         clearTimeout(timeoutRef.current)
       }
     }
-  }, [])
+  }, [router])
 
   if (!generationData.data) {
     return <Loading />
+  }
+
+  const handleGenerationReset = async () => {
+    setResetIsLoading(true)
+    const {error} = await resetOnboarding(user.id)
+    if (error) {
+      console.error("Failed to reset onboarding status")
+      toast({
+        title: "Error",
+        description: "Failed to reset onboarding status",
+        variant: "destructive",
+      })
+    } else {
+      window.location.reload()
+    }
+    setResetIsLoading(false)
   }
 
   return (
@@ -199,6 +231,7 @@ export default function GenerationCheckClient({
           {!generationData.data.scrapingTwitter.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="scrapingTwitter"
               queued="X data"
               running="Gathering X data..."
@@ -208,6 +241,7 @@ export default function GenerationCheckClient({
           {!generationData.data.scrapingWebsite.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="scrapingWebsite"
               queued="Website data"
               running="Gathering Website data..."
@@ -217,6 +251,7 @@ export default function GenerationCheckClient({
           {!generationData.data.scrapingLinkedIn.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="scrapingLinkedIn"
               queued="LinkedIn data"
               running="Gathering LinkedIn data..."
@@ -226,6 +261,7 @@ export default function GenerationCheckClient({
           {!generationData.data.parseFiles.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="parseFiles"
               queued="Parsing files..."
               running="Parsing files..."
@@ -235,6 +271,7 @@ export default function GenerationCheckClient({
           {!generationData.data.generation.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="generation"
               queued="Create your Persona"
               running="Creating your Persona..."
@@ -244,6 +281,7 @@ export default function GenerationCheckClient({
           {!generationData.data.fineTuning.isSkipping && (
             <ListStepDisplay
               generationData={generationData}
+              generationFailed={generationFailed}
               property="fineTuning"
               queued="Fine tune your Persona"
               running="Fine tuning your Persona..."
@@ -251,16 +289,27 @@ export default function GenerationCheckClient({
             />
           )}
         </Accordion>
+        {generationFailed && (
+         <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
+         <div className="bg-destructive-background border-destructive-border rounded-md border p-2">
+           <AlertTriangleIcon className="text-destructive-foreground size-5" />
+         </div>
+         <p className="text-sm text-left font-normal pr-10">
+           We need more information to create your persona. Please provide additional details.
+         </p>
+           <Button hoverArrow variant="outline" onClick={handleGenerationReset}>
+             Add more information
+           </Button>
+         
+       </div>
+        )}
         {generationData.status === "completed" && (
           <>
             {generationData.finishedAt && generationData.startedAt && (
               <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   Finished at:{" "}
-                  {generationData.finishedAt instanceof Date &&
-                  !isNaN(generationData.finishedAt.getTime())
-                    ? format(generationData.finishedAt, "MMM d, yyyy h:mm a")
-                    : "Unknown time"}
+                  {generationData.finishedAt ? format(generationData.finishedAt, "MMM d, yyyy h:mm a") : "Unknown time"}
                 </span>
               </div>
             )}
@@ -332,12 +381,14 @@ const SendEmailButton = ({ user }: { user: UserInfoWithOnboarding }) => {
 
 const ListStepDisplay = ({
   generationData,
+  generationFailed,
   property,
   queued,
   running,
   finished,
 }: {
   generationData: GenerationData
+  generationFailed: boolean
   property: keyof GenerationData["data"]
   queued: string
   running: string
@@ -374,7 +425,11 @@ const ListStepDisplay = ({
               <CheckCircle2Icon className="text-primary-foreground size-5" />
             )
           ) : isRunning ? (
+            generationFailed ? (
+              <AlertTriangleIcon className="text-destructive-foreground size-5" />
+            ) : (
             <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+            )
           ) : (
             <div className="size-5 rounded-full border" />
           )}

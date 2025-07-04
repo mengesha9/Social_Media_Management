@@ -87,7 +87,7 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
     maxTokens: 3000,
     zodSchema: knowledgeResponseSchema,
   })
-  if (!response) {
+  if (!response || response.length === 0) {
     console.log("[Generate Knowledge] Failed to generate knowledge")
     return []
   }

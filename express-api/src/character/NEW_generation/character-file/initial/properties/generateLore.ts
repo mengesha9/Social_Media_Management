@@ -1,7 +1,7 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 
 const loreResponseSchema = z.array(z.string())
 
@@ -81,9 +81,8 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
     maxTokens: 3000,
     zodSchema: loreResponseSchema,
   })
-  if (!response) {
-    console.log("[Generate Lore] Failed to generate lore")
-    return []
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate Lore] Failed to generate lore")
   }
   return response
 }

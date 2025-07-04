@@ -1,6 +1,6 @@
 import z from "zod"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 
 type StyleData = {
   all: string[]
@@ -104,13 +104,10 @@ IMPORTANT: Return ONLY a valid JSON object with the three categories. Format:
     maxTokens: 3000,
     zodSchema: styleResponseSchema,
   })
-  if (!response) {
-    console.log("[Generate Style] Failed to generate style")
-    return {
-      all: [],
-      chat: [],
-      post: [],
-    }
+  if (!response || 
+    (response.all?.length === 0 && response.chat?.length === 0 && response.post?.length === 0)) 
+  {
+    throw new GenerationError("[Generate Style] Failed to generate style")
   }
   return {
     all: response.all,

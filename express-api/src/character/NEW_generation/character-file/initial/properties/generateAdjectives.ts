@@ -1,7 +1,7 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 import countLLMTokens from "../../../utils/countLLMTokens"
 
 const adjectivesResponseSchema = z.array(z.string())
@@ -86,9 +86,8 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
     const tokenCount = await countLLMTokens(prompt)
     console.log(`[Token count] generating adjectives: ${tokenCount}`)
   }
-  if (!response) {
-    console.log("[Generate Adjectives] Failed to generate adjectives")
-    return []
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate Adjectives] Failed to generate adjectives")
   }
   return response
 }
