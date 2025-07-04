@@ -337,7 +337,14 @@ export default async function generateCharacterFile(
     .from(onboardingTable)
     .where(eq(onboardingTable.id, user.onboarding.id))
   if (notifyUser[0].notifyUserOnComplete) {
-    await sendEmailOnCompletion(user)
+    try {
+      const { success, error } = await sendEmailOnCompletion(user)
+      if (!success || error) {
+        console.error(`[Generate Character File] Error sending email: `, error)
+      }
+    } catch (error) {
+      console.error(`[Generate Character File] Error sending email: `, error)
+    }
   }
 
   // set all values in progress object to 1 incase some bugged out
