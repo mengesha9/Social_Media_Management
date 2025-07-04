@@ -45,19 +45,6 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // early return guards
-    if (!actionType || !approvalState) {
-      return NextResponse.json({ data: [], error: null })
-    }
-
-    if (startDate && endDate) {
-      const startDateObj = new Date(startDate)
-      const endDateObj = new Date(endDate)
-      if (startDateObj.getTime() > endDateObj.getTime()) {
-        return NextResponse.json({ data: [], error: null })
-      }
-    }
-
     // construct filters
     const whereConditions: SQL[] = [eq(actionsTable.agentId, agentId)]
 
@@ -119,6 +106,37 @@ export async function GET(request: NextRequest) {
       ],
       whereConditions
     )
+
+    // early return guards
+    if (!actionType || !approvalState) {
+      return NextResponse.json(
+        {
+          data: {
+            actions: [],
+            ...counts,
+          },
+          error: null,
+        },
+        { status: 200 }
+      )
+    }
+
+    if (startDate && endDate) {
+      const startDateObj = new Date(startDate)
+      const endDateObj = new Date(endDate)
+      if (startDateObj.getTime() > endDateObj.getTime()) {
+        return NextResponse.json(
+          {
+            data: {
+              actions: [],
+              ...counts,
+            },
+            error: null,
+          },
+          { status: 200 }
+        )
+      }
+    }
 
     const actions = await db
       .select()

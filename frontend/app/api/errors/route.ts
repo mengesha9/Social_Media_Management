@@ -50,18 +50,6 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    if (!severity) {
-      return NextResponse.json({ data: [], error: null })
-    }
-
-    if (startDate && endDate) {
-      const startDateObj = new Date(startDate)
-      const endDateObj = new Date(endDate)
-      if (startDateObj.getTime() > endDateObj.getTime()) {
-        return NextResponse.json({ data: [], error: null })
-      }
-    }
-
     const whereConditions = [eq(agentErrorsTable.agentId, agentId)]
     if (severity) {
       const severityArray = severity.split(",") as (
@@ -119,6 +107,36 @@ export async function GET(request: NextRequest) {
           )
         )
       counts.infoCount = dbInfoCount.count
+    }
+
+    if (!severity) {
+      return NextResponse.json(
+        {
+          data: {
+            errors: [],
+            ...counts,
+          },
+          error: null,
+        },
+        { status: 200 }
+      )
+    }
+
+    if (startDate && endDate) {
+      const startDateObj = new Date(startDate)
+      const endDateObj = new Date(endDate)
+      if (startDateObj.getTime() > endDateObj.getTime()) {
+        return NextResponse.json(
+          {
+            data: {
+              errors: [],
+              ...counts,
+            },
+            error: null,
+          },
+          { status: 200 }
+        )
+      }
     }
 
     const errors = await db

@@ -8,7 +8,7 @@ import {
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { InferSelectModel, usersTable, elizaAgentTable } from "@squib/db"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 
 interface AgentManagementClientProps {
   data: (InferSelectModel<typeof elizaAgentTable> & {
@@ -20,62 +20,86 @@ export default function AgentManagementClient({
   data,
 }: AgentManagementClientProps) {
   const [runningAgents, setRunningAgents] = useState<string[]>([])
+  const [loadingAgentStates, setLoadingAgentStates] = useState(false)
+  const [loadingAgentChanges, setLoadingAgentChanges] = useState<string[]>([])
 
   const getAgentStates = async () => {
-    const res = await fetchWithAuthClient(AGENT_ADMIN_STATUS_URL)
-    if (!res.ok) {
+    setLoadingAgentStates(true)
+    try {
+      const res = await fetchWithAuthClient(AGENT_ADMIN_STATUS_URL)
+      if (!res.ok) {
+        throw new Error(await res.text())
+      }
+      const agentStates = await res.json()
+      setRunningAgents(agentStates)
+    } catch (error) {
+      console.error(error)
       toast({
         title: "Failed to get agent states",
         description: "Failed to get agent states",
         variant: "destructive",
       })
-      return
+    } finally {
+      setLoadingAgentStates(false)
     }
-    const agentStates = await res.json()
-    console.log(agentStates)
-    setRunningAgents(agentStates)
   }
 
   const handleStartAgent = async (agentId: string) => {
-    const res = await fetchWithAuthClient(AGENT_ADMIN_START_URL(agentId), {
-      method: "POST",
-    })
-    if (res.ok) {
-      toast({
-        title: "Agent started",
-        description: "Refresh status to see changes",
+    setLoadingAgentChanges([...loadingAgentChanges, agentId])
+    try {
+      const res = await fetchWithAuthClient(AGENT_ADMIN_START_URL(agentId), {
+        method: "POST",
       })
-    } else {
+      if (res.ok) {
+        setRunningAgents([...runningAgents, agentId])
+      } else {
+        throw new Error(await res.text())
+      }
+    } catch (error) {
+      console.error(error)
       toast({
         title: "Failed to start agent",
         description: "Failed to start agent",
         variant: "destructive",
       })
+    } finally {
+      setLoadingAgentChanges(loadingAgentChanges.filter((id) => id !== agentId))
     }
   }
 
   const handleStopAgent = async (agentId: string) => {
-    const res = await fetchWithAuthClient(AGENT_ADMIN_STOP_URL(agentId), {
-      method: "POST",
-    })
-    if (res.ok) {
-      toast({
-        title: "Agent stopped",
-        description: "Refresh status to see changes",
+    setLoadingAgentChanges([...loadingAgentChanges, agentId])
+    try {
+      const res = await fetchWithAuthClient(AGENT_ADMIN_STOP_URL(agentId), {
+        method: "POST",
       })
-    } else {
+      if (res.ok) {
+        setRunningAgents(runningAgents.filter((id) => id !== agentId))
+      } else {
+        throw new Error(await res.text())
+      }
+    } catch (error) {
+      console.error(error)
       toast({
         title: "Failed to stop agent",
         description: "Failed to stop agent",
         variant: "destructive",
       })
+    } finally {
+      setLoadingAgentChanges(loadingAgentChanges.filter((id) => id !== agentId))
     }
   }
+
+  useEffect(() => {
+    getAgentStates()
+  }, [])
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <Button onClick={getAgentStates}>Refresh</Button>
+        <Button loading={loadingAgentStates} onClick={getAgentStates}>
+          Refresh
+        </Button>
       </div>
       {data.map((agent, index) => (
         <div key={agent.id} className="grid grid-cols-4 gap-2">
@@ -87,11 +111,15 @@ export default function AgentManagementClient({
               <Button
                 onClick={() => handleStopAgent(agent.id)}
                 variant="destructive"
+                loading={loadingAgentChanges.includes(agent.id)}
               >
                 Stop agent
               </Button>
             ) : (
-              <Button onClick={() => handleStartAgent(agent.id)}>
+              <Button
+                onClick={() => handleStartAgent(agent.id)}
+                loading={loadingAgentChanges.includes(agent.id)}
+              >
                 Start agent
               </Button>
             )}
