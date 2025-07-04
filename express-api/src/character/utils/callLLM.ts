@@ -35,11 +35,11 @@ export default async function callLLM(
 
       case "openai":
         response = await client.chat.completions.create({
-          model: "gpt-4o-mini",
+          model: "gpt-4o",
           messages: [{ role: "user", content: prompt }],
           max_tokens: maxTokens,
           temperature: 0.7,
-        });
+        })
         return response.choices[0]?.message?.content?.trim()
     }
   } catch (error) {
