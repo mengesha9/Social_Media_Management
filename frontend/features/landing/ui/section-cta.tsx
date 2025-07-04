@@ -35,10 +35,10 @@ const SectionCta = () => {
               <Header
                 title="Build your Twitter agent today"
                 subtitle="Launch agents in minutes and start growing your brand"
-                subtitleClassName="text-center"
+                subtitleClassName="text-center text-white"
                 size="xl"
                 mode="white"
-                titleClassName="text-center"
+                titleClassName="text-center text-white"
                 headingLevel="h2"
               />
 
@@ -49,7 +49,7 @@ const SectionCta = () => {
                     size="md"
                     icon={ArrowRightIcon}
                     hoverEffect={true}
-                    className="items-left w-fit sm:items-center"
+                    className="items-left w-fit text-white sm:items-center"
                     onClick={() => {
                       router.push("/accounts/sign-up")
                     }}
