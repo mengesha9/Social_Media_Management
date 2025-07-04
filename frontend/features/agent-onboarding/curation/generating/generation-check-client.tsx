@@ -16,7 +16,6 @@ import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnCompl
 import { UserInfoWithOnboarding } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { GenerationStepData } from "@squib/db"
-import { format } from "date-fns"
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -26,6 +25,7 @@ import {
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
+import { format } from "date-fns"
 
 type GenerationData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -313,7 +313,6 @@ export default function GenerationCheckClient({
                 </span>
               </div>
             )}
-
             <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
               <div className="bg-primary-background border-primary-border rounded-md border p-2">
                 <CheckCircle2Icon className="text-primary-foreground size-5" />

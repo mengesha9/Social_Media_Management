@@ -269,6 +269,7 @@ const AgentSettingsItem = ({
                     max={48}
                     step={1}
                     displayBoundaries
+                    previewValues
                     value={[field.value as number]}
                     onValueChange={(value) => field.onChange(value[0])}
                   />
