@@ -2035,11 +2035,11 @@ export class AgentRuntime implements IAgentRuntime {
         throw new Error(errorMsg);
       }
 
-      // Log input parameters (keep debug log if useful)
-      this.runtimeLogger.debug(
-        `[useModel] ${modelKey} input:`,
-        JSON.stringify(params, safeReplacer(), 2).replace(/\\n/g, '\n')
-      );
+      // Log input parameters (keep debug log if useful) TODO: remove this comment
+      // this.runtimeLogger.debug(
+      //   `[useModel] ${modelKey} input:`,
+      //   JSON.stringify(params, safeReplacer(), 2).replace(/\\n/g, '\n')
+      // );
 
       // Handle different parameter formats
       let paramsWithRuntime: any;

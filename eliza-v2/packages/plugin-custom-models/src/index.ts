@@ -1,7 +1,15 @@
 import { Plugin, ModelType, type IAgentRuntime, logger } from '@elizaos/core';
-import { anthropic } from '@ai-sdk/anthropic';
-import { togetherai } from '@ai-sdk/togetherai';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import { createTogetherAI } from '@ai-sdk/togetherai';
 import { embed, generateText } from 'ai';
+
+const anthropic = createAnthropic({
+  apiKey: process.env.ELIZA_ANTHROPIC_KEY,
+});
+
+const togetherai = createTogetherAI({
+  apiKey: process.env.ELIZA_TOGETHER_KEY,
+});
 
 // Anthropic Claude 3.5 Haiku handler (for TEXT_SMALL)
 export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) => {
@@ -11,14 +19,15 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
       return '';
     }
 
+    logger.debug('Haiku called with runtime.character.system:', runtime.character.system);
     const response = await generateText({
       model: anthropic('claude-3-5-haiku-20241022'),
       prompt: params.prompt,
-      system: runtime.character.system ?? undefined,
+      // system: runtime.character.system ?? undefined,
       maxTokens: params.maxTokens || 1000,
       temperature: params.temperature || 0.7,
     });
-    logger.debug('Claude Haiku response:', response);
+    logger.debug('Claude Haiku response:', response.text);
 
     return response.text;
   } catch (error) {
@@ -30,14 +39,15 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
 // Anthropic Claude Sonnet 4 handler (for TEXT_LARGE)
 export const claudeSonnetHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
+    logger.debug('Sonnet called with runtime.character.system:', runtime.character.system);
     const response = await generateText({
       model: anthropic('claude-sonnet-4-20250514'),
       prompt: params.prompt,
-      system: runtime.character.system ?? undefined,
+      // system: runtime.character.system || undefined,
       maxTokens: params.maxTokens || 2000,
       temperature: params.temperature || 0.7,
     });
-    logger.debug('Claude Sonnet response:', response);
+    logger.debug('Claude Sonnet response:', response.text);
     return response.text;
   } catch (error) {
     logger.error('Claude Sonnet error:', error);
@@ -63,7 +73,7 @@ export const togetherEmbeddingHandler = async (runtime: IAgentRuntime, params: a
     }
 
     const response = await embed({
-      model: togetherai.textEmbeddingModel('multilingual-e5-large-instruct'),
+      model: togetherai.textEmbeddingModel('intfloat/multilingual-e5-large-instruct'),
       value: text,
     });
 
@@ -84,12 +94,12 @@ export const customModelsPlugin: Plugin = {
     logger.info('🚀 Initializing custom models plugin');
 
     // Check for required environment variables
-    if (!process.env.ANTHROPIC_API_KEY) {
-      logger.warn('ANTHROPIC_API_KEY not found - Claude models will not work');
+    if (!process.env.ELIZA_ANTHROPIC_KEY) {
+      logger.warn('ELIZA_ANTHROPIC_KEY not found - Claude models will not work');
     }
 
-    if (!process.env.TOGETHER_API_KEY) {
-      logger.warn('TOGETHER_API_KEY not found - Together.ai embeddings will not work');
+    if (!process.env.ELIZA_TOGETHER_KEY) {
+      logger.warn('ELIZA_TOGETHER_KEY not found - Together.ai embeddings will not work');
     }
 
     // Register custom models with very high priority
