@@ -81,8 +81,8 @@ export default function MainPage() {
             <div className="flex flex-col gap-1">
               <h4 className="text-md font-semibold">Book a Demo</h4>
               <p className="text-sm text-gray-500">
-                Schedule a demo with our team to explore how our platform can
-                transform your business workflow and boost productivity.
+                Schedule a demo with our team to explore how Persona can grow
+                your brand on social media and save you hours every week.
               </p>
             </div>
           </div>
@@ -104,7 +104,7 @@ export default function MainPage() {
               <h4 className="text-md font-semibold">Get Started Now</h4>
               <p className="text-sm text-gray-500">
                 Complete your checkout process to get instant access to our
-                platform and start optimizing your business today.
+                platform and start growing your business online today.
               </p>
             </div>
           </div>
