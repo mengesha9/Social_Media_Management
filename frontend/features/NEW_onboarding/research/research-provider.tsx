@@ -20,13 +20,6 @@ const stepMap = {
   review: 4,
 }
 
-const requiredFields = [
-  "personalOrBrand",
-  "name",
-  "overallGoals",
-  "typicalPostLength",
-]
-
 const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   userId: "",
   personalOrBrand: "",
@@ -140,6 +133,10 @@ const ResearchContext = createContext({
   isReviewAvailable: false,
   uploadingFiles: [] as string[],
   handleUploadFileToSupabase: (files: File[]) => {},
+  requiredFields: [] as string[],
+  touchedFields: new Set<string>(),
+  markFieldAsTouched: (fieldName: string) => {},
+  shouldHighlightField: (fieldName: string) => false as boolean,
 })
 
 export function ResearchProvider({
@@ -156,9 +153,18 @@ export function ResearchProvider({
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isReviewAvailable, setIsReviewAvailable] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([])
+  const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set())
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
+
+  const requiredFields = [
+    "personalOrBrand",
+    "name",
+    "shortDescription",
+    "background",
+    "overallGoals"
+  ]
 
   useEffect(() => {
     if (step) {
@@ -229,12 +235,19 @@ export function ResearchProvider({
     const checkIfReviewAvailable = (
       data: z.infer<typeof researchLocalStorageSchema>
     ) => {
-      const parsedFullSchema = researchFullSchema.safeParse(data)
-      if (parsedFullSchema.success) {
-        setIsReviewAvailable(true)
-      } else {
-        setIsReviewAvailable(false)
+      let filteredRequiredFields = [...requiredFields]
+      
+      if (data.personalOrBrand === "brand") {
+        filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
       }
+      
+      const missingFields = filteredRequiredFields.filter(
+        (field) =>
+          !data[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
+          (field === "overallGoals" && data.overallGoals.length === 0)
+      )
+      
+      setIsReviewAvailable(missingFields.length === 0)
       setDidValuesLoad(true)
     }
 
@@ -279,7 +292,14 @@ export function ResearchProvider({
       const newData = { ...fullFormData, [name]: validatedData.data }
 
       localStorage.setItem("research-form-data", JSON.stringify(newData))
-      const missingFields = requiredFields.filter(
+      
+      let filteredRequiredFields = [...requiredFields]
+      
+      if (newData.personalOrBrand === "brand") {
+        filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+      }
+      
+      const missingFields = filteredRequiredFields.filter(
         (field) =>
           !newData[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
           (field === "overallGoals" && newData.overallGoals.length === 0)
@@ -369,6 +389,26 @@ export function ResearchProvider({
 
   const isPersonal = fullFormData.personalOrBrand === "personal"
 
+  const markFieldAsTouched = (fieldName: string) => {
+    setTouchedFields(prev => new Set(prev).add(fieldName))
+  }
+
+  const shouldHighlightField = (fieldName: string) => {
+    if (!touchedFields.has(fieldName)) return false
+    
+    // Check if this field is currently required based on personalOrBrand
+    let filteredRequiredFields = [...requiredFields]
+    if (fullFormData.personalOrBrand === "brand") {
+      filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+    }
+    
+    if (!filteredRequiredFields.includes(fieldName)) return false
+    
+    // Check if the field is empty
+    const fieldValue = fullFormData[fieldName as keyof z.infer<typeof researchLocalStorageSchema>]
+    return !fieldValue || (fieldName === "overallGoals" && Array.isArray(fieldValue) && fieldValue.length === 0)
+  }
+
   return (
     <ResearchContext.Provider
       value={{
@@ -385,6 +425,10 @@ export function ResearchProvider({
         isReviewAvailable,
         uploadingFiles,
         handleUploadFileToSupabase,
+        requiredFields,
+        touchedFields,
+        markFieldAsTouched,
+        shouldHighlightField,
       }}
     >
       {children}
