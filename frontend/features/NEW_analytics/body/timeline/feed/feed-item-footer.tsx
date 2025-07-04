@@ -313,6 +313,7 @@ const ApproveDialog = ({
     "instant" | "auto" | "schedule"
   >("auto")
   const [error, setError] = useState<string | null>(null)
+  const { setActions } = useAgentAnalytics()
 
   const [postDate, setPostDate] = useState(() => {
     const now = new Date()
@@ -349,6 +350,19 @@ const ApproveDialog = ({
         throw new Error("Failed to approve action")
       }
 
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        newActions[index] = {
+          ...action,
+          status: scheduleMode === "instant" ? "approved" : "scheduled",
+          postAt:
+            scheduleMode === "instant"
+              ? null
+              : postDate || new Date(Date.now() + 24 * 60 * 60 * 1000),
+        }
+        return newActions
+      })
       setIsLoading(false)
       setIsOpen(false)
     } catch (error) {

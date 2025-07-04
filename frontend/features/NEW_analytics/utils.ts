@@ -88,16 +88,16 @@ export const constructFilterString = (
 ) => {
   const filterString = []
   if (filters.actionType.length > 0) {
-    filterString.push(`type=in.(${filters.actionType.join(",")})`)
+    filterString.push(`type=in.(${filters.actionType.join(", ")})`)
   }
   if (filters.approvalState.length > 0) {
-    filterString.push(`approval_state=in.(${filters.approvalState.join(",")})`)
+    filterString.push(`approval_state=in.(${filters.approvalState.join(", ")})`)
   }
   if (filters.startDate) {
-    filterString.push(`created_at>=${filters.startDate.toISOString()}`)
+    filterString.push(`created_at=gte.${filters.startDate.toISOString()}`)
   }
   if (filters.endDate) {
-    filterString.push(`created_at<=${filters.endDate.toISOString()}`)
+    filterString.push(`created_at=lte.${filters.endDate.toISOString()}`)
   }
 
   if (filterString.length > 0) {
