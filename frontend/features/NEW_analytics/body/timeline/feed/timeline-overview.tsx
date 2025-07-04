@@ -177,7 +177,9 @@ const ApprovalRate = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">{count}</p>
+        <p className="text-3xl font-medium">
+          {count ? (count * 100).toFixed(1) : "0.0"}%
+        </p>
       )}
     </div>
   )
