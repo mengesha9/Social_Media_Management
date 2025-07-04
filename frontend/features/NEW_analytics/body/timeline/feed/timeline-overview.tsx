@@ -23,7 +23,6 @@ import { useRef } from "react"
 const ActionOverview = () => {
   const { user, isLoading, actionData } = useAgentAnalytics()
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
 
   const handleChangeCardView = async (value: AnalyticsCardViewOptions[]) => {
     // Clear existing timeout
@@ -239,39 +238,36 @@ const AddRemoveCards = ({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2">
-        {cardOptions.map((option) => (
-          <div
-            onClick={() => handleChange(option.value)}
-            key={option.value}
-            className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1 transition-colors duration-75 ${
+      {cardOptions.map((option) => (
+        <div
+          onClick={() => handleChange(option.value)}
+          key={option.value}
+          className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1 transition-colors duration-75 ${
+            user.preferences.analyticsCardView.includes(option.value)
+              ? "bg-muted"
+              : "hover:bg-muted"
+          }`}
+        >
+          <div className="rounded border p-0.5">
+            <div
+              className={`bg-primary size-3 rounded-xs transition-all duration-100 ${
+                user.preferences.analyticsCardView.includes(option.value)
+                  ? "scale-100"
+                  : "scale-0"
+              }`}
+            />
+          </div>
+          <p
+            className={`text-sm font-medium transition-colors duration-75 ${
               user.preferences.analyticsCardView.includes(option.value)
-                ? "bg-muted"
-                : "hover:bg-muted"
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <div className="rounded border p-0.5">
-              <div
-                className={`bg-primary size-3 rounded-xs transition-all duration-100 ${
-                  user.preferences.analyticsCardView.includes(option.value)
-                    ? "scale-100"
-                    : "scale-0"
-                }`}
-              />
-            </div>
-            <p
-              className={`text-sm font-medium transition-colors duration-75 ${
-                user.preferences.analyticsCardView.includes(option.value)
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {option.label}
-            </p>
-          </div>
-        ))}
-      </div>
-      <Button>Save</Button>
+            {option.label}
+          </p>
+        </div>
+      ))}
     </div>
   )
 }
