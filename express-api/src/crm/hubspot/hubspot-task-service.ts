@@ -107,7 +107,8 @@ class HubSpotTaskService {
     }
   }
 
-  // Maps local priority strings to HubSpot priority format, converting task priority levels for API compatibility.
+  // Maps local priority strings to HubSpot priority format,
+  // converting task priority levels for API compatibility.
   private mapPriorityToHubSpot(priority: string): string {
     const priorityMapping: { [key: string]: string } = {
       low: "LOW",
@@ -117,7 +118,8 @@ class HubSpotTaskService {
     return priorityMapping[priority] || "MEDIUM";
   }
 
-  // Maps task type strings to HubSpot task type format, converting Claude task recommendations to HubSpot-compatible task types.
+  // Maps task type strings to HubSpot task type format,
+  // converting Claude task recommendations to HubSpot-compatible task types.
   private mapTaskTypeToHubSpot(taskType: string): string {
     const typeMapping: { [key: string]: string } = {
       follow_up: "EMAIL",
@@ -130,7 +132,8 @@ class HubSpotTaskService {
     return typeMapping[taskType] || "TODO";
   }
 
-  // Calculates future timestamp for task reminders based on days offset, returning millisecond timestamp for reminder scheduling.
+  // Calculates future timestamp for task reminders based on days offset,
+  // returning millisecond timestamp for reminder scheduling.
   private calculateReminderTimestamp(daysUntilReminder: number): number {
     const now = new Date();
     const reminderDate = new Date(
@@ -293,8 +296,58 @@ Task Details:
 
       return true;
     } catch (error) {
-      console.error(`Failed to mark task ${taskId} as completed:`, error);
+      console.error(`❌ Failed to mark task ${taskId} as completed:`, error);
       return false;
+    }
+  }
+
+  // Fetches detailed task information from HubSpot including title, status, and associated contacts,
+  // useful for displaying rich completion notifications and debugging.
+  async getTaskDetails(taskId: string): Promise<{
+    title: string;
+    status: string;
+    priority: string;
+    contactEmails: string[];
+  } | null> {
+    try {
+      console.log(`🔍 Fetching details for task ${taskId}...`);
+
+      // Get task details
+      const task = await this.makeRequest(
+        `/crm/v3/objects/tasks/${taskId}?properties=hs_task_subject,hs_task_status,hs_task_priority`
+      );
+
+      // Get associated contacts
+      const contactIds = await this.getTaskContacts(taskId);
+      const contactEmails: string[] = [];
+
+      for (const contactId of contactIds) {
+        try {
+          const contactResponse = await this.makeRequest(
+            `/crm/v3/objects/contacts/${contactId}`,
+            "GET",
+            undefined,
+            true // Suppress 404 errors
+          );
+          if (contactResponse.properties?.email) {
+            contactEmails.push(contactResponse.properties.email);
+          }
+        } catch (error) {
+          console.warn(`Failed to get email for contact ${contactId}:`, error);
+        }
+      }
+
+      return {
+        title: task.properties.hs_task_subject || "Untitled Task",
+        status: task.properties.hs_task_status || "UNKNOWN",
+        priority: this.mapHubSpotPriorityToLocal(
+          task.properties.hs_task_priority
+        ),
+        contactEmails,
+      };
+    } catch (error) {
+      console.error(`❌ Failed to get task details for ${taskId}:`, error);
+      return null;
     }
   }
 
@@ -329,23 +382,26 @@ Task Details:
         );
       }
 
-      // Clean up old entries (older than 7 days)
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      // Clean up old entries - Use 30 days for overdue tasks to prevent re-notifications
+      // Only clean up entries that are older than 30 days to give overdue tasks time to be resolved
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
       const deleteResult = await db
         .delete(notifiedTasksTable)
-        .where(lt(notifiedTasksTable.notifiedAt, sevenDaysAgo))
+        .where(lt(notifiedTasksTable.notifiedAt, thirtyDaysAgo))
         .returning();
 
+      // Log cleanup only if records were actually deleted
       if (deleteResult && deleteResult.length > 0) {
         console.log(
-          `🗑️ Deleted ${deleteResult.length} old entries from notified_tasks`
+          `🗑️ Cleaned up ${deleteResult.length} old notification records`
         );
       }
+
       return true;
     } catch (error) {
-      console.error("❌ Failed to mark task as notified:", error);
-      console.error("Error details:", {
+      console.error("❌ Failed to mark task as notified - Error details:", {
+        error,
         taskId,
         errorMessage: error instanceof Error ? error.message : "Unknown error",
         errorStack: error instanceof Error ? error.stack : undefined,
@@ -376,13 +432,17 @@ Task Details:
 
       return hasBeenNotified;
     } catch (error) {
-      console.error("❌ Failed to check if task has been notified:", error);
-      console.error("Error details:", {
-        taskId,
-        errorMessage: error instanceof Error ? error.message : "Unknown error",
-        errorStack: error instanceof Error ? error.stack : undefined,
-        errorName: error instanceof Error ? error.name : undefined,
-      });
+      console.error(
+        "❌ Failed to check if task has been notified - Error details:",
+        {
+          error,
+          taskId,
+          errorMessage:
+            error instanceof Error ? error.message : "Unknown error",
+          errorStack: error instanceof Error ? error.stack : undefined,
+          errorName: error instanceof Error ? error.name : undefined,
+        }
+      );
 
       // Check if it's a database connection error
       if (error instanceof Error && error.message.includes("relation")) {
@@ -476,9 +536,6 @@ Task Details:
             const hoursOverdue = Math.floor(
               (now - reminderTimestamp) / (1000 * 60 * 60)
             );
-            console.log(
-              `⏰ Found overdue task: "${task.properties.hs_task_subject}" (${hoursOverdue} hours overdue)`
-            );
           }
 
           const scheduleData: TaskScheduleData = {
@@ -498,10 +555,6 @@ Task Details:
           console.error(`Failed to process task ${task.id}:`, error);
         }
       }
-
-      console.log(
-        `📋 Found ${taskScheduleData.length} total due/overdue tasks from HubSpot`
-      );
       return taskScheduleData;
     } catch (error) {
       console.error("Failed to get due tasks from HubSpot:", error);
@@ -546,7 +599,6 @@ Task Details:
         (task) => task.reminderTimestamp < now
       );
 
-      console.log(`🚨 Found ${overdueTasks.length} overdue tasks`);
       return overdueTasks;
     } catch (error) {
       console.error("Failed to get overdue tasks:", error);
@@ -567,13 +619,83 @@ Task Details:
         }
       }
 
-      console.log(
-        `📬 Found ${notYetNotified.length} overdue tasks that need notifications`
-      );
       return notYetNotified;
     } catch (error) {
       console.error("Failed to get overdue tasks not yet notified:", error);
       return [];
+    }
+  }
+
+  // Handles complete task workflow including HubSpot update, task details fetching, and Slack notification coordination,
+  // providing a single method for task completion from various sources (Slack, API, etc).
+  async handleTaskCompletion(
+    taskId: string,
+    completedBy: string,
+    taskNotificationService?: any
+  ): Promise<{
+    success: boolean;
+    taskDetails?: {
+      title: string;
+      status: string;
+      priority: string;
+      contactEmails: string[];
+    } | null;
+    error?: string;
+  }> {
+    try {
+      // Get task details before marking complete (for better notifications)
+      const taskDetails = await this.getTaskDetails(taskId);
+
+      if (!taskDetails) {
+        console.error(`❌ Could not fetch task details for ${taskId}`);
+        return {
+          success: false,
+          error: "Task not found or inaccessible",
+        };
+      }
+
+      // Mark task as completed in HubSpot
+      const success = await this.markTaskCompleted(taskId);
+
+      if (!success) {
+        console.error(
+          `❌ Failed to mark task ${taskId} as completed in HubSpot`
+        );
+        return {
+          success: false,
+          taskDetails,
+          error: "Failed to update task status in HubSpot",
+        };
+      }
+
+      // Send completion notification if service is provided
+      if (taskNotificationService) {
+        try {
+          await taskNotificationService.sendTaskCompletedNotification(
+            taskDetails.title,
+            taskId,
+            completedBy
+          );
+        } catch (notificationError) {
+          console.warn(
+            `❌ Failed to send completion notification for task ${taskId}:`,
+            notificationError
+          );
+          // Don't fail the entire operation if notification fails
+        }
+      }
+
+      return {
+        success: true,
+        taskDetails,
+      };
+    } catch (error) {
+      console.error(`❌ Error handling task completion for ${taskId}:`, error);
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : "Unknown error occurred",
+      };
     }
   }
 }

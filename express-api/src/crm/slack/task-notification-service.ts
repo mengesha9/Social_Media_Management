@@ -1,4 +1,5 @@
 import { TaskScheduleData } from "../hubspot/hubspot-task-service";
+import HubSpotTaskService from "../hubspot/hubspot-task-service";
 import EmailGeneratorService, {
   GeneratedEmail,
 } from "../claude/email-generator-service";
@@ -17,6 +18,7 @@ class TaskNotificationService {
   private botUsername: string;
   private botIcon: string;
   private emailGenerator: EmailGeneratorService;
+  private hubspotTaskService: HubSpotTaskService;
 
   constructor() {
     this.webhookUrl = process.env.SLACK_CRM_WEBHOOK_URL || "";
@@ -25,6 +27,7 @@ class TaskNotificationService {
     this.botUsername = process.env.SLACK_BOT_USERNAME || "Squib Task Bot";
     this.botIcon = process.env.SLACK_BOT_ICON || ":alarm_clock:";
     this.emailGenerator = new EmailGeneratorService();
+    this.hubspotTaskService = new HubSpotTaskService();
 
     if (!this.webhookUrl && !this.fallbackWebhookUrl) {
       console.warn("No Slack webhook URLs configured for task notifications");
@@ -301,6 +304,33 @@ class TaskNotificationService {
       });
     }
 
+    // Add action buttons for task management
+    blocks.push({
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "View in HubSpot",
+            emoji: true,
+          },
+          url: `https://app.hubspot.com/tasks/${taskData.taskId}`,
+          style: "primary",
+        },
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "Mark Complete",
+            emoji: true,
+          },
+          value: taskData.taskId,
+          action_id: "mark_task_complete",
+        },
+      ],
+    });
+
     const message: SlackTaskNotification = {
       text: `Task Reminder: ${sanitizedTitle}`,
       blocks,
@@ -457,6 +487,112 @@ class TaskNotificationService {
     } catch (error) {
       console.error("Failed to send system notification:", error);
       return false;
+    }
+  }
+
+  // Processes Slack interactive button payload for task completion, handling user interaction data
+  // and coordinating with HubSpot API and Slack response formatting.
+  async handleSlackTaskCompletion(payload: any): Promise<{
+    success: boolean;
+    slackResponse: any;
+  }> {
+    try {
+      // Verify this is a button interaction we care about
+      if (payload.type !== "block_actions") {
+        return {
+          success: false,
+          slackResponse: {
+            response_type: "ephemeral",
+            text: "Unknown interaction type",
+          },
+        };
+      }
+
+      const action = payload.actions[0];
+      const user = payload.user;
+
+      // Handle "Mark Complete" button clicks
+      if (action.action_id === "mark_task_complete") {
+        const taskId = action.value;
+        const completedBy = user.real_name || user.name;
+
+        console.log(
+          `📋 Slack user ${user.name} clicked Mark Complete for task ${taskId}`
+        );
+
+        // Use the comprehensive task completion handler from HubSpot service
+        const result = await this.hubspotTaskService.handleTaskCompletion(
+          taskId,
+          completedBy,
+          this // Pass this service for completion notifications
+        );
+
+        if (result.success && result.taskDetails) {
+          const taskTitle = result.taskDetails.title;
+
+          return {
+            success: true,
+            slackResponse: {
+              response_type: "in_channel",
+              replace_original: true,
+              text: `✅ Task "${taskTitle}" marked as completed by ${completedBy}`,
+              blocks: [
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: `✅ *Task Completed*\n\n*Task:* ${taskTitle}\n*Completed by:* ${completedBy}\n*Completed at:* ${new Date().toLocaleString()}\n*HubSpot Task ID:* \`${taskId}\`${result.taskDetails.contactEmails.length ? `\n*Contacts:* ${result.taskDetails.contactEmails.join(", ")}` : ""}`,
+                  },
+                },
+                {
+                  type: "actions",
+                  elements: [
+                    {
+                      type: "button",
+                      text: {
+                        type: "plain_text",
+                        text: "View in HubSpot",
+                        emoji: true,
+                      },
+                      url: `https://app.hubspot.com/tasks/${taskId}`,
+                      style: "primary",
+                    },
+                  ],
+                },
+              ],
+            },
+          };
+        } else {
+          const taskTitle = result.taskDetails?.title || "Unknown Task";
+
+          return {
+            success: false,
+            slackResponse: {
+              response_type: "ephemeral",
+              text: `❌ Failed to mark task "${taskTitle}" as completed. ${result.error || "Please try again or check HubSpot directly."}`,
+            },
+          };
+        }
+      } else {
+        // Unknown action
+        return {
+          success: false,
+          slackResponse: {
+            response_type: "ephemeral",
+            text: "Unknown action. Please try again.",
+          },
+        };
+      }
+    } catch (error) {
+      console.error("❌ Slack task completion error:", error);
+
+      return {
+        success: false,
+        slackResponse: {
+          response_type: "ephemeral",
+          text: "❌ An error occurred processing your request. Please try again.",
+        },
+      };
     }
   }
 }

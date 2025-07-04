@@ -11,10 +11,13 @@ import { LayoutGroup, motion } from "motion/react"
 import { useRouter } from "next/navigation"
 import React, { useLayoutEffect, useState } from "react"
 import SectionValidation from "../section-validation"
+import "./pulse-button.css"
+import Link from "next/link"
 
 const SectionHeader: React.FC = () => {
   const router = useRouter()
   const [shouldAnimate, setShouldAnimate] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
 
   useLayoutEffect(() => {
     const timer = setTimeout(() => {
@@ -25,8 +28,8 @@ const SectionHeader: React.FC = () => {
   }, [])
 
   const textContent = {
-    shimmerButton: "Start Automating in 60 Seconds",
-    heading1: "Your AI Twin for Twitter",
+    shimmerButton: "23/50 spots available",
+    heading1: "Your AI Twin for",
     heading2: "Always",
     rotatingTexts: [
       "Posting",
@@ -54,38 +57,49 @@ const SectionHeader: React.FC = () => {
         animate: { opacity: 1 },
       }
 
-  const ctaButtonProps = shouldAnimate
-    ? {
-        initial: { opacity: 0, scale: 1 },
-        animate: { opacity: [0, 1], scale: [1, 1.1, 1] },
-        transition: { duration: 0.5 },
-      }
-    : {
-        initial: { opacity: 1, scale: 1 },
-        animate: { opacity: 1, scale: 1 },
-      }
-
   return (
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
         <motion.div
-          {...shimmerButtonProps}
+          initial={{ scaleX: 1 }}
+          animate={isHovered ? { scaleX: 1.08 } : { scaleX: 1 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
           className="flex w-full justify-start sm:justify-center"
         >
-          <Button
-            variant="outline"
-            size="default"
-            className="hover:bg-background relative z-10 cursor-default overflow-hidden text-sm hover:shadow-md sm:text-base"
-          >
-            {textContent.shimmerButton}
-            <BorderBeam
-              duration={3}
-              size={40}
-              colorFrom="#9153c5"
-              colorTo="#ff8904"
-            />
-          </Button>
+          <Link href="/accounts/sign-up" passHref>
+            <Button
+              variant="outline"
+              size="default"
+              className="hover:bg-background group relative z-10 cursor-pointer overflow-hidden text-sm hover:shadow-md sm:text-base"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
+              <span
+                className={`flex w-full items-center transition-all duration-200 ${isHovered ? "justify-start" : "justify-center"}`}
+              >
+                <span className="pulsing-circle mr-2 h-4 w-4"></span>
+                {textContent.shimmerButton}
+                {isHovered && (
+                  <motion.span
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -8 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                    className="ml-2 flex items-center"
+                  >
+                    <ArrowRightIcon className="h-4 w-4" />
+                  </motion.span>
+                )}
+              </span>
+              <BorderBeam
+                duration={3}
+                size={40}
+                colorFrom="#9153c5"
+                colorTo="#ff8904"
+              />
+            </Button>
+          </Link>
         </motion.div>
 
         {/* main title + rotating */}
@@ -96,10 +110,10 @@ const SectionHeader: React.FC = () => {
                 <div className="font-regular text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.25rem,6vw,3rem)] leading-tight tracking-tight whitespace-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)]">
                   {textContent.heading1}
                 </div>
-                <div className="font-regular flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
+                <div className="font-white flex w-full flex-wrap justify-start gap-4 overflow-hidden text-left text-[clamp(1.5rem,8vw,4rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center">
                   <WordListSwap
                     texts={textContent.rotatingTexts}
-                    mainClassName="px-2 sm:px-2 md:px-3 bg-primary text-primary-foreground overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
+                    mainClassName="px-2 sm:px-2 md:px-3 bg-primary text-white overflow-hidden sm:py-1 md:py-2 justify-center rounded-lg smooth-width-transition z-10"
                     staggerFrom="last"
                     loop
                     auto
@@ -134,7 +148,7 @@ const SectionHeader: React.FC = () => {
               <Button
                 variant="primary"
                 size="default"
-                className="col-span-3"
+                className="col-span-3 text-black"
                 onClick={() => router.push("/accounts/sign-up")}
               >
                 <TypingAnimation
