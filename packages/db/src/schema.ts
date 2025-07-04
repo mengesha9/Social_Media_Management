@@ -25,6 +25,7 @@ export * from "./schema/tracking/newsletter-schema"
 export * from "./schema/tracking/user-tracking-schema"
 export * from "./schema/tracking/blog-schema"
 export * from "./schema/tracking/blog-relations"
+export * from "./schema/tracking/inbound-contact-schema"
 
 export * from "./schema/user/user-relations"
 export * from "./schema/user/user-schema"
