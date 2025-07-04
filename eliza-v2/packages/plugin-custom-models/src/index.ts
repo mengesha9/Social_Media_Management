@@ -64,12 +64,14 @@ export const togetherEmbeddingHandler = async (runtime: IAgentRuntime, params: a
     if (!params || params === null) {
       // Return a dummy embedding with the correct dimension for dimension setup
       // multilingual-e5-large-instruct has 1024 dimensions
+      logger.debug('No text provided for embedding, returning dummy data');
       return new Array(1024).fill(0);
     }
 
     const text = params.text || params.prompt || params.input;
     if (!text) {
-      throw new Error('No text provided for embedding');
+      logger.error('No text provided for embedding, returning dummy data with 1024 dimensions');
+      return new Array(1024).fill(0);
     }
 
     const response = await together.embeddings.create({
