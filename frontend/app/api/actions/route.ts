@@ -185,7 +185,7 @@ const getCounts = async (
       .select({ count: count() })
       .from(actionsTable)
       .where(eq(actionsTable.agentId, agentId))
-    counts.totalCount = totalCount.count
+    counts.totalCount = totalCount.count || 0
   }
 
   const promises = []
@@ -201,6 +201,9 @@ const getCounts = async (
               eq(actionsTable.status, "approved")
             )
           )
+        if (!approvalCount.count) {
+          return { approvalRate: 0 }
+        }
         return {
           approvalRate:
             approvalCount.count / (counts.totalCount || approvalCount.count),
@@ -220,7 +223,7 @@ const getCounts = async (
               eq(actionsTable.status, "approved")
             )
           )
-        return { approvalCount: approvalCount.count }
+        return { approvalCount: approvalCount.count || 0 }
       })()
     )
   }
@@ -236,7 +239,7 @@ const getCounts = async (
               eq(actionsTable.status, "pending")
             )
           )
-        return { pendingCount: pendingCount.count }
+        return { pendingCount: pendingCount.count || 0 }
       })()
     )
   }
@@ -247,7 +250,7 @@ const getCounts = async (
           .select({ count: count() })
           .from(actionsTable)
           .where(and(...whereConditions))
-        return { countWithFilters: filterCount.count }
+        return { countWithFilters: filterCount.count || 0 }
       })()
     )
   }

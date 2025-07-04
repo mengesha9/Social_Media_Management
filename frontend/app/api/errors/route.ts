@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
             eq(agentErrorsTable.severity, "error")
           )
         )
-      counts.errorCount = dbErrorCount.count
+      counts.errorCount = dbErrorCount.count || 0
     }
     if (warningCount) {
       const [dbWarningCount] = await db
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
             eq(agentErrorsTable.severity, "warning")
           )
         )
-      counts.warningCount = dbWarningCount.count
+      counts.warningCount = dbWarningCount.count || 0
     }
     if (infoCount) {
       const [dbInfoCount] = await db
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
             eq(agentErrorsTable.severity, "info")
           )
         )
-      counts.infoCount = dbInfoCount.count
+      counts.infoCount = dbInfoCount.count || 0
     }
 
     if (!severity) {
