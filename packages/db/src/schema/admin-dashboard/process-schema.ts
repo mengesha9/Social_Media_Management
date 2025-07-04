@@ -9,7 +9,6 @@ import {
 import { elizaAgentTable } from "../eliza/eliza-schema"
 import { businessesTable } from "../tracking/business-tracking-schema"
 import { usersTable } from "../user/user-schema"
-import { relations } from "drizzle-orm"
 
 type Credentials = {
   twitterUsername: string

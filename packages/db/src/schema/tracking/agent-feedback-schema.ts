@@ -46,10 +46,14 @@ export const agentFeedbackSeverityEnum = pgEnum("agent_feedback_severity", [
 export const agentFeedbackTable = pgTable("agent_feedback", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   userId: uuid("user_id")
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   charactersTable: uuid("character_id")
-    .references(() => charactersTable.id)
+    .references(() => charactersTable.id, {
+      onDelete: "cascade",
+    })
     .notNull(),
   userFeedback: text("user_feedback").notNull(),
   refinedInstructions: text("refined_instructions").notNull(), // refined by llm to be relevant to context of the post or action
