@@ -59,6 +59,9 @@ const agentAnalyticsContext = createContext({
   ) => {},
   errorData: {} as AgentErrorData,
   isErrorLoading: true,
+  setErrors: (
+    errors: AgentErrorInfo[] | ((prev: AgentErrorInfo[]) => AgentErrorInfo[])
+  ) => {},
 })
 
 export type ActionOverviewData = {
@@ -199,23 +202,6 @@ export default function AnalyticsProvider({
     []
   )
 
-  const handleRealtimeErrorDelete = useCallback(
-    (payload: RealtimeErrorPayload) => {
-      const parsedPayload = parseSupabaseErrorPayload(payload)
-      setErrors((prev) => {
-        const prevCopy = [...prev]
-        const index = prevCopy.findIndex(
-          (error) => error.id === parsedPayload.id
-        )
-        if (index !== -1) {
-          prevCopy.splice(index, 1)
-        }
-        return prevCopy
-      })
-    },
-    []
-  )
-
   // for supabase realtime connection
   useEffect(() => {
     const channel = supabase
@@ -263,17 +249,6 @@ export default function AnalyticsProvider({
           filter: `agent_id=eq.${agentInfo.id}`,
         },
         (payload: RealtimeErrorPayload) => handleRealtimeErrorInsert(payload)
-      )
-      .on(
-        // @ts-expect-error Supabase realtime API typing issue
-        "postgres_changes",
-        {
-          event: "DELETE",
-          schema: "public",
-          table: "agent_errors",
-          filter: `agent_id=eq.${agentInfo.id}`,
-        },
-        (payload: RealtimeErrorPayload) => handleRealtimeErrorDelete(payload)
       )
       .subscribe()
     return () => {
@@ -510,6 +485,7 @@ export default function AnalyticsProvider({
         setErrorFilters,
         errorData,
         isErrorLoading,
+        setErrors,
       }}
     >
       {children}

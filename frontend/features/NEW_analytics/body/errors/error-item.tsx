@@ -2,7 +2,9 @@ import { Button } from "@/components/ui/button"
 import { AgentErrorInfo } from "@/types/agent"
 import { AgentError } from "@squib/db"
 import { HelpCircleIcon } from "lucide-react"
-import React from "react"
+import React, { useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import { deleteAgentLog } from "@/mutations/analytics/deleteAgentLog"
 
 const getTitle = (type: AgentError["type"]) => {
   switch (type) {
@@ -55,6 +57,14 @@ const getDescription = (type: AgentError["type"], optionalData?: any) => {
 }
 
 export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
+  const { setErrors } = useAgentAnalytics()
+  const [isDeleting, setIsDeleting] = useState(false)
+  const handleMarkAsSeen = async (errorId: string) => {
+    setIsDeleting(true)
+    await deleteAgentLog(errorId)
+    setErrors((prev) => prev.filter((error) => error.id !== errorId))
+    setIsDeleting(false)
+  }
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex items-center gap-2">
@@ -129,7 +139,13 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
           <HelpCircleIcon />
           Contact support
         </Button>
-        <Button variant={"outline"}>
+        <Button
+          variant={"outline"}
+          onClick={() => {
+            handleMarkAsSeen(error.id)
+          }}
+          loading={isDeleting}
+        >
           Clear {error.severity === "info" ? "message" : error.severity}
         </Button>
       </div>

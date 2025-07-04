@@ -17,7 +17,7 @@ export default function AnalyticsErrors() {
           <ErrorList />
         ) : (
           <div className="flex w-full items-center justify-center py-12">
-            <p className="text-muted-foreground">No errors found</p>
+            <p className="text-muted-foreground">No logs found</p>
           </div>
         )}
       </div>
