@@ -95,7 +95,7 @@ export default function BasicInformationResearch({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Is this agent for personal or company brand?
+                      Is this agent for your personal or your company brand?
                     </FormLabel>
                     <Select
                       onValueChange={(value) => {
@@ -244,7 +244,7 @@ export default function BasicInformationResearch({
                     <FormLabel>
                       Where
                       {isPersonal ? " are you " : " is your business "}
-                      located?
+                      {isPersonal ? "located?" : "headquartered?"}
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -267,8 +267,8 @@ export default function BasicInformationResearch({
                   <FormItem>
                     <FormLabel>
                       What is the main industry
-                      {isPersonal ? " you are " : " your business is "}
-                      in?
+                      {isPersonal ? " you are " : " your business "}
+                      {isPersonal ? "in?" : "operates?"}
                     </FormLabel>
                     <FormControl>
                       <Input

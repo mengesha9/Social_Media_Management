@@ -42,7 +42,7 @@ export default function StripeCheckout() {
           <h4 className="text-md font-semibold">Get Started Now</h4>
           <p className="text-muted-foreground text-sm">
             Complete your checkout process to get instant access to our platform
-            and start optimizing your business today.
+            and start growing your business online today.
           </p>
         </div>
       </div>

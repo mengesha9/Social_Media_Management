@@ -23,7 +23,7 @@ export default function page() {
           Payment successful!
         </h3>
         <p className="text-muted-foreground max-w-[320px] text-center text-base">
-          We are upgrading your account right now, this shouldn&apos;t take
+          We are upgrading your account, this shouldn&apos;t take
           long.
         </p>
       </div>
