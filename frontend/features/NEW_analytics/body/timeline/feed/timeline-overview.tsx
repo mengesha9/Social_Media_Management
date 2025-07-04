@@ -39,10 +39,6 @@ const ActionOverview = () => {
         if (error) {
           throw new Error(error)
         }
-        toast({
-          title: "Success",
-          description: "Card view updated",
-        })
       } catch (error) {
         console.error(error)
         toast({
