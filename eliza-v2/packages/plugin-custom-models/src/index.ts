@@ -14,8 +14,9 @@ const together = new Together({
 // Anthropic Claude 3.5 Haiku handler (for TEXT_SMALL)
 export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
+    logger.debug('Claude Haiku handler called with params:', params);
     const response = await anthropic.messages.create({
-      model: 'claude-3-5-haiku-latest',
+      model: 'claude-3-5-haiku-20241022',
       max_tokens: params.maxTokens || 1000,
       temperature: params.temperature || 0.7,
       messages: [
@@ -25,6 +26,7 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
         },
       ],
     });
+    logger.debug('Claude Haiku response:', response);
 
     const textContent = response.content.find((content) => content.type === 'text');
     return (textContent as any)?.text || '';
@@ -37,6 +39,7 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
 // Anthropic Claude Sonnet 4 handler (for TEXT_LARGE)
 export const claudeSonnetHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
+    logger.debug('Claude Sonnet handler called with params:', params);
     const response = await anthropic.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: params.maxTokens || 2000,
@@ -48,7 +51,7 @@ export const claudeSonnetHandler = async (runtime: IAgentRuntime, params: any) =
         },
       ],
     });
-
+    logger.debug('Claude Sonnet response:', response);
     const textContent = response.content.find((content) => content.type === 'text');
     return (textContent as any)?.text || '';
   } catch (error) {
@@ -74,6 +77,7 @@ export const togetherEmbeddingHandler = async (runtime: IAgentRuntime, params: a
       return new Array(1024).fill(0);
     }
 
+    logger.debug('Together embedding handler called with params:', params);
     const response = await together.embeddings.create({
       model: 'multilingual-e5-large-instruct',
       input: text,
