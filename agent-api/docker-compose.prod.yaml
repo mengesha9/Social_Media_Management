@@ -64,9 +64,10 @@ services:
         aliases:
           - eliza-v2
     environment:
-      - LOG_LEVEL=info
+      - LOG_LEVEL=warn
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
+      - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
       - DATABASE_URL=${DATABASE_URL}
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache
