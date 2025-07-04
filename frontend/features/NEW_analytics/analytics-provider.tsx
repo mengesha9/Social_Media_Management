@@ -368,11 +368,31 @@ export default function AnalyticsProvider({
           })
         )
         setActionData({
-          totalCount: data.totalCount,
-          countWithFilters: data.countWithFilters,
-          approvalCount: data.approvalCount,
-          approvalRate: data.approvalRate,
-          pendingCount: data.pendingCount,
+          totalCount: data.totalCount
+            ? data.totalCount
+            : actionData.totalCount
+              ? actionData.totalCount
+              : undefined,
+          countWithFilters: data.countWithFilters
+            ? data.countWithFilters
+            : actionData.countWithFilters
+              ? actionData.countWithFilters
+              : undefined,
+          approvalCount: data.approvalCount
+            ? data.approvalCount
+            : actionData.approvalCount
+              ? actionData.approvalCount
+              : undefined,
+          approvalRate: data.approvalRate
+            ? data.approvalRate
+            : actionData.approvalRate
+              ? actionData.approvalRate
+              : undefined,
+          pendingCount: data.pendingCount
+            ? data.pendingCount
+            : actionData.pendingCount
+              ? actionData.pendingCount
+              : undefined,
         })
         setActions(fixedData)
         setIsLoading(false)
@@ -437,9 +457,21 @@ export default function AnalyticsProvider({
         }
         setErrors(data.errors)
         setErrorData({
-          errorCount: data.errorCount,
-          warningCount: data.warningCount,
-          infoCount: data.infoCount,
+          errorCount: data.errorCount
+            ? data.errorCount
+            : errorData.errorCount
+              ? errorData.errorCount
+              : undefined,
+          warningCount: data.warningCount
+            ? data.warningCount
+            : errorData.warningCount
+              ? errorData.warningCount
+              : undefined,
+          infoCount: data.infoCount
+            ? data.infoCount
+            : errorData.infoCount
+              ? errorData.infoCount
+              : undefined,
         })
         setIsErrorLoading(false)
       } catch (error) {
