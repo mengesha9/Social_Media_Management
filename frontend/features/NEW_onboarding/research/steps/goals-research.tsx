@@ -86,7 +86,7 @@ export default function GoalsResearch({
               render={() => (
                 <FormItem>
                   <FormLabel>
-                    What are your overall goals with Persona by Squib?
+                    What are your overall goals you hope to achieve using Persona by Squib?
                   </FormLabel>
                   <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
                     {researchGoalsCheckboxItems.map((item) => (
@@ -245,7 +245,7 @@ export default function GoalsResearch({
                     <FormLabel className="flex items-center gap-2">
                       <ChartLineIcon className="size-3" />
                       What is the target funnel you are looking to drive users
-                      through?
+                      to through your socials?
                     </FormLabel>
                     <TextareaWithLimit
                       {...field}
@@ -269,7 +269,7 @@ export default function GoalsResearch({
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <ChartBarIcon className="size-3" />
-                      How would you like to grow your social media accounts?
+                      What kind of audience are you looking to build with your socials?
                     </FormLabel>
                     <TextareaWithLimit
                       {...field}
@@ -291,7 +291,7 @@ export default function GoalsResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Any additional goals you would like to add?
+                    Any additional goals or KPIs you would like to add?
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}

@@ -148,9 +148,15 @@ export default function GenerationCheckClient({
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
-          <Button variant="ghost">
-            Help <CircleHelpIcon className="size-4" />
-          </Button>
+          <Link
+            href="https://cal.com/team/squib/support"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button variant="ghost">
+              Help <CircleHelpIcon className="size-4" />
+            </Button>
+          </Link>
           <SignoutButton />
         </div>
       </nav>
@@ -159,7 +165,7 @@ export default function GenerationCheckClient({
           We are currently building your Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This can take a while, feel free to leave this page and come back
+          This may take a while, feel free to leave this page and come back
           later.
         </p>
         <Accordion

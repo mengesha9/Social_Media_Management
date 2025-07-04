@@ -54,7 +54,7 @@ export default function ReferencesResearch({
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">References</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide some references for your research.
+            Please provide some references for your persona to learn from.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -114,8 +114,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    If you want to clone it, enter your X handle without '@'
-                    (Optional and should be if you have a post history)
+                    If you want your persona to clone your X profile, enter your X handle without the '@'
+                    (Optional and should be if you have post history)
                   </FormLabel>
                   <Input
                     {...field}
@@ -136,8 +136,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do you want your Persona to take inspiration from any other
-                    X accounts? (Enter X handle without '@').
+                    Do you want your persona to take inspiration from any other
+                    X accounts? (Enter X handle without the '@').
                   </FormLabel>
                   <ArrayInput
                     placeholder="elonmusk"
@@ -184,7 +184,7 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    What websites do you want your Persona to take inspiration
+                    What websites do you want your persona to take inspiration
                     from? (Enter website URL)
                   </FormLabel>
                   <ArrayInput
