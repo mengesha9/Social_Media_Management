@@ -1934,7 +1934,7 @@ export class AgentRuntime implements IAgentRuntime {
 
   registerModel(
     modelType: ModelTypeName,
-    handler: (params: any) => Promise<any>,
+    handler: (runtime: IAgentRuntime, params: any) => Promise<any>,
     provider: string,
     priority?: number
   ) {

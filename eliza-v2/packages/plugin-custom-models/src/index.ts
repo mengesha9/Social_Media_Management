@@ -3,8 +3,6 @@ import { anthropic } from '@ai-sdk/anthropic';
 import { togetherai } from '@ai-sdk/togetherai';
 import { embed, generateText } from 'ai';
 
-const togetherClient = togetherai('multilingual-e5-large-instruct');
-
 // Anthropic Claude 3.5 Haiku handler (for TEXT_SMALL)
 export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
@@ -106,7 +104,7 @@ export const customModelsPlugin: Plugin = {
     logger.info('Registering Claude 3.5 Haiku for TEXT_SMALL');
     runtime.registerModel(
       ModelType.TEXT_SMALL,
-      async (params: any) => claudeHaikuHandler(runtime, params),
+      async (runtime: IAgentRuntime, params: any) => claudeHaikuHandler(runtime, params),
       'custom-anthropic',
       1000 // Very high priority
     );
@@ -114,7 +112,7 @@ export const customModelsPlugin: Plugin = {
     logger.info('Registering Claude Sonnet 4 for TEXT_LARGE');
     runtime.registerModel(
       ModelType.TEXT_LARGE,
-      async (params: any) => claudeSonnetHandler(runtime, params),
+      async (runtime: IAgentRuntime, params: any) => claudeSonnetHandler(runtime, params),
       'custom-anthropic',
       1000 // Very high priority
     );
@@ -122,7 +120,7 @@ export const customModelsPlugin: Plugin = {
     logger.info('Registering Together.ai embeddings for TEXT_EMBEDDING');
     runtime.registerModel(
       ModelType.TEXT_EMBEDDING,
-      async (params: any) => togetherEmbeddingHandler(runtime, params),
+      async (runtime: IAgentRuntime, params: any) => togetherEmbeddingHandler(runtime, params),
       'custom-together',
       1000 // Very high priority
     );
