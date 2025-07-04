@@ -64,7 +64,7 @@ services:
         aliases:
           - eliza-v2
     environment:
-      - LOG_LEVEL=warn
+      - LOG_LEVEL=info
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
       - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
