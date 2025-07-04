@@ -25,7 +25,7 @@ export default function FeedItem({
 }) {
   const { agentData } = useAgentAnalytics()
   return (
-    <div className="hover:bg-accent/50 group flex w-full gap-2 p-4">
+    <div className="hover:bg-accent/50 group flex gap-2 p-4">
       <div className="flex h-full flex-col items-center gap-2 pb-4">
         <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
           {action.type === "post" && (

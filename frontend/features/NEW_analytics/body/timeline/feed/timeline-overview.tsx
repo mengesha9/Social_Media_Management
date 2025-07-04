@@ -23,6 +23,7 @@ import { useRef } from "react"
 const ActionOverview = () => {
   const { user, isLoading, actionData } = useAgentAnalytics()
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   const handleChangeCardView = async (value: AnalyticsCardViewOptions[]) => {
     // Clear existing timeout
@@ -55,8 +56,11 @@ const ActionOverview = () => {
   }
 
   return (
-    <div className="px-4">
-      <div className="better-scroll flex items-stretch gap-4 overflow-x-auto pb-2">
+    <div className="relative overflow-hidden pb-4">
+      <div className="pointer-events-none px-4 opacity-0 select-none">
+        <TotalActions count={0} isLoading={false} />
+      </div>
+      <div className="better-scroll absolute top-0 left-0 flex w-full items-stretch gap-2 overflow-x-auto px-2 pb-2 xl:px-4 2xl:gap-4">
         {user.preferences.analyticsCardView.includes("total_count") && (
           <TotalActions count={actionData.totalCount} isLoading={isLoading} />
         )}

@@ -9,7 +9,7 @@ import {
 
 export default function AgentTimelineFilters() {
   return (
-    <div className="sticky top-4 mt-4 mr-4 flex h-fit w-125 flex-shrink-0 flex-col gap-4 rounded-lg border p-4">
+    <div className="sticky top-4 mt-4 mr-4 flex h-fit w-80 flex-shrink-0 flex-col gap-4 rounded-lg border p-4 xl:w-100 2xl:w-125">
       <ActionTypeFilter />
       <FilterWrapper />
     </div>
@@ -19,6 +19,7 @@ export default function AgentTimelineFilters() {
 // for render stuff
 export const FilterWrapper = () => {
   const { filters, setFilters } = useAgentAnalytics()
+
   return (
     <ActionDateFilter
       filters={filters}

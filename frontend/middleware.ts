@@ -202,6 +202,6 @@ export const config = {
      * - sitemap.xml
      * - robots.txt
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|sitemap\\.xml|robots\\.txt|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

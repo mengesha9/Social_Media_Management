@@ -111,11 +111,11 @@ export async function GET(request: NextRequest) {
     const counts = await getCounts(
       agentId,
       [
-        totalCountParam,
-        countWithFiltersParam,
-        approvalCountParam,
-        approvalRateParam,
-        pendingCountParam,
+        totalCountParam ? "totalCount" : null,
+        countWithFiltersParam ? "countWithFilters" : null,
+        approvalCountParam ? "approvalCount" : null,
+        approvalRateParam ? "approvalRate" : null,
+        pendingCountParam ? "pendingCount" : null,
       ],
       whereConditions
     )
@@ -172,60 +172,69 @@ const getCounts = async (
 
   const promises = []
   if (presentConditions.includes("approvalRate")) {
-    promises.push(async () => {
-      const [approvalCount] = await db
-        .select({ count: count() })
-        .from(actionsTable)
-        .where(
-          and(
-            eq(actionsTable.agentId, agentId),
-            eq(actionsTable.status, "approved")
+    promises.push(
+      (async () => {
+        const [approvalCount] = await db
+          .select({ count: count() })
+          .from(actionsTable)
+          .where(
+            and(
+              eq(actionsTable.agentId, agentId),
+              eq(actionsTable.status, "approved")
+            )
           )
-        )
-      return {
-        approvalRate:
-          approvalCount.count / (counts.totalCount || approvalCount.count),
-      }
-    })
+        return {
+          approvalRate:
+            approvalCount.count / (counts.totalCount || approvalCount.count),
+        }
+      })()
+    )
   }
   if (presentConditions.includes("approvalCount")) {
-    promises.push(async () => {
-      const [approvalCount] = await db
-        .select({ count: count() })
-        .from(actionsTable)
-        .where(
-          and(
-            eq(actionsTable.agentId, agentId),
-            eq(actionsTable.status, "approved")
+    promises.push(
+      (async () => {
+        const [approvalCount] = await db
+          .select({ count: count() })
+          .from(actionsTable)
+          .where(
+            and(
+              eq(actionsTable.agentId, agentId),
+              eq(actionsTable.status, "approved")
+            )
           )
-        )
-      return { approvalCount: approvalCount.count }
-    })
+        return { approvalCount: approvalCount.count }
+      })()
+    )
   }
   if (presentConditions.includes("pendingCount")) {
-    promises.push(async () => {
-      const [pendingCount] = await db
-        .select({ count: count() })
-        .from(actionsTable)
-        .where(
-          and(
-            eq(actionsTable.agentId, agentId),
-            eq(actionsTable.status, "pending")
+    promises.push(
+      (async () => {
+        const [pendingCount] = await db
+          .select({ count: count() })
+          .from(actionsTable)
+          .where(
+            and(
+              eq(actionsTable.agentId, agentId),
+              eq(actionsTable.status, "pending")
+            )
           )
-        )
-      return { pendingCount: pendingCount.count }
-    })
+        return { pendingCount: pendingCount.count }
+      })()
+    )
   }
   if (presentConditions.includes("countWithFilters")) {
-    promises.push(async () => {
-      const [filterCount] = await db
-        .select({ count: count() })
-        .from(actionsTable)
-        .where(and(...whereConditions))
-      return { countWithFilters: filterCount.count }
-    })
+    promises.push(
+      (async () => {
+        const [filterCount] = await db
+          .select({ count: count() })
+          .from(actionsTable)
+          .where(and(...whereConditions))
+        return { countWithFilters: filterCount.count }
+      })()
+    )
   }
   const results = await Promise.all(promises)
+
   results.forEach((result) => {
     Object.assign(counts, result)
   })

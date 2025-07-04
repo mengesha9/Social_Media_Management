@@ -6,7 +6,7 @@ import AgentTimelineFeed from "./feed/agent-timeline-feed"
 
 export default function AgentTimeline() {
   return (
-    <div className="flex gap-4 pb-4">
+    <div className="flex pb-4">
       <AgentTimelineFeed />
       <AgentTimelineFilters />
     </div>
