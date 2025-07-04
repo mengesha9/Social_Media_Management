@@ -4,7 +4,6 @@ import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "../analytics-provider"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { useMemo } from "react"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Button } from "@/components/ui/button"
 import { PauseIcon, PlayIcon } from "lucide-react"
@@ -19,14 +18,8 @@ export default function AnalyticsHeader() {
     agentChanging,
   } = useAgentStatus()
 
-  const isAgentLoading = useMemo(
-    () => isLoading || agentChanging.includes(agentData.id),
-    [isLoading, agentData.id]
-  )
-  const isAgentRunning = useMemo(
-    () => agentStatus.includes(agentData.id),
-    [agentStatus, agentData.id]
-  )
+  const isAgentLoading = isLoading || agentChanging.includes(agentData.id)
+  const isAgentRunning = agentStatus.includes(agentData.id)
 
   return (
     <div className="flex justify-between">

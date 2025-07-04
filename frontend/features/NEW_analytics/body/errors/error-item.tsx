@@ -69,13 +69,13 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
     <div className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex items-center gap-2">
         {error.severity === "error" && (
-          <div className="bg-destructive-foreground size-5 rounded-full" />
+          <div className="bg-destructive-background border-destructive-border size-5 rounded-full border" />
         )}
         {error.severity === "warning" && (
-          <div className="bg-warning-foreground size-5 rounded-full" />
+          <div className="bg-warning-background border-warning-border size-5 rounded-full border" />
         )}
         {error.severity === "info" && (
-          <div className="bg-muted-foreground size-5 rounded-full" />
+          <div className="bg-muted-background border-muted-border size-5 rounded-full border" />
         )}
         <span className="font-medium">{getTitle(error.data.type)}</span>
       </div>
@@ -134,11 +134,13 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
           </div>
         </div>
       )}
-      <div className="flex items-center gap-2">
-        <Button variant={"ghost"}>
-          <HelpCircleIcon />
-          Contact support
-        </Button>
+      <div className="flex items-center justify-end gap-2">
+        <a href="https://cal.com/team/squib/support" target="_blank">
+          <Button variant={"ghost"}>
+            <HelpCircleIcon />
+            Contact support
+          </Button>
+        </a>
         <Button
           variant={"outline"}
           onClick={() => {

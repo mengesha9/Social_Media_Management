@@ -79,7 +79,7 @@ export default function FeedItemFooter({
     }
   }
 
-  if (agentStatus.includes(action.agentId)) {
+  if (!agentStatus.includes(action.agentId)) {
     return (
       <div className="flex gap-2">
         <Tooltip>

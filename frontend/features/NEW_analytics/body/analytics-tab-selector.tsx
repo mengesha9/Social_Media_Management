@@ -68,7 +68,7 @@ export default function AnalyticsTabSelector() {
             <LogsIcon className="size-5" />
             Logs
             {errorData && errorData.errorCount && errorData.errorCount > 0 ? (
-              <span className="bg-destructive-foreground text-destructive-foreground-foreground border-destructive-foreground ml-1 flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
+              <span className="bg-destructive-background text-destructive-foreground border-destructive-border ml-1 flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
                 <AlertTriangleIcon className="size-2.5" />
                 {errorData.errorCount}
               </span>
