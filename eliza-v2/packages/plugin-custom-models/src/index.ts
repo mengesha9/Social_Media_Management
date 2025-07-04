@@ -10,12 +10,10 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
       logger.warn('No params provided for Claude Haiku handler');
       return '';
     }
-    logger.debug('Claude Haiku handler called with params.text:', params.text);
-    logger.debug('Claude Haiku handler called with params.prompt:', params.prompt);
-    logger.debug('Claude Haiku handler called with params.input:', params.input);
+
     const response = await generateText({
       model: anthropic('claude-3-5-haiku-20241022'),
-      prompt: params.prompt || params.input || params.text,
+      prompt: params.prompt,
       system: runtime.character.system ?? undefined,
       maxTokens: params.maxTokens || 1000,
       temperature: params.temperature || 0.7,
@@ -32,12 +30,9 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
 // Anthropic Claude Sonnet 4 handler (for TEXT_LARGE)
 export const claudeSonnetHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
-    logger.debug('Claude Sonnet handler called with params.text:', params.text);
-    logger.debug('Claude Sonnet handler called with params.prompt:', params.prompt);
-    logger.debug('Claude Sonnet handler called with params.input:', params.input);
     const response = await generateText({
       model: anthropic('claude-sonnet-4-20250514'),
-      prompt: params.prompt || params.input || params.text,
+      prompt: params.prompt,
       system: runtime.character.system ?? undefined,
       maxTokens: params.maxTokens || 2000,
       temperature: params.temperature || 0.7,
@@ -67,9 +62,6 @@ export const togetherEmbeddingHandler = async (runtime: IAgentRuntime, params: a
       return new Array(1024).fill(0);
     }
 
-    logger.debug('Together embedding handler called with params.text:', params.text);
-    logger.debug('Together embedding handler called with params.prompt:', params.prompt);
-    logger.debug('Together embedding handler called with params.input:', params.input);
     const response = await embed({
       model: togetherai.textEmbeddingModel('multilingual-e5-large-instruct'),
       value: text,
