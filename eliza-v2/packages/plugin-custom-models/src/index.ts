@@ -1,35 +1,28 @@
 import { Plugin, ModelType, type IAgentRuntime, logger } from '@elizaos/core';
-import Anthropic from '@anthropic-ai/sdk';
-import { Together } from 'together-ai';
+import { anthropic } from '@ai-sdk/anthropic';
+import { togetherai } from '@ai-sdk/togetherai';
+import { embed, generateText } from 'ai';
 
-// Initialize clients
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY!,
-});
-
-const together = new Together({
-  apiKey: process.env.TOGETHER_API_KEY!,
-});
+const togetherClient = togetherai('multilingual-e5-large-instruct');
 
 // Anthropic Claude 3.5 Haiku handler (for TEXT_SMALL)
 export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
+    if (params === null || params === undefined) {
+      logger.warn('No params provided for Claude Haiku handler');
+      return '';
+    }
     logger.debug('Claude Haiku handler called with params:', params);
-    const response = await anthropic.messages.create({
-      model: 'claude-3-5-haiku-20241022',
-      max_tokens: params.maxTokens || 1000,
+    const response = await generateText({
+      model: anthropic('claude-3-5-haiku-20241022'),
+      prompt: params.prompt || params.input || params.text,
+      system: runtime.character.system ?? undefined,
+      maxTokens: params.maxTokens || 1000,
       temperature: params.temperature || 0.7,
-      messages: [
-        {
-          role: 'user',
-          content: params.prompt || params.input || params.text,
-        },
-      ],
     });
     logger.debug('Claude Haiku response:', response);
 
-    const textContent = response.content.find((content) => content.type === 'text');
-    return (textContent as any)?.text || '';
+    return response.text;
   } catch (error) {
     logger.error('Claude Haiku error:', error);
     throw error;
@@ -40,20 +33,15 @@ export const claudeHaikuHandler = async (runtime: IAgentRuntime, params: any) =>
 export const claudeSonnetHandler = async (runtime: IAgentRuntime, params: any) => {
   try {
     logger.debug('Claude Sonnet handler called with params:', params);
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: params.maxTokens || 2000,
+    const response = await generateText({
+      model: anthropic('claude-sonnet-4-20250514'),
+      prompt: params.prompt || params.input || params.text,
+      system: runtime.character.system ?? undefined,
+      maxTokens: params.maxTokens || 2000,
       temperature: params.temperature || 0.7,
-      messages: [
-        {
-          role: 'user',
-          content: params.prompt || params.input || params.text,
-        },
-      ],
     });
     logger.debug('Claude Sonnet response:', response);
-    const textContent = response.content.find((content) => content.type === 'text');
-    return (textContent as any)?.text || '';
+    return response.text;
   } catch (error) {
     logger.error('Claude Sonnet error:', error);
     throw error;
@@ -78,12 +66,12 @@ export const togetherEmbeddingHandler = async (runtime: IAgentRuntime, params: a
     }
 
     logger.debug('Together embedding handler called with params:', params);
-    const response = await together.embeddings.create({
-      model: 'multilingual-e5-large-instruct',
-      input: text,
+    const response = await embed({
+      model: togetherai.textEmbeddingModel('multilingual-e5-large-instruct'),
+      value: text,
     });
 
-    return response.data[0]?.embedding || [];
+    return response.embedding;
   } catch (error) {
     logger.error('Together embedding error:', error);
     throw error;
