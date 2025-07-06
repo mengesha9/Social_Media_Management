@@ -34,7 +34,7 @@
 }
 
 .tabContent[data-state="active"] {
-  animation: tabsFaceIn 0.15s 0.15s ease-in-out backwards;
+  animation: tabsFaceIn 0.5s ease-in-out forwards;
 }
 
 @keyframes tabsFaceIn {
@@ -43,17 +43,5 @@
   }
   100% {
     opacity: 1;
-  }
-}
-.tabContent[data-state="inactive"] {
-  animation: tabsFaceOut 0.15s ease-in-out forwards;
-}
-
-@keyframes tabsFaceOut {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }

@@ -1,4 +1,5 @@
 import { TaskScheduleData } from "../hubspot/hubspot-task-service";
+import HubSpotTaskService from "../hubspot/hubspot-task-service";
 import EmailGeneratorService, {
   GeneratedEmail,
 } from "../claude/email-generator-service";
@@ -17,6 +18,7 @@ class TaskNotificationService {
   private botUsername: string;
   private botIcon: string;
   private emailGenerator: EmailGeneratorService;
+  private hubspotTaskService: HubSpotTaskService;
 
   constructor() {
     this.webhookUrl = process.env.SLACK_CRM_WEBHOOK_URL || "";
@@ -25,12 +27,14 @@ class TaskNotificationService {
     this.botUsername = process.env.SLACK_BOT_USERNAME || "Squib Task Bot";
     this.botIcon = process.env.SLACK_BOT_ICON || ":alarm_clock:";
     this.emailGenerator = new EmailGeneratorService();
+    this.hubspotTaskService = new HubSpotTaskService();
 
     if (!this.webhookUrl && !this.fallbackWebhookUrl) {
       console.warn("No Slack webhook URLs configured for task notifications");
     }
   }
 
+  // Sends formatted Slack messages via webhook with error handling and payload logging, returning success status of message delivery.
   private async sendSlackMessage(
     message: SlackTaskNotification
   ): Promise<boolean> {
@@ -81,6 +85,7 @@ class TaskNotificationService {
     }
   }
 
+  // Formats task priority levels with colored emoji indicators for visual priority representation in Slack notifications.
   private formatPriorityIcon(priority: string): string {
     switch (priority.toLowerCase()) {
       case "high":
@@ -94,6 +99,8 @@ class TaskNotificationService {
     }
   }
 
+  // Generates AI-powered email content for task reminders using Claude, falling back to basic notifications on failure,
+  // returning delivery success status.
   async sendTaskReminder(taskData: TaskScheduleData): Promise<boolean> {
     try {
       console.log("🔔 Generating email for task reminder...");
@@ -117,19 +124,45 @@ class TaskNotificationService {
     }
   }
 
+  // Sends comprehensive Slack notifications with generated email content, including subject, body, and actionable
+  // buttons for task management.
   private async sendEmailTaskNotification(
     taskData: TaskScheduleData,
     generatedEmail: GeneratedEmail
   ): Promise<boolean> {
-    const priorityIcon = this.formatPriorityIcon(taskData.priority);
     const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
+
+    // Calculate overdue status
+    const now = Date.now();
+    const isOverdue = taskData.reminderTimestamp < now;
+    const timeDifference = Math.abs(now - taskData.reminderTimestamp);
+    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60));
+    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+
+    let overdueStatus = "";
+    let headerEmoji = "📧";
+
+    // If our service goes down or for any reason we don't catch tasks quickly, we get
+    // stronger ( ⏰ -> ⚠️ -> 🚨) emojis to get the attention of the team.
+    if (isOverdue) {
+      if (daysOverdue >= 7) {
+        overdueStatus = `🚨 CRITICAL: ${daysOverdue} days overdue`;
+        headerEmoji = "🚨";
+      } else if (daysOverdue >= 1) {
+        overdueStatus = `⚠️ URGENT: ${daysOverdue} day(s) overdue`;
+        headerEmoji = "⚠️";
+      } else if (hoursOverdue >= 1) {
+        overdueStatus = `⏰ ${hoursOverdue} hour(s) overdue`;
+        headerEmoji = "⏰";
+      }
+    }
 
     const blocks: any[] = [
       {
         type: "header",
         text: {
           type: "plain_text",
-          text: `${priorityIcon} Task Email Generated`,
+          text: `${headerEmoji} Draft Email${overdueStatus ? ` - ${overdueStatus}` : ""}`,
           emoji: true,
         },
       },
@@ -150,7 +183,7 @@ class TaskNotificationService {
           },
           {
             type: "mrkdwn",
-            text: `*Due:* ${reminderTime}`,
+            text: `*Due:* ${reminderTime}${isOverdue ? ` (${overdueStatus})` : ""}`,
           },
         ],
       },
@@ -161,7 +194,7 @@ class TaskNotificationService {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*📧 Generated Email Subject:*\n${generatedEmail.subject}`,
+          text: `*Email Subject:*\n${generatedEmail.subject}`,
         },
       },
       {
@@ -208,15 +241,18 @@ class TaskNotificationService {
     ];
 
     const message: SlackTaskNotification = {
-      text: `Task Email Generated: ${generatedEmail.subject}`,
+      text: `Task Email Generated: ${generatedEmail.subject}${overdueStatus ? ` (${overdueStatus})` : ""}`,
       blocks,
-      icon_emoji: ":email:",
+      icon_emoji: isOverdue ? ":warning:" : ":email:",
     };
 
-    console.log(`🔍 Sending email notification for task: ${taskData.title}`);
+    console.log(
+      `🔍 Sending email notification for task: ${taskData.title}${overdueStatus ? ` - ${overdueStatus}` : ""}`
+    );
     return await this.sendSlackMessage(message);
   }
 
+  // Sends basic task reminder notifications without AI-generated content, providing essential task details and HubSpot integration links.
   private async sendBasicTaskReminder(
     taskData: TaskScheduleData
   ): Promise<boolean> {
@@ -268,6 +304,33 @@ class TaskNotificationService {
       });
     }
 
+    // Add action buttons for task management
+    blocks.push({
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "View in HubSpot",
+            emoji: true,
+          },
+          url: `https://app.hubspot.com/tasks/${taskData.taskId}`,
+          style: "primary",
+        },
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "Mark Complete",
+            emoji: true,
+          },
+          value: taskData.taskId,
+          action_id: "mark_task_complete",
+        },
+      ],
+    });
+
     const message: SlackTaskNotification = {
       text: `Task Reminder: ${sanitizedTitle}`,
       blocks,
@@ -277,6 +340,8 @@ class TaskNotificationService {
     return await this.sendSlackMessage(message);
   }
 
+  // Sends notifications for newly created tasks with contact information and reminder scheduling details,
+  // returning notification success status.
   async sendTaskCreatedNotification(
     taskTitle: string,
     taskId: string,
@@ -317,6 +382,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends completion notifications for finished tasks with completion metadata and assignee information,
+  // returning delivery confirmation.
   async sendTaskCompletedNotification(
     taskTitle: string,
     taskId: string,
@@ -344,6 +411,8 @@ class TaskNotificationService {
     }
   }
 
+  // Sends error notifications for task processing failures with context information and debugging details,
+  // returning notification status.
   async sendTaskErrorNotification(
     error: string,
     context?: string
@@ -370,29 +439,8 @@ class TaskNotificationService {
     }
   }
 
-  async testConnection(): Promise<boolean> {
-    try {
-      const message: SlackTaskNotification = {
-        text: "Task Notification System Test",
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "🧪 *Task Notification System Test*\n\nThis is a test message to verify the task notification system is working correctly.",
-            },
-          },
-        ],
-        icon_emoji: ":test_tube:",
-      };
-
-      return await this.sendSlackMessage(message);
-    } catch (error) {
-      console.error("Task notification test failed:", error);
-      return false;
-    }
-  }
-
+  // Sends general system notifications with configurable message types and severity levels for task-related system events,
+  // returning delivery status.
   async sendTaskSystemNotification(
     title: string,
     message: string,
@@ -439,6 +487,112 @@ class TaskNotificationService {
     } catch (error) {
       console.error("Failed to send system notification:", error);
       return false;
+    }
+  }
+
+  // Processes Slack interactive button payload for task completion, handling user interaction data
+  // and coordinating with HubSpot API and Slack response formatting.
+  async handleSlackTaskCompletion(payload: any): Promise<{
+    success: boolean;
+    slackResponse: any;
+  }> {
+    try {
+      // Verify this is a button interaction we care about
+      if (payload.type !== "block_actions") {
+        return {
+          success: false,
+          slackResponse: {
+            response_type: "ephemeral",
+            text: "Unknown interaction type",
+          },
+        };
+      }
+
+      const action = payload.actions[0];
+      const user = payload.user;
+
+      // Handle "Mark Complete" button clicks
+      if (action.action_id === "mark_task_complete") {
+        const taskId = action.value;
+        const completedBy = user.real_name || user.name;
+
+        console.log(
+          `📋 Slack user ${user.name} clicked Mark Complete for task ${taskId}`
+        );
+
+        // Use the comprehensive task completion handler from HubSpot service
+        const result = await this.hubspotTaskService.handleTaskCompletion(
+          taskId,
+          completedBy,
+          this // Pass this service for completion notifications
+        );
+
+        if (result.success && result.taskDetails) {
+          const taskTitle = result.taskDetails.title;
+
+          return {
+            success: true,
+            slackResponse: {
+              response_type: "in_channel",
+              replace_original: true,
+              text: `✅ Task "${taskTitle}" marked as completed by ${completedBy}`,
+              blocks: [
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: `✅ *Task Completed*\n\n*Task:* ${taskTitle}\n*Completed by:* ${completedBy}\n*Completed at:* ${new Date().toLocaleString()}\n*HubSpot Task ID:* \`${taskId}\`${result.taskDetails.contactEmails.length ? `\n*Contacts:* ${result.taskDetails.contactEmails.join(", ")}` : ""}`,
+                  },
+                },
+                {
+                  type: "actions",
+                  elements: [
+                    {
+                      type: "button",
+                      text: {
+                        type: "plain_text",
+                        text: "View in HubSpot",
+                        emoji: true,
+                      },
+                      url: `https://app.hubspot.com/tasks/${taskId}`,
+                      style: "primary",
+                    },
+                  ],
+                },
+              ],
+            },
+          };
+        } else {
+          const taskTitle = result.taskDetails?.title || "Unknown Task";
+
+          return {
+            success: false,
+            slackResponse: {
+              response_type: "ephemeral",
+              text: `❌ Failed to mark task "${taskTitle}" as completed. ${result.error || "Please try again or check HubSpot directly."}`,
+            },
+          };
+        }
+      } else {
+        // Unknown action
+        return {
+          success: false,
+          slackResponse: {
+            response_type: "ephemeral",
+            text: "Unknown action. Please try again.",
+          },
+        };
+      }
+    } catch (error) {
+      console.error("❌ Slack task completion error:", error);
+
+      return {
+        success: false,
+        slackResponse: {
+          response_type: "ephemeral",
+          text: "❌ An error occurred processing your request. Please try again.",
+        },
+      };
     }
   }
 }

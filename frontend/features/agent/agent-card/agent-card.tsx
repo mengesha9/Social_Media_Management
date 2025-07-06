@@ -26,6 +26,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StartStopDialog from "../start-stop-dialog"
 import StatusBadge from "./status-badge"
+import LogoSquare from "@/components/interface/logo/logo-square"
 
 export default function AgentCard({
   agent,
@@ -40,10 +41,11 @@ export default function AgentCard({
     handleStartAgent,
     handleStopAgent,
     handleUserChangedAgentList,
+    agentChanging,
   } = useAgentStatus()
   const router = useRouter()
 
-  const statusLoading = isLoading === "all" || isLoading.includes(agent.id)
+  const statusLoading = isLoading || agentChanging.includes(agent.id)
   const isRunning = !!agentStatus.find((status) => status === agent.id)
 
   const handleDelete = async () => {
@@ -75,7 +77,8 @@ export default function AgentCard({
     <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
       <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
         <span className="animate-fade-in text-sm font-medium">
-          {isTwitterClient && "Twitter"}
+          {isTwitterClient && "Twitter "}
+          {!isTwitterClient && "Squib "}
           Agent
         </span>
       </div>
@@ -85,6 +88,9 @@ export default function AgentCard({
             <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
               {isTwitterClient && (
                 <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+              )}
+              {!isTwitterClient && (
+                <LogoSquare className="h-5.5 w-5.5 xl:h-7 xl:w-7" />
               )}
             </div>
             <div className="flex flex-col items-start gap-1.5 xl:gap-2">

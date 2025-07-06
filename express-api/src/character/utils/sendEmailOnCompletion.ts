@@ -11,7 +11,7 @@ interface EmailResponse {
 export default async function sendEmailOnCompletion(
   user: UserInfoWithOnboarding
 ): Promise<EmailResponse> {
-  const apiKey = process.env.SENDGRID_API_KEY;
+  const apiKey = process.env.SENDGRID_API_KEY
 
   if (!apiKey) {
     throw new Error("SENDGRID_API_KEY is not set")
@@ -19,7 +19,7 @@ export default async function sendEmailOnCompletion(
 
   const emailData = {
     email: user.email,
-    fullName: user.fullName
+    fullName: user.fullName,
   }
 
   try {
@@ -68,6 +68,9 @@ export default async function sendEmailOnCompletion(
     })
 
     if (!response.ok) {
+      console.error(
+        `[Send Email On Completion] Failed to send welcome email: ${response.statusText}`
+      )
       return {
         success: false,
         error: `Failed to send welcome email: ${response.statusText}`,
@@ -76,6 +79,7 @@ export default async function sendEmailOnCompletion(
 
     return { success: true }
   } catch (error) {
+    console.error(`[Send Email On Completion] Error sending email: `, error)
     return {
       success: false,
       error:

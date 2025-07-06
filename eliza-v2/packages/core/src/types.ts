@@ -1210,7 +1210,7 @@ export interface IAgentRuntime extends IDatabaseAdapter {
 
   registerModel(
     modelType: ModelTypeName | string,
-    handler: (params: any) => Promise<any>,
+    handler: (runtime: IAgentRuntime, params: any) => Promise<any>,
     provider: string,
     priority?: number
   ): void;

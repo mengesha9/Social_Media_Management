@@ -10,7 +10,6 @@ import {
   type UUID,
   type World,
   createUniqueUuid,
-  elizaLogger,
   logger,
 } from '@elizaos/core';
 import spaceJoin from './actions/spaceJoin';
@@ -23,8 +22,7 @@ import { TwitterSpaceClient } from './spaces';
 import { TwitterTimelineClient } from './timeline';
 import { ClientBaseTestSuite } from './tests';
 import { type ITwitterClient, TwitterEventTypes } from './types';
-import { actionsTable, db, eq, InferSelectModel } from '@squib/db';
-import { error } from 'node:console';
+import { actionsTable, agentErrorsTable, db, eq, InferSelectModel } from '@squib/db';
 
 /**
  * A manager that orchestrates all specialized Twitter logic:
@@ -395,8 +393,7 @@ export class TwitterService extends Service {
           }
         }
 
-        // Don't throw, gracefully degrade instead of crashing
-        // Just log the error and continue without Twitter functionality
+        throw error;
       }
     } else {
       logger.warn('Missing Twitter credentials, skipping client creation');
@@ -413,79 +410,182 @@ export class TwitterService extends Service {
     try {
       for (const [key, client] of this.clients.entries()) {
         if (client.post && action.type === 'post') {
-          const post = await client.post.createPost(action.data.postContent);
+          try {
+            await client.post.createPost(action.data.postContent);
 
-          // Ensure we're not sending any non-primitive objects to the database
-          const safePost = JSON.parse(JSON.stringify(post));
-
-          await db
-            .update(actionsTable)
-            .set({
-              status: 'approved',
+            await db
+              .update(actionsTable)
+              .set({
+                status: 'approved',
+              })
+              .where(eq(actionsTable.id, action.id));
+            return {
+              success: true,
+              error: null,
+            };
+          } catch (error) {
+            await db.insert(agentErrorsTable).values({
+              agentId: action.agentId,
+              severity: 'error',
               data: {
-                ...action.data,
-                posted: safePost,
+                type: 'post',
+                content: action.data.postContent,
+                scheduledFor: action.postAt || null,
+                canRetry: false,
               },
-            })
-            .where(eq(actionsTable.id, action.id));
-          return {
-            success: true,
-            error: null,
-          };
+            });
+            logger.error('Error posting tweet', {
+              error,
+            });
+            return {
+              success: false,
+              error: error.message,
+            };
+          }
         } else if (client.timeline && action.type === 'like') {
-          await client.timeline.likeTweet(action.data.tweet);
+          try {
+            const { error } = await client.timeline.likeTweet(action.data.tweet);
 
-          await db
-            .update(actionsTable)
-            .set({
-              status: 'approved',
-            })
-            .where(eq(actionsTable.id, action.id));
+            if (error) {
+              throw new Error(error);
+            }
 
-          return {
-            success: true,
-            error: null,
-          };
+            await db
+              .update(actionsTable)
+              .set({
+                status: 'approved',
+              })
+              .where(eq(actionsTable.id, action.id));
+
+            return {
+              success: true,
+              error: null,
+            };
+          } catch (error) {
+            await db.insert(agentErrorsTable).values({
+              agentId: action.agentId,
+              severity: 'error',
+              data: {
+                type: 'like',
+                originalContent: action.data.tweet.text!,
+                scheduledFor: action.postAt || null,
+                canRetry: false,
+              },
+            });
+            logger.error('Error liking tweet', {
+              error,
+            });
+            return {
+              success: false,
+              error: error.message,
+            };
+          }
         } else if (client.timeline && action.type === 'reply') {
-          await client.timeline.replyToTweet(action.data.tweet, action.data.replyContent);
+          try {
+            await client.timeline.replyToTweet(action.data.tweet, action.data.replyContent);
 
-          await db
-            .update(actionsTable)
-            .set({
-              status: 'approved',
-            })
-            .where(eq(actionsTable.id, action.id));
+            await db
+              .update(actionsTable)
+              .set({
+                status: 'approved',
+              })
+              .where(eq(actionsTable.id, action.id));
 
-          return {
-            success: true,
-            error: null,
-          };
+            return {
+              success: true,
+              error: null,
+            };
+          } catch (error) {
+            await db.insert(agentErrorsTable).values({
+              agentId: action.agentId,
+              severity: 'error',
+              data: {
+                type: 'reply',
+                replyContent: action.data.replyContent,
+                originalContent: action.data.tweet.text!,
+                scheduledFor: action.postAt || null,
+                canRetry: false,
+              },
+            });
+            logger.error('Error replying to tweet', {
+              error,
+            });
+            return {
+              success: false,
+              error: error.message,
+            };
+          }
         } else if (client.timeline && action.type === 'quote') {
-          await client.timeline.quoteTweet(action.data.tweet, action.data.quoteContent);
+          try {
+            await client.timeline.quoteTweet(action.data.tweet, action.data.quoteContent);
 
-          await db
-            .update(actionsTable)
-            .set({
-              status: 'approved',
-            })
-            .where(eq(actionsTable.id, action.id));
-          return {
-            success: true,
-            error: null,
-          };
+            await db
+              .update(actionsTable)
+              .set({
+                status: 'approved',
+              })
+              .where(eq(actionsTable.id, action.id));
+            return {
+              success: true,
+              error: null,
+            };
+          } catch (error) {
+            await db.insert(agentErrorsTable).values({
+              agentId: action.agentId,
+              severity: 'error',
+              data: {
+                type: 'quote',
+                quoteContent: action.data.quoteContent,
+                originalContent: action.data.tweet.text!,
+                scheduledFor: action.postAt || null,
+                canRetry: false,
+              },
+            });
+            logger.error('Error quoting tweet', {
+              error,
+            });
+            return {
+              success: false,
+              error: error.message,
+            };
+          }
         } else if (client.timeline && action.type === 'repost') {
-          await client.timeline.repostTweet(action.data.tweet);
+          try {
+            const { error } = await client.timeline.repostTweet(action.data.tweet);
 
-          await db
-            .update(actionsTable)
-            .set({
-              status: 'approved',
-            })
-            .where(eq(actionsTable.id, action.id));
-          return {
-            success: true,
-            error: null,
-          };
+            if (error) {
+              throw new Error(error);
+            }
+
+            await db
+              .update(actionsTable)
+              .set({
+                status: 'approved',
+              })
+              .where(eq(actionsTable.id, action.id));
+            return {
+              success: true,
+              error: null,
+            };
+          } catch (error) {
+            await db.insert(agentErrorsTable).values({
+              agentId: action.agentId,
+              severity: 'error',
+              data: {
+                type: 'repost',
+                originalContent: action.data.tweet.text!,
+                scheduledFor: action.postAt || null,
+                canRetry: false,
+              },
+            });
+            logger.error('Error reposting tweet', {
+              error,
+            });
+            return {
+              success: false,
+              error: error.message,
+            };
+          }
         }
       }
       return {

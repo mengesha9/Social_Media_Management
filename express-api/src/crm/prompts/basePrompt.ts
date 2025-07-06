@@ -14,6 +14,15 @@ export interface FirefliesData {
       bullet_gist: string;
       gist: string;
     };
+    sentences?: Array<{
+      index: number;
+      speaker_name: string;
+      speaker_id: string;
+      text: string;
+      raw_text: string;
+      start_time: number;
+      end_time: number;
+    }>;
   };
 }
 
@@ -46,8 +55,6 @@ export interface ClaudeTaskRecommendation {
   notes: string;
   days_until_reminder: number; // How many days from now to schedule the reminder
   priority: "low" | "medium" | "high";
-  assigned_to: "sales_team" | "specific_user"; // For now, defaulting to sales_team
-  estimated_duration_minutes?: number; // Optional estimated time to complete
 }
 
 export interface ClaudeMeetingAnalysis {
@@ -86,6 +93,57 @@ export abstract class BasePrompt {
     return Array.from(emails);
   }
 
+  protected formatRawTranscript(data: FirefliesData): string {
+    try {
+      if (
+        !data.transcript.sentences ||
+        data.transcript.sentences.length === 0
+      ) {
+        return "No raw transcript available.";
+      }
+
+      // Format timestamp from seconds to MM:SS
+      const formatTime = (seconds: number): string => {
+        const minutes = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+      };
+
+      // Group sentences by speaker segments to avoid repetitive speaker names
+      const formattedLines: string[] = [];
+      let currentSpeaker = "";
+      let currentSegment = "";
+
+      data.transcript.sentences.forEach((sentence) => {
+        const timestamp = formatTime(sentence.start_time);
+        const speaker = sentence.speaker_name || "Unknown Speaker";
+        const text = sentence.text || sentence.raw_text || "";
+
+        if (speaker !== currentSpeaker) {
+          // New speaker, finish previous segment and start new one
+          if (currentSegment) {
+            formattedLines.push(currentSegment);
+          }
+          currentSpeaker = speaker;
+          currentSegment = `[${timestamp}] ${speaker}: ${text}`;
+        } else {
+          // Same speaker, continue the segment
+          currentSegment += ` ${text}`;
+        }
+      });
+
+      // Add the last segment
+      if (currentSegment) {
+        formattedLines.push(currentSegment);
+      }
+
+      return formattedLines.join("\n");
+    } catch (error) {
+      console.error("Error formatting raw transcript:", error);
+      return "Error formatting raw transcript.";
+    }
+  }
+
   protected getResponseFormat(): string {
     return `
 Return ONLY valid JSON in this exact format (no markdown, no code blocks, no extra text):
@@ -103,12 +161,10 @@ Return ONLY valid JSON in this exact format (no markdown, no code blocks, no ext
   "next_possible_stage": "NextStageNameHere",
   "task_recommendation": {
     "task_type": "follow_up",
-    "title": "Follow up on demo discussion",
-    "notes": "Detailed notes about what to follow up on and context from the meeting",
+    "title": "An accurate title for the task",
+    "notes": "Detailed notes about what to follow up on and context from the meeting. This should be 2-4 sentences in length.",
     "days_until_reminder": 3,
     "priority": "high",
-    "assigned_to": "sales_team",
-    "estimated_duration_minutes": 30
   }
 }
 
@@ -133,8 +189,6 @@ IMPORTANT: For the task_recommendation field:
 - notes: Detailed context from the meeting about what needs to be done and why
 - days_until_reminder: How many days from now to remind (1-30 days, typically 1-7 for urgent, 7-14 for normal follow-ups)
 - priority: "low" for informational, "medium" for standard follow-ups, "high" for urgent/time-sensitive
-- assigned_to: Always use "sales_team" for now
-- estimated_duration_minutes: Optional, reasonable estimate for task completion (15-120 minutes)
 - Only include task_recommendation if there's a clear next action item from the meeting`;
   }
 }

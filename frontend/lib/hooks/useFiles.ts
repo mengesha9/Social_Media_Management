@@ -19,14 +19,17 @@ interface UseFilesOptions {
 interface UseFilesReturn {
   files: FileRecord[]
   isLoading: boolean
-  
+
   // Actions
   uploadFiles: (files: File[]) => Promise<void>
   deleteFile: (fileId: string) => Promise<void>
   refreshFiles: () => Promise<void>
 }
 
-export function useFiles({ businessId, category = "onboarding-context" }: UseFilesOptions = {}): UseFilesReturn {
+export function useFiles({
+  businessId,
+  category = "onboarding-context",
+}: UseFilesOptions = {}): UseFilesReturn {
   const [files, setFiles] = useState<FileRecord[]>([])
   const [isLoading, setIsLoading] = useState(false)
 
@@ -35,7 +38,7 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
     try {
       // Don't fetch if no businessId is provided
       if (!businessId) {
-        console.log("No businessId provided")
+        console.error("No businessId provided")
         setFiles([])
         return
       }
@@ -56,7 +59,8 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
       console.error("Error fetching files:", error)
       toast({
         title: "Failed to load files",
-        description: error instanceof Error ? error.message : "Please try again",
+        description:
+          error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       })
     }
@@ -65,7 +69,7 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
   // Upload files
   const uploadFiles = async (filesToUpload: File[]) => {
     setIsLoading(true)
-    
+
     try {
       // Check if businessId is provided
       if (!businessId) {
@@ -74,7 +78,7 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
 
       const formData = new FormData()
       filesToUpload.forEach((file) => formData.append("files", file))
-      
+
       const metadata = { businessId, category }
       formData.append("metadata", JSON.stringify(metadata))
 
@@ -104,7 +108,8 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
       console.error("Upload error:", error)
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Please try again",
+        description:
+          error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       })
     } finally {
@@ -115,7 +120,7 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
   // Delete a file
   const deleteFile = async (fileId: string) => {
     setIsLoading(true)
-    
+
     try {
       const response = await fetch(`/api/files?fileId=${fileId}`, {
         method: "DELETE",
@@ -139,10 +144,11 @@ export function useFiles({ businessId, category = "onboarding-context" }: UseFil
       console.error("Delete error:", error)
       // Refresh files on error to ensure UI is in sync
       await fetchFiles()
-      
+
       toast({
         title: "Delete failed",
-        description: error instanceof Error ? error.message : "Please try again",
+        description:
+          error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       })
     } finally {

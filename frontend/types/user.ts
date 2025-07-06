@@ -3,6 +3,7 @@ import {
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
+  userPreferences,
 } from "@squib/db"
 
 export type UserInfo = NonNullable<
@@ -15,4 +16,8 @@ export type UserInfoWithOnboarding = UserInfo & {
 
 export type UserInfoWithPostFeedbackDisplay = UserInfo & {
   postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
+}
+
+export type UserInfoWithPreferences = UserInfo & {
+  preferences: InferSelectModel<typeof userPreferences>
 }

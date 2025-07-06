@@ -1,0 +1,39 @@
+import { NextRequest, NextResponse } from "next/server"
+import { getTeamAnalyticsDaily } from "@/fetches/admin/getFirefliesAnalytics"
+import checkIsAdmin from "@/fetches/checkIsAdmin"
+
+export async function GET(request: NextRequest) {
+  try {
+    // Check if user is admin
+    const isAdmin = await checkIsAdmin()
+    if (!isAdmin) {
+      return NextResponse.json(
+        { error: "Unauthorized: Admin access required" },
+        { status: 403 }
+      )
+    }
+
+    // Get query parameters
+    const { searchParams } = new URL(request.url)
+    const startDate = searchParams.get('startDate') || undefined
+    const endDate = searchParams.get('endDate') || undefined
+
+    // Fetch team analytics data
+    const result = await getTeamAnalyticsDaily(startDate, endDate)
+
+    if (result.error) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({ data: result.data })
+  } catch (error) {
+    console.error("API Error - Team analytics:", error)
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    )
+  }
+} 

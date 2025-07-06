@@ -1,0 +1,21 @@
+.pulsing-circle {
+  border-radius: 9999px;
+  background-color: var(--color-green, #00ed4b);
+  box-shadow: 0 0 0 0 rgba(0, 237, 75, 0.3);
+  animation: pulse 2s infinite;
+  display: inline-block;
+}
+@keyframes pulse {
+  0% {
+    transform: scale(0.4);
+    box-shadow: 0 0 0 0 rgba(0, 237, 75, 0.3);
+  }
+  50% {
+    transform: scale(0.7);
+    box-shadow: 0 0 16px 8px rgba(0, 237, 75, 0.3);
+  }
+  100% {
+    transform: scale(0.4);
+    box-shadow: 0 0 0 0 rgba(145, 83, 197, 0);
+  }
+}

@@ -15,6 +15,16 @@ export const users = authSchema.table("users", {
 })
 
 export const userPlans = pgEnum("user_plans", ["free", "monthly"])
+export const analyticsCardViewOptions = pgEnum("analytics_card_view_options", [
+  "total_count",
+  "count_with_filters",
+  "approval_count",
+  "approval_rate",
+  "pending_count",
+])
+
+export type AnalyticsCardViewOptions =
+  (typeof analyticsCardViewOptions.enumValues)[number]
 
 export const usersTable = pgTable("users", {
   id: uuid("id")
@@ -29,4 +39,15 @@ export const usersTable = pgTable("users", {
   plan: userPlans("plan").notNull().default("free"),
   timezone: text("timezone").notNull().default("America/New_York"),
   agentLimit: integer("agent_limit").notNull().default(1),
+})
+
+export const userPreferences = pgTable("user_preferences", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id, { onDelete: "cascade" })
+    .notNull(),
+  analyticsCardView: analyticsCardViewOptions("analytics_card_view")
+    .array()
+    .notNull()
+    .default(["total_count", "count_with_filters", "approval_count"]),
 })

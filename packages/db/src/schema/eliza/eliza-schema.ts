@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
 import { usersTable } from "../user/user-schema"
+import { agentErrorsTable } from "../errors/errors-schema"
 
 export const elizaSchema = pgSchema("eliza")
 
@@ -69,6 +70,7 @@ type ElizaAgentPlugin =
   | "@elizaos/plugin-bootstrap"
   | "@elizaos/plugin-sql"
   | "@elizaos/plugin-twitter"
+  | "@elizaos/plugin-custom-models"
 
 export const elizaAgentTable = elizaSchema.table("agents", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -141,6 +143,7 @@ export const elizaAgentRelations = relations(
       references: [usersTable.id],
     }),
     actions: many(actionsTable),
+    errors: many(agentErrorsTable),
   })
 )
 

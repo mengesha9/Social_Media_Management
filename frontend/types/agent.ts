@@ -1,11 +1,18 @@
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
 import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
-import { actionsTable, elizaAgentTable, InferSelectModel } from "@squib/db"
+import {
+  actionsTable,
+  agentErrorsTable,
+  elizaAgentTable,
+  InferSelectModel,
+} from "@squib/db"
 
 export type AgentInfo = InferSelectModel<typeof elizaAgentTable>
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
+
+export type AgentErrorInfo = InferSelectModel<typeof agentErrorsTable>
 
 export type TopTweetsType = NonNullable<
   Awaited<ReturnType<typeof getAgentTopTweets>>["data"]
@@ -16,7 +23,11 @@ export type AgentMetricsType = NonNullable<
 >
 
 export type ActionType = "post" | "quote" | "reply" | "like" | "repost"
-export type ActionApprovalStates = "rejected" | "pending" | "scheduled" | "approved"
+export type ActionApprovalStates =
+  | "rejected"
+  | "pending"
+  | "scheduled"
+  | "approved"
 
 export type FullAgentInfo = NonNullable<
   Awaited<ReturnType<typeof getAgentInfo>>["data"]

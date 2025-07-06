@@ -3,7 +3,7 @@ import { upload } from '@/src/server/loader';
 
 // import twitterPlugin, { postAction } from '@elizaos/plugin-twitter';
 import twitterPlugin, { TwitterService } from '@elizaos/plugin-twitter';
-import { db as dbSquib, usersTable, eq, actionsTable } from '@squib/db';
+import { db as dbSquib, usersTable, eq, actionsTable, agentErrorsTable } from '@squib/db';
 
 import { convertToAudioBuffer } from '@/src/utils';
 import type {
@@ -272,8 +272,9 @@ export function agentRouter(
   router.get('/agent-status', async (req, res) => {
     const agentIds = req.query.agentIds as string;
     const userID = req.query.userId as string;
+    const admin = req.query.admin as string;
 
-    if (!agentIds && !userID) {
+    if (!agentIds && !userID && !admin) {
       res.status(400).json({
         success: false,
         error: {
@@ -281,6 +282,12 @@ export function agentRouter(
           message: 'Either agentIds or userId must be provided',
         },
       });
+      return;
+    }
+
+    if (admin === 'true') {
+      const runtimes = Array.from(agents.keys());
+      res.status(200).json(runtimes);
       return;
     }
 
@@ -741,7 +748,18 @@ export function agentRouter(
     } catch (error) {
       logger.error('[AGENT START] Error starting agent:', error);
 
-      if (error instanceof Error && error.message === 'account_blocked') {
+      if (
+        error instanceof Error &&
+        (error.message.includes('temporarily locked') || error.message.includes('account_blocked'))
+      ) {
+        await dbSquib.insert(agentErrorsTable).values({
+          agentId,
+          severity: 'error',
+          data: {
+            type: 'blocked',
+            platform: 'twitter',
+          },
+        });
         res.status(500).json({
           success: false,
           error: {
@@ -752,6 +770,33 @@ export function agentRouter(
         return;
       }
 
+      if (error instanceof Error && error.message.includes('bad_password')) {
+        await dbSquib.insert(agentErrorsTable).values({
+          agentId,
+          severity: 'error',
+          data: {
+            type: 'login',
+            platform: 'twitter',
+          },
+        });
+        res.status(500).json({
+          success: false,
+          error: {
+            code: 'BAD_PASSWORD',
+            message: 'Bad password',
+          },
+        });
+        return;
+      }
+
+      await dbSquib.insert(agentErrorsTable).values({
+        agentId,
+        severity: 'error',
+        data: {
+          type: 'failed_start',
+          platform: 'twitter',
+        },
+      });
       res.status(500).json({
         success: false,
         error: {

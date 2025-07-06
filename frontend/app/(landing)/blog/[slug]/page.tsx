@@ -340,7 +340,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             {/* Table of Contents Sidebar */}
             <aside className="hidden lg:block lg:w-80">
-              <div className="sticky top-8">
+              <div className="sticky top-20">
                 <TableOfContents content={processedContent} />
               </div>
             </aside>

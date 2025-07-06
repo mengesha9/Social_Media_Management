@@ -21,8 +21,9 @@ services:
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
       - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
-      - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
+      - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
+      - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
       resources:
         limits:
@@ -45,7 +46,9 @@ services:
       - .env
     environment:
       - LOG_LEVEL=info
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
+      - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
       - DATABASE_URL=${DATABASE_URL}
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache

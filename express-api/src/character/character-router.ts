@@ -23,7 +23,7 @@ router.post("/create", async (req, res) => {
   if (!userId || !formValues) {
     return res.status(400).json({ error: "Missing userId or formValues" })
   }
-  const { data: user, error: userError } = await getUserInfo(userId)
+  const { data: user, error: userError } = await getUserInfo(userId, { withOnboarding: true })
 
   if (userError || !user) {
     console.error(
@@ -56,7 +56,7 @@ router.post("/create", async (req, res) => {
   const { data, error } = await supabase.auth.admin.getUserById(user.id)
 
   if (!data.user || error) {
-    console.log("Failed to update user, no user returned or error")
+    console.error("Failed to update user, no user returned or error", error)
     return { data: null, error: "User not found" }
   }
 

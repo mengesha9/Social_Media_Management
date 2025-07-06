@@ -62,14 +62,29 @@ export default function ConfigReview() {
         </div>
       </div>
       <Separator className="my-4" />
-      <p>
-        Idk we gotta make this part pretty a lot. also button will be down bc
-        this is supposed to feel like a big moment or something
-      </p>
-      <Button onClick={onFinish} loading={isLoading}>
-        Create Persona
-        <ChevronRightIcon className="size-4" />
-      </Button>
+
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="mb-8 max-w-md">
+          <h3 className="mb-4 text-xl font-semibold">
+            You&apos;re Ready to Launch Your Persona!
+          </h3>
+          <p className="text-muted-foreground">
+            Your AI persona has been configured with your unique personality,
+            behaviors, and engagement preferences. Once created, it will begin
+            interacting on X using your authentic voice and style.
+          </p>
+        </div>
+
+        <Button
+          onClick={onFinish}
+          loading={isLoading}
+          size="lg"
+          className="px-8 py-3 text-lg font-medium"
+        >
+          Create My Persona
+          <ChevronRightIcon className="ml-2 size-5" />
+        </Button>
+      </div>
     </div>
   )
 }

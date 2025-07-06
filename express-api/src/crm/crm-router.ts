@@ -2,7 +2,6 @@ import { Router } from "express";
 import HubSpotService from "./hubspot/hubspot-service";
 import ClaudeService from "./claude/claude-service";
 import { SlackService } from "./slack/slack-service";
-import { PromptFactory } from "./prompts/promptFactory";
 import HubSpotTaskService from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
 import TaskCheckService from "./task-check-service";
@@ -10,14 +9,33 @@ import {
   FirefliesGraphQLService,
   FirefliesWebhookPayload,
 } from "./fireflies/fireflies-service";
+import { FirefliesAnalyticsService } from "./fireflies/fireflies-analytics-service";
+import { CRMSyncService } from "./sync/crm-sync-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
+
+// Middleware for parsing Slack form-encoded payloads
+router.use("/slack/interactive", (req, res, next) => {
+  // Slack sends interactive payloads as application/x-www-form-urlencoded
+  // Express urlencoded middleware should handle this, but we ensure it's available
+  if (
+    req.headers["content-type"]?.includes("application/x-www-form-urlencoded")
+  ) {
+    next();
+  } else {
+    res
+      .status(400)
+      .json({ error: "Invalid content type for Slack interactive endpoint" });
+  }
+});
+
 const hubspotService = new HubSpotService();
 const claudeService = new ClaudeService();
 const taskService = new HubSpotTaskService();
 const taskNotificationService = new TaskNotificationService();
 const taskCheckService = new TaskCheckService();
+const crmSyncService = new CRMSyncService();
 
 // Initialize Fireflies service with error handling
 let firefliesService: FirefliesGraphQLService | null = null;
@@ -39,11 +57,10 @@ try {
   console.warn("Internal meetings will not be sent to Slack");
 }
 
-// Endpoint for Go service to trigger task checks
+// Triggers automated task checking and notification system for due HubSpot tasks,
+// processing reminders and sending Slack notifications, returning notification statistics and success status.
 router.post("/tasks/check-and-notify", async (req, res) => {
   try {
-    console.log("🔔 Task check request received from Go service");
-
     const result = await taskCheckService.checkDueTasksAndNotify();
 
     // Determine appropriate HTTP status based on results
@@ -78,9 +95,8 @@ router.post("/tasks/check-and-notify", async (req, res) => {
   }
 });
 
-// Note: Notification status and cleanup are now handled automatically in the database
-
-// Process meeting data from Fireflies webhook
+// Processes incoming meeting data from Fireflies webhooks, analyzing meeting content with Claude AI to determine internal vs
+// external meetings, then either sends to Slack or creates HubSpot contacts/companies and follow-up tasks.
 router.post("/process-meeting", async (req, res) => {
   try {
     const { meetingId, eventType, clientReferenceId, data, ...additionalData } =
@@ -144,10 +160,6 @@ router.post("/process-meeting", async (req, res) => {
             },
           });
         }
-
-        console.log(
-          "✅ Successfully fetched full meeting data from Fireflies API"
-        );
       } else {
         console.warn(
           "⚠️ Fireflies service not available - cannot fetch meeting data"
@@ -168,80 +180,58 @@ router.post("/process-meeting", async (req, res) => {
     } else {
       // We already have full data in the webhook
       firefliesData = data;
+      console.log(
+        "🔥 Raw Fireflies data received in webhook:",
+        JSON.stringify(firefliesData, null, 2)
+      );
     }
 
-    // Check if this is an internal meeting before processing
-    const isInternal = PromptFactory.isInternalMeeting(firefliesData);
-
-    if (isInternal) {
-      // Still analyze with Claude to get participant names
-      const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
-
-      // Send to Slack if service is available
-      if (slackService) {
-        const slackResult = await slackService.sendInternalMeetingNotification(
-          firefliesData,
-          claudeAnalysis
-        );
-        if (!slackResult.success) {
-          console.error(
-            "❌ Failed to send Slack notification:",
-            slackResult.error
-          );
-        }
-      } else {
-        console.warn("⚠️ Slack service not available, skipping notification");
-      }
-
-      return res.status(200).json({
-        success: true,
-        message: "Internal meeting processed and sent to Slack",
-        data: {
-          meetingId,
-          eventType,
-          isInternal: true,
-          processedAt: new Date().toISOString(),
-          claudeAnalysis,
-        },
-      });
-    }
-
+    // Let Claude analyze the meeting to determine if it's internal or external
     const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
     if (!claudeAnalysis) {
       console.log(
-        "⚠️ Claude analysis failed - proceeding with basic processing"
+        "⚠️ Claude analysis failed - treating as external meeting for safety"
       );
-    }
+      // Continue with HubSpot processing as fallback
+    } else {
+      // Check if Claude detected this as internal
+      if (claudeAnalysis.flow_stage === "Internal") {
+        console.log("🏢 Claude detected internal meeting - sending to Slack");
 
-    // Check if Claude detected this as internal (double-check)
-    if (claudeAnalysis && claudeAnalysis.flow_stage === "Internal") {
-      // Send to Slack if service is available
-      if (slackService) {
-        const slackResult = await slackService.sendInternalMeetingNotification(
-          firefliesData,
-          claudeAnalysis
-        );
-        if (!slackResult.success) {
-          console.error(
-            "❌ Failed to send Slack notification:",
-            slackResult.error
-          );
+        // Send to Slack if service is available
+        if (slackService) {
+          const slackResult =
+            await slackService.sendInternalMeetingNotification(
+              firefliesData,
+              claudeAnalysis
+            );
+          if (!slackResult.success) {
+            console.error(
+              "❌ Failed to send Slack notification:",
+              slackResult.error
+            );
+          }
+        } else {
+          console.warn("⚠️ Slack service not available, skipping notification");
         }
-      } else {
-        console.warn("⚠️ Slack service not available, skipping notification");
+
+        return res.status(200).json({
+          success: true,
+          message: "Internal meeting processed and sent to Slack",
+          data: {
+            meetingId,
+            eventType,
+            isInternal: true,
+            processedAt: new Date().toISOString(),
+            claudeAnalysis,
+          },
+        });
       }
-      return res.status(200).json({
-        success: true,
-        message: "Internal meeting processed and sent to Slack",
-        data: {
-          meetingId,
-          eventType,
-          isInternal: true,
-          processedAt: new Date().toISOString(),
-          claudeAnalysis,
-        },
-      });
+
+      console.log(
+        "🌐 Claude detected external meeting - processing with HubSpot"
+      );
     }
 
     const hubspotResult = await hubspotService.processFirefliesData(
@@ -300,7 +290,8 @@ router.post("/process-meeting", async (req, res) => {
   }
 });
 
-// Health check endpoint for HubSpot integration
+// Performs a health check on the HubSpot integration by testing API connectivity and authentication,
+// returning status and timestamp for monitoring purposes.
 router.get("/hubspot/health", async (req, res) => {
   try {
     // Test HubSpot connection by trying to retrieve properties
@@ -324,7 +315,8 @@ router.get("/hubspot/health", async (req, res) => {
 
 // Task management endpoints
 
-// Get all due tasks from HubSpot (for testing/debugging)
+// Retrieves all overdue and due tasks from HubSpot with contact information and meeting context,
+// formatted for testing and debugging purposes, returning task details and metadata.
 router.get("/tasks/due", async (req, res) => {
   try {
     const dueTasks = await taskService.getAllDueTasks();
@@ -352,30 +344,83 @@ router.get("/tasks/due", async (req, res) => {
   }
 });
 
-// Mark task as completed
+// Retrieves only overdue tasks from HubSpot with overdue status information,
+// useful for monitoring and debugging overdue task handling.
+router.get("/tasks/overdue", async (req, res) => {
+  try {
+    const overdueTasks = await taskService.getOverdueTasks();
+    const now = Date.now();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalOverdueTasks: overdueTasks.length,
+        tasks: overdueTasks.map((task) => {
+          const hoursOverdue = Math.floor(
+            (now - task.reminderTimestamp) / (1000 * 60 * 60)
+          );
+          const daysOverdue = Math.floor(hoursOverdue / 24);
+
+          return {
+            taskId: task.taskId,
+            title: task.title,
+            priority: task.priority,
+            dueDate: new Date(task.reminderTimestamp).toISOString(),
+            contactEmails: task.contactEmails,
+            meetingTitle: task.meetingTitle,
+            hoursOverdue,
+            daysOverdue,
+            overdueStatus:
+              daysOverdue >= 7
+                ? "CRITICAL"
+                : daysOverdue >= 1
+                  ? "URGENT"
+                  : "OVERDUE",
+          };
+        }),
+      },
+    });
+  } catch (error) {
+    console.error("Failed to get overdue tasks:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Marks a specific HubSpot task as completed and sends notification to Slack, updating task status and
+// logging completion details, returning success confirmation.
 router.post("/tasks/:taskId/complete", async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { completedBy } = req.body;
+    const { completedBy = "API User" } = req.body;
 
-    const success = await taskService.markTaskCompleted(taskId);
+    const result = await taskService.handleTaskCompletion(
+      taskId,
+      completedBy,
+      taskNotificationService
+    );
 
-    if (success) {
-      // Send completion notification
-      await taskNotificationService.sendTaskCompletedNotification(
-        "Task", // We'd need to get the actual task title from HubSpot
-        taskId,
-        completedBy
-      );
-
+    if (result.success) {
       res.status(200).json({
         success: true,
         message: "Task marked as completed",
+        data: {
+          taskId,
+          completedBy,
+          taskDetails: result.taskDetails,
+        },
       });
     } else {
       res.status(500).json({
         success: false,
-        error: "Failed to mark task as completed",
+        error: result.error || "Failed to mark task as completed",
+        data: {
+          taskId,
+          completedBy,
+          taskDetails: result.taskDetails,
+        },
       });
     }
   } catch (error) {
@@ -387,21 +432,149 @@ router.post("/tasks/:taskId/complete", async (req, res) => {
   }
 });
 
-// Test task notification system
-router.post("/tasks/test-notifications", async (req, res) => {
+// Handles Slack interactive button clicks for task management, processing Mark Complete actions
+// and updating HubSpot task status with two-way synchronization.
+router.post("/slack/interactive", async (req, res) => {
   try {
-    const success = await taskNotificationService.testConnection();
+    // Slack sends the payload as form-encoded under the 'payload' key
+    const payload = JSON.parse(req.body.payload);
 
-    res.status(200).json({
-      success,
-      message: success
-        ? "Task notification system is working"
-        : "Task notification system test failed",
-    });
+    // Delegate to Task Notification service for processing Slack interactions
+    const result =
+      await taskNotificationService.handleSlackTaskCompletion(payload);
+
+    // Return the formatted Slack response
+    res.status(200).json(result.slackResponse);
   } catch (error) {
-    console.error("Task notification test failed:", error);
+    console.error("❌ Slack interactive endpoint error:", error);
+
+    // Always respond to Slack to avoid timeout
+    res.status(200).json({
+      response_type: "ephemeral",
+      text: "❌ An error occurred processing your request. Please try again.",
+    });
+  }
+});
+
+// Initiates CRM synchronization from HubSpot to local database with configurable sync type and activity inclusion,
+// processing contacts, companies, and activities, returning sync results and statistics.
+router.post("/sync", async (req, res) => {
+  try {
+    const { syncType = "incremental", includeActivities = false } = req.body;
+
+    const result = await crmSyncService.syncFromHubSpot({
+      syncType,
+      includeActivities,
+    });
+
+    if (result.success) {
+      res.status(200).json({
+        success: true,
+        message: "CRM sync completed successfully",
+        data: result,
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        message: "CRM sync failed",
+        error: result.error,
+        syncLogId: result.syncLogId,
+      });
+    }
+  } catch (error) {
+    console.error("❌ CRM sync endpoint failed:", error);
     res.status(500).json({
       success: false,
+      message: "CRM sync failed with internal error",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Retrieves historical CRM synchronization logs with pagination support, showing sync status, timestamps, and
+// error details for monitoring sync performance.
+router.get("/sync/logs", async (req, res) => {
+  try {
+    const { limit = 10 } = req.query;
+    const logs = await crmSyncService.getSyncLogs(Number(limit));
+
+    res.status(200).json({
+      success: true,
+      data: logs,
+    });
+  } catch (error) {
+    console.error("❌ Failed to get sync logs:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Generates CRM synchronization statistics including success rates, record counts, and performance metrics,
+// aggregating sync history data for analytics dashboard.
+router.get("/sync/stats", async (req, res) => {
+  try {
+    const stats = await crmSyncService.getSyncStats();
+
+    res.status(200).json({
+      success: true,
+      data: stats,
+    });
+  } catch (error) {
+    console.error("❌ Failed to get sync stats:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Synchronizes Fireflies meeting data including user analytics, team metrics, and meeting transcripts over a
+// specified time period, processing and storing comprehensive meeting intelligence data.
+router.post("/fireflies/sync", async (req, res) => {
+  try {
+    const { daysBack = 1 } = req.body;
+
+    // Initialize Fireflies Analytics Service
+    const firefliesAnalyticsService = new FirefliesAnalyticsService();
+
+    const result = await firefliesAnalyticsService.syncAllData(daysBack);
+
+    if (result.success) {
+      res.status(200).json({
+        success: true,
+        message: "Fireflies sync completed successfully",
+        data: {
+          usersProcessed: result.usersProcessed,
+          analyticsProcessed: result.analyticsProcessed,
+          meetingsProcessed: result.meetingsProcessed,
+          teamAnalyticsProcessed: result.teamAnalyticsProcessed,
+          duration:
+            (result.endTime.getTime() - result.startTime.getTime()) / 1000,
+          errors: result.errors,
+        },
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        message: "Fireflies sync completed with errors",
+        data: {
+          usersProcessed: result.usersProcessed,
+          analyticsProcessed: result.analyticsProcessed,
+          meetingsProcessed: result.meetingsProcessed,
+          teamAnalyticsProcessed: result.teamAnalyticsProcessed,
+          duration:
+            (result.endTime.getTime() - result.startTime.getTime()) / 1000,
+          errors: result.errors,
+        },
+      });
+    }
+  } catch (error) {
+    console.error("❌ Fireflies sync endpoint failed:", error);
+    res.status(500).json({
+      success: false,
+      message: "Fireflies sync failed with internal error",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }

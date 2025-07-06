@@ -18,7 +18,8 @@ interface AgentStatusContextType {
   agentStatus: AgentStatusReturn
   handleStartAgent: (agentId: string) => Promise<void>
   handleStopAgent: (agentId: string) => Promise<void>
-  isLoading: "all" | string[]
+  isLoading: boolean
+  agentChanging: string[]
   handleUserChangedAgentList: () => Promise<void>
 }
 
@@ -34,10 +35,12 @@ interface AgentStatusProviderProps {
 type AgentStatusReturn = string[]
 
 export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
-  const [isLoading, setIsLoading] = useState<"all" | string[]>("all")
+  const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [agentChanging, setAgentChanging] = useState<string[]>([])
   const [agentStatus, setAgentStatus] = useState<AgentStatusReturn>([])
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
+  const counterRef = useRef<number>(0)
 
   const fetchAgentStatus = async () => {
     // Create new AbortController for this request
@@ -48,79 +51,30 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         signal: abortControllerRef.current.signal,
       })
       if (!res.ok) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-        return
+        throw new Error(await res.text())
       }
       const data = (await res.json()) as AgentStatusReturn
-      console.log("data", data)
-
       // @ts-ignore
       if (data.success === false) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-        return
+        throw new Error("Failed to fetch agent status")
       }
 
-      // Only update agent status if we're not in initial loading state
-      // and preserve the status of agents that are currently being loaded
-      if (isLoading !== "all") {
-        setAgentStatus((prevStatus) => {
-          // Get the list of agents currently being loaded
-          const currentlyLoadingAgents = isLoading as string[]
-
-          // Create a new status array that preserves the status of loading agents
-          const newStatus = [...data]
-
-          // For each agent that's currently being loaded, preserve its current status
-          currentlyLoadingAgents.forEach((loadingAgentId) => {
-            const wasRunningBefore = prevStatus.includes(loadingAgentId)
-            const isRunningInNewData = data.includes(loadingAgentId)
-
-            // If the agent was running before and is currently being loaded,
-            // keep it in the running state regardless of what the API says
-            if (wasRunningBefore && !isRunningInNewData) {
-              if (!newStatus.includes(loadingAgentId)) {
-                newStatus.push(loadingAgentId)
-              }
-            }
-            // If the agent was not running before and is currently being loaded,
-            // keep it in the stopped state regardless of what the API says
-            else if (!wasRunningBefore && isRunningInNewData) {
-              const index = newStatus.indexOf(loadingAgentId)
-              if (index > -1) {
-                newStatus.splice(index, 1)
-              }
-            }
-          })
-
-          return newStatus
-        })
-      } else {
-        // Initial load - set the data directly
-        setAgentStatus(data)
-      }
+      setAgentStatus(data)
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         // Ignore abort errors
         return
       }
-      toast({
-        title: "Error fetching agent status",
-        description: "Please try again later",
-        variant: "destructive",
-      })
-    } finally {
-      // Only set loading to empty array if we're not in initial "all" state
-      if (isLoading === "all") {
-        setIsLoading([])
+      counterRef.current++
+      if (counterRef.current % 4 === 0) {
+        toast({
+          title: "Error fetching agent status",
+          description: "Please try again later",
+          variant: "destructive",
+        })
       }
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -137,29 +91,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   }, [])
 
   const handleStartAgent = async (agentId: string) => {
-    if (isLoading === "all") return
-    setIsLoading((prev) => [...(prev as string[]), agentId])
+    if (isLoading) return
+    setAgentChanging((prev) => [...prev, agentId])
     try {
       const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
         method: "POST",
       })
       if (res.status !== 200) {
-        const resText = await res.text()
-        if (resText.includes("ACCOUNT_BLOCKED")) {
-          toast({
-            title: "Error starting agent",
-            description: "This account has been blocked by Twitter",
-            variant: "destructive",
-          })
-          return
-        }
-
-        toast({
-          title: "Error starting agent",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-        return
+        throw new Error(await res.text())
       }
       toast({
         title: "Agent started",
@@ -173,25 +112,20 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         variant: "destructive",
       })
     } finally {
-      setIsLoading((prev) => (prev as string[]).filter((id) => id !== agentId))
+      setAgentChanging((prev) => prev.filter((id) => id !== agentId))
     }
   }
 
   const handleStopAgent = async (agentId: string) => {
-    if (isLoading === "all") return
-    setIsLoading((prev) => [...(prev as string[]), agentId])
+    if (isLoading) return
+    setAgentChanging((prev) => [...prev, agentId])
     try {
       const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
         method: "POST",
       })
 
       if (res.status !== 200) {
-        toast({
-          title: "Error stopping agent",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-        return
+        throw new Error(await res.text())
       }
       toast({
         title: "Agent stopped",
@@ -201,16 +135,18 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         (prev as string[]).filter((id) => id !== agentId)
       )
     } catch (error) {
+      console.error("[handleStopAgent] Error stopping agent", error)
       toast({
         title: "Error stopping agent",
         description: "Please try again later",
         variant: "destructive",
       })
     } finally {
-      setIsLoading((prev) => (prev as string[]).filter((id) => id !== agentId))
+      setAgentChanging((prev) => prev.filter((id) => id !== agentId))
     }
   }
 
+  // change to force workflow to re-run
   const handleUserChangedAgentList = async () => {
     // Abort any existing request
     abortControllerRef.current?.abort()
@@ -234,6 +170,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         handleStartAgent,
         handleStopAgent,
         isLoading,
+        agentChanging,
         handleUserChangedAgentList,
       }}
     >

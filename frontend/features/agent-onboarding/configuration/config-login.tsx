@@ -113,7 +113,7 @@ export default function ConfigLogin({
                       <Input
                         {...field}
                         disabled={isAuthenticated}
-                        placeholder="science@squiblabs.ai"
+                        placeholder="persona@squiblabs.ai"
                       />
                     </FormControl>
                     <FormMessage />
@@ -175,9 +175,13 @@ export default function ConfigLogin({
               </div>
             </form>
           </Form>
-          <div className="flex flex-col gap-4 rounded-md border p-4 text-center">
-            <InfoIcon className="size-8" />
-            Here we talk about how its super encrypted and stuff.
+          <div className="flex flex-col items-center gap-4 rounded-md border p-6 text-center">
+            <InfoIcon className="size-10 mb-2 text-primary" />
+            <h3 className="font-medium mb-1">Secure Authentication</h3>
+            <p className="text-muted-foreground text-sm max-w-md">
+              Your credentials are encrypted using industry-standard AES-256 encryption before being stored.
+              We never store your password in plain text, and all data transmission occurs over secure HTTPS connections.
+            </p>
           </div>
         </div>
       </div>

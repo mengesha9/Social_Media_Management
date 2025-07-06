@@ -18,7 +18,7 @@ export default async function startFeedbackRefinement(
     }
     const validatedData = fullFeedbackSchema.safeParse(data)
     if (!validatedData.success) {
-      console.log(validatedData.error)
+      console.error(validatedData.error)
       return { error: "Invalid data" }
     }
     const onboarding = await db.query.onboardingTable.findFirst({

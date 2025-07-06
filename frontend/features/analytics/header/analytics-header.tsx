@@ -9,9 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function AnalyticsHeader() {
   const { agentData, user } = useAgentAnalytics()
-  const { agentStatus, isLoading } = useAgentStatus()
+  const { agentStatus, isLoading, agentChanging } = useAgentStatus()
 
-  const statusLoading = isLoading === "all" || isLoading.includes(agentData.id)
+  const statusLoading = isLoading || agentChanging.includes(agentData.id)
   const isRunning = !!agentStatus.find((status) => status === agentData.id)
 
   return (

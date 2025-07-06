@@ -11,6 +11,9 @@ const SCHEMA_ROUTES = [
   "./src/schema/character/character-curation-schema.ts",
   "./src/schema/character/character-relations.ts",
   "./src/schema/crm/crm-schema.ts",
+  "./src/schema/crm/crm-relations.ts",
+  "./src/schema/crm/cal-booking-schema.ts",
+  "./src/schema/crm/cal-booking-relations.ts",
   "./src/schema/eliza/eliza-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
@@ -25,7 +28,10 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/post-feedback-schema.ts",
 
   "./src/schema/onboarding/onboarding-schema.ts",
+  "./src/schema/admin-dashboard/fireflies-schema.ts",
   "./src/schema/tracking/agent-feedback-schema.ts",
+
+  "./src/schema/errors/errors-schema.ts",
 ]
 
 export default defineConfig({

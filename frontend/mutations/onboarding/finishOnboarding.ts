@@ -4,27 +4,33 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { configBehaviorSchema } from "@/schemas/onboarding/config-schemas"
 import { charactersTable, db, elizaAgentTable, eq } from "@squib/db"
-import z from "zod"
 
 export async function finishOnboarding(behaviorConfig: {}) {
   try {
     const validateBehaviorConfig =
       configBehaviorSchema.safeParse(behaviorConfig)
     if (!validateBehaviorConfig.success) {
-      return { error: "Invalid config state" }
+      console.error(
+        `[finishOnboarding.ts] Invalid config state: `,
+        validateBehaviorConfig.error
+      )
+      return { error: "[finishOnboarding.ts] Invalid config state" }
     }
 
     const { data: user, error: userError } = await getUserInfo({
       withOnboarding: true,
     })
     if (userError || !user) {
-      return { error: "User not found" }
+      console.error(userError)
+      return { error: "[finishOnboarding.ts] User not found" }
     }
     if (!user.onboarding) {
-      return { error: "User not onboarded" }
+      console.error("User not onboarded")
+      return { error: "[finishOnboarding.ts] User not onboarded" }
     }
     if (!user.onboarding.characterId) {
-      return { error: "Character already created" }
+      console.error("[finishOnboarding.ts] Character not created")
+      return { error: "Character not created" }
     }
     const supabase = await createClient()
 
@@ -32,10 +38,10 @@ export async function finishOnboarding(behaviorConfig: {}) {
       where: eq(charactersTable.id, user.onboarding.characterId),
     })
     if (!character) {
-      return { error: "Character not found" }
+      return { error: "[finishOnboarding.ts] Character not found" }
     }
     if (!user.onboarding.twitterCredentials) {
-      return { error: "Twitter credentials not found" }
+      return { error: "[finishOnboarding.ts] Twitter credentials not found" }
     }
 
     await db.insert(elizaAgentTable).values({
@@ -55,7 +61,7 @@ export async function finishOnboarding(behaviorConfig: {}) {
       style: character.style,
 
       plugins: [
-        "@elizaos/plugin-openai",
+        "@elizaos/plugin-custom-models",
         "@elizaos/plugin-bootstrap",
         "@elizaos/plugin-sql",
         "@elizaos/plugin-twitter",
@@ -95,11 +101,15 @@ export async function finishOnboarding(behaviorConfig: {}) {
       },
     })
     if (updateError) {
+      console.error(
+        `[finishOnboarding.ts] Failed to update user: `,
+        updateError
+      )
       return { error: "Failed to update user" }
     }
     return { error: null }
   } catch (error) {
-    console.error(error)
+    console.error(`[finishOnboarding.ts] Failed to finish onboarding: `, error)
     return { error: "Failed to finish onboarding" }
   }
 }

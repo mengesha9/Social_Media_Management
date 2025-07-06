@@ -3,10 +3,14 @@ import AgentManagementClient from "./agent-management-client"
 import { db } from "@squib/db"
 
 export default async function AgentManagement() {
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  return (
-    <AgentManagementClient
-      data={Array.from({ length: 100 }, () => `agent ${Math.random()}`)}
-    />
-  )
+  const allAgents = await db.query.elizaAgentTable.findMany({
+    with: {
+      user: true,
+    },
+  })
+  if (!allAgents) {
+    return <div>No agents found</div>
+  }
+
+  return <AgentManagementClient data={allAgents as any} />
 }

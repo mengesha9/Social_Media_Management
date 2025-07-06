@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import CRMPanel from "./crm/crm-panel"
-import AgentManagementClient from "./agent-management/agent-management-client"
 import AgentManagement from "./agent-management/agent-management"
 
 export default function AdminPanel({ user }: { user: UserInfo }) {
@@ -19,7 +18,7 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
           You are logged in at {user.fullName}, ({user.email})
         </DialogDescription>
       </DialogHeader>
-      <Tabs>
+      <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="agent_management">Agents</TabsTrigger>

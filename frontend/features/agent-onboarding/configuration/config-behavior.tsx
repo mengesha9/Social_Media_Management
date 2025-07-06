@@ -123,7 +123,7 @@ export default function ConfigBehavior({
             form={form}
             name="likeBehavior"
             sliderName="likeFrequency"
-            wordForDesc="post"
+            wordForDesc="like"
             icon={<HeartIcon className="size-6" />}
           />
           <ActionBehaviorItem
@@ -199,7 +199,7 @@ const ActionBehaviorItem = ({
                       Auto
                     </span>
                     <p className="text-muted-foreground text-sm">
-                      Automatically {wordForDesc} when your persona wants to.
+                      Automatically {wordForDesc} hands-free.
                     </p>
                   </FormLabel>
                 </FormItem>

@@ -1,7 +1,7 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLMWithRetry from "../../../utils/callLLMWithRetry"
-import { CharacterFileData } from "../createInitialCharacterFile"
+import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 import countLLMTokens from "../../../utils/countLLMTokens"
 
 type LinkedInDataForBio = {
@@ -118,9 +118,8 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
     maxTokens: 3000,
     zodSchema: bioResponseSchema,
   })
-  if (!response) {
-    console.log("[Generate Bio] Failed to generate bio")
-    return []
+  if (!response || response.length === 0) {
+    throw new GenerationError("[Generate Bio] Failed to generate bio")
   }
   return response
 }

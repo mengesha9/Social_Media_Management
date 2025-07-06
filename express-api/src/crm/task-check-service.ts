@@ -33,8 +33,6 @@ class TaskCheckService {
    * Main method called by Go service to check for due tasks and send notifications
    */
   async checkDueTasksAndNotify(): Promise<TaskCheckResult> {
-    console.log("🔍 Checking for due tasks from Go service request...");
-
     const result: TaskCheckResult = {
       success: true,
       totalTasks: 0,
@@ -56,10 +54,6 @@ class TaskCheckService {
         return result;
       }
 
-      console.log(
-        `Found ${dueTasks.length} due task(s) that need notifications`
-      );
-
       // Process each task
       for (const task of dueTasks) {
         try {
@@ -68,9 +62,6 @@ class TaskCheckService {
             await this.hubspotTaskService.hasTaskBeenNotified(task.taskId);
 
           if (alreadyNotified) {
-            console.log(
-              `⏭️ Skipping already notified task: ${task.title} (${task.taskId})`
-            );
             result.skippedTasks++;
             result.tasks.push({
               taskId: task.taskId,
@@ -102,13 +93,10 @@ class TaskCheckService {
             });
           } else {
             result.failedNotifications++;
-            result.errors?.push(
-              `Failed to send notification for task: ${task.title} (${task.taskId})`
-            );
+            const errorMsg = `Failed to send notification for task: ${task.title} (${task.taskId})`;
+            result.errors?.push(errorMsg);
 
-            console.error(
-              `❌ Failed to send notification for task: ${task.title} (${task.taskId})`
-            );
+            console.error(`❌ ${errorMsg}`);
 
             result.tasks.push({
               taskId: task.taskId,
@@ -123,7 +111,7 @@ class TaskCheckService {
           result.failedNotifications++;
           const errorMessage = `Error processing task ${task.taskId}: ${error instanceof Error ? error.message : "Unknown error"}`;
           result.errors?.push(errorMessage);
-          console.error(errorMessage, error);
+          console.error(`❌ ${errorMessage}`, error);
 
           result.tasks.push({
             taskId: task.taskId,
@@ -136,14 +124,22 @@ class TaskCheckService {
         }
       }
 
-      // Log summary
-      console.log(`📊 Task check completed:`);
-      console.log(`   Total tasks: ${result.totalTasks}`);
-      console.log(
-        `   Successful notifications: ${result.successfulNotifications}`
-      );
-      console.log(`   Failed notifications: ${result.failedNotifications}`);
-      console.log(`   Skipped tasks: ${result.skippedTasks}`);
+      // Log summary only if there were tasks processed or errors
+      if (
+        result.totalTasks > 0 ||
+        (result.errors && result.errors.length > 0)
+      ) {
+        console.log(
+          `📊 Task check: ${result.successfulNotifications} sent, ${result.skippedTasks} skipped, ${result.failedNotifications} failed`
+        );
+      }
+
+      if (result.errors && result.errors.length > 0) {
+        console.log(`   🚨 Errors encountered: ${result.errors.length}`);
+        result.errors.forEach((error, index) => {
+          console.log(`      ${index + 1}. ${error}`);
+        });
+      }
     } catch (error) {
       console.error("❌ Task check failed:", error);
       result.success = false;

@@ -108,9 +108,9 @@ const getProgressPercentage = (
   )
 }
 
-const requiredFields = ["personalOrBrand", "name", "overallGoals"]
-
-const requiredFieldsLabelMap = {
+const requiredFieldsLabelMap = (
+  formData: z.infer<typeof researchLocalStorageSchema>
+) => ({
   personalOrBrand: (
     <span
       className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
@@ -138,17 +138,41 @@ const requiredFieldsLabelMap = {
       Overall Goals
     </span>
   ),
-}
+  shortDescription: (
+    <span
+      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
+    >
+      <UserIcon className="size-4" />
+      <ChevronRightIcon className="size-4" />
+      {formData.personalOrBrand === "personal" ? "In 1-3 sentences, what do you do?" : "What does your business do?"}
+    </span>
+  ),
+  background: (
+    <span
+      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
+    >
+      <UserIcon className="size-4" />
+      <ChevronRightIcon className="size-4" />
+      Briefly, what is your background?
+    </span>
+  ),
+})
 
 export default function ResearchFormProgress() {
-  const { fullFormData, isReviewAvailable } = useResearch()
+  const { fullFormData, isReviewAvailable, requiredFields } = useResearch()
 
   const progressPercentage = getProgressPercentage(fullFormData)
 
   const getMissingRequiredFields = (
     formData: z.infer<typeof researchLocalStorageSchema>
   ) => {
-    const missingFields = requiredFields.filter(
+    let filteredRequiredFields = [...requiredFields]
+    
+    if (formData.personalOrBrand === "brand") {
+      filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+    }
+
+    const missingFields = filteredRequiredFields.filter(
       (field) =>
         !formData[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
         (field === "overallGoals" && formData.overallGoals.length === 0)
@@ -162,8 +186,8 @@ export default function ResearchFormProgress() {
           {missingFields.map((field) => (
             <React.Fragment key={field}>
               {
-                requiredFieldsLabelMap[
-                  field as keyof typeof requiredFieldsLabelMap
+                requiredFieldsLabelMap(formData)[
+                  field as keyof ReturnType<typeof requiredFieldsLabelMap>
                 ]
               }
             </React.Fragment>
