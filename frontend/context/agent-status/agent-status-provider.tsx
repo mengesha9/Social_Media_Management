@@ -146,6 +146,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
   }
 
+  // change to force workflow to re-run
   const handleUserChangedAgentList = async () => {
     // Abort any existing request
     abortControllerRef.current?.abort()

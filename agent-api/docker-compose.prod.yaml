@@ -12,6 +12,8 @@ services:
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - SERVICE_KEY=${SERVICE_KEY}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - SUPABASE_URL=${SUPABASE_URL}
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
@@ -19,10 +21,11 @@ services:
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
       - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
+      - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
       labels:
-        com.app.deploy.timestamp: "20250702072132"
+        com.app.deploy.timestamp: "20250705223305"
       replicas: 2 # Run on both nodes for high availability
       update_config:
         parallelism: 1
@@ -47,7 +50,7 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -64,17 +67,19 @@ services:
         aliases:
           - eliza-v2
     environment:
-      - LOG_LEVEL=warn
+      - LOG_LEVEL=info
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
       - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
       - DATABASE_URL=${DATABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - SUPABASE_URL=${SUPABASE_URL}
       - MODELS_DIR=./eliza/models
       - CACHE_DIR=./eliza/cache
       - HOST=0.0.0.0 # Make sure it binds to all interfaces
     deploy:
       labels:
-        com.app.deploy.timestamp: "20250702072132"
+        com.app.deploy.timestamp: "20250705223305"
       replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
@@ -105,7 +110,7 @@ services:
       start_period: 60s
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -124,7 +129,7 @@ services:
       - SUPABASE_URL=${SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - SUPABASE_SERVICE_ROLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwb29rcnhuaGtseWx6anFmYXptIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTI0MDgyMSwiZXhwIjoyMDU0ODE2ODIxfQ.mRlzDwfpxuDy9L48tn8USbSGVXz5gglreK8DTar-HG0
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - STRIPE_SK=${STRIPE_SK}
@@ -138,9 +143,10 @@ services:
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
     deploy:
       labels:
-        com.app.deploy.timestamp: "20250702072132"
+        com.app.deploy.timestamp: "20250705223305"
       replicas: 2 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
@@ -171,7 +177,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -192,7 +198,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     deploy:
       labels:
-        com.app.deploy.timestamp: "20250702072132"
+        com.app.deploy.timestamp: "20250705223305"
       placement:
         constraints: [node.role == manager]
       replicas: 1
@@ -212,7 +218,7 @@ services:
       - visualizer
     deploy:
       labels:
-        com.app.deploy.timestamp: "20250702072132"
+        com.app.deploy.timestamp: "20250705223305"
       placement:
         constraints: [node.role == manager]
       replicas: 1
@@ -232,7 +238,11 @@ networks:
     driver_opts:
       encrypted: "true"
 
+
+
+
+
 configs:
   app-env:
     external: true
-    name: app-env-temp-1751440892
+    name: app-env-temp-1751754785

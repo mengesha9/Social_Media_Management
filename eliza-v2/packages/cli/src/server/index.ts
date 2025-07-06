@@ -22,6 +22,9 @@ import { apiKeyAuthMiddleware } from './authMiddleware';
 // Load environment variables
 dotenv.config();
 
+// maybe this will force the re-run of the workflow
+console.log('hello world');
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**

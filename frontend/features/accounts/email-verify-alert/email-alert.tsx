@@ -2,10 +2,9 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { toast } from "@/utils/toast"
 import { sendVerificationEmail } from "@/mutations/user/sendVerificationEmail"
 import { UserInfo } from "@/types/user"
-import { TriangleAlertIcon } from "lucide-react"
+import { TriangleAlertIcon, CircleCheckBigIcon } from "lucide-react"
 import { useState } from "react"
 
 interface EmailAlertProps {
@@ -28,56 +27,57 @@ export default function EmailAlert({ user }: EmailAlertProps) {
       }
 
       setMessage("success")
-      toast({
-        title: "Verification Email Sent!",
-        description: "Please check your email to verify your account.",
-        variant: "default",
-      })
     } catch (error) {
       setMessage("failed")
-      toast({
-        title: "Error",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to send verification email. Please try again.",
-        variant: "destructive",
-      })
     } finally {
       setIsSending(false)
     }
   }
 
   return (
-    <Alert size="xl" variant="warning">
-      <TriangleAlertIcon />
-      <AlertTitle>Email Verification Required</AlertTitle>
-      <AlertDescription className="space-y-4">
-        <p>
-          Please verify your email address to continue. We&apos;ll send you a
-          verification link.
-        </p>
-        {message === "success" && (
-          <p className="text-warning text-sm">
-            Verification email sent! Please check your inbox.
-          </p>
-        )}
-        {message === "failed" && (
-          <p className="text-warning text-sm">
-            Failed to send verification email. Please try again later.
-          </p>
-        )}
-      </AlertDescription>
-      {message === null && (
-        <Button
-          variant="link"
-          onClick={handleSendEmail}
-          loading={isSending}
-          className="mt-2"
-        >
-          Send Verification Email
-        </Button>
+    <>
+      {message === "success" && (
+        <Alert size="xl" variant="success">
+          <CircleCheckBigIcon />
+          <AlertTitle className="text-white">Email Verification Sent</AlertTitle>
+          <AlertDescription className="space-y-4">
+            <p className="text-white">
+              Verification email sent to <strong>{user.email}</strong>. Please check your inbox.
+            </p>
+          </AlertDescription>
+        </Alert>
       )}
-    </Alert>
+      {message === "failed" && (
+        <Alert size="xl" variant="warning">
+          <TriangleAlertIcon />
+          <AlertTitle>Email Verification Required</AlertTitle>
+          <AlertDescription className="space-y-4">
+            <p>
+              Failed to send verification email. Please try again later.
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      {message === null && (
+        <Alert size="xl" variant="warning">
+          <TriangleAlertIcon />
+          <AlertTitle>Email Verification Required</AlertTitle>
+          <AlertDescription className="space-y-4">
+            <p>
+              Please verify your email address to continue. We&apos;ll send you a
+              verification link.
+            </p>
+            <Button
+              variant="link"
+              onClick={handleSendEmail}
+              loading={isSending}
+              className="mt-2 text-start pl-0 justify-start w-auto block"
+            >
+              Send Verification Email
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
   )
 }

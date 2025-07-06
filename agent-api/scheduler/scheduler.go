@@ -130,9 +130,7 @@ func (s *Scheduler) syncFirefliesData() {
 	bodyBytes, _ := io.ReadAll(resp.Body)
 	bodyString := string(bodyBytes)
 
-	if resp.StatusCode == 200 {
-		log.Printf("✅ Scheduled Fireflies sync completed successfully")
-	} else {
+	if resp.StatusCode != 200 {
 		log.Printf("❌ Fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }
@@ -166,9 +164,7 @@ func (s *Scheduler) syncHubspotData() {
 	bodyBytes, _ := io.ReadAll(resp.Body)
 	bodyString := string(bodyBytes)
 
-	if resp.StatusCode == 200 {
-		log.Printf("✅ Scheduled HubSpot sync completed successfully")
-	} else {
+	if resp.StatusCode != 200 {
 		log.Printf("❌ HubSpot sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

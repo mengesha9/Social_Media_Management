@@ -14,6 +14,22 @@ import { CRMSyncService } from "./sync/crm-sync-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 
 const router = Router();
+
+// Middleware for parsing Slack form-encoded payloads
+router.use("/slack/interactive", (req, res, next) => {
+  // Slack sends interactive payloads as application/x-www-form-urlencoded
+  // Express urlencoded middleware should handle this, but we ensure it's available
+  if (
+    req.headers["content-type"]?.includes("application/x-www-form-urlencoded")
+  ) {
+    next();
+  } else {
+    res
+      .status(400)
+      .json({ error: "Invalid content type for Slack interactive endpoint" });
+  }
+});
+
 const hubspotService = new HubSpotService();
 const claudeService = new ClaudeService();
 const taskService = new HubSpotTaskService();
@@ -378,26 +394,33 @@ router.get("/tasks/overdue", async (req, res) => {
 router.post("/tasks/:taskId/complete", async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { completedBy } = req.body;
+    const { completedBy = "API User" } = req.body;
 
-    const success = await taskService.markTaskCompleted(taskId);
+    const result = await taskService.handleTaskCompletion(
+      taskId,
+      completedBy,
+      taskNotificationService
+    );
 
-    if (success) {
-      // Send completion notification
-      await taskNotificationService.sendTaskCompletedNotification(
-        "Task", // We'd need to get the actual task title from HubSpot
-        taskId,
-        completedBy
-      );
-
+    if (result.success) {
       res.status(200).json({
         success: true,
         message: "Task marked as completed",
+        data: {
+          taskId,
+          completedBy,
+          taskDetails: result.taskDetails,
+        },
       });
     } else {
       res.status(500).json({
         success: false,
-        error: "Failed to mark task as completed",
+        error: result.error || "Failed to mark task as completed",
+        data: {
+          taskId,
+          completedBy,
+          taskDetails: result.taskDetails,
+        },
       });
     }
   } catch (error) {
@@ -405,6 +428,30 @@ router.post("/tasks/:taskId/complete", async (req, res) => {
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// Handles Slack interactive button clicks for task management, processing Mark Complete actions
+// and updating HubSpot task status with two-way synchronization.
+router.post("/slack/interactive", async (req, res) => {
+  try {
+    // Slack sends the payload as form-encoded under the 'payload' key
+    const payload = JSON.parse(req.body.payload);
+
+    // Delegate to Task Notification service for processing Slack interactions
+    const result =
+      await taskNotificationService.handleSlackTaskCompletion(payload);
+
+    // Return the formatted Slack response
+    res.status(200).json(result.slackResponse);
+  } catch (error) {
+    console.error("❌ Slack interactive endpoint error:", error);
+
+    // Always respond to Slack to avoid timeout
+    res.status(200).json({
+      response_type: "ephemeral",
+      text: "❌ An error occurred processing your request. Please try again.",
     });
   }
 });
