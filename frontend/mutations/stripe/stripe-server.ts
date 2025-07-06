@@ -51,6 +51,7 @@ export const createSubscriptionCheckout = async (
       cancel_url: `${APP_URL}${rejectBase}?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
+      allow_promotion_codes: true,
 
       line_items: [
         {
