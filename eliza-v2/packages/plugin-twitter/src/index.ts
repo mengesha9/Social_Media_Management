@@ -408,16 +408,20 @@ export class TwitterService extends Service {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
-      logger.info('[APPROVE ACTION] Approving action:', action);
       logger.info('[APPROVE ACTION] AGENT ID FROM ACTION:', action.agentId);
       for (const [key, client] of this.clients.entries()) {
-        logger.info('[APPROVE ACTION] AGENT ID FROM RUNTIME:', client.client.runtime.agentId);
+        logger.info(
+          `[APPROVE ACTION] CLIENT ID: ${key}, Action agent id: ${action.agentId}, client agent id: ${client.client.runtime.agentId}`
+        );
+
         if (
           client.post &&
           action.type === 'post' &&
           client.client.runtime.agentId === action.agentId
         ) {
-          logger.info('[APPROVE ACTION] Post client found, approving action:', action);
+          logger.info(
+            `[APPROVE ACTION] Post client found, approving action: ${action.id}, for agent id: ${action.agentId}, client id: ${key}`
+          );
 
           try {
             await client.post.createPost(action.data.postContent);
