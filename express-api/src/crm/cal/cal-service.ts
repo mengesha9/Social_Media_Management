@@ -128,7 +128,6 @@ export class CalService {
 
     if (!hubspotContact) {
       // Step 2: Create new contact in HubSpot
-      console.log(`📧 Creating new HubSpot contact for ${attendeeEmail}`);
 
       const contactData = {
         properties: {
@@ -150,10 +149,6 @@ export class CalService {
     } else {
       // Step 3: Update existing HubSpot contact
       hubspotContactId = hubspotContact.id;
-      console.log(
-        `🔄 Found existing HubSpot contact with ID: ${hubspotContactId}`
-      );
-
       const updateData: any = {};
 
       // Update lifecycle stage based on booking type and status
@@ -183,7 +178,6 @@ export class CalService {
 
       if (Object.keys(updateData).length > 0) {
         await this.hubspotService.updateContact(hubspotContactId, updateData);
-        console.log(`🔄 Updated HubSpot contact with:`, updateData);
       }
     }
 
@@ -249,7 +243,6 @@ export class CalService {
           .set(updateData)
           .where(eq(crmContactsTable.id, contactId));
 
-        console.log(`🔄 Updated local contact with:`, updateData);
       }
     }
 
@@ -291,7 +284,6 @@ export class CalService {
     let result;
     if (existingBooking.length > 0) {
       // Update existing booking
-      console.log(`📝 Updating existing booking ${booking.uid}`);
 
       const updateData: any = {
         ...bookingData,
@@ -314,7 +306,6 @@ export class CalService {
         .returning();
     } else {
       // Create new booking
-      console.log(`✨ Creating new booking ${booking.uid}`);
       [result] = await db
         .insert(calBookingsTable)
         .values(bookingData)

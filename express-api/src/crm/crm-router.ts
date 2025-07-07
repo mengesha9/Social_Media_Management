@@ -102,8 +102,6 @@ router.post("/process-meeting", async (req, res) => {
     const { meetingId, eventType, clientReferenceId, data, ...additionalData } =
       req.body;
 
-    console.log("Full Request Body:", req.body);
-
     // Basic validation
     if (!meetingId || !eventType) {
       console.error("Missing required fields: meetingId or eventType");
@@ -117,25 +115,9 @@ router.post("/process-meeting", async (req, res) => {
 
     // Check if we have the meeting data in the expected format
     if (!data || !data.transcript) {
-      console.warn("⚠️ Webhook received without full meeting data");
-      console.log(
-        "This is typically expected - Fireflies webhook sends notification first, then full data separately"
-      );
-
-      // Log what we received for debugging
-      console.log("Received webhook payload structure:", {
-        meetingId: !!meetingId,
-        eventType: !!eventType,
-        clientReferenceId: !!clientReferenceId,
-        hasData: !!data,
-        dataKeys: data ? Object.keys(data) : null,
-      });
 
       // Try to fetch full meeting data using Fireflies GraphQL API
       if (firefliesService) {
-        console.log(
-          "🔄 Attempting to fetch full meeting data from Fireflies API..."
-        );
         const webhookPayload: FirefliesWebhookPayload = {
           meetingId,
           eventType,
@@ -180,10 +162,6 @@ router.post("/process-meeting", async (req, res) => {
     } else {
       // We already have full data in the webhook
       firefliesData = data;
-      console.log(
-        "🔥 Raw Fireflies data received in webhook:",
-        JSON.stringify(firefliesData, null, 2)
-      );
     }
 
     // Let Claude analyze the meeting to determine if it's internal or external
@@ -193,9 +171,8 @@ router.post("/process-meeting", async (req, res) => {
       console.log(
         "⚠️ Claude analysis failed - treating as external meeting for safety"
       );
-      // Continue with HubSpot processing as fallback
+      // TODO: Continue with HubSpot processing as fallback
     } else {
-      // Check if Claude detected this as internal
       if (claudeAnalysis.flow_stage === "Internal") {
         console.log("🏢 Claude detected internal meeting - sending to Slack");
 
@@ -228,10 +205,6 @@ router.post("/process-meeting", async (req, res) => {
           },
         });
       }
-
-      console.log(
-        "🌐 Claude detected external meeting - processing with HubSpot"
-      );
     }
 
     const hubspotResult = await hubspotService.processFirefliesData(
@@ -240,9 +213,6 @@ router.post("/process-meeting", async (req, res) => {
     );
 
     if (hubspotResult.success) {
-      console.log(
-        `Successfully processed ${hubspotResult.contactCount} contacts and ${hubspotResult.companyCount} companies`
-      );
       return res.status(200).json({
         success: true,
         message: "Meeting data processed successfully",
