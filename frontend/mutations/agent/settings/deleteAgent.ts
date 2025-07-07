@@ -3,6 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, elizaAgentTable, eq } from "@squib/db"
 import { revalidatePath } from "next/cache"
+import deleteAgentHistory from "./deleteAgentHistory"
 
 export default async function deleteAgent(agentId: string) {
   try {
@@ -15,6 +16,7 @@ export default async function deleteAgent(agentId: string) {
     if (!agent) {
       return { error: "Agent not found" }
     }
+    await deleteAgentHistory(agentId)
 
     await db.delete(elizaAgentTable).where(eq(elizaAgentTable.id, agentId))
     return { error: null }

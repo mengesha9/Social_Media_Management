@@ -25,12 +25,12 @@ export default function ActionTypeFilter() {
             onClick={() => {
               setFilters((prev) => ({
                 ...prev,
-                actionType: prev.actionType.includes("posts")
-                  ? prev.actionType.filter((type) => type !== "posts")
-                  : [...prev.actionType, "posts"],
+                actionType: prev.actionType.includes("post")
+                  ? prev.actionType.filter((type) => type !== "post")
+                  : [...prev.actionType, "post"],
               }))
             }}
-            isActive={filters.actionType.includes("posts")}
+            isActive={filters.actionType.includes("post")}
           />
           <ActionTypeToggle
             icon={<MessagesSquareIcon className="size-3.5" />}
@@ -38,12 +38,12 @@ export default function ActionTypeFilter() {
             onClick={() => {
               setFilters((prev) => ({
                 ...prev,
-                actionType: prev.actionType.includes("replies")
-                  ? prev.actionType.filter((type) => type !== "replies")
-                  : [...prev.actionType, "replies"],
+                actionType: prev.actionType.includes("reply")
+                  ? prev.actionType.filter((type) => type !== "reply")
+                  : [...prev.actionType, "reply"],
               }))
             }}
-            isActive={filters.actionType.includes("replies")}
+            isActive={filters.actionType.includes("reply")}
           />
           <ActionTypeToggle
             icon={<HeartIcon className="size-3.5" />}
@@ -51,12 +51,12 @@ export default function ActionTypeFilter() {
             onClick={() => {
               setFilters((prev) => ({
                 ...prev,
-                actionType: prev.actionType.includes("likes")
-                  ? prev.actionType.filter((type) => type !== "likes")
-                  : [...prev.actionType, "likes"],
+                actionType: prev.actionType.includes("like")
+                  ? prev.actionType.filter((type) => type !== "like")
+                  : [...prev.actionType, "like"],
               }))
             }}
-            isActive={filters.actionType.includes("likes")}
+            isActive={filters.actionType.includes("like")}
           />
           <ActionTypeToggle
             icon={<RepeatIcon className="size-3.5" />}
@@ -64,12 +64,12 @@ export default function ActionTypeFilter() {
             onClick={() => {
               setFilters((prev) => ({
                 ...prev,
-                actionType: prev.actionType.includes("reposts")
-                  ? prev.actionType.filter((type) => type !== "reposts")
-                  : [...prev.actionType, "reposts"],
+                actionType: prev.actionType.includes("repost")
+                  ? prev.actionType.filter((type) => type !== "repost")
+                  : [...prev.actionType, "repost"],
               }))
             }}
-            isActive={filters.actionType.includes("reposts")}
+            isActive={filters.actionType.includes("repost")}
           />
           <ActionTypeToggle
             icon={<MessageSquareQuoteIcon className="size-3.5" />}
@@ -77,12 +77,12 @@ export default function ActionTypeFilter() {
             onClick={() => {
               setFilters((prev) => ({
                 ...prev,
-                actionType: prev.actionType.includes("quotes")
-                  ? prev.actionType.filter((type) => type !== "quotes")
-                  : [...prev.actionType, "quotes"],
+                actionType: prev.actionType.includes("quote")
+                  ? prev.actionType.filter((type) => type !== "quote")
+                  : [...prev.actionType, "quote"],
               }))
             }}
-            isActive={filters.actionType.includes("quotes")}
+            isActive={filters.actionType.includes("quote")}
           />
         </div>
       </div>

@@ -63,6 +63,7 @@ export default async function registerUser(
           pending_access: 0,
           onboard_complete: false,
           isRegistered,
+          we_verified_email: false,
         },
       },
     })

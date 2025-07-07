@@ -104,7 +104,7 @@ export async function middleware(request: NextRequest) {
   } else {
     if (
       user.data.user?.email?.endsWith("@heysquib.com") &&
-      user.data.user?.user_metadata?.email_verified === true
+      user.data.user?.user_metadata?.we_verified_email === true
     ) {
       fullLog("Admin user, letting through", request)
       return response

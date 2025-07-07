@@ -112,25 +112,25 @@ export default function FeedItemFooter({
             </p>
           </TooltipContent>
         </Tooltip>
-        {action.type === "post" ||
+        {(action.type === "post" ||
           action.type === "reply" ||
-          (action.type === "quote" && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div>
-                  <Button variant="ghost" size="icon-sm" disabled>
-                    <SquarePenIcon />
-                  </Button>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent variant="outline">
-                <p>
-                  This agent is not running. Please start the agent to edit
-                  actions.
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          ))}
+          action.type === "quote") && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button variant="ghost" size="icon-sm" disabled>
+                  <SquarePenIcon />
+                </Button>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent variant="outline">
+              <p>
+                This agent is not running. Please start the agent to edit
+                actions.
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </div>
     )
   }
