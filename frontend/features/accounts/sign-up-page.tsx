@@ -99,7 +99,7 @@ export default function SignUpPage() {
       fullName: "",
       email: "",
       password: "",
-      termsAccepted: false,
+      termsAndPrivacyAccepted: false,
     },
   })
 
@@ -195,7 +195,7 @@ export default function SignUpPage() {
           />
           <FormField
             control={form.control}
-            name="termsAccepted"
+            name="termsAndPrivacyAccepted"
             render={({ field }) => (
               <FormItem className="flex flex-row items-start space-y-0 space-x-2">
                 <FormControl>

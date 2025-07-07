@@ -15,7 +15,7 @@ export const signUpSchema = z.object({
   fullName: z.string().min(2, { message: "Name required" }),
   email: z.string().email({ message: "Email address required" }),
   password: passwordSchema,
-  termsAccepted: z.boolean().refine((val) => val === true, {
+  termsAndPrivacyAccepted: z.boolean().refine((val) => val === true, {
     message:
       "Please accept the terms of service and privacy policy to create an account and use Persona by Squib.",
   }),
