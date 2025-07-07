@@ -408,8 +408,21 @@ export class TwitterService extends Service {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
+      logger.info('[APPROVE ACTION] AGENT ID FROM ACTION:', action.agentId);
       for (const [key, client] of this.clients.entries()) {
-        if (client.post && action.type === 'post') {
+        logger.info(
+          `[APPROVE ACTION] CLIENT ID: ${key}, Action agent id: ${action.agentId}, client agent id: ${client?.client?.runtime?.agentId || 'No runtime id'}`
+        );
+
+        if (
+          client.post &&
+          action.type === 'post' &&
+          client.client.runtime.agentId === action.agentId
+        ) {
+          logger.info(
+            `[APPROVE ACTION] Post client found, approving action: ${action.id}, for agent id: ${action.agentId}, client id: ${key}`
+          );
+
           try {
             await client.post.createPost(action.data.postContent);
 
@@ -442,7 +455,11 @@ export class TwitterService extends Service {
               error: error.message,
             };
           }
-        } else if (client.timeline && action.type === 'like') {
+        } else if (
+          client.timeline &&
+          action.type === 'like' &&
+          client.client.runtime.agentId === action.agentId
+        ) {
           try {
             const { error } = await client.timeline.likeTweet(action.data.tweet);
 
@@ -480,7 +497,11 @@ export class TwitterService extends Service {
               error: error.message,
             };
           }
-        } else if (client.timeline && action.type === 'reply') {
+        } else if (
+          client.timeline &&
+          action.type === 'reply' &&
+          client.client.runtime.agentId === action.agentId
+        ) {
           try {
             await client.timeline.replyToTweet(action.data.tweet, action.data.replyContent);
 
@@ -515,7 +536,11 @@ export class TwitterService extends Service {
               error: error.message,
             };
           }
-        } else if (client.timeline && action.type === 'quote') {
+        } else if (
+          client.timeline &&
+          action.type === 'quote' &&
+          client.client.runtime.agentId === action.agentId
+        ) {
           try {
             await client.timeline.quoteTweet(action.data.tweet, action.data.quoteContent);
 
@@ -549,7 +574,11 @@ export class TwitterService extends Service {
               error: error.message,
             };
           }
-        } else if (client.timeline && action.type === 'repost') {
+        } else if (
+          client.timeline &&
+          action.type === 'repost' &&
+          client.client.runtime.agentId === action.agentId
+        ) {
           try {
             const { error } = await client.timeline.repostTweet(action.data.tweet);
 

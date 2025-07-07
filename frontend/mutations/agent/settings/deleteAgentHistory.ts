@@ -5,13 +5,16 @@ import {
   db,
   elizaCacheTable,
   elizaComponentTable,
+  elizaEmbeddingTable,
   elizaEntityTable,
+  elizaLogTable,
   elizaMemoryTable,
   elizaParticipantTable,
   elizaRelationshipTable,
   elizaRoomTable,
   elizaWorldTable,
   eq,
+  inArray,
 } from "@squib/db"
 
 export default async function deleteAgentHistory(agentId: string) {
@@ -28,6 +31,28 @@ export default async function deleteAgentHistory(agentId: string) {
 
     // do in a transaction
     await db.transaction(async (tx) => {
+      const memoryIds = await tx
+        .select({ id: elizaMemoryTable.id })
+        .from(elizaMemoryTable)
+        .where(eq(elizaMemoryTable.agentId, agentId))
+      await tx.delete(elizaEmbeddingTable).where(
+        inArray(
+          elizaEmbeddingTable.memoryId,
+          memoryIds.map((m) => m.id)
+        )
+      )
+
+      const entityIds = await tx
+        .select({ id: elizaEntityTable.id })
+        .from(elizaEntityTable)
+        .where(eq(elizaEntityTable.agentId, agentId))
+      await tx.delete(elizaLogTable).where(
+        inArray(
+          elizaLogTable.entityId,
+          entityIds.map((e) => e.id)
+        )
+      )
+
       await tx
         .delete(elizaCacheTable)
         .where(eq(elizaCacheTable.agentId, agentId))

@@ -50,16 +50,18 @@ const content: {
       <>
         To use HeySquib, you must be at least 18 years old and legally capable
         of entering into a binding agreement. By using the Service, you
-        represent that you meet these requirements. You may create an account
-        and build AI agents for free. Deploying an agent (making it live)
-        requires a paid subscription plan. Users on the free plan cannot
-        reverse-engineer, modify, or attempt to bypass any restrictions,
-        including payment systems, deployment limitations, or internal software
-        protections. Any attempt to circumvent our platform&apos;s controls may
-        result in account suspension or legal action. You are responsible for
-        safeguarding your account credentials. You must notify HeySquib
-        immediately if you suspect unauthorized access. We reserve the right to
-        suspend or terminate accounts suspected of compromise or misuse.
+        represent that you meet these requirements. By creating an account on
+        our platform, you acknowledge and agree to a non-binding 12-month
+        commitment to work with HeySquib, Inc. This commitment is not legally
+        enforceable and you may cancel your subscription at any time for any
+        reason. Users cannot reverse-engineer, modify, or attempt to bypass any
+        restrictions, including payment systems, deployment limitations, or
+        internal software protections. Any attempt to circumvent our
+        platform&apos;s controls may result in account suspension or legal
+        action. You are responsible for safeguarding your account credentials.
+        You must notify HeySquib immediately if you suspect unauthorized access.
+        We reserve the right to suspend or terminate accounts suspected of
+        compromise or misuse.
       </>
     ),
   },
@@ -496,16 +498,20 @@ const TermsPage = () => {
   return (
     <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-6 px-4 pt-16 pb-20 lg:pt-24">
       <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-medium text-gray-950">Terms of Service</h1>
-        <p className="text-sm text-gray-500">Last updated: March 20, 2025</p>
-        <p className="text-sm text-gray-500">Version 1.0.0</p>
+        <h1 className="text-foreground text-3xl font-medium">
+          Terms of Service
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          Last updated: March 20, 2025
+        </p>
+        <p className="text-muted-foreground text-sm">Version 1.0.0</p>
       </div>
 
       <div className="flex flex-row gap-8">
         <div className="relative hidden w-1/4 flex-col lg:flex">
           <div className="sticky top-0 left-0 -mt-32 flex h-fit w-full flex-col gap-4 pt-32">
             <div className="flex flex-row">
-              <div className="h-full w-px bg-gray-200" />
+              <div className="bg-border h-full w-px" />
               <ul className="-ml-[1px] flex flex-col gap-4">
                 {content.map((item, index) => {
                   const section = `${item.sectionId}.${item.subSectionId}`
@@ -515,8 +521,8 @@ const TermsPage = () => {
                       key={index}
                       className={`cursor-pointer border-l pl-4 text-sm ${
                         activeSection === section
-                          ? "border-gray-500 font-medium text-gray-600"
-                          : "border-transparent text-gray-600"
+                          ? "border-muted-foreground text-muted-foreground font-medium"
+                          : "text-muted-foreground border-transparent"
                       }`}
                     >
                       <Link
@@ -550,9 +556,9 @@ const TermsPage = () => {
                   className="absolute -top-64 left-0"
                 />
                 <div id={`section-content-${section}`} className="h-fit w-fit">
-                  <h2 className="relative text-lg font-medium text-gray-950">
+                  <h2 className="text-foreground relative text-lg font-medium">
                     <motion.div
-                      className={`absolute top-0 left-0 h-full w-full bg-[#9153C5]`}
+                      className={`bg-primary absolute top-0 left-0 h-full w-full`}
                       initial={{ opacity: 0 }}
                       animate={{
                         opacity: highlightedSection === section ? [0.2, 0] : 0,
@@ -572,21 +578,21 @@ const TermsPage = () => {
                   </h2>
                 </div>
                 {item.content && (
-                  <p className="text-sm text-gray-800 md:text-base">
+                  <p className="text-foreground-secondary text-sm md:text-base">
                     {item.content}
                   </p>
                 )}
               </div>
             )
           })}
-          <div className="mt-8 flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <h2 className="relative text-lg font-medium text-gray-950">
+          <div className="border-border bg-card mt-8 flex flex-col gap-2 rounded-lg border p-4 shadow-sm">
+            <h2 className="text-foreground relative text-lg font-medium">
               Contact Us
             </h2>
-            <p className="text-sm text-gray-800 md:text-base">
+            <p className="text-foreground-secondary text-sm md:text-base">
               For privacy-related questions or to exercise your rights, you can
               reach us at{" "}
-              <span className="font-medium text-[#9153C5]">
+              <span className="text-primary font-medium">
                 info@heysquib.com
               </span>
               . Please include &quot;Terms of Service&quot; in your subject line
@@ -594,10 +600,10 @@ const TermsPage = () => {
               concerns and ensuring transparency in data management.
             </p>
             <div className="mt-4 flex flex-col gap-1">
-              <p className="text-sm font-medium text-gray-900 md:text-base">
+              <p className="text-foreground text-sm font-medium md:text-base">
                 HeySquib, Inc.
               </p>
-              <p className="text-sm font-medium text-[#9153C5] md:text-base">
+              <p className="text-primary text-sm font-medium md:text-base">
                 info@heysquib.com
               </p>
             </div>

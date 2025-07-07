@@ -494,6 +494,7 @@ export function agentRouter(
     }
 
     try {
+      logger.info('[APPROVE ACTION] Getting action id from database:', actionID);
       const action = await dbSquib.query.actionsTable.findFirst({
         where: eq(actionsTable.id, actionID),
       });
@@ -509,10 +510,24 @@ export function agentRouter(
         });
         return;
       }
+      logger.info('[APPROVE ACTION] Action agentid we got from database:', action.agentId);
 
       // get the runtime for the agent
       const agentId = validateUuid(action.agentId);
+      logger.info('[APPROVE ACTION] Agent id we got from database:', agentId);
       const runtime = agents.get(agentId);
+      if (!runtime) {
+        logger.error('[APPROVE ACTION] Runtime not found');
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Runtime not found',
+          },
+        });
+        return;
+      }
+      logger.info('[APPROVE ACTION] Runtime we got from agents:', runtime.character.id);
       const twitterService = runtime?.getService('twitter') as TwitterService;
 
       if (!twitterService) {
@@ -528,6 +543,8 @@ export function agentRouter(
       }
 
       const { success, error } = await twitterService.approveAction(action);
+      logger.info('[APPROVE ACTION] Success we got from twitter service:', success);
+      logger.info('[APPROVE ACTION] Error we got from twitter service:', error);
 
       if (!success) {
         logger.error('[APPROVE ACTION] Error approving action:', error);

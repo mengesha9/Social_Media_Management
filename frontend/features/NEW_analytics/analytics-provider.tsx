@@ -10,7 +10,6 @@ import {
   useState,
 } from "react"
 import {
-  constructFilterString,
   parseSupabaseErrorPayload,
   parseSupabasePayload,
   RealtimeErrorPayload,
@@ -21,7 +20,7 @@ import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 
 export type AgentActionFilters = {
-  actionType: ("posts" | "replies" | "likes" | "reposts" | "quotes")[]
+  actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
   approvalState: ("approved" | "rejected" | "pending" | "scheduled")[]
   startDate: Date | undefined
   endDate: Date | undefined
@@ -118,7 +117,7 @@ export default function AnalyticsProvider({
     pendingCount: undefined,
   })
   const [filters, setFilters] = useState<AgentActionFilters>({
-    actionType: ["posts", "replies", "likes", "reposts", "quotes"],
+    actionType: ["post", "reply", "like", "repost", "quote"],
     approvalState: ["approved", "scheduled", "pending"],
     startDate: undefined,
     endDate: undefined,
@@ -143,6 +142,25 @@ export default function AnalyticsProvider({
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parseSupabasePayload(payload)
+
+    // check if it fits our current filters
+    if (filters.actionType.length > 0) {
+      if (!filters.actionType.includes(parsedPayload.type)) {
+        return
+      }
+    }
+    if (filters.approvalState.length > 0) {
+      if (!filters.approvalState.includes(parsedPayload.status)) {
+        return
+      }
+    }
+    if (filters.startDate && parsedPayload.createdAt < filters.startDate) {
+      return
+    }
+    if (filters.endDate && parsedPayload.createdAt > filters.endDate) {
+      return
+    }
+
     setActions((prev) => {
       const newActions = [parsedPayload, ...prev]
       if (newActions.length > 100) {
@@ -213,7 +231,7 @@ export default function AnalyticsProvider({
           event: "INSERT",
           schema: "public",
           table: "actions",
-          filter: constructFilterString(agentInfo.id, filters),
+          filter: `agent_id=eq.${agentInfo.id}`,
         },
         (payload: RealtimePayload) => handleRealtimeInsert(payload)
       )
@@ -224,7 +242,7 @@ export default function AnalyticsProvider({
           event: "UPDATE",
           schema: "public",
           table: "actions",
-          filter: constructFilterString(agentInfo.id, filters),
+          filter: `agent_id=eq.${agentInfo.id}`,
         },
         (payload: RealtimePayload) => handleRealtimeUpdate(payload)
       )
