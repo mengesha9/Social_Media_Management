@@ -52,9 +52,6 @@ class TaskNotificationService {
     };
 
     try {
-      console.log(
-        `🔍 Sending to Slack webhook: ${webhookUrl.substring(0, 50)}...`
-      );
 
       const response = await fetch(webhookUrl, {
         method: "POST",
@@ -103,8 +100,6 @@ class TaskNotificationService {
   // returning delivery success status.
   async sendTaskReminder(taskData: TaskScheduleData): Promise<boolean> {
     try {
-      console.log("🔔 Generating email for task reminder...");
-
       // Generate email using Claude
       const emailResult = await this.emailGenerator.generateEmailForTask({
         taskData,
@@ -246,9 +241,6 @@ class TaskNotificationService {
       icon_emoji: isOverdue ? ":warning:" : ":email:",
     };
 
-    console.log(
-      `🔍 Sending email notification for task: ${taskData.title}${overdueStatus ? ` - ${overdueStatus}` : ""}`
-    );
     return await this.sendSlackMessage(message);
   }
 
@@ -515,10 +507,6 @@ class TaskNotificationService {
       if (action.action_id === "mark_task_complete") {
         const taskId = action.value;
         const completedBy = user.real_name || user.name;
-
-        console.log(
-          `📋 Slack user ${user.name} clicked Mark Complete for task ${taskId}`
-        );
 
         // Use the comprehensive task completion handler from HubSpot service
         const result = await this.hubspotTaskService.handleTaskCompletion(

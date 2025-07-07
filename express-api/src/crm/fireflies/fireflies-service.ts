@@ -137,9 +137,6 @@ export class FirefliesGraphQLService {
   async processWebhookNotification(
     webhookPayload: FirefliesWebhookPayload
   ): Promise<FirefliesData | null> {
-    console.log("📋 Processing Fireflies webhook notification");
-    console.log("Meeting ID:", webhookPayload.meetingId);
-    console.log("Event Type:", webhookPayload.eventType);
 
     // Only process transcription completed events
     if (webhookPayload.eventType !== "Transcription completed") {
@@ -154,9 +151,7 @@ export class FirefliesGraphQLService {
     if (webhookPayload.data?.transcript) {
       return webhookPayload.data as FirefliesData;
     }
-
-    // Fetch full meeting data using GraphQL API
-    console.log("🔄 Webhook notification only - fetching full data from API");
+    
     return await this.fetchMeetingData(webhookPayload.meetingId);
   }
 }

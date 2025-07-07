@@ -370,13 +370,6 @@ class HubSpotService {
       company = this.extractCompanyFromEmailDomain(email);
     }
 
-    // Log Claude's from_where detection
-    if (from_where) {
-      console.log(`🎯 Claude detected source for ${email}: ${from_where}`);
-    } else {
-      console.log(`🤷 Claude could not determine source for ${email}`);
-    }
-
     const contactData: HubSpotContact = {
       properties: {
         email: email,
@@ -498,7 +491,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
 
     for (const email of emails) {
       try {
-        console.log(`Processing contact: ${email}`);
 
         const claudeParticipant = this.findClaudeParticipantByEmail(
           email,
@@ -519,24 +511,13 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
 
         if (!contact) {
           // Create new contact with Claude data
-          console.log(`Contact ${email} not found, creating new contact`);
           const newContactData = this.createContactFromEmail(
             email,
             firefliesData,
             claudeData
           );
           contact = await this.createContact(newContactData);
-          console.log(
-            `Created new contact with ID: ${contact.id} using Claude data:`,
-            {
-              firstname: newContactData.properties.firstname,
-              lastname: newContactData.properties.lastname,
-              lifecyclestage: newContactData.properties.lifecyclestage,
-            }
-          );
         } else {
-          console.log(`Found existing contact with ID: ${contact.id}`);
-
           // Update existing contact with Claude data if available
           if (claudeParticipant && claudeData?.flow_stage) {
             const updateData: Partial<HubSpotContact["properties"]> = {};
@@ -576,10 +557,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
 
             if (Object.keys(updateData).length > 0) {
               await this.updateContact(contact.id, updateData);
-              console.log(
-                `Updated contact ${email} with Claude data:`,
-                updateData
-              );
             }
           }
         }
@@ -590,9 +567,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
             await this.associateContactWithCompany(
               contact.id,
               companyId.toString()
-            );
-            console.log(
-              `Associated contact ${email} with company ${companyId}`
             );
           } catch (error) {
             console.warn(`Could not associate contact with company:`, error);
@@ -606,7 +580,6 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           claudeData
         );
         await this.addNoteToContact(contact.id, noteContent);
-        console.log(`Added meeting note to contact ${email}`);
 
         processedContacts.push(email);
         processedContactIds.push(contact.id);
