@@ -49,30 +49,10 @@ export async function GET(request: NextRequest) {
     const whereConditions: SQL[] = [eq(actionsTable.agentId, agentId)]
 
     if (actionType) {
-      const actionTypeList = actionType.split(",")
-      // Map frontend action types to database enum values
-      const mappedActionTypes = actionTypeList.map((type) => {
-        switch (type) {
-          case "posts":
-            return "post"
-          case "replies":
-            return "reply"
-          case "likes":
-            return "like"
-          case "reposts":
-            return "repost"
-          case "quotes":
-            return "quote"
-          default:
-            return type
-        }
-      })
-      whereConditions.push(
-        inArray(
-          actionsTable.type,
-          mappedActionTypes as (typeof actionTypeEnum.enumValues)[number][]
-        )
-      )
+      const actionTypeList = actionType.split(
+        ","
+      ) as (typeof actionTypeEnum.enumValues)[number][]
+      whereConditions.push(inArray(actionsTable.type, actionTypeList))
     }
 
     if (approvalState) {
