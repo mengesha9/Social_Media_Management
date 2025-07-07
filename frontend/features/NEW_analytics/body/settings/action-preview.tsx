@@ -125,10 +125,10 @@ const ActionPreviewItem = memo(
       <tr>
         <td>{icon}</td>
         <td>
-          {value}-{minPerDay}
+          {minPerDay}-{value}
         </td>
         <td>
-          {timeMax}-{timeMin} {unit}
+          {timeMin}-{timeMax} {unit}
         </td>
         <td>
           {behavior === "auto" && (
