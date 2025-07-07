@@ -16,11 +16,16 @@ export default async function deleteAgent(agentId: string) {
     if (!agent) {
       return { error: "Agent not found" }
     }
-    await deleteAgentHistory(agentId)
+    const { error: historyError } = await deleteAgentHistory(agentId)
+    if (historyError) {
+      console.error(historyError)
+      return { error: historyError }
+    }
 
     await db.delete(elizaAgentTable).where(eq(elizaAgentTable.id, agentId))
     return { error: null }
   } catch (error) {
+    console.error(error)
     return { error: "Could not delete agent" }
   } finally {
     revalidatePath("/dashboard/agents")

@@ -7,6 +7,7 @@ import {
   elizaComponentTable,
   elizaEmbeddingTable,
   elizaEntityTable,
+  elizaLogTable,
   elizaMemoryTable,
   elizaParticipantTable,
   elizaRelationshipTable,
@@ -38,6 +39,17 @@ export default async function deleteAgentHistory(agentId: string) {
         inArray(
           elizaEmbeddingTable.memoryId,
           memoryIds.map((m) => m.id)
+        )
+      )
+
+      const entityIds = await tx
+        .select({ id: elizaEntityTable.id })
+        .from(elizaEntityTable)
+        .where(eq(elizaEntityTable.agentId, agentId))
+      await tx.delete(elizaLogTable).where(
+        inArray(
+          elizaLogTable.entityId,
+          entityIds.map((e) => e.id)
         )
       )
 
