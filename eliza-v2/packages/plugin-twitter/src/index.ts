@@ -411,7 +411,7 @@ export class TwitterService extends Service {
       logger.info('[APPROVE ACTION] AGENT ID FROM ACTION:', action.agentId);
       for (const [key, client] of this.clients.entries()) {
         logger.info(
-          `[APPROVE ACTION] CLIENT ID: ${key}, Action agent id: ${action.agentId}, client agent id: ${client.client.runtime.agentId}`
+          `[APPROVE ACTION] CLIENT ID: ${key}, Action agent id: ${action.agentId}, client agent id: ${client?.client?.runtime?.agentId || 'No runtime id'}`
         );
 
         if (

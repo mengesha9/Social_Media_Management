@@ -516,12 +516,19 @@ export function agentRouter(
       const agentId = validateUuid(action.agentId);
       logger.info('[APPROVE ACTION] Agent id we got from database:', agentId);
       const runtime = agents.get(agentId);
-      logger.info('[APPROVE ACTION] Runtime we got from agents:', runtime?.character.id);
+      if (!runtime) {
+        logger.error('[APPROVE ACTION] Runtime not found');
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Runtime not found',
+          },
+        });
+        return;
+      }
+      logger.info('[APPROVE ACTION] Runtime we got from agents:', runtime.character.id);
       const twitterService = runtime?.getService('twitter') as TwitterService;
-      logger.info(
-        '[APPROVE ACTION] Twitter service we got from runtime:',
-        twitterService?.client.username
-      );
 
       if (!twitterService) {
         logger.error('[APPROVE ACTION] Twitter service not found');
