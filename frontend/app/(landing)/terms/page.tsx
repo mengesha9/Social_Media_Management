@@ -50,16 +50,18 @@ const content: {
       <>
         To use HeySquib, you must be at least 18 years old and legally capable
         of entering into a binding agreement. By using the Service, you
-        represent that you meet these requirements. You may create an account
-        and build AI agents for free. Deploying an agent (making it live)
-        requires a paid subscription plan. Users on the free plan cannot
-        reverse-engineer, modify, or attempt to bypass any restrictions,
-        including payment systems, deployment limitations, or internal software
-        protections. Any attempt to circumvent our platform&apos;s controls may
-        result in account suspension or legal action. You are responsible for
-        safeguarding your account credentials. You must notify HeySquib
-        immediately if you suspect unauthorized access. We reserve the right to
-        suspend or terminate accounts suspected of compromise or misuse.
+        represent that you meet these requirements. By creating an account on
+        our platform, you acknowledge and agree to a non-binding 12-month
+        commitment to work with HeySquib, Inc. This commitment is not legally
+        enforceable and you may cancel your subscription at any time for any
+        reason. Users cannot reverse-engineer, modify, or attempt to bypass any
+        restrictions, including payment systems, deployment limitations, or
+        internal software protections. Any attempt to circumvent our
+        platform&apos;s controls may result in account suspension or legal
+        action. You are responsible for safeguarding your account credentials.
+        You must notify HeySquib immediately if you suspect unauthorized access.
+        We reserve the right to suspend or terminate accounts suspected of
+        compromise or misuse.
       </>
     ),
   },

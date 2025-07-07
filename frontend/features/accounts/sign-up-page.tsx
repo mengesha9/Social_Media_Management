@@ -12,6 +12,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
@@ -98,6 +99,7 @@ export default function SignUpPage() {
       fullName: "",
       email: "",
       password: "",
+      termsAndPrivacyAccepted: false,
     },
   })
 
@@ -187,6 +189,34 @@ export default function SignUpPage() {
                       condition={check.validator(password)}
                     />
                   ))}
+                </div>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="termsAndPrivacyAccepted"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-y-0 space-x-2">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <div className="space-y-1 leading-none">
+                  <label className="text-muted-foreground text-sm font-normal">
+                    I agree to the{" "}
+                    <a href="/terms" className="text-primary hover:underline">
+                      Terms of Service
+                    </a>{" "}
+                    and{" "}
+                    <a href="/privacy" className="text-primary hover:underline">
+                      Privacy Policy
+                    </a>
+                    .
+                  </label>
+                  <FormMessage />
                 </div>
               </FormItem>
             )}
