@@ -21,6 +21,7 @@ export type SupabaseUserMetadata = {
   phone_verified: boolean
   onboard_complete: boolean
   stripe_customer_id: string
+  we_verified_email: boolean
 }
 
 // for users that existed before we added this to the db, we will remove this later once all users have preferences
