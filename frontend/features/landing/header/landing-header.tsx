@@ -144,10 +144,10 @@ const SectionHeader: React.FC = () => {
               <Button
                 variant="secondary"
                 size="default"
-                className="bg-accent-background hover:bg-accent col-span-2 border"
+                className="bg-accent-background hover:bg-accent col-span-2 border transition-colors duration-100"
                 onClick={() => router.push("/contact")}
               >
-                Get in touch <ArrowRightIcon />
+                Get in Touch <ArrowRightIcon />
               </Button>
             </div>
           </motion.div>
