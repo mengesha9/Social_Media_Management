@@ -189,34 +189,41 @@ export default function SignUpPage() {
                       condition={check.validator(password)}
                     />
                   ))}
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="termsAndPrivacyAccepted"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-2">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
+                  <FormField
+                    control={form.control}
+                    name="termsAndPrivacyAccepted"
+                    render={({ field }) => (
+                      <FormItem className="flex items-start gap-1.5">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-white size-4"
+                          />
+                        </FormControl>
+                        <div className="flex flex-col">
+                          <label className="text-muted-foreground text-sm font-normal">
+                            I agree to the{" "}
+                            <a
+                              href="/terms"
+                              className="text-primary hover:underline"
+                            >
+                              Terms of Service
+                            </a>{" "}
+                            and{" "}
+                            <a
+                              href="/privacy"
+                              className="text-primary hover:underline"
+                            >
+                              Privacy Policy
+                            </a>
+                            .
+                          </label>
+                          <FormMessage />
+                        </div>
+                      </FormItem>
+                    )}
                   />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <label className="text-muted-foreground text-sm font-normal">
-                    I agree to the{" "}
-                    <a href="/terms" className="text-primary hover:underline">
-                      Terms of Service
-                    </a>{" "}
-                    and{" "}
-                    <a href="/privacy" className="text-primary hover:underline">
-                      Privacy Policy
-                    </a>
-                    .
-                  </label>
-                  <FormMessage />
                 </div>
               </FormItem>
             )}
