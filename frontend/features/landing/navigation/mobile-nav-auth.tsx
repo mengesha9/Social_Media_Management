@@ -57,7 +57,7 @@ function MobileNavAuthLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        className="py-2 shadow-sm hover:shadow-md"
+        className="!text-white py-2 shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"
       >

@@ -51,7 +51,7 @@ Our team will be in touch every step of the way. You'll also be invited to a ded
 ## Questions?
 
 If you have any questions before signing up, feel free to reach out:  
-[founders@heysquib.com](mailto:founders@heysquib.com) or DM one of us on X or LinkedIn.
+[founders@heysquib.com](mailto:founders@heysquib.com) or DM us on X or LinkedIn.
 
 ---
 

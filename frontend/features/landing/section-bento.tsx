@@ -143,7 +143,7 @@ const Content0 = React.memo(() => {
                 </div>
               </span>
               <span className="text-xs font-medium text-nowrap">
-                Social Agents
+                Discord Agent
               </span>
             </span>
           </kbd>

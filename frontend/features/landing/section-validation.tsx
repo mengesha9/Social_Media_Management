@@ -33,10 +33,10 @@ const SectionValidation = () => {
         {/* Third Section - Only visible on larger screens */}
         <div className="hidden flex-shrink-0 flex-col items-center text-center sm:flex">
           <span className="text-sm font-bold whitespace-nowrap sm:text-xl md:text-2xl lg:text-3xl">
-            6 to 1,600 followers
+            6 to 1,600 Followers
           </span>
           <span className="text-sm font-bold whitespace-nowrap sm:text-xl md:text-2xl lg:text-3xl">
-            in three weeks
+            in Three Weeks
           </span>
         </div>
       </div>

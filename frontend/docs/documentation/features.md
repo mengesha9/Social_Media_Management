@@ -14,7 +14,7 @@ The driving force behind our digital personas is the proprietary Sigma V2 Engine
 
 #### Development Process
 
-Over a 4-week cycle, we meticulously build, ideate, and test each digital twin. This process guarantees that your persona is finely tuned to represent your brand authentically and effectively.
+During our onboarding process, we meticulously build, ideate, and test each digital twin. This process guarantees that your persona is finely tuned to represent your brand authentically and effectively.
 
 #### Proprietary Technology
 

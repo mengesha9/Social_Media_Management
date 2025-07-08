@@ -50,7 +50,7 @@ At the heart of Persona by Squib is the Sigma V2 Engine, our proprietary technol
 
 ## How the Process Works
 
-**2-4 Week Onboarding Flow:**  
+**Simple Onboarding Flow:**  
 1️⃣ **Demo Call** → Live examples & use cases  
 2️⃣ **Brand & Voice Interview** → Map your personality, tone, and business goals  
 3️⃣ **Competitor Analysis** → Identify and analyze your top competitors' social strategies  
@@ -66,8 +66,8 @@ Includes:
 - Dedicated onboarding and support
 - Access to analytics dashboard
 - Competitor intelligence and mirroring
-- 1:1 Slack channel with founders (early cohort)
-- Early adopter discount for Cohort 1
+- 1:1 Slack channel with founding team (early cohort)
+- Early adopter discount for first Cohort
 
 ## Differentiators
 
@@ -82,17 +82,17 @@ Includes:
 
 ## Roadmap
 
-✅ Twitter
+- [x] Twitter
 
-🚀 AI Image & Video generation (Q3 2025)
+- [ ] LinkedIn (Q3 2025)
 
-🚀 LinkedIn (Q3 2025)
+- [ ] Image & Video generation (Q3 2025)
 
-🚀 Instagram (Q4 2025)
+- [ ] Instagram (Q4 2025)
 
-🚀 Discord & Telegram
+- [ ] Discord & Telegram & Reddit
 
-🚀 Predictive marketing simulation
+- [ ] Predictive marketing simulation
 
 ---
 

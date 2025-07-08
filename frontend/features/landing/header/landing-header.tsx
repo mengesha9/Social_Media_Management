@@ -61,46 +61,28 @@ const SectionHeader: React.FC = () => {
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
-        <motion.div
-          initial={{ scaleX: 1 }}
-          animate={isHovered ? { scaleX: 1.08 } : { scaleX: 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className="flex w-full justify-start sm:justify-center"
-        >
-          <Link href="/accounts/sign-up" passHref>
-            <Button
-              variant="outline"
-              size="default"
-              className="hover:bg-background group relative z-10 cursor-pointer overflow-hidden text-sm hover:shadow-md sm:text-base"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
+        <Link href="/accounts/sign-up" passHref>
+          <Button
+            variant="outline"
+            size="default"
+            className="hover:bg-background group relative z-10 cursor-pointer overflow-hidden text-sm hover:shadow-md sm:text-base"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <span
+              className={`flex w-full items-center transition-all duration-200 ${isHovered ? "justify-start" : "justify-center"}`}
             >
-              <span
-                className={`flex w-full items-center transition-all duration-200 ${isHovered ? "justify-start" : "justify-center"}`}
-              >
-                <span className="pulsing-circle mr-2 h-4 w-4"></span>
-                {textContent.shimmerButton}
-                {isHovered && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -8 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                    className="ml-2 flex items-center"
-                  >
-                    <ArrowRightIcon className="h-4 w-4" />
-                  </motion.span>
-                )}
-              </span>
-              <BorderBeam
-                duration={3}
-                size={40}
-                colorFrom="#9153c5"
-                colorTo="#ff8904"
-              />
-            </Button>
-          </Link>
-        </motion.div>
+              <span className="pulsing-circle mr-2 h-4 w-4"></span>
+              {textContent.shimmerButton}
+            </span>
+            <BorderBeam
+              duration={3}
+              size={40}
+              colorFrom="#9153c5"
+              colorTo="#ff8904"
+            />
+          </Button>
+        </Link>
 
         {/* main title + rotating */}
         <Header
@@ -146,9 +128,9 @@ const SectionHeader: React.FC = () => {
           >
             <div className="mt-6 grid max-w-sm grid-cols-5 gap-3 sm:mt-0 sm:flex">
               <Button
-                variant="primary"
+                variant="primary-dark"
                 size="default"
-                className="col-span-3 text-black"
+                className="col-span-3 text-white"
                 onClick={() => router.push("/accounts/sign-up")}
               >
                 <TypingAnimation
@@ -157,15 +139,15 @@ const SectionHeader: React.FC = () => {
                 >
                   {textContent.buttonText}
                 </TypingAnimation>
-                <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
+                <ArrowRightIcon className="h-5 w-5 stroke-[1.5] text-white" />
               </Button>
               <Button
                 variant="secondary"
                 size="default"
-                className="bg-accent-background hover:bg-accent col-span-2 border"
+                className="bg-accent-background hover:bg-accent col-span-2 border transition-colors duration-100"
                 onClick={() => router.push("/contact")}
               >
-                Get in touch <ArrowRightIcon />
+                Get in Touch <ArrowRightIcon />
               </Button>
             </div>
           </motion.div>
