@@ -58,7 +58,7 @@ function DesktopNavLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        className="shadow-sm hover:shadow-md"
+        className="!text-white shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"
       >

@@ -5,7 +5,8 @@ import {
   NewspaperIcon,
   EnvelopeIcon,
   SparklesIcon,
-  BookOpenIcon,
+  DocumentTextIcon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
@@ -30,10 +31,16 @@ export const links = [
     id: "contact",
   },
   {
-    icon: BookOpenIcon,
+    icon: DocumentTextIcon,
     label: "Docs",
     href: "/docs",
     id: "docs",
+  },
+  {
+    icon: PencilSquareIcon,
+    label: "Blog",
+    href: "/blog",
+    id: "blog",
   },
 ]
 
