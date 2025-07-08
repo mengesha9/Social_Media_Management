@@ -50,7 +50,6 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
-  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -110,7 +109,6 @@ services:
       start_period: 60s
     configs:
       - source: app-env
-  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -177,7 +175,6 @@ services:
       start_period: 40s
     configs:
       - source: app-env
-  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -237,10 +234,6 @@ networks:
     attachable: true
     driver_opts:
       encrypted: "true"
-
-
-
-
 
 configs:
   app-env:

@@ -44,6 +44,8 @@ jobs:
               **/*.test.yml
               **/*.test.yaml
               **/compose*.y*ml
+              **/docker-compose*.yml
+              **/docker-compose*.yaml
               **/.golangci.yml
               codecov.yml
               .gitpod.yml
@@ -196,18 +198,18 @@ jobs:
 
       - name: Deploy to production swarm
         run: |
-            VERSION=$(grep VERSION version.txt | cut -d= -f2)
-            
-            # Update compose file with version tags
-            sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
-            sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new  
-            sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
-            
-            # Deploy to swarm using deploy.sh
-            scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
-            
-            ssh adminuser@172.234.215.64 "
-              cd ~/app/deployment
-              ./deploy.sh
-              docker service ls
-            "
+          VERSION=$(grep VERSION version.txt | cut -d= -f2)
+
+          # Update compose file with version tags
+          sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
+          sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new  
+          sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
+
+          # Deploy to swarm using deploy.sh
+          scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
+
+          ssh adminuser@172.234.215.64 "
+            cd ~/app/deployment
+            ./deploy.sh
+            docker service ls
+          "
