@@ -4,7 +4,7 @@ description: "Common questions about Persona by Squib"
 order: 5
 ---
 
-Got questions? We've compiled answers to the most common ones below. If you don't see what you're looking for, [contact us](contact us page).
+Got questions? We've compiled answers to the most common ones below. If you don't see what you're looking for, [contact us](https://heysquib.com/contact).
 
 ## What is Persona by Squib?
 
@@ -30,11 +30,9 @@ It's not a wrapper. It's a full-stack, human-tuned AI system.
 
 ## How does onboarding work?
 
-It's a 2-4 week white-glove process:
-
 1.  **Demo Call** (optional)
 2.  **Brand & Voice Interview**
-3.  **Tuning Sessions** with our AI engineers
+3.  **Tuning Sessions** with our AI engineers (optional)
 4.  **Platform Onboarding + Go-Live**
 
 We guide you the entire way and provide Slack access for fast feedback and collaboration.
@@ -100,20 +98,12 @@ You'll be able to:
 
 ## Is this detectable as AI content?
 
-Our goal is _undetectable_.  
+Our goal is be as authentic as possible.  
 Your agent is trained on your real content, tone, and decision patterns. It:
 
 - Doesn't sound robotic
 - Passes as human in replies and threads
 - Gets smarter over time with your feedback
-
-## What platforms does Persona support?
-
-- ✅ Twitter (X) - full support
-- 🚧 LinkedIn - Q3 2025
-- 🚧 Instagram - Q4 2025
-- 🚧 Discord & Telegram - in progress
-- 🚧 AI image/video generation - coming soon
 
 ## Is my data secure?
 
@@ -124,11 +114,7 @@ We follow best practices around data privacy and access. Your voice, style, and 
 ## Who do I contact for support?
 
 Email: [founders@heysquib.com](mailto:founders@heysquib.com)  
-You'll also get:
-
-- Access to Slack for real-time support
-- Sub-10-minute response time (8am-12am EST) for early customers
-- Personalized help from the founding team
+Feel free to DM us on X or LinkedIn.
 
 ---
 

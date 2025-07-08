@@ -359,7 +359,7 @@ const SectionOnboarding = () => {
               onClick={scrollLeft}
               className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollLeft
-                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  ? "border-muted-less text-muted-less hover:bg-muted-less hover:text-background cursor-pointer"
                   : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll left"
@@ -384,7 +384,7 @@ const SectionOnboarding = () => {
               onClick={scrollRight}
               className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollRight
-                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  ? "border-muted-less text-muted-less hover:bg-muted-less hover:text-background cursor-pointer"
                   : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll right"

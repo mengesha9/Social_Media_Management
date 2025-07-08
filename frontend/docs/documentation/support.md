@@ -12,11 +12,10 @@ Here's how to get fast support at every stage:
 
 During your **white-glove onboarding process**, you'll get:
 
-- 1:1 guidance from our AI engineers
-- Live tuning sessions
+- 1:1 guidance from our founding team
+- Live tuning sessions (optional)
 - Access to our onboarding checklist
 - A dedicated Slack channel for real-time collaboration
-
 
 ## Post-Onboarding Support
 
@@ -48,7 +47,7 @@ Tag us immediately if:
 Persona by Squib is built to **learn from you**.  
 Please:
 
-- Share regular feedback during your first 2-4 weeks
+- Share regular feedback
 - Flag content that doesn't feel right
 - Update us on shifts in your brand voice, product positioning, or funnel goals
 
@@ -62,7 +61,6 @@ Coming soon:
 - Audience intelligence & lead surfacing
 - AI image & video generation
 - Expanded dashboard functionality
-
 
 ## Contact Channels
 
