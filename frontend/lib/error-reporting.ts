@@ -23,7 +23,6 @@ class ErrorReporting {
       url: this.isClient ? window.location.href : "server",
     }
 
-    // Send to Sentry in all environments (Sentry handles dev vs prod internally)
     this.sendToSentry(error, errorInfo, context)
   }
 
@@ -34,23 +33,25 @@ class ErrorReporting {
   ) {
     try {
       Sentry.withScope((scope) => {
-        // Add context tags
         if (context) {
           scope.setTag("errorContext", context)
         }
 
-        // Add error digest if available (Next.js specific)
         if (error.digest) {
           scope.setTag("nextjsDigest", error.digest)
         }
 
-        // Add extra context information
-        scope.setExtra("errorInfo", errorInfo)
-        scope.setExtra("timestamp", errorInfo.timestamp)
-        scope.setExtra("userAgent", errorInfo.userAgent)
-        scope.setExtra("url", errorInfo.url)
+        // add extra context
+        try {
+          scope.setExtra("errorInfo", errorInfo)
+          scope.setExtra("timestamp", errorInfo.timestamp)
+          scope.setExtra("userAgent", errorInfo.userAgent)
+          scope.setExtra("url", errorInfo.url)
+        } catch {
+          // just don't add additional context
+        }
 
-        // Set error level based on context
+        // set error level based on context
         if (context === "global-error") {
           scope.setLevel("fatal")
         } else if (context === "page-error") {
@@ -59,25 +60,15 @@ class ErrorReporting {
           scope.setLevel("error")
         }
 
-        // Capture the exception
         Sentry.captureException(error)
       })
     } catch (sentryError) {
-      // Don't let Sentry errors crash the app
+      // don't let Sentry errors crash the app
       console.error("Failed to report error to Sentry:", sentryError)
     }
   }
 
-  // Utility method for logging custom errors
-  logCustomError(message: string, details?: Record<string, unknown>) {
-    const customError = new Error(message)
-    if (details) {
-      Object.assign(customError, details)
-    }
-    this.logError(customError, "custom")
-  }
-
-  // Utility method for logging user actions that led to errors
+  // utility method for logging user actions that led to errors
   logErrorWithUserContext(
     error: Error & { digest?: string },
     context: string,
@@ -110,22 +101,6 @@ class ErrorReporting {
     }
   }
 
-  // Setup global error handlers (already handled by Sentry, but kept for consistency)
-  setupGlobalErrorHandlers() {
-    if (!this.isClient) return
-
-    // Sentry already handles these, but we can add custom logic if needed
-    window.addEventListener("error", () => {
-      // Additional custom handling if needed
-      console.debug("Global error captured by Sentry")
-    })
-
-    window.addEventListener("unhandledrejection", () => {
-      // Additional custom handling if needed
-      console.debug("Unhandled promise rejection captured by Sentry")
-    })
-  }
-
   // Utility to add breadcrumbs for debugging
   addBreadcrumb(
     message: string,
@@ -152,8 +127,3 @@ class ErrorReporting {
 }
 
 export const errorReporter = new ErrorReporting()
-
-// Auto-setup global error handlers in the browser
-if (typeof window !== "undefined") {
-  errorReporter.setupGlobalErrorHandlers()
-}

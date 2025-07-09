@@ -21,14 +21,13 @@ interface GlobalErrorProps {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
-    // Add breadcrumb for debugging
     errorReporter.addBreadcrumb(
       "Global error boundary triggered",
       "error",
       "error"
     )
 
-    // Log error using our error reporting system with Sentry integration
+    // log error using our error reporting system
     errorReporter.logError(error, "global-error")
   }, [error])
 
