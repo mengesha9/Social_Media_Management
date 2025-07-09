@@ -61,7 +61,7 @@ export async function middleware(request: NextRequest) {
   const user = await supabase.auth.getUser()
 
   // signed in and out can access no matter what
-  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "test-errors"]
 
   // only signed out can access these routes
   const signedOutRoutes = [
