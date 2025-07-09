@@ -28,7 +28,7 @@ const SectionHeader: React.FC = () => {
   }, [])
 
   const textContent = {
-    shimmerButton: "23/50 spots available",
+    // shimmerButton: "23/50 spots available",
     heading1: "Your AI Twin for",
     heading2: "Always",
     rotatingTexts: [
@@ -61,7 +61,7 @@ const SectionHeader: React.FC = () => {
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
-        <motion.div
+        {/* <motion.div
           initial={{ scaleX: 1 }}
           animate={isHovered ? { scaleX: 1.08 } : { scaleX: 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -100,7 +100,7 @@ const SectionHeader: React.FC = () => {
               />
             </Button>
           </Link>
-        </motion.div>
+        </motion.div> */}
 
         {/* main title + rotating */}
         <Header
