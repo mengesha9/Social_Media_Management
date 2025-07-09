@@ -69,7 +69,7 @@ class ErrorReporting {
   }
 
   // Utility method for logging custom errors
-  logCustomError(message: string, details?: Record<string, any>) {
+  logCustomError(message: string, details?: Record<string, unknown>) {
     const customError = new Error(message)
     if (details) {
       Object.assign(customError, details)
@@ -115,12 +115,12 @@ class ErrorReporting {
     if (!this.isClient) return
 
     // Sentry already handles these, but we can add custom logic if needed
-    window.addEventListener("error", (event) => {
+    window.addEventListener("error", () => {
       // Additional custom handling if needed
       console.debug("Global error captured by Sentry")
     })
 
-    window.addEventListener("unhandledrejection", (event) => {
+    window.addEventListener("unhandledrejection", () => {
       // Additional custom handling if needed
       console.debug("Unhandled promise rejection captured by Sentry")
     })

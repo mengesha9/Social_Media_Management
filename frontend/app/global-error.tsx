@@ -32,9 +32,6 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     errorReporter.logError(error, "global-error")
   }, [error])
 
-  // Don't show sensitive error details to users
-  const displayError = "A critical error occurred"
-
   return (
     <html>
       <body>
