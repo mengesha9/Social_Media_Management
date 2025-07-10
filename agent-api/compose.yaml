@@ -173,7 +173,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env
+      - ../.env
     environment:
       - FIREBASE_ADMIN_PROJECT_ID
       - FIREBASE_ADMIN_CLIENT_EMAIL
@@ -364,7 +364,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env
+      - ../.env
     environment:
       - PORT=8081
       # uncomment below for local dev

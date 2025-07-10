@@ -11,8 +11,57 @@ on:
       - ".github/workflows/build-and-push.yml"
 
 jobs:
+  validate:
+    name: Validate Staging Deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Lint YAML files
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          file_or_dir: .
+          config_data: |
+            extends: default
+            rules:
+              document-start: disable
+              line-length:
+                max: 250
+                level: warning
+              trailing-spaces: disable
+              new-line-at-end-of-file: disable
+              comments:
+                level: warning
+              indentation: disable
+            ignore: |
+              pnpm-lock.yaml
+              **/pnpm-lock.yaml
+              node_modules/
+              .git/
+              .github/
+              dist/
+              build/
+              **/*.test.yml
+              **/*.test.yaml
+              **/compose*.y*ml
+              **/docker-compose*.yml
+              **/docker-compose*.yaml
+              **/.golangci.yml
+              codecov.yml
+              .gitpod.yml
+              pnpm-workspace.yaml
+              **/elizaConfig*.yaml
+              **/*.example.yaml
+      - name: Lint Dockerfiles
+        run: |
+          echo "Linting Dockerfiles..."
+          find . -name 'Dockerfile' | while read -r file; do
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
+          done
+
   build-and-push:
     name: Build and Push Staging Images
+    needs: validate
     runs-on: ubuntu-latest
     environment: staging
 
@@ -43,12 +92,12 @@ jobs:
       
       - name: Create staging env file
         run: |
-          echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
-          echo "# In production, real environment variables should be configured" >> ./agent-api/.env
-          echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
+          echo "# This is a placeholder .env file created for CI/CD" > ./.env
+          echo "# In production, real environment variables should be configured" >> ./.env
+          echo "SERVICE_KEY=dummy-key" >> ./.env
 
-      # Build and push Express image
-      - name: Build and push Express image
+      # Build and push Express API image
+      - name: Build and push Express API image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -93,6 +142,7 @@ jobs:
           cache-from: type=registry,ref=magacek/staging-sigma-engine:buildcache
           cache-to: type=registry,ref=magacek/staging-sigma-engine:buildcache,mode=max
 
+      # Create version file for deployment
       - name: Create version file
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
@@ -101,6 +151,7 @@ jobs:
           echo "BRANCH=preview-deployment" >> version.txt
           echo "ENVIRONMENT=staging" >> version.txt
       
+      # Upload artifacts
       - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:

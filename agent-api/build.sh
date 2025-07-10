@@ -10,6 +10,8 @@ cleanup_on_failure() {
   echo "BUILD FAILED - Cleaning up any partially created test images..."
   docker image rm local-test-express-api:latest local-test-squib:latest local-test-sigma-engine:latest 2>/dev/null || true
   echo "Cleanup completed."
+  # Ensure we're back in the agent-api directory
+  cd "$(dirname "$0")"
   exit 1
 }
 
@@ -132,11 +134,13 @@ fi
 
 # Create staging env file (mirrors CI/CD step)
 echo "Creating test .env file (mirroring CI/CD)..."
+cd ..
 if [ ! -f .env ]; then
   echo "# This is a test .env file for build validation" > .env
   echo "# Mirrors the staging env file created in CI/CD" >> .env
   echo "SERVICE_KEY=test-dummy-key" >> .env
 fi
+cd agent-api
 
 # Test Express API Build (mirrors GitHub Actions)
 if [ "$EXPRESS_API_ONLY" = true ] || [ "$SQUIB_ONLY" = false ] && [ "$SIGMA_ENGINE_ONLY" = false ]; then
@@ -180,17 +184,20 @@ if [ "$SQUIB_ONLY" = true ] || [ "$EXPRESS_API_ONLY" = false ] && [ "$SIGMA_ENGI
   echo "Dockerfile: ./agent-api/Dockerfile"
   echo "Build Args: BUILD_TARGET=staging"
   echo "Tag: $SQUIB_TEST_TAG"
+  cd ..
   
   echo "Starting Docker build - any Go build errors will cause failure..."
   if ! docker build $BUILD_OPTS \
     --build-arg BUILD_TARGET=staging \
-    -f ./Dockerfile \
+    -f ./agent-api/Dockerfile \
     -t $SQUIB_TEST_TAG \
-    .; then
+    ./agent-api; then
     echo "ERROR: Squib (Manager) build failed! Check build errors above."
+    cd agent-api
     exit 1
   fi
   
+  cd agent-api
   echo "Squib (Manager) build test completed successfully!"
   
   if [ "$SQUIB_ONLY" = true ]; then
