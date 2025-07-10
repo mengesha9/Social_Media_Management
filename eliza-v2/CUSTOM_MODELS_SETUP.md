@@ -156,12 +156,10 @@ plugins: [
 ### Common Issues
 
 1. **"No TEXT_EMBEDDING model registered"**
-
    - Ensure `@elizaos/plugin-custom-models` is FIRST in your plugins array
    - Check that your `TOGETHER_API_KEY` is set correctly
 
 2. **Still seeing OpenAI API calls**
-
    - Verify plugin order in character file
    - Remove any `@elizaos/plugin-openai` references
    - Check logs for custom models plugin initialization

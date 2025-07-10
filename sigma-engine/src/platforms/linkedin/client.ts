@@ -6,7 +6,7 @@ import {
   TimelineOptions,
   SearchOptions,
 } from "../PlatformClient"
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { LinkedInCredentials, LinkedinAgentSettings } from "@squib/db"
 import { decryptToken } from "@squib/encryption"
 import { LinkedInPostClient } from "./post"

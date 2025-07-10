@@ -8,7 +8,7 @@ import {
   TwitterAgentSettings,
   TwitterCredentials,
   usersTable,
-  userProxyTable,
+  userMetadataTable,
 } from "@squib/db"
 import { agentsTable } from "@squib/db"
 
@@ -17,7 +17,7 @@ export type FullAgent = InferSelectModel<typeof agentsTable> & {
   character: InferSelectModel<typeof charactersTable>
   settings: InferSelectModel<typeof agentSettingsTable>
   user: InferSelectModel<typeof usersTable> & {
-    proxy: InferSelectModel<typeof userProxyTable>
+    metadata: InferSelectModel<typeof userMetadataTable>
   }
 }
 

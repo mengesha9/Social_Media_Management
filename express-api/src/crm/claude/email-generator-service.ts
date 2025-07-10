@@ -1,34 +1,34 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { TaskScheduleData } from "../hubspot/hubspot-task-service";
+import Anthropic from "@anthropic-ai/sdk"
+import { TaskScheduleData } from "../hubspot/hubspot-task-service"
 
 export interface EmailGenerationRequest {
-  taskData: TaskScheduleData;
-  additionalContext?: string;
+  taskData: TaskScheduleData
+  additionalContext?: string
 }
 
 export interface GeneratedEmail {
-  subject: string;
-  body: string;
-  tone: "professional" | "friendly" | "urgent";
-  estimatedSendTime?: string;
+  subject: string
+  body: string
+  tone: "professional" | "friendly" | "urgent"
+  estimatedSendTime?: string
 }
 
 export interface EmailGenerationResult {
-  success: boolean;
-  email?: GeneratedEmail;
-  error?: string;
+  success: boolean
+  email?: GeneratedEmail
+  error?: string
 }
 
 class EmailGeneratorService {
-  private client: Anthropic;
+  private client: Anthropic
 
   constructor() {
     this.client = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY || "",
-    });
+      apiKey: process.env.CRM_ANTHROPIC_KEY || "",
+    })
 
-    if (!process.env.ANTHROPIC_API_KEY) {
-      console.warn("ANTHROPIC_API_KEY not found in environment variables");
+    if (!process.env.CRM_ANTHROPIC_KEY) {
+      console.warn("CRM_ANTHROPIC_KEY not found in environment variables")
     }
   }
 
@@ -38,14 +38,14 @@ class EmailGeneratorService {
     request: EmailGenerationRequest
   ): Promise<EmailGenerationResult> {
     try {
-      console.log("🤖 Starting Claude email generation for task...");
+      console.log("🤖 Starting Claude email generation for task...")
 
-      const prompt = this.buildEmailGenerationPrompt(request);
+      const prompt = this.buildEmailGenerationPrompt(request)
       console.log(
         "📝 Email generation prompt length:",
         prompt.length,
         "characters"
-      );
+      )
 
       const message = await this.client.messages.create({
         model: "claude-3-7-sonnet-20250219",
@@ -56,83 +56,83 @@ class EmailGeneratorService {
             content: prompt,
           },
         ],
-      });
+      })
 
-      const response = message.content[0];
+      const response = message.content[0]
       if (response.type !== "text") {
-        throw new Error("Unexpected response type from Claude");
+        throw new Error("Unexpected response type from Claude")
       }
 
       console.log(
         "🔍 Raw Claude email response:",
         response.text.substring(0, 200) + "..."
-      );
+      )
 
-      let jsonText = response.text.trim();
+      let jsonText = response.text.trim()
 
       // Check if response is wrapped in markdown code blocks
       if (jsonText.startsWith("```json")) {
-        const jsonMatch = jsonText.match(/```json\s*([\s\S]*?)\s*```/);
+        const jsonMatch = jsonText.match(/```json\s*([\s\S]*?)\s*```/)
         if (jsonMatch) {
-          jsonText = jsonMatch[1].trim();
+          jsonText = jsonMatch[1].trim()
         }
       } else if (jsonText.startsWith("```")) {
-        const codeMatch = jsonText.match(/```\s*([\s\S]*?)\s*```/);
+        const codeMatch = jsonText.match(/```\s*([\s\S]*?)\s*```/)
         if (codeMatch) {
-          jsonText = codeMatch[1].trim();
+          jsonText = codeMatch[1].trim()
         }
       }
 
       // Parse the extracted JSON
-      const generatedEmail = JSON.parse(jsonText) as GeneratedEmail;
+      const generatedEmail = JSON.parse(jsonText) as GeneratedEmail
 
-      console.log("✅ Claude email generation completed successfully");
+      console.log("✅ Claude email generation completed successfully")
       return {
         success: true,
         email: generatedEmail,
-      };
+      }
     } catch (error) {
-      console.error("❌ Claude email generation failed:", error);
+      console.error("❌ Claude email generation failed:", error)
       return {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
-      };
+      }
     }
   }
 
   // Builds comprehensive prompts for Claude email generation including task context,
   // contact information, and Squib business details for AI-powered email creation.
   private buildEmailGenerationPrompt(request: EmailGenerationRequest): string {
-    const { taskData, additionalContext } = request;
+    const { taskData, additionalContext } = request
 
     const taskTypeContext = this.getTaskTypeContext(
       taskData.title,
       taskData.notes
-    );
+    )
 
     // Determine if task is overdue and calculate how overdue it is
-    const now = Date.now();
-    const isOverdue = taskData.reminderTimestamp < now;
-    const timeDifference = Math.abs(now - taskData.reminderTimestamp);
-    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60));
-    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+    const now = Date.now()
+    const isOverdue = taskData.reminderTimestamp < now
+    const timeDifference = Math.abs(now - taskData.reminderTimestamp)
+    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60))
+    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24))
 
-    let urgencyContext = "";
+    let urgencyContext = ""
     let toneGuidance =
-      "Casual and informational tone with slightly urgent language";
+      "Casual and informational tone with slightly urgent language"
 
     if (isOverdue) {
       if (daysOverdue >= 7) {
-        urgencyContext = `⚠️ CRITICAL: This task is ${daysOverdue} days overdue! Use urgent but professional language to re-engage immediately.`;
+        urgencyContext = `⚠️ CRITICAL: This task is ${daysOverdue} days overdue! Use urgent but professional language to re-engage immediately.`
         toneGuidance =
-          "Urgent but professional tone - this requires immediate attention";
+          "Urgent but professional tone - this requires immediate attention"
       } else if (daysOverdue >= 1) {
-        urgencyContext = `🚨 URGENT: This task is ${daysOverdue} day(s) overdue. Express urgency while maintaining professionalism.`;
+        urgencyContext = `🚨 URGENT: This task is ${daysOverdue} day(s) overdue. Express urgency while maintaining professionalism.`
         toneGuidance =
-          "Urgent yet friendly tone - express the importance of reconnecting soon";
+          "Urgent yet friendly tone - express the importance of reconnecting soon"
       } else if (hoursOverdue >= 1) {
-        urgencyContext = `⏰ OVERDUE: This task is ${hoursOverdue} hour(s) past due. Add gentle urgency to the message.`;
-        toneGuidance = "Slightly urgent tone with gentle nudging language";
+        urgencyContext = `⏰ OVERDUE: This task is ${hoursOverdue} hour(s) past due. Add gentle urgency to the message.`
+        toneGuidance = "Slightly urgent tone with gentle nudging language"
       }
     }
 
@@ -205,37 +205,37 @@ Important:
 - Include specific details from the task context
 - Provide a clear next step or call-to-action
 ${isOverdue ? "- Acknowledge the delayed response professionally but don't be overly apologetic" : ""}
-`;
+`
   }
 
   // Analyzes task titles and notes to provide contextual guidance for Claude email generation,
   // categorizing task types for appropriate email tone and content.
   private getTaskTypeContext(title: string, notes: string): string {
-    const titleLower = title.toLowerCase();
-    const notesLower = notes.toLowerCase();
+    const titleLower = title.toLowerCase()
+    const notesLower = notes.toLowerCase()
 
     if (titleLower.includes("follow") || titleLower.includes("follow-up")) {
-      return "This appears to be a follow-up task. The email should reference previous conversation/meeting and maintain momentum.";
+      return "This appears to be a follow-up task. The email should reference previous conversation/meeting and maintain momentum."
     }
 
     if (titleLower.includes("demo") || notesLower.includes("demo")) {
-      return "This appears to be demo-related. The email should focus on scheduling or following up on a product demonstration.";
+      return "This appears to be demo-related. The email should focus on scheduling or following up on a product demonstration."
     }
 
     if (titleLower.includes("proposal") || notesLower.includes("proposal")) {
-      return "This appears to be proposal-related. The email should focus on pricing, solutions, or formal business proposals.";
+      return "This appears to be proposal-related. The email should focus on pricing, solutions, or formal business proposals."
     }
 
     if (titleLower.includes("contract") || notesLower.includes("contract")) {
-      return "This appears to be contract-related. The email should focus on legal documents, terms, or agreements.";
+      return "This appears to be contract-related. The email should focus on legal documents, terms, or agreements."
     }
 
     if (titleLower.includes("check") || titleLower.includes("touch base")) {
-      return "This appears to be a check-in task. The email should be friendly and maintain the relationship without being too sales-focused.";
+      return "This appears to be a check-in task. The email should be friendly and maintain the relationship without being too sales-focused."
     }
 
-    return "This appears to be a general business task. The email should be professional and action-oriented based on the specific context provided.";
+    return "This appears to be a general business task. The email should be professional and action-oriented based on the specific context provided."
   }
 }
 
-export default EmailGeneratorService;
+export default EmailGeneratorService

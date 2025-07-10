@@ -19,7 +19,7 @@ import {
   memoryTypeEnum,
   agentUserLogsLevelEnum,
   agentStatusEnum,
-} from "../shared/enums"
+} from "../shared/enums-schema"
 
 export const agentSchema = pgSchema("agents")
 

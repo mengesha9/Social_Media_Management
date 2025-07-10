@@ -34,7 +34,6 @@ https://x.com/pmairca/status/1849630409778397370
 Week 1 Recap: ai16z Launch and Early Developments
 
 1. Background
-
    - ai16z: AI-driven DAO and fund, led by AI version of Marc Andreessen
    - [Shaw](https://x.com/shawmakesmagic/status/1851599336096096436): Developer behind @pmairca and @degenspartanai
    - Goal: Outperform real Marc Andreessen and democratize AI-driven investing
@@ -44,7 +43,6 @@ Week 1 Recap: ai16z Launch and Early Developments
      - degenai `Gu3LDkn7Vx3bmCzLafYNKcDxv2mH7YN44NJZFXnypump`
 
 2. Launch and Tokenomics
-
    - ai16z launches on https://daos.fun on 10-24-24
    - Marc Andreeson comes across ai16z, reads the challenge in [AI Marc's bio](https://x.com/pmairca), throws down the gauntlet: https://x.com/pmarca/status/1850312932757770385
      - "Hey I have that shirt XD": https://x.com/pmarca/status/1850332392340467933
@@ -55,21 +53,18 @@ Week 1 Recap: ai16z Launch and Early Developments
    - 8% carry from ai16z being used to buy $degenai tokens
 
 3. Whale Donation
-
    - Elijah, whale holding 16% of ai16z tokens, donates 11% to support developers and creators
    - Creator/Dev Funds now held in a multisig wallet (`9YnQdCWDAQRfQYm5HvRzoPgc5GRn8fyhsH2eru8nfsxG`)
    - Elijah reduces personal holdings to 5%
    - Final details on creator/dev fund to be determined
 
 4. Infrastructure / Contributor Pipeline
-
    - New website launched: [https://elizaos.ai](https://elizaos.ai/)
    - Dework for crypto bounties, invite link, still WIP: https://app.dework.xyz/i/7KbiY0TFRoJhMx0251BvUP
    - Twitter account transferred to partners: https://x.com/ai16zdao
    - Media/design assets consolidated on GitHub: https://github.com/ai16z/assets
 
 5. Community Engagement and Spaces
-
    - [10-29-24 Space](https://x.com/weremeow/status/1851365658916708616): Discussion on AI agent growth with Meow
    - [10-27-24 Space](https://x.com/shawmakesmagic/status/1850609680558805422): ai16z vs. DegenAI, trust system, trading plans, and AI models
      - ai16z: DAO-based, PvE, community-focused

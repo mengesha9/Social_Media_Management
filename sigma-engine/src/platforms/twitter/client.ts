@@ -1,5 +1,5 @@
 import { PlatformClient } from "../PlatformClient"
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import {
   actionsTable,
   db,

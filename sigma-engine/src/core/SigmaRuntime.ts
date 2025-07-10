@@ -16,10 +16,10 @@ import {
 import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 import { FullAgent, FullLinkedinAgent, FullTwitterAgent } from "../types/agent"
 import Together from "together-ai"
-import { getAgentProxyConfig } from "../utils/getAgentProxy"
+import { AgentProxyConfig, getAgentProxyConfig } from "../utils/getAgentProxy"
 
 export interface Memory {
   id: string
@@ -106,14 +106,8 @@ export class SigmaRuntime {
         throw new Error(`Character ${this.agentData.characterId} not found`)
       }
 
-      // Get proxy configuration for this agent
-      const proxyConfig = getAgentProxyConfig(this.agentData)
-
       // Load and initialize platform client
-      const platformClient = await this.initializePlatformClient(
-        this.agentData,
-        proxyConfig
-      )
+      const platformClient = await this.initializePlatformClient(this.agentData)
       if (!platformClient) {
         throw new Error(
           `Failed to initialize ${this.agentData.client} platform client`
@@ -129,7 +123,7 @@ export class SigmaRuntime {
 
       await this.logInfo(
         "agent_started",
-        `Agent ${this.agentData.name} started successfully${proxyConfig.enabled ? ` with proxy (${proxyConfig.region})` : ""}`
+        `Agent ${this.agentData.name} started successfully`
       )
       logger.info(`Agent ${this.agentData.id} started successfully`)
     } catch (error) {
@@ -439,8 +433,7 @@ export class SigmaRuntime {
   }
 
   private async initializePlatformClient(
-    agentData: FullAgent,
-    proxyConfig?: any
+    agentData: FullAgent
   ): Promise<PlatformClient | null> {
     let client: PlatformClient | null = null
 
@@ -471,6 +464,7 @@ export class SigmaRuntime {
 
     switch (agentData.client) {
       case "twitter":
+        const proxyConfig = getAgentProxyConfig(agentData)
         const twitterClient = new TwitterClient(
           agentData as FullTwitterAgent,
           this,
@@ -489,7 +483,7 @@ export class SigmaRuntime {
     }
 
     logger.info(
-      `Platform client ${agentData.client} initialized for agent ${agentData.id}${proxyConfig?.enabled ? ` with proxy (${proxyConfig.region})` : ""}`
+      `Platform client ${agentData.client} initialized for agent ${agentData.id}`
     )
 
     return client

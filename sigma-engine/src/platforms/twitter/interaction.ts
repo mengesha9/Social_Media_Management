@@ -1,4 +1,4 @@
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
 import {
   Tweet,

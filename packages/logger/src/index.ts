@@ -1,3 +1,7 @@
+import { config } from "dotenv"
+
+config({ path: "../.env" })
+
 enum LogLevel {
   DEBUG = 0,
   INFO = 1,
@@ -57,7 +61,12 @@ class Logger {
 }
 
 // Create and export default logger instance
-const logLevel = process.env.LOG_LEVEL?.toLowerCase()
+const logLevel = process.env.LOG_LEVEL
+
+if (!logLevel) {
+  console.error("LOG_LEVEL is not set, defaulting to INFO")
+}
+
 let level = LogLevel.INFO
 
 switch (logLevel) {
@@ -74,5 +83,6 @@ switch (logLevel) {
     level = LogLevel.INFO
 }
 
-export const logger = new Logger(level)
-export { LogLevel }
+const logger = new Logger(level)
+
+export default logger

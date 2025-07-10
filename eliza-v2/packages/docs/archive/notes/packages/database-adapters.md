@@ -318,19 +318,16 @@ class CustomDatabaseAdapter extends DatabaseAdapter {
 ## Best Practices
 
 1. **Connection Management**
-
    - Use connection pooling for PostgreSQL
    - Close connections properly when using SQLite
    - Handle connection errors gracefully
 
 2. **Vector Search**
-
    - Set appropriate match thresholds based on your use case
    - Index embedding columns for better performance
    - Cache frequently accessed embeddings
 
 3. **Memory Management**
-
    - Implement cleanup strategies for old memories
    - Use unique flags to prevent duplicates
    - Consider partitioning large tables

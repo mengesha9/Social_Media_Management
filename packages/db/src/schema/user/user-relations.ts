@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm"
-import { userPreferences, userProxyTable, usersTable } from "./user-schema"
+import { userPreferences, userMetadataTable, usersTable } from "./user-schema"
 import { onboardingTable } from "../onboarding/onboarding-schema"
 import { postFeedbackDisplayTable } from "../tracking/post-feedback-schema"
 import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
@@ -16,8 +16,8 @@ export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
     fields: [usersTable.id],
     references: [userPreferences.userId],
   }),
-  proxy: one(userProxyTable, {
+  metadata: one(userMetadataTable, {
     fields: [usersTable.id],
-    references: [userProxyTable.userId],
+    references: [userMetadataTable.userId],
   }),
 }))

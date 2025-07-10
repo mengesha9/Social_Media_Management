@@ -1,4 +1,4 @@
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { TwitterClient } from "./client"
 import { Tweet } from "@squib/db"
 import {

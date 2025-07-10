@@ -2,7 +2,7 @@ import { MemoryAdapter } from "./MemoryAdapter"
 import { ContextManager } from "./context"
 import { TemporalDecayEngine, FeedbackLearningEngine } from "./temporal"
 import { Memory, MemoryCreateOptions } from "./types"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 
 /**
  * Example: Integrating memory system with LinkedIn client

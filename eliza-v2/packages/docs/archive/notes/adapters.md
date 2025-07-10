@@ -13,19 +13,16 @@ Database Adapters provide Eliza's persistence layer, enabling storage and retrie
 Each adapter is optimized for different use cases:
 
 - **PostgreSQL** (`@elizaos/adapter-postgres`)
-
   - Production-ready with vector search
   - Connection pooling and high performance
   - JSONB and pgvector support
 
 - **SQLite** (`@elizaos/adapter-sqlite`)
-
   - Lightweight local development
   - No external dependencies
   - Full-text search capabilities
 
 - **Supabase** (`@elizaos/adapter-supabase`)
-
   - Cloud-native PostgreSQL
   - Real-time subscriptions
   - Built-in RPC functions
@@ -722,19 +719,16 @@ class CustomDatabaseAdapter extends DatabaseAdapter {
 ## Best Practices
 
 1. **Connection Management**
-
    - Use connection pooling for PostgreSQL
    - Handle connection failures gracefully
    - Implement proper cleanup
 
 2. **Transaction Handling**
-
    - Use transactions for atomic operations
    - Implement proper rollback handling
    - Manage nested transactions
 
 3. **Error Handling**
-
    - Implement specific error types
    - Handle constraint violations
    - Provide meaningful error messages

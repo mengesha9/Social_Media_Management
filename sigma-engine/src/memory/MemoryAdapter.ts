@@ -12,7 +12,7 @@ import {
   cosineDistance,
   memoriesTable,
 } from "@squib/db"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 import { EmbeddingService } from "./embedding"
 import {
   Memory,

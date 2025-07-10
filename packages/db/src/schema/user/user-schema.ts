@@ -41,14 +41,19 @@ export const usersTable = pgTable("users", {
   agentLimit: integer("agent_limit").notNull().default(1),
 })
 
-export const userProxyTable = pgTable("user_proxy", {
+// this will be a dump for tracking users data
+export const userMetadataTable = pgTable("user_metadata", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")
     .references(() => usersTable.id, { onDelete: "cascade" })
     .notNull(),
-  locationRegion: text("location_region").notNull(),
-  locationCountry: text("location_country").notNull(),
-  proxyPool: text("proxy_pool").notNull(),
+
+  // This is for proxy selection
+  country: text("country").notNull(), // Country code like us, uk, de etc.
+  state: text("state").notNull(), // State code like ca, ny, de etc.
+  city: text("city").notNull(), // City name like new york, london, berlin etc.
+  asn: text("asn").notNull(), // ASN code like AS123456, AS123457 etc.
+  zip: text("zip").notNull(), // Zip code like 10001, 10002, 10003 etc.
 })
 
 export const userPreferences = pgTable("user_preferences", {

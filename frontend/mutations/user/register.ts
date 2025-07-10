@@ -6,7 +6,7 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
 import Stripe from "stripe"
 import { z } from "zod"
-import { db, usersTable, userProxyTable, eq } from "@squib/db"
+import { db, userProxyTable } from "@squib/db"
 
 type RegistrationData = z.infer<typeof signUpSchema>
 
@@ -15,96 +15,6 @@ interface LocationData {
   country?: string
   city?: string
   timezone?: string
-}
-
-// Proxy pool assignment logic
-function assignProxyPool(country?: string, region?: string): string {
-  if (!country) {
-    return "global"
-  }
-
-  const countryCode = country.toUpperCase()
-
-  // Handle US states specifically
-  if (countryCode === "US" && region) {
-    const stateCode = region.toUpperCase()
-
-    const westStates = [
-      "CA",
-      "OR",
-      "WA",
-      "NV",
-      "AZ",
-      "UT",
-      "ID",
-      "MT",
-      "WY",
-      "CO",
-      "NM",
-      "AK",
-      "HI",
-    ]
-    const eastStates = [
-      "NY",
-      "NJ",
-      "PA",
-      "DE",
-      "MD",
-      "VA",
-      "WV",
-      "NC",
-      "SC",
-      "GA",
-      "FL",
-      "CT",
-      "RI",
-      "MA",
-      "VT",
-      "NH",
-      "ME",
-      "DC",
-    ]
-
-    if (westStates.includes(stateCode)) {
-      return "us-west"
-    } else if (eastStates.includes(stateCode)) {
-      return "us-east"
-    } else {
-      return "us-central"
-    }
-  }
-
-  // Handle other countries
-  const countryToPool: Record<string, string> = {
-    CA: "canada",
-    GB: "uk",
-    UK: "uk",
-    FR: "eu-west",
-    ES: "eu-west",
-    PT: "eu-west",
-    IE: "eu-west",
-    NL: "eu-west",
-    BE: "eu-west",
-    LU: "eu-west",
-    DE: "eu-central",
-    AT: "eu-central",
-    CH: "eu-central",
-    PL: "eu-central",
-    CZ: "eu-central",
-    SK: "eu-central",
-    HU: "eu-central",
-    SI: "eu-central",
-    HR: "eu-central",
-    SE: "eu-north",
-    NO: "eu-north",
-    DK: "eu-north",
-    FI: "eu-north",
-    IS: "eu-north",
-    AU: "au-nz",
-    NZ: "au-nz",
-  }
-
-  return countryToPool[countryCode] || "global"
 }
 
 export default async function registerUser(

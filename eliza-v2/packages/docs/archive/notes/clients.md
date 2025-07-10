@@ -437,19 +437,16 @@ class BaseClient {
 ## Best Practices
 
 1. **Authentication**
-
    - Store credentials securely in environment variables
    - Implement token refresh mechanisms
    - Handle authentication errors gracefully
 
 2. **Rate Limiting**
-
    - Implement exponential backoff
    - Track API usage
    - Queue messages during rate limits
 
 3. **Error Handling**
-
    - Log errors with context
    - Implement retry logic
    - Handle platform-specific errors

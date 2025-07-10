@@ -1,6 +1,6 @@
 import express from "express"
 import cors from "cors"
-import dotenv from "dotenv"
+import { config } from "dotenv"
 import actionsRouter from "./actions/actions-router"
 import usersRouter from "./users/users-router"
 import characterRouter from "./character/character-router"
@@ -10,10 +10,12 @@ import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
 import os from "os"
 
-dotenv.config()
+config({
+  path: `../.env`,
+})
 
 const app = express()
-const port = parseInt(process.env.PORT || "8081", 10)
+const port = 8081
 
 // Apply CORS first
 app.use(

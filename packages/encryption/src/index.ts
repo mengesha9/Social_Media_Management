@@ -1,6 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "crypto"
+import { config } from "dotenv"
 
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY
+config({ path: "../.env" })
+
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY as string
 if (!ENCRYPTION_KEY) {
   throw new Error("ENCRYPTION_KEY is not set")
 }

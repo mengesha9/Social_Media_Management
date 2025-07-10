@@ -1,5 +1,5 @@
 import { PostContent, PlatformPost } from "../PlatformClient"
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { decryptToken } from "@squib/encryption"
 import { FullLinkedinAgent } from "../../types/agent"
 import {

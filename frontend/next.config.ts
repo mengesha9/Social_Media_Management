@@ -1,13 +1,13 @@
 import { withSentryConfig } from "@sentry/nextjs"
 import type { NextConfig } from "next"
+import { config } from "dotenv"
+
+if (process.env.NODE_ENV === "production") {
+  config({ path: "../.env" })
+}
 
 const nextConfig: NextConfig = {
-  // typescript: {
-  //   ignoreBuildErrors: true,
-  // },
-  // eslint: {
-  //   ignoreDuringBuilds: true,
-  // },
+  env: {},
 }
 
 export default withSentryConfig(nextConfig, {

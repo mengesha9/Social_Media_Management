@@ -170,7 +170,6 @@ v_{\text{sum}} = \sum_{i=1}^n v_i
 #### Example Walkthrough
 
 1. **Voter Encryption**:
-
    - Voter 1: `$v₁ = 1, c₁ = E_k(1)$`
    - Voter 2: `$v₂ = 0, c₂ = E_k(0)$`
    - Voter 3: `$v₃ = 1, c₃ = E_k(1)$`

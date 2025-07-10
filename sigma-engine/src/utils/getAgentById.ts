@@ -12,7 +12,7 @@ export default async function getAgentById(
       credentials: true,
       user: {
         with: {
-          proxy: true,
+          metadata: true,
         },
       },
     },

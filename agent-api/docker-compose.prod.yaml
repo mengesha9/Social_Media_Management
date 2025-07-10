@@ -59,8 +59,7 @@ services:
   eliza-v2:
     image: magacek/prod-eliza:latest
     # Internal service - no ports exposed publicly
-    command:
-      ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
+    command: ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
     networks:
       backend:
         aliases:

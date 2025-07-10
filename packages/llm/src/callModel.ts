@@ -34,17 +34,6 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
   try {
     const options = { ...defaultOptions, ...optionsParams }
 
-    if (!options.apiKey) {
-      if (!process.env.ANTHROPIC_API_KEY) {
-        console.error(
-          "[callModel] API key is not set and neither is fallback ANTHROPIC_API_KEY",
-          options
-        )
-        throw new Error("API key is not set")
-      }
-      options.apiKey = process.env.ANTHROPIC_API_KEY
-    }
-
     let systemPrompt = options.systemPrompt
     if (options.zodSchema && !systemPrompt) {
       systemPrompt = zodToXML(options.zodSchema)

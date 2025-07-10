@@ -16,6 +16,7 @@
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
+    "@squib/logger": "workspace:*",
     "@supabase/supabase-js": "^2.50.3",
     "@types/tough-cookie": "^4.0.5",
     "cors": "^2.8.5",

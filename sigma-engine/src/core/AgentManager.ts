@@ -1,6 +1,6 @@
 import { SigmaRuntime } from "./SigmaRuntime"
 import { agentLogsTable, db, inArray, and, agentsTable, eq } from "@squib/db"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"

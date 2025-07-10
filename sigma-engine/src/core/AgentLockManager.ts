@@ -8,7 +8,7 @@ import {
   sql,
   inArray,
 } from "@squib/db"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 import { getSupabase } from "../utils/getSupabase"
 import { v4 as uuidv4 } from "uuid"
 import { CONFIG } from "../config"
@@ -41,8 +41,7 @@ export class AgentLockManager {
   constructor() {
     // Generate unique instance ID for this container/process
 
-    this.instanceId =
-      process.env.INSTANCE_ID || `instance_${uuidv4()}_${Date.now()}`
+    this.instanceId = `instance_${uuidv4()}_${Date.now()}`
     logger.info(
       `AgentLockManager initialized with instanceId: ${this.instanceId}`
     )

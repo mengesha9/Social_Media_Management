@@ -1,4 +1,4 @@
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { PlatformPost } from "../PlatformClient"
 
 export async function sendLinkedInTextPost(

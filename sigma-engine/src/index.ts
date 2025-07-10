@@ -1,15 +1,15 @@
 import express from "express"
 import cors from "cors"
-import { logger } from "./utils/logger"
+import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
 import { actionsTable, agentsTable, db, eq } from "@squib/db"
-import validateEnvs from "./utils/validateEnvs"
 import { agentUserLogsTable } from "@squib/db/src/schema/sigma/sigma-schema"
+import { config } from "dotenv"
 
-validateEnvs()
+config({ path: "../.env" })
 
 const app = express()
-const port = process.env.PORT || 3000
+const port = 3000
 
 // Middleware
 app.use(cors())

@@ -1,6 +1,6 @@
 import { Memory, TemporalDecayConfig } from "./types"
 import { MemoryFeedback } from "@squib/db"
-import { logger } from "../utils/logger"
+import logger from "@squib/logger"
 
 export interface TemporalScore {
   originalImportance: number

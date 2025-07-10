@@ -2,8 +2,12 @@ import { ZodSchema } from "zod"
 import { callModel } from "./callModel"
 import { XMLTextToJSON } from "./XMLUtils"
 import { stripJsonMarkdown, stripXMLHeaderTag } from "./utils"
+import logger from "@squib/logger"
 import fs from "fs"
 import path from "path"
+import { config } from "dotenv"
+
+config({ path: "../.env" })
 
 const showAllErrors = process.env.NODE_ENV === "development"
 
@@ -29,6 +33,11 @@ export default async function callLLM<T>(
   prompt: string,
   optionsParams: OptionsParams
 ) {
+  if (!optionsParams.apiKey) {
+    logger.error("API key is not set", optionsParams)
+    throw new Error("API key is not set")
+  }
+
   const maxRetries = optionsParams.maxRetries || 3
   let maxTimeout = optionsParams.maxTimeout || 15000 // 15 seconds
   let retryCount = 0

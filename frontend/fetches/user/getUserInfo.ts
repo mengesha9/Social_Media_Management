@@ -87,7 +87,7 @@ export async function getUserInfo(
   }
   let returnedUser = {
     ...user,
-    metadata: data.user.user_metadata as SupabaseUserMetadata,
+    supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,
   }
 
   if (!returnedUser.preferences && optionalProperties.withPreferences) {

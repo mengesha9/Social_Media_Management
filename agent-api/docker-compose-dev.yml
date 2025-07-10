@@ -4,7 +4,7 @@ services:
   manager:
     image: magacek/staging-squib:latest
     ports:
-      - "127.0.0.1:8080:8080"  # Only expose to localhost
+      - "127.0.0.1:8080:8080" # Only expose to localhost
     networks:
       backend:
         aliases:
@@ -44,7 +44,7 @@ services:
           cpus: "0.3"
           memory: 512M
       placement:
-        max_replicas_per_node: 2  # Allow 2 replicas on single node
+        max_replicas_per_node: 2 # Allow 2 replicas on single node
     configs:
       - source: app-env
     logging:
@@ -92,7 +92,7 @@ services:
           cpus: "0.3"
           memory: 512M
       placement:
-        max_replicas_per_node: 2  # Allow 2 replicas on single node
+        max_replicas_per_node: 2 # Allow 2 replicas on single node
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000"]
       interval: 30s
@@ -154,7 +154,7 @@ services:
           cpus: "0.3"
           memory: 512M
       placement:
-        max_replicas_per_node: 2  # Allow 2 replicas on single node
+        max_replicas_per_node: 2 # Allow 2 replicas on single node
     healthcheck:
       test: ["CMD", "curl", "-s", "http://localhost:8081/health"]
       interval: 30s
@@ -178,7 +178,7 @@ services:
   visualizer:
     image: dockersamples/visualizer:latest
     ports:
-      - "127.0.0.1:8090:8080"  # Only expose to localhost
+      - "127.0.0.1:8090:8080" # Only expose to localhost
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     deploy:

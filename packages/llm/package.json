@@ -12,6 +12,7 @@
     "dist"
   ],
   "dependencies": {
+    "@squib/logger": "workspace:*",
     "@anthropic-ai/sdk": "^0.54.0",
     "fast-xml-parser": "^5.2.5",
     "openai": "^5.6.0",

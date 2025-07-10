@@ -1,4 +1,4 @@
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
 import { Tweet, TwitterAgentSettings, TwitterCredentials } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"

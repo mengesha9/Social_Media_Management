@@ -33,11 +33,12 @@ const SCHEMA_ROUTES = [
 
   "./src/schema/errors/errors-schema.ts",
   "./src/schema/sigma/sigma-schema.ts",
+  "./src/schema/shared/enums-schema.ts",
 ]
 
 export default defineConfig({
   schema: SCHEMA_ROUTES,
-  out: "../../frontend/supabase/migrations",
+  out: "../../supabase/migrations",
   dialect: "postgresql",
   schemaFilter: ["public"],
   tablesFilter: "*",

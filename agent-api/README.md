@@ -144,24 +144,20 @@ The service is built using multi-stage Dockerfiles:
    ```
 
 2. **Build Errors**
-
    - In development mode, build errors will be displayed in the console
    - Fix the reported errors and the service will automatically rebuild
 
 3. **Hot Reload Not Working**
-
    - Ensure you're running in development mode (using `./build.sh --dev`)
    - Check if file changes are being detected (you should see rebuild messages)
    - Verify that the volumes are properly mounted
 
 4. **"Target stage could not be found" Error**
-
    - Some services like Vector don't have a "dev" target in their Dockerfile
    - This is expected behavior and won't affect functionality
    - The compose.dev.yaml has been configured to handle these services correctly
 
 5. **Redis Persistence Issues**
-
    - Redis is configured to use AOF (Append-Only File) persistence in both environments
    - The volume name `redis_data_squib` ensures data persists between restarts
    - If Redis data isn't persisting, check that the command includes `--appendonly yes --appendfilename "appendonly.aof" --dir /data`
@@ -213,7 +209,6 @@ docker push magacek/squib:latest
    ```
 
 3. Add the key to Linode:
-
    - In Linode dashboard, click "Add An SSH Key"
    - Enter a descriptive label
    - Paste your public key

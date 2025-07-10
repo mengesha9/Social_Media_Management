@@ -1,4 +1,4 @@
-import { logger } from "../../utils/logger"
+import logger from "@squib/logger"
 import { decryptPassword } from "@squib/encryption"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterCredentials } from "@squib/db"

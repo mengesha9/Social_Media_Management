@@ -36,5 +36,5 @@ export const agentUserLogsLevelEnum = pgEnum("agent_user_logs_level", [
 export const agentStatusEnum = pgEnum("agent_status", [
   "stopped",
   "running",
-  "error",
+  "starting",
 ])

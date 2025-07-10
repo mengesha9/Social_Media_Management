@@ -1,4 +1,4 @@
-import { agentUserLogsLevelEnum } from "../shared/enums"
+import { agentUserLogsLevelEnum } from "../shared/enums-schema"
 
 /**
  * Code Legend

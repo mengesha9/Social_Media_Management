@@ -1,26 +1,18 @@
-import { config } from "dotenv"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import * as schema from "./schema"
+import { config } from "dotenv"
 
-config()
+config({ path: "../.env" })
 
 // Global declaration to maintain a singleton connection
 declare global {
   var postgresClient: ReturnType<typeof postgres> | undefined
 }
 
-let dbUrl = process.env.DATABASE_URL
-let transDbUrl = process.env.TRANSACTION_DATABASE_URL
+const dbUrl = process.env.DATABASE_URL
 
-let usingDbUrl: string | undefined = ""
-if (transDbUrl) {
-  usingDbUrl = transDbUrl
-} else {
-  usingDbUrl = dbUrl
-}
-
-if (!usingDbUrl) {
+if (!dbUrl) {
   throw new Error("DATABASE_URL is not set")
 }
 
@@ -28,7 +20,7 @@ if (!usingDbUrl) {
 const getClient = () => {
   if (process.env.NODE_ENV === "production") {
     // In production, we create a new connection for each request
-    return postgres(usingDbUrl, {
+    return postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -37,7 +29,7 @@ const getClient = () => {
 
   // In development, reuse the connection across hot reloads
   if (!global.postgresClient) {
-    global.postgresClient = postgres(usingDbUrl, {
+    global.postgresClient = postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -121,7 +113,7 @@ export const {
   userTrackingTable,
 
   usersTable,
-  userProxyTable,
+  userMetadataTable,
 
   tweetDumpTable,
 

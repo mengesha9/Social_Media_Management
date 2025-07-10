@@ -26,7 +26,6 @@ Swetha Kamraja from team Katoff presented their in-game wagering platform that u
 ## Key Features
 
 - **Challenge Types**:
-
   - Solo challenges where players can bet on their own performance metrics
   - Dual challenges where two players compete against each other
   - Prediction markets where viewers can wager on players during live matches

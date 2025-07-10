@@ -116,94 +116,10 @@ export default function SignUpPage() {
   const router = useRouter()
   const password = form.watch("password")
 
-  // Detect user location on component mount
-  useEffect(() => {
-    detectUserLocation()
-  }, [])
-
-  const detectUserLocation = async () => {
-    setLocationLoading(true)
-    try {
-      let location: LocationData = {}
-
-      // Try geolocation API first
-      if (navigator.geolocation) {
-        try {
-          const position = await new Promise<GeolocationPosition>(
-            (resolve, reject) => {
-              navigator.geolocation.getCurrentPosition(resolve, reject, {
-                timeout: 10000,
-                enableHighAccuracy: false,
-              })
-            }
-          )
-
-          // Reverse geocode using a free service
-          const response = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${position.coords.latitude}&longitude=${position.coords.longitude}&localityLanguage=en`
-          )
-
-          if (response.ok) {
-            const geoData = await response.json()
-            location = {
-              region: geoData.principalSubdivision || geoData.countryName,
-              country: geoData.countryCode,
-              city: geoData.locality || geoData.city,
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }
-          }
-        } catch (geoError) {
-          console.warn(
-            "Geolocation failed, falling back to IP-based detection:",
-            geoError
-          )
-        }
-      }
-
-      // Fallback to IP-based location detection
-      if (!location.country) {
-        try {
-          const response = await fetch("https://ipapi.co/json/")
-          if (response.ok) {
-            const ipData = await response.json()
-            location = {
-              region: ipData.region,
-              country: ipData.country_code,
-              city: ipData.city,
-              timezone:
-                ipData.timezone ||
-                Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }
-          }
-        } catch (ipError) {
-          console.warn("IP-based location detection failed:", ipError)
-          // Final fallback - just timezone
-          location = {
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }
-        }
-      }
-
-      setLocationData(location)
-    } catch (error) {
-      console.error("Location detection failed:", error)
-      // Fallback to timezone only
-      setLocationData({
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })
-    } finally {
-      setLocationLoading(false)
-    }
-  }
-
   const handleSubmit = async (values: z.infer<typeof signUpSchema>) => {
     try {
       setError(null)
-      const { error: registrationError } = await register(
-        values,
-        true,
-        locationData
-      )
+      const { error: registrationError } = await register(values, true)
 
       if (registrationError) {
         setError(registrationError)

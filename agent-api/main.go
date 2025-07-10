@@ -17,8 +17,8 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Printf("Warning: .env file not found: %v", err)
+	if err := godotenv.Load("../.env"); err != nil {
+		log.Printf("Warning: .env file not found in ../: %v", err)
 	}
 
 	jwt := os.Getenv("SUPABASE_JWT_SECRET")
@@ -26,17 +26,17 @@ func main() {
 		log.Fatalf("SUPABASE_JWT_SECRET is not set")
 	}
 
-	expressApiUrl := os.Getenv("EXPRESS_URL_FOR_GO")
+	expressApiUrl := os.Getenv("EXPRESS_API_URL")
 	if expressApiUrl == "" {
 		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
 	}
 
-	elizaApiUrl := os.Getenv("SIGMA_URL_FOR_GO")
+	elizaApiUrl := os.Getenv("SIGMA_URL")
 	if elizaApiUrl == "" {
 		log.Fatalf("SIGMA_URL_FOR_GO is not set")
 	}
 
-	sigmaApiUrl := os.Getenv("SIGMA_URL_FOR_GO")
+	sigmaApiUrl := os.Getenv("SIGMA_URL")
 	if sigmaApiUrl == "" {
 		log.Fatalf("SIGMA_URL_FOR_GO is not set")
 	}
