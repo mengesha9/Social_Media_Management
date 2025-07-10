@@ -327,11 +327,25 @@ export class FirefliesAnalyticsService {
         console.error("❌", errorMsg);
       }
 
-      result.success = result.errors.length === 0;
+      // Consider sync successful if we have any data processed and not all operations failed
+      const totalProcessed =
+        result.usersProcessed +
+        result.analyticsProcessed +
+        result.meetingsProcessed +
+        result.teamAnalyticsProcessed;
+      const totalOperations = 4;
+      const successfulOperations = totalOperations - result.errors.length;
+
+      result.success = successfulOperations > 0 && totalProcessed > 0;
       result.endTime = new Date();
 
+      const duration =
+        (result.endTime.getTime() - result.startTime.getTime()) / 1000;
+
       if (result.errors.length > 0) {
-        console.log(`⚠️ Errors encountered: ${result.errors.length}`);
+        console.log(
+          `⚠️ Sync completed with ${result.errors.length} errors (${successfulOperations}/${totalOperations} operations succeeded, duration: ${duration}s)`
+        );
         result.errors.forEach((error) => console.log(`   - ${error}`));
       }
 
@@ -654,9 +668,13 @@ export class FirefliesAnalyticsService {
   // Makes GraphQL requests to Fireflies API with authentication and error handling, returning parsed response data.
   private async makeGraphQLRequest(
     query: string,
-    variables?: any
+    variables?: any,
+    retryCount: number = 0
   ): Promise<any> {
-    // Clean the query string to remove any problematic Unicode characters
+    const maxRetries = 3;
+    const baseDelay = 1500; // 1.5 seconds
+
+    // clean the query string to remove any problematic Unicode characters
     const cleanedQuery = query
       .replace(/[""]/g, '"') // Replace smart quotes with regular quotes
       .replace(/['']/g, "'") // Replace smart apostrophes with regular apostrophes
@@ -668,44 +686,81 @@ export class FirefliesAnalyticsService {
       variables,
     };
 
-    // Use a more compatible approach with plain JSON string
     const requestBodyString = JSON.stringify(requestBody, null, 0);
 
-    // Additional cleaning to ensure no problematic characters
+    // additional cleaning to ensure no problematic characters
     const cleanRequestBody = requestBodyString
       .replace(/[""]/g, '"')
       .replace(/['']/g, "'");
 
-    // Try using a different approach to avoid Unicode encoding issues
-    const response = await this.makeHttpRequest(cleanRequestBody);
-
-    const responseText = await response.text();
-
-    if (!response.ok) {
-      console.error(`❌ Fireflies API error response:`, responseText);
-      throw new Error(
-        `Fireflies API request failed: ${response.status} ${response.statusText} - ${responseText}`
-      );
-    }
-
-    let result;
     try {
-      result = JSON.parse(responseText);
-    } catch (parseError) {
-      console.error(`❌ Failed to parse Fireflies response:`, responseText);
-      throw new Error(
-        `Invalid JSON response from Fireflies API: ${responseText}`
-      );
-    }
+      const response = await this.makeHttpRequest(cleanRequestBody);
 
-    if (result.errors) {
-      console.error(`❌ Fireflies GraphQL errors:`, result.errors);
-      throw new Error(
-        `Fireflies GraphQL errors: ${JSON.stringify(result.errors)}`
-      );
-    }
+      const responseText = await response.text();
 
-    return result;
+      if (!response.ok) {
+        const isRetryableError =
+          response.status === 502 ||
+          response.status === 522 ||
+          response.status === 503 ||
+          response.status === 504;
+
+        if (isRetryableError && retryCount < maxRetries) {
+          const delay = baseDelay * Math.pow(2, retryCount); // Exponential backoff
+          console.warn(
+            `⚠️ Fireflies API error ${response.status}, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`
+          );
+
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          return this.makeGraphQLRequest(query, variables, retryCount + 1);
+        }
+
+        console.error(
+          `❌ Fireflies API error response: error code: ${response.status}`
+        );
+        throw new Error(
+          `Fireflies API request failed: ${response.status} ${response.statusText} - error code: ${response.status}`
+        );
+      }
+
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error(`❌ Failed to parse Fireflies response:`, responseText);
+        throw new Error(
+          `Invalid JSON response from Fireflies API: ${responseText}`
+        );
+      }
+
+      if (result.errors) {
+        console.error(`❌ Fireflies GraphQL errors:`, result.errors);
+        throw new Error(
+          `Fireflies GraphQL errors: ${JSON.stringify(result.errors)}`
+        );
+      }
+
+      return result;
+    } catch (error) {
+      // For network errors, also implement retry logic
+      if (
+        retryCount < maxRetries &&
+        error instanceof Error &&
+        (error.message.includes("fetch") ||
+          error.message.includes("network") ||
+          error.message.includes("timeout"))
+      ) {
+        const delay = baseDelay * Math.pow(2, retryCount);
+        console.warn(
+          `⚠️ Network error connecting to Fireflies API, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries}): ${error.message}`
+        );
+
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        return this.makeGraphQLRequest(query, variables, retryCount + 1);
+      }
+
+      throw error;
+    }
   }
 
   // Makes HTTP requests with custom agent configuration for API communication, handling SSL and connection settings.
