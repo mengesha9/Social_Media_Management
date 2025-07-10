@@ -1,20 +1,16 @@
 import z from "zod"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const fileBioResponseSchema = z.object({
   summary: z.string(),
   bio: z.array(z.string()),
 })
 
-export default async function extractBio(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractBio(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract biographical information, professional background, or career details about ${userName} based on this document.
   
@@ -37,19 +33,18 @@ export default async function extractBio(
   
   IMPORTANT: Return ONLY a valid JSON object. If no relevant biographical information can be extracted, return empty array. Format: { "summary" : "summary of biographical content" , "bio" : ["bio statement 1", "bio statement 2"] }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     bio: string[]
   }>(extractionPrompt, {
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileBioResponseSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
   })
 
   if (!response) {
-    console.log(
-      `[Extract Bio Info] Failed to extract bio information from file`
-    )
+    console.log(`[Extract Bio Info] Failed to extract bio information from file`)
     return {
       summary: "",
       bio: [],

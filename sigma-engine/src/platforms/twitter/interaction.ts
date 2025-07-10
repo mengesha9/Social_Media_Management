@@ -24,6 +24,7 @@ import {
 } from "./utils"
 import { TwitterClient } from "./client"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { ANTHROPIC_KEY } from "sigma-engine/src"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -54,7 +55,7 @@ const actionScoringSchema = z.object({
       score: z.number().min(0).max(10),
       reasoning: z.string(),
       content: z.string().optional(),
-    })
+    }),
   ),
   overallAssessment: z.string(),
   shouldEngage: z.boolean(),
@@ -104,11 +105,7 @@ export class TwitterInteractionClient {
   // Startup delay tracking
   private startupTime: Date | null = null
 
-  constructor(
-    agentData: FullTwitterAgent,
-    runtime: SigmaRuntime,
-    proxyConfig?: AgentProxyConfig
-  ) {
+  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
@@ -134,7 +131,7 @@ export class TwitterInteractionClient {
       this.startupTime = new Date(Date.now() + 30 * 1000) // defaults to 30 seconds in the future
 
       logger.info(
-        `TwitterInteractionClient initialized for agent ${this.agentData.id} with processing interval ${this.processingIntervalMs / 1000}s`
+        `TwitterInteractionClient initialized for agent ${this.agentData.id} with processing interval ${this.processingIntervalMs / 1000}s`,
       )
     } catch (error) {
       logger.error("Failed to initialize TwitterInteractionClient:", error)
@@ -217,12 +214,12 @@ export class TwitterInteractionClient {
     // Processing interval is 1/4 of the shortest action interval, but at least 10 minutes
     const calculatedInterval = Math.max(
       10 * 60 * 1000, // Minimum 10 minutes
-      shortestActionInterval / 4
+      shortestActionInterval / 4,
     )
 
     this.processingIntervalMs = calculatedInterval
     logger.debug(
-      `Calculated processing interval: ${this.processingIntervalMs / 1000}s based on max ${maxActionsPerWeek} actions/week`
+      `Calculated processing interval: ${this.processingIntervalMs / 1000}s based on max ${maxActionsPerWeek} actions/week`,
     )
   }
 
@@ -275,9 +272,7 @@ export class TwitterInteractionClient {
       let tweetsToProcess = unprocessedTweets.memories.filter((memory) => {
         const metadata = memory.content.metadata as any
         return (
-          metadata?.platform === "twitter" &&
-          metadata?.processed === false &&
-          metadata?.tweet?.id
+          metadata?.platform === "twitter" && metadata?.processed === false && metadata?.tweet?.id
         )
       })
 
@@ -287,10 +282,7 @@ export class TwitterInteractionClient {
         // Try to trigger a manual fetch if no tweets are available
         try {
           const twitterClient = this.runtime.getPlatformClient()
-          if (
-            twitterClient &&
-            typeof (twitterClient as any).triggerFetch === "function"
-          ) {
+          if (twitterClient && typeof (twitterClient as any).triggerFetch === "function") {
             await (twitterClient as any).triggerFetch()
 
             // Try again after fetch to see if we got new tweets
@@ -311,21 +303,15 @@ export class TwitterInteractionClient {
             })
 
             if (newTweetsToProcess.length === 0) {
-              logger.debug(
-                "No tweets found even after manual fetch, waiting for next interval"
-              )
+              logger.debug("No tweets found even after manual fetch, waiting for next interval")
               return
             }
 
-            logger.info(
-              `Found ${newTweetsToProcess.length} tweets after manual fetch`
-            )
+            logger.info(`Found ${newTweetsToProcess.length} tweets after manual fetch`)
             // Replace tweetsToProcess with the new tweets
             tweetsToProcess = newTweetsToProcess
           } else {
-            logger.debug(
-              "Could not trigger manual fetch, waiting for next interval"
-            )
+            logger.debug("Could not trigger manual fetch, waiting for next interval")
             return
           }
         } catch (error) {
@@ -387,18 +373,11 @@ export class TwitterInteractionClient {
     const contextMemories = await this.getRelevantContext(tweetData)
 
     // Score potential actions using LLM
-    const actionScores = await this.scoreActionsForTweet(
-      tweetData,
-      character,
-      contextMemories
-    )
+    const actionScores = await this.scoreActionsForTweet(tweetData, character, contextMemories)
 
     // Queue high-scoring actions
     for (const action of actionScores) {
-      if (
-        action.type !== "none" &&
-        action.score >= this.getActionThreshold(action.type)
-      ) {
+      if (action.type !== "none" && action.score >= this.getActionThreshold(action.type)) {
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
           type: action.type,
@@ -414,7 +393,7 @@ export class TwitterInteractionClient {
         if (action.type === "none") {
           logger.info(
             `Skipping ${action.type} action for tweet ${tweetData.id} bc it got a reccomended action of none: `,
-            action.content
+            action.content,
           )
         }
       }
@@ -422,20 +401,15 @@ export class TwitterInteractionClient {
 
     // Store decision to avoid reprocessing
     const bestAction = actionScores.reduce((best, current) =>
-      current.score > best.score ? current : best
+      current.score > best.score ? current : best,
     )
-    await this.storeDecision(
-      tweetData.id,
-      bestAction.type,
-      bestAction.score,
-      bestAction.reasoning
-    )
+    await this.storeDecision(tweetData.id, bestAction.type, bestAction.score, bestAction.reasoning)
   }
 
   private async scoreActionsForTweet(
     tweet: Tweet,
     character: any,
-    contextMemories: Memory[]
+    contextMemories: Memory[],
   ): Promise<
     Array<{
       type: ActionType | "none"
@@ -462,13 +436,10 @@ export class TwitterInteractionClient {
           ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
           : "No relevant previous context"
 
-      const bioText = Array.isArray(character.bio)
-        ? character.bio.join(" ")
-        : character.bio
-      const styleText = [
-        ...(character.style?.all || []),
-        ...(character.style?.chat || []),
-      ].join(", ")
+      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+      const styleText = [...(character.style?.all || []), ...(character.style?.chat || [])].join(
+        ", ",
+      )
 
       const prompt = `You are ${character.name}, deciding how to engage with a Twitter post.
 
@@ -504,50 +475,31 @@ Only suggest replies/quotes if you have something meaningful to add.
 Consider your character's expertise, interests, and communication style.
 </task>`
 
-      const response = await callLLM<z.infer<typeof actionScoringSchema>>(
-        prompt,
-        {
-          provider: "anthropic",
-          modelSize: "small", // Use small model for scoring to save costs
-          maxTokens: 1500,
-          temperature: 0.7,
-          zodSchema: actionScoringSchema,
-        }
-      )
+      const response = await callLLM<z.infer<typeof actionScoringSchema>>(prompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: "small", // Use small model for scoring to save costs
+        maxTokens: 1500,
+        temperature: 0.7,
+        zodSchema: actionScoringSchema,
+      })
 
       if (!response?.actions) {
-        logger.warn(
-          "Invalid response from action scoring LLM, we got:",
-          response
-        )
-        return [
-          { type: "none", score: 0, reasoning: "Failed to score actions" },
-        ]
+        logger.warn("Invalid response from action scoring LLM, we got:", response)
+        return [{ type: "none", score: 0, reasoning: "Failed to score actions" }]
       }
 
       // Generate actual content for replies and quotes that scored high
       const actionsWithContent = []
       for (const action of response.actions) {
         if (action.type === "reply" && action.score >= 7 && !action.content) {
-          const replyContent = await this.generateReply(
-            tweet,
-            character,
-            contextMemories
-          )
+          const replyContent = await this.generateReply(tweet, character, contextMemories)
           actionsWithContent.push({
             ...action,
             content: replyContent,
           })
-        } else if (
-          action.type === "quote" &&
-          action.score >= 7 &&
-          !action.content
-        ) {
-          const quoteContent = await this.generateQuote(
-            tweet,
-            character,
-            contextMemories
-          )
+        } else if (action.type === "quote" && action.score >= 7 && !action.content) {
+          const quoteContent = await this.generateQuote(tweet, character, contextMemories)
           actionsWithContent.push({
             ...action,
             content: quoteContent,
@@ -567,7 +519,7 @@ Consider your character's expertise, interests, and communication style.
   private async generateReply(
     tweet: Tweet,
     character: any,
-    contextMemories: Memory[]
+    contextMemories: Memory[],
   ): Promise<string> {
     try {
       const contextText =
@@ -575,9 +527,7 @@ Consider your character's expertise, interests, and communication style.
           ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
           : "No relevant previous context"
 
-      const bioText = Array.isArray(character.bio)
-        ? character.bio.join(" ")
-        : character.bio
+      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const styleText = character.style?.chat?.join(", ") || ""
       const maxLength = character.replyLengthConstraints?.max || 280
 
@@ -615,16 +565,14 @@ Write a thoughtful reply that:
 Be helpful, insightful, or thought-provoking. Avoid generic responses.
 </task>`
 
-      const response = await callLLM<z.infer<typeof replyGenerationSchema>>(
-        prompt,
-        {
-          provider: "anthropic",
-          modelSize: "large", // Use large model for content generation
-          maxTokens: 800,
-          temperature: 0.8,
-          zodSchema: replyGenerationSchema,
-        }
-      )
+      const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: "large", // Use large model for content generation
+        maxTokens: 800,
+        temperature: 0.8,
+        zodSchema: replyGenerationSchema,
+      })
 
       return response?.reply || "Thanks for sharing this!"
     } catch (error) {
@@ -636,7 +584,7 @@ Be helpful, insightful, or thought-provoking. Avoid generic responses.
   private async generateQuote(
     tweet: Tweet,
     character: any,
-    contextMemories: Memory[]
+    contextMemories: Memory[],
   ): Promise<string> {
     try {
       const contextText =
@@ -644,9 +592,7 @@ Be helpful, insightful, or thought-provoking. Avoid generic responses.
           ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
           : "No relevant previous context"
 
-      const bioText = Array.isArray(character.bio)
-        ? character.bio.join(" ")
-        : character.bio
+      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const styleText = character.style?.post?.join(", ") || ""
       const maxLength = character.postLengthConstraints?.max || 280
 
@@ -677,16 +623,14 @@ Write a quote tweet that:
 Your quote should provide additional value - analysis, context, or a different angle.
 </task>`
 
-      const response = await callLLM<z.infer<typeof quoteGenerationSchema>>(
-        prompt,
-        {
-          provider: "anthropic",
-          modelSize: "large", // Use large model for content generation
-          maxTokens: 800,
-          temperature: 0.8,
-          zodSchema: quoteGenerationSchema,
-        }
-      )
+      const response = await callLLM<z.infer<typeof quoteGenerationSchema>>(prompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: "large", // Use large model for content generation
+        maxTokens: 800,
+        temperature: 0.8,
+        zodSchema: quoteGenerationSchema,
+      })
 
       return response?.quote || "Great point!"
     } catch (error) {
@@ -747,15 +691,12 @@ Your quote should provide additional value - analysis, context, or a different a
     }
 
     // Boost priority for high engagement
-    const totalEngagement =
-      (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0)
+    const totalEngagement = (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0)
     if (totalEngagement > 1000) priority += 1
     if (totalEngagement > 10000) priority += 1
 
     // Boost priority for recent tweets
-    const ageInHours = tweet.timestamp
-      ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60)
-      : 24
+    const ageInHours = tweet.timestamp ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60) : 24
     if (ageInHours < 1) priority += 2
     else if (ageInHours < 6) priority += 1
 
@@ -787,7 +728,7 @@ Your quote should provide additional value - analysis, context, or a different a
     }
 
     logger.debug(
-      `Queued ${action.type} action for tweet ${action.tweetId} with priority ${action.priority}`
+      `Queued ${action.type} action for tweet ${action.tweetId} with priority ${action.priority}`,
     )
   }
 
@@ -826,7 +767,7 @@ Your quote should provide additional value - analysis, context, or a different a
               break
             case "disabled":
               logger.debug(
-                `Skipping ${action.type} action for tweet ${action.tweetId} because it's disabled`
+                `Skipping ${action.type} action for tweet ${action.tweetId} because it's disabled`,
               )
               break
           }
@@ -840,7 +781,7 @@ Your quote should provide additional value - analysis, context, or a different a
         } catch (error) {
           logger.error(
             `Failed to execute ${action.type} action for tweet ${action.tweetId}:`,
-            error
+            error,
           )
 
           this.actionQueue.splice(i, 1)
@@ -848,7 +789,7 @@ Your quote should provide additional value - analysis, context, or a different a
         }
       } else {
         logger.debug(
-          `Skipping ${action.type} action for tweet ${action.tweetId} because it's not executable`
+          `Skipping ${action.type} action for tweet ${action.tweetId} because it's not executable`,
         )
       }
     }
@@ -883,9 +824,7 @@ Your quote should provide additional value - analysis, context, or a different a
 
     switch (action.type) {
       case "post":
-        throw new Error(
-          "Post action routed to interaction client, this shouldn't happen"
-        )
+        throw new Error("Post action routed to interaction client, this shouldn't happen")
       case "like":
         if (!action.likedTweet.id) {
           throw new Error("Liked tweet ID is missing")
@@ -932,14 +871,12 @@ Your quote should provide additional value - analysis, context, or a different a
   private async executeReply(
     tweetId: string,
     content: string,
-    client: TwitterClient
+    client: TwitterClient,
   ): Promise<void> {
     const response = await sendReplyToTwitter(tweetId, content, client)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
-        logger.error(
-          `Reply action ${tweetId} failed with error (${error.code}) - ${error.message}`
-        )
+        logger.error(`Reply action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
           // TODO: handle reply rate limit
@@ -954,14 +891,12 @@ Your quote should provide additional value - analysis, context, or a different a
   private async executeQuote(
     tweetId: string,
     content: string,
-    client: TwitterClient
+    client: TwitterClient,
   ): Promise<void> {
     const response = await sendQuoteToTwitter(tweetId, content, client)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
-        logger.error(
-          `Quote action ${tweetId} failed with error (${error.code}) - ${error.message}`
-        )
+        logger.error(`Quote action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
           // TODO: handle quote rate limit
@@ -976,9 +911,7 @@ Your quote should provide additional value - analysis, context, or a different a
 
   // Helper methods
   private getActionControlState(actionType: ActionType) {
-    const behavior = this.settings[
-      `${actionType}Behavior` as keyof TwitterAgentSettings
-    ] as string
+    const behavior = this.settings[`${actionType}Behavior` as keyof TwitterAgentSettings] as string
     return behavior as "auto" | "approval" | "disabled"
   }
 
@@ -1019,10 +952,7 @@ Your quote should provide additional value - analysis, context, or a different a
         metadata: { processed: true },
       })
     } catch (error) {
-      logger.error(
-        `Failed to mark tweet memory ${memoryId} as processed:`,
-        error
-      )
+      logger.error(`Failed to mark tweet memory ${memoryId} as processed:`, error)
     }
   }
 
@@ -1030,9 +960,7 @@ Your quote should provide additional value - analysis, context, or a different a
     if (!this.memoryAdapter) return null
 
     try {
-      const decision = await this.runtime.getCache(
-        `decision_${tweetId}_${this.agentData.id}`
-      )
+      const decision = await this.runtime.getCache(`decision_${tweetId}_${this.agentData.id}`)
       return decision
     } catch (error) {
       logger.debug(`No existing decision found for tweet ${tweetId}`)
@@ -1044,18 +972,14 @@ Your quote should provide additional value - analysis, context, or a different a
     tweetId: string,
     actionType: string,
     score: number,
-    reasoning: string
+    reasoning: string,
   ): Promise<void> {
     try {
       const decision = { actionType, score, reasoning, decidedAt: new Date() }
 
       // Cache for 30 days
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      await this.runtime.setCache(
-        `decision_${tweetId}_${this.agentData.id}`,
-        decision,
-        expiresAt
-      )
+      await this.runtime.setCache(`decision_${tweetId}_${this.agentData.id}`, decision, expiresAt)
     } catch (error) {
       logger.error(`Failed to store decision for tweet ${tweetId}:`, error)
     }
@@ -1068,9 +992,7 @@ Your quote should provide additional value - analysis, context, or a different a
 
       if (cachedQueue && Array.isArray(cachedQueue)) {
         this.actionQueue = cachedQueue
-        logger.debug(
-          `Loaded ${this.actionQueue.length} actions from queue cache`
-        )
+        logger.debug(`Loaded ${this.actionQueue.length} actions from queue cache`)
       }
     } catch (error) {
       logger.warn("Failed to load action queue from cache:", error)

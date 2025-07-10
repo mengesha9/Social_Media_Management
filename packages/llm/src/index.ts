@@ -12,9 +12,7 @@ config({ path: "../.env" })
 const showAllErrors = process.env.NODE_ENV === "development"
 
 if (showAllErrors) {
-  console.log(
-    "[@squib/llm] Showing all errors bc NODE_ENV is set to 'development'"
-  )
+  console.log("[@squib/llm] Showing all errors bc NODE_ENV is set to 'development'")
 }
 
 export type OptionsParams = {
@@ -23,16 +21,13 @@ export type OptionsParams = {
   maxTokens?: number
   temperature?: number
   systemPrompt?: string
-  apiKey?: string
+  apiKey: string
   maxRetries?: number
   maxTimeout?: number
   zodSchema?: ZodSchema<any>
 }
 
-export default async function callLLM<T>(
-  prompt: string,
-  optionsParams: OptionsParams
-) {
+export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
   if (!optionsParams.apiKey) {
     logger.error("API key is not set", optionsParams)
     throw new Error("API key is not set")
@@ -48,16 +43,10 @@ export default async function callLLM<T>(
     retryCount++
     const response = await Promise.race([
       callModel(prompt, optionsParams),
-      new Promise<null>((_, reject) =>
-        setTimeout(() => reject(new Error("Timeout")), maxTimeout)
-      ),
+      new Promise<null>((_, reject) => setTimeout(() => reject(new Error("Timeout")), maxTimeout)),
     ]).catch(() => {
       maxTimeout *= 2 // Double the timeout for next retry
-      console.error(
-        `[callLLM] Model timed out, retrying after ${Math.round(
-          maxTimeout / 1000
-        )}s`
-      )
+      console.error(`[callLLM] Model timed out, retrying after ${Math.round(maxTimeout / 1000)}s`)
       return null
     })
     if (!response) {
@@ -142,9 +131,7 @@ const writeErrorsToFile = (errors: any[]) => {
 
     // For Windows, remove the leading slash if present
     const normalizedDir =
-      process.platform === "win32" && currentDir.startsWith("/")
-        ? currentDir.slice(1)
-        : currentDir
+      process.platform === "win32" && currentDir.startsWith("/") ? currentDir.slice(1) : currentDir
 
     const errorsDir = path.join(normalizedDir, "..", "llm-errors")
 

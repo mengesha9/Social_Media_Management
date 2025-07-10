@@ -1,9 +1,10 @@
 import { GenerationStepData } from "@squib/db"
 import CHARACTER_GEN_CONFIG, { LLMProvider } from "../character-gen-config"
 import { RettiwtScrapeResult } from "../scraping/scrapeTwitterAccounts"
-import callLLMWithRetry from "../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import getModelApi from "../utils/getModelApi"
 import updateDbProgress from "../utils/updateDbProgress"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 export type FilteredTweet = {
   username: string
@@ -12,19 +13,17 @@ export type FilteredTweet = {
   selectedTweets: string[]
 }
 
-export default async function filterTweetsWithLLM(
-  tweets: RettiwtScrapeResult[]
-) {
+export default async function filterTweetsWithLLM(tweets: RettiwtScrapeResult[]) {
   try {
     const startTime = new Date()
     // make sure that atleast 1 user has more than 25 tweets
 
     console.log(
-      `[Filtering Tweets] Starting tweet filtering process using ${CHARACTER_GEN_CONFIG.llmProvider}...`
+      `[Filtering Tweets] Starting tweet filtering process using ${CHARACTER_GEN_CONFIG.llmProvider}...`,
     )
     const { data: selectedTweetsData, errors } = await selectRelevantPosts(
       tweets,
-      CHARACTER_GEN_CONFIG.llmProvider
+      CHARACTER_GEN_CONFIG.llmProvider,
     )
 
     // Combine the original user data with their selected tweets
@@ -38,9 +37,7 @@ export default async function filterTweetsWithLLM(
     const endTime = new Date()
     const duration = endTime.getTime() - startTime.getTime()
 
-    console.log(
-      `[Filtering Tweets] Tweet filtering completed successfully in ${duration / 1000}s`
-    )
+    console.log(`[Filtering Tweets] Tweet filtering completed successfully in ${duration / 1000}s`)
 
     return {
       data: result as FilteredTweet[],
@@ -56,16 +53,13 @@ export default async function filterTweetsWithLLM(
 
 async function selectRelevantPosts(
   twitterScrapeResults: RettiwtScrapeResult[],
-  provider: LLMProvider
+  provider: LLMProvider,
 ) {
   const errors: string[] = []
   try {
     const { data: client, error: clientError } = await getModelApi(provider)
     if (clientError || !client) {
-      console.error(
-        `[Filtering Tweets] Error getting model api for ${provider}:`,
-        clientError
-      )
+      console.error(`[Filtering Tweets] Error getting model api for ${provider}:`, clientError)
       return {
         data: [],
         errors: ["Failed to filter"],
@@ -79,9 +73,7 @@ async function selectRelevantPosts(
       const contentStrings = user.tweets.map((tweet) => tweet.fullText)
 
       if (!contentStrings || contentStrings.length === 0) {
-        console.log(
-          `[Filtering Tweets] No content strings found for user: ${username}`
-        )
+        console.log(`[Filtering Tweets] No content strings found for user: ${username}`)
         errors.push(`Not enough data for @${username}`)
         allSelectedTweets.push([])
         continue
@@ -136,7 +128,8 @@ async function selectRelevantPosts(
     
     Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated by commas. For example: 3,7,12,18,23`
 
-            const selectedIndices = await callLLMWithRetry<string>(prompt, {
+            const selectedIndices = await callLLM<string>(prompt, {
+              apiKey: ANTHROPIC_CHAR_KEY,
               maxTokens: 100,
             })
 
@@ -152,7 +145,7 @@ async function selectRelevantPosts(
 
             if (indices.length !== 5) {
               throw new Error(
-                `Invalid response format: expected 5 indices, got ${indices.length} from model`
+                `Invalid response format: expected 5 indices, got ${indices.length} from model`,
               )
             }
             indices.forEach((index: number) => {
@@ -168,7 +161,7 @@ async function selectRelevantPosts(
             }
             console.error(
               `[Filtering Tweets] Error processing group ${groupIndex + 1} for user ${username}, attempt ${attempts}/${maxAttempts}:`,
-              error
+              error,
             )
             // Wait 5 seconds before retrying
             await new Promise((resolve) => setTimeout(resolve, 5000))
@@ -184,15 +177,8 @@ async function selectRelevantPosts(
       errors: errors,
     }
   } catch (error) {
-    console.error(
-      `[Filtering Tweets] Error in selectRelevantPosts using ${provider}:`,
-      error
-    )
-    errors.push(
-      error instanceof Error
-        ? error.message
-        : "Unknown error in selectRelevantPosts"
-    )
+    console.error(`[Filtering Tweets] Error in selectRelevantPosts using ${provider}:`, error)
+    errors.push(error instanceof Error ? error.message : "Unknown error in selectRelevantPosts")
     return {
       data: [],
       errors: errors as string[],

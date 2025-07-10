@@ -1,8 +1,9 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
-import countLLMTokens from "../../../utils/countLLMTokens"
+
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const adjectivesResponseSchema = z.array(z.string())
 
@@ -24,9 +25,7 @@ export default async function generateAdjectives(data: CharacterFileData) {
   }
 
   if (data.tweets && data.tweets.length > 0) {
-    promptData.tweets = data.tweets
-      .flatMap((tweet) => tweet.selectedTweets)
-      .slice(0, 15) // Limit for prompt length
+    promptData.tweets = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 15) // Limit for prompt length
   }
 
   const prompt = `Generate descriptive adjectives that capture ${promptData.name}'s personality, communication style, and character traits. These adjectives will be used to maintain consistency in their AI persona.
@@ -78,14 +77,12 @@ Choose adjectives that:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["adjective1", "adjective2", "adjective3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: adjectivesResponseSchema,
   })
-  if (CHARACTER_GEN_CONFIG.countTokens) {
-    const tokenCount = await countLLMTokens(prompt)
-    console.log(`[Token count] generating adjectives: ${tokenCount}`)
-  }
+
   if (!response || response.length === 0) {
     throw new GenerationError("[Generate Adjectives] Failed to generate adjectives")
   }

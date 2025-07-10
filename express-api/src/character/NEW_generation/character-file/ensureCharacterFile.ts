@@ -2,10 +2,10 @@ import { UserInfoWithOnboarding } from "../../../types"
 import { FilteredTweet } from "../data_processing/filterTweetsWithLLM"
 import { LinkedInProfile } from "../scraping/scrapeLinkedIn"
 import { CharacterFile } from "./initial/createInitialCharacterFile"
-import callLLMWithRetry from "../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { z } from "zod"
-import countLLMTokens from "../utils/countLLMTokens"
 import CHARACTER_GEN_CONFIG from "../character-gen-config"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type MissingContent = {
   property: keyof CharacterFile
@@ -21,17 +21,14 @@ export default async function ensureCharacterFile(
     tweets?: FilteredTweet[]
     linkedinData?: LinkedInProfile
     websiteData?: any
-  }
+  },
 ): Promise<CharacterFile> {
   console.log(
-    `[Ensure Character File] Starting validation and enhancement for ${data.user.onboarding.name}`
+    `[Ensure Character File] Starting validation and enhancement for ${data.user.onboarding.name}`,
   )
 
   // Step 1: Validate onboarding data coverage
-  const onboardingGaps = await validateOnboardingCoverage(
-    characterFile,
-    data.user.onboarding
-  )
+  const onboardingGaps = await validateOnboardingCoverage(characterFile, data.user.onboarding)
 
   // Step 2: Validate LinkedIn data coverage
   const linkedinGaps = data.linkedinData
@@ -52,16 +49,10 @@ export default async function ensureCharacterFile(
     return characterFile
   }
 
-  console.log(
-    `[Ensure Character File] Found ${allMissingContent.length} areas for enhancement`
-  )
+  console.log(`[Ensure Character File] Found ${allMissingContent.length} areas for enhancement`)
 
   // Step 5: Enhance character file with missing content
-  const enhancedCharacterFile = await enhanceCharacterFile(
-    characterFile,
-    allMissingContent,
-    data
-  )
+  const enhancedCharacterFile = await enhanceCharacterFile(characterFile, allMissingContent, data)
 
   console.log("[Ensure Character File] Character file enhancement completed")
   return enhancedCharacterFile
@@ -70,15 +61,12 @@ export default async function ensureCharacterFile(
 // Validate that onboarding form data is reflected in character file
 async function validateOnboardingCoverage(
   characterFile: CharacterFile,
-  onboarding: UserInfoWithOnboarding["onboarding"]
+  onboarding: UserInfoWithOnboarding["onboarding"],
 ): Promise<MissingContent[]> {
   const missingContent: MissingContent[] = []
 
   // Check if industry is in knowledge
-  if (
-    onboarding.industry &&
-    !isContentCovered(characterFile.knowledge, onboarding.industry)
-  ) {
+  if (onboarding.industry && !isContentCovered(characterFile.knowledge, onboarding.industry)) {
     missingContent.push({
       property: "knowledge",
       missingItems: [onboarding.industry],
@@ -89,10 +77,7 @@ async function validateOnboardingCoverage(
   // Check if location is mentioned in bio or lore
   if (
     onboarding.location &&
-    !isContentCovered(
-      [...characterFile.bio, ...characterFile.lore],
-      onboarding.location
-    )
+    !isContentCovered([...characterFile.bio, ...characterFile.lore], onboarding.location)
   ) {
     missingContent.push({
       property: "lore",
@@ -106,7 +91,7 @@ async function validateOnboardingCoverage(
     onboarding.serviceDescription &&
     !isContentCovered(
       [...characterFile.knowledge, ...characterFile.bio],
-      onboarding.serviceDescription
+      onboarding.serviceDescription,
     )
   ) {
     missingContent.push({
@@ -119,17 +104,11 @@ async function validateOnboardingCoverage(
   // Check if overall goals are reflected in topics or lore
   if (onboarding.overallGoals && onboarding.overallGoals.length > 0) {
     const goalsText = onboarding.overallGoals.join(" ")
-    if (
-      !isContentCovered(
-        [...characterFile.topics, ...characterFile.lore],
-        goalsText
-      )
-    ) {
+    if (!isContentCovered([...characterFile.topics, ...characterFile.lore], goalsText)) {
       missingContent.push({
         property: "topics",
         missingItems: onboarding.overallGoals,
-        reasoning:
-          "User's stated goals should influence their discussion topics",
+        reasoning: "User's stated goals should influence their discussion topics",
       })
     }
   }
@@ -137,27 +116,18 @@ async function validateOnboardingCoverage(
   // Check if phrases are reflected in style or lore
   if (onboarding.phrases && onboarding.phrases.length > 0) {
     const phrasesText = onboarding.phrases.join(" ")
-    if (
-      !isContentCovered(
-        [...characterFile.style.all, ...characterFile.lore],
-        phrasesText
-      )
-    ) {
+    if (!isContentCovered([...characterFile.style.all, ...characterFile.lore], phrasesText)) {
       missingContent.push({
         property: "style",
         subcategory: "all",
         missingItems: onboarding.phrases,
-        reasoning:
-          "User's favorite phrases should be reflected in their communication style",
+        reasoning: "User's favorite phrases should be reflected in their communication style",
       })
     }
   }
 
   // Check personality traits coverage using LLM analysis
-  const personalityGaps = await validatePersonalityTraitsCoverage(
-    characterFile,
-    onboarding
-  )
+  const personalityGaps = await validatePersonalityTraitsCoverage(characterFile, onboarding)
   missingContent.push(...personalityGaps)
 
   return missingContent
@@ -166,15 +136,12 @@ async function validateOnboardingCoverage(
 // Validate that LinkedIn data is reflected in character file
 async function validateLinkedInCoverage(
   characterFile: CharacterFile,
-  linkedinData: LinkedInProfile
+  linkedinData: LinkedInProfile,
 ): Promise<MissingContent[]> {
   const missingContent: MissingContent[] = []
 
   // Check if current job title is in bio
-  if (
-    linkedinData.job_title &&
-    !isContentCovered(characterFile.bio, linkedinData.job_title)
-  ) {
+  if (linkedinData.job_title && !isContentCovered(characterFile.bio, linkedinData.job_title)) {
     missingContent.push({
       property: "bio",
       missingItems: [linkedinData.job_title],
@@ -185,10 +152,7 @@ async function validateLinkedInCoverage(
   // Check if company is mentioned
   if (
     linkedinData.company &&
-    !isContentCovered(
-      [...characterFile.bio, ...characterFile.lore],
-      linkedinData.company
-    )
+    !isContentCovered([...characterFile.bio, ...characterFile.lore], linkedinData.company)
   ) {
     missingContent.push({
       property: "bio",
@@ -201,7 +165,7 @@ async function validateLinkedInCoverage(
   if (linkedinData.skills) {
     const skillsArray = linkedinData.skills.split("|").filter(Boolean)
     const uncoveredSkills = skillsArray.filter(
-      (skill) => !isContentCovered(characterFile.knowledge, skill)
+      (skill) => !isContentCovered(characterFile.knowledge, skill),
     )
     if (uncoveredSkills.length > 0) {
       missingContent.push({
@@ -218,12 +182,7 @@ async function validateLinkedInCoverage(
       .map((edu) => `${edu.school} ${edu.degree} ${edu.field_of_study}`)
       .join(" ")
 
-    if (
-      !isContentCovered(
-        [...characterFile.bio, ...characterFile.lore],
-        educationText
-      )
-    ) {
+    if (!isContentCovered([...characterFile.bio, ...characterFile.lore], educationText)) {
       missingContent.push({
         property: "bio",
         missingItems: [linkedinData.educations[0].school], // Just add the main school
@@ -238,7 +197,7 @@ async function validateLinkedInCoverage(
 // Validate that Twitter data patterns are reflected in character file
 async function validateTwitterCoverage(
   characterFile: CharacterFile,
-  tweets: FilteredTweet[]
+  tweets: FilteredTweet[],
 ): Promise<MissingContent[]> {
   const missingContent: MissingContent[] = []
 
@@ -246,10 +205,7 @@ async function validateTwitterCoverage(
   const allTweets = tweets.flatMap((tweetData) => tweetData.selectedTweets)
 
   // Use LLM to analyze if tweet patterns are covered in topics and style
-  const twitterAnalysisGaps = await analyzeTwitterPatternsCoverage(
-    characterFile,
-    allTweets
-  )
+  const twitterAnalysisGaps = await analyzeTwitterPatternsCoverage(characterFile, allTweets)
 
   missingContent.push(...twitterAnalysisGaps)
 
@@ -259,7 +215,7 @@ async function validateTwitterCoverage(
 // Use LLM to validate personality traits are reflected in style and adjectives
 async function validatePersonalityTraitsCoverage(
   characterFile: CharacterFile,
-  onboarding: UserInfoWithOnboarding["onboarding"]
+  onboarding: UserInfoWithOnboarding["onboarding"],
 ): Promise<MissingContent[]> {
   const personalityTraits = {
     humor: onboarding.humorScale,
@@ -302,14 +258,12 @@ If nothing is missing for a category, return an empty array for that category. D
       missingStyleChat: z.array(z.string()),
       missingStylePost: z.array(z.string()),
     })
-    const analysis = await callLLMWithRetry<any>(prompt, {
+    const analysis = await callLLM<z.infer<typeof styleZodSchema>>(prompt, {
       maxTokens: 3000,
+      apiKey: ANTHROPIC_CHAR_KEY,
       zodSchema: styleZodSchema,
     })
-    if (CHARACTER_GEN_CONFIG.countTokens) {
-      const tokenCount = await countLLMTokens(prompt)
-      console.log(`[Token count] ensuring character file style: ${tokenCount}`)
-    }
+
     if (!analysis) return []
 
     const missingContent: MissingContent[] = []
@@ -351,10 +305,7 @@ If nothing is missing for a category, return an empty array for that category. D
 
     return missingContent
   } catch (error) {
-    console.error(
-      "[Ensure Character File] Error analyzing personality traits:",
-      error
-    )
+    console.error("[Ensure Character File] Error analyzing personality traits:", error)
     return []
   }
 }
@@ -362,7 +313,7 @@ If nothing is missing for a category, return an empty array for that category. D
 // Use LLM to analyze if Twitter patterns are covered
 async function analyzeTwitterPatternsCoverage(
   characterFile: CharacterFile,
-  tweets: string[]
+  tweets: string[],
 ): Promise<MissingContent[]> {
   if (tweets.length === 0) return []
 
@@ -399,14 +350,12 @@ Focus on significant patterns that appear in multiple tweets. Limit each categor
       missingStylePatterns: z.array(z.string()),
       missingPostTypes: z.array(z.string()),
     })
-    const analysis = await callLLMWithRetry<any>(prompt, {
+    const analysis = await callLLM<z.infer<typeof twitterZodSchema>>(prompt, {
       maxTokens: 4000,
+      apiKey: ANTHROPIC_CHAR_KEY,
       zodSchema: twitterZodSchema,
     })
-    if (CHARACTER_GEN_CONFIG.countTokens) {
-      const tokenCount = await countLLMTokens(prompt)
-      console.log(`[Token count] analyzing twitter patterns: ${tokenCount}`)
-    }
+
     if (!analysis) return []
 
     const missingContent: MissingContent[] = []
@@ -415,8 +364,7 @@ Focus on significant patterns that appear in multiple tweets. Limit each categor
       missingContent.push({
         property: "topics",
         missingItems: analysis.missingTopics,
-        reasoning:
-          "Topics frequently discussed in tweets but missing from topics list",
+        reasoning: "Topics frequently discussed in tweets but missing from topics list",
       })
     }
 
@@ -425,8 +373,7 @@ Focus on significant patterns that appear in multiple tweets. Limit each categor
         property: "style",
         subcategory: "post",
         missingItems: analysis.missingStylePatterns,
-        reasoning:
-          "Communication patterns from tweets not captured in style guidelines",
+        reasoning: "Communication patterns from tweets not captured in style guidelines",
       })
     }
 
@@ -440,10 +387,7 @@ Focus on significant patterns that appear in multiple tweets. Limit each categor
 
     return missingContent
   } catch (error) {
-    console.error(
-      "[Ensure Character File] Error analyzing Twitter patterns:",
-      error
-    )
+    console.error("[Ensure Character File] Error analyzing Twitter patterns:", error)
     return []
   }
 }
@@ -457,14 +401,14 @@ async function enhanceCharacterFile(
     tweets?: FilteredTweet[]
     linkedinData?: LinkedInProfile
     websiteData?: any
-  }
+  },
 ): Promise<CharacterFile> {
   const enhanced = { ...characterFile }
 
   // Process each missing content item
   for (const missing of missingContent) {
     console.log(
-      `[Ensure Character File] Enhancing ${missing.property}${missing.subcategory ? ` (${missing.subcategory})` : ""}: ${missing.reasoning}`
+      `[Ensure Character File] Enhancing ${missing.property}${missing.subcategory ? ` (${missing.subcategory})` : ""}: ${missing.reasoning}`,
     )
 
     try {
@@ -482,7 +426,7 @@ async function enhanceCharacterFile(
     } catch (error) {
       console.error(
         `[Ensure Character File] Failed to generate content for ${missing.property}:`,
-        error
+        error,
       )
     }
   }
@@ -498,18 +442,16 @@ async function generateMissingContent(
     tweets?: FilteredTweet[]
     linkedinData?: LinkedInProfile
     websiteData?: any
-  }
+  },
 ): Promise<string[]> {
   const prompt = buildGenerationPrompt(missing, data)
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
     maxTokens: 3000,
+    apiKey: ANTHROPIC_CHAR_KEY,
     zodSchema: z.array(z.string()),
   })
-  if (CHARACTER_GEN_CONFIG.countTokens) {
-    const tokenCount = await countLLMTokens(prompt)
-    console.log(`[Token count] generating missing content: ${tokenCount}`)
-  }
+
   if (!response) {
     console.error("No response from LLM for content generation")
     return []
@@ -525,7 +467,7 @@ function buildGenerationPrompt(
     tweets?: FilteredTweet[]
     linkedinData?: LinkedInProfile
     websiteData?: any
-  }
+  },
 ): string {
   const baseContext = `
 User: ${data.user.onboarding.name}
@@ -629,14 +571,9 @@ Do not include any explanation or any other text in your response. Only return t
 }
 
 // Helper function to check if content is covered (simple keyword matching)
-function isContentCovered(
-  contentArray: string[],
-  targetContent: string
-): boolean {
+function isContentCovered(contentArray: string[], targetContent: string): boolean {
   const normalizedTarget = targetContent.toLowerCase()
-  const searchTerms = normalizedTarget
-    .split(/\s+/)
-    .filter((term) => term.length > 2)
+  const searchTerms = normalizedTarget.split(/\s+/).filter((term) => term.length > 2)
 
   const allContent = contentArray.join(" ").toLowerCase()
 

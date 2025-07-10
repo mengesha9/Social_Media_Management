@@ -1,4 +1,5 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
     "target": "es2020",
     "module": "ESNext",
@@ -7,10 +8,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "bundler",
-    "paths": {
-      "@squib/db": ["../packages/db/src"]
-    }
+    "moduleResolution": "bundler"
   },
   "tsc-alias": {
     "resolveFullPaths": true,

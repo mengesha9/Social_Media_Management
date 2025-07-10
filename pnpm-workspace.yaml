@@ -3,5 +3,3 @@ packages:
   - "packages/*"
   - "express-api"
   - "sigma-engine"
-  # Temporarily exclude eliza-v2 from workspace to prevent build issues
-  # - "eliza-v2/packages/*"

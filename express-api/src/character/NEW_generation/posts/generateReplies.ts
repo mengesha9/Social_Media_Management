@@ -1,7 +1,8 @@
 import z from "zod"
 import { CharacterFile } from "../character-file/initial/createInitialCharacterFile"
 import CHARACTER_GEN_CONFIG from "../character-gen-config"
-import callLLMWithRetry from "../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type GeneratedReply = {
   originalPost: string
@@ -46,7 +47,7 @@ function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
 export default async function generateReplies(
   characterFile: CharacterFile,
   n: number,
-  typicalReplyLength?: [number, number]
+  typicalReplyLength?: [number, number],
 ) {
   try {
     if (!characterFile) {
@@ -63,13 +64,12 @@ export default async function generateReplies(
     const model = CHARACTER_GEN_CONFIG.llmProvider
 
     console.log(
-      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
+      `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`,
     )
 
     const generatedReplies: GeneratedReply[] = []
     const postScenarios = generateRandomPostScenarios(characterFile)
-    const parallelGenerations =
-      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
+    const parallelGenerations = CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
 
     // Calculate batches for parallel processing
     const totalBatches = Math.ceil(n / parallelGenerations)
@@ -79,9 +79,7 @@ export default async function generateReplies(
       const endIndex = Math.min(startIndex + parallelGenerations, n)
       const batchSize = endIndex - startIndex
 
-      console.log(
-        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} replies)`
-      )
+      console.log(`Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} replies)`)
 
       // Create array of promises for this batch
       const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
@@ -91,7 +89,7 @@ export default async function generateReplies(
         const originalPost = getRandomElement(postScenarios)
 
         console.log(
-          `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`
+          `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`,
         )
 
         const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
@@ -126,9 +124,7 @@ ${characterFile.style.chat.join(", ")}, ${characterFile.style.all.join(", ")}
 
 # Example conversations the persona has had:
 ${characterFile.messageExamples
-  .map((conversation) =>
-    conversation.map((msg) => `${msg.name}: ${msg.content.text}`).join("\n")
-  )
+  .map((conversation) => conversation.map((msg) => `${msg.name}: ${msg.content.text}`).join("\n"))
   .slice(0, 3)
   .join("\n\n")}
 
@@ -168,27 +164,21 @@ Your response should ONLY contain the JSON block.`
           reply: z.string(),
         })
 
-        const replyResponse = await callLLMWithRetry<
-          z.infer<typeof replyResponseSchema>
-        >(prompt, {
+        const replyResponse = await callLLM<z.infer<typeof replyResponseSchema>>(prompt, {
+          apiKey: ANTHROPIC_CHAR_KEY,
           maxTokens: 2000,
           zodSchema: replyResponseSchema,
         })
 
         if (!replyResponse) {
-          console.error(
-            `[Generate Replies] Couldn't generate reply ${globalIndex + 1}`
-          )
+          console.error(`[Generate Replies] Couldn't generate reply ${globalIndex + 1}`)
           return null
         }
 
         // Check character limits
-        if (
-          replyResponse.reply.length < minLength ||
-          replyResponse.reply.length > maxLength
-        ) {
+        if (replyResponse.reply.length < minLength || replyResponse.reply.length > maxLength) {
           console.error(
-            `[Generate Replies] Reply ${globalIndex + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`
+            `[Generate Replies] Reply ${globalIndex + 1} length ${replyResponse.reply.length} outside bounds (${minLength}-${maxLength})`,
           )
           return null
         }
@@ -208,14 +198,12 @@ Your response should ONLY contain the JSON block.`
       const batchResults = await Promise.all(batchPromises)
 
       // Filter out null results and add to generatedReplies
-      const successfulReplies = batchResults.filter(
-        (result) => result !== null
-      ) as GeneratedReply[]
+      const successfulReplies = batchResults.filter((result) => result !== null) as GeneratedReply[]
       generatedReplies.push(...successfulReplies)
     }
 
     console.log(
-      `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`
+      `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`,
     )
 
     return generatedReplies

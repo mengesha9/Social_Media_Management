@@ -1,9 +1,9 @@
 import z from "zod"
 
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
-import countLLMTokens from "../../utils/countLLMTokens"
+import callLLM from "@squib/llm"
 import { MessageExample } from "@squib/db"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const fileMessageExamplesResponseSchema = z.object({
   summary: z.string(),
@@ -14,20 +14,15 @@ const fileMessageExamplesResponseSchema = z.object({
         content: z.object({
           text: z.string(),
         }),
-      })
-    )
+      }),
+    ),
   ),
 })
 
-export default async function extractMessageExamples(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractMessageExamples(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract conversation examples, chat logs, or message exchanges that demonstrate ${userName}'s conversational style and communication approach.
   
@@ -50,26 +45,19 @@ export default async function extractMessageExamples(
   
   IMPORTANT: Return ONLY a valid JSON object. If no relevant conversation examples can be extracted, return empty array. Format: { "summary" : "summary of conversational content" , "examples" : [[{"user": "user1", "content": {"text": "message"}}, {"user": "${userName}", "content": {"text": "response"}}]] }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     examples: MessageExample[][]
   }>(extractionPrompt, {
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileMessageExamplesResponseSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
   })
-  if (CHARACTER_GEN_CONFIG.countTokens) {
-    const tokenCount = await countLLMTokens(extractionPrompt, {
-      maxTokens: 4000,
-      systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
-      zodSchema: fileMessageExamplesResponseSchema,
-    })
-    console.log(`[Extract Message Examples Info] Token count: ${tokenCount}`)
-  }
 
   if (!response) {
     console.log(
-      `[Extract Message Examples Info] Failed to extract message examples information from file`
+      `[Extract Message Examples Info] Failed to extract message examples information from file`,
     )
     return {
       summary: "",

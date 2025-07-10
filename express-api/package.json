@@ -15,6 +15,8 @@
     "@anthropic-ai/sdk": "^0.54.0",
     "@anush008/tokenizers": "^0.0.0",
     "@squib/db": "workspace:*",
+    "@squib/llm": "workspace:*",
+    "@squib/logger": "workspace:*",
     "@squib/encryption": "workspace:*",
     "@supabase/supabase-js": "^2.50.0",
     "cors": "^2.8.5",

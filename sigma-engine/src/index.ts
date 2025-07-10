@@ -8,6 +8,8 @@ import { config } from "dotenv"
 
 config({ path: "../.env" })
 
+export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY!
+
 const app = express()
 const port = 3000
 
@@ -118,9 +120,7 @@ app.get("/status/user/:userId", async (req, res) => {
       return res.status(404).json({ data: [], error: null })
     }
 
-    const agentStatuses = await agentManager.getAgentStatus(
-      agents.map((agent) => agent.id)
-    )
+    const agentStatuses = await agentManager.getAgentStatus(agents.map((agent) => agent.id))
     if (!agentStatuses) {
       return res.status(404).json({ data: null, error: "No agents found" })
     }
@@ -129,10 +129,7 @@ app.get("/status/user/:userId", async (req, res) => {
       error: null,
     })
   } catch (error) {
-    logger.error(
-      `Failed to get agents status for user ${req.params.userId}:`,
-      error
-    )
+    logger.error(`Failed to get agents status for user ${req.params.userId}:`, error)
     res.status(500).json({
       data: null,
       error: "Failed to get agents status",
@@ -309,23 +306,13 @@ app.post("/agents/restart/:id", async (req, res) => {
 })
 
 // Error handling middleware
-app.use(
-  (
-    error: Error,
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) => {
-    logger.error("Unhandled error:", error)
-    res.status(500).json({
-      error: "Internal server error",
-      message:
-        process.env.NODE_ENV === "development"
-          ? error.message
-          : "Something went wrong",
-    })
-  }
-)
+app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  logger.error("Unhandled error:", error)
+  res.status(500).json({
+    error: "Internal server error",
+    message: process.env.NODE_ENV === "development" ? error.message : "Something went wrong",
+  })
+})
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {

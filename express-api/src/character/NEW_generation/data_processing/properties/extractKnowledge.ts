@@ -1,20 +1,16 @@
 import z from "zod"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const fileKnowledgeResponseSchema = z.object({
   summary: z.string(),
   knowledge: z.array(z.string()),
 })
 
-export default async function extractKnowledge(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractKnowledge(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract knowledge areas, expertise, skills, or specialized information that ${userName} would possess based on this document.
   
@@ -37,19 +33,18 @@ export default async function extractKnowledge(
   
   IMPORTANT: Return ONLY a valid JSON object. If no relevant knowledge can be extracted, return empty arrays. Format: { "summary" : "summary of the file" , "knowledge" : ["knowledge1", "knowledge2"] }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     knowledge: string[]
   }>(extractionPrompt, {
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation. Format: { "summary" : "summary of the file" , "knowledge" : ["knowledge1", "knowledge2"] }`,
     zodSchema: fileKnowledgeResponseSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
   })
 
   if (!response) {
-    console.log(
-      `[Extract Knowledge Info] Failed to extract knowledge information from file`
-    )
+    console.log(`[Extract Knowledge Info] Failed to extract knowledge information from file`)
     return {
       summary: "",
       knowledge: [],

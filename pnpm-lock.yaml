@@ -51,6 +51,12 @@ importers:
       '@squib/encryption':
         specifier: workspace:*
         version: link:../packages/encryption
+      '@squib/llm':
+        specifier: workspace:*
+        version: link:../packages/llm
+      '@squib/logger':
+        specifier: workspace:*
+        version: link:../packages/logger
       '@supabase/supabase-js':
         specifier: ^2.50.0
         version: 2.50.3

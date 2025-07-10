@@ -2,12 +2,7 @@ import { PostContent, PlatformPost } from "../PlatformClient"
 import logger from "@squib/logger"
 import { decryptToken } from "@squib/encryption"
 import { FullLinkedinAgent } from "../../types/agent"
-import {
-  actionsTable,
-  db,
-  LinkedinAgentSettings,
-  LinkedInCredentials,
-} from "@squib/db"
+import { actionsTable, db, LinkedinAgentSettings, LinkedInCredentials } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
@@ -15,6 +10,7 @@ import { Memory } from "../../memory/types"
 import callLLM from "@squib/llm"
 import { Character } from "../../core/SigmaRuntime"
 import z from "zod"
+import { ANTHROPIC_KEY } from "sigma-engine/src"
 
 const createInitialPost = false
 
@@ -98,9 +94,7 @@ export class LinkedInPostClient {
         })
         return null
       } else {
-        logger.error(
-          "Posting is disabled or behavior value is invalid, stopping client"
-        )
+        logger.error("Posting is disabled or behavior value is invalid, stopping client")
         this.stop()
         return null
       }
@@ -155,16 +149,11 @@ export class LinkedInPostClient {
       } else {
         // Default behavior - randomly select one topic and one adjective
         if (character.topics && character.topics.length > 0) {
-          selectedTopic =
-            character.topics[
-              Math.floor(Math.random() * character.topics.length)
-            ]
+          selectedTopic = character.topics[Math.floor(Math.random() * character.topics.length)]
         }
         if (character.adjectives && character.adjectives.length > 0) {
           selectedAdjective =
-            character.adjectives[
-              Math.floor(Math.random() * character.adjectives.length)
-            ]
+            character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
         }
       }
 
@@ -195,11 +184,12 @@ export class LinkedInPostClient {
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
-            maxLength
+            maxLength,
           )
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+            apiKey: ANTHROPIC_KEY,
             provider: "anthropic",
             modelSize: "large",
             maxTokens: 6000,
@@ -216,20 +206,17 @@ export class LinkedInPostClient {
           thought = response.thought.trim()
 
           // Validate post length
-          if (
-            generatedPost.length >= minLength &&
-            generatedPost.length <= maxLength
-          ) {
+          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
             success = true
             break // Success!
           } else {
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`
+              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
             )
             if (retryCount >= maxRetries) {
               throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`
+                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
               )
             }
           }
@@ -238,12 +225,10 @@ export class LinkedInPostClient {
           logger.warn(`Post generation attempt ${retryCount} failed:`, error)
           // wait a few seconds before retrying
           await new Promise((resolve) =>
-            setTimeout(resolve, Math.floor(Math.random() * 3000) + 2000)
+            setTimeout(resolve, Math.floor(Math.random() * 3000) + 2000),
           )
           if (retryCount >= maxRetries) {
-            throw new Error(
-              `Failed to generate post after ${maxRetries} attempts: ${error}`
-            )
+            throw new Error(`Failed to generate post after ${maxRetries} attempts: ${error}`)
           }
         }
       }
@@ -312,16 +297,14 @@ export class LinkedInPostClient {
     useAllTopicsAndAdjectives: boolean,
     userContent?: string,
     minLength?: number,
-    maxLength?: number
+    maxLength?: number,
   ): string {
     const recentPostsText =
       recentPosts.length > 0
         ? recentPosts.map((p) => `- ${p.content.text}`).join("\n")
         : "No recent posts available"
 
-    const bioText = Array.isArray(character.bio)
-      ? character.bio.join(" ")
-      : character.bio
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
 
     // Handle topics and adjectives based on mode
@@ -436,7 +419,7 @@ Respond with both your post and your thought process. Think about what message y
     const intervalMs = weekInMs / maxPostsPerWeek
 
     logger.info(
-      `Setting up LinkedIn posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`
+      `Setting up LinkedIn posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
     if (createInitialPost) {
       logger.info("For development though, we will post in 15 seconds")

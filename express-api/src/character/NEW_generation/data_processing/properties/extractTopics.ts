@@ -1,20 +1,16 @@
 import z from "zod"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const fileTopicResponseSchema = z.object({
   summary: z.string(),
   topics: z.array(z.string()),
 })
 
-export default async function extractTopics(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractTopics(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract information that would be relevant for identifying topics that ${userName} discusses or is interested in.
   
@@ -37,19 +33,18 @@ export default async function extractTopics(
   
   IMPORTANT: Return ONLY a valid JSON object of the summary and strings containing the topic-relevant information. No other text or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     topics: string[]
   }>(extractionPrompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`,
     zodSchema: fileTopicResponseSchema,
   })
 
   if (!response) {
-    console.log(
-      `[Extract Topic Info] Failed to extract topic information from file`
-    )
+    console.log(`[Extract Topic Info] Failed to extract topic information from file`)
     return {
       summary: "",
       topics: [],

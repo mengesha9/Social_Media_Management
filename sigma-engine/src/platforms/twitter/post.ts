@@ -17,6 +17,7 @@ import callLLM from "@squib/llm"
 import { Character } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { ANTHROPIC_KEY } from "sigma-engine/src"
 
 const createInitialPost = false
 
@@ -41,7 +42,7 @@ export class TwitterPostClient {
   constructor(
     agentData: FullTwitterAgent,
     private twitterClient?: any,
-    proxyConfig?: AgentProxyConfig
+    proxyConfig?: AgentProxyConfig,
   ) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
@@ -114,9 +115,7 @@ export class TwitterPostClient {
         })
         return null
       } else {
-        logger.error(
-          "Posting is disabled or behavior value is invalid, stopping client"
-        )
+        logger.error("Posting is disabled or behavior value is invalid, stopping client")
         this.stop()
         return null
       }
@@ -175,16 +174,11 @@ export class TwitterPostClient {
       } else {
         // Default behavior - randomly select one topic and one adjective
         if (character.topics && character.topics.length > 0) {
-          selectedTopic =
-            character.topics[
-              Math.floor(Math.random() * character.topics.length)
-            ]
+          selectedTopic = character.topics[Math.floor(Math.random() * character.topics.length)]
         }
         if (character.adjectives && character.adjectives.length > 0) {
           selectedAdjective =
-            character.adjectives[
-              Math.floor(Math.random() * character.adjectives.length)
-            ]
+            character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
         }
       }
 
@@ -215,11 +209,12 @@ export class TwitterPostClient {
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
-            maxLength
+            maxLength,
           )
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+            apiKey: ANTHROPIC_KEY,
             provider: "anthropic",
             modelSize: "large",
             maxTokens: 6000,
@@ -236,20 +231,17 @@ export class TwitterPostClient {
           thought = response.thought.trim()
 
           // Validate post length
-          if (
-            generatedPost.length >= minLength &&
-            generatedPost.length <= maxLength
-          ) {
+          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
             success = true
             break // Success!
           } else {
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`
+              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
             )
             if (retryCount >= maxRetries) {
               throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`
+                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
               )
             }
           }
@@ -258,12 +250,10 @@ export class TwitterPostClient {
           logger.warn(`Post generation attempt ${retryCount} failed:`, error)
           // wait a few seconds before retrying
           await new Promise((resolve) =>
-            setTimeout(resolve, Math.floor(Math.random() * 3000) + 2000)
+            setTimeout(resolve, Math.floor(Math.random() * 3000) + 2000),
           )
           if (retryCount >= maxRetries) {
-            throw new Error(
-              `Failed to generate post after ${maxRetries} attempts: ${error}`
-            )
+            throw new Error(`Failed to generate post after ${maxRetries} attempts: ${error}`)
           }
         }
       }
@@ -309,9 +299,7 @@ export class TwitterPostClient {
         }
       }
 
-      logger.info(
-        `${this.agentData.id} generated Twitter post successfully: ${generatedPost}`
-      )
+      logger.info(`${this.agentData.id} generated Twitter post successfully: ${generatedPost}`)
       logger.debug("Generated Twitter post successfully", {
         length: generatedPost.length,
         topic: selectedTopic,
@@ -335,16 +323,14 @@ export class TwitterPostClient {
     useAllTopicsAndAdjectives: boolean,
     userContent?: string,
     minLength?: number,
-    maxLength?: number
+    maxLength?: number,
   ): string {
     const recentPostsText =
       recentPosts.length > 0
         ? recentPosts.map((p) => `- ${p.content.text}`).join("\n")
         : "No recent posts available"
 
-    const bioText = Array.isArray(character.bio)
-      ? character.bio.join(" ")
-      : character.bio
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
 
     // Handle topics and adjectives based on mode
@@ -420,14 +406,10 @@ Respond with both your post and your thought process. Think about what message y
   /**
    * Actually send the post to Twitter using GraphQL API
    */
-  private async sendPostToTwitter(
-    content: TwitterPostContent
-  ): Promise<TwitterSuccessData> {
+  private async sendPostToTwitter(content: TwitterPostContent): Promise<TwitterSuccessData> {
     try {
       if (content.type !== "text") {
-        throw new Error(
-          "Twitter post content must be a string, other types are not supported yet"
-        )
+        throw new Error("Twitter post content must be a string, other types are not supported yet")
       }
 
       if (!this.twitterClient) {
@@ -435,8 +417,7 @@ Respond with both your post and your thought process. Think about what message y
       }
 
       // Get authenticated fetch function from the Twitter client
-      const authenticatedFetch =
-        await this.twitterClient.getAuthenticatedFetch()
+      const authenticatedFetch = await this.twitterClient.getAuthenticatedFetch()
 
       // Prepare the GraphQL request variables
       const variables = {
@@ -501,7 +482,7 @@ Respond with both your post and your thought process. Think about what message y
             features,
             fieldToggles: {},
           }),
-        }
+        },
       )
 
       if (!response.ok) {
@@ -509,7 +490,7 @@ Respond with both your post and your thought process. Think about what message y
         if (process.env.NODE_ENV === "development") {
           fs.writeFileSync(
             `post_failed_${new Date().toISOString()}_${this.agentData.id}.json`,
-            JSON.stringify(errorText, null, 2)
+            JSON.stringify(errorText, null, 2),
           )
         }
         throw new Error(`Twitter API error: ${response.status} - ${errorText}`)
@@ -530,12 +511,11 @@ Respond with both your post and your thought process. Think about what message y
           }
         }
         throw new Error(
-          `Twitter API errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`
+          `Twitter API errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`,
         )
       }
 
-      const tweetData =
-        responseData?.data?.create_tweet?.tweet_results?.result?.legacy
+      const tweetData = responseData?.data?.create_tweet?.tweet_results?.result?.legacy
       const tweetId = tweetData?.id_str || `twitter_${Date.now()}`
 
       logger.info(`Successfully created Twitter post with ID: ${tweetId}`)
@@ -571,7 +551,7 @@ Respond with both your post and your thought process. Think about what message y
     const intervalMs = weekInMs / maxPostsPerWeek
 
     logger.info(
-      `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`
+      `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
 
     if (createInitialPost) {

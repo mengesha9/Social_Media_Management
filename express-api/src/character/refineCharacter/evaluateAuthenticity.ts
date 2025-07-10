@@ -1,12 +1,13 @@
 import z from "zod"
 import { LLMProvider } from "../../data/CONFIG-character-build"
-import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 export default async function evaluateAuthenticity(
   generatedPosts: string[],
   realPosts: string[],
   twitterName: string,
-  model: LLMProvider
+  model: LLMProvider,
 ) {
   const prompt = `You are evaluating how well AI-generated posts match a real person's authentic voice and style.
   
@@ -42,13 +43,14 @@ export default async function evaluateAuthenticity(
     ]
   }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     authenticityScore: number
     styleConsistency: number
     vocabularyMatch: number
     topicAlignment: number
     specificFeedback: string[]
   }>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: z.object({
       authenticityScore: z.number(),

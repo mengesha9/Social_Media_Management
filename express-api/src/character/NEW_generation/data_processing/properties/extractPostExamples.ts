@@ -1,20 +1,16 @@
 import z from "zod"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const filePostExamplesResponseSchema = z.object({
   summary: z.string(),
   examples: z.array(z.string()),
 })
 
-export default async function extractPostExamples(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractPostExamples(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract examples of social media posts, writing samples, or content examples that demonstrate ${userName}'s posting style and voice.
   
@@ -37,10 +33,11 @@ export default async function extractPostExamples(
   
   IMPORTANT: Return ONLY a valid JSON object. If no relevant post examples can be extracted, return empty array. Format: { "summary" : "summary of content/style aspects" , "examples" : ["example 1", "example 2"] }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     examples: string[]
   }>(extractionPrompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: filePostExamplesResponseSchema,
@@ -48,7 +45,7 @@ export default async function extractPostExamples(
 
   if (!response) {
     console.log(
-      `[Extract Post Examples Info] Failed to extract post examples information from file`
+      `[Extract Post Examples Info] Failed to extract post examples information from file`,
     )
     return {
       summary: "",

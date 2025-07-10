@@ -5,11 +5,12 @@ import { LinkedInProfile } from "../../scraping/scrapeLinkedIn"
 import { FilteredTweet } from "../../data_processing/filterTweetsWithLLM"
 import generatePosts from "../../posts/generatePosts"
 import generateReplies from "../../posts/generateReplies"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import getCosineSimilarity from "../../utils/getCosineSimilarity"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
 import updateDbProgress from "../../utils/updateDbProgress"
 import z from "zod"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type ScoringResults = {
   voiceAuthenticity: number // 1-10: How well the generated content matches the user's voice
@@ -63,7 +64,7 @@ async function scoreGeneratedContent(
   generatedReplies: string[],
   realTweets: string[],
   user: UserInfoWithOnboarding,
-  linkedinData?: LinkedInProfile
+  linkedinData?: LinkedInProfile,
 ): Promise<ScoringResults | null> {
   const prompt = `Evaluate how well the generated content matches the user's authentic voice and style.
 
@@ -130,21 +131,16 @@ Return only this JSON format:
       reasoning: z.string(),
     })
 
-    const response = await callLLMWithRetry<z.infer<typeof scoringSchema>>(
-      prompt,
-      {
-        maxTokens: 4000,
-        zodSchema: scoringSchema,
-      }
-    )
+    const response = await callLLM<z.infer<typeof scoringSchema>>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
+      maxTokens: 4000,
+      zodSchema: scoringSchema,
+    })
     if (!response) return null
 
     // Calculate cosine similarity for semantic comparison
     const allGeneratedContent = [...generatedPosts, ...generatedReplies]
-    const cosineSimilarity = await getCosineSimilarity(
-      allGeneratedContent,
-      realTweets
-    )
+    const cosineSimilarity = await getCosineSimilarity(allGeneratedContent, realTweets)
 
     return {
       ...response,
@@ -162,7 +158,7 @@ async function generateImprovementSuggestions(
   scoringResults: ScoringResults,
   realTweets: string[],
   user: UserInfoWithOnboarding,
-  iterationType: "broad" | "focused" = "broad"
+  iterationType: "broad" | "focused" = "broad",
 ): Promise<ImprovementSuggestion[]> {
   const prompt = `Based on the scoring results, generate specific improvements for the character file to make generated content more authentic.
 
@@ -252,15 +248,13 @@ Return only this JSON format:
         items: z.array(z.string()),
         reasoning: z.string(),
         priority: z.number(),
-      })
+      }),
     )
-    const response = await callLLMWithRetry<z.infer<typeof improvementSchema>>(
-      prompt,
-      {
-        maxTokens: 3000,
-        zodSchema: improvementSchema,
-      }
-    )
+    const response = await callLLM<z.infer<typeof improvementSchema>>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
+      maxTokens: 3000,
+      zodSchema: improvementSchema,
+    })
 
     if (!response) return []
 
@@ -279,7 +273,7 @@ Return only this JSON format:
 // Apply improvements to character file
 async function applyImprovements(
   characterFile: CharacterFile,
-  improvements: ImprovementSuggestion[]
+  improvements: ImprovementSuggestion[],
 ): Promise<CharacterFile> {
   const improved = JSON.parse(JSON.stringify(characterFile)) as CharacterFile
 
@@ -298,13 +292,13 @@ async function applyImprovements(
 
   for (const improvement of improvements) {
     console.log(
-      `[Apply Improvements] ${improvement.action} ${improvement.property}${improvement.subcategory ? ` (${improvement.subcategory})` : ""}: ${improvement.reasoning}`
+      `[Apply Improvements] ${improvement.action} ${improvement.property}${improvement.subcategory ? ` (${improvement.subcategory})` : ""}: ${improvement.reasoning}`,
     )
 
     // Validate property exists
     if (!validProperties.includes(improvement.property)) {
       console.warn(
-        `[Apply Improvements] Skipping invalid property: ${improvement.property}. Valid properties are: ${validProperties.join(", ")}`
+        `[Apply Improvements] Skipping invalid property: ${improvement.property}. Valid properties are: ${validProperties.join(", ")}`,
       )
       continue
     }
@@ -315,7 +309,7 @@ async function applyImprovements(
         const validSubcategories = ["all", "chat", "post"]
         if (!validSubcategories.includes(improvement.subcategory)) {
           console.warn(
-            `[Apply Improvements] Invalid style subcategory: ${improvement.subcategory}. Valid subcategories are: ${validSubcategories.join(", ")}`
+            `[Apply Improvements] Invalid style subcategory: ${improvement.subcategory}. Valid subcategories are: ${validSubcategories.join(", ")}`,
           )
         } else {
           // Handle style subcategories
@@ -327,21 +321,21 @@ async function applyImprovements(
             ].filter(
               (item) =>
                 !improvement.items.some((removeItem) =>
-                  item.toLowerCase().includes(removeItem.toLowerCase())
-                )
+                  item.toLowerCase().includes(removeItem.toLowerCase()),
+                ),
             )
           } else if (improvement.action === "modify") {
             // For modify, use LLM to intelligently update the items
             const modifiedItems = await modifyStyleItems(
               improved.style[improvement.subcategory],
-              improvement.items
+              improvement.items,
             )
             improved.style[improvement.subcategory] = modifiedItems
           }
         }
       } else if (improvement.property === "style" && !improvement.subcategory) {
         console.warn(
-          `[Apply Improvements] Style property requires a subcategory (all, chat, or post). Skipping.`
+          `[Apply Improvements] Style property requires a subcategory (all, chat, or post). Skipping.`,
         )
       } else if (improvement.property !== "style") {
         // Handle different property types
@@ -353,7 +347,7 @@ async function applyImprovements(
         } else if (improvement.property === "messageExamples") {
           // messageExamples is complex, skip for now
           console.warn(
-            `[Apply Improvements] Skipping messageExamples modification - complex structure not supported`
+            `[Apply Improvements] Skipping messageExamples modification - complex structure not supported`,
           )
         } else {
           // Handle array properties (bio, lore, knowledge, topics, adjectives, postExamples)
@@ -362,7 +356,7 @@ async function applyImprovements(
           // Safety check - ensure property is an array
           if (!Array.isArray(targetArray)) {
             console.warn(
-              `[Apply Improvements] Property ${improvement.property} is not an array, skipping`
+              `[Apply Improvements] Property ${improvement.property} is not an array, skipping`,
             )
           } else {
             if (improvement.action === "add") {
@@ -371,17 +365,15 @@ async function applyImprovements(
               const filtered = targetArray.filter(
                 (item) =>
                   !improvement.items.some((removeItem) =>
-                    item.toLowerCase().includes(removeItem.toLowerCase())
-                  )
+                    item.toLowerCase().includes(removeItem.toLowerCase()),
+                  ),
               )
               ;(improved[improvement.property] as string[]) = filtered
             } else if (improvement.action === "modify") {
               // For modify, replace similar items or add if not found
               for (const newItem of improvement.items) {
                 const existingIndex = targetArray.findIndex((item) =>
-                  item
-                    .toLowerCase()
-                    .includes(newItem.split(" ")[0].toLowerCase())
+                  item.toLowerCase().includes(newItem.split(" ")[0].toLowerCase()),
                 )
                 if (existingIndex >= 0) {
                   targetArray[existingIndex] = newItem
@@ -396,7 +388,7 @@ async function applyImprovements(
     } catch (error) {
       console.error(
         `[Apply Improvements] Failed to apply improvement to ${improvement.property}:`,
-        error
+        error,
       )
     }
   }
@@ -407,7 +399,7 @@ async function applyImprovements(
 // Helper function to intelligently modify style items
 async function modifyStyleItems(
   currentItems: string[],
-  modifications: string[]
+  modifications: string[],
 ): Promise<string[]> {
   const prompt = `Intelligently update these style guidelines based on the suggested modifications:
 
@@ -422,7 +414,8 @@ Return an updated list that incorporates the modifications while keeping the bes
 Return only a JSON array: ["updated item 1", "updated item 2", ...]`
 
   try {
-    const response = await callLLMWithRetry<string[]>(prompt, {
+    const response = await callLLM<string[]>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
       maxTokens: 2000,
       zodSchema: z.array(z.string()),
     })
@@ -442,10 +435,10 @@ export default async function refineCharacterFile(
     websiteData?: any
     progressObject: GenerationStepData
     onboardingId: string
-  }
+  },
 ) {
   console.log(
-    `[Refine Character File] Starting reinforcement learning loop for ${data.user.onboarding.name}`
+    `[Refine Character File] Starting reinforcement learning loop for ${data.user.onboarding.name}`,
   )
 
   if (!data.tweets || data.tweets.length === 0) {
@@ -459,18 +452,14 @@ export default async function refineCharacterFile(
   // Collect all real tweets
   const allRealTweets = data.tweets.flatMap((tweet) => tweet.selectedTweets)
   if (allRealTweets.length < 10) {
-    console.log(
-      "[Refine Character File] Insufficient tweets for meaningful refinement"
-    )
+    console.log("[Refine Character File] Insufficient tweets for meaningful refinement")
     return {
       refinedCharacterFile: characterFile,
       newProgressObject: data.progressObject,
     }
   }
 
-  let currentCharacterFile = JSON.parse(
-    JSON.stringify(characterFile)
-  ) as CharacterFile
+  let currentCharacterFile = JSON.parse(JSON.stringify(characterFile)) as CharacterFile
   const iterations: RefinementIteration[] = []
   const scoreComparisons: ScoreComparison[] = []
 
@@ -486,11 +475,8 @@ export default async function refineCharacterFile(
     : allRealTweets
 
   for (let i = 0; i < maxIterations; i++) {
-    console.log(
-      `[Refine Character File] Starting iteration ${i + 1}/${maxIterations}`
-    )
-    data.progressObject.fineTuning.data[i].progress =
-      Math.random() * 0.04 + 0.01 // random between 0.01 and 0.05
+    console.log(`[Refine Character File] Starting iteration ${i + 1}/${maxIterations}`)
+    data.progressObject.fineTuning.data[i].progress = Math.random() * 0.04 + 0.01 // random between 0.01 and 0.05
     await updateDbProgress(data.progressObject, data.onboardingId)
 
     try {
@@ -506,39 +492,28 @@ export default async function refineCharacterFile(
         : allRealTweets
       const iterationTweets = getRandomSample(
         tweetsToUse,
-        CHARACTER_GEN_CONFIG.refinement.realTweetsPerIteration
+        CHARACTER_GEN_CONFIG.refinement.realTweetsPerIteration,
       )
 
       // Generate content with current character file
-      console.log(
-        `[Refine Character File] Generating posts and replies for iteration ${i + 1}`
-      )
+      console.log(`[Refine Character File] Generating posts and replies for iteration ${i + 1}`)
 
       const postsResult = await generatePosts(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        [
-          data.user.onboarding.typicalPostLength[0],
-          data.user.onboarding.typicalPostLength[1],
-        ]
+        [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
       const repliesResult = await generateReplies(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        [
-          data.user.onboarding.typicalReplyLength[0],
-          data.user.onboarding.typicalReplyLength[1],
-        ]
+        [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
       )
-      data.progressObject.fineTuning.data[i].progress =
-        Math.random() * 0.08 + 0.16
+      data.progressObject.fineTuning.data[i].progress = Math.random() * 0.08 + 0.16
       await updateDbProgress(data.progressObject, data.onboardingId)
 
       if (postsResult.length === 0 || repliesResult.length === 0) {
-        console.error(
-          `[Refine Character File] Failed to generate content for iteration ${i + 1}`
-        )
+        console.error(`[Refine Character File] Failed to generate content for iteration ${i + 1}`)
         continue
       }
 
@@ -546,26 +521,22 @@ export default async function refineCharacterFile(
       const generatedReplies = repliesResult.map((r) => r.reply)
 
       // Score the generated content
-      console.log(
-        `[Refine Character File] Scoring content for iteration ${i + 1}`
-      )
+      console.log(`[Refine Character File] Scoring content for iteration ${i + 1}`)
       const beforeScore = await scoreGeneratedContent(
         generatedPosts,
         generatedReplies,
         iterationTweets,
         data.user,
-        data.linkedinData
+        data.linkedinData,
       )
 
       if (!beforeScore) {
-        console.error(
-          `[Refine Character File] Failed to score content for iteration ${i + 1}`
-        )
+        console.error(`[Refine Character File] Failed to score content for iteration ${i + 1}`)
         continue
       }
 
       console.log(
-        `[Refine Character File] Iteration ${i + 1} before score: ${beforeScore.overall}/10 (cosine: ${beforeScore.cosineSimilarity.toFixed(3)}) [${iterationType}]`
+        `[Refine Character File] Iteration ${i + 1} before score: ${beforeScore.overall}/10 (cosine: ${beforeScore.cosineSimilarity.toFixed(3)}) [${iterationType}]`,
       )
 
       // Generate improvement suggestions with progressive refinement
@@ -574,17 +545,14 @@ export default async function refineCharacterFile(
         beforeScore,
         iterationTweets,
         data.user,
-        iterationType
+        iterationType,
       )
 
-      data.progressObject.fineTuning.data[i].progress =
-        Math.random() * 0.1 + 0.36 // random between 0.36 and 0.46
+      data.progressObject.fineTuning.data[i].progress = Math.random() * 0.1 + 0.36 // random between 0.36 and 0.46
       await updateDbProgress(data.progressObject, data.onboardingId)
 
       if (improvements.length === 0) {
-        console.log(
-          `[Refine Character File] No improvements suggested for iteration ${i + 1}`
-        )
+        console.log(`[Refine Character File] No improvements suggested for iteration ${i + 1}`)
         iterations.push({
           iteration: i + 1,
           beforeScore,
@@ -598,52 +566,36 @@ export default async function refineCharacterFile(
       }
 
       console.log(
-        `[Refine Character File] Generated ${improvements.length} improvement suggestions`
+        `[Refine Character File] Generated ${improvements.length} improvement suggestions`,
       )
 
       // Apply improvements
-      const improvedCharacterFile = await applyImprovements(
-        currentCharacterFile,
-        improvements
-      )
+      const improvedCharacterFile = await applyImprovements(currentCharacterFile, improvements)
 
-      data.progressObject.fineTuning.data[i].progress =
-        Math.random() * 0.08 + 0.56 // random between 0.56 and 0.64
+      data.progressObject.fineTuning.data[i].progress = Math.random() * 0.08 + 0.56 // random between 0.56 and 0.64
       await updateDbProgress(data.progressObject, data.onboardingId)
 
       // Generate content with improved character file
-      console.log(
-        `[Refine Character File] Testing improved character file for iteration ${i + 1}`
-      )
+      console.log(`[Refine Character File] Testing improved character file for iteration ${i + 1}`)
 
       const improvedPostsResult = await generatePosts(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
-        [
-          data.user.onboarding.typicalPostLength[0],
-          data.user.onboarding.typicalPostLength[1],
-        ]
+        [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
       const improvedRepliesResult = await generateReplies(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        [
-          data.user.onboarding.typicalReplyLength[0],
-          data.user.onboarding.typicalReplyLength[1],
-        ]
+        [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
       )
 
-      data.progressObject.fineTuning.data[i].progress =
-        Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
+      data.progressObject.fineTuning.data[i].progress = Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (
-        improvedPostsResult.length === 0 ||
-        improvedRepliesResult.length === 0
-      ) {
+      if (improvedPostsResult.length === 0 || improvedRepliesResult.length === 0) {
         console.error(
-          `[Refine Character File] Failed to generate improved content for iteration ${i + 1}`
+          `[Refine Character File] Failed to generate improved content for iteration ${i + 1}`,
         )
         continue
       }
@@ -657,18 +609,18 @@ export default async function refineCharacterFile(
         improvedReplies,
         iterationTweets,
         data.user,
-        data.linkedinData
+        data.linkedinData,
       )
 
       if (!afterScore) {
         console.error(
-          `[Refine Character File] Failed to score improved content for iteration ${i + 1}`
+          `[Refine Character File] Failed to score improved content for iteration ${i + 1}`,
         )
         continue
       }
 
       console.log(
-        `[Refine Character File] Iteration ${i + 1} after score: ${afterScore.overall}/10 (cosine: ${afterScore.cosineSimilarity.toFixed(3)})`
+        `[Refine Character File] Iteration ${i + 1} after score: ${afterScore.overall}/10 (cosine: ${afterScore.cosineSimilarity.toFixed(3)})`,
       )
 
       // Track score comparisons for analysis
@@ -689,11 +641,11 @@ export default async function refineCharacterFile(
       if (keepChanges) {
         currentCharacterFile = improvedCharacterFile
         console.log(
-          `[Refine Character File] ✅ Keeping improvements for iteration ${i + 1} (${beforeScore.overall} → ${afterScore.overall})`
+          `[Refine Character File] ✅ Keeping improvements for iteration ${i + 1} (${beforeScore.overall} → ${afterScore.overall})`,
         )
       } else {
         console.log(
-          `[Refine Character File] ❌ Discarding improvements for iteration ${i + 1} (${beforeScore.overall} → ${afterScore.overall})`
+          `[Refine Character File] ❌ Discarding improvements for iteration ${i + 1} (${beforeScore.overall} → ${afterScore.overall})`,
         )
       }
 
@@ -709,18 +661,12 @@ export default async function refineCharacterFile(
 
       // Small delay between iterations
       await new Promise((resolve) =>
-        setTimeout(
-          resolve,
-          CHARACTER_GEN_CONFIG.refinement.delayBetweenIterations
-        )
+        setTimeout(resolve, CHARACTER_GEN_CONFIG.refinement.delayBetweenIterations),
       )
       data.progressObject.fineTuning.data[i].progress = 1
       await updateDbProgress(data.progressObject, data.onboardingId)
     } catch (error) {
-      console.error(
-        `[Refine Character File] Error in iteration ${i + 1}:`,
-        error
-      )
+      console.error(`[Refine Character File] Error in iteration ${i + 1}:`, error)
       data.progressObject.fineTuning.data[i].progress = 1
       await updateDbProgress(data.progressObject, data.onboardingId)
     }
@@ -729,30 +675,24 @@ export default async function refineCharacterFile(
   // Log summary
   const keptIterations = iterations.filter((iter) => iter.keptChanges)
   const initialScore = iterations[0]?.beforeScore?.overall || 0
-  const finalScore =
-    iterations[iterations.length - 1]?.afterScore?.overall || initialScore
+  const finalScore = iterations[iterations.length - 1]?.afterScore?.overall || initialScore
   const initialCosine = iterations[0]?.beforeScore?.cosineSimilarity || 0
   const finalCosine =
-    iterations[iterations.length - 1]?.afterScore?.cosineSimilarity ||
-    initialCosine
+    iterations[iterations.length - 1]?.afterScore?.cosineSimilarity || initialCosine
 
-  const broadIterations = iterations.filter(
-    (iter) => iter.iterationType === "broad"
-  ).length
-  const focusedIterations = iterations.filter(
-    (iter) => iter.iterationType === "focused"
-  ).length
+  const broadIterations = iterations.filter((iter) => iter.iterationType === "broad").length
+  const focusedIterations = iterations.filter((iter) => iter.iterationType === "focused").length
 
   console.log(`[Refine Character File] Refinement complete:`)
   console.log(
-    `- Total iterations: ${iterations.length} (${broadIterations} broad, ${focusedIterations} focused)`
+    `- Total iterations: ${iterations.length} (${broadIterations} broad, ${focusedIterations} focused)`,
   )
   console.log(`- Improvements kept: ${keptIterations.length}`)
   console.log(
-    `- LLM score improvement: ${initialScore.toFixed(1)} → ${finalScore.toFixed(1)} (+${(finalScore - initialScore).toFixed(1)})`
+    `- LLM score improvement: ${initialScore.toFixed(1)} → ${finalScore.toFixed(1)} (+${(finalScore - initialScore).toFixed(1)})`,
   )
   console.log(
-    `- Cosine similarity improvement: ${initialCosine.toFixed(3)} → ${finalCosine.toFixed(3)} (+${(finalCosine - initialCosine).toFixed(3)})`
+    `- Cosine similarity improvement: ${initialCosine.toFixed(3)} → ${finalCosine.toFixed(3)} (+${(finalCosine - initialCosine).toFixed(3)})`,
   )
 
   return {
@@ -768,8 +708,7 @@ export default async function refineCharacterFile(
       improvementsKept: keptIterations.length,
       strategy: {
         crossValidation: CHARACTER_GEN_CONFIG.refinement.crossValidation,
-        progressiveRefinement:
-          CHARACTER_GEN_CONFIG.refinement.progressiveRefinement,
+        progressiveRefinement: CHARACTER_GEN_CONFIG.refinement.progressiveRefinement,
         broadIterations,
         focusedIterations,
       },

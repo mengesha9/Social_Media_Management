@@ -1,7 +1,8 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 export default async function generateSystem(data: CharacterFileData) {
   const promptData = {
@@ -32,9 +33,7 @@ export default async function generateSystem(data: CharacterFileData) {
   }
 
   if (data.tweets && data.tweets.length > 0) {
-    promptData.sampleTweets = data.tweets
-      .flatMap((tweet) => tweet.selectedTweets)
-      .slice(0, 10) // Limit for prompt length
+    promptData.sampleTweets = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 10) // Limit for prompt length
   }
 
   const prompt = `Create a comprehensive system prompt for an AI persona representing ${promptData.name}. This system prompt will guide all interactions and content generation to ensure the AI behaves authentically as this person.
@@ -99,7 +98,8 @@ The system prompt should be comprehensive but concise, giving clear direction fo
 
 IMPORTANT: Return ONLY the system prompt as a single string. No JSON formatting, quotes, or additional explanation.`
 
-  const response = await callLLMWithRetry<string>(prompt, {
+  const response = await callLLM<string>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
   })
   if (!response || response.length === 0) {

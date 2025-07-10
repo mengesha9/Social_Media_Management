@@ -1,7 +1,8 @@
 import z from "zod"
 import { CharacterFile } from "../character-file/initial/createInitialCharacterFile"
 import CHARACTER_GEN_CONFIG from "../character-gen-config"
-import callLLMWithRetry from "../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type GeneratedPost = {
   post: string
@@ -14,7 +15,7 @@ type GeneratedPost = {
 export default async function generatePosts(
   characterFile: CharacterFile,
   n: number,
-  typicalPostLength?: [number, number]
+  typicalPostLength?: [number, number],
 ) {
   try {
     if (!characterFile) {
@@ -31,12 +32,11 @@ export default async function generatePosts(
     const model = CHARACTER_GEN_CONFIG.llmProvider
 
     console.log(
-      `Generating ${n} posts using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`
+      `Generating ${n} posts using ${model} (${minLength}-${maxLength} chars) with ${CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations} parallel generations`,
     )
 
     const generatedPosts: GeneratedPost[] = []
-    const parallelGenerations =
-      CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
+    const parallelGenerations = CHARACTER_GEN_CONFIG.postGeneration.parallelGenerations
 
     // Calculate batches for parallel processing
     const totalBatches = Math.ceil(n / parallelGenerations)
@@ -46,22 +46,16 @@ export default async function generatePosts(
       const endIndex = Math.min(startIndex + parallelGenerations, n)
       const batchSize = endIndex - startIndex
 
-      console.log(
-        `Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} posts)`
-      )
+      console.log(`Generating batch ${batchIndex + 1}/${totalBatches} (${batchSize} posts)`)
 
       // Create array of promises for this batch
       const batchPromises = Array.from({ length: batchSize }, async (_, i) => {
         const globalIndex = startIndex + i
 
         const selectedAdjective =
-          characterFile.adjectives[
-            Math.floor(Math.random() * characterFile.adjectives.length)
-          ]
+          characterFile.adjectives[Math.floor(Math.random() * characterFile.adjectives.length)]
         const selectedTopic =
-          characterFile.topics[
-            Math.floor(Math.random() * characterFile.topics.length)
-          ]
+          characterFile.topics[Math.floor(Math.random() * characterFile.topics.length)]
 
         const prompt = `# Task: Create a post in the voice and style and perspective of a persona.
 
@@ -145,17 +139,14 @@ Your response should ONLY contain the JSON block.`
           imagePrompt: z.string().optional(),
         })
 
-        const postResponse = await callLLMWithRetry<
-          z.infer<typeof postResponseSchema>
-        >(prompt, {
+        const postResponse = await callLLM<z.infer<typeof postResponseSchema>>(prompt, {
+          apiKey: ANTHROPIC_CHAR_KEY,
           maxTokens: 2000,
           zodSchema: postResponseSchema,
         })
 
         if (!postResponse) {
-          console.error(
-            `[Generate Posts] Couldn't generate post ${globalIndex + 1}`
-          )
+          console.error(`[Generate Posts] Couldn't generate post ${globalIndex + 1}`)
           return null
         }
 
@@ -172,9 +163,7 @@ Your response should ONLY contain the JSON block.`
       const batchResults = await Promise.all(batchPromises)
 
       // Filter out null results and add to generatedPosts
-      const successfulPosts = batchResults.filter(
-        (result) => result !== null
-      ) as GeneratedPost[]
+      const successfulPosts = batchResults.filter((result) => result !== null) as GeneratedPost[]
       generatedPosts.push(...successfulPosts)
     }
 
