@@ -153,7 +153,7 @@ func main() {
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",
-		"http://eliza-v2:3000",
+		"http://sigma-engine:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
 		"https://preview.heysquib.com",

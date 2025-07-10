@@ -17,7 +17,7 @@ import callLLM from "@squib/llm"
 import { Character } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { ANTHROPIC_KEY } from "sigma-engine/src"
+import { ANTHROPIC_KEY } from "../../index"
 
 const createInitialPost = false
 
