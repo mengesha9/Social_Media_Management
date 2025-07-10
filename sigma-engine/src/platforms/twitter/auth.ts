@@ -62,7 +62,7 @@ export class TwitterAuthClient {
   constructor(
     credentials: TwitterCredentials,
     runtime?: SigmaRuntime,
-    proxyConfig?: AgentProxyConfig
+    proxyConfig?: AgentProxyConfig,
   ) {
     this.credentials = credentials
     this.runtime = runtime || null
@@ -95,7 +95,7 @@ export class TwitterAuthClient {
   async authenticate(): Promise<AuthResult> {
     try {
       logger.info(
-        `Authenticating Twitter user: ${this.credentials.username}${this.proxyConfig.enabled ? ` (via proxy: ${this.proxyConfig.region})` : ""}`
+        `Authenticating Twitter user: ${this.credentials.username}${this.proxyConfig.enabled ? ` (via proxy url: ${this.proxyConfig.proxyUrl})` : ""}`,
       )
 
       // Try cached cookies first
@@ -119,8 +119,7 @@ export class TwitterAuthClient {
 
       return loginResult
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error"
+      const errorMessage = error instanceof Error ? error.message : "Unknown error"
       logger.error(`Twitter authentication failed: ${errorMessage}`)
       return { success: false, error: errorMessage }
     }
@@ -154,10 +153,7 @@ export class TwitterAuthClient {
       throw new Error("Not authenticated - call authenticate() first")
     }
 
-    return async (
-      input: RequestInfo | URL,
-      init?: RequestInit
-    ): Promise<Response> => {
+    return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const headers = new Headers(init?.headers)
       await this.installAuthHeaders(headers)
 
@@ -178,7 +174,7 @@ export class TwitterAuthClient {
     headers.set("authorization", `Bearer ${this.bearerToken}`)
     headers.set(
       "User-Agent",
-      "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36"
+      "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36",
     )
     headers.set("x-twitter-auth-type", "OAuth2Client")
     headers.set("x-twitter-active-user", "yes")
@@ -213,11 +209,8 @@ export class TwitterAuthClient {
 
     try {
       // Load cookies from cache
-      const cachedCookies =
-        await this.runtime.getCache<TwitterCookie[]>("twitter_cookies")
-      const cachedGuestToken = await this.runtime.getCache<string>(
-        "twitter_guest_token"
-      )
+      const cachedCookies = await this.runtime.getCache<TwitterCookie[]>("twitter_cookies")
+      const cachedGuestToken = await this.runtime.getCache<string>("twitter_guest_token")
 
       if (!cachedCookies || cachedCookies.length === 0) {
         return { success: false, error: "No cached cookies found" }
@@ -266,20 +259,18 @@ export class TwitterAuthClient {
 
         switch (subtask.subtask_id) {
           case "LoginJsInstrumentationSubtask":
-            flowResult = await this.handleJsInstrumentationSubtask(
-              flowResult.flowToken
-            )
+            flowResult = await this.handleJsInstrumentationSubtask(flowResult.flowToken)
             break
           case "LoginEnterUserIdentifierSSO":
             flowResult = await this.handleEnterUserIdentifierSSO(
               flowResult.flowToken,
-              this.credentials.username
+              this.credentials.username,
             )
             break
           case "LoginEnterAlternateIdentifierSubtask":
             flowResult = await this.handleEnterAlternateIdentifierSubtask(
               flowResult.flowToken,
-              this.credentials.email || ""
+              this.credentials.email || "",
             )
             break
           case "LoginEnterPassword":
@@ -292,13 +283,11 @@ export class TwitterAuthClient {
             // }
             flowResult = await this.handleEnterPassword(
               flowResult.flowToken,
-              this.credentials.password
+              this.credentials.password,
             )
             break
           case "AccountDuplicationCheck":
-            flowResult = await this.handleAccountDuplicationCheck(
-              flowResult.flowToken
-            )
+            flowResult = await this.handleAccountDuplicationCheck(flowResult.flowToken)
             break
           case "LoginTwoFactorAuthChooseMethod":
             // TODO: Implement this to show the user that they must wait until they next login.
@@ -309,20 +298,15 @@ export class TwitterAuthClient {
             if (process.env.NODE_ENV === "development") {
               fs.writeFileSync(
                 `subtask-${this.credentials.username}-${Date.now()}.json`,
-                JSON.stringify(subtask, null, 2)
+                JSON.stringify(subtask, null, 2),
               )
             }
 
-            flowResult = await this.handleTwoFactorAuthChallenge(
-              flowResult.flowToken
-            )
+            flowResult = await this.handleTwoFactorAuthChallenge(flowResult.flowToken)
             break
 
           case "LoginAcid":
-            flowResult = await this.handleAcid(
-              flowResult.flowToken,
-              this.credentials.email || ""
-            )
+            flowResult = await this.handleAcid(flowResult.flowToken, this.credentials.email || "")
             break
           case "LoginSuccessSubtask":
             flowResult = await this.handleSuccessSubtask(flowResult.flowToken)
@@ -344,8 +328,7 @@ export class TwitterAuthClient {
 
       return { success: true }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error"
+      const errorMessage = error instanceof Error ? error.message : "Unknown error"
       return { success: false, error: errorMessage }
     }
   }
@@ -357,16 +340,13 @@ export class TwitterAuthClient {
     try {
       const proxiedFetch = this.createProxiedFetch()
 
-      const response = await proxiedFetch(
-        "https://api.twitter.com/1.1/guest/activate.json",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${this.bearerToken}`,
-            "Content-Type": "application/json",
-          },
-        }
-      )
+      const response = await proxiedFetch("https://api.twitter.com/1.1/guest/activate.json", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.bearerToken}`,
+          "Content-Type": "application/json",
+        },
+      })
 
       if (!response.ok) {
         throw new Error(`Failed to get guest token: ${response.status}`)
@@ -406,9 +386,7 @@ export class TwitterAuthClient {
   }
 
   // Flow task handlers
-  private async handleJsInstrumentationSubtask(
-    flowToken: string
-  ): Promise<any> {
+  private async handleJsInstrumentationSubtask(flowToken: string): Promise<any> {
     return await this.executeFlowTask({
       flow_token: flowToken,
       subtask_inputs: [
@@ -423,10 +401,7 @@ export class TwitterAuthClient {
     })
   }
 
-  private async handleEnterUserIdentifierSSO(
-    flowToken: string,
-    username: string
-  ): Promise<any> {
+  private async handleEnterUserIdentifierSSO(flowToken: string, username: string): Promise<any> {
     return await this.executeFlowTask({
       flow_token: flowToken,
       subtask_inputs: [
@@ -450,7 +425,7 @@ export class TwitterAuthClient {
 
   private async handleEnterAlternateIdentifierSubtask(
     flowToken: string,
-    email: string
+    email: string,
   ): Promise<any> {
     return await this.executeFlowTask({
       flow_token: flowToken,
@@ -466,10 +441,7 @@ export class TwitterAuthClient {
     })
   }
 
-  private async handleEnterPassword(
-    flowToken: string,
-    password: string
-  ): Promise<any> {
+  private async handleEnterPassword(flowToken: string, password: string): Promise<any> {
     return await this.executeFlowTask({
       flow_token: flowToken,
       subtask_inputs: [
@@ -575,9 +547,7 @@ export class TwitterAuthClient {
                 if (!resolved) {
                   resolved = true
                   cleanup()
-                  reject(
-                    new Error(`Failed to subscribe to 2fa channel: ${status}`)
-                  )
+                  reject(new Error(`Failed to subscribe to 2fa channel: ${status}`))
                 }
               }
             }
@@ -627,13 +597,8 @@ export class TwitterAuthClient {
         // Check if the result contains an error about incorrect 2FA code
         if (result.status === "error" && result.error) {
           // Check for the specific 2FA error code 399
-          if (
-            result.error.includes("399") &&
-            result.error.includes("Incorrect")
-          ) {
-            logger.warn(
-              `2FA code incorrect on attempt ${attemptCount}, retrying...`
-            )
+          if (result.error.includes("399") && result.error.includes("Incorrect")) {
+            logger.warn(`2FA code incorrect on attempt ${attemptCount}, retrying...`)
 
             // Send message to frontend that the code was wrong
             await channel.send({
@@ -655,10 +620,7 @@ export class TwitterAuthClient {
             }
           } else {
             // Some other error, don't retry
-            logger.error(
-              "2FA submission failed with non-retry error:",
-              result.error
-            )
+            logger.error("2FA submission failed with non-retry error:", result.error)
             channel.unsubscribe()
             throw new Error(result.error)
           }
@@ -691,10 +653,7 @@ export class TwitterAuthClient {
         channel.unsubscribe()
         throw new Error("Unexpected 2FA authentication result")
       } catch (error) {
-        if (
-          error instanceof Error &&
-          error.message === "Authentication cancelled by user"
-        ) {
+        if (error instanceof Error && error.message === "Authentication cancelled by user") {
           logger.info("2FA authentication cancelled by user")
           channel.unsubscribe()
           throw error
@@ -842,8 +801,7 @@ export class TwitterAuthClient {
 
     if (
       (flow.subtasks?.length ?? 0) > 1 &&
-      flow.subtasks?.[0]?.cta?.primary_text?.text ===
-        "Suspicious login prevented"
+      flow.subtasks?.[0]?.cta?.primary_text?.text === "Suspicious login prevented"
     ) {
       subtask = flow.subtasks?.[1]
     }
@@ -982,9 +940,7 @@ export class TwitterAuthClient {
   /**
    * Restore cookies from cache
    */
-  private async restoreCookiesFromCache(
-    cachedCookies: TwitterCookie[]
-  ): Promise<void> {
+  private async restoreCookiesFromCache(cachedCookies: TwitterCookie[]): Promise<void> {
     this.cookieJar = new CookieJar()
 
     for (const cookieData of cachedCookies) {
