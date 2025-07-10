@@ -8,6 +8,7 @@ on:
       - "agent-api/**"
       - "eliza-v2/**"
       - "express-api/**"
+      - "sigma-engine/**"
       - ".github/workflows/production-deploy.yml"
 
 jobs:
@@ -89,6 +90,59 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
 
+      # Create production env file for builds that need it
+      - name: Create production env file
+        run: |
+          echo "# This is a placeholder .env file created for CI/CD" > ./.env
+          echo "# In production, real environment variables should be configured" >> ./.env
+          echo "SERVICE_KEY=dummy-key" >> ./.env
+
+      # Build and push Express API image
+      - name: Build and push Express API image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./express-api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: |
+            magacek/express-api:latest
+            magacek/express-api:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/express-api:buildcache
+          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
+
+      # Build and push Squib (Manager) image
+      - name: Build and push Squib image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./agent-api
+          file: ./agent-api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            BUILD_TARGET=prod
+          tags: |
+            magacek/prod-squib:latest
+            magacek/prod-squib:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-squib:buildcache
+          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
+
+      # Build and push Sigma Engine image
+      - name: Build and push Sigma Engine image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./sigma-engine/Dockerfile
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            BUILD_TARGET=prod
+          tags: |
+            magacek/prod-sigma-engine:latest
+            magacek/prod-sigma-engine:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/prod-sigma-engine:buildcache
+          cache-to: type=registry,ref=magacek/prod-sigma-engine:buildcache,mode=max
+
       # Build and push Eliza-v2 image
       - name: Build and push Eliza-v2 image
         uses: docker/build-push-action@v5
@@ -105,36 +159,6 @@ jobs:
             magacek/prod-eliza:${{ env.VERSION_TAG }}
           cache-from: type=registry,ref=magacek/prod-eliza:buildcache
           cache-to: type=registry,ref=magacek/prod-eliza:buildcache,mode=max
-
-      # Build and push Squib/Agent image
-      - name: Build and push Squib image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./agent-api
-          file: ./agent-api/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=prod
-          tags: |
-            magacek/prod-squib:latest
-            magacek/prod-squib:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-squib:buildcache
-          cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
-
-      # Build and push Express API image
-      - name: Build and push Express API image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./express-api/Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: |
-            magacek/express-api:latest
-            magacek/express-api:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/express-api:buildcache
-          cache-to: type=registry,ref=magacek/express-api:buildcache,mode=max
 
       # Create version file for deployment
       - name: Create version file
@@ -201,9 +225,10 @@ jobs:
           VERSION=$(grep VERSION version.txt | cut -d= -f2)
 
           # Update compose file with version tags
-          sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
-          sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new  
           sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
+          sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
+          sed -i "s/magacek\/prod-sigma-engine:latest/magacek\/prod-sigma-engine:$VERSION/g" ./docker-compose.yml.new
+          sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new
 
           # Deploy to swarm using deploy.sh
           scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml
