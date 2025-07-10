@@ -1,4 +1,4 @@
-import { db, eq, usersTable } from "@squib/db"
+import { agentsTable, db, eq, usersTable } from "@squib/db"
 
 export default async function getUserInfo(
   userId: string,
@@ -13,6 +13,7 @@ export default async function getUserInfo(
         onboarding: optionalProperties.withOnboarding ? true : undefined,
       },
     })
+
     if (!user) {
       return {
         data: null,

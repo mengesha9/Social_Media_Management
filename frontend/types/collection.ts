@@ -1,7 +1,7 @@
 import {
   businessesTable,
   charactersTable,
-  elizaAgentTable,
+  agentsTable,
   processTable,
   usersTable,
   InferSelectModel,
@@ -13,11 +13,11 @@ export type CharacterCollectionItem = InferSelectModel<
 > & {
   user: InferSelectModel<typeof usersTable>
 }
-export type AgentCollectionItem = InferSelectModel<typeof elizaAgentTable>
+export type AgentCollectionItem = InferSelectModel<typeof agentsTable>
 export type UserCollectionItem = InferSelectModel<typeof usersTable>
 export type ProcessCollectionItem = InferSelectModel<typeof processTable> & {
   user: InferSelectModel<typeof usersTable>
-  agent: InferSelectModel<typeof elizaAgentTable>
+  agent: InferSelectModel<typeof agentsTable>
   business: InferSelectModel<typeof businessesTable>
 }
 

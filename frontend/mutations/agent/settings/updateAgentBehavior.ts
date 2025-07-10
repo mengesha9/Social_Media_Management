@@ -2,7 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, elizaAgentTable, eq } from "@squib/db"
+import { db, agentsTable, eq, agentSettingsTable } from "@squib/db"
 import z from "zod"
 
 export default async function updateAgentBehavior(
@@ -26,9 +26,10 @@ export default async function updateAgentBehavior(
     }
 
     await db
-      .update(elizaAgentTable)
+      .update(agentSettingsTable)
       .set({
         settings: {
+          // @ts-ignore
           ...agent.settings,
           POST_BEHAVIOR: validatedBehavior.data.postBehavior,
           REPLY_BEHAVIOR: validatedBehavior.data.replyBehavior,
@@ -42,7 +43,7 @@ export default async function updateAgentBehavior(
           MAX_QUOTES_PER_DAY: validatedBehavior.data.maxQuotesPerDay,
         },
       })
-      .where(eq(elizaAgentTable.id, agentId))
+      .where(eq(agentsTable.id, agentId))
     return { error: null }
   } catch (error) {
     return { error: "Could not update agent behavior" }

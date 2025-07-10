@@ -24,9 +24,9 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import StartStopDialog from "../start-stop-dialog"
 import StatusBadge from "./status-badge"
 import LogoSquare from "@/components/interface/logo/logo-square"
+import StartStopButton from "../start-stop-button"
 
 export default function AgentCard({
   agent,
@@ -71,7 +71,7 @@ export default function AgentCard({
     }, 1000)
   }
 
-  const isTwitterClient = agent.plugins.includes("@elizaos/plugin-twitter")
+  const isTwitterClient = agent.client === "twitter"
 
   return (
     <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
@@ -150,7 +150,7 @@ export default function AgentCard({
           >
             Analytics <ChartBarIcon className="h-4 w-4" />
           </Link>
-          <StartStopDialog user={user} agent={agent} size="default" />
+          <StartStopButton agentId={agent.id} />
         </div>
       </div>
     </div>

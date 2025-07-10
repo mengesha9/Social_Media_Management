@@ -1,0 +1,1 @@
+ALTER TABLE "agents"."cache" ADD CONSTRAINT "cache_agent_id_key_unique" UNIQUE("agent_id","key");

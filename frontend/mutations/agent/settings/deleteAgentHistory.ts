@@ -3,18 +3,14 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
   db,
-  elizaCacheTable,
-  elizaComponentTable,
-  elizaEmbeddingTable,
-  elizaEntityTable,
-  elizaLogTable,
-  elizaMemoryTable,
-  elizaParticipantTable,
-  elizaRelationshipTable,
-  elizaRoomTable,
-  elizaWorldTable,
+  cacheTable,
+  memoriesTable,
+  agentLocksTable,
+  agentLogsTable,
+  agentUserLogsTable,
+  agentSettingsTable,
+  agentCoordinationTable,
   eq,
-  inArray,
 } from "@squib/db"
 
 export default async function deleteAgentHistory(agentId: string) {
@@ -31,50 +27,21 @@ export default async function deleteAgentHistory(agentId: string) {
 
     // do in a transaction
     await db.transaction(async (tx) => {
-      const memoryIds = await tx
-        .select({ id: elizaMemoryTable.id })
-        .from(elizaMemoryTable)
-        .where(eq(elizaMemoryTable.agentId, agentId))
-      await tx.delete(elizaEmbeddingTable).where(
-        inArray(
-          elizaEmbeddingTable.memoryId,
-          memoryIds.map((m) => m.id)
-        )
-      )
-
-      const entityIds = await tx
-        .select({ id: elizaEntityTable.id })
-        .from(elizaEntityTable)
-        .where(eq(elizaEntityTable.agentId, agentId))
-      await tx.delete(elizaLogTable).where(
-        inArray(
-          elizaLogTable.entityId,
-          entityIds.map((e) => e.id)
-        )
-      )
-
+      await tx.delete(cacheTable).where(eq(cacheTable.agentId, agentId))
       await tx
-        .delete(elizaCacheTable)
-        .where(eq(elizaCacheTable.agentId, agentId))
+        .delete(agentLocksTable)
+        .where(eq(agentLocksTable.agentId, agentId))
+      await tx.delete(agentLogsTable).where(eq(agentLogsTable.agentId, agentId))
+      await tx.delete(memoriesTable).where(eq(memoriesTable.agentId, agentId))
       await tx
-        .delete(elizaComponentTable)
-        .where(eq(elizaComponentTable.agentId, agentId))
+        .delete(agentCoordinationTable)
+        .where(eq(agentCoordinationTable.agentId, agentId))
       await tx
-        .delete(elizaEntityTable)
-        .where(eq(elizaEntityTable.agentId, agentId))
+        .delete(agentSettingsTable)
+        .where(eq(agentSettingsTable.agentId, agentId))
       await tx
-        .delete(elizaMemoryTable)
-        .where(eq(elizaMemoryTable.agentId, agentId))
-      await tx
-        .delete(elizaParticipantTable)
-        .where(eq(elizaParticipantTable.agentId, agentId))
-      await tx
-        .delete(elizaRelationshipTable)
-        .where(eq(elizaRelationshipTable.agentId, agentId))
-      await tx.delete(elizaRoomTable).where(eq(elizaRoomTable.agentId, agentId))
-      await tx
-        .delete(elizaWorldTable)
-        .where(eq(elizaWorldTable.agentId, agentId))
+        .delete(agentUserLogsTable)
+        .where(eq(agentUserLogsTable.agentId, agentId))
     })
     return { error: null }
   } catch (error) {

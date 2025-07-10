@@ -41,6 +41,16 @@ export const usersTable = pgTable("users", {
   agentLimit: integer("agent_limit").notNull().default(1),
 })
 
+export const userProxyTable = pgTable("user_proxy", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id, { onDelete: "cascade" })
+    .notNull(),
+  locationRegion: text("location_region").notNull(),
+  locationCountry: text("location_country").notNull(),
+  proxyPool: text("proxy_pool").notNull(),
+})
+
 export const userPreferences = pgTable("user_preferences", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")

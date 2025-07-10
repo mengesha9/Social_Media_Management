@@ -94,18 +94,18 @@ export const {
   crmContactLifecycleHistoryTable,
   lifecycleStageEnum,
 
-  elizaAgentTable,
-  elizaCacheTable,
-  elizaComponentTable,
-  elizaEmbeddingTable,
-  elizaEntityTable,
-  elizaLogTable,
-  elizaMemoryTable,
-  elizaParticipantTable,
-  elizaRelationshipTable,
-  elizaRoomTable,
-  elizaTaskTable,
-  elizaWorldTable,
+  // elizaAgentTable,
+  // elizaCacheTable,
+  // elizaComponentTable,
+  // elizaEmbeddingTable,
+  // elizaEntityTable,
+  // elizaLogTable,
+  // elizaMemoryTable,
+  // elizaParticipantTable,
+  // elizaRelationshipTable,
+  // elizaRoomTable,
+  // elizaTaskTable,
+  // elizaWorldTable,
 
   agentMetricsTable,
   agentTopTweetsTable,
@@ -121,6 +121,7 @@ export const {
   userTrackingTable,
 
   usersTable,
+  userProxyTable,
 
   tweetDumpTable,
 
@@ -145,6 +146,19 @@ export const {
 
   // Errors
   agentErrorsTable,
+
+  // Sigma tables
+  agentsTable,
+  agentClientEnum,
+  agentSettingsTable,
+  memoryTypeEnum,
+  memoriesTable,
+  agentLogsTable,
+  credentialsTable,
+  cacheTable,
+  agentLocksTable,
+  agentCoordinationTable,
+  agentUserLogsTable,
 } = schema
 
 export type {
@@ -153,6 +167,22 @@ export type {
   BusinessFile,
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
+
+export type {
+  AgentCredentials,
+  TwitterCredentials,
+  LinkedInCredentials,
+  AgentSettings,
+  TwitterAgentSettings,
+  LinkedinAgentSettings,
+  MemoryContent,
+  MemoryFeedback,
+  MemoryContext,
+  MemoryType,
+} from "./schema/sigma/sigma-schema"
+
+export type * from "./schema/actions/action-types"
+export type * from "./schema/sigma/sigma-types"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 

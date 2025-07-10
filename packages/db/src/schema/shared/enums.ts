@@ -1,0 +1,40 @@
+import { pgEnum } from "drizzle-orm/pg-core"
+
+export const agentClientEnum = pgEnum("agent_client", ["twitter", "linkedin"])
+
+export const actionStatusEnum = pgEnum("status", [
+  "rejected",
+  "pending",
+  "scheduled",
+  "approved",
+  "failed",
+])
+
+export const actionTypeEnum = pgEnum("action_type", [
+  "post",
+  "quote",
+  "reply",
+  "like",
+  "repost",
+])
+
+export const memoryTypeEnum = pgEnum("memory_type", [
+  "message",
+  "post",
+  "interaction",
+  "knowledge",
+  "system",
+])
+
+export const agentUserLogsLevelEnum = pgEnum("agent_user_logs_level", [
+  "error",
+  "warn",
+  "info",
+  "other",
+])
+
+export const agentStatusEnum = pgEnum("agent_status", [
+  "stopped",
+  "running",
+  "error",
+])

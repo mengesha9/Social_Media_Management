@@ -1,0 +1,351 @@
+import {
+  PlatformClient,
+  PostContent,
+  PlatformPost,
+  PlatformUser,
+  TimelineOptions,
+  SearchOptions,
+} from "../PlatformClient"
+import { logger } from "../../utils/logger"
+import { LinkedInCredentials, LinkedinAgentSettings } from "@squib/db"
+import { decryptToken } from "@squib/encryption"
+import { LinkedInPostClient } from "./post"
+import { FullLinkedinAgent } from "../../types/agent"
+
+export class LinkedInClient extends PlatformClient {
+  private tokenExpirationCheck: NodeJS.Timeout | null = null
+  private agentData: FullLinkedinAgent
+  private agentSettings: LinkedinAgentSettings
+  private credentials: LinkedInCredentials
+  private personSub: string = ""
+  private personUrn: string = ""
+  private postClient: LinkedInPostClient
+
+  constructor(agentData: FullLinkedinAgent) {
+    super()
+    this.agentData = agentData
+    this.agentSettings = agentData.settings.settings
+    this.credentials = agentData.credentials.data
+    this.postClient = new LinkedInPostClient(agentData)
+  }
+
+  async authenticate(): Promise<boolean> {
+    try {
+      logger.info("Authenticating LinkedIn client...")
+
+      const creds = this.credentials as LinkedInCredentials
+      if (!creds.accessToken || !creds.expiresAt) {
+        logger.error(
+          "Missing required LinkedIn credentials (accessToken or expiresAt)"
+        )
+        return false
+      }
+
+      // Check if token is expired
+      const now = new Date()
+      const expiresAt = new Date(creds.expiresAt)
+
+      if (now >= expiresAt) {
+        logger.error(
+          `LinkedIn access token expired at ${expiresAt.toISOString()}`
+        )
+        return false
+      }
+
+      // Decrypt the access token
+      const decryptedToken = decryptToken(creds.accessToken)
+      if (!decryptedToken) {
+        logger.error("Failed to decrypt LinkedIn access token")
+        return false
+      }
+
+      // Validate token with a test request
+
+      const userResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${decryptedToken}`,
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (!userResponse.ok) {
+        const errorBody = await userResponse.text()
+        logger.error(
+          `Failed to get user info: ${userResponse.status} ${errorBody}`
+        )
+        return false
+      }
+
+      const userInfo = await userResponse.json()
+      if (!userInfo.sub) {
+        logger.error("Failed to get user info: no sub found")
+        return false
+      }
+      this.personUrn = `urn:li:person:${userInfo.sub}`
+      this.personSub = userInfo.sub
+
+      // Set up token expiration monitoring
+      this.setupTokenExpirationMonitoring(expiresAt)
+
+      this.isAuthenticated = true
+      logger.info("LinkedIn authentication successful")
+      return true
+    } catch (error) {
+      logger.error("LinkedIn authentication failed:", error)
+      this.isAuthenticated = false
+      return false
+    }
+  }
+
+  private setupTokenExpirationMonitoring(expiresAt: Date): void {
+    const now = new Date()
+    const timeUntilExpiration = expiresAt.getTime() - now.getTime()
+
+    // Check every hour if we're within 24 hours of expiration
+    const checkInterval = Math.min(timeUntilExpiration / 24, 60 * 60 * 1000) // 1 hour max
+
+    this.tokenExpirationCheck = setInterval(() => {
+      const currentTime = new Date()
+      if (currentTime >= expiresAt) {
+        // TODO: log to the user
+        logger.warn("LinkedIn access token has expired! Agent will stop.")
+        this.stop()
+      } else if (
+        expiresAt.getTime() - currentTime.getTime() <
+        24 * 60 * 60 * 1000
+      ) {
+        // TODO: log to the user
+        logger.warn("LinkedIn access token will expire within 24 hours!")
+      }
+    }, checkInterval)
+  }
+
+  async isValid(): Promise<boolean> {
+    try {
+      if (!this.isAuthenticated) {
+        return false
+      }
+
+      const creds = this.credentials as LinkedInCredentials
+      const now = new Date()
+      const expiresAt = new Date(creds.expiresAt)
+
+      return now < expiresAt
+    } catch (error) {
+      logger.error("LinkedIn validation check failed:", error)
+      return false
+    }
+  }
+
+  async createPost(content: PostContent): Promise<PlatformPost> {
+    this.ensureAuthenticated()
+    if (content) {
+      // this is for actions being approved
+      return this.postClient.sendPost(content)
+    } else {
+      const post = await this.postClient.createPost()
+      if (!post) {
+        throw new Error("Failed to create LinkedIn post")
+      }
+      return post
+    }
+  }
+
+  async deletePost(postId: string): Promise<boolean> {
+    this.ensureAuthenticated()
+    return this.postClient.draftPost(postId)
+  }
+
+  async likePost(postId: string): Promise<boolean> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn reaction functionality using socialActions API
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      logger.debug("Liked LinkedIn post:", postId)
+      return true
+    } catch (error) {
+      logger.error("Failed to like LinkedIn post:", error)
+      return false
+    }
+  }
+
+  async unlikePost(postId: string): Promise<boolean> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn unreaction functionality
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      logger.debug("Unliked LinkedIn post:", postId)
+      return true
+    } catch (error) {
+      logger.error("Failed to unlike LinkedIn post:", error)
+      return false
+    }
+  }
+
+  async repost(postId: string): Promise<boolean> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn share functionality
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      logger.debug("Shared LinkedIn post:", postId)
+      return true
+    } catch (error) {
+      logger.error("Failed to share LinkedIn post:", error)
+      return false
+    }
+  }
+
+  async unrepost(postId: string): Promise<boolean> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn unshare functionality
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      logger.debug("Unshared LinkedIn post:", postId)
+      return true
+    } catch (error) {
+      logger.error("Failed to unshare LinkedIn post:", error)
+      return false
+    }
+  }
+
+  async replyToPost(
+    postId: string,
+    content: PostContent
+  ): Promise<PlatformPost> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn reply functionality
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      logger.debug("Replied to LinkedIn post:", postId)
+      return {} as PlatformPost
+    } catch (error) {
+      logger.error("Failed to reply to LinkedIn post:", error)
+      return {} as PlatformPost
+    }
+  }
+
+  async getPost(postId: string): Promise<PlatformPost | null> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn post retrieval
+      return null
+    } catch (error) {
+      logger.error("Failed to get LinkedIn post:", error)
+      return null
+    }
+  }
+
+  async getTimeline(options?: TimelineOptions): Promise<PlatformPost[]> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn feed retrieval
+      return []
+    } catch (error) {
+      logger.error("Failed to get LinkedIn timeline:", error)
+      return []
+    }
+  }
+
+  async getMentions(options?: TimelineOptions): Promise<PlatformPost[]> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn mentions/notifications retrieval
+      return []
+    } catch (error) {
+      logger.error("Failed to get LinkedIn mentions:", error)
+      return []
+    }
+  }
+
+  async searchPosts(options: SearchOptions): Promise<PlatformPost[]> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn search functionality
+      return []
+    } catch (error) {
+      logger.error("Failed to search LinkedIn posts:", error)
+      return []
+    }
+  }
+
+  async getUser(userId: string): Promise<PlatformUser | null> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual LinkedIn profile retrieval
+      return null
+    } catch (error) {
+      logger.error("Failed to get LinkedIn user:", error)
+      return null
+    }
+  }
+
+  async getCurrentUser(): Promise<PlatformUser | null> {
+    this.ensureAuthenticated()
+
+    try {
+      // TODO: Implement actual current user profile retrieval
+      return null
+    } catch (error) {
+      logger.error("Failed to get current LinkedIn user:", error)
+      return null
+    }
+  }
+
+  async start(): Promise<void> {
+    logger.info("Starting LinkedIn client...")
+
+    const authenticated = await this.authenticate()
+    if (!authenticated) {
+      throw new Error("Failed to authenticate LinkedIn client")
+    }
+
+    if (this.agentSettings.postBehavior !== "disabled") {
+      await this.postClient.initialize(this.personSub)
+      this.postClient.start()
+    }
+
+    logger.info("LinkedIn client started successfully")
+  }
+
+  async stop(): Promise<void> {
+    logger.info("Stopping LinkedIn client...")
+
+    // Stop the post client
+    this.postClient.stop()
+
+    // Clear token expiration check
+    if (this.tokenExpirationCheck) {
+      clearInterval(this.tokenExpirationCheck)
+      this.tokenExpirationCheck = null
+    }
+
+    this.isAuthenticated = false
+
+    logger.info("LinkedIn client stopped")
+  }
+
+  private ensureAuthenticated(): void {
+    if (!this.isAuthenticated) {
+      this.stop()
+      logger.error(
+        `LinkedIn client is not authenticated, shutting down agent:${this.agentData.id}`
+      )
+    }
+  }
+
+  private async checkRateLimit(endpoint: string): Promise<void> {
+    // TODO: Implement rate limiting logic
+    // LinkedIn has strict rate limits, especially for posting
+  }
+}

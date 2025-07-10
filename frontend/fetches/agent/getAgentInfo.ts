@@ -1,4 +1,4 @@
-import { db, eq, desc, actionsTable, elizaAgentTable } from "@squib/db"
+import { db, eq, desc, actionsTable, agentsTable } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export const getAgentInfo = async (
@@ -17,8 +17,8 @@ export const getAgentInfo = async (
     return { data: null, error: "Agent not found" }
   }
 
-  const agent = await db.query.elizaAgentTable.findFirst({
-    where: eq(elizaAgentTable.id, agentId),
+  const agent = await db.query.agentsTable.findFirst({
+    where: eq(agentsTable.id, agentId),
     with: {
       actions: withActions
         ? {

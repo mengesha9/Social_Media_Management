@@ -1,3 +1,5 @@
+export * from "./schema/shared/enums"
+export * from "./schema/sigma/sigma-schema"
 // again organized by alphabetical order and how the folders show up for me
 export * from "./schema/actions/action-relations"
 export * from "./schema/actions/action-schema"
@@ -11,7 +13,7 @@ export * from "./schema/admin-dashboard/fireflies-relations"
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
-export * from "./schema/eliza/eliza-schema"
+// export * from "./schema/eliza/eliza-schema"
 
 export * from "./schema/metrics/metrics-schema"
 

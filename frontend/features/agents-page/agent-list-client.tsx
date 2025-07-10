@@ -4,7 +4,7 @@ import { UserInfo } from "@/types/user"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import fuzzysort from "fuzzysort"
 import { InfoIcon } from "lucide-react"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import AgentCard from "../agent/agent-card/agent-card"
 // import {
 //   Select,
@@ -36,6 +36,10 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
     setSearchTerm("")
     setFilteredAgents(user.agents)
   }
+
+  useEffect(() => {
+    console.log("filteredAgents", filteredAgents)
+  }, [filteredAgents])
 
   return (
     <div className="flex flex-col gap-4">

@@ -3,7 +3,7 @@ import AgentManagementClient from "./agent-management-client"
 import { db } from "@squib/db"
 
 export default async function AgentManagement() {
-  const allAgents = await db.query.elizaAgentTable.findMany({
+  const allAgents = await db.query.agentsTable.findMany({
     with: {
       user: true,
     },

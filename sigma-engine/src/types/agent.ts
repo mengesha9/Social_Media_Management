@@ -1,0 +1,40 @@
+import {
+  agentSettingsTable,
+  charactersTable,
+  credentialsTable,
+  InferSelectModel,
+  LinkedinAgentSettings,
+  LinkedInCredentials,
+  TwitterAgentSettings,
+  TwitterCredentials,
+  usersTable,
+  userProxyTable,
+} from "@squib/db"
+import { agentsTable } from "@squib/db"
+
+export type FullAgent = InferSelectModel<typeof agentsTable> & {
+  credentials: InferSelectModel<typeof credentialsTable>
+  character: InferSelectModel<typeof charactersTable>
+  settings: InferSelectModel<typeof agentSettingsTable>
+  user: InferSelectModel<typeof usersTable> & {
+    proxy: InferSelectModel<typeof userProxyTable>
+  }
+}
+
+export type FullLinkedinAgent = FullAgent & {
+  credentials: InferSelectModel<typeof credentialsTable> & {
+    data: LinkedInCredentials
+  }
+  settings: InferSelectModel<typeof agentSettingsTable> & {
+    settings: LinkedinAgentSettings
+  }
+}
+
+export type FullTwitterAgent = FullAgent & {
+  credentials: InferSelectModel<typeof credentialsTable> & {
+    data: TwitterCredentials
+  }
+  settings: InferSelectModel<typeof agentSettingsTable> & {
+    settings: TwitterAgentSettings
+  }
+}

@@ -4,11 +4,11 @@ import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
   agentErrorsTable,
-  elizaAgentTable,
+  agentsTable,
   InferSelectModel,
 } from "@squib/db"
 
-export type AgentInfo = InferSelectModel<typeof elizaAgentTable>
+export type AgentInfo = InferSelectModel<typeof agentsTable>
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 

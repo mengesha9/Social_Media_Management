@@ -2,7 +2,7 @@ import { db, eq, processTable, usersTable } from "@squib/db"
 import { Router } from "express"
 import z from "zod"
 import { verifyTwitterCredentials } from "./twitterLogin"
-import { encryptPassword } from "./encryptPassword"
+import { encryptPassword } from "@squib/encryption"
 
 const router = Router()
 
@@ -51,12 +51,11 @@ router.post("/verify", async (req: any, res) => {
     }
 
     if (verified.code === 0) {
-      const { data: encryptedPassword, error: encryptError } =
-        await encryptPassword(parsed.data.password)
-      if (encryptError || !encryptedPassword) {
-        console.error("Error encrypting password", encryptError)
+      const encryptedPassword = await encryptPassword(parsed.data.password)
+      if (!encryptedPassword) {
         return res.status(500).json({ error: "Error encrypting password" })
       }
+
       try {
         if (!!user.onboarding) {
           await db

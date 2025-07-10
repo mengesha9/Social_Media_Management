@@ -23,6 +23,13 @@ interface AgentStatusContextType {
   handleUserChangedAgentList: () => Promise<void>
 }
 
+type AgentStatusInfo = {
+  id: string
+  lastStarted: Date
+  lastStopped: Date
+  status: "running" | "stopped" | "starting"
+}
+
 const AgentStatusContext = createContext<AgentStatusContextType>(
   {} as AgentStatusContextType
 )

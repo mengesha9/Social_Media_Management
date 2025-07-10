@@ -145,6 +145,7 @@ func (h *ElizaHandler) DeleteAgent(w http.ResponseWriter, r *http.Request) {
 func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	agentID := vars["id"]
+	fmt.Println("Starting agent: ", agentID)
 
 	if agentID == "" {
 		http.Error(w, "Agent ID is required", http.StatusBadRequest)

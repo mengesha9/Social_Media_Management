@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server"
 import {
   actionsTable,
   db,
-  elizaAgentTable,
+  agentsTable,
   and,
   asc,
   desc,
@@ -167,8 +167,8 @@ export async function getAgentActionsWithFilters(
       actionsReplies,
       actionsInteractions,
     ] = await Promise.all([
-      db.query.elizaAgentTable.findFirst({
-        where: eq(elizaAgentTable.id, agentId),
+      db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions),

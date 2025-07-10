@@ -1,10 +1,10 @@
 import { relations } from "drizzle-orm"
 import { actionsTable } from "./action-schema"
-import { elizaAgentTable } from "../eliza/eliza-schema"
+import { agentsTable } from "../sigma/sigma-schema"
 
 export const actionsRelations = relations(actionsTable, ({ one }) => ({
-  agent: one(elizaAgentTable, {
+  agent: one(agentsTable, {
     fields: [actionsTable.agentId],
-    references: [elizaAgentTable.id],
+    references: [agentsTable.id],
   }),
 }))

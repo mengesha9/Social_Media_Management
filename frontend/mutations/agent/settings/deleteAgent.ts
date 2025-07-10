@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, elizaAgentTable, eq } from "@squib/db"
+import { db, agentsTable, eq } from "@squib/db"
 import { revalidatePath } from "next/cache"
 import deleteAgentHistory from "./deleteAgentHistory"
 
@@ -22,7 +22,7 @@ export default async function deleteAgent(agentId: string) {
       return { error: historyError }
     }
 
-    await db.delete(elizaAgentTable).where(eq(elizaAgentTable.id, agentId))
+    await db.delete(agentsTable).where(eq(agentsTable.id, agentId))
     return { error: null }
   } catch (error) {
     console.error(error)

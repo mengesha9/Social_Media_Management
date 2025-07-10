@@ -32,6 +32,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/agent-feedback-schema.ts",
 
   "./src/schema/errors/errors-schema.ts",
+  "./src/schema/sigma/sigma-schema.ts",
 ]
 
 export default defineConfig({

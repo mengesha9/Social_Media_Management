@@ -1,6 +1,6 @@
 "use server"
 
-import { db, elizaAgentTable, eq } from "@squib/db"
+import { db, agentsTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { z } from "zod"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
@@ -23,8 +23,8 @@ export const updateAgentBehaviorLimits = async (
       return { data: null, error: "You do not own this agent" }
     }
 
-    const existingAgent = await db.query.elizaAgentTable.findFirst({
-      where: eq(elizaAgentTable.id, agentId),
+    const existingAgent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
     })
 
     if (!existingAgent) {
@@ -32,7 +32,7 @@ export const updateAgentBehaviorLimits = async (
     }
 
     await db
-      .update(elizaAgentTable)
+      .update(agentsTable)
       .set({
         settings: {
           ...existingAgent.settings,
@@ -50,7 +50,7 @@ export const updateAgentBehaviorLimits = async (
           MAX_QUOTES_PER_DAY: settings.maxQuoteFrequency,
         },
       })
-      .where(eq(elizaAgentTable.id, agentId))
+      .where(eq(agentsTable.id, agentId))
     return { data: true, error: null }
   } catch (error) {
     console.error(error)

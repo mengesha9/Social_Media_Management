@@ -50,12 +50,16 @@ const createUserPreferences = async (
 export async function getUserInfo(
   optionalProperties: {
     withOnboarding?: boolean
+    withCredentials?: boolean
     withPostFeedbackDisplay?: boolean
     withPreferences?: boolean
+    withAgents?: boolean
   } = {
     withOnboarding: false,
+    withCredentials: false,
     withPostFeedbackDisplay: false,
     withPreferences: false,
+    withAgents: false,
   }
 ) {
   const client = await createClient()
@@ -68,8 +72,9 @@ export async function getUserInfo(
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, data.user.id),
     with: {
-      agents: true,
+      agents: optionalProperties.withAgents ? true : undefined,
       onboarding: optionalProperties.withOnboarding ? true : undefined,
+      credentials: optionalProperties.withCredentials ? true : undefined,
       postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay
         ? true
         : undefined,

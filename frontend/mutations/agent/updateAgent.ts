@@ -3,7 +3,7 @@
 import {
   charactersTable,
   db,
-  elizaAgentTable,
+  agentsTable,
   eq,
   InferSelectModel,
 } from "@squib/db"
@@ -43,9 +43,9 @@ export async function updateAgentWithCharacter({
 
     // Update the agent with character data
     await db
-      .update(elizaAgentTable)
+      .update(agentsTable)
       .set(agentUpdateData)
-      .where(eq(elizaAgentTable.id, agentId))
+      .where(eq(agentsTable.id, agentId))
 
     return { success: true }
   } catch (error) {

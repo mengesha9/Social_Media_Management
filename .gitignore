@@ -44,3 +44,5 @@ wsl.txt
 go
 *.tar.gz
 _tmp_*
+
+llm-errors

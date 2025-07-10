@@ -14,7 +14,7 @@ export default async function page({
 }) {
   const agentId = (await params).agent_id
   const [user, agentData] = await Promise.all([
-    getUserInfo({ withPreferences: true }),
+    getUserInfo({ withPreferences: true, withAgents: true }),
     getAgentInfo(agentId),
   ])
   if (user.error || !user.data) {

@@ -31,9 +31,14 @@ func main() {
 		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
 	}
 
-	elizaApiUrl := os.Getenv("ELIZA_URL_FOR_GO")
+	elizaApiUrl := os.Getenv("SIGMA_URL_FOR_GO")
 	if elizaApiUrl == "" {
-		log.Fatalf("ELIZA_URL_FOR_GO is not set")
+		log.Fatalf("SIGMA_URL_FOR_GO is not set")
+	}
+
+	sigmaApiUrl := os.Getenv("SIGMA_URL_FOR_GO")
+	if sigmaApiUrl == "" {
+		log.Fatalf("SIGMA_URL_FOR_GO is not set")
 	}
 
 	expressSecret := os.Getenv("EXPRESS_SECRET")
@@ -168,30 +173,30 @@ func main() {
 	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
 	go func() {
-		log.Println("Starting health check for eliza-v2...")
+		log.Println("Starting health check for sigma-engine...")
 		maxRetries := 30
 		retryCount := 0
 
 		for {
 			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
+				log.Printf("Failed to connect to sigma-engine after %d attempts. Continuing anyway...", maxRetries)
 				return
 			}
 
-			r, err := http.Get(elizaApiUrl)
+			r, err := http.Get(sigmaApiUrl + "/health")
 			if err != nil {
-				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				log.Printf("sigma-engine not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
 				time.Sleep(10 * time.Second)
 				continue
 			}
 
 			if r.StatusCode == 200 {
-				log.Println("Eliza-v2 is healthy!")
+				log.Println("sigma-engine is healthy!")
 				return
 			}
 
-			log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			log.Printf("sigma-engine returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
 			retryCount++
 			time.Sleep(10 * time.Second)
 		}

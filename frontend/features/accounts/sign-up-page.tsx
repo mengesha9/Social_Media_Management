@@ -17,7 +17,7 @@ import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
@@ -92,6 +92,13 @@ const renderErrorAlert = (error: string) => {
   )
 }
 
+interface LocationData {
+  region?: string
+  country?: string
+  city?: string
+  timezone?: string
+}
+
 export default function SignUpPage() {
   const form = useForm<z.infer<typeof signUpSchema>>({
     resolver: zodResolver(signUpSchema),
@@ -104,13 +111,99 @@ export default function SignUpPage() {
   })
 
   const [error, setError] = useState<string | null>(null)
+  const [locationData, setLocationData] = useState<LocationData>({})
+  const [locationLoading, setLocationLoading] = useState(false)
   const router = useRouter()
   const password = form.watch("password")
+
+  // Detect user location on component mount
+  useEffect(() => {
+    detectUserLocation()
+  }, [])
+
+  const detectUserLocation = async () => {
+    setLocationLoading(true)
+    try {
+      let location: LocationData = {}
+
+      // Try geolocation API first
+      if (navigator.geolocation) {
+        try {
+          const position = await new Promise<GeolocationPosition>(
+            (resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(resolve, reject, {
+                timeout: 10000,
+                enableHighAccuracy: false,
+              })
+            }
+          )
+
+          // Reverse geocode using a free service
+          const response = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${position.coords.latitude}&longitude=${position.coords.longitude}&localityLanguage=en`
+          )
+
+          if (response.ok) {
+            const geoData = await response.json()
+            location = {
+              region: geoData.principalSubdivision || geoData.countryName,
+              country: geoData.countryCode,
+              city: geoData.locality || geoData.city,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
+          }
+        } catch (geoError) {
+          console.warn(
+            "Geolocation failed, falling back to IP-based detection:",
+            geoError
+          )
+        }
+      }
+
+      // Fallback to IP-based location detection
+      if (!location.country) {
+        try {
+          const response = await fetch("https://ipapi.co/json/")
+          if (response.ok) {
+            const ipData = await response.json()
+            location = {
+              region: ipData.region,
+              country: ipData.country_code,
+              city: ipData.city,
+              timezone:
+                ipData.timezone ||
+                Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
+          }
+        } catch (ipError) {
+          console.warn("IP-based location detection failed:", ipError)
+          // Final fallback - just timezone
+          location = {
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }
+        }
+      }
+
+      setLocationData(location)
+    } catch (error) {
+      console.error("Location detection failed:", error)
+      // Fallback to timezone only
+      setLocationData({
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      })
+    } finally {
+      setLocationLoading(false)
+    }
+  }
 
   const handleSubmit = async (values: z.infer<typeof signUpSchema>) => {
     try {
       setError(null)
-      const { error: registrationError } = await register(values)
+      const { error: registrationError } = await register(
+        values,
+        true,
+        locationData
+      )
 
       if (registrationError) {
         setError(registrationError)
@@ -230,11 +323,12 @@ export default function SignUpPage() {
           />
           <div className="mt-4 flex flex-col gap-4">
             <Button
-              loading={form.formState.isSubmitting}
+              loading={form.formState.isSubmitting || locationLoading}
               type="submit"
               className="w-full"
+              disabled={locationLoading}
             >
-              Get started
+              {locationLoading ? "Detecting location..." : "Get started"}
             </Button>
           </div>
         </form>

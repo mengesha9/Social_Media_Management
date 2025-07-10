@@ -1,0 +1,631 @@
+import { logger } from "../../utils/logger"
+import { FullTwitterAgent } from "../../types/agent"
+import {
+  actionsTable,
+  db,
+  TwitterAgentSettings,
+  TwitterCredentials,
+  TwitterPostContent,
+  TwitterSuccessData,
+} from "@squib/db"
+import fs from "fs"
+
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { ContextManager } from "../../memory/context"
+import { Memory } from "../../memory/types"
+import callLLM from "@squib/llm"
+import { Character } from "../../core/SigmaRuntime"
+import z from "zod"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
+
+const createInitialPost = false
+
+type UserContentInput = {
+  type: "string" | "image" | "url" | "document"
+  content: string
+  filename?: string // For documents
+  url?: string // For URLs
+}
+
+export class TwitterPostClient {
+  private postingInterval: NodeJS.Timeout | null = null
+  private agentData: FullTwitterAgent
+  private agentSettings: TwitterAgentSettings
+  private credentials: TwitterCredentials
+  private isPosting: boolean = false
+  private isAuthenticated: boolean = false
+  private memoryAdapter: MemoryAdapter | null = null
+  private contextManager: ContextManager | null = null
+  private proxyConfig: AgentProxyConfig
+
+  constructor(
+    agentData: FullTwitterAgent,
+    private twitterClient?: any,
+    proxyConfig?: AgentProxyConfig
+  ) {
+    this.agentData = agentData
+    this.agentSettings = agentData.settings.settings
+    this.credentials = agentData.credentials.data
+    this.proxyConfig = proxyConfig || { enabled: false }
+  }
+
+  /**
+   * Initialize the post client
+   */
+  async initialize(): Promise<void> {
+    this.isAuthenticated = true
+
+    // Initialize memory system
+    try {
+      this.memoryAdapter = new MemoryAdapter()
+      this.contextManager = new ContextManager()
+      logger.info("Memory system initialized for Twitter post client")
+    } catch (error) {
+      logger.error("Failed to initialize memory system:", error)
+      // Continue without memory system as fallback
+    }
+  }
+
+  /**
+   * Create a new Twitter post
+   */
+  async createPost(): Promise<TwitterSuccessData | null> {
+    this.ensureAuthenticated()
+    if (this.isPosting) {
+      logger.warn("Skipping Twitter post - already posting")
+      return null
+    }
+    this.isPosting = true
+
+    try {
+      logger.info("Creating Twitter post")
+
+      const content = await this.handleCreatePost()
+
+      if (this.agentSettings.postBehavior === "auto") {
+        const posted = await this.sendPostToTwitter({
+          type: "text",
+          text: content,
+        })
+        await db.insert(actionsTable).values({
+          agentId: this.agentData.id,
+          client: "twitter",
+          type: "post",
+          status: "approved",
+          data: {
+            client: "twitter",
+            type: "post",
+            content: { type: "text", text: content },
+            posted: posted,
+          },
+        })
+        return posted
+      } else if (this.agentSettings.postBehavior === "approval") {
+        await db.insert(actionsTable).values({
+          agentId: this.agentData.id,
+          client: "twitter",
+          type: "post",
+          status: "pending",
+          data: {
+            client: "twitter",
+            type: "post",
+            content: { type: "text", text: content },
+          },
+        })
+        return null
+      } else {
+        logger.error(
+          "Posting is disabled or behavior value is invalid, stopping client"
+        )
+        this.stop()
+        return null
+      }
+    } catch (error) {
+      logger.error("Failed to create Twitter post:", error)
+      throw error
+    } finally {
+      this.isPosting = false
+    }
+  }
+
+  /**
+   * Generate post content using AI
+   */
+  async handleCreatePost(userContent?: UserContentInput): Promise<string> {
+    try {
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available for agent")
+      }
+
+      // Handle non-string content types (not implemented yet)
+      if (userContent && userContent.type !== "string") {
+        logger.warn(`Content type "${userContent.type}" is not supported yet`)
+        return ""
+      }
+
+      // Get recent posts to avoid repetition
+      const contextId = `twitter_posts_${this.agentData.id}`
+      let recentPosts: Memory[] = []
+
+      if (this.memoryAdapter) {
+        try {
+          const searchResult = await this.memoryAdapter.searchMemories({
+            query: "recent Twitter posts",
+            agentId: this.agentData.id,
+            contextId: contextId,
+            contextType: "user_interaction",
+            limit: 10,
+            orderBy: "recency",
+          })
+          recentPosts = searchResult.memories
+        } catch (error) {
+          logger.warn("Failed to retrieve recent posts from memory:", error)
+        }
+      }
+
+      // Select topic and adjective (either random or use all for user content)
+      let selectedTopic: string | null = null
+      let selectedAdjective: string | null = null
+      let useAllTopicsAndAdjectives = false
+
+      if (userContent?.type === "string") {
+        // User provided content - use all topics and adjectives
+        useAllTopicsAndAdjectives = true
+      } else {
+        // Default behavior - randomly select one topic and one adjective
+        if (character.topics && character.topics.length > 0) {
+          selectedTopic =
+            character.topics[
+              Math.floor(Math.random() * character.topics.length)
+            ]
+        }
+        if (character.adjectives && character.adjectives.length > 0) {
+          selectedAdjective =
+            character.adjectives[
+              Math.floor(Math.random() * character.adjectives.length)
+            ]
+        }
+      }
+
+      // Get post length constraints (Twitter has 280 character limit)
+      const maxLength = character.postLengthConstraints?.max || 280
+      const minLength = character.postLengthConstraints?.min || 10
+
+      const postSchema = z.object({
+        post: z.string(),
+        thought: z.string(),
+      })
+
+      let generatedPost: string = ""
+      let thought: string = ""
+      let retryCount = 0
+      const maxRetries = 5
+      let success = false
+
+      // Retry logic for length validation
+      while (retryCount < maxRetries && !success) {
+        try {
+          // Create prompt for post generation
+          const prompt = this.buildPostGenerationPrompt(
+            character,
+            recentPosts,
+            selectedTopic,
+            selectedAdjective,
+            useAllTopicsAndAdjectives,
+            userContent?.content,
+            minLength,
+            maxLength
+          )
+
+          // Generate post using LLM
+          const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 6000,
+            temperature: 0.8,
+            zodSchema: postSchema,
+          })
+
+          if (!response || !response.post || !response.thought) {
+            logger.warn("Invalid response format from LLM", response)
+            throw new Error("Invalid response format from LLM")
+          }
+
+          generatedPost = response.post.trim()
+          thought = response.thought.trim()
+
+          // Validate post length
+          if (
+            generatedPost.length >= minLength &&
+            generatedPost.length <= maxLength
+          ) {
+            success = true
+            break // Success!
+          } else {
+            retryCount++
+            logger.warn(
+              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`
+            )
+            if (retryCount >= maxRetries) {
+              throw new Error(
+                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`
+              )
+            }
+          }
+        } catch (error) {
+          retryCount++
+          logger.warn(`Post generation attempt ${retryCount} failed:`, error)
+          // wait a few seconds before retrying
+          await new Promise((resolve) =>
+            setTimeout(resolve, Math.floor(Math.random() * 3000) + 2000)
+          )
+          if (retryCount >= maxRetries) {
+            throw new Error(
+              `Failed to generate post after ${maxRetries} attempts: ${error}`
+            )
+          }
+        }
+      }
+
+      // Check if we successfully generated a valid post
+      if (!success) {
+        throw new Error("Failed to generate a valid post within retry limits")
+      }
+
+      // Store the generated post in memory for future reference
+      if (this.memoryAdapter) {
+        try {
+          await this.memoryAdapter.createMemory({
+            agentId: this.agentData.id,
+            type: "interaction",
+            content: {
+              text: generatedPost,
+            },
+            context: {
+              platform: "twitter",
+              id: contextId,
+              type: "user_interaction",
+              metadata: {
+                postType: "original",
+                characterName: character.name,
+              },
+            },
+            metadata: {
+              platform: "twitter",
+              postType: "original",
+              characterName: character.name,
+              generatedAt: new Date().toISOString(),
+              selectedTopic: selectedTopic,
+              selectedAdjective: selectedAdjective,
+              userProvidedContent: userContent?.content || null,
+              thought: thought,
+              retryCount: retryCount,
+              finalLength: generatedPost.length,
+            },
+          })
+        } catch (error) {
+          logger.warn("Failed to store post in memory:", error)
+        }
+      }
+
+      logger.info(
+        `${this.agentData.id} generated Twitter post successfully: ${generatedPost}`
+      )
+      logger.debug("Generated Twitter post successfully", {
+        length: generatedPost.length,
+        topic: selectedTopic,
+        adjective: selectedAdjective,
+        thought: thought,
+        retries: retryCount,
+      })
+
+      return generatedPost
+    } catch (error) {
+      logger.error("Failed to generate Twitter post:", error)
+      throw error
+    }
+  }
+
+  private buildPostGenerationPrompt(
+    character: Character,
+    recentPosts: Memory[],
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    useAllTopicsAndAdjectives: boolean,
+    userContent?: string,
+    minLength?: number,
+    maxLength?: number
+  ): string {
+    const recentPostsText =
+      recentPosts.length > 0
+        ? recentPosts.map((p) => `- ${p.content.text}`).join("\n")
+        : "No recent posts available"
+
+    const bioText = Array.isArray(character.bio)
+      ? character.bio.join(" ")
+      : character.bio
+    const loreText = character.lore?.join(" ") || ""
+
+    // Handle topics and adjectives based on mode
+    let topicsText: string
+    let adjectivesText: string
+    let focusInstruction: string
+
+    if (useAllTopicsAndAdjectives) {
+      topicsText = character.topics?.join(", ") || ""
+      adjectivesText = character.adjectives?.join(", ") || ""
+      focusInstruction = userContent
+        ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
+        : "Create a post on any topic that interests you."
+    } else {
+      topicsText = selectedTopic || ""
+      adjectivesText = selectedAdjective || ""
+      focusInstruction = `Create a post about "${selectedTopic}" with a ${selectedAdjective} tone/perspective.`
+    }
+
+    const postExamples = character.postExamples?.slice(0, 3).join("\n- ") || ""
+
+    // Get style guidelines
+    const styleAll = character.style?.all?.join(", ") || ""
+    const stylePost = character.style?.post?.join(", ") || ""
+
+    return `You are ${character.name}, creating a social media post that reflects your unique voice and perspective.
+
+<character>
+<name>${character.name}</name>
+<bio>${bioText}</bio>
+<lore>${loreText}</lore>
+<topics>${topicsText}</topics>
+<adjectives>${adjectivesText}</adjectives>
+<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
+</character>
+
+<post_examples>
+${postExamples}
+</post_examples>
+
+<recent_posts>
+${recentPostsText}
+</recent_posts>
+
+<task>
+${focusInstruction}
+</task>
+
+<requirements>
+- Write a Twitter post in ${character.name}'s voice and style
+- The post should be engaging and authentic to the character
+- Avoid repeating topics or phrases from recent posts
+- Use insights from your bio, lore, and areas of expertise
+- Keep it concise and impactful for a social media audience
+- Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
+- Include relevant hashtags if appropriate for the character
+- DO NOT copy or closely paraphrase the recent posts listed above
+- First think about what you want to communicate, then write the post
+- Make every character count - Twitter posts should be punchy and memorable
+</requirements>
+
+Respond with both your post and your thought process. Think about what message you want to convey and why it matters to your audience.`
+  }
+
+  /**
+   * Send a post directly (for approved actions)
+   */
+  async sendPost(content: TwitterPostContent): Promise<TwitterSuccessData> {
+    this.ensureAuthenticated()
+    return await this.sendPostToTwitter(content)
+  }
+
+  /**
+   * Actually send the post to Twitter using GraphQL API
+   */
+  private async sendPostToTwitter(
+    content: TwitterPostContent
+  ): Promise<TwitterSuccessData> {
+    try {
+      if (content.type !== "text") {
+        throw new Error(
+          "Twitter post content must be a string, other types are not supported yet"
+        )
+      }
+
+      if (!this.twitterClient) {
+        throw new Error("Twitter client not available for posting")
+      }
+
+      // Get authenticated fetch function from the Twitter client
+      const authenticatedFetch =
+        await this.twitterClient.getAuthenticatedFetch()
+
+      // Prepare the GraphQL request variables
+      const variables = {
+        tweet_text: content.text,
+        dark_request: false,
+        media: {
+          media_entities: [],
+          possibly_sensitive: false,
+        },
+        semantic_annotation_ids: [],
+      }
+
+      // Twitter GraphQL features object
+      const features = {
+        interactive_text_enabled: true,
+        longform_notetweets_inline_media_enabled: false,
+        responsive_web_text_conversations_enabled: false,
+        tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled: false,
+        vibe_api_enabled: false,
+        rweb_lists_timeline_redesign_enabled: true,
+        responsive_web_graphql_exclude_directive_enabled: true,
+        verified_phone_label_enabled: false,
+        creator_subscriptions_tweet_preview_api_enabled: true,
+        responsive_web_graphql_timeline_navigation_enabled: true,
+        responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+        tweetypie_unmention_optimization_enabled: true,
+        responsive_web_edit_tweet_api_enabled: true,
+        graphql_is_translatable_rweb_tweet_is_translatable_enabled: true,
+        view_counts_everywhere_api_enabled: true,
+        longform_notetweets_consumption_enabled: true,
+        tweet_awards_web_tipping_enabled: false,
+        freedom_of_speech_not_reach_fetch_enabled: true,
+        standardized_nudges_misinfo: true,
+        longform_notetweets_rich_text_read_enabled: true,
+        responsive_web_enhance_cards_enabled: false,
+        subscriptions_verification_info_enabled: true,
+        subscriptions_verification_info_reason_enabled: true,
+        subscriptions_verification_info_verified_since_enabled: true,
+        super_follow_badge_privacy_enabled: false,
+        super_follow_exclusive_tweet_notifications_enabled: false,
+        super_follow_tweet_api_enabled: false,
+        super_follow_user_api_enabled: false,
+        android_graphql_skip_api_media_color_palette: false,
+        creator_subscriptions_subscription_count_enabled: false,
+        blue_business_profile_image_shape_enabled: false,
+        unified_cards_ad_metadata_container_dynamic_card_content_query_enabled: false,
+        rweb_video_timestamps_enabled: false,
+        c9s_tweet_anatomy_moderator_badge_enabled: false,
+        responsive_web_twitter_article_tweet_consumption_enabled: false,
+      }
+
+      // Make the GraphQL request to create the tweet
+      const response = await authenticatedFetch(
+        "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            variables,
+            features,
+            fieldToggles: {},
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        if (process.env.NODE_ENV === "development") {
+          fs.writeFileSync(
+            `post_failed_${new Date().toISOString()}_${this.agentData.id}.json`,
+            JSON.stringify(errorText, null, 2)
+          )
+        }
+        throw new Error(`Twitter API error: ${response.status} - ${errorText}`)
+      }
+
+      const responseData = await response.json()
+
+      if (responseData.errors && responseData.errors.length > 0) {
+        for (const error of responseData.errors) {
+          logger.error(`Twitter API error: (${error.code}) - ${error.message}`)
+          if (error.code === 344) {
+            // TODO: handle this case
+            logger.error("We are getting rate limited")
+          }
+          if (error.code === 226) {
+            logger.error("YIKES, were getting hit with bot protection")
+            // TODO: logging to use and fixing why tf we are getting hit w this
+          }
+        }
+        throw new Error(
+          `Twitter API errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`
+        )
+      }
+
+      const tweetData =
+        responseData?.data?.create_tweet?.tweet_results?.result?.legacy
+      const tweetId = tweetData?.id_str || `twitter_${Date.now()}`
+
+      logger.info(`Successfully created Twitter post with ID: ${tweetId}`)
+
+      const post = {
+        tweetId: tweetId,
+        url: `https://twitter.com/${this.credentials.username}/status/${tweetId}`,
+        postedAt: new Date(),
+      }
+
+      return post as TwitterSuccessData
+    } catch (error) {
+      logger.error("Failed to send Twitter post:", error)
+      throw error
+    }
+  }
+
+  setupPostingInterval(): void {
+    if (!this.agentSettings) {
+      logger.warn("No agent settings found, skipping posting interval setup")
+      return
+    }
+
+    const maxPostsPerWeek = this.agentSettings.maxPostsPerWeek
+    if (maxPostsPerWeek <= 0) {
+      logger.info("Posting disabled (maxPostsPerWeek = 0)")
+      return
+    }
+
+    // Calculate interval in milliseconds
+    // 1 week = 7 * 24 * 60 * 60 * 1000 milliseconds
+    const weekInMs = 7 * 24 * 60 * 60 * 1000
+    const intervalMs = weekInMs / maxPostsPerWeek
+
+    logger.info(
+      `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`
+    )
+
+    if (createInitialPost) {
+      logger.info("For development though, we will post in 15 seconds")
+      setTimeout(() => {
+        this.createPost()
+      }, 15000)
+    }
+
+    this.postingInterval = setInterval(async () => {
+      if (this.isPosting) {
+        logger.debug("Skipping Twitter post - already posting")
+        return
+      }
+
+      try {
+        await this.createPost()
+        logger.info("Scheduled Twitter post created successfully")
+      } catch (error) {
+        logger.error("Failed to create scheduled Twitter post:", error)
+      }
+    }, intervalMs)
+  }
+
+  /**
+   * Start the posting client
+   */
+  start(): void {
+    logger.info("Starting Twitter post client...")
+    this.setupPostingInterval()
+    logger.info("Twitter post client started successfully")
+  }
+
+  /**
+   * Stop the posting client
+   */
+  stop(): void {
+    logger.info("Stopping Twitter post client...")
+
+    // Clear posting interval
+    if (this.postingInterval) {
+      clearInterval(this.postingInterval)
+      this.postingInterval = null
+    }
+
+    this.isAuthenticated = false
+    this.isPosting = false
+
+    logger.info("Twitter post client stopped")
+  }
+
+  private ensureAuthenticated(): void {
+    if (!this.isAuthenticated) {
+      throw new Error("Twitter post client is not authenticated")
+    }
+  }
+}

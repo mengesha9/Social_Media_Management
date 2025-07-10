@@ -1,0 +1,354 @@
+import express from "express"
+import cors from "cors"
+import { logger } from "./utils/logger"
+import { AgentManager } from "./core/AgentManager"
+import { actionsTable, agentsTable, db, eq } from "@squib/db"
+import validateEnvs from "./utils/validateEnvs"
+import { agentUserLogsTable } from "@squib/db/src/schema/sigma/sigma-schema"
+
+validateEnvs()
+
+const app = express()
+const port = process.env.PORT || 3000
+
+// Middleware
+app.use(cors())
+app.use(express.json())
+
+// Initialize the agent manager
+const agentManager = new AgentManager()
+
+// Health check endpoint
+app.get("/health", (_, res) => {
+  res.status(200)
+})
+
+// Get every single agent status (for admins)
+app.get("/status", async (req, res) => {
+  try {
+    const agents = await agentManager.getAllAgentsStatus()
+    res.json(agents)
+  } catch (error) {
+    logger.error("Failed to get agents status:", error)
+    res.status(500).json({
+      error: "Failed to get agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get a specific agent status
+app.get("/status/:id", async (req, res) => {
+  try {
+    const agentId = req.params.id
+    const status = await agentManager.getAgentStatus(agentId)
+
+    if (!status) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    res.json(status)
+  } catch (error) {
+    logger.error(`Failed to get agent ${req.params.id} status:`, error)
+    res.status(500).json({
+      error: "Failed to get agent status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/actions/approve/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    if (!id) {
+      throw new Error("id_required")
+    }
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+    if (!action) {
+      throw new Error("not_found")
+    }
+    const agent = agentManager.getAgent(action.agentId)
+    if (!agent) {
+      await db.insert(agentUserLogsTable).values({
+        agentId: action.agentId,
+        level: "error",
+        data: {
+          code: 409,
+          message: "Failed to approve action",
+          hasAction: true,
+          data: {
+            actionId: id,
+          },
+        },
+      })
+      throw new Error("agent_not_found")
+    }
+
+    await agent.approveAction(action)
+    return res.status(200).json({
+      success: true,
+      message: "Action approved",
+    })
+  } catch (error) {
+    logger.error("Failed to approve action:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to approve action",
+    })
+  }
+})
+
+// Get status of a users agents
+app.get("/status/user/:userId", async (req, res) => {
+  try {
+    const userId = req.params.userId
+    if (!userId) {
+      return res.status(400).json({
+        data: null,
+        error: "User ID is required",
+      })
+    }
+    const agents = await db.query.agentsTable.findMany({
+      where: eq(agentsTable.userId, userId),
+    })
+    if (agents.length === 0) {
+      logger.info(`No agents found for user, maybe they are just new ${userId}`)
+      return res.status(404).json({ data: [], error: null })
+    }
+
+    const agentStatuses = await agentManager.getAgentStatus(
+      agents.map((agent) => agent.id)
+    )
+    if (!agentStatuses) {
+      return res.status(404).json({ data: null, error: "No agents found" })
+    }
+    res.json({
+      data: agentStatuses,
+      error: null,
+    })
+  } catch (error) {
+    logger.error(
+      `Failed to get agents status for user ${req.params.userId}:`,
+      error
+    )
+    res.status(500).json({
+      data: null,
+      error: "Failed to get agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get lock diagnostics (for debugging)
+app.get("/diagnostics/locks", async (req, res) => {
+  try {
+    const diagnostics = await agentManager.getLockDiagnostics()
+    res.json({
+      success: true,
+      data: diagnostics,
+    })
+  } catch (error) {
+    logger.error("Failed to get lock diagnostics:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get lock diagnostics",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get agents owned by this instance
+app.get("/status/owned", async (req, res) => {
+  try {
+    const ownedAgents = await agentManager.getOwnedAgentsStatus()
+    res.json({
+      success: true,
+      data: ownedAgents,
+    })
+  } catch (error) {
+    logger.error("Failed to get owned agents status:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get owned agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Start an agent
+app.post("/agents/start/:id", async (req, res) => {
+  const agentId = req.params.id
+  try {
+    logger.info(`Starting agent ${agentId}`)
+
+    const result = await agentManager.startAgent(agentId)
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Agent ${agentId} started successfully`,
+      })
+    } else {
+      logger.error(`Failed to start agent ${agentId}:`, result.error)
+      throw new Error("failed_to_start")
+    }
+  } catch (error) {
+    logger.error(`Failed to start agent ${req.params.id}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 501,
+            message: "Failed to start agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent start error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Stop an agent
+app.post("/agents/stop/:id", async (req, res) => {
+  const agentId = req.params.id
+  try {
+    logger.info(`Stopping agent ${agentId}`)
+
+    const result = await agentManager.stopAgent(agentId)
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Agent ${agentId} stopped successfully`,
+      })
+    } else {
+      res.status(400).json({
+        success: false,
+        error: result.error,
+      })
+    }
+  } catch (error) {
+    logger.error(`Failed to stop agent ${req.params.id}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 502,
+            message: "Failed to stop agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent stop error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Restart an agent
+app.post("/agents/restart/:id", async (req, res) => {
+  const agentId = req.params.id
+  try {
+    logger.info(`Restarting agent ${agentId}`)
+
+    const result = await agentManager.restartAgent(agentId)
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Agent ${agentId} restarted successfully`,
+      })
+    } else {
+      res.status(400).json({
+        success: false,
+        error: result.error,
+        details: result.details,
+      })
+    }
+  } catch (error) {
+    logger.error(`Failed to restart agent ${req.params.id}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 503,
+            message: "Failed to restart agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent restart error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Error handling middleware
+app.use(
+  (
+    error: Error,
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    logger.error("Unhandled error:", error)
+    res.status(500).json({
+      error: "Internal server error",
+      message:
+        process.env.NODE_ENV === "development"
+          ? error.message
+          : "Something went wrong",
+    })
+  }
+)
+
+// Graceful shutdown
+process.on("SIGTERM", async () => {
+  logger.info("SIGTERM received, shutting down gracefully")
+  await agentManager.shutdown()
+  process.exit(0)
+})
+
+process.on("SIGINT", async () => {
+  logger.info("SIGINT received, shutting down gracefully")
+  await agentManager.shutdown()
+  process.exit(0)
+})
+
+app.listen(port, async () => {
+  logger.info(`Sigma Engine server running on port ${port}`)
+
+  // Initialize agent manager to restart any agents that were running when the process was shut down
+  try {
+    await agentManager.initialHealthCheck()
+  } catch (error) {
+    logger.error("Failed to initialize agent manager:", error)
+  }
+})
+
+export default app

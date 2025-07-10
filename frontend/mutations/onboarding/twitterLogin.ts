@@ -1,6 +1,8 @@
 "use server"
+import "server-only"
+
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { encryptPassword } from "@/lib/encryptPassword"
+import { encryptPassword } from "@squib/encryption"
 import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { db, onboardingTable, eq } from "@squib/db"
 import z from "zod"
@@ -25,13 +27,9 @@ export async function twitterLogin(data: z.infer<typeof configLoginSchema>) {
       return { error: "User not onboarded" }
     }
 
-    const { data: encryptedPassword, error: encryptError } =
-      await encryptPassword(validated.data.password)
-    if (encryptError || !encryptedPassword) {
-      console.error(
-        "[twitterLogin.ts] Failed to encrypt password",
-        encryptError
-      )
+    const encryptedPassword = await encryptPassword(validated.data.password)
+    if (!encryptedPassword) {
+      console.error("[twitterLogin.ts] Failed to encrypt password")
       return { error: "Failed to encrypt password" }
     }
 

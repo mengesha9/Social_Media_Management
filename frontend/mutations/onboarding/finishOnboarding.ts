@@ -3,7 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { configBehaviorSchema } from "@/schemas/onboarding/config-schemas"
-import { charactersTable, db, elizaAgentTable, eq } from "@squib/db"
+import { charactersTable, db, agentsTable, eq } from "@squib/db"
 
 export async function finishOnboarding(behaviorConfig: {}) {
   try {
@@ -44,56 +44,12 @@ export async function finishOnboarding(behaviorConfig: {}) {
       return { error: "[finishOnboarding.ts] Twitter credentials not found" }
     }
 
-    await db.insert(elizaAgentTable).values({
+    await db.insert(agentsTable).values({
       userId: user.id,
-
+      characterId: character.id,
       name: character.name,
-      username: user.onboarding.twitterCredentials.username,
-
-      system: character.system,
-      bio: character.bio,
-      lore: character.lore,
-      adjectives: character.adjectives,
-      knowledge: character.knowledge,
-      postExamples: character.postExamples,
-      messageExamples: character.messageExamples,
-      topics: character.topics,
-      style: character.style,
-
-      plugins: [
-        "@elizaos/plugin-custom-models",
-        "@elizaos/plugin-bootstrap",
-        "@elizaos/plugin-sql",
-        "@elizaos/plugin-twitter",
-      ],
-
-      settings: {
-        model: "gpt-4o-mini",
-        TWITTER_USERNAME: user.onboarding.twitterCredentials.username,
-        TWITTER_PASSWORD: user.onboarding.twitterCredentials.password,
-        TWITTER_EMAIL: user.onboarding.twitterCredentials.email,
-
-        POST_LENGTH_CONSTRAINTS: {
-          min: user.onboarding.typicalPostLength[0] * 4,
-          max: user.onboarding.typicalPostLength[1] * 4,
-        },
-        REPLY_LENGTH_CONSTRAINTS: {
-          min: user.onboarding.typicalReplyLength[0] * 4,
-          max: user.onboarding.typicalReplyLength[1] * 4,
-        },
-
-        MAX_QUOTES_PER_DAY: validateBehaviorConfig.data.quoteFrequency,
-        MAX_LIKES_PER_DAY: validateBehaviorConfig.data.likeFrequency,
-        MAX_REPOSTS_PER_DAY: validateBehaviorConfig.data.repostFrequency,
-        MAX_REPLIES_PER_DAY: validateBehaviorConfig.data.replyFrequency,
-        MAX_POSTS_PER_DAY: validateBehaviorConfig.data.postFrequency,
-
-        QUOTE_BEHAVIOR: validateBehaviorConfig.data.quoteBehavior,
-        POST_BEHAVIOR: validateBehaviorConfig.data.postBehavior,
-        LIKE_BEHAVIOR: validateBehaviorConfig.data.likeBehavior,
-        REPOST_BEHAVIOR: validateBehaviorConfig.data.repostBehavior,
-        REPLY_BEHAVIOR: validateBehaviorConfig.data.replyBehavior,
-      },
+      client: "twitter",
+      status: "stopped",
     })
     const { error: updateError } = await supabase.auth.updateUser({
       data: {

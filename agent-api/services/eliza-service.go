@@ -144,7 +144,7 @@ func (s *ElizaService) DeleteAgent(agentID string) error {
 }
 
 func (s *ElizaService) StartAgent(agentID string) error {
-	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
+	url := fmt.Sprintf("%s/agents/start/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err

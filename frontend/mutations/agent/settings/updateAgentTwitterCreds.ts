@@ -1,9 +1,10 @@
 "use server"
+import "server-only"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { encryptPassword } from "@/lib/encryptPassword"
+import { encryptPassword } from "@squib/encryption"
 import { agentTwitterCredsSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, elizaAgentTable, eq } from "@squib/db"
+import { db, agentsTable, eq } from "@squib/db"
 import z from "zod"
 
 export default async function updateAgentTwitterCreds(
@@ -26,14 +27,13 @@ export default async function updateAgentTwitterCreds(
       return { error: "Invalid credentials" }
     }
 
-    const { data: encryptedPassword, error: encryptError } =
-      await encryptPassword(creds.password)
-    if (encryptError || !encryptedPassword) {
+    const encryptedPassword = await encryptPassword(creds.password)
+    if (!encryptedPassword) {
       return { error: "Could not encrypt password" }
     }
 
     await db
-      .update(elizaAgentTable)
+      .update(agentsTable)
       .set({
         settings: {
           ...agent.settings,
@@ -42,7 +42,7 @@ export default async function updateAgentTwitterCreds(
           TWITTER_PASSWORD: encryptedPassword,
         },
       })
-      .where(eq(elizaAgentTable.id, agentId))
+      .where(eq(agentsTable.id, agentId))
     return { error: null }
   } catch (error) {
     return { error: "Could not update agent twitter creds" }
