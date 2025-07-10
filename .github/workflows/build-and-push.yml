@@ -6,7 +6,7 @@ on:
       - preview-deployment
     paths:
       - "agent-api/**"
-      - "eliza-v2/**"
+      - "sigma-engine/**"
       - "express-api/**"
       - ".github/workflows/build-and-push.yml"
 
@@ -77,21 +77,21 @@ jobs:
           cache-from: type=registry,ref=magacek/staging-squib:buildcache
           cache-to: type=registry,ref=magacek/staging-squib:buildcache,mode=max
 
-      # Build and push Eliza image
-      - name: Build and push Eliza image
+      # Build and push Sigma Engine image
+      - name: Build and push Sigma Engine image
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./eliza-v2/Dockerfile
+          file: ./sigma-engine/Dockerfile
           push: true
           platforms: linux/amd64
           build-args: |
             BUILD_TARGET=staging
           tags: |
-            magacek/staging-eliza-v2:latest
-            magacek/staging-eliza-v2:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-eliza-v2:buildcache
-          cache-to: type=registry,ref=magacek/staging-eliza-v2:buildcache,mode=max
+            magacek/staging-sigma-engine:latest
+            magacek/staging-sigma-engine:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/staging-sigma-engine:buildcache
+          cache-to: type=registry,ref=magacek/staging-sigma-engine:buildcache,mode=max
 
       - name: Create version file
         run: |

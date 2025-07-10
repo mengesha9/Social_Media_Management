@@ -24,7 +24,7 @@ import {
 } from "./utils"
 import { TwitterClient } from "./client"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { ANTHROPIC_KEY } from "sigma-engine/src"
+import { ANTHROPIC_KEY } from "../../index"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 

@@ -1,6 +1,5 @@
 # Use Node.js official image
-# Force x64 architecture for compatibility with @anush008/tokenizers
-FROM --platform=linux/amd64 node:18-slim
+FROM node:18-slim
 
 # Install Chromium dependencies and Chromium
 RUN apt-get update && apt-get install -y \
@@ -57,10 +56,14 @@ WORKDIR /app
 COPY pnpm-workspace.yaml ./
 COPY package.json ./
 COPY pnpm-lock.yaml ./
+COPY tsconfig.json ./
 
-# Copy package.json from express-api and packages/db
+# Copy package.json from express-api and workspace packages
 COPY express-api/package.json ./express-api/
 COPY packages/db/package.json ./packages/db/
+COPY packages/encryption/package.json ./packages/encryption/
+COPY packages/llm/package.json ./packages/llm/
+COPY packages/logger/package.json ./packages/logger/
 
 # Install all dependencies first (including dev)
 # Add platform config to handle native modules
@@ -79,13 +82,29 @@ COPY express-api/src ./express-api/src
 COPY express-api/tsconfig.json ./express-api/tsconfig.json
 COPY packages/db/src ./packages/db/src  
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
+COPY packages/encryption/src ./packages/encryption/src
+COPY packages/encryption/tsconfig.json ./packages/encryption/tsconfig.json
+COPY packages/llm/src ./packages/llm/src
+COPY packages/llm/tsconfig.json ./packages/llm/tsconfig.json
+COPY packages/logger/src ./packages/logger/src
+COPY packages/logger/tsconfig.json ./packages/logger/tsconfig.json
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
 # COPY express-api/src/character/bert/bert-base-uncased-tokenizer.json ./express-api/src/character/bert/bert-base-uncased-tokenizer.json
 
-# Build the TypeScript code
+# Build the TypeScript code for workspace packages first
+# Build in dependency order: logger first, then others that depend on it
+WORKDIR /app/packages/logger
+RUN tsc
+
 WORKDIR /app/packages/db
+RUN tsc
+
+WORKDIR /app/packages/encryption
+RUN tsc
+
+WORKDIR /app/packages/llm
 RUN tsc
 
 WORKDIR /app/express-api  

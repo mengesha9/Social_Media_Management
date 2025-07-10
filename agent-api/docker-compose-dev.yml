@@ -53,24 +53,24 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  eliza-v2:
-    image: magacek/staging-eliza-v2:latest
+  sigma-engine:
+    image: magacek/staging-sigma-engine:latest
     networks:
       backend:
         aliases:
-          - eliza-v2
-    command: ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
+          - sigma-engine
     environment:
-      - LOG_LEVEL=info
-      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
-      - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
       - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - PORT=3000
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
+      - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - SUPABASE_URL=${SUPABASE_URL}
-      - MODELS_DIR=./eliza/models
-      - CACHE_DIR=./eliza/cache
-      - HOST=0.0.0.0
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - NODE_ENV=${NODE_ENV}
+      - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
     deploy:
       replicas: 2
       update_config:
@@ -94,7 +94,7 @@ services:
       placement:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 30s
       timeout: 10s
       retries: 5
