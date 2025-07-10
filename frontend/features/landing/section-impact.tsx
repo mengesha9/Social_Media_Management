@@ -64,7 +64,7 @@ const SectionImpact = () => {
       <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-12 px-4">
         <Header
           title="Insights Like Never Before"
-          subtitle="Access a detailed platform with in-depth analytics on posts, replies, top engagement, and sentiment. Use real data to make better decisions and drive conversions."
+          subtitle="Access a detailed platform with in-depth analytics on posts, replies, and engagement. Review, edit, or approve every post before it goes live, ensuring your brand voice stays authentic while maintaining automation efficiency."
           size="xl"
           align="left"
           direction="row"

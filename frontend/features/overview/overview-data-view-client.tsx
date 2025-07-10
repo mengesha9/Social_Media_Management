@@ -64,7 +64,7 @@ export const OverviewDataViewClient = ({
             <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
             <div className="flex flex-row items-end justify-between">
               <h3 className="animate-fade-in text-3xl font-semibold">
-                {recentActions.thisPeriod.length}
+                {recentActions.thisPeriod.length.toLocaleString()}
               </h3>
               <div className="animate-fade-in flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
                 {trendPercent >= 0 ? (

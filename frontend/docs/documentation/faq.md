@@ -52,7 +52,7 @@ _Early adopter discounts_ are available for Cohort 1.
 ## How soon will I see results?
 
 Most customers start seeing traction **2-3 weeks after deployment**.  
-Example: A crypto startup grew from 6 to 1,600 followers in 2 weeks and generated **$2.5M in pipeline** value.
+Example: A crypto startup grew from 6 to 1,200 followers in 3 weeks and generated **$2.5M in pipeline** value.
 
 Your results will depend on your audience, niche, and how active your agent is.
 

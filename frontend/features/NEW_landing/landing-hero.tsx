@@ -46,7 +46,7 @@ const LandingHero = () => {
                 <div className="bg-border h-0.5 w-24 sm:h-12 sm:w-0.5" />
                 <div className="flex flex-col sm:items-center">
                   <h3 className="font-display flex items-center gap-1.5 text-2xl">
-                    6 <ArrowRight className="h-4 w-4" /> 1,600
+                    6 <ArrowRight className="h-4 w-4" /> 1,200
                   </h3>
                   <span className="text-muted-foreground text-sm md:text-[15px]">
                     Followers in 3 weeks
