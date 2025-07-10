@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "supabase start && concurrently --kill-others --names \"frontend,express-api,agent-api,stripe-cli,sigma\" \"pnpm --filter=frontend run dev --port 3001\" \"pnpm --filter=express-api run dev\" \"cd agent-api && go run main.go\" \"stripe listen --forward-to http://localhost:8080/stripe/webhook\" \"cd sigma-engine && pnpm run dev\"",
     "clean": "rimraf ./frontend/node_modules ./frontend/.next ./frontend/dist ./express-api/node_modules ./express-api/dist ./packages/db/node_modules ./packages/db/dist ./packages/logger/node_modules ./packages/logger/dist ./packages/llm/node_modules ./packages/llm/dist ./packages/encryption/node_modules ./packages/encryption/dist ./sigma-engine/node_modules ./sigma-engine/dist ./node_modules || true && supabase stop --all --no-backup || true",
-    "setup": "chmod +x clean.sh && pnpm install && pnpm run build:packages && tsx validateEnv.ts && supabase login && supabase link",
+    "setup": "pnpm install && pnpm run build:packages && tsx validateEnv.ts && supabase login && supabase link",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build:packages": "pnpm --filter=@squib/logger run build && pnpm --filter=@squib/db run build && pnpm --filter=@squib/encryption run build && pnpm --filter=@squib/llm run build",
