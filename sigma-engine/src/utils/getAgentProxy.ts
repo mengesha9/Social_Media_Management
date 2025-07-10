@@ -1,50 +1,34 @@
-import { FullAgent } from "../types/agent"
-import { getProxyConfig, createProxyAgent } from "./proxyConfig"
+import { InferSelectModel, userMetadataTable } from "@squib/db"
 import logger from "@squib/logger"
 
 export interface AgentProxyConfig {
   enabled: boolean
   proxyUrl?: string
-  proxyPool?: string
-  region?: string
 }
 
-export function getAgentProxyConfig(agentData: FullAgent): AgentProxyConfig {
+export function getAgentProxyConfig(
+  userData: InferSelectModel<typeof userMetadataTable>,
+): AgentProxyConfig {
   try {
-    return { enabled: false }
-    // // Check if user has proxy configuration
-    // const userProxy = agentData.user?.metadata
+    if (!userData) {
+      logger.warn(`No proxy configuration found for user`)
+      return { enabled: false }
+    }
 
-    // if (!userProxy) {
-    //   logger.info(`No proxy configuration found for agent ${agentData.id}`)
-    //   return { enabled: false }
-    // }
+    const { country, state, city } = userData
+    if (!country) {
+      logger.warn(`No country found for user`)
+      return { enabled: false }
+    }
 
-    // // Get proxy pool configuration
-    // const proxyConfig = getProxyConfig(userProxy.proxyPool)
+    const proxyUrl = `http://brd-customer-hl_dd284151-zone-squib_main-country-${country}${city ? `-city-${city}` : state ? `-state-${state}` : ""}:f8ip9pd37k19@brd.superproxy.io:33335`
 
-    // if (!proxyConfig) {
-    //   logger.warn(
-    //     `Invalid proxy pool '${userProxy.proxyPool}' for agent ${agentData.id}`
-    //   )
-    //   return { enabled: false }
-    // }
-
-    // // Create proxy URL
-    // const proxyUrl = createProxyAgent(proxyConfig)
-
-    // logger.info(
-    //   `Agent ${agentData.id} will use proxy pool '${userProxy.proxyPool}' (${proxyConfig.region})`
-    // )
-
-    // return {
-    //   enabled: true,
-    //   proxyUrl,
-    //   proxyPool: userProxy.proxyPool,
-    //   region: proxyConfig.region,
-    // }
+    return {
+      enabled: true,
+      proxyUrl,
+    }
   } catch (error) {
-    logger.error(`Failed to get proxy config for agent ${agentData.id}:`, error)
+    logger.error(`Failed to get proxy config for user:`, error)
     return { enabled: false }
   }
 }

@@ -610,6 +610,13 @@
       "when": 1752182570798,
       "tag": "20250710212250_clear_thunderbolts",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1752187900056,
+      "tag": "20250710225140_sturdy_mongoose",
+      "breakpoints": true
     }
   ]
 }

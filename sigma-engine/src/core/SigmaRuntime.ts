@@ -96,9 +96,7 @@ export class SigmaRuntime {
 
   async start(): Promise<void> {
     try {
-      logger.info(
-        `Starting agent ${this.agentData.id} (${this.agentData.name})`
-      )
+      logger.info(`Starting agent ${this.agentData.id} (${this.agentData.name})`)
 
       // Load character data
       const character = this.agentData.character
@@ -109,9 +107,7 @@ export class SigmaRuntime {
       // Load and initialize platform client
       const platformClient = await this.initializePlatformClient(this.agentData)
       if (!platformClient) {
-        throw new Error(
-          `Failed to initialize ${this.agentData.client} platform client`
-        )
+        throw new Error(`Failed to initialize ${this.agentData.client} platform client`)
       }
 
       this.platformClient = platformClient
@@ -121,17 +117,11 @@ export class SigmaRuntime {
 
       this.isRunning = true
 
-      await this.logInfo(
-        "agent_started",
-        `Agent ${this.agentData.name} started successfully`
-      )
+      await this.logInfo("agent_started", `Agent ${this.agentData.name} started successfully`)
       logger.info(`Agent ${this.agentData.id} started successfully`)
     } catch (error) {
       logger.error(`Failed to start agent ${this.agentData.id}:`, error)
-      await this.logError(
-        "start_failed",
-        error instanceof Error ? error.message : "Unknown error"
-      )
+      await this.logError("start_failed", error instanceof Error ? error.message : "Unknown error")
       throw error
     }
   }
@@ -171,10 +161,7 @@ export class SigmaRuntime {
       logger.info(`Agent ${this.agentData.id} stopped successfully`)
     } catch (error) {
       logger.error(`Error stopping agent ${this.agentData.id}:`, error)
-      await this.logError(
-        "stop_failed",
-        error instanceof Error ? error.message : "Unknown error"
-      )
+      await this.logError("stop_failed", error instanceof Error ? error.message : "Unknown error")
       throw error
     }
   }
@@ -186,11 +173,7 @@ export class SigmaRuntime {
   isHealthy(): boolean {
     try {
       // Check if the runtime is in a healthy state
-      return (
-        this.isRunning &&
-        this.platformClient !== null &&
-        this.agentData !== null
-      )
+      return this.isRunning && this.platformClient !== null && this.agentData !== null
     } catch (error) {
       logger.error(`Health check failed for agent ${this.agentData.id}:`, error)
       return false
@@ -202,7 +185,7 @@ export class SigmaRuntime {
     type: (typeof memoryTypeEnum.enumValues)[number],
     content: { text: string; metadata?: Record<string, any> },
     platformId?: string,
-    parentId?: string
+    parentId?: string,
   ): Promise<string> {
     try {
       const memoryId = uuidv4()
@@ -238,10 +221,7 @@ export class SigmaRuntime {
       logger.debug(`Added memory ${memoryId} for agent ${this.agentData.id}`)
       return memoryId
     } catch (error) {
-      logger.error(
-        `Failed to add memory for agent ${this.agentData.id}:`,
-        error
-      )
+      logger.error(`Failed to add memory for agent ${this.agentData.id}:`, error)
       throw error
     }
   }
@@ -270,22 +250,19 @@ export class SigmaRuntime {
           platformId: memoriesTable.platformId,
           parentId: memoriesTable.parentId,
           createdAt: memoriesTable.createdAt,
-          similarity:
-            sql<number>`1 - (${memoriesTable.embedding} <=> ${queryEmbedding})`.as(
-              "similarity"
-            ),
+          similarity: sql<number>`1 - (${memoriesTable.embedding} <=> ${queryEmbedding})`.as(
+            "similarity",
+          ),
         })
         .from(memoriesTable)
         .where(
           and(
             eq(memoriesTable.agentId, this.agentData.id),
             type ? eq(memoriesTable.type, type) : undefined,
-            sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) > ${threshold}`
-          )
+            sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) > ${threshold}`,
+          ),
         )
-        .orderBy(
-          sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) DESC`
-        )
+        .orderBy(sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) DESC`)
         .limit(count)
 
       const results = await dbQuery
@@ -305,22 +282,17 @@ export class SigmaRuntime {
         createdAt: row.createdAt,
       }))
 
-      logger.debug(
-        `Found ${memories.length} memories for agent ${this.agentData.id}`
-      )
+      logger.debug(`Found ${memories.length} memories for agent ${this.agentData.id}`)
       return memories
     } catch (error) {
-      logger.error(
-        `Failed to search memories for agent ${this.agentData.id}:`,
-        error
-      )
+      logger.error(`Failed to search memories for agent ${this.agentData.id}:`, error)
       throw error
     }
   }
 
   async getRecentMemories(
     type?: (typeof memoryTypeEnum.enumValues)[number],
-    count: number = 10
+    count: number = 10,
   ): Promise<Memory[]> {
     try {
       const results = await db
@@ -329,8 +301,8 @@ export class SigmaRuntime {
         .where(
           and(
             eq(memoriesTable.agentId, this.agentData.id),
-            type ? eq(memoriesTable.type, type) : undefined
-          )
+            type ? eq(memoriesTable.type, type) : undefined,
+          ),
         )
         .orderBy(desc(memoriesTable.createdAt))
         .limit(count)
@@ -351,10 +323,7 @@ export class SigmaRuntime {
 
       return memories
     } catch (error) {
-      logger.error(
-        `Failed to get recent memories for agent ${this.agentData.id}:`,
-        error
-      )
+      logger.error(`Failed to get recent memories for agent ${this.agentData.id}:`, error)
       throw error
     }
   }
@@ -389,12 +358,7 @@ export class SigmaRuntime {
       const result = await db
         .select()
         .from(cacheTable)
-        .where(
-          and(
-            eq(cacheTable.agentId, this.agentData.id),
-            eq(cacheTable.key, key)
-          )
-        )
+        .where(and(eq(cacheTable.agentId, this.agentData.id), eq(cacheTable.key, key)))
         .limit(1)
 
       if (result.length === 0) {
@@ -407,12 +371,7 @@ export class SigmaRuntime {
       if (cache.expiresAt && cache.expiresAt < new Date()) {
         await db
           .delete(cacheTable)
-          .where(
-            and(
-              eq(cacheTable.agentId, this.agentData.id),
-              eq(cacheTable.key, key)
-            )
-          )
+          .where(and(eq(cacheTable.agentId, this.agentData.id), eq(cacheTable.key, key)))
         return null
       }
 
@@ -432,59 +391,45 @@ export class SigmaRuntime {
     return this.agentData
   }
 
-  private async initializePlatformClient(
-    agentData: FullAgent
-  ): Promise<PlatformClient | null> {
+  private async initializePlatformClient(agentData: FullAgent): Promise<PlatformClient | null> {
     let client: PlatformClient | null = null
 
     if (!agentData.credentials || !agentData.credentials.data) {
-      logger.error(
-        `No credentials found for agent ${agentData.id}, skipping initialization`
-      )
+      logger.error(`No credentials found for agent ${agentData.id}, skipping initialization`)
       throw new Error(`no_credentials`)
     }
     if (agentData.credentials.data.client !== agentData.client) {
       logger.error(
-        `Invalid credentials for ${agentData.client} client, ${agentData.credentials.data.client || "undefined"} was provided, but this is a ${agentData.client} agent`
+        `Invalid credentials for ${agentData.client} client, ${agentData.credentials.data.client || "undefined"} was provided, but this is a ${agentData.client} agent`,
       )
       throw new Error(`invalid_credentials_client_type`)
     }
     if (!agentData.settings || !agentData.settings.settings) {
-      logger.error(
-        `No settings found for agent ${agentData.id}, skipping initialization`
-      )
+      logger.error(`No settings found for agent ${agentData.id}, skipping initialization`)
       throw new Error(`no_settings`)
     }
     if (agentData.settings.settings.client !== agentData.client) {
       logger.error(
-        `Invalid settings for ${agentData.client} client, ${agentData.settings.settings.client || "undefined"} was provided, but this is a ${agentData.client} agent`
+        `Invalid settings for ${agentData.client} client, ${agentData.settings.settings.client || "undefined"} was provided, but this is a ${agentData.client} agent`,
       )
       throw new Error(`invalid_settings_client_type`)
     }
 
     switch (agentData.client) {
       case "twitter":
-        const proxyConfig = getAgentProxyConfig(agentData)
-        const twitterClient = new TwitterClient(
-          agentData as FullTwitterAgent,
-          this,
-          proxyConfig
-        )
+        const proxyConfig = getAgentProxyConfig(agentData.user.metadata)
+        const twitterClient = new TwitterClient(agentData as FullTwitterAgent, this, proxyConfig)
         client = twitterClient
         break
       case "linkedin":
-        const linkedinClient = new LinkedInClient(
-          agentData as FullLinkedinAgent
-        )
+        const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent)
         client = linkedinClient
         break
       default:
         throw new Error(`Unsupported client type: ${agentData.client}`)
     }
 
-    logger.info(
-      `Platform client ${agentData.client} initialized for agent ${agentData.id}`
-    )
+    logger.info(`Platform client ${agentData.client} initialized for agent ${agentData.id}`)
 
     return client
   }
@@ -506,11 +451,7 @@ export class SigmaRuntime {
     await this.log("info", message, data)
   }
 
-  private async logError(
-    message: string,
-    error?: string,
-    data?: any
-  ): Promise<void> {
+  private async logError(message: string, error?: string, data?: any): Promise<void> {
     await this.log("error", `${message}: ${error}`, data)
   }
 
@@ -523,10 +464,7 @@ export class SigmaRuntime {
         data: data ? data : undefined,
       })
     } catch (error) {
-      logger.error(
-        `Failed to log message for agent ${this.agentData.id}:`,
-        error
-      )
+      logger.error(`Failed to log message for agent ${this.agentData.id}:`, error)
     }
   }
 }
