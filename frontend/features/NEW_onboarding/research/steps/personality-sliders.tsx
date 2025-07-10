@@ -28,6 +28,7 @@ const PersonalitySliders = ({
                 min={0}
                 max={100}
                 step={5}
+                previewValues={true}
                 value={[field.value]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
@@ -52,6 +53,7 @@ const PersonalitySliders = ({
                 min={0}
                 max={100}
                 step={5}
+                previewValues={true}
                 value={[field.value]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
@@ -75,6 +77,7 @@ const PersonalitySliders = ({
               <Slider
                 min={0}
                 max={100}
+                previewValues={true}
                 step={5}
                 value={[field.value]}
                 onValueChange={(value) => {
@@ -100,6 +103,7 @@ const PersonalitySliders = ({
                 min={0}
                 max={100}
                 step={5}
+                previewValues={true}
                 value={[field.value]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
@@ -124,6 +128,7 @@ const PersonalitySliders = ({
                 min={0}
                 max={100}
                 step={5}
+                previewValues={true}
                 value={[field.value]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
@@ -148,6 +153,7 @@ const PersonalitySliders = ({
                 min={0}
                 max={100}
                 step={5}
+                previewValues={true}
                 value={[field.value]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
