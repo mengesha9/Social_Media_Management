@@ -43,11 +43,16 @@ WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 sigma-engine
 
-# Copy built application and dependencies
+# Copy built application and the complete pnpm workspace structure
 COPY --from=builder --chown=sigma-engine:nodejs /app/sigma-engine/dist ./dist/
-COPY --from=builder --chown=sigma-engine:nodejs /app/sigma-engine/node_modules ./node_modules/
-COPY --from=builder --chown=sigma-engine:nodejs /app/node_modules ./workspace_node_modules/
+COPY --from=builder --chown=sigma-engine:nodejs /app/node_modules ./node_modules/
+COPY --from=builder --chown=sigma-engine:nodejs /app/sigma-engine/node_modules ./sigma-engine/node_modules/
+COPY --from=builder --chown=sigma-engine:nodejs /app/packages ./packages/
 COPY --from=builder --chown=sigma-engine:nodejs /app/sigma-engine/package.json ./package.json
+
+# Create symlinks for module resolution from the dist directory
+RUN ln -sf ../../sigma-engine/node_modules /app/dist/sigma-engine/node_modules && \
+    ln -sf ../../../node_modules /app/dist/sigma-engine/src/node_modules
 
 # Switch to non-root user
 USER sigma-engine
@@ -59,5 +64,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
   CMD node -e "const http = require('http'); http.get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
-# Start the application
-CMD ["node", "dist/index.js"] 
+# Start the application from the sigma-engine directory to preserve symlink paths
+WORKDIR /app/sigma-engine
+CMD ["node", "../dist/sigma-engine/src/index.js"] 

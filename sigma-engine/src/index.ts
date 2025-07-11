@@ -2,8 +2,7 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, agentsTable, db, eq } from "@squib/db"
-import { agentUserLogsTable } from "@squib/db/src/schema/sigma/sigma-schema"
+import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
 import { config } from "dotenv"
 
 config({ path: "../.env" })
