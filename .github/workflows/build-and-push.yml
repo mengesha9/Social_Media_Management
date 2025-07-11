@@ -126,6 +126,29 @@ jobs:
           cache-from: type=registry,ref=magacek/staging-squib:buildcache
           cache-to: type=registry,ref=magacek/staging-squib:buildcache,mode=max
 
+      # Setup pnpm for workspace dependencies
+      - name: Setup pnpm for workspace build
+        uses: pnpm/action-setup@v2
+        with:
+          version: latest
+
+      - name: Setup Node.js for workspace build
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      # Pre-build workspace packages to ensure proper module resolution
+      - name: Install and build workspace packages
+        run: |
+          echo "Installing workspace dependencies..."
+          # Use --no-frozen-lockfile to handle platform-specific optionalDependencies
+          # This is safe in CI since we validate dependencies in the validate job
+          pnpm install --no-frozen-lockfile
+          echo "Building workspace packages in correct order..."
+          pnpm run build:packages
+          echo "Workspace packages built successfully!"
+
       # Build and push Sigma Engine image
       - name: Build and push Sigma Engine image
         uses: docker/build-push-action@v5

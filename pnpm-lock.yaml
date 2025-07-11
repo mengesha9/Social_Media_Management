@@ -448,6 +448,9 @@ importers:
       drizzle-kit:
         specifier: ^0.31.0
         version: 0.31.1
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
       tsx:
         specifier: ^4.19.3
         version: 4.20.3
@@ -491,8 +494,25 @@ importers:
       zod:
         specifier: ^3.25.75
         version: 3.25.75
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.19
+        version: 20.19.1
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
+      tsx:
+        specifier: ^4.19.3
+        version: 4.20.3
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
 
-  packages/logger: {}
+  packages/logger:
+    devDependencies:
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
 
   sigma-engine:
     dependencies:
@@ -581,6 +601,9 @@ importers:
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@20.19.1)(ts-node@10.9.2(@types/node@20.19.1)(typescript@5.8.3))
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
       typescript:
         specifier: ^5.3.3
         version: 5.8.3

@@ -36,10 +36,6 @@ export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataView
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
             <h3 className="animate-fade-in text-3xl font-semibold">{agentStatus?.length || 0}</h3>
-            <div className="text-muted-foreground flex flex-row items-center gap-1 text-sm">
-              /<span className="animate-fade-in">{user.agentLimit}</span>
-              concurrent agents
-            </div>
           </div>
 
           <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">

@@ -99,13 +99,13 @@ WORKDIR /app/packages/logger
 RUN tsc
 
 WORKDIR /app/packages/db
-RUN tsc
+RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/encryption
 RUN tsc
 
 WORKDIR /app/packages/llm
-RUN tsc
+RUN tsc && npx tsc-alias
 
 WORKDIR /app/express-api  
 RUN pnpm run build
