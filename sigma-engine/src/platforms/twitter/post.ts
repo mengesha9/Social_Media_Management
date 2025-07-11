@@ -118,36 +118,62 @@ export class TwitterPostClient {
 
       const content = await this.handleCreatePost()
 
+      // Store post decision as memory for learning purposes
+      const memoryId = await this.storePostDecisionMemory(content)
+
       if (this.agentSettings.postBehavior === "auto") {
         const posted = await this.sendPostToTwitter({
           type: "text",
           text: content,
         })
-        await db.insert(actionsTable).values({
-          agentId: this.agentData.id,
-          client: "twitter",
-          type: "post",
-          status: "approved",
-          data: {
+        const autoActionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
             client: "twitter",
             type: "post",
-            content: { type: "text", text: content },
-            posted: posted,
-          },
-        })
+            status: "approved",
+            data: {
+              client: "twitter",
+              type: "post",
+              content: { type: "text", text: content },
+              posted: posted,
+            },
+          })
+          .returning({ id: actionsTable.id })
+
+        // Update memory to mark as executed
+        if (memoryId) {
+          await this.updatePostMemoryAsExecuted(memoryId, autoActionResult[0].id, true, posted)
+        }
+
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
-        await db.insert(actionsTable).values({
-          agentId: this.agentData.id,
-          client: "twitter",
-          type: "post",
-          status: "pending",
-          data: {
+        const pendingActionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
             client: "twitter",
             type: "post",
-            content: { type: "text", text: content },
-          },
-        })
+            status: "pending",
+            data: {
+              client: "twitter",
+              type: "post",
+              content: { type: "text", text: content },
+            },
+          })
+          .returning({ id: actionsTable.id })
+
+        // Store memory ID mapping for later use in approval/rejection
+        if (memoryId) {
+          await this.runtime.setCache(
+            `action_memory_${pendingActionResult[0].id}`,
+            memoryId,
+            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        logger.debug(`Post queued for approval with action ID ${pendingActionResult[0].id}`)
         return null
       } else {
         logger.error("Posting is disabled or behavior value is invalid, stopping client")
@@ -433,9 +459,20 @@ Respond with both your post and your thought process. Think about what message y
   /**
    * Send a post directly (for approved actions)
    */
-  async sendPost(content: TwitterPostContent): Promise<TwitterSuccessData> {
+  async sendPost(
+    content: TwitterPostContent,
+    memoryId?: string,
+    actionId?: string,
+  ): Promise<TwitterSuccessData> {
     this.ensureAuthenticated()
-    return await this.sendPostToTwitter(content)
+    const postData = await this.sendPostToTwitter(content)
+
+    // Update memory if provided (for approved actions)
+    if (memoryId && actionId) {
+      await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
+    }
+
+    return postData
   }
 
   /**
@@ -641,6 +678,97 @@ Respond with both your post and your thought process. Think about what message y
     this.isPosting = false
 
     logger.info("Twitter post client stopped")
+  }
+
+  /**
+   * Store post decision as memory for learning purposes
+   */
+  private async storePostDecisionMemory(content: string): Promise<string | null> {
+    if (!this.memoryAdapter) return null
+
+    try {
+      const character = this.agentData.character
+      const memoryId = await this.memoryAdapter.createMemory({
+        agentId: this.agentData.id,
+        type: "interaction",
+        content: {
+          text: `Decided to create post: "${content}"`,
+          metadata: {
+            platform: "twitter",
+            actionType: "post",
+            postContent: content,
+            characterName: character?.name,
+            postBehavior: this.agentSettings.postBehavior,
+            decisionMade: true,
+            executed: false, // Will be updated when post is executed
+          },
+        },
+        context: {
+          platform: "twitter",
+          id: `post_decision_${Date.now()}_${this.agentData.id}`,
+          type: "user_interaction",
+          metadata: {
+            actionType: "post",
+            postLength: content.length,
+            postBehavior: this.agentSettings.postBehavior,
+          },
+        },
+        platformId: `post_${Date.now()}`,
+        userId: this.agentData.userId || undefined,
+        importance: 1.0, // Posts are generally important actions
+        metadata: {
+          platform: "twitter",
+          actionType: "post",
+          postContent: content,
+          postLength: content.length,
+          characterName: character?.name,
+          postBehavior: this.agentSettings.postBehavior,
+          queuedAt: new Date().toISOString(),
+          status: "queued",
+        },
+      })
+
+      logger.debug(
+        `Stored post decision memory ${memoryId} for post content: ${content.slice(0, 50)}...`,
+      )
+      return memoryId
+    } catch (error) {
+      logger.error(`Failed to store post decision memory:`, error)
+      return null
+    }
+  }
+
+  /**
+   * Update post memory when post is executed
+   */
+  private async updatePostMemoryAsExecuted(
+    memoryId: string,
+    actionId: string,
+    executed: boolean,
+    postData?: TwitterSuccessData,
+  ): Promise<void> {
+    if (!this.memoryAdapter) return
+
+    try {
+      await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
+        metadata: {
+          executed: executed,
+          executedAt: executed ? new Date().toISOString() : undefined,
+          actionId: actionId,
+          status: executed ? "executed" : "pending",
+          tweetId: postData?.tweetId,
+          tweetUrl: postData?.url,
+          postedAt: postData?.postedAt?.toISOString(),
+        },
+      })
+
+      logger.debug(`Updated post memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`)
+      if (postData) {
+        logger.debug(`Post published: ${postData.url}`)
+      }
+    } catch (error) {
+      logger.error(`Failed to update post memory ${memoryId}:`, error)
+    }
   }
 
   private ensureAuthenticated(): void {

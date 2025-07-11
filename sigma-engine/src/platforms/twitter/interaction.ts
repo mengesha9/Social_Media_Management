@@ -38,6 +38,7 @@ interface ScoredAction {
   priority: number // Higher number = higher priority
   queuedAt: Date
   tweet: Tweet
+  memoryId?: string // ID of the memory storing this action decision
 }
 
 interface ActionRateLimits {
@@ -685,6 +686,95 @@ Your quote should provide additional value - analysis, context, or a different a
     }
   }
 
+  /**
+   * Store action decision as memory for learning purposes
+   */
+  private async storeActionDecisionMemory(action: ScoredAction): Promise<string | null> {
+    if (!this.memoryAdapter) return null
+
+    try {
+      const memoryId = await this.memoryAdapter.createMemory({
+        agentId: this.agentData.id,
+        type: "interaction",
+        content: {
+          text: action.content || `Decided to ${action.type} tweet: "${action.tweet.text}"`,
+          metadata: {
+            platform: "twitter",
+            actionType: action.type,
+            score: action.score,
+            reasoning: action.reasoning,
+            originalTweet: {
+              id: action.tweet.id,
+              text: action.tweet.text,
+              username: action.tweet.username,
+              userId: action.tweet.userId,
+            },
+            decisionMade: true,
+            executed: false, // Will be updated when action is executed
+          },
+        },
+        context: {
+          platform: "twitter",
+          id: `action_decision_${action.type}_${action.tweetId}`,
+          type: "user_interaction",
+          metadata: {
+            actionType: action.type,
+            originalTweetId: action.tweetId,
+            decisionScore: action.score,
+          },
+        },
+        platformId: action.tweetId,
+        userId: action.tweet.userId,
+        importance: action.score / 10, // Convert 1-10 score to 0-1 importance
+        metadata: {
+          platform: "twitter",
+          actionType: action.type,
+          actionScore: action.score,
+          actionReasoning: action.reasoning,
+          tweetAuthor: action.tweet.username,
+          queuedAt: action.queuedAt.toISOString(),
+          status: "queued",
+        },
+      })
+
+      logger.debug(
+        `Stored action decision memory ${memoryId} for ${action.type} on tweet ${action.tweetId}`,
+      )
+      return memoryId
+    } catch (error) {
+      logger.error(`Failed to store action decision memory for ${action.type}:`, error)
+      return null
+    }
+  }
+
+  /**
+   * Update action memory when action is executed
+   */
+  private async updateActionMemoryAsExecuted(
+    memoryId: string,
+    actionId: string,
+    executed: boolean,
+  ): Promise<void> {
+    if (!this.memoryAdapter) return
+
+    try {
+      await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
+        metadata: {
+          executed: executed,
+          executedAt: executed ? new Date().toISOString() : undefined,
+          actionId: actionId,
+          status: executed ? "executed" : "pending",
+        },
+      })
+
+      logger.debug(
+        `Updated action memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`,
+      )
+    } catch (error) {
+      logger.error(`Failed to update action memory ${memoryId}:`, error)
+    }
+  }
+
   private getActionThreshold(actionType: ActionType): number {
     // Check if action type is disabled
     if (this.rateLimits[actionType].limit === 0) return 10 // Disabled
@@ -768,6 +858,13 @@ Your quote should provide additional value - analysis, context, or a different a
       return
     }
 
+    // Store action decision as memory
+    const memoryId = await this.storeActionDecisionMemory(action)
+    if (memoryId) {
+      // Add memory ID to action for later reference
+      action.memoryId = memoryId
+    }
+
     // Add to queue
     this.actionQueue.push(action)
 
@@ -803,22 +900,50 @@ Your quote should provide additional value - analysis, context, or a different a
           switch (this.getActionControlState(action.type)) {
             case "auto":
               await this.sendAction(this.scoredActionToTwitterAction(action))
-              await db.insert(actionsTable).values({
-                agentId: this.agentData.id,
-                client: "twitter",
-                type: action.type,
-                status: "approved",
-                data: this.scoredActionToTwitterAction(action),
-              })
+              const autoActionResult = await db
+                .insert(actionsTable)
+                .values({
+                  agentId: this.agentData.id,
+                  client: "twitter",
+                  type: action.type,
+                  status: "approved",
+                  data: this.scoredActionToTwitterAction(action),
+                })
+                .returning({ id: actionsTable.id })
+
+              // Update memory to mark as executed
+              if (action.memoryId) {
+                await this.updateActionMemoryAsExecuted(
+                  action.memoryId,
+                  autoActionResult[0].id,
+                  true,
+                )
+              }
               break
             case "approval":
-              await db.insert(actionsTable).values({
-                agentId: this.agentData.id,
-                client: "twitter",
-                type: action.type,
-                status: "pending",
-                data: this.scoredActionToTwitterAction(action),
-              })
+              const pendingActionResult = await db
+                .insert(actionsTable)
+                .values({
+                  agentId: this.agentData.id,
+                  client: "twitter",
+                  type: action.type,
+                  status: "pending",
+                  data: this.scoredActionToTwitterAction(action),
+                })
+                .returning({ id: actionsTable.id })
+
+              // Store memory ID mapping for later use in approval/rejection
+              if (action.memoryId) {
+                await this.runtime.setCache(
+                  `action_memory_${pendingActionResult[0].id}`,
+                  action.memoryId,
+                  new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+                )
+              }
+
+              logger.debug(
+                `Action ${action.type} queued for approval with action ID ${pendingActionResult[0].id}`,
+              )
               break
             case "disabled":
               logger.debug(

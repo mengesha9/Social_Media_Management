@@ -1,10 +1,11 @@
 import { SigmaRuntime } from "./SigmaRuntime"
-import { agentLogsTable, db, inArray, and, agentsTable, eq } from "@squib/db"
+import { agentLogsTable, db, inArray, agentsTable, eq } from "@squib/db"
 import logger from "@squib/logger"
 import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
 import { AgentLockManager } from "./AgentLockManager"
+import { TemporalLearningService } from "../memory/TemporalLearningService"
 
 export interface AgentStatus {
   id: string
@@ -33,6 +34,7 @@ export class AgentManager {
   private agents: Map<string, SigmaRuntime> = new Map()
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
   private lockManager: AgentLockManager
+  private temporalLearningService: TemporalLearningService
   private nonRetryableErrors: string[] = [
     "account_blocked",
     "bad_password",
@@ -50,6 +52,7 @@ export class AgentManager {
 
   constructor() {
     this.lockManager = new AgentLockManager()
+    this.temporalLearningService = new TemporalLearningService()
 
     setInterval(() => {
       this.healthCheckAllAgents()
@@ -579,6 +582,9 @@ export class AgentManager {
   async initialHealthCheck() {
     logger.info("Initializing agent manager - checking for agents that can be recovered")
 
+    // Start temporal learning service
+    this.temporalLearningService.start()
+
     try {
       // mark starting agents as stoppped
       await db
@@ -740,6 +746,9 @@ export class AgentManager {
   async shutdown() {
     logger.info("Shutting down agent manager")
 
+    // Stop temporal learning service
+    this.temporalLearningService.stop()
+
     // Stop all running agents owned by this instance
     // const ownedAgentIds = this.lockManager.getOwnedAgents()
     // const stopPromises = ownedAgentIds.map((agentId) => this.stopAgent(agentId))
@@ -759,5 +768,12 @@ export class AgentManager {
    */
   async getLockDiagnostics() {
     return await this.lockManager.getDiagnostics()
+  }
+
+  /**
+   * Get temporal learning service for feedback processing
+   */
+  getTemporalLearningService(): TemporalLearningService {
+    return this.temporalLearningService
   }
 }

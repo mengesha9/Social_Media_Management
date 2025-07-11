@@ -120,7 +120,29 @@ app.post("/actions/approve/:id", async (req, res) => {
       throw new Error("agent_not_found")
     }
 
+    // Execute the approved action
     await agent.approveAction(action)
+
+    // Process positive feedback for the action memory
+    const temporalService = agentManager.getTemporalLearningService()
+    try {
+      // Try to get memory ID from cache (stored during action queueing)
+      const cacheKey = `action_memory_${id}`
+      const memoryId = await agent.getCache<string>(cacheKey)
+      if (memoryId) {
+        await temporalService.processFeedback(memoryId, action.agentId, {
+          type: "approval",
+          userId: agent.getAgentData().userId || "system",
+        })
+        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`)
+      } else {
+        logger.warn(`No memory ID found for approved action ${id}`)
+      }
+    } catch (feedbackError) {
+      logger.error(`Failed to process approval feedback for action ${id}:`, feedbackError)
+      // Don't fail the approval if feedback processing fails
+    }
+
     return res.status(200).json({
       success: true,
       message: "Action approved",
@@ -130,6 +152,76 @@ app.post("/actions/approve/:id", async (req, res) => {
     return res.status(500).json({
       success: false,
       error: "Failed to approve action",
+    })
+  }
+})
+
+app.post("/actions/reject/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    const { feedback } = req.body // Optional feedback text
+
+    if (!id) {
+      throw new Error("id_required")
+    }
+
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      throw new Error("not_found")
+    }
+
+    if (action.status !== "pending") {
+      throw new Error("action_not_pending")
+    }
+
+    // Update action status to rejected
+    await db
+      .update(actionsTable)
+      .set({
+        status: "rejected",
+        rejectionReason: feedback,
+        updatedAt: new Date(),
+      })
+      .where(eq(actionsTable.id, id))
+
+    // Process negative feedback for the action memory
+    const temporalService = agentManager.getTemporalLearningService()
+    try {
+      // Try to get memory ID from cache (stored during action queueing)
+      const agent = agentManager.getAgent(action.agentId)
+      if (agent) {
+        const cacheKey = `action_memory_${id}`
+        const memoryId = await agent.getCache<string>(cacheKey)
+        if (memoryId) {
+          await temporalService.processFeedback(memoryId, action.agentId, {
+            type: feedback ? "user_feedback" : "rejection",
+            feedbackText: feedback,
+            userId: agent.getAgentData().userId || "system",
+          })
+          logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`)
+        } else {
+          logger.warn(`No memory ID found for rejected action ${id}`)
+        }
+      }
+    } catch (feedbackError) {
+      logger.error(`Failed to process rejection feedback for action ${id}:`, feedbackError)
+      // Don't fail the rejection if feedback processing fails
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Action rejected",
+      feedback: feedback ? "Feedback processed" : "No feedback provided",
+    })
+  } catch (error) {
+    logger.error("Failed to reject action:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to reject action",
+      message: error instanceof Error ? error.message : "Unknown error",
     })
   }
 })
