@@ -69,8 +69,8 @@ export class TwitterFetchClient {
     this.isRunning = true
     logger.info("Starting TwitterFetchClient...")
 
-    // Initial fetch
-    await this.fetchTimelines()
+    // Initial fetch (dont await it)
+    this.fetchTimelines()
 
     // Set up periodic fetching
     if (this.periodicFetchEnabled) {

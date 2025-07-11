@@ -159,8 +159,8 @@ export class TwitterInteractionClient {
     this.isRunning = true
     logger.info("Starting TwitterInteractionClient...")
 
-    // Initial processing
-    await this.processUnprocessedTweets()
+    // // Initial processing
+    // await this.processUnprocessedTweets()
 
     // Set up periodic processing
     this.processingInterval = setInterval(async () => {

@@ -17,13 +17,7 @@ import { Character, SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
-import {
-  fetch as undiciFetch,
-  RequestInfo as UndiciRequestInfo,
-  RequestInit as UndiciRequestInit,
-  Response as UndiciResponse,
-  Headers as UndiciHeaders,
-} from "undici"
+import { Headers as UndiciHeaders } from "undici"
 import { TwitterClient } from "./client"
 
 const createInitialPost = false
