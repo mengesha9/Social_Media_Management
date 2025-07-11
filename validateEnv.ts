@@ -45,6 +45,8 @@ const requiredEnvVars = [
   "BRIGHTDATA_CUSTOMER_ID",
   "CAL_WEBHOOK_SECRET",
   "FIREFLIES_WEBHOOK_SECRET",
+  "IPAPI_KEY",
+  "BRIGHTDATA_BEARER",
 ]
 
 // Check for missing or unset variables
@@ -58,11 +60,9 @@ for (const key of requiredEnvVars) {
 if (missingVars.length > 0) {
   console.error(
     "The following required environment variables are missing or not set in your .env file:\n" +
-      missingVars.map((v) => `- ${v}`).join("\n")
+      missingVars.map((v) => `- ${v}`).join("\n"),
   )
   process.exit(1)
 }
 
-console.log(
-  `All required environment variables are set for ${process.env.NODE_ENV} environment.`
-)
+console.log(`All required environment variables are set for ${process.env.NODE_ENV} environment.`)
