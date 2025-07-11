@@ -209,9 +209,8 @@ app.get("/status/owned", async (req, res) => {
 // Start an agent
 app.post("/agents/start/:id", async (req, res) => {
   const agentId = req.params.id
+  logger.info(`Starting agent ${agentId}`)
   try {
-    logger.info(`Starting agent ${agentId}`)
-
     const result = await agentManager.startAgent(agentId)
 
     if (result.success) {
