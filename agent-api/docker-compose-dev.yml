@@ -48,7 +48,7 @@ services:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     configs:
       - source: app-env
-  # target: /.env
+    # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -65,7 +65,7 @@ services:
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - PORT=3000
-      - LOG_LEVEL=warn
+      - LOG_LEVEL=info
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
       - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
@@ -105,7 +105,7 @@ services:
       disable: true
     configs:
       - source: app-env
-  # target: /.env
+    # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -170,7 +170,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
-  # target: /.env
+    # target: /.env
     logging:
       driver: "json-file"
       options:
