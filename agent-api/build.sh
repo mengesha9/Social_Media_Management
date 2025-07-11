@@ -256,7 +256,7 @@ echo "Express API:  $EXPRESS_API_TEST_TAG"
 echo "Squib:        $SQUIB_TEST_TAG" 
 echo "Sigma Engine: $SIGMA_ENGINE_TEST_TAG"
 echo ""
-echo "These builds mirror exactly what will run in GitHub Actions when you push to preview."
+echo "These builds mirror exactly what will run in GitHub Actions when you push to preview. "
 echo ""
 
 # Automatic cleanup of test images
