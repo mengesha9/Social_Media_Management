@@ -15,7 +15,7 @@ export default async function AgentsPage() {
 }
 
 async function AgentsPageInner() {
-  const { data, error } = await getUserInfo()
+  const { data, error } = await getUserInfo({ withAgents: true })
   if (!data || error) {
     notFound()
   }
@@ -31,11 +31,7 @@ export function AgentsPageSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <StandardInput
-          placeholder="Search agents"
-          className="w-full md:w-64"
-          disabled
-        />
+        <StandardInput placeholder="Search agents" className="w-full md:w-64" disabled />
       </div>
       <div className="grid grid-cols-1 gap-2 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (

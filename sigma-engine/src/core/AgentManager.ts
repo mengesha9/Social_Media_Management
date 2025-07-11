@@ -33,6 +33,19 @@ export class AgentManager {
   private agents: Map<string, SigmaRuntime> = new Map()
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
   private lockManager: AgentLockManager
+  private nonRetryableErrors: string[] = [
+    "account_blocked",
+    "bad_password",
+    "no_credentials",
+    "invalid_credentials_client_type",
+    "no_settings",
+    "invalid_settings_client_type",
+    "invalid_credentials",
+    "Authentication cancelled by user", // Add cancellation as non-retryable
+    "Maximum 2FA attempts exceeded",
+    "Timeout waiting for 2fa code",
+    "2FA code timeout",
+  ]
 
   constructor() {
     this.lockManager = new AgentLockManager()
@@ -146,13 +159,11 @@ export class AgentManager {
       if (!lockResult.success) {
         if (lockResult.ownedByInstance) {
           logger.info(
-            `Request rejected for agent ${agentId} because it is owned by instance: ${lockResult.ownedByInstance}`
+            `Request rejected for agent ${agentId} because it is owned by instance: ${lockResult.ownedByInstance}`,
           )
         }
         if (lockResult.error) {
-          logger.warn(
-            `Lock blocked request for agent ${agentId} with error: ${lockResult.error}`
-          )
+          logger.warn(`Lock blocked request for agent ${agentId} with error: ${lockResult.error}`)
         }
         await db
           .update(agentsTable)
@@ -215,31 +226,16 @@ export class AgentManager {
 
   private async attemptStartAgentWithRetries(
     agentId: string,
-    agentData: FullAgent
+    agentData: FullAgent,
   ): Promise<StartAgentResult> {
-    const nonRetryableErrors = [
-      "account_blocked",
-      "bad_password",
-      "no_credentials",
-      "invalid_credentials_client_type",
-      "no_settings",
-      "invalid_settings_client_type",
-      "invalid_credentials",
-      "Authentication cancelled by user", // Add cancellation as non-retryable
-    ]
-
     let lastError = ""
     const errors: string[] = []
 
     // Try initial attempt + retries
-    for (
-      let attempt = 1;
-      attempt <= CONFIG.manager.maxStartRetries + 1;
-      attempt++
-    ) {
+    for (let attempt = 1; attempt <= CONFIG.manager.maxStartRetries + 1; attempt++) {
       try {
         logger.info(
-          `Starting agent ${agentId} - attempt ${attempt}/${CONFIG.manager.maxStartRetries + 1}`
+          `Starting agent ${agentId} - attempt ${attempt}/${CONFIG.manager.maxStartRetries + 1}`,
         )
 
         const runtime = new SigmaRuntime(agentData)
@@ -250,25 +246,19 @@ export class AgentManager {
 
         this.agents.set(agentId, runtime)
 
-        logger.info(
-          `Agent ${agentId} started successfully on attempt ${attempt}`
-        )
+        logger.info(`Agent ${agentId} started successfully on attempt ${attempt}`)
         return {
           success: true,
         }
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error"
+        const errorMessage = error instanceof Error ? error.message : "Unknown error"
         lastError = errorMessage
         errors.push(`Attempt ${attempt}: ${errorMessage}`)
 
-        logger.error(
-          `Failed to start agent ${agentId} on attempt ${attempt}:`,
-          errorMessage
-        )
+        logger.error(`Failed to start agent ${agentId} on attempt ${attempt}:`, errorMessage)
 
         // Don't retry for authentication failures or cancellation
-        if (nonRetryableErrors.includes(errorMessage)) {
+        if (this.nonRetryableErrors.includes(errorMessage)) {
           // Special handling for cancellation - don't mark as failed, just return gracefully
           if (errorMessage === "Authentication cancelled by user") {
             logger.info(`Agent ${agentId} start was cancelled by user`)
@@ -291,7 +281,7 @@ export class AgentManager {
         if (attempt >= CONFIG.manager.maxStartRetries + 1) {
           await this.markAgentFailed(
             agentId,
-            `Failed after ${CONFIG.manager.maxStartRetries + 1} attempts: ${errors.join(", ")}`
+            `Failed after ${CONFIG.manager.maxStartRetries + 1} attempts: ${errors.join(", ")}`,
           )
           return {
             success: false,
@@ -303,12 +293,8 @@ export class AgentManager {
         // Wait before next attempt (with exponential backoff)
         const delay =
           CONFIG.manager.crashRetryDelay[attempt - 1] ||
-          CONFIG.manager.crashRetryDelay[
-            CONFIG.manager.crashRetryDelay.length - 1
-          ]
-        logger.info(
-          `Waiting ${delay}ms before retry ${attempt + 1} for agent ${agentId}`
-        )
+          CONFIG.manager.crashRetryDelay[CONFIG.manager.crashRetryDelay.length - 1]
+        logger.info(`Waiting ${delay}ms before retry ${attempt + 1} for agent ${agentId}`)
         await new Promise((resolve) => setTimeout(resolve, delay))
       }
     }
@@ -323,7 +309,7 @@ export class AgentManager {
 
   private async attemptStartAgent(
     agentId: string,
-    agentData: FullAgent
+    agentData: FullAgent,
   ): Promise<StartAgentResult> {
     try {
       const runtime = new SigmaRuntime(agentData)
@@ -340,22 +326,11 @@ export class AgentManager {
         details: undefined,
       }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error"
+      const errorMessage = error instanceof Error ? error.message : "Unknown error"
       logger.error(`Failed to start agent ${agentId}:`, errorMessage)
 
-      const nonRetryableErrors = [
-        "account_blocked",
-        "bad_password",
-        "no_credentials",
-        "invalid_credentials_client_type",
-        "no_settings",
-        "invalid_settings_client_type",
-        "invalid_credentials",
-      ]
-
       // Handle specific error types
-      if (nonRetryableErrors.includes(errorMessage)) {
+      if (this.nonRetryableErrors.includes(errorMessage)) {
         // Don't retry for authentication failures
         await this.markAgentFailed(agentId, errorMessage)
         return {
@@ -414,10 +389,7 @@ export class AgentManager {
     ;(runtime as any)._healthCheckInterval = healthCheckInterval
   }
 
-  private async handleAgentCrash(
-    agentId: string,
-    errorMessage: string
-  ): Promise<boolean> {
+  private async handleAgentCrash(agentId: string, errorMessage: string): Promise<boolean> {
     const retryInfo = this.agentRetries.get(agentId) || {
       count: 0,
       lastAttempt: new Date(),
@@ -430,16 +402,14 @@ export class AgentManager {
     this.agentRetries.set(agentId, retryInfo)
 
     logger.warn(
-      `Agent ${agentId} crash attempt ${retryInfo.count}/${CONFIG.manager.maxStartRetries}`
+      `Agent ${agentId} crash attempt ${retryInfo.count}/${CONFIG.manager.maxStartRetries}`,
     )
 
     if (retryInfo.count >= CONFIG.manager.maxStartRetries) {
-      logger.error(
-        `Agent ${agentId} exceeded maximum retries, marking as failed`
-      )
+      logger.error(`Agent ${agentId} exceeded maximum retries, marking as failed`)
       await this.markAgentFailed(
         agentId,
-        `Failed after ${CONFIG.manager.maxStartRetries} attempts: ${retryInfo.errors.join(", ")}`
+        `Failed after ${CONFIG.manager.maxStartRetries} attempts: ${retryInfo.errors.join(", ")}`,
       )
       return false
     }
@@ -560,9 +530,7 @@ export class AgentManager {
 
     return dbAgents.map((agent) => {
       const runtime = this.agents.get(agent.id)
-      const isOwnedByThisInstance = this.lockManager.isOwnedByThisInstance(
-        agent.id
-      )
+      const isOwnedByThisInstance = this.lockManager.isOwnedByThisInstance(agent.id)
 
       return {
         id: agent.id,
@@ -604,9 +572,19 @@ export class AgentManager {
 
   // when process is started, we check if agents were previously running when the process was shut off
   async initialHealthCheck() {
-    logger.info(
-      "Initializing agent manager - checking for agents that can be recovered"
-    )
+    logger.info("Initializing agent manager - checking for agents that can be recovered")
+
+    try {
+      // mark starting agents as stoppped
+      await db
+        .update(agentsTable)
+        .set({
+          status: "stopped",
+        })
+        .where(eq(agentsTable.status, "starting"))
+    } catch (error) {
+      logger.error("Error marking starting agents as stopped:", error)
+    }
 
     try {
       // Find all agents marked as running in the database
@@ -621,7 +599,7 @@ export class AgentManager {
       }
 
       logger.info(
-        `Found ${runningAgents.length} agents marked as running, attempting to acquire locks and restart available ones`
+        `Found ${runningAgents.length} agents marked as running, attempting to acquire locks and restart available ones`,
       )
 
       const recoveredAgents: string[] = []
@@ -630,16 +608,14 @@ export class AgentManager {
 
       for (const agent of runningAgents) {
         try {
-          logger.info(
-            `Attempting to acquire lock for agent ${agent.id} (${agent.name})`
-          )
+          logger.info(`Attempting to acquire lock for agent ${agent.id} (${agent.name})`)
 
           // Try to acquire lock (will succeed if agent was orphaned)
           const lockResult = await this.lockManager.acquireLock(agent.id)
 
           if (!lockResult.success) {
             logger.info(
-              `Agent ${agent.id} is owned by another instance (${lockResult.ownedByInstance}), skipping`
+              `Agent ${agent.id} is owned by another instance (${lockResult.ownedByInstance}), skipping`,
             )
             skipedAgents.push(agent.id)
             continue
@@ -673,9 +649,7 @@ export class AgentManager {
 
       logger.info(`Initial health check complete:`)
       logger.info(`- Recovered agents: ${recoveredAgents.length}`)
-      logger.info(
-        `- Skipped (owned by other instances): ${skipedAgents.length}`
-      )
+      logger.info(`- Skipped (owned by other instances): ${skipedAgents.length}`)
       logger.info(`- Failed to recover: ${failedAgents.length}`)
 
       if (failedAgents.length > 0) {
@@ -715,7 +689,7 @@ export class AgentManager {
 
         if (!isActuallyRunning) {
           logger.warn(
-            `Health check: Agent ${dbAgent.id} (${dbAgent.name}) is marked as running but not found in active agents, attempting to restart`
+            `Health check: Agent ${dbAgent.id} (${dbAgent.name}) is marked as running but not found in active agents, attempting to restart`,
           )
 
           try {
@@ -732,7 +706,7 @@ export class AgentManager {
 
       if (failedAgents.length > 0) {
         logger.error(
-          `Health check: Failed to restart ${failedAgents.length} agents. Agent IDs: ${failedAgents.join(", ")}. Marking as zombie agents and setting to not running`
+          `Health check: Failed to restart ${failedAgents.length} agents. Agent IDs: ${failedAgents.join(", ")}. Marking as zombie agents and setting to not running`,
         )
         await db
           .update(agentsTable)
@@ -746,12 +720,10 @@ export class AgentManager {
             agentId,
             level: "warn",
             message: "Failed to restart agent during health check",
-          }))
+          })),
         )
       } else {
-        logger.debug(
-          "Health check completed successfully - all agents running as expected"
-        )
+        logger.debug("Health check completed successfully - all agents running as expected")
       }
     } catch (error) {
       logger.error("Error during health check:", error)

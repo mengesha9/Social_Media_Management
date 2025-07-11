@@ -2,7 +2,7 @@ import { withSentryConfig } from "@sentry/nextjs"
 import type { NextConfig } from "next"
 import { config } from "dotenv"
 
-if (process.env.NODE_ENV === "production") {
+if (process.env.NODE_ENV !== "production") {
   config({ path: "../.env" })
 }
 
@@ -35,13 +35,7 @@ export default withSentryConfig(nextConfig, {
     ],
 
     // Files to ignore - reduce noise and prevent errors
-    ignore: [
-      "node_modules/**",
-      ".next/cache/**",
-      "standalone/**",
-      "**/*.test.*",
-      "**/*.spec.*",
-    ],
+    ignore: ["node_modules/**", ".next/cache/**", "standalone/**", "**/*.test.*", "**/*.spec.*"],
 
     // Make sure this is false to enable sourcemap uploading
     disable: false,

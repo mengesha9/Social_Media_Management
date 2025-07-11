@@ -19,19 +19,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectItem,
-  SelectContent,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { toast } from "@/utils/toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
@@ -44,8 +33,6 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-const timezoneOptions = Intl.supportedValuesOf("timeZone")
-
 export default function AccountSettings({ user }: { user: UserInfo }) {
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
@@ -54,7 +41,6 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
     defaultValues: {
       name: user.fullName,
       email: user.email,
-      timezone: user.timezone,
       // country: "",
       // shareData: true,
     },
@@ -127,9 +113,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
     <div className="mt-6 flex flex-col gap-4">
       <div className="flex flex-col">
         <h2 className="text-2xl font-medium">Account settings</h2>
-        <p className="text-muted-foreground text-sm">
-          Update your account details below
-        </p>
+        <p className="text-muted-foreground text-sm">Update your account details below</p>
       </div>
       <Separator />
       <Form {...form}>
@@ -167,44 +151,11 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
               )}
             />
             <Separator />
-            <FormField
-              control={form.control}
-              name="timezone"
-              render={({ field }) => (
-                <FormItem className="grid grid-cols-5">
-                  <FormLabel>Timezone</FormLabel>
-                  <div className="col-span-4 flex flex-col">
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select a timezone" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {timezoneOptions.map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <FormMessage />
-                  </div>
-                </FormItem>
-              )}
-            />
-            <Separator />
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 type="button"
-                disabled={
-                  form.formState.isSubmitting || !form.formState.isDirty
-                }
+                disabled={form.formState.isSubmitting || !form.formState.isDirty}
                 onClick={() => {
                   form.reset()
                 }}
@@ -225,18 +176,10 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
       </Form>
       <h2 className="mt-4 text-lg font-medium">More options</h2>
       <div className="flex flex-wrap gap-2">
-        <a
-          target="_blank"
-          href="/terms"
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <a target="_blank" href="/terms" className={buttonVariants({ variant: "outline" })}>
           Terms of Service
         </a>
-        <a
-          target="_blank"
-          href="/privacy"
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <a target="_blank" href="/privacy" className={buttonVariants({ variant: "outline" })}>
           Privacy Policy
         </a>
         <AlertDialog>
@@ -244,19 +187,13 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <div>
-                  <Button
-                    variant="destructive"
-                    disabled
-                    loading={isDeleteAccountLoading}
-                  >
+                  <Button variant="destructive" disabled loading={isDeleteAccountLoading}>
                     Delete account
                   </Button>
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>
-                  You must stop all running agents before deleting your account.
-                </p>
+                <p>You must stop all running agents before deleting your account.</p>
               </TooltipContent>
             </Tooltip>
           ) : (
@@ -269,18 +206,12 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone.
-              </AlertDialogDescription>
+              <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
 
-              <Button
-                variant="destructive"
-                loading={isDeleteAccountLoading}
-                onClick={onDelete}
-              >
+              <Button variant="destructive" loading={isDeleteAccountLoading} onClick={onDelete}>
                 Delete account
               </Button>
             </AlertDialogFooter>

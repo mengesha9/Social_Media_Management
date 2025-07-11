@@ -4,7 +4,6 @@ import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterCredentials } from "@squib/db"
 import { CookieJar, Cookie } from "tough-cookie"
 import { Headers } from "headers-polyfill"
-import { authenticator } from "otplib"
 import { getSupabase } from "../../utils/getSupabase"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { HttpsProxyAgent } from "https-proxy-agent"
@@ -483,7 +482,7 @@ export class TwitterAuthClient {
     const channel = supabase.channel(`2fa-${agentData.id}`)
 
     const TIMEOUT_MS = 300000 // 5 minutes
-    const MAX_ATTEMPTS = 5 // Maximum number of 2FA attempts
+    const MAX_ATTEMPTS = 3 // Maximum number of 2FA attempts
 
     let attemptCount = 0
     let currentFlowToken = flowToken
@@ -677,30 +676,6 @@ export class TwitterAuthClient {
     channel.unsubscribe()
     throw new Error("2FA authentication failed after all attempts")
   }
-
-  // for (let attempts = 1; attempts < 4; attempts += 1) {
-  //   try {
-  //     const totpCode = this.generateTOTP(secret)
-
-  //     return await this.executeFlowTask({
-  //       flow_token: flowToken,
-  //       subtask_inputs: [
-  //         {
-  //           subtask_id: "LoginTwoFactorAuthChallenge",
-  //           enter_text: {
-  //             link: "next_link",
-  //             text: totpCode,
-  //           },
-  //         },
-  //       ],
-  //     })
-  //   } catch (err) {
-  //     error = err
-  //     await new Promise((resolve) => setTimeout(resolve, 2000 * attempts))
-  //   }
-  // }
-  //   throw error
-  // }
 
   private async handleAcid(flowToken: string, email?: string): Promise<any> {
     return await this.executeFlowTask({

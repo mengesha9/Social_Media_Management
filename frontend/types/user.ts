@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
+  agentsTable,
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
@@ -17,6 +18,7 @@ export type BaseUserInfo = Omit<
 
 // Type parameters interface
 export interface UserInfoParams {
+  withAgents?: boolean
   withOnboarding?: boolean
   withCredentials?: boolean
   withPostFeedbackDisplay?: boolean
@@ -38,7 +40,8 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
     : {}) &
   (T extends { withPreferences: true }
     ? { preferences: InferSelectModel<typeof userPreferences> }
-    : {})
+    : {}) &
+  (T extends { withAgents: true } ? { agents: InferSelectModel<typeof agentsTable>[] } : {})
 
 // Legacy type aliases for backward compatibility
 export type UserInfoWithOnboarding = UserInfo<{ withOnboarding: true }>

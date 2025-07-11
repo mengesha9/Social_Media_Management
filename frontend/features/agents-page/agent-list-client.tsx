@@ -4,20 +4,12 @@ import { UserInfo } from "@/types/user"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import fuzzysort from "fuzzysort"
 import { InfoIcon } from "lucide-react"
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
 import AgentCard from "../agent/agent-card/agent-card"
-// import {
-//   Select,
-//   SelectContent,
-//   SelectItem,
-//   SelectTrigger,
-//   SelectValue,
-// } from "@/components/ui/select"
 
-export default function AgentListClient({ user }: { user: UserInfo }) {
+export default function AgentListClient({ user }: { user: UserInfo<{ withAgents: true }> }) {
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
   const [searchTerm, setSearchTerm] = useState("")
-  // const [sortBy, setSortBy] = useState("createdAt_asc")
 
   const filterAgents = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newSearchTerm = event.target.value.trim().toLowerCase()
@@ -36,10 +28,6 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
     setSearchTerm("")
     setFilteredAgents(user.agents)
   }
-
-  useEffect(() => {
-    console.log("filteredAgents", filteredAgents)
-  }, [filteredAgents])
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,9 +59,7 @@ export default function AgentListClient({ user }: { user: UserInfo }) {
             </p>
           </div>
         ) : (
-          filteredAgents.map((agent) => (
-            <AgentCard key={agent.id} agent={agent} user={user} />
-          ))
+          filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} user={user} />)
         )}
       </div>
     </div>
