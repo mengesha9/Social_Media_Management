@@ -508,7 +508,11 @@ importers:
         specifier: ^5.3.3
         version: 5.8.3
 
-  packages/logger: {}
+  packages/logger:
+    devDependencies:
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
 
   sigma-engine:
     dependencies:
