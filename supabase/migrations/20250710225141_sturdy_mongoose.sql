@@ -1,6 +1,8 @@
 -- drop old func and trigger
-drop trigger on_auth_user_created on auth.users;
-drop function public.handle_new_user();
+
+BEGIN;
+drop trigger if exists on_auth_user_created on auth.users;
+drop function if exists public.handle_new_user();
 
 -- create new func and trigger
 
@@ -17,3 +19,4 @@ $$ language plpgsql security definer;
 
 create trigger on_auth_user_created after insert on auth.users
    for each row execute procedure public.handle_new_user();
+COMMIT;
