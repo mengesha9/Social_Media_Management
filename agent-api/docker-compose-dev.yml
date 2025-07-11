@@ -100,9 +100,12 @@ services:
           memory: 512M
       placement:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
-
     healthcheck:
-      disable: true
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
     configs:
       - source: app-env
     # target: /.env
@@ -210,4 +213,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752214360
+    name: app-env-staging-1752271903

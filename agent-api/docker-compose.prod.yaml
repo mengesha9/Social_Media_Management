@@ -20,7 +20,8 @@ services:
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
-      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
+      - SIGMA_URL=http://sigma-engine:3000
+      - SIGMA_SECRET=${SIGMA_SECRET}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
@@ -56,25 +57,30 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  eliza-v2:
-    image: magacek/prod-eliza:latest
+  sigma-engine:
+    image: magacek/prod-sigma-engine:latest
     # Internal service - no ports exposed publicly
-    command: ["bash", "-c", "cd ./packages/the-org && HOST=0.0.0.0 bun run start"]
+    command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
       backend:
         aliases:
-          - eliza-v2
+          - sigma-engine
     environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - PORT=3000
       - LOG_LEVEL=info
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
-      - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
-      - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
+      - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SIGMA_ANTHROPIC_KEY=${SIGMA_ANTHROPIC_KEY}
+      - SIGMA_SECRET=${SIGMA_SECRET}
       - SUPABASE_URL=${SUPABASE_URL}
-      - MODELS_DIR=./eliza/models
-      - CACHE_DIR=./eliza/cache
-      - HOST=0.0.0.0 # Make sure it binds to all interfaces
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - NODE_ENV=${NODE_ENV}
+      - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -101,7 +107,7 @@ services:
       placement:
         max_replicas_per_node: 1
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000"] # Eliza doesn't have a /health endpoint
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -124,6 +130,7 @@ services:
     environment:
       - PORT=8081
       - SUPABASE_URL=${SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
@@ -132,6 +139,7 @@ services:
       - STRIPE_SK=${STRIPE_SK}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - NEXT_PUBLIC_MONTHLY_PRICE_ID=${NEXT_PUBLIC_MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - CHARACTER_GEN_ANTHROPIC_KEY=${CHARACTER_GEN_ANTHROPIC_KEY}
