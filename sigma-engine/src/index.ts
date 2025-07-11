@@ -19,8 +19,10 @@ app.use((req, res, next) => {
 })
 
 // Health check endpoint
-app.get("/health", (_, res) => {
-  res.status(200)
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+  })
 })
 
 // Middleware
@@ -31,6 +33,7 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID", "X-Sigma-Secret"],
   }),
 )
+
 app.use(express.json())
 
 app.use((req, res, next) => {
@@ -367,6 +370,7 @@ app.listen(port, async () => {
   // Initialize agent manager to restart any agents that were running when the process was shut down
   try {
     await agentManager.initialHealthCheck()
+    logger.info("Agent manager initialized")
   } catch (error) {
     logger.error("Failed to initialize agent manager:", error)
   }
