@@ -9,6 +9,9 @@ cleanup_on_failure() {
   echo ""
   echo "BUILD FAILED - Cleaning up any partially created test images..."
   docker image rm local-test-express-api:latest local-test-squib:latest local-test-sigma-engine:latest 2>/dev/null || true
+  # Also stop any running test containers
+  docker stop test-express-api test-squib test-sigma-engine 2>/dev/null || true
+  docker rm test-express-api test-squib test-sigma-engine 2>/dev/null || true
   echo "Cleanup completed."
   # Ensure we're back in the agent-api directory
   cd "$(dirname "$0")"
@@ -30,10 +33,12 @@ SHOW_HELP=false
 NO_CACHE=false
 FULL_CLEAN=false
 VERBOSE=false
+TEST_RUNTIME=true  # New flag to test actual container startup
 
 echo "GitHub Actions Build Pipeline Dry Run Test"
 echo "=============================================="
 echo "This script tests the same Docker builds that will run in CI/CD"
+echo "PLUS runtime testing to catch startup errors that builds miss"
 echo ""
 
 for arg in "$@"; do
@@ -59,6 +64,9 @@ for arg in "$@"; do
     --verbose)
       VERBOSE=true
       ;;
+    --build-only)
+      TEST_RUNTIME=false
+      ;;
     --help|-h)
       SHOW_HELP=true
       ;;
@@ -75,27 +83,141 @@ if [ "$SHOW_HELP" = true ]; then
   echo "  --no-cache, -n           Build without using Docker cache"
   echo "  --full-clean, -f         Remove all test images and Docker build cache before building"
   echo "  --verbose                Show verbose build output"
+  echo "  --build-only             Only test builds, skip runtime testing"
   echo "  --help, -h               Show this help message"
   echo ""
   echo "This script mirrors the exact build steps from .github/workflows/build-and-push.yml"
+  echo "PLUS tests container startup to catch runtime errors (module resolution, etc.)"
   echo "Use this to test builds locally before pushing to preview branch."
   echo ""
   echo "Error Handling:"
   echo "  - Script will FAIL immediately on any build errors (TypeScript, Go, etc.)"
-  echo "  - Test images are automatically cleaned up after successful builds"
+  echo "  - Script will FAIL on container startup errors (missing files, module errors)"
+  echo "  - Test images and containers are automatically cleaned up"
   echo "  - Failed builds trigger automatic cleanup of partial images"
   exit 0
 fi
 
-# Test image tags (using local- prefix to avoid conflicts)
 EXPRESS_API_TEST_TAG="local-test-express-api:latest"
 SQUIB_TEST_TAG="local-test-squib:latest"
 SIGMA_ENGINE_TEST_TAG="local-test-sigma-engine:latest"
+
+# Function to test container startup
+test_container_startup() {
+  local service_name=$1
+  local image_tag=$2
+  local expected_port=$3
+  local container_name="test-$service_name"
+  
+  echo ""
+  echo "RUNTIME TEST: Testing $service_name container startup..."
+  
+  # Clean up any existing test container
+  docker stop $container_name 2>/dev/null || true
+  docker rm $container_name 2>/dev/null || true
+  
+  # Create test environment file for container
+  local env_file="/tmp/test-env-$service_name"
+  cat > $env_file << EOF
+DATABASE_URL=postgresql://test:test@localhost:5432/test
+SUPABASE_URL=https://test.supabase.co
+SUPABASE_ANON_KEY=test-key
+SERVICE_KEY=test-key
+SIGMA_ANTHROPIC_KEY=test-key
+TOGETHER_API_KEY=test-key
+NODE_ENV=production
+EOF
+  
+  # Start container in background
+  echo "Starting $service_name container..."
+  if ! docker run -d \
+    --name $container_name \
+    --env-file $env_file \
+    -p $expected_port:$expected_port \
+    $image_tag; then
+    echo "ERROR: Failed to start $service_name container"
+    rm -f $env_file
+    return 1
+  fi
+  
+  # Wait for startup and check if it's running
+  echo "Waiting for $service_name to start (up to 30 seconds)..."
+  local max_attempts=30
+  local attempt=1
+  
+  while [ $attempt -le $max_attempts ]; do
+    if docker ps --filter "name=$container_name" --filter "status=running" | grep -q $container_name; then
+      echo "$service_name container is running!"
+      
+      # Test health endpoint if available
+      sleep 2
+      if [ "$service_name" != "squib" ]; then  # Express API and Sigma Engine have health endpoints
+        if curl -f http://localhost:$expected_port/health >/dev/null 2>&1; then
+          echo "$service_name health check PASSED!"
+        else
+          echo "WARNING: $service_name health check failed (but container is running)"
+        fi
+      fi
+      
+      # Check container logs for startup errors
+      echo "Checking $service_name logs for errors..."
+      local logs=$(docker logs $container_name 2>&1)
+      if echo "$logs" | grep -i "error\|exception\|cannot find module\|failed" | head -5; then
+        echo "ERROR: Found startup errors in $service_name logs"
+        echo "Full logs:"
+        docker logs $container_name
+        docker stop $container_name
+        docker rm $container_name
+        rm -f $env_file
+        return 1
+      fi
+      
+      # Success - clean up
+      docker stop $container_name
+      docker rm $container_name
+      rm -f $env_file
+      echo "$service_name runtime test PASSED!"
+      return 0
+    fi
+    
+    # Check if container exited
+    if ! docker ps -a --filter "name=$container_name" | grep -q $container_name; then
+      echo "ERROR: $service_name container disappeared"
+      rm -f $env_file
+      return 1
+    fi
+    
+    if docker ps -a --filter "name=$container_name" --filter "status=exited" | grep -q $container_name; then
+      echo "ERROR: $service_name container exited during startup"
+      echo "Container logs:"
+      docker logs $container_name
+      docker rm $container_name
+      rm -f $env_file
+      return 1
+    fi
+    
+    echo "Attempt $attempt/$max_attempts - waiting..."
+    sleep 1
+    ((attempt++))
+  done
+  
+  echo "ERROR: $service_name container startup timeout"
+  echo "Container logs:"
+  docker logs $container_name
+  docker stop $container_name 2>/dev/null || true
+  docker rm $container_name
+  rm -f $env_file
+  return 1
+}
 
 if [ "$FULL_CLEAN" = true ]; then
   echo "PERFORMING FULL CLEAN OF TEST IMAGES"
   echo "Removing all test images..."
   docker image rm $EXPRESS_API_TEST_TAG $SQUIB_TEST_TAG $SIGMA_ENGINE_TEST_TAG 2>/dev/null || true
+  
+  echo "Stopping and removing any test containers..."
+  docker stop test-express-api test-squib test-sigma-engine 2>/dev/null || true
+  docker rm test-express-api test-squib test-sigma-engine 2>/dev/null || true
   
   echo "Pruning Docker build cache..."
   docker builder prune -f
@@ -110,12 +232,20 @@ if [ "$CLEAN_BUILD" = true ]; then
   
   if [ "$EXPRESS_API_ONLY" = true ]; then
     docker image rm $EXPRESS_API_TEST_TAG 2>/dev/null || true
+    docker stop test-express-api 2>/dev/null || true
+    docker rm test-express-api 2>/dev/null || true
   elif [ "$SQUIB_ONLY" = true ]; then
     docker image rm $SQUIB_TEST_TAG 2>/dev/null || true
+    docker stop test-squib 2>/dev/null || true
+    docker rm test-squib 2>/dev/null || true
   elif [ "$SIGMA_ENGINE_ONLY" = true ]; then
     docker image rm $SIGMA_ENGINE_TEST_TAG 2>/dev/null || true
+    docker stop test-sigma-engine 2>/dev/null || true
+    docker rm test-sigma-engine 2>/dev/null || true
   else
     docker image rm $EXPRESS_API_TEST_TAG $SQUIB_TEST_TAG $SIGMA_ENGINE_TEST_TAG 2>/dev/null || true
+    docker stop test-express-api test-squib test-sigma-engine 2>/dev/null || true
+    docker rm test-express-api test-squib test-sigma-engine 2>/dev/null || true
   fi
   
   echo "Pruning Docker build cache..."
@@ -164,9 +294,17 @@ if [ "$EXPRESS_API_ONLY" = true ] || [ "$SQUIB_ONLY" = false ] && [ "$SIGMA_ENGI
   cd agent-api
   echo "Express API build test completed successfully!"
   
+  # Runtime test
+  if [ "$TEST_RUNTIME" = true ]; then
+    if ! test_container_startup "express-api" $EXPRESS_API_TEST_TAG 8000; then
+      echo "ERROR: Express API runtime test failed!"
+      exit 1
+    fi
+  fi
+  
   if [ "$EXPRESS_API_ONLY" = true ]; then
     echo ""
-    echo "Express API build test completed!"
+    echo "Express API build and runtime tests completed!"
     echo "This matches the build that will run in GitHub Actions."
     echo ""
     echo "Cleaning up test image..."
@@ -200,9 +338,17 @@ if [ "$SQUIB_ONLY" = true ] || [ "$EXPRESS_API_ONLY" = false ] && [ "$SIGMA_ENGI
   cd agent-api
   echo "Squib (Manager) build test completed successfully!"
   
+  # Runtime test
+  if [ "$TEST_RUNTIME" = true ]; then
+    if ! test_container_startup "squib" $SQUIB_TEST_TAG 8080; then
+      echo "ERROR: Squib runtime test failed!"
+      exit 1
+    fi
+  fi
+  
   if [ "$SQUIB_ONLY" = true ]; then
     echo ""
-    echo "Squib build test completed!"
+    echo "Squib build and runtime tests completed!"
     echo "This matches the build that will run in GitHub Actions."
     echo ""
     echo "Cleaning up test image..."
@@ -236,9 +382,17 @@ if [ "$SIGMA_ENGINE_ONLY" = true ] || [ "$EXPRESS_API_ONLY" = false ] && [ "$SQU
   cd agent-api
   echo "Sigma Engine build test completed successfully!"
   
+  # Runtime test
+  if [ "$TEST_RUNTIME" = true ]; then
+    if ! test_container_startup "sigma-engine" $SIGMA_ENGINE_TEST_TAG 3000; then
+      echo "ERROR: Sigma Engine runtime test failed!"
+      exit 1
+    fi
+  fi
+  
   if [ "$SIGMA_ENGINE_ONLY" = true ]; then
     echo ""
-    echo "Sigma Engine build test completed!"
+    echo "Sigma Engine build and runtime tests completed!"
     echo "This matches the build that will run in GitHub Actions."
     echo ""
     echo "Cleaning up test image..."
@@ -249,14 +403,17 @@ if [ "$SIGMA_ENGINE_ONLY" = true ] || [ "$EXPRESS_API_ONLY" = false ] && [ "$SQU
 fi
 
 echo ""
-echo "ALL BUILD TESTS COMPLETED SUCCESSFULLY!"
-echo "=========================================="
+echo "ALL BUILD AND RUNTIME TESTS COMPLETED SUCCESSFULLY!"
+echo "======================================================="
 echo ""
 echo "Express API:  $EXPRESS_API_TEST_TAG"
 echo "Squib:        $SQUIB_TEST_TAG" 
 echo "Sigma Engine: $SIGMA_ENGINE_TEST_TAG"
 echo ""
 echo "These builds mirror exactly what will run in GitHub Actions when you push to preview. "
+if [ "$TEST_RUNTIME" = true ]; then
+  echo "Runtime tests confirm all containers start successfully without module errors."
+fi
 echo ""
 
 # Automatic cleanup of test images
@@ -271,5 +428,6 @@ echo "   - Push to preview-deployment branch to trigger the actual pipeline"
 echo "   - Monitor the GitHub Actions workflow for deployment"
 echo ""
 echo "For future testing:"
-echo "   - Run './build.sh' again to test all services"
-echo "   - Use individual flags: --express-api-only, --squib-only, or --sigma-engine-only" 
+echo "   - Run './build.sh' again to test all services with runtime checks"
+echo "   - Use individual flags: --express-api-only, --squib-only, or --sigma-engine-only"
+echo "   - Use --build-only to skip runtime testing and only test builds" 

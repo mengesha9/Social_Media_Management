@@ -2,12 +2,12 @@
   "name": "sigma-engine",
   "version": "1.0.0",
   "description": "AI agent runtime for social media automation",
-  "main": "dist/index.js",
+  "main": "dist/sigma-engine/src/index.js",
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
-    "start": "node dist/index.js",
+    "start": "node dist/sigma-engine/src/index.js",
     "test": "jest",
     "lint": "eslint src --ext .ts,.tsx",
     "lint:fix": "eslint src --ext .ts,.tsx --fix"

@@ -47,7 +47,7 @@ services:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -102,7 +102,7 @@ services:
       start_period: 60s
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -167,7 +167,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
-        target: /.env
+  # target: /.env
     logging:
       driver: "json-file"
       options:
@@ -207,4 +207,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752203318
+    name: app-env-staging-1752204015
