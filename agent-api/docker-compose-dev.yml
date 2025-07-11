@@ -89,15 +89,20 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: "0.5"
-          memory: 1G
-        reservations:
           cpus: "0.3"
           memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 256M
       placement:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
-    healthcheck:
-      disable: true
+    # Temporarily disable health check to allow service to start
+    # healthcheck:
+    #   test: ["CMD", "curl", "-s", "http://localhost:3000/health"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 5
+    #   start_period: 40s
     configs:
       - source: app-env
         target: /.env
@@ -205,4 +210,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752211443
+    name: app-env-staging-1752212603
