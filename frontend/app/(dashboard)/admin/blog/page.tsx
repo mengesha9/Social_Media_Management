@@ -40,8 +40,7 @@ async function BlogPostsList() {
         <CardContent className="py-12 text-center">
           <p className="text-muted-foreground">Failed to load blog posts.</p>
           <p className="text-muted-foreground mt-2 text-sm">
-            Please try refreshing the page or contact support if the issue
-            persists.
+            Please try refreshing the page or contact support if the issue persists.
           </p>
         </CardContent>
       </Card>
@@ -57,12 +56,10 @@ async function BlogPostsList() {
           </div>
           <div>
             <h3 className="text-lg font-semibold">No blog posts yet</h3>
-            <p className="text-muted-foreground">
-              Get started by creating your first blog post.
-            </p>
+            <p className="text-muted-foreground">Get started by creating your first blog post.</p>
           </div>
           <Button asChild>
-            <Link href="/admin/blog/new">
+            <Link href="/admin/blog/new" className="flex items-center justify-center">
               <Plus className="mr-2 h-4 w-4" />
               Create Your First Post
             </Link>
@@ -82,12 +79,8 @@ export default function AdminBlogPage() {
       <div className="mb-8">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h1 className="text-foreground text-3xl font-bold">
-              Blog Management
-            </h1>
-            <p className="text-muted-foreground">
-              Create, edit, and manage your blog content
-            </p>
+            <h1 className="text-foreground text-3xl font-bold">Blog Management</h1>
+            <p className="text-muted-foreground">Create, edit, and manage your blog content</p>
           </div>
           <Button asChild size="lg">
             <Link href="/admin/blog/new">
