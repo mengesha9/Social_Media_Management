@@ -20,6 +20,10 @@ export default function TwoFactorAlert({ channelRef, twoFactorError }: TwoFactor
   const [error, setError] = useState<string | null>(twoFactorError)
   const twoFactorCodeRef = useRef<HTMLInputElement>(null)
 
+  useEffect(() => {
+    setError(twoFactorError)
+  }, [twoFactorError])
+
   const handleSubmit = async () => {
     if (!twoFactorCodeRef.current) return
     if (!channelRef.current) return

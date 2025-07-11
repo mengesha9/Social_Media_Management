@@ -116,21 +116,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
 
     if (payload.payload.message === "2fa-wrong") {
-      toast({
-        title: "Invalid 2FA code",
-        description: "Please try again",
-        variant: "destructive",
-      })
+      setTwoFactorError("That code was incorrect. Please try again.")
     }
     if (payload.payload.message === "2fa-success") {
       setTwoFactorOpen(false)
+      setTwoFactorError(null)
     }
     if (payload.payload.message === "cancel-start") {
       setTwoFactorOpen(false)
-      toast({
-        title: "Agent start cancelled",
-        description: "You have cancelled the agent start process.",
-      })
     }
   }
 
@@ -158,8 +151,15 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
             method: "POST",
           })
           if (res.status !== 200) {
-            console.error(`Failed to start agent: ${res.status}, ${agentId}`)
-            throw new Error(await res.text())
+            setStatus(agentId, "stopped")
+            toast({
+              title: "Error starting agent",
+              description: "Please try again later",
+              variant: "destructive",
+            })
+            channelRef.current?.unsubscribe()
+            channelRef.current = null
+            return
           }
           setStatus(agentId, "running")
           toast({

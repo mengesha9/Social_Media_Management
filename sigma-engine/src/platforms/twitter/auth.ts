@@ -758,8 +758,6 @@ export class TwitterAuthClient {
 
     const flow: TwitterFlowResponse = await response.json()
 
-    logger.info("Flow response:", flow)
-
     if (flow.errors?.length) {
       const error = flow.errors[0]
       return {

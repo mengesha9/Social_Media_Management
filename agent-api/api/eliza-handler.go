@@ -2,7 +2,6 @@ package api
 
 import (
 	"agentapi/middleware"
-	"agentapi/models"
 	service "agentapi/services"
 	"encoding/json"
 	"fmt"
@@ -67,79 +66,6 @@ func (h *ElizaHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(response)
 	}
-}
-
-func (h *ElizaHandler) CreateAgent(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		fmt.Println("Failed to read request body", err)
-		http.Error(w, "Failed to read request body", http.StatusBadRequest)
-		return
-	}
-
-	var character models.ElizaV2Character
-	err = json.Unmarshal(body, &character)
-	if err != nil {
-		fmt.Println("Failed to unmarshal request body", err)
-		http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
-		return
-	}
-
-	response, err := h.elizaService.CreateAgent(&character)
-	if err != nil {
-		fmt.Println("Failed to create agent", err)
-		http.Error(w, "Failed to create agent", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(response)
-}
-
-func (h *ElizaHandler) DeleteAgent(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	agentID := vars["id"]
-
-	if agentID == "" {
-		http.Error(w, "Agent ID is required", http.StatusBadRequest)
-		return
-	}
-
-	user := middleware.GetAuthUser(r)
-	if user == nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	// uncomment at some point
-	// ctx := r.Context()
-	// apiUser, err := h.apiClient.GetUser(ctx, user.ID)
-	// if err != nil {
-	// 	http.Error(w, "Failed to get user", http.StatusInternalServerError)
-	// 	return
-	// }
-
-	// found := false
-	// for _, agent := range *apiUser.Agents {
-	// 	if agent.Id.String() == agentID {
-	// 		found = true
-	// 		break
-	// 	}
-	// }
-
-	// if !found {
-	// 	http.Error(w, "Agent not found", http.StatusNotFound)
-	// 	return
-	// }
-
-	err := h.elizaService.DeleteAgent(agentID)
-	if err != nil {
-		fmt.Println("Failed to delete agent with eliza: ", err)
-		http.Error(w, "Failed to delete agent", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
 }
 
 func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {

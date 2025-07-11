@@ -35,33 +35,17 @@ export class TwitterClient extends PlatformClient {
   private interactionClient: TwitterInteractionClient
   private proxyConfig: AgentProxyConfig
 
-  constructor(
-    agentData: FullTwitterAgent,
-    runtime?: any,
-    proxyConfig?: AgentProxyConfig
-  ) {
+  constructor(agentData: FullTwitterAgent, runtime?: any, proxyConfig?: AgentProxyConfig) {
     super()
     this.agentData = agentData
     this.credentials = agentData.credentials.data
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
 
-    this.authClient = new TwitterAuthClient(
-      this.credentials,
-      runtime,
-      this.proxyConfig
-    )
+    this.authClient = new TwitterAuthClient(this.credentials, runtime, this.proxyConfig)
     this.postClient = new TwitterPostClient(agentData, this, this.proxyConfig)
-    this.fetchClient = new TwitterFetchClient(
-      agentData,
-      runtime,
-      this.proxyConfig
-    )
-    this.interactionClient = new TwitterInteractionClient(
-      agentData,
-      runtime,
-      this.proxyConfig
-    )
+    this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
+    this.interactionClient = new TwitterInteractionClient(agentData, runtime, this.proxyConfig)
   }
 
   async authenticate(): Promise<boolean> {
@@ -75,11 +59,11 @@ export class TwitterClient extends PlatformClient {
         return true
       } else {
         logger.error(`Authentication failed: ${result.error}`)
-        return false
+        throw new Error(result.error)
       }
     } catch (error) {
       logger.error("Authentication error:", error)
-      return false
+      throw error
     }
   }
 
@@ -111,10 +95,7 @@ export class TwitterClient extends PlatformClient {
     }
 
     // Initialize and start fetch client if timelines are configured
-    if (
-      this.settings.timelines &&
-      this.settings.timelines.some((t) => t.enabled)
-    ) {
+    if (this.settings.timelines && this.settings.timelines.some((t) => t.enabled)) {
       await this.fetchClient.initialize()
       await this.fetchClient.start()
 
@@ -142,9 +123,7 @@ export class TwitterClient extends PlatformClient {
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
       this.stop()
-      logger.error(
-        `Twitter client is not authenticated, shutting down agent:${this.agentData.id}`
-      )
+      logger.error(`Twitter client is not authenticated, shutting down agent:${this.agentData.id}`)
     }
   }
 
@@ -157,19 +136,17 @@ export class TwitterClient extends PlatformClient {
     return await this.authClient.getAuthenticatedFetch()
   }
 
-  async approveAction(
-    action: InferSelectModel<typeof actionsTable>
-  ): Promise<void> {
+  async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
     this.ensureAuthenticated()
     if (action.data.client !== "twitter" || action.client !== "twitter") {
       throw new Error(
-        "Action routed to incorred client, this is twitter but action isnt for twitter"
+        "Action routed to incorred client, this is twitter but action isnt for twitter",
       )
     }
     let actionData = { ...action, data: action.data as TwitterActionData }
     if (actionData.data.type === "post") {
       actionData.data.posted = await this.postClient.sendPost(
-        actionData.data.content as TwitterPostContent
+        actionData.data.content as TwitterPostContent,
       )
     } else {
       await this.interactionClient.sendAction(actionData.data)

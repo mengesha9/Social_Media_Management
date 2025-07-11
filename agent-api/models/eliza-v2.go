@@ -78,10 +78,8 @@ type ElizaV2CreationResponse struct {
 }
 
 type ElizaV2BasicResponse struct {
-	Success bool `json:"success"`
-	Error   struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	} `json:"error,omitempty"`
-	Data map[string]interface{} `json:"data,omitempty"`
+	Success bool   `json:"success"`
+	Code    string `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
