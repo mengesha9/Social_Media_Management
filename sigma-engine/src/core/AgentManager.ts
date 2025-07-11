@@ -741,10 +741,10 @@ export class AgentManager {
     logger.info("Shutting down agent manager")
 
     // Stop all running agents owned by this instance
-    const ownedAgentIds = this.lockManager.getOwnedAgents()
-    const stopPromises = ownedAgentIds.map((agentId) => this.stopAgent(agentId))
+    // const ownedAgentIds = this.lockManager.getOwnedAgents()
+    // const stopPromises = ownedAgentIds.map((agentId) => this.stopAgent(agentId))
 
-    await Promise.allSettled(stopPromises)
+    // await Promise.allSettled(stopPromises)
 
     // Shutdown lock manager (releases all locks)
     await this.lockManager.shutdown()
