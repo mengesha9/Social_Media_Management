@@ -55,6 +55,7 @@ func (s *ElizaService) GetAgentStatus(agentIDs []string, userID string) ([]byte,
 		return nil, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 
 	client := &http.Client{}
 
@@ -80,7 +81,7 @@ func (s *ElizaService) StartAgent(agentID string) error {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
@@ -114,7 +115,7 @@ func (s *ElizaService) StopAgent(agentID string) error {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
@@ -152,7 +153,7 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {

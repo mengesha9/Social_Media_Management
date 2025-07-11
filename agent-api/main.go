@@ -41,6 +41,11 @@ func main() {
 		log.Fatalf("SIGMA_URL_FOR_GO is not set")
 	}
 
+	sigmaSecret := os.Getenv("SIGMA_SECRET")
+	if sigmaSecret == "" {
+		log.Fatalf("SIGMA_SECRET is not set")
+	}
+
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
@@ -60,7 +65,7 @@ func main() {
 
 	adminHandler := api.NewAdminHandler(elizaApiUrl)
 
-	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl, expressApiUrl, expressSecret)
+	elizaService := service.NewElizaService(sigmaSecret, elizaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
 	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
