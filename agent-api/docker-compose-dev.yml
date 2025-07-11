@@ -19,8 +19,8 @@ services:
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
-      - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
-      - ELIZA_URL_FOR_GO=${ELIZA_URL_FOR_GO}
+      - EXPRESS_API_URL=${EXPRESS_URL_FOR_GO}
+      - SIGMA_URL=${SIGMA_URL_FOR_GO}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
@@ -47,6 +47,7 @@ services:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     configs:
       - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -101,6 +102,7 @@ services:
       start_period: 60s
     configs:
       - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -116,6 +118,7 @@ services:
     environment:
       - PORT=8081
       - SUPABASE_URL=${SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
@@ -124,6 +127,7 @@ services:
       - STRIPE_SK=${STRIPE_SK}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
+      - NEXT_PUBLIC_MONTHLY_PRICE_ID=${NEXT_PUBLIC_MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - CHARACTER_GEN_ANTHROPIC_KEY=${CHARACTER_GEN_ANTHROPIC_KEY}
@@ -163,6 +167,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -202,4 +207,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752096351
+    name: app-env-staging-1752203318
