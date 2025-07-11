@@ -8,6 +8,14 @@ if (process.env.NODE_ENV !== "production") {
 
 const nextConfig: NextConfig = {
   env: {},
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**",
+      },
+    ],
+  },
 }
 
 export default withSentryConfig(nextConfig, {
