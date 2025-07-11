@@ -11,7 +11,7 @@ import {
   RepeatIcon,
   XCircle,
 } from "lucide-react"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import FeedItemFooter from "./feed-item-footer"
 import { AGENT_ACTION_CANCEL_URL } from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -255,6 +255,15 @@ const FeedItemHeader = ({
   agentName: string
   action: InferSelectModel<typeof actionsTable>
 }) => {
+  const [createdAt, setCreatedAt] = useState(action.createdAt)
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCreatedAt(action.createdAt)
+    }, 30000)
+    return () => clearInterval(interval)
+  }, [action.createdAt])
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-1 text-xs">
@@ -263,10 +272,10 @@ const FeedItemHeader = ({
             className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
             suppressHydrationWarning
           >
-            {formatDistanceToNow(action.createdAt, { addSuffix: true }).replace("about ", "")}
+            {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
           </p>
           <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-            {format(action.createdAt, "h:mm a").toLowerCase()}
+            {format(createdAt, "h:mm a").toLowerCase()}
           </span>
         </div>
       </div>

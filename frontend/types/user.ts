@@ -13,7 +13,7 @@ type RawUserInfo = NonNullable<Awaited<ReturnType<typeof getUserInfo>>["data"]>
 // Base user type without optional properties
 export type BaseUserInfo = Omit<
   RawUserInfo,
-  "onboarding" | "credentials" | "postFeedbackDisplay" | "preferences"
+  "onboarding" | "credentials" | "postFeedbackDisplay" | "preferences" | "agents"
 >
 
 // Type parameters interface

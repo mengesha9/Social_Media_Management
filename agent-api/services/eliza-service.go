@@ -108,8 +108,8 @@ func (s *ElizaService) StartAgent(agentID string) error {
 }
 
 func (s *ElizaService) StopAgent(agentID string) error {
-	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
-	request, err := http.NewRequest("PUT", url, nil)
+	url := fmt.Sprintf("%s/agents/stop/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err
 	}
@@ -134,7 +134,7 @@ func (s *ElizaService) StopAgent(agentID string) error {
 		return err
 	}
 
-	if elizaDeletionResponse.Success == false {
+	if !elizaDeletionResponse.Success {
 		if elizaDeletionResponse.Message == "Agent not found" {
 			fmt.Println("Agent not found")
 			return nil
@@ -146,7 +146,7 @@ func (s *ElizaService) StopAgent(agentID string) error {
 }
 
 func (s *ElizaService) ApproveAction(actionID string) error {
-	url := fmt.Sprintf("%s/api/agents/approve-action/%s", s.elizaApiUrl, actionID)
+	url := fmt.Sprintf("%s/actions/approve/%s", s.elizaApiUrl, actionID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err

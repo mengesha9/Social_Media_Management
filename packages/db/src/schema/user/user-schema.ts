@@ -49,9 +49,9 @@ export const userMetadataTable = pgTable("user_metadata", {
 
   // This is for proxy selection
   country: text("country").notNull().default("us"), // Country code like us, uk, de etc.
-  state: text("state").notNull(), // State code like ca, ny, de etc.
-  city: text("city").notNull(), // City name like new york, london, berlin etc.
-  zip: text("zip").notNull(), // Zip code like 10001, 10002, 10003 etc.
+  state: text("state"), // State code like ca, ny, in, etc.
+  city: text("city"), // City name like new york, london, berlin etc.
+  zip: text("zip"), // Zip code like 10001, 10002, 10003 etc.
 })
 
 export const userPreferences = pgTable("user_preferences", {

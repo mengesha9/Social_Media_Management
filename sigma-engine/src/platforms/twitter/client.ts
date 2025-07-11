@@ -16,6 +16,11 @@ import { TwitterAuthClient } from "./auth"
 import { TwitterFetchClient } from "./fetch"
 import { TwitterInteractionClient } from "./interaction"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import {
+  RequestInfo as UndiciRequestInfo,
+  RequestInit as UndiciRequestInit,
+  Response as UndiciResponse,
+} from "undici"
 
 interface LoginAttemptInfo {
   count: number
@@ -43,7 +48,7 @@ export class TwitterClient extends PlatformClient {
     this.proxyConfig = proxyConfig || { enabled: false }
 
     this.authClient = new TwitterAuthClient(this.credentials, runtime, this.proxyConfig)
-    this.postClient = new TwitterPostClient(agentData, this, this.proxyConfig)
+    this.postClient = new TwitterPostClient(agentData, runtime, this.proxyConfig)
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
     this.interactionClient = new TwitterInteractionClient(agentData, runtime, this.proxyConfig)
   }
@@ -88,20 +93,20 @@ export class TwitterClient extends PlatformClient {
       }
     }
 
-    // Initialize and start post client
+    await this.postClient.initialize()
     if (this.settings.postBehavior !== "disabled") {
-      await this.postClient.initialize()
       this.postClient.start()
+    } else {
+      logger.info("Post behavior is disabled, skipping post client")
     }
 
-    // Initialize and start fetch client if timelines are configured
+    await this.fetchClient.initialize()
+    await this.interactionClient.initialize()
     if (this.settings.timelines && this.settings.timelines.some((t) => t.enabled)) {
-      await this.fetchClient.initialize()
       await this.fetchClient.start()
-
-      // Initialize and start interaction client for processing fetched tweets
-      await this.interactionClient.initialize()
       await this.interactionClient.start()
+    } else {
+      logger.info("No timelines configured, skipping fetch and interaction clients")
     }
 
     logger.info("Twitter client started successfully")
@@ -131,7 +136,7 @@ export class TwitterClient extends PlatformClient {
    * Get authenticated fetch function for making API calls
    */
   async getAuthenticatedFetch(): Promise<
-    (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
   > {
     return await this.authClient.getAuthenticatedFetch()
   }

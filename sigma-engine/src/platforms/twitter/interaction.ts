@@ -95,6 +95,14 @@ export class TwitterInteractionClient {
     quote: { count: 0, limit: 0, resetAt: new Date() },
   }
 
+  // Time-based action tracking for even distribution
+  private lastActionTimestamps: Record<ActionType, Date | null> = {
+    like: null,
+    reply: null,
+    repost: null,
+    quote: null,
+  }
+
   private readonly EXECUTION_INTERVAL_MS = 30 * 1000 // 30 seconds
   private readonly MAX_ACTIONS_PER_PROCESSING = 10
   private readonly QUEUE_MAX_SIZE = 100
@@ -126,6 +134,9 @@ export class TwitterInteractionClient {
 
       // Load existing action queue from cache
       await this.loadActionQueue()
+
+      // Load last action timestamps for time-based penalties
+      await this.loadActionTimestamps()
 
       // Set startup time for delay calculations
       this.startupTime = new Date(Date.now() + 30 * 1000) // defaults to 30 seconds in the future
@@ -187,6 +198,9 @@ export class TwitterInteractionClient {
 
     // Save action queue to cache
     await this.saveActionQueue()
+
+    // Save action timestamps to cache
+    await this.saveActionTimestamps()
 
     logger.info("TwitterInteractionClient stopped")
   }
@@ -391,9 +405,14 @@ export class TwitterInteractionClient {
         })
       } else {
         if (action.type === "none") {
-          logger.info(
-            `Skipping ${action.type} action for tweet ${tweetData.id} bc it got a reccomended action of none: `,
-            action.content,
+          logger.debug(
+            `Skipping ${action.type} action for tweet ${tweetData.id} - recommended action is none`,
+          )
+        } else {
+          const threshold = this.getActionThreshold(action.type)
+          const timePenalty = this.calculateTimePenalty(action.type)
+          logger.debug(
+            `Skipping ${action.type} action for tweet ${tweetData.id} - score ${action.score} below threshold ${threshold} (time penalty: ${timePenalty})`,
           )
         }
       }
@@ -667,19 +686,52 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   private getActionThreshold(actionType: ActionType): number {
-    // Dynamic thresholds based on remaining budget
-    const remaining = this.getRemainingActions(actionType)
-    const total = this.rateLimits[actionType].limit
+    // Check if action type is disabled
+    if (this.rateLimits[actionType].limit === 0) return 10 // Disabled
 
-    if (total === 0) return 10 // Disabled
+    // Check weekly limit hard cap
+    if (this.getRemainingActions(actionType) <= 0) {
+      return 10 // Disabled if weekly limit reached
+    }
 
-    const budgetRatio = remaining / total
+    // Calculate time-based penalty for even distribution
+    const timePenalty = this.calculateTimePenalty(actionType)
 
-    // Higher threshold when budget is low
-    if (budgetRatio < 0.1) return 9.5 // Very high bar
-    if (budgetRatio < 0.3) return 9 // High bar
-    if (budgetRatio < 0.6) return 8.5 // Medium bar
-    return 8 // Lower bar when plenty of budget
+    // Base threshold - reasonable bar for quality
+    const baseThreshold = 8
+
+    // Apply time penalty to encourage even spacing
+    return baseThreshold + timePenalty
+  }
+
+  private calculateTimePenalty(actionType: ActionType): number {
+    const lastAction = this.lastActionTimestamps[actionType]
+
+    // No penalty if this action type has never been taken
+    if (!lastAction) return 0
+
+    const timeSinceAction = Date.now() - lastAction.getTime()
+    const weeklyLimit = this.rateLimits[actionType].limit
+
+    if (weeklyLimit === 0) return 10 // Disabled
+
+    // Calculate ideal interval between actions (in milliseconds)
+    const weekInMs = 7 * 24 * 60 * 60 * 1000
+    const idealInterval = weekInMs / weeklyLimit
+    const quarterInterval = idealInterval / 4
+
+    // Apply graduated penalties based on time since last action
+    if (timeSinceAction < quarterInterval) {
+      return 10 // Disabled for first quarter of interval
+    } else if (timeSinceAction < quarterInterval * 2) {
+      return 3 // Heavy penalty for second quarter
+    } else if (timeSinceAction < quarterInterval * 3) {
+      return 2 // Medium penalty for third quarter
+    } else if (timeSinceAction < idealInterval) {
+      return 1 // Light penalty for fourth quarter
+    } else {
+      return 0 // No penalty after full interval has passed
+    }
   }
 
   private calculatePriority(score: number, tweet: Tweet): number {
@@ -775,6 +827,9 @@ Your quote should provide additional value - analysis, context, or a different a
           this.actionQueue.splice(i, 1)
           this.rateLimits[action.type].count++
 
+          // Record timestamp for time-based penalty system
+          this.lastActionTimestamps[action.type] = new Date()
+
           executedAny = true
 
           break
@@ -796,6 +851,7 @@ Your quote should provide additional value - analysis, context, or a different a
 
     if (executedAny) {
       await this.saveActionQueue()
+      await this.saveActionTimestamps()
     }
   }
 
@@ -1013,16 +1069,88 @@ Your quote should provide additional value - analysis, context, or a different a
     }
   }
 
+  private async loadActionTimestamps(): Promise<void> {
+    try {
+      const cacheKey = `action_timestamps_${this.agentData.id}`
+      const cachedTimestamps =
+        await this.runtime.getCache<Record<ActionType, string | null>>(cacheKey)
+
+      if (cachedTimestamps) {
+        // Convert ISO strings back to Date objects
+        for (const actionType of Object.keys(cachedTimestamps) as ActionType[]) {
+          const timestamp = cachedTimestamps[actionType]
+          this.lastActionTimestamps[actionType] = timestamp ? new Date(timestamp) : null
+        }
+
+        const timestampCount = Object.values(this.lastActionTimestamps).filter(
+          (t) => t !== null,
+        ).length
+        logger.debug(`Loaded ${timestampCount} action timestamps from cache`)
+      }
+    } catch (error) {
+      logger.warn("Failed to load action timestamps from cache:", error)
+    }
+  }
+
+  private async saveActionTimestamps(): Promise<void> {
+    try {
+      const cacheKey = `action_timestamps_${this.agentData.id}`
+
+      // Convert Date objects to ISO strings for storage
+      const timestampsToSave: Record<ActionType, string | null> = {
+        like: this.lastActionTimestamps.like?.toISOString() || null,
+        reply: this.lastActionTimestamps.reply?.toISOString() || null,
+        repost: this.lastActionTimestamps.repost?.toISOString() || null,
+        quote: this.lastActionTimestamps.quote?.toISOString() || null,
+      }
+
+      // Cache for 30 days
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      await this.runtime.setCache(cacheKey, timestampsToSave, expiresAt)
+
+      const timestampCount = Object.values(timestampsToSave).filter((t) => t !== null).length
+      logger.debug(`Saved ${timestampCount} action timestamps to cache`)
+    } catch (error) {
+      logger.warn("Failed to save action timestamps to cache:", error)
+    }
+  }
+
   // Public methods for monitoring
   getStats(): {
     isRunning: boolean
     queueSize: number
     rateLimits: ActionRateLimits
+    timePenalties: Record<ActionType, { penalty: number; nextAvailableAt: Date | null }>
   } {
+    const timePenalties: Record<ActionType, { penalty: number; nextAvailableAt: Date | null }> = {
+      like: { penalty: 0, nextAvailableAt: null },
+      reply: { penalty: 0, nextAvailableAt: null },
+      repost: { penalty: 0, nextAvailableAt: null },
+      quote: { penalty: 0, nextAvailableAt: null },
+    }
+
+    // Calculate penalties and next available times for each action type
+    for (const actionType of Object.keys(timePenalties) as ActionType[]) {
+      const penalty = this.calculateTimePenalty(actionType)
+      timePenalties[actionType].penalty = penalty
+
+      // Calculate when this action will next be available (penalty = 0)
+      const lastAction = this.lastActionTimestamps[actionType]
+      if (lastAction && penalty > 0) {
+        const weeklyLimit = this.rateLimits[actionType].limit
+        if (weeklyLimit > 0) {
+          const weekInMs = 7 * 24 * 60 * 60 * 1000
+          const idealInterval = weekInMs / weeklyLimit
+          timePenalties[actionType].nextAvailableAt = new Date(lastAction.getTime() + idealInterval)
+        }
+      }
+    }
+
     return {
       isRunning: this.isRunning,
       queueSize: this.actionQueue.length,
       rateLimits: { ...this.rateLimits },
+      timePenalties,
     }
   }
 

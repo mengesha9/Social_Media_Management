@@ -1,13 +1,18 @@
 import logger from "@squib/logger"
-import { decryptPassword } from "@squib/encryption"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterCredentials } from "@squib/db"
 import { CookieJar, Cookie } from "tough-cookie"
-import { Headers } from "headers-polyfill"
 import { getSupabase } from "../../utils/getSupabase"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { HttpsProxyAgent } from "https-proxy-agent"
-import fs from "fs"
+import { writeFileSync } from "fs"
+import {
+  fetch as undiciFetch,
+  RequestInfo as UndiciRequestInfo,
+  RequestInit as UndiciRequestInit,
+  Response as UndiciResponse,
+  Headers as UndiciHeaders,
+  ProxyAgent,
+} from "undici"
 
 interface TwitterCookie {
   key: string
@@ -72,18 +77,24 @@ export class TwitterAuthClient {
   /**
    * Create fetch with proxy support
    */
-  private createProxiedFetch(): typeof fetch {
-    if (!this.proxyConfig.enabled || !this.proxyConfig.proxyUrl) {
-      return fetch
+  private createProxiedFetch(): typeof undiciFetch {
+    const proxyConfig = this.proxyConfig
+    if (!proxyConfig.enabled || !proxyConfig.proxyUrl || !proxyConfig.ca) {
+      return undiciFetch
     }
 
-    const agent = new HttpsProxyAgent(this.proxyConfig.proxyUrl)
+    logger.info(`Creating proxied fetch with proxy url: ${proxyConfig.proxyUrl}`)
+    const dispatcher = new ProxyAgent({
+      uri: proxyConfig.proxyUrl,
+      // requestTls: {
+      //   ca: [ca],
+      // },
+    })
 
-    return (input: RequestInfo | URL, init?: RequestInit) => {
-      return fetch(input, {
+    return (input: UndiciRequestInfo, init?: UndiciRequestInit) => {
+      return undiciFetch(input, {
         ...init,
-        // @ts-ignore - Node.js fetch accepts agent
-        agent,
+        dispatcher: dispatcher,
       })
     }
   }
@@ -146,14 +157,14 @@ export class TwitterAuthClient {
    * Get authenticated fetch function for making API calls
    */
   async getAuthenticatedFetch(): Promise<
-    (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
   > {
     if (!this.isAuthenticated) {
       throw new Error("Not authenticated - call authenticate() first")
     }
 
-    return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const headers = new Headers(init?.headers)
+    return async (input: UndiciRequestInfo, init?: UndiciRequestInit): Promise<UndiciResponse> => {
+      const headers = new UndiciHeaders(init?.headers)
       await this.installAuthHeaders(headers)
 
       const proxiedFetch = this.createProxiedFetch()
@@ -295,7 +306,7 @@ export class TwitterAuthClient {
           case "LoginTwoFactorAuthChallenge":
             logger.info("This is the subtask: ", subtask)
             if (process.env.NODE_ENV === "development") {
-              fs.writeFileSync(
+              writeFileSync(
                 `subtask-${this.credentials.username}-${Date.now()}.json`,
                 JSON.stringify(subtask, null, 2),
               )
@@ -348,10 +359,11 @@ export class TwitterAuthClient {
       })
 
       if (!response.ok) {
+        logger.error("Failed to get guest token: ", await response.text())
         throw new Error(`Failed to get guest token: ${response.status}`)
       }
 
-      const data = await response.json()
+      const data = (await response.json()) as { guest_token: string }
       this.guestToken = data.guest_token
 
       await this.updateCookiesFromResponse(response)
@@ -756,7 +768,7 @@ export class TwitterAuthClient {
       return { status: "error", error: errorText }
     }
 
-    const flow: TwitterFlowResponse = await response.json()
+    const flow = (await response.json()) as TwitterFlowResponse
 
     if (flow.errors?.length) {
       const error = flow.errors[0]
@@ -820,7 +832,7 @@ export class TwitterAuthClient {
   /**
    * Update cookies from a response
    */
-  private async updateCookiesFromResponse(response: Response): Promise<void> {
+  private async updateCookiesFromResponse(response: UndiciResponse): Promise<void> {
     const setCookieHeaders = response.headers.get("set-cookie")
     if (!setCookieHeaders) return
 

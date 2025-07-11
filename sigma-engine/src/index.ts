@@ -13,17 +13,17 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY!
 const app = express()
 const port = 3000
 
+// Health check endpoint
+app.get("/health", (_, res) => {
+  res.status(200)
+})
+
 // Middleware
 app.use(cors())
 app.use(express.json())
 
 // Initialize the agent manager
 const agentManager = new AgentManager()
-
-// Health check endpoint
-app.get("/health", (_, res) => {
-  res.status(200)
-})
 
 // Get every single agent status (for admins)
 app.get("/status", async (req, res) => {
@@ -220,23 +220,22 @@ app.post("/agents/start/:id", async (req, res) => {
 app.post("/agents/stop/:id", async (req, res) => {
   const agentId = req.params.id
   try {
+    if (!agentId) {
+      throw new Error("agent_id_required")
+    }
     logger.info(`Stopping agent ${agentId}`)
 
     const result = await agentManager.stopAgent(agentId)
 
-    if (result.success) {
-      res.json({
-        success: true,
-        message: `Agent ${agentId} stopped successfully`,
-      })
-    } else {
-      res.status(400).json({
-        success: false,
-        error: result.error,
-      })
+    if (!result.success) {
+      throw new Error(result.error)
     }
+    res.json({
+      success: true,
+      message: `Agent ${agentId} stopped successfully`,
+    })
   } catch (error) {
-    logger.error(`Failed to stop agent ${req.params.id}:`, error)
+    logger.error(`Failed to stop agent ${agentId}:`, error)
     try {
       if (agentId) {
         await db.insert(agentUserLogsTable).values({

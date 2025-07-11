@@ -145,7 +145,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         .on("broadcast", { event: "sigma" }, onChannelMessage)
         .subscribe(async (status) => {
           if (status !== "SUBSCRIBED") {
-            throw new Error(`Failed to subscribe to 2fa channel: ${status}, ${agentId}`)
+            channelRef.current = null
           }
           const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
             method: "POST",

@@ -47,6 +47,7 @@ const requiredEnvVars = [
   "FIREFLIES_WEBHOOK_SECRET",
   "IPAPI_KEY",
   "BRIGHTDATA_BEARER",
+  "BRIGHT_DATA_CA",
 ]
 
 // Check for missing or unset variables

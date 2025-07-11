@@ -15,7 +15,7 @@ export const getAgentInfo = async (
     withLogs?: boolean
   } = {},
 ) => {
-  const { data, error } = await getUserInfo()
+  const { data, error } = await getUserInfo({ withAgents: true })
   if (error || !data) {
     return { data: null, error: "Error fetching user info" }
   }

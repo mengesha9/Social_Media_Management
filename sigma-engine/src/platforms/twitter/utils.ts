@@ -1,10 +1,7 @@
 import logger from "@squib/logger"
 import { TwitterClient } from "./client"
 import { Tweet } from "@squib/db"
-import {
-  FollowingTimelineApiResponse,
-  HomeTimelineApiResponse,
-} from "./fetch-types"
+import { FollowingTimelineApiResponse, HomeTimelineApiResponse } from "./fetch-types"
 
 export function formatTweetForPrompt(tweet: Tweet) {
   if (!tweet.text) {
@@ -24,13 +21,9 @@ export function formatTweetForPrompt(tweet: Tweet) {
   return returnedCopy
 }
 
-export async function sendLikeToTwitter(
-  tweetId: string,
-  client: TwitterClient
-) {
+export async function sendLikeToTwitter(tweetId: string, client: TwitterClient) {
   const authenticatedFetch = await client.getAuthenticatedFetch()
-  const url =
-    "https://twitter.com/i/api/graphql/lI07N6Otwv1PhnEgXILM7A/FavoriteTweet"
+  const url = "https://twitter.com/i/api/graphql/lI07N6Otwv1PhnEgXILM7A/FavoriteTweet"
 
   const response = await authenticatedFetch(url, {
     method: "POST",
@@ -49,23 +42,18 @@ export async function sendLikeToTwitter(
     throw new Error(`Like action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseJson = await response.json()
+  const responseJson = (await response.json()) as { errors: { message: string }[] }
   if (responseJson.errors && responseJson.errors.length > 0) {
     throw new Error(
-      `Like action failed with errors: ${responseJson.errors.map((e: any) => e.message).join(", ")}`
+      `Like action failed with errors: ${responseJson.errors.map((e: any) => e.message).join(", ")}`,
     )
   }
 
   logger.info(`Liked tweet ${tweetId}`)
 }
 
-export async function sendReplyToTwitter(
-  tweetId: string,
-  content: string,
-  client: TwitterClient
-) {
-  const url =
-    "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet"
+export async function sendReplyToTwitter(tweetId: string, content: string, client: TwitterClient) {
+  const url = "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet"
   const authenticatedFetch = await client.getAuthenticatedFetch()
 
   const variables = {
@@ -137,15 +125,13 @@ export async function sendReplyToTwitter(
     throw new Error(`Reply action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseData = await response.json()
+  const responseData = (await response.json()) as { errors: { message: string; code: number }[] }
   if (responseData.errors && responseData.errors.length > 0) {
     for (const error of responseData.errors) {
-      logger.error(
-        `Reply action failed with error (${error.code}) - ${error.message}`
-      )
+      logger.error(`Reply action failed with error (${error.code}) - ${error.message}`)
     }
     throw new Error(
-      `Reply action failed with errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`
+      `Reply action failed with errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`,
     )
   }
 
@@ -153,13 +139,9 @@ export async function sendReplyToTwitter(
   return responseData
 }
 
-export async function sendRepostToTwitter(
-  tweetId: string,
-  client: TwitterClient
-) {
+export async function sendRepostToTwitter(tweetId: string, client: TwitterClient) {
   const authenticatedFetch = await client.getAuthenticatedFetch()
-  const url =
-    "https://twitter.com/i/api/graphql/ojPdsZsimiJrUGLR1sjUtA/CreateRetweet"
+  const url = "https://twitter.com/i/api/graphql/ojPdsZsimiJrUGLR1sjUtA/CreateRetweet"
 
   const response = await authenticatedFetch(url, {
     method: "POST",
@@ -179,10 +161,10 @@ export async function sendRepostToTwitter(
     throw new Error(`Repost action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseJson = await response.json()
+  const responseJson = (await response.json()) as any
   if (responseJson.errors && responseJson.errors.length > 0) {
     throw new Error(
-      `Repost action failed with errors: ${responseJson.errors.map((e: any) => e.message).join(", ")}`
+      `Repost action failed with errors: ${responseJson.errors.map((e: any) => e.message).join(", ")}`,
     )
   }
 
@@ -193,14 +175,9 @@ export async function sendRepostToTwitter(
   logger.info(`Retweeted tweet ${tweetId}`)
 }
 
-export async function sendQuoteToTwitter(
-  tweetId: string,
-  content: string,
-  client: TwitterClient
-) {
+export async function sendQuoteToTwitter(tweetId: string, content: string, client: TwitterClient) {
   const authenticatedFetch = await client.getAuthenticatedFetch()
-  const url =
-    "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet"
+  const url = "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet"
 
   const variables = {
     tweet_text: content,
@@ -269,15 +246,13 @@ export async function sendQuoteToTwitter(
     throw new Error(`Quote action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseData = await response.json()
+  const responseData = (await response.json()) as { errors: { message: string; code: number }[] }
   if (responseData.errors && responseData.errors.length > 0) {
     for (const error of responseData.errors) {
-      logger.error(
-        `Quote action failed with error (${error.code}) - ${error.message}`
-      )
+      logger.error(`Quote action failed with error (${error.code}) - ${error.message}`)
     }
     throw new Error(
-      `Quote action failed with errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`
+      `Quote action failed with errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`,
     )
   }
 
@@ -289,7 +264,7 @@ export async function getTimelineFromTwitter(
   count: number,
   client: TwitterClient,
   timeline: "following" | "home",
-  cursor?: string | null
+  cursor?: string | null,
 ) {
   const variables = {
     count,
@@ -337,11 +312,11 @@ export async function getTimelineFromTwitter(
   let url: string
   if (timeline === "following") {
     url = `https://x.com/i/api/graphql/K0X1xbCZUjttdK8RazKAlw/HomeLatestTimeline?variables=${encodeURIComponent(
-      JSON.stringify(variables)
+      JSON.stringify(variables),
     )}&features=${encodeURIComponent(JSON.stringify(features))}`
   } else if (timeline === "home") {
     url = `https://x.com/i/api/graphql/HJFjzBgCs16TqxewQOeLNg/HomeTimeline?variables=${encodeURIComponent(
-      JSON.stringify(variables)
+      JSON.stringify(variables),
     )}&features=${encodeURIComponent(JSON.stringify(features))}`
   } else {
     throw new Error("Invalid timeline type")
@@ -356,18 +331,16 @@ export async function getTimelineFromTwitter(
 
   if (!response.ok) {
     const errorText = await response.text()
-    throw new Error(
-      `${timeline} timeline API error: ${response.status} - ${errorText}`
-    )
+    throw new Error(`${timeline} timeline API error: ${response.status} - ${errorText}`)
   }
 
-  const data = await response.json()
+  const data = (await response.json()) as { errors: { message: string; code: string }[] }
   if (data.errors && data.errors.length > 0) {
     for (const error of data.errors) {
       logger.error(`Timeline fetch error (${error.code}) - ${error.message}`)
     }
     throw new Error(
-      `Timeline fetch failed with errors: ${data.errors.map((e: any) => e.message).join(", ")}`
+      `Timeline fetch failed with errors: ${data.errors.map((e: any) => e.message).join(", ")}`,
     )
   }
 

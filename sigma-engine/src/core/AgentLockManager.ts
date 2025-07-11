@@ -1,13 +1,4 @@
-import {
-  db,
-  agentLocksTable,
-  agentCoordinationTable,
-  eq,
-  and,
-  lt,
-  sql,
-  inArray,
-} from "@squib/db"
+import { db, agentLocksTable, agentCoordinationTable, eq, and, lt, sql, inArray } from "@squib/db"
 import logger from "@squib/logger"
 import { getSupabase } from "../utils/getSupabase"
 import { v4 as uuidv4 } from "uuid"
@@ -35,16 +26,13 @@ export class AgentLockManager {
   private ownedLocks: Set<string> = new Set() // Track agent IDs we own
   private readonly HEARTBEAT_INTERVAL = CONFIG.lockManager.heartbeatInterval
   private readonly STALE_LOCK_THRESHOLD = CONFIG.lockManager.staleLockThreshold
-  private readonly LOCK_CLEANUP_INTERVAL =
-    CONFIG.lockManager.lockCleanupInterval
+  private readonly LOCK_CLEANUP_INTERVAL = CONFIG.lockManager.lockCleanupInterval
 
   constructor() {
     // Generate unique instance ID for this container/process
 
     this.instanceId = `instance_${uuidv4()}_${Date.now()}`
-    logger.info(
-      `AgentLockManager initialized with instanceId: ${this.instanceId}`
-    )
+    logger.info(`AgentLockManager initialized with instanceId: ${this.instanceId}`)
 
     this.startHeartbeat()
     this.startLockCleanup()
@@ -153,18 +141,16 @@ export class AgentLockManager {
    */
   async releaseLock(agentId: string): Promise<boolean> {
     try {
-      if (!this.ownedLocks.has(agentId)) {
-        logger.warn(
-          `Attempted to release lock for agent ${agentId} but we don't own it`
-        )
-        return false
+      if (process.env.NODE_ENV !== "development") {
+        if (!this.ownedLocks.has(agentId)) {
+          logger.warn(`Attempted to release lock for agent ${agentId} but we don't own it`)
+          return false
+        }
       }
 
       const existingLock = await this.getExistingLock(agentId)
       if (!existingLock || existingLock.instanceId !== this.instanceId) {
-        logger.warn(
-          `Cannot release lock for agent ${agentId} - not owned by this instance`
-        )
+        logger.warn(`Cannot release lock for agent ${agentId} - not owned by this instance`)
         return false
       }
 
@@ -180,8 +166,8 @@ export class AgentLockManager {
         .where(
           and(
             eq(agentLocksTable.agentId, agentId),
-            eq(agentLocksTable.instanceId, this.instanceId)
-          )
+            eq(agentLocksTable.instanceId, this.instanceId),
+          ),
         )
 
       // Update coordination table
@@ -240,9 +226,7 @@ export class AgentLockManager {
     logger.info(`Releasing all locks for instance ${this.instanceId}`)
 
     const ownedAgents = Array.from(this.ownedLocks)
-    const releasePromises = ownedAgents.map((agentId) =>
-      this.releaseLock(agentId)
-    )
+    const releasePromises = ownedAgents.map((agentId) => this.releaseLock(agentId))
 
     await Promise.allSettled(releasePromises)
 
@@ -279,8 +263,8 @@ export class AgentLockManager {
         .where(
           and(
             inArray(agentLocksTable.agentId, ownedAgents),
-            eq(agentLocksTable.instanceId, this.instanceId)
-          )
+            eq(agentLocksTable.instanceId, this.instanceId),
+          ),
         )
 
       // Update coordination table
@@ -290,8 +274,8 @@ export class AgentLockManager {
         .where(
           and(
             inArray(agentCoordinationTable.agentId, ownedAgents),
-            eq(agentCoordinationTable.ownerInstanceId, this.instanceId)
-          )
+            eq(agentCoordinationTable.ownerInstanceId, this.instanceId),
+          ),
         )
 
       logger.debug(`Sent heartbeat for ${ownedAgents.length} agents`)
@@ -330,7 +314,7 @@ export class AgentLockManager {
       for (const staleLock of staleLocks) {
         await this.forceReleaseLock(staleLock.agentId)
         logger.info(
-          `Cleaned up stale lock for agent ${staleLock.agentId} from instance ${staleLock.instanceId}`
+          `Cleaned up stale lock for agent ${staleLock.agentId} from instance ${staleLock.instanceId}`,
         )
       }
     } catch (error) {
@@ -344,9 +328,7 @@ export class AgentLockManager {
   private async forceReleaseLock(agentId: string): Promise<void> {
     try {
       // Remove from database
-      await db
-        .delete(agentLocksTable)
-        .where(eq(agentLocksTable.agentId, agentId))
+      await db.delete(agentLocksTable).where(eq(agentLocksTable.agentId, agentId))
 
       // Update coordination table
       await db
@@ -364,9 +346,7 @@ export class AgentLockManager {
   /**
    * Get existing lock info for an agent
    */
-  private async getExistingLock(
-    agentId: string
-  ): Promise<AgentLockInfo | null> {
+  private async getExistingLock(agentId: string): Promise<AgentLockInfo | null> {
     try {
       const lock = await db.query.agentLocksTable.findFirst({
         where: eq(agentLocksTable.agentId, agentId),
@@ -476,9 +456,7 @@ export class AgentLockManager {
     try {
       const allLocks = await db.query.agentLocksTable.findMany()
       const staleThreshold = new Date(Date.now() - this.STALE_LOCK_THRESHOLD)
-      const staleLocks = allLocks.filter(
-        (lock) => lock.lastHeartbeat < staleThreshold
-      )
+      const staleLocks = allLocks.filter((lock) => lock.lastHeartbeat < staleThreshold)
 
       return {
         instanceId: this.instanceId,

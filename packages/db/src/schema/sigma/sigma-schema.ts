@@ -55,16 +55,26 @@ export type BehaviorEnum = "auto" | "approval" | "disabled"
 
 // {
 //   "client": "twitter",
-//   "postBehavior": "approval",
-//   "replyBehavior": "approval",
-//   "repostBehavior": "approval",
-//   "quoteBehavior": "approval",
-//   "likeBehavior": "approval",
-//   "maxPostsPerWeek": 7,
-//   "maxRepliesPerWeek": 7,
-//   "maxRepostsPerWeek": 7,
-//   "maxQuotesPerWeek": 7,
-//   "maxLikesPerWeek": 7
+//   "likeBehavior": "auto",
+//   "postBehavior": "auto",
+//   "quoteBehavior": "auto",
+//   "replyBehavior": "auto",
+//   "repostBehavior": "auto",
+//   "maxLikesPerWeek": 2000,
+//   "maxPostsPerWeek": 2000,
+//   "maxQuotesPerWeek": 2000,
+//   "maxRepliesPerWeek": 2000,
+//   "maxRepostsPerWeek": 2000,
+//   "timelines": [
+//     {
+//       "name": "home",
+//       "enabled": true
+//     },
+//     {
+//       "name": "following",
+//       "enabled": true
+//     }
+//   ]
 // }
 
 type TimelineOption = {
@@ -132,22 +142,11 @@ export type MemoryFeedback = {
 export type MemoryContext = {
   id: string
   platform: "twitter" | "linkedin"
-  type:
-    | "thread"
-    | "conversation"
-    | "user_interaction"
-    | "post_chain"
-    | "topic"
-    | "event"
+  type: "thread" | "conversation" | "user_interaction" | "post_chain" | "topic" | "event"
   metadata?: Record<string, any>
 }
 
-export type MemoryType =
-  | "message"
-  | "post"
-  | "interaction"
-  | "knowledge"
-  | "system"
+export type MemoryType = "message" | "post" | "interaction" | "knowledge" | "system"
 
 export const agentsTable = agentSchema.table("agents", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
@@ -259,7 +258,7 @@ export const memoriesTable = agentSchema.table(
     index("memories_context_idx").on(table.contextId, table.contextType),
     index("memories_created_at_idx").on(table.createdAt),
     index("memories_importance_idx").on(table.importance),
-  ]
+  ],
 )
 
 export const memoriesRelations = relations(memoriesTable, ({ one }) => ({
@@ -291,7 +290,7 @@ export const cacheTable = agentSchema.table(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (t) => [unique().on(t.agentId, t.key)]
+  (t) => [unique().on(t.agentId, t.key)],
 )
 
 // for user facing logs
@@ -366,12 +365,9 @@ export const agentCoordinationTable = agentSchema.table("agent_coordination", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
 
-export const agentCoordinationRelations = relations(
-  agentCoordinationTable,
-  ({ one }) => ({
-    agent: one(agentsTable, {
-      fields: [agentCoordinationTable.agentId],
-      references: [agentsTable.id],
-    }),
-  })
-)
+export const agentCoordinationRelations = relations(agentCoordinationTable, ({ one }) => ({
+  agent: one(agentsTable, {
+    fields: [agentCoordinationTable.agentId],
+    references: [agentsTable.id],
+  }),
+}))

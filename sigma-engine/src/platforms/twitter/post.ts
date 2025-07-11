@@ -9,15 +9,22 @@ import {
   TwitterSuccessData,
 } from "@squib/db"
 import fs from "fs"
-
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
 import callLLM from "@squib/llm"
-import { Character } from "../../core/SigmaRuntime"
+import { Character, SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
+import {
+  fetch as undiciFetch,
+  RequestInfo as UndiciRequestInfo,
+  RequestInit as UndiciRequestInit,
+  Response as UndiciResponse,
+  Headers as UndiciHeaders,
+} from "undici"
+import { TwitterClient } from "./client"
 
 const createInitialPost = false
 
@@ -28,26 +35,40 @@ type UserContentInput = {
   url?: string // For URLs
 }
 
+/**
+ * Twitter Post Client with Proxy Support
+ *
+ * This client handles Twitter posting operations with full proxy support.
+ * It follows the same patterns as TwitterAuthClient for consistency:
+ *
+ * 1. Uses shared createProxiedFetch utility for proxy support
+ * 2. Implements own authentication headers management
+ * 3. Provides getAuthenticatedFetch() method for external use
+ * 4. All Twitter API requests pass through the proxy layer
+ *
+ * The proxy configuration is passed through the constructor and used
+ * by the createProxiedFetch utility to create proxied fetch functions.
+ */
 export class TwitterPostClient {
   private postingInterval: NodeJS.Timeout | null = null
   private agentData: FullTwitterAgent
   private agentSettings: TwitterAgentSettings
   private credentials: TwitterCredentials
   private isPosting: boolean = false
+  private runtime: SigmaRuntime
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private proxyConfig: AgentProxyConfig
+  private bearerToken: string =
+    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
 
-  constructor(
-    agentData: FullTwitterAgent,
-    private twitterClient?: any,
-    proxyConfig?: AgentProxyConfig,
-  ) {
+  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.proxyConfig = proxyConfig || { enabled: false }
+    this.runtime = runtime
   }
 
   /**
@@ -65,6 +86,26 @@ export class TwitterPostClient {
       logger.error("Failed to initialize memory system:", error)
       // Continue without memory system as fallback
     }
+  }
+
+  /**
+   * Install authentication headers into a Headers object
+   * This method provides the same authentication as the auth client for posting
+   */
+  private async installAuthHeaders(headers: UndiciHeaders): Promise<void> {
+    // Set basic authentication headers
+    headers.set("authorization", `Bearer ${this.bearerToken}`)
+    headers.set(
+      "User-Agent",
+      "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36",
+    )
+    headers.set("x-twitter-auth-type", "OAuth2Client")
+    headers.set("x-twitter-active-user", "yes")
+    headers.set("x-twitter-client-language", "en")
+
+    // Note: For posting, we rely on the authentication state established by the auth client
+    // The post client doesn't manage its own cookies, but could be extended to do so if needed
+    logger.debug("Authentication headers installed for Twitter post request")
   }
 
   /**
@@ -412,12 +453,13 @@ Respond with both your post and your thought process. Think about what message y
         throw new Error("Twitter post content must be a string, other types are not supported yet")
       }
 
-      if (!this.twitterClient) {
-        throw new Error("Twitter client not available for posting")
-      }
+      // Prepare headers for authentication
+      const headers = new UndiciHeaders({
+        "content-type": "application/json",
+      })
 
-      // Get authenticated fetch function from the Twitter client
-      const authenticatedFetch = await this.twitterClient.getAuthenticatedFetch()
+      // Install authentication headers
+      await this.installAuthHeaders(headers)
 
       // Prepare the GraphQL request variables
       const variables = {
@@ -469,14 +511,18 @@ Respond with both your post and your thought process. Think about what message y
         responsive_web_twitter_article_tweet_consumption_enabled: false,
       }
 
+      const client = (await this.runtime.getPlatformClient()) as TwitterClient
+      if (!client) {
+        throw new Error("No client found")
+      }
+      const authenticatedFetch = await client.getAuthenticatedFetch()
+
       // Make the GraphQL request to create the tweet
       const response = await authenticatedFetch(
         "https://twitter.com/i/api/graphql/a1p9RWpkYKBjWv_I3WzS-A/CreateTweet",
         {
           method: "POST",
-          headers: {
-            "content-type": "application/json",
-          },
+          headers: headers as any,
           body: JSON.stringify({
             variables,
             features,
@@ -496,7 +542,7 @@ Respond with both your post and your thought process. Think about what message y
         throw new Error(`Twitter API error: ${response.status} - ${errorText}`)
       }
 
-      const responseData = await response.json()
+      const responseData = (await response.json()) as any
 
       if (responseData.errors && responseData.errors.length > 0) {
         for (const error of responseData.errors) {

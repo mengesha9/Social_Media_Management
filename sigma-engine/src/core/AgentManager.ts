@@ -469,14 +469,16 @@ export class AgentManager {
 
   async stopAgent(agentId: string): Promise<StopAgentResult> {
     try {
-      // Check if this instance owns the agent
-      if (!this.lockManager.isOwnedByThisInstance(agentId)) {
-        const owner = await this.lockManager.getAgentOwner(agentId)
-        return {
-          success: false,
-          error: owner
-            ? `Agent is owned by instance ${owner}, cannot stop from this instance`
-            : "Agent is not owned by this instance",
+      if (process.env.NODE_ENV !== "development") {
+        // Check if this instance owns the agent only in prod
+        if (!this.lockManager.isOwnedByThisInstance(agentId)) {
+          const owner = await this.lockManager.getAgentOwner(agentId)
+          return {
+            success: false,
+            error: owner
+              ? `Agent is owned by instance ${owner}, cannot stop from this instance`
+              : "Agent is not owned by this instance",
+          }
         }
       }
 

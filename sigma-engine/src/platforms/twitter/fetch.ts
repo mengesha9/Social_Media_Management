@@ -21,7 +21,6 @@ export class TwitterFetchClient {
   private runtime: SigmaRuntime
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
-  private proxyConfig: AgentProxyConfig
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -35,19 +34,14 @@ export class TwitterFetchClient {
   private isInRetryMode: boolean = false
   private retryCount: number = 0
 
-  private readonly FETCH_INTERVAL_MS = 30 * 60 * 1000 // 30 minutes
-  private readonly MAX_TWEETS_PER_FETCH = 50
+  private readonly FETCH_INTERVAL_MS = 5 * 60 * 1000 // 5 minutes
+  private readonly MAX_TWEETS_PER_FETCH = 25
 
-  constructor(
-    agentData: FullTwitterAgent,
-    runtime: SigmaRuntime,
-    proxyConfig?: AgentProxyConfig
-  ) {
+  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
-    this.proxyConfig = proxyConfig || { enabled: false }
   }
 
   async initialize(): Promise<void> {
@@ -58,9 +52,7 @@ export class TwitterFetchClient {
       // Load previously seen tweets from memory to avoid reprocessing
       await this.loadSeenTweetIds()
 
-      logger.info(
-        `TwitterFetchClient initialized for agent ${this.agentData.id}`
-      )
+      logger.info(`TwitterFetchClient initialized for agent ${this.agentData.id}`)
     } catch (error) {
       logger.error("Failed to initialize TwitterFetchClient:", error)
       throw error
@@ -108,7 +100,7 @@ export class TwitterFetchClient {
       const timeSinceError = Date.now() - this.lastFetchError.getTime()
       if (timeSinceError < CONFIG.twitter.fetchRetryDelay) {
         logger.debug(
-          `Still in cooldown period, ${Math.round((CONFIG.twitter.fetchRetryDelay - timeSinceError) / 1000)}s remaining`
+          `Still in cooldown period, ${Math.round((CONFIG.twitter.fetchRetryDelay - timeSinceError) / 1000)}s remaining`,
         )
         return
       }
@@ -146,12 +138,10 @@ export class TwitterFetchClient {
         const results = await Promise.allSettled(promises)
 
         // Check if any fetch failed
-        const failures = results.filter(
-          (result) => result.status === "rejected"
-        )
+        const failures = results.filter((result) => result.status === "rejected")
         if (failures.length > 0) {
           throw new Error(
-            `${failures.length} timeline fetch(es) failed: ${failures.map((f) => (f as PromiseRejectedResult).reason.message).join(", ")}`
+            `${failures.length} timeline fetch(es) failed: ${failures.map((f) => (f as PromiseRejectedResult).reason.message).join(", ")}`,
           )
         }
       }
@@ -166,13 +156,13 @@ export class TwitterFetchClient {
 
     if (this.retryCount <= CONFIG.twitter.maxFetchRetries) {
       logger.info(
-        `Retrying fetch after cooldown period (${CONFIG.twitter.fetchRetryDelay / 1000}s)`
+        `Retrying fetch after cooldown period (${CONFIG.twitter.fetchRetryDelay / 1000}s)`,
       )
       this.lastFetchError = new Date()
       this.isInRetryMode = true
     } else {
       logger.error(
-        `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded, will try again on next interval`
+        `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded, will try again on next interval`,
       )
       this.lastFetchError = new Date()
       this.isInRetryMode = false
@@ -187,16 +177,14 @@ export class TwitterFetchClient {
       this.MAX_TWEETS_PER_FETCH,
       this.runtime.getPlatformClient() as TwitterClient,
       "home",
-      this.homeCursor
+      this.homeCursor,
     )
 
     const parsedResponse = this.parseTimelineResponse(response)
 
     await this.processTimelineResponse(parsedResponse, "home")
 
-    logger.info(
-      `Fetched ${parsedResponse.tweets.length} tweets from home timeline`
-    )
+    logger.info(`Fetched ${parsedResponse.tweets.length} tweets from home timeline`)
   }
 
   private async fetchFollowingTimeline(): Promise<void> {
@@ -206,20 +194,18 @@ export class TwitterFetchClient {
       this.MAX_TWEETS_PER_FETCH,
       this.runtime.getPlatformClient() as TwitterClient,
       "following",
-      this.followingCursor
+      this.followingCursor,
     )
 
     const parsedResponse = this.parseTimelineResponse(response)
 
     await this.processTimelineResponse(parsedResponse, "following")
 
-    logger.info(
-      `Fetched ${parsedResponse.tweets.length} tweets from following timeline`
-    )
+    logger.info(`Fetched ${parsedResponse.tweets.length} tweets from following timeline`)
   }
 
   private parseTimelineResponse(
-    data: HomeTimelineApiResponse | FollowingTimelineApiResponse
+    data: HomeTimelineApiResponse | FollowingTimelineApiResponse,
   ): TimelineResponse {
     const instructions = data?.data?.home?.home_timeline_urt?.instructions
     if (!instructions) {
@@ -253,9 +239,7 @@ export class TwitterFetchClient {
           }
         }
         if (duplicateTweetCount > 0) {
-          logger.info(
-            `Skipped ${duplicateTweetCount} duplicate tweets in most recent instruction`
-          )
+          logger.info(`Skipped ${duplicateTweetCount} duplicate tweets in most recent instruction`)
         }
       }
     }
@@ -279,8 +263,7 @@ export class TwitterFetchClient {
             username: m.screen_name,
             name: m.name,
           })) || [],
-        urls:
-          legacy.entities?.urls?.map((u: any) => u.expanded_url || u.url) || [],
+        urls: legacy.entities?.urls?.map((u: any) => u.expanded_url || u.url) || [],
         photos: [],
         videos: [],
         thread: [],
@@ -297,12 +280,8 @@ export class TwitterFetchClient {
         isQuoted: !!legacy.quoted_status_id_str,
         quotedStatusId: legacy.quoted_status_id_str,
         permanentUrl: `https://twitter.com/${result.core?.user_results?.result?.legacy?.screen_name}/status/${legacy.id_str}`,
-        timestamp: legacy.created_at
-          ? new Date(legacy.created_at).getTime()
-          : Date.now(),
-        timeParsed: legacy.created_at
-          ? new Date(legacy.created_at)
-          : new Date(),
+        timestamp: legacy.created_at ? new Date(legacy.created_at).getTime() : Date.now(),
+        timeParsed: legacy.created_at ? new Date(legacy.created_at) : new Date(),
         poll: null,
       }
 
@@ -334,7 +313,7 @@ export class TwitterFetchClient {
 
   private async processTimelineResponse(
     response: TimelineResponse,
-    timelineType: "home" | "following"
+    timelineType: "home" | "following",
   ): Promise<void> {
     if (response.tweets.length === 0) {
       return
@@ -363,7 +342,7 @@ export class TwitterFetchClient {
 
   private async storeTweetInMemory(
     tweet: Tweet,
-    timelineType: "home" | "following"
+    timelineType: "home" | "following",
   ): Promise<void> {
     if (!this.memoryAdapter || !tweet.id) return
 
@@ -411,9 +390,7 @@ export class TwitterFetchClient {
         },
       })
 
-      logger.debug(
-        `Stored tweet ${tweet.id} from ${timelineType} timeline in memory`
-      )
+      logger.debug(`Stored tweet ${tweet.id} from ${timelineType} timeline in memory`)
     } catch (error) {
       logger.error(`Failed to store tweet ${tweet.id} in memory:`, error)
     }
@@ -423,21 +400,18 @@ export class TwitterFetchClient {
     let importance = 1.0
 
     // Boost based on engagement
-    const totalEngagement =
-      (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0)
-    if (totalEngagement > 100) importance += 0.5
-    if (totalEngagement > 1000) importance += 0.5
-    if (totalEngagement > 10000) importance += 0.5
+    const totalEngagement = (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0)
+    if (totalEngagement > 100) importance += 0.25
+    if (totalEngagement > 1000) importance += 0.25
+    if (totalEngagement > 10000) importance += 0.25
 
     // Boost mentions and replies to the agent
     if (tweet.mentions.some((m) => m.username === this.credentials.username)) {
-      importance += 1.0
+      importance += 1.25
     }
 
     // Boost recent tweets
-    const ageInHours = tweet.timestamp
-      ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60)
-      : 0
+    const ageInHours = tweet.timestamp ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60) : 0
     if (ageInHours < 1) importance += 0.3
     else if (ageInHours < 6) importance += 0.2
     else if (ageInHours < 24) importance += 0.1
@@ -454,9 +428,7 @@ export class TwitterFetchClient {
 
       if (cachedIds && Array.isArray(cachedIds)) {
         this.seenTweetIds = new Set(cachedIds)
-        logger.debug(
-          `Loaded ${this.seenTweetIds.size} seen tweet IDs from cache`
-        )
+        logger.debug(`Loaded ${this.seenTweetIds.size} seen tweet IDs from cache`)
       }
     } catch (error) {
       logger.warn("Failed to load seen tweet IDs from cache:", error)
