@@ -175,6 +175,7 @@ func main() {
 				return
 			}
 
+			log.Printf("Sigma engine url: %s", sigmaApiUrl)
 			req, err := http.NewRequest("GET", sigmaApiUrl+"/health", nil)
 			if err != nil {
 				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
@@ -214,6 +215,7 @@ func main() {
 				return
 			}
 
+			log.Printf("Express API url: %s", expressApiUrl)
 			req, err := http.NewRequest("GET", expressApiUrl+"/health", nil)
 			if err != nil {
 				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
