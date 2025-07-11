@@ -60,11 +60,11 @@ export type BehaviorEnum = "auto" | "approval" | "disabled"
 //   "quoteBehavior": "auto",
 //   "replyBehavior": "auto",
 //   "repostBehavior": "auto",
-//   "maxLikesPerWeek": 2000,
-//   "maxPostsPerWeek": 2000,
-//   "maxQuotesPerWeek": 2000,
-//   "maxRepliesPerWeek": 2000,
-//   "maxRepostsPerWeek": 2000,
+//   "maxLikesPerWeek": 700,
+//   "maxPostsPerWeek": 700,
+//   "maxQuotesPerWeek": 700,
+//   "maxRepliesPerWeek": 700,
+//   "maxRepostsPerWeek": 700,
 //   "timelines": [
 //     {
 //       "name": "home",
