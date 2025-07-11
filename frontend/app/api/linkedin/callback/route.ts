@@ -9,10 +9,7 @@ export async function GET(req: NextRequest) {
   const code = url.searchParams.get("code")
 
   if (!code) {
-    return NextResponse.json(
-      { error: "Authorization code not found." },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "Authorization code not found." }, { status: 400 })
   }
 
   try {
@@ -25,21 +22,15 @@ export async function GET(req: NextRequest) {
       client_secret: process.env.LINKEDIN_CLIENT_SECRET!,
     })
 
-    const tokenResponse = await fetch(
-      "https://www.linkedin.com/oauth/v2/accessToken",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: tokenParams.toString(),
-      }
-    )
+    const tokenResponse = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: tokenParams.toString(),
+    })
 
     if (!tokenResponse.ok) {
       const errorBody = await tokenResponse.json()
-      console.error(
-        "[api/linkedin/callback] Failed to get token: ",
-        JSON.stringify(errorBody)
-      )
+      console.error("[api/linkedin/callback] Failed to get token: ", JSON.stringify(errorBody))
       return NextResponse.json(errorBody, { status: 500 })
     }
 
@@ -54,47 +45,36 @@ export async function GET(req: NextRequest) {
         !scope ? "scope" : "",
         !token_type ? "token_type" : "",
         !expires_in ? "expires_in" : "",
-        !id_token ? "id_token" : ""
+        !id_token ? "id_token" : "",
       )
       return NextResponse.json(
         { error: "Missing required tokens from LinkedIn API" },
-        { status: 500 }
+        { status: 500 },
       )
     }
 
     // Get user profile from LinkedIn
-    const userProfileResponse = await fetch(
-      "https://api.linkedin.com/v2/userinfo",
-      {
-        headers: { Authorization: `Bearer ${access_token}` },
-      }
-    )
+    const userProfileResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
+      headers: { Authorization: `Bearer ${access_token}` },
+    })
     const profile = await userProfileResponse.json()
 
     // add this data to the linkedin credentials table for the user
 
     const { data: dbUser, error: userError } = await getUserInfo()
     if (userError || !dbUser) {
-      return NextResponse.json(
-        { error: "Failed to get user info" },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
     }
 
-    let existingLinkedinCredentials:
-      | InferSelectModel<typeof credentialsTable>
-      | undefined = undefined
-    if (dbUser.sigmaCredentials) {
-      existingLinkedinCredentials = dbUser.sigmaCredentials.find(
-        (cred) => cred.client === "linkedin"
-      )
+    let existingLinkedinCredentials: InferSelectModel<typeof credentialsTable> | undefined =
+      undefined
+    if (dbUser.credentials) {
+      existingLinkedinCredentials = dbUser.credentials.find((cred) => cred.client === "linkedin")
     }
 
     const encryptedAccessToken = encryptToken(access_token)
     if (!encryptedAccessToken) {
-      console.error(
-        "[api/linkedin/callback] Encryption failed for access token"
-      )
+      console.error("[api/linkedin/callback] Encryption failed for access token")
       return NextResponse.json({ error: "Encryption failed" }, { status: 500 })
     }
 
@@ -133,9 +113,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard/overview", req.url))
   } catch (error) {
     console.error("Authentication failed:", error)
-    return NextResponse.json(
-      { error: "Authentication failed" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Authentication failed" }, { status: 500 })
   }
 }

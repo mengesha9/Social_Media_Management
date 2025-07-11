@@ -5,10 +5,7 @@ import {
   feedbackReplySchema,
   fullFeedbackSchema,
 } from "@/schemas/onboarding/feedback-schemas"
-import {
-  UserInfoWithOnboarding,
-  UserInfoWithPostFeedbackDisplay,
-} from "@/types/user"
+import { UserInfo, UserInfoWithOnboarding, UserInfoWithPostFeedbackDisplay } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import React, { createContext, useContext, useState, useEffect } from "react"
 import z from "zod"
@@ -25,7 +22,7 @@ const FeedbackContext = createContext<{
   handleItemStateChange: (
     approvalState: boolean | null,
     feedback: string | null,
-    id: string
+    id: string,
   ) => void
   user: UserInfoWithOnboarding
   refinementCount: number
@@ -55,21 +52,15 @@ export function FeedbackProvider({
   user,
   children,
 }: {
-  user: UserInfoWithPostFeedbackDisplay
+  user: UserInfo<{ withOnboarding: true; withPostFeedbackDisplay: true }>
   children: React.ReactNode
 }) {
-  const [fullFeedbackState, setFullFeedbackState] = useState<
-    z.infer<typeof fullFeedbackSchema>
-  >([])
+  const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
-  const [isRefining, setIsRefining] = useState(
-    user.onboarding.generationStatus === "refining"
-  )
-  const [refinementCount, setRefinementCount] = useState(
-    user.onboarding.refinementCount
-  )
+  const [isRefining, setIsRefining] = useState(user.onboarding.generationStatus === "refining")
+  const [refinementCount, setRefinementCount] = useState(user.onboarding.refinementCount)
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -80,18 +71,14 @@ export function FeedbackProvider({
       const storedData = localStorage.getItem("feedback-form-data")
       if (storedData) {
         try {
-          const parsedData = fullFeedbackSchema.safeParse(
-            JSON.parse(storedData)
-          )
+          const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
           if (parsedData.success) {
             // check if we have new values
             if (user.postFeedbackDisplay.length > 0) {
               // check if any of the ids have changed
               const newIds = user.postFeedbackDisplay.map((post) => post.id)
               const oldIds = parsedData.data.map((post) => post.id)
-              const idsChanged = !newIds.every(
-                (id, index) => id === oldIds[index]
-              )
+              const idsChanged = !newIds.every((id, index) => id === oldIds[index])
               if (idsChanged) {
                 // remove the old values from localstorage
                 localStorage.removeItem("feedback-form-data")
@@ -169,7 +156,7 @@ export function FeedbackProvider({
       setFormStep(step)
       setIsAnimatingStepChange(false)
       const stepName = Object.keys(stepMap).find(
-        (key) => stepMap[key as keyof typeof stepMap] === step
+        (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
         router.push(`/onboarding/curation/feedback?step=${stepName}`)
@@ -180,7 +167,7 @@ export function FeedbackProvider({
   const handleItemStateChange = (
     approvalState: boolean | null,
     feedback: string | null,
-    id: string
+    id: string,
   ) => {
     const newState = fullFeedbackState.map((item) => {
       if (item.id === id) {

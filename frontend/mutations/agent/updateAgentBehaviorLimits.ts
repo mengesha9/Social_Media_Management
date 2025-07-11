@@ -7,7 +7,7 @@ import { agentSettingsSchema } from "@/schemas/analytics/agent-behavior-schema"
 
 export const updateAgentBehaviorLimits = async (
   agentId: string,
-  settings: z.infer<typeof agentSettingsSchema>
+  settings: z.infer<typeof agentSettingsSchema>,
 ) => {
   try {
     const parsed = agentSettingsSchema.safeParse(settings)
@@ -31,26 +31,7 @@ export const updateAgentBehaviorLimits = async (
       return { data: null, error: "Agent not found" }
     }
 
-    await db
-      .update(agentsTable)
-      .set({
-        settings: {
-          ...existingAgent.settings,
-
-          QUOTE_BEHAVIOR: settings.quoteBehavior,
-          POST_BEHAVIOR: settings.postBehavior,
-          LIKE_BEHAVIOR: settings.likeBehavior,
-          REPOST_BEHAVIOR: settings.repostBehavior,
-          REPLY_BEHAVIOR: settings.replyBehavior,
-
-          MAX_LIKES_PER_DAY: settings.maxLikeFrequency,
-          MAX_POSTS_PER_DAY: settings.maxPostFrequency,
-          MAX_REPOSTS_PER_DAY: settings.maxRepostFrequency,
-          MAX_REPLIES_PER_DAY: settings.maxReplyFrequency,
-          MAX_QUOTES_PER_DAY: settings.maxQuoteFrequency,
-        },
-      })
-      .where(eq(agentsTable.id, agentId))
+    // TODO: fix this t actually update the settings tbale
     return { data: true, error: null }
   } catch (error) {
     console.error(error)

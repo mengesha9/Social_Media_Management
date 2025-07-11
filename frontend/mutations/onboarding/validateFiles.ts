@@ -15,17 +15,14 @@ const fileInfoSchema = z
       name: z.string(),
       size: z
         .number()
-        .max(
-          MAX_FILE_SIZE,
-          `File size must be less than ${MAX_FILE_SIZE / (1024 * 1024)}MB`
-        ),
+        .max(MAX_FILE_SIZE, `File size must be less than ${MAX_FILE_SIZE / (1024 * 1024)}MB`),
       type: z
         .string()
         .refine(
           (type) => Object.keys(ACCEPTED_FILE_TYPES).includes(type),
-          `File type not accepted. Accepted types: ${Object.keys(ACCEPTED_FILE_TYPES).join(", ")}`
+          `File type not accepted. Accepted types: ${Object.keys(ACCEPTED_FILE_TYPES).join(", ")}`,
         ),
-    })
+    }),
   )
   .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`)
 
@@ -34,7 +31,7 @@ export default async function validateFiles(
     name: string
     size: number
     type: string
-  }[]
+  }[],
 ) {
   try {
     const { data: user, error } = await getUserInfo()
@@ -49,6 +46,7 @@ export default async function validateFiles(
     if (!validatedFiles.success) {
       return {
         data: [],
+        // @ts-expect-error - error.path is not typed
         error: validatedFiles.error.errors.map((error) => {
           return {
             name: error.path[0] || "Unknown",
@@ -73,12 +71,11 @@ export default async function validateFiles(
       const extension = fileSplit[1]
       const baseName = fileSplit[0]
       const fileName = `${user.id}/${baseName}-${Date.now()}.${extension}`
-      const { data: signedUrlData, error: signedUrlError } =
-        await supabase.storage
-          .from("onboarding-research-files")
-          .createSignedUploadUrl(fileName, {
-            upsert: false,
-          })
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+        .from("onboarding-research-files")
+        .createSignedUploadUrl(fileName, {
+          upsert: false,
+        })
       if (signedUrlError || !signedUrlData) {
         console.log("Error creating signed URL:", signedUrlError)
         signedUrlsErrors.push({

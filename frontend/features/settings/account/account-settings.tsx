@@ -74,7 +74,8 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   const onDelete = async () => {
     try {
       setIsDeleteAccountLoading(true)
-      if (agentStatus.length > 0) {
+      const runningAgents = agentStatus?.filter((agent) => agent.status === "running") || []
+      if (runningAgents.length > 0) {
         toast({
           title: "Error",
           description: "You have agents that are still running.",
@@ -183,7 +184,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
           Privacy Policy
         </a>
         <AlertDialog>
-          {agentStatus.length > 0 ? (
+          {agentStatus?.length && agentStatus.length > 0 ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <div>

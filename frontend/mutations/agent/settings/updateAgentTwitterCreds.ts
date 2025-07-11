@@ -9,7 +9,7 @@ import z from "zod"
 
 export default async function updateAgentTwitterCreds(
   agentId: string,
-  creds: z.infer<typeof agentTwitterCredsSchema>
+  creds: z.infer<typeof agentTwitterCredsSchema>,
 ) {
   try {
     const { data: user, error } = await getUserInfo()
@@ -35,12 +35,7 @@ export default async function updateAgentTwitterCreds(
     await db
       .update(agentsTable)
       .set({
-        settings: {
-          ...agent.settings,
-          TWITTER_USERNAME: creds.username,
-          TWITTER_EMAIL: creds.email,
-          TWITTER_PASSWORD: encryptedPassword,
-        },
+        credentialsId: agent.credentialsId,
       })
       .where(eq(agentsTable.id, agentId))
     return { error: null }

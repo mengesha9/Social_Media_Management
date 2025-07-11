@@ -10,27 +10,18 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
 import { toast } from "@/utils/toast"
-import { actionsTable, InferSelectModel } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterPostData } from "@squib/db"
 import { format } from "date-fns"
 import { BotIcon, CalendarIcon, SquarePenIcon, ZapIcon } from "lucide-react"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import React, { useRef, useState } from "react"
-import { Textarea } from "@/components/ui/textarea"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 
@@ -47,13 +38,13 @@ export default function FeedItemFooter({
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
 
+  const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
+  const actionData = action.data as TwitterPostData
+
   const handleReject = async () => {
     setIsLoading(true)
     try {
-      const { error } = await rejectAgentAction(
-        action.id,
-        rejectionRef.current?.value || undefined
-      )
+      const { error } = await rejectAgentAction(action.id, rejectionRef.current?.value || undefined)
       if (error) {
         throw new Error(error)
       }
@@ -79,7 +70,7 @@ export default function FeedItemFooter({
     }
   }
 
-  if (!agentStatus.includes(action.agentId)) {
+  if (status === "starting" || status === "stopped") {
     return (
       <div className="flex gap-2">
         <Tooltip>
@@ -91,10 +82,7 @@ export default function FeedItemFooter({
             </div>
           </TooltipTrigger>
           <TooltipContent variant="outline">
-            <p>
-              This agent is not running. Please start the agent to approve
-              actions.
-            </p>
+            <p>This agent is not running. Please start the agent to approve actions.</p>
           </TooltipContent>
         </Tooltip>
         <Tooltip>
@@ -106,15 +94,10 @@ export default function FeedItemFooter({
             </div>
           </TooltipTrigger>
           <TooltipContent variant="outline">
-            <p>
-              This agent is not running. Please start the agent to reject
-              actions.
-            </p>
+            <p>This agent is not running. Please start the agent to reject actions.</p>
           </TooltipContent>
         </Tooltip>
-        {(action.type === "post" ||
-          action.type === "reply" ||
-          action.type === "quote") && (
+        {(action.type === "post" || action.type === "reply" || action.type === "quote") && (
           <Tooltip>
             <TooltipTrigger asChild>
               <div>
@@ -124,10 +107,7 @@ export default function FeedItemFooter({
               </div>
             </TooltipTrigger>
             <TooltipContent variant="outline">
-              <p>
-                This agent is not running. Please start the agent to edit
-                actions.
-              </p>
+              <p>This agent is not running. Please start the agent to edit actions.</p>
             </TooltipContent>
           </Tooltip>
         )}
@@ -149,12 +129,7 @@ export default function FeedItemFooter({
         )}
         <div className="flex gap-2">
           {isRejecting ? (
-            <Button
-              variant="destructive"
-              loading={isLoading}
-              onClick={handleReject}
-              size="sm"
-            >
+            <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
               Reject
             </Button>
           ) : (
@@ -185,9 +160,7 @@ export default function FeedItemFooter({
           </Button>
           {isRejecting
             ? null
-            : (action.type === "post" ||
-                action.type === "reply" ||
-                action.type === "quote") && (
+            : (action.type === "post" || action.type === "reply" || action.type === "quote") && (
                 <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                   <DialogTrigger asChild>
                     <Button variant="ghost" size="icon-sm">
@@ -197,12 +170,12 @@ export default function FeedItemFooter({
                   <DialogContent className="max-w-2xl!">
                     <EditPostDialog
                       defaultValue={
-                        action.type === "post"
-                          ? (action.data.postContent ?? "")
-                          : action.type === "reply"
-                            ? (action.data.replyContent ?? "")
-                            : action.type === "quote"
-                              ? (action.data.quoteContent ?? "")
+                        actionData.type === "post"
+                          ? (actionData.content.text ?? "")
+                          : actionData.type === "reply"
+                            ? (actionData.content.text ?? "")
+                            : actionData.type === "quote"
+                              ? (actionData.content.text ?? "")
                               : ""
                       }
                       actionId={action.id}
@@ -249,7 +222,12 @@ const EditPostDialog = ({
         const index = newActions.findIndex((a) => a.id === actionId)
         newActions[index] = {
           ...newActions[index],
-          data: { ...newActions[index].data, postContent: post },
+          data: {
+            ...newActions[index].data,
+            type: "post",
+            client: "twitter",
+            content: { type: "text", text: post },
+          },
         }
         return newActions
       })
@@ -309,9 +287,7 @@ const ApproveDialog = ({
   setIsLoading: (isLoading: boolean) => void
   setIsOpen: (isOpen: boolean) => void
 }) => {
-  const [scheduleMode, setScheduleMode] = useState<
-    "instant" | "auto" | "schedule"
-  >("auto")
+  const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
   const [error, setError] = useState<string | null>(null)
   const { setActions } = useAgentAnalytics()
 
@@ -328,24 +304,18 @@ const ApproveDialog = ({
         setError("Please select a date")
         return
       }
-      if (
-        scheduleMode === "schedule" &&
-        postDate < new Date(Date.now() + 5 * 60 * 1000)
-      ) {
+      if (scheduleMode === "schedule" && postDate < new Date(Date.now() + 5 * 60 * 1000)) {
         setError("Please select a date at least 5 minutes from now")
         return
       }
       setError(null)
 
-      const res = await fetchWithAuthClient(
-        AGENT_ACTION_APPROVE_URL(action.id),
-        {
-          method: "POST",
-          body: JSON.stringify({
-            time: scheduleMode === "schedule" ? postDate : scheduleMode,
-          }),
-        }
-      )
+      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
+        method: "POST",
+        body: JSON.stringify({
+          time: scheduleMode === "schedule" ? postDate : scheduleMode,
+        }),
+      })
       if (!res.ok) {
         throw new Error("Failed to approve action")
       }
@@ -380,11 +350,7 @@ const ApproveDialog = ({
   const handleDateSelect = (selectedDate: Date) => {
     setPostDate((prev) => {
       const d = new Date(prev)
-      d.setFullYear(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth(),
-        selectedDate.getDate()
-      )
+      d.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate())
       return d
     })
   }
@@ -463,17 +429,9 @@ const ApproveDialog = ({
             <PopoverContent className="w-auto p-0">
               <Calendar
                 mode="single"
-                selected={
-                  new Date(
-                    postDate.getFullYear(),
-                    postDate.getMonth(),
-                    postDate.getDate()
-                  )
-                }
+                selected={new Date(postDate.getFullYear(), postDate.getMonth(), postDate.getDate())}
                 onSelect={handleDateSelect}
-                disabled={(date) =>
-                  date < new Date(new Date().setHours(0, 0, 0, 0))
-                }
+                disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                 required
               />
             </PopoverContent>
@@ -482,9 +440,7 @@ const ApproveDialog = ({
             type="time"
             value={formatTime(postDate)}
             onChange={(e) => {
-              const [h, m] = e.target.value
-                .split(":")
-                .map((x) => parseInt(x, 10))
+              const [h, m] = e.target.value.split(":").map((x) => parseInt(x, 10))
               setPostDate((prev) => {
                 const d = new Date(prev)
                 d.setHours(h, m)

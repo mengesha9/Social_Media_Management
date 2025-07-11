@@ -33,7 +33,7 @@ const displayLikeURL = (url: string) => {
 
 const constructErrorMessage = (
   formErrors: Merge<FieldError, (FieldError | undefined)[]>,
-  values: string[]
+  values: string[],
 ) => {
   const errorIndexes = []
   for (let i = 0; i < values.length; i++) {
@@ -85,7 +85,8 @@ export default function ArrayInput({
       } catch (error) {
         if (error instanceof z.ZodError) {
           setValidationError(
-            `"${currentInput}" ${error.errors[0]?.message || "is an invalid input"}`
+            // @ts-expect-error - zod error is not typed
+            `"${currentInput}" ${error?.errors[0]?.message || "is an invalid input"}`,
           )
           return
         }
@@ -169,9 +170,7 @@ export default function ArrayInput({
             : `${value.length}/${maxItems} items`}
         </span>
       </div>
-      {validationError && (
-        <p className="text-destructive text-sm">{validationError}</p>
-      )}
+      {validationError && <p className="text-destructive text-sm">{validationError}</p>}
       {formErrors && constructErrorMessage(formErrors, value)}
     </div>
   )

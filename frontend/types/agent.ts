@@ -4,34 +4,46 @@ import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
   agentErrorsTable,
+  agentLogsTable,
+  agentSettingsTable,
   agentsTable,
+  credentialsTable,
   InferSelectModel,
 } from "@squib/db"
 
-export type AgentInfo = InferSelectModel<typeof agentsTable>
+type RawAgentInfo = InferSelectModel<typeof agentsTable>
+
+export type BaseAgentInfo = Omit<RawAgentInfo, "settings" | "credentials" | "logs">
+
+export interface AgentInfoParams {
+  withActions?: boolean
+  withSettings?: boolean
+  withCredentials?: boolean
+  withLogs?: boolean
+}
+
+export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
+  (T extends { withActions: true } ? { actions: InferSelectModel<typeof actionsTable>[] } : {}) &
+  (T extends { withSettings: true }
+    ? { settings: InferSelectModel<typeof agentSettingsTable> | null }
+    : {}) &
+  (T extends { withCredentials: true }
+    ? { credentials: InferSelectModel<typeof credentialsTable> | null }
+    : {}) &
+  (T extends { withLogs: true } ? { logs: InferSelectModel<typeof agentLogsTable>[] } : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 
 export type AgentErrorInfo = InferSelectModel<typeof agentErrorsTable>
 
-export type TopTweetsType = NonNullable<
-  Awaited<ReturnType<typeof getAgentTopTweets>>["data"]
->
+export type TopTweetsType = NonNullable<Awaited<ReturnType<typeof getAgentTopTweets>>["data"]>
 
-export type AgentMetricsType = NonNullable<
-  Awaited<ReturnType<typeof getAgentMetrics>>["data"]
->
+export type AgentMetricsType = NonNullable<Awaited<ReturnType<typeof getAgentMetrics>>["data"]>
 
 export type ActionType = "post" | "quote" | "reply" | "like" | "repost"
-export type ActionApprovalStates =
-  | "rejected"
-  | "pending"
-  | "scheduled"
-  | "approved"
+export type ActionApprovalStates = "rejected" | "pending" | "scheduled" | "approved"
 
-export type FullAgentInfo = NonNullable<
-  Awaited<ReturnType<typeof getAgentInfo>>["data"]
->
+export type FullAgentInfo = NonNullable<Awaited<ReturnType<typeof getAgentInfo>>["data"]>
 
 export type ActionMetadata = {
   postContent?: string

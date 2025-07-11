@@ -5,9 +5,15 @@ export const getAgentInfo = async (
   agentId: string,
   {
     withActions = false,
+    withSettings = false,
+    withCredentials = false,
+    withLogs = false,
   }: {
     withActions?: boolean
-  } = {}
+    withSettings?: boolean
+    withCredentials?: boolean
+    withLogs?: boolean
+  } = {},
 ) => {
   const { data, error } = await getUserInfo()
   if (error || !data) {
@@ -26,6 +32,9 @@ export const getAgentInfo = async (
             orderBy: desc(actionsTable.createdAt),
           }
         : undefined,
+      settings: withSettings ? true : undefined,
+      credentials: withCredentials ? true : undefined,
+      logs: withLogs ? true : undefined,
     },
   })
   if (!agent) {
