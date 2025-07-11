@@ -38,6 +38,7 @@ export class AgentManager {
     "bad_password",
     "no_credentials",
     "invalid_credentials_client_type",
+    "Agent is already running",
     "no_settings",
     "invalid_settings_client_type",
     "invalid_credentials",
@@ -573,6 +574,8 @@ export class AgentManager {
   }
 
   // when process is started, we check if agents were previously running when the process was shut off
+
+  // only perform health checks if the agents instance matches your instance
   async initialHealthCheck() {
     logger.info("Initializing agent manager - checking for agents that can be recovered")
 
@@ -669,6 +672,7 @@ export class AgentManager {
     }
   }
 
+  // only perform health checks if the agents instance matches your instance
   private async healthCheckAllAgents() {
     try {
       logger.debug("Running health check for all agents")
@@ -688,8 +692,9 @@ export class AgentManager {
 
       for (const dbAgent of dbRunningAgents) {
         const isActuallyRunning = this.agents.has(dbAgent.id)
+        const isOwnedByThisInstance = this.lockManager.isOwnedByThisInstance(dbAgent.id)
 
-        if (!isActuallyRunning) {
+        if (!isActuallyRunning && isOwnedByThisInstance) {
           logger.warn(
             `Health check: Agent ${dbAgent.id} (${dbAgent.name}) is marked as running but not found in active agents, attempting to restart`,
           )
