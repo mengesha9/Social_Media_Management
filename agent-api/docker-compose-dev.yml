@@ -19,8 +19,8 @@ services:
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
-      - EXPRESS_API_URL=${EXPRESS_URL_FOR_GO}
-      - SIGMA_URL=${SIGMA_URL_FOR_GO}
+      - EXPRESS_API_URL=http://express-api:8081
+      - SIGMA_URL=http://sigma-engine:3000
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
     deploy:
@@ -47,7 +47,7 @@ services:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     configs:
       - source: app-env
-  # target: /.env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -56,6 +56,7 @@ services:
 
   sigma-engine:
     image: magacek/staging-sigma-engine:latest
+    command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
       backend:
         aliases:
@@ -69,6 +70,7 @@ services:
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - SUPABASE_URL=${SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - NODE_ENV=${NODE_ENV}
       - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
@@ -95,14 +97,10 @@ services:
       placement:
         max_replicas_per_node: 2 # Allow 2 replicas on single node
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
+      disable: true
     configs:
       - source: app-env
-  # target: /.env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -167,7 +165,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
-  # target: /.env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -207,4 +205,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752204015
+    name: app-env-staging-1752211443
