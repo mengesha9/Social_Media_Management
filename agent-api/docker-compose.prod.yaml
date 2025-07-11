@@ -84,7 +84,7 @@ services:
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
-      replicas: 2 # Run on both nodes for redundancy
+      replicas: 1 # Run on both nodes for redundancy
       update_config:
         parallelism: 1
         delay: 10s
