@@ -12,12 +12,6 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY!
 const app = express()
 const port = 3000
 
-// log every request
-app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path} ${req.ip}`)
-  next()
-})
-
 // Health check endpoint
 app.get("/health", (req, res) => {
   res.json({
