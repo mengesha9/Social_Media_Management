@@ -31,11 +31,6 @@ func main() {
 		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
 	}
 
-	elizaApiUrl := os.Getenv("SIGMA_URL")
-	if elizaApiUrl == "" {
-		log.Fatalf("SIGMA_URL_FOR_GO is not set")
-	}
-
 	sigmaApiUrl := os.Getenv("SIGMA_URL")
 	if sigmaApiUrl == "" {
 		log.Fatalf("SIGMA_URL_FOR_GO is not set")
@@ -51,11 +46,6 @@ func main() {
 		log.Fatalf("EXPRESS_SECRET is not set")
 	}
 
-	elizaSecret := os.Getenv("ELIZA_SECRET")
-	if elizaSecret == "" {
-		log.Fatalf("ELIZA_SECRET is not set")
-	}
-
 	// Initialize and start the scheduler service
 	schedulerService := scheduler.NewScheduler(expressApiUrl, expressSecret)
 	schedulerService.Start()
@@ -63,9 +53,9 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	adminHandler := api.NewAdminHandler(elizaApiUrl)
+	adminHandler := api.NewAdminHandler(sigmaApiUrl)
 
-	elizaService := service.NewElizaService(sigmaSecret, elizaApiUrl, expressApiUrl, expressSecret)
+	elizaService := service.NewElizaService(sigmaSecret, sigmaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
 	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
