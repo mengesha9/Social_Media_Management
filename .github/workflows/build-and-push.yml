@@ -142,7 +142,9 @@ jobs:
       - name: Install and build workspace packages
         run: |
           echo "Installing workspace dependencies..."
-          pnpm install --frozen-lockfile
+          # Use --no-frozen-lockfile to handle platform-specific optionalDependencies
+          # This is safe in CI since we validate dependencies in the validate job
+          pnpm install --no-frozen-lockfile
           echo "Building workspace packages in correct order..."
           pnpm run build:packages
           echo "Workspace packages built successfully!"

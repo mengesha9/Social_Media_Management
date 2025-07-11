@@ -31,9 +31,11 @@ COPY --from=deps /app ./
 # Copy sigma-engine source code
 COPY sigma-engine/src ./sigma-engine/src/
 
-# Build the TypeScript application from the sigma-engine directory
-WORKDIR /app/sigma-engine
-RUN corepack enable pnpm && pnpm run build
+# Build workspace packages first from the root (proper workspace context)
+RUN corepack enable pnpm && pnpm run build:packages
+
+# Build sigma-engine last (depends on workspace packages)
+RUN corepack enable pnpm && pnpm --filter=sigma-engine run build
 
 # Production stage
 FROM base AS runner
