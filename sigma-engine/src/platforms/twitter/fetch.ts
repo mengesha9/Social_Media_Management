@@ -21,6 +21,7 @@ export class TwitterFetchClient {
   private runtime: SigmaRuntime
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
+  private periodicFetchEnabled: boolean = false
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -34,8 +35,8 @@ export class TwitterFetchClient {
   private isInRetryMode: boolean = false
   private retryCount: number = 0
 
-  private readonly FETCH_INTERVAL_MS = 5 * 60 * 1000 // 5 minutes
-  private readonly MAX_TWEETS_PER_FETCH = 25
+  private readonly FETCH_INTERVAL_MS = 10 * 60 * 1000 // 10 minutes
+  private readonly MAX_TWEETS_PER_FETCH = 20
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
@@ -72,13 +73,15 @@ export class TwitterFetchClient {
     await this.fetchTimelines()
 
     // Set up periodic fetching
-    this.fetchInterval = setInterval(async () => {
-      try {
-        await this.fetchTimelines()
-      } catch (error) {
-        logger.error("Error during scheduled timeline fetch:", error)
-      }
-    }, this.FETCH_INTERVAL_MS)
+    if (this.periodicFetchEnabled) {
+      this.fetchInterval = setInterval(async () => {
+        try {
+          await this.fetchTimelines()
+        } catch (error) {
+          logger.error("Error during scheduled timeline fetch:", error)
+        }
+      }, this.FETCH_INTERVAL_MS)
+    }
 
     logger.info("TwitterFetchClient started successfully")
   }

@@ -175,7 +175,17 @@ func main() {
 				return
 			}
 
-			r, err := http.Get(sigmaApiUrl + "/health")
+			req, err := http.NewRequest("GET", sigmaApiUrl+"/health", nil)
+			if err != nil {
+				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+			req.Header.Set("X-Sigma-Secret", sigmaSecret)
+
+			client := &http.Client{}
+			r, err := client.Do(req)
 			if err != nil {
 				log.Printf("sigma-engine not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++

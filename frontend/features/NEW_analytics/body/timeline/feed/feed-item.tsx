@@ -1,5 +1,5 @@
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, TwitterActionData, TwitterPostData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterActionData } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
 import {
   ClockIcon,

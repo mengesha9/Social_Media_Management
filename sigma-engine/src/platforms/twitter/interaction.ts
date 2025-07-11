@@ -103,7 +103,7 @@ export class TwitterInteractionClient {
     quote: null,
   }
 
-  private readonly EXECUTION_INTERVAL_MS = 30 * 1000 // 30 seconds
+  private readonly EXECUTION_INTERVAL_MS = 2 * 60 * 1000 // 2 minutes
   private readonly MAX_ACTIONS_PER_PROCESSING = 10
   private readonly QUEUE_MAX_SIZE = 100
 
@@ -785,7 +785,10 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   private async executeQueuedActions(): Promise<void> {
-    if (this.actionQueue.length === 0) return
+    if (this.actionQueue.length === 0) {
+      logger.info("No actions to execute, skipping execution")
+      return
+    }
 
     // Reset rate limits if needed
     this.resetRateLimitsIfNeeded()

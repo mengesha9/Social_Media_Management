@@ -83,7 +83,6 @@ export class TwitterAuthClient {
       return undiciFetch
     }
 
-    logger.info(`Creating proxied fetch with proxy url: ${proxyConfig.proxyUrl}`)
     const dispatcher = new ProxyAgent({
       uri: proxyConfig.proxyUrl,
       // requestTls: {
