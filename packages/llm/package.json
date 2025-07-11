@@ -6,7 +6,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc"
+    "build": "tsc && tsc-alias"
   },
   "files": [
     "dist"
@@ -18,5 +18,11 @@
     "openai": "^5.6.0",
     "together-ai": "^0.16.0",
     "zod": "^3.25.75"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.19",
+    "tsc-alias": "^1.8.16",
+    "tsx": "^4.19.3",
+    "typescript": "^5.3.3"
   }
 }
