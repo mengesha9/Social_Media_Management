@@ -54,13 +54,13 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
               <th></th>
               <th className="text-muted-foreground text-sm font-medium">
                 <div className="flex items-center gap-1">
-                  Per day
+                  Per week
                   <Tooltip>
                     <TooltipTrigger>
                       <InfoIcon className="size-3.5" />
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Posts are the main content that your agent will generate.</p>
+                      <p>The number of times your agent will perform this action per week.</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -73,7 +73,7 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
                       <InfoIcon className="size-3.5" />
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>How often your agent will perform this action.</p>
+                      <p>Roughly how often your agent will perform this action.</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -144,7 +144,6 @@ const getFrequencyEstimate = (value: number) => {
     return [7, 7, "days"]
   }
 }
-
 
 const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProps) => {
   const minPerWeek = Math.min(value - 1, Math.floor(value * 0.75))

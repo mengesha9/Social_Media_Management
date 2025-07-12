@@ -28,12 +28,12 @@ func main() {
 
 	expressApiUrl := os.Getenv("EXPRESS_API_URL")
 	if expressApiUrl == "" {
-		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
+		log.Fatalf("EXPRESS_API_URL is not set")
 	}
 
 	sigmaApiUrl := os.Getenv("SIGMA_URL")
 	if sigmaApiUrl == "" {
-		log.Fatalf("SIGMA_URL_FOR_GO is not set")
+		log.Fatalf("SIGMA_URL is not set")
 	}
 
 	sigmaSecret := os.Getenv("SIGMA_SECRET")

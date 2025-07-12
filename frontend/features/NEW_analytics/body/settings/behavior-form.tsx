@@ -264,7 +264,7 @@ const AgentSettingsItem = ({
             name={sliderName}
             render={({ field }) => (
               <FormItem className="mt-2">
-                <FormLabel>Max {sliderLabel} per day</FormLabel>
+                <FormLabel>Max {sliderLabel} per week</FormLabel>
                 <FormControl>
                   <Slider
                     min={1}

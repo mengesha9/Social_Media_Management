@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   manager:
-    image: magacek/prod-squib:latest
+    image: magacek/prod-squib:prod-20250712-9de4ca11
     ports:
       - "8080:8080" # Exposed to nodebalancer for health checks and user access
     networks:
@@ -58,7 +58,7 @@ services:
         max-file: "3"
 
   sigma-engine:
-    image: magacek/prod-sigma-engine:latest
+    image: magacek/prod-sigma-engine:prod-20250712-9de4ca11
     # Internal service - no ports exposed publicly
     command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
@@ -84,7 +84,7 @@ services:
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
-      replicas: 1 # Run on both nodes for redundancy
+      replicas: 1 # Run only on manager node
       update_config:
         parallelism: 1
         delay: 10s
@@ -103,9 +103,9 @@ services:
         reservations:
           cpus: "2"
           memory: 4G
-      # Ensure services are distributed across nodes
+      # Ensure sigma-engine only runs on manager node (prod-linode-1)
       placement:
-        max_replicas_per_node: 1
+        constraints: [node.role == manager]
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s
@@ -121,7 +121,7 @@ services:
         max-file: "3"
 
   express-api:
-    image: magacek/express-api:latest
+    image: magacek/express-api:prod-20250712-9de4ca11
     # Internal service - no ports exposed publicly
     networks:
       backend:
