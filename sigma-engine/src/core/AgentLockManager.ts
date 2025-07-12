@@ -407,6 +407,7 @@ export class AgentLockManager {
       const { data } = await this.supabase.rpc("pg_advisory_unlock", {
         key: this.hashLockKey(lockKey),
       })
+      logger.info(`Released advisory lock ${lockKey} with data:`, data)
 
       return data === true
     } catch (error) {
