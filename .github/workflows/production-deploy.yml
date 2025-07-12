@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "agent-api/**"
-      - "eliza-v2/**"
       - "express-api/**"
       - "sigma-engine/**"
       - ".github/workflows/production-deploy.yml"
@@ -127,6 +126,29 @@ jobs:
           cache-from: type=registry,ref=magacek/prod-squib:buildcache
           cache-to: type=registry,ref=magacek/prod-squib:buildcache,mode=max
 
+      # Setup pnpm for workspace dependencies
+      - name: Setup pnpm for workspace build
+        uses: pnpm/action-setup@v2
+        with:
+          version: latest
+
+      - name: Setup Node.js for workspace build
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      # Pre-build workspace packages to ensure proper module resolution
+      - name: Install and build workspace packages
+        run: |
+          echo "Installing workspace dependencies..."
+          # Use --no-frozen-lockfile to handle platform-specific optionalDependencies
+          # This is safe in CI since we validate dependencies in the validate job
+          pnpm install --no-frozen-lockfile
+          echo "Building workspace packages in correct order..."
+          pnpm run build:packages
+          echo "Workspace packages built successfully!"
+
       # Build and push Sigma Engine image
       - name: Build and push Sigma Engine image
         uses: docker/build-push-action@v5
@@ -142,23 +164,6 @@ jobs:
             magacek/prod-sigma-engine:${{ env.VERSION_TAG }}
           cache-from: type=registry,ref=magacek/prod-sigma-engine:buildcache
           cache-to: type=registry,ref=magacek/prod-sigma-engine:buildcache,mode=max
-
-      # Build and push Eliza-v2 image
-      - name: Build and push Eliza-v2 image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./eliza-v2/Dockerfile
-          push: true
-          platforms: linux/amd64
-          build-args: |
-            BUILD_TARGET=prod
-            NODE_OPTIONS="--max-old-space-size=8192"
-          tags: |
-            magacek/prod-eliza:latest
-            magacek/prod-eliza:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/prod-eliza:buildcache
-          cache-to: type=registry,ref=magacek/prod-eliza:buildcache,mode=max
 
       # Create version file for deployment
       - name: Create version file
@@ -228,7 +233,6 @@ jobs:
           sed -i "s/magacek\/express-api:latest/magacek\/express-api:$VERSION/g" ./docker-compose.yml.new
           sed -i "s/magacek\/prod-squib:latest/magacek\/prod-squib:$VERSION/g" ./docker-compose.yml.new
           sed -i "s/magacek\/prod-sigma-engine:latest/magacek\/prod-sigma-engine:$VERSION/g" ./docker-compose.yml.new
-          sed -i "s/magacek\/prod-eliza:latest/magacek\/prod-eliza:$VERSION/g" ./docker-compose.yml.new
 
           # Deploy to swarm using deploy.sh
           scp ./docker-compose.yml.new adminuser@172.234.215.64:~/app/deployment/docker-compose.yml

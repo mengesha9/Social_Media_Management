@@ -53,7 +53,10 @@ docker config create $TEMP_CONFIG_NAME .env
 
 # Update docker-compose.yml to use the new config
 echo "[$(date)] Updating docker-compose configuration..." | tee -a "$LOG_FILE"
-sed -i "s/name: app-env-staging$/name: $TEMP_CONFIG_NAME/" docker-compose.yml
+# Store the current config name for restoration later
+ORIGINAL_CONFIG_NAME=$(grep -A2 "app-env:" docker-compose.yml | grep "name:" | sed 's/.*name: //' | tr -d ' ')
+# Use a more specific sed to target only the configs section at the end
+sed -i '/^configs:/,$ s/name: app-env-staging.*/name: '"$TEMP_CONFIG_NAME"'/' docker-compose.yml
 
 # ————————————————————————————————
 # CLEANUP
@@ -184,7 +187,7 @@ echo "  - Visualizer: http://localhost:8090" | tee -a "$LOG_FILE"
 
 # Restore original docker-compose.yml
 echo "[$(date)] Restoring original docker-compose.yml..." | tee -a "$LOG_FILE"
-sed -i "s/name: $TEMP_CONFIG_NAME$/name: app-env-staging/" docker-compose.yml
+sed -i '/^configs:/,$ s/name: '"$TEMP_CONFIG_NAME"'.*/name: '"$ORIGINAL_CONFIG_NAME"'/' docker-compose.yml
 
 echo "[$(date)] Deployment completed!" | tee -a "$LOG_FILE"
 
