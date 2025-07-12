@@ -35,7 +35,7 @@ export default function AgentDangerZoneForm() {
     defaultValues: {
       username: credentials.username || "",
       email: credentials.email || "",
-      password: credentials.password || "",
+      password: "",
     },
   })
 

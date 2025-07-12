@@ -198,6 +198,10 @@ export class AgentLockManager {
    * Check if this instance owns a specific agent
    */
   isOwnedByThisInstance(agentId: string): boolean {
+    if (process.env.NODE_ENV === "development") {
+      return true
+    }
+
     return this.ownedLocks.has(agentId)
   }
 

@@ -112,6 +112,25 @@ func (h *ElizaHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (h *ElizaHandler) RestartAgent(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	err := h.elizaService.RestartAgent(agentID)
+	if err != nil {
+		fmt.Println("Failed to restart agent with eliza: ", err)
+		http.Error(w, "Failed to restart agent", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
 func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	actionID := vars["id"]

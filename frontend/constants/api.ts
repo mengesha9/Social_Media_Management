@@ -4,6 +4,8 @@ if (!GO_API_URL) {
   throw new Error("NEXT_PUBLIC_GO_API_URL is not set")
 }
 
+export const GO_RESTART_AGENT_URL = (agentId: string) => `${GO_API_URL}/sigma/restart/${agentId}`
+
 export const AGENT_API_STATUS_URL = `${GO_API_URL}/sigma/status`
 
 export const AGENT_ADMIN_STATUS_URL = `${GO_API_URL}/admin/agent-status`

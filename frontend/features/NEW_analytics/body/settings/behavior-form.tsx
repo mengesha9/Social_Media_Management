@@ -268,7 +268,7 @@ const AgentSettingsItem = ({
                 <FormControl>
                   <Slider
                     min={1}
-                    max={48}
+                    max={126}
                     step={1}
                     displayBoundaries
                     previewValues

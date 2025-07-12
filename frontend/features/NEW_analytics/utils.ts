@@ -57,8 +57,8 @@ export interface RealtimeErrorPayload {
 export const parseSupabasePayload = (payload: RealtimePayload) => {
   return {
     id: payload.new.id,
-    createdAt: new Date(new Date(payload.new.created_at + "Z").getTime() + 2000),
-    updatedAt: new Date(new Date(payload.new.updated_at + "Z").getTime() + 2000),
+    createdAt: new Date(new Date(payload.new.created_at + "Z").getTime() - 2000),
+    updatedAt: new Date(new Date(payload.new.updated_at + "Z").getTime() - 2000),
     type: payload.new.type,
     data: payload.new.data,
     client: payload.new.client,
@@ -66,7 +66,7 @@ export const parseSupabasePayload = (payload: RealtimePayload) => {
     status: payload.new.status,
     rejectionReason: payload.new.rejection_reason || null,
     postAt: payload.new.post_at
-      ? new Date(new Date(payload.new.post_at + "Z").getTime() + 2000)
+      ? new Date(new Date(payload.new.post_at + "Z").getTime() - 2000)
       : null,
   }
 }

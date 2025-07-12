@@ -13,6 +13,7 @@ import {
   Headers as UndiciHeaders,
   ProxyAgent,
 } from "undici"
+import { decryptPassword } from "@squib/encryption"
 
 interface TwitterCookie {
   key: string
@@ -283,17 +284,14 @@ export class TwitterAuthClient {
             )
             break
           case "LoginEnterPassword":
-            // const decryptedPassword = decryptPassword(this.credentials.password)
-            // if (!decryptedPassword) {
-            //   return {
-            //     success: false,
-            //     error: "Failed to decrypt password",
-            //   }
-            // }
-            flowResult = await this.handleEnterPassword(
-              flowResult.flowToken,
-              this.credentials.password,
-            )
+            const decryptedPassword = decryptPassword(this.credentials.password)
+            if (!decryptedPassword) {
+              return {
+                success: false,
+                error: "Failed to decrypt password",
+              }
+            }
+            flowResult = await this.handleEnterPassword(flowResult.flowToken, decryptedPassword)
             break
           case "AccountDuplicationCheck":
             flowResult = await this.handleAccountDuplicationCheck(flowResult.flowToken)

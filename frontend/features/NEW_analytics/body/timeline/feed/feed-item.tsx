@@ -212,7 +212,7 @@ function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTa
             {tweetData.userFollowers && (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
                 <UsersIcon className="size-3" />
-                {tweetData.userFollowers}
+                {formatNumber(tweetData.userFollowers)}
               </span>
             )}
           </div>
@@ -298,7 +298,7 @@ function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTa
               {tweetData.userFollowers && (
                 <span className="text-muted-foreground flex items-center gap-1 text-xs">
                   <UsersIcon className="size-3" />
-                  {tweetData.userFollowers}
+                  {formatNumber(tweetData.userFollowers)}
                 </span>
               )}
             </div>

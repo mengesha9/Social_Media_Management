@@ -146,6 +146,40 @@ func (s *ElizaService) StopAgent(agentID string) error {
 	return nil
 }
 
+func (s *ElizaService) RestartAgent(agentID string) error {
+	url := fmt.Sprintf("%s/agents/restart/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return err
+	}
+
+	var elizaRestartResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaRestartResponse)
+	if err != nil {
+		return err
+	}
+
+	if !elizaRestartResponse.Success {
+		return errors.New(elizaRestartResponse.Message)
+	}
+
+	return nil
+}
+
 func (s *ElizaService) ApproveAction(actionID string) error {
 	url := fmt.Sprintf("%s/actions/approve/%s", s.elizaApiUrl, actionID)
 	request, err := http.NewRequest("POST", url, nil)
