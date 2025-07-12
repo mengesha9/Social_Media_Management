@@ -63,6 +63,7 @@ export {
   or,
   asc,
   sql,
+  ne,
   cosineDistance,
   type InferSelectModel,
   type SQL,

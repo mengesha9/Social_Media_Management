@@ -2,6 +2,7 @@ import logger from "@squib/logger"
 import { TwitterClient } from "./client"
 import { Tweet } from "@squib/db"
 import { FollowingTimelineApiResponse, HomeTimelineApiResponse } from "./fetch-types"
+import fs from "fs"
 
 export function formatTweetForPrompt(tweet: Tweet) {
   if (!tweet.text) {
@@ -125,7 +126,10 @@ export async function sendReplyToTwitter(tweetId: string, content: string, clien
     throw new Error(`Reply action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseData = (await response.json()) as { errors: { message: string; code: number }[] }
+  const responseData = (await response.json()) as
+    | { errors: { message: string; code: number }[]; data: null }
+    | { errors: null; data: { create_tweet: { tweet_results: { result: { rest_id: string } } } } }
+
   if (responseData.errors && responseData.errors.length > 0) {
     for (const error of responseData.errors) {
       logger.error(`Reply action failed with error (${error.code}) - ${error.message}`)
@@ -246,7 +250,10 @@ export async function sendQuoteToTwitter(tweetId: string, content: string, clien
     throw new Error(`Quote action failed: ${response.status} - ${errorText}`)
   }
 
-  const responseData = (await response.json()) as { errors: { message: string; code: number }[] }
+  const responseData = (await response.json()) as
+    | { errors: { message: string; code: number }[]; data: null }
+    | { errors: null; data: { create_tweet: { tweet_results: { result: { rest_id: string } } } } }
+
   if (responseData.errors && responseData.errors.length > 0) {
     for (const error of responseData.errors) {
       logger.error(`Quote action failed with error (${error.code}) - ${error.message}`)

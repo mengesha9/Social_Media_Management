@@ -35,7 +35,7 @@ export class TwitterFetchClient {
   private isInRetryMode: boolean = false
   private retryCount: number = 0
 
-  private readonly FETCH_INTERVAL_MS = 10 * 60 * 1000 // 10 minutes
+  private readonly FETCH_INTERVAL_MS = 1 * 60 * 1000 // 10 minutes
   private readonly MAX_TWEETS_PER_FETCH = 20
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
@@ -272,6 +272,8 @@ export class TwitterFetchClient {
         thread: [],
         userId: legacy.user_id_str,
         username: result.core?.user_results?.result?.legacy?.screen_name,
+        userAvatar: result.core?.user_results?.result?.legacy?.profile_image_url_https,
+        userFollowers: result.core?.user_results?.result?.legacy?.followers_count,
         likes: legacy.favorite_count,
         retweets: legacy.retweet_count,
         replies: legacy.reply_count,

@@ -9,6 +9,8 @@ export type Tweet = {
   thread: Tweet[]
   userId?: string
   username?: string
+  userAvatar?: string
+  userFollowers?: number
   likes?: number
   retweets?: number
   replies?: number
@@ -62,7 +64,7 @@ export type TwitterPostContent =
 
 export type TwitterSuccessData = {
   tweetId: string
-  url: string
+  url?: string
   postedAt: Date
 }
 
@@ -76,22 +78,26 @@ export type TwitterReplyData = {
   type: "reply"
   content: string
   replyingTo: Tweet
+  posted?: TwitterSuccessData
 }
 
 export type TwitterQuoteData = {
   type: "quote"
   content: string
   quotedTweet: Tweet
+  posted?: TwitterSuccessData
 }
 
 export type TwitterLikeData = {
   type: "like"
   likedTweet: Tweet
+  posted?: TwitterSuccessData
 }
 
 export type TwitterRepostData = {
   type: "repost"
   repostedTweet: Tweet
+  posted?: TwitterSuccessData
 }
 
 export type TwitterActionData =

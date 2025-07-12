@@ -139,35 +139,47 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
 
     try {
       setStatus(agentId, "starting")
-      // supabase bs
+
+      // Set up the 2FA channel first
       channelRef.current = supabase
         .channel(`2fa-${agentId}`)
         .on("broadcast", { event: "sigma" }, onChannelMessage)
         .subscribe(async (status) => {
-          if (status !== "SUBSCRIBED") {
-            channelRef.current = null
+          if (status === "SUBSCRIBED") {
+            // Only make the API call once when successfully subscribed
+            try {
+              const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
+                method: "POST",
+              })
+              if (res.status !== 200) {
+                setStatus(agentId, "stopped")
+                toast({
+                  title: "Error starting agent",
+                  description: "Please try again later",
+                  variant: "destructive",
+                })
+                channelRef.current?.unsubscribe()
+                channelRef.current = null
+                return
+              }
+              setStatus(agentId, "running")
+              toast({
+                title: "Agent started",
+                description: "Agent started successfully",
+              })
+              channelRef.current?.unsubscribe()
+              channelRef.current = null
+            } catch (apiError) {
+              setStatus(agentId, "stopped")
+              toast({
+                title: "Error starting agent",
+                description: "Please try again later",
+                variant: "destructive",
+              })
+              channelRef.current?.unsubscribe()
+              channelRef.current = null
+            }
           }
-          const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
-            method: "POST",
-          })
-          if (res.status !== 200) {
-            setStatus(agentId, "stopped")
-            toast({
-              title: "Error starting agent",
-              description: "Please try again later",
-              variant: "destructive",
-            })
-            channelRef.current?.unsubscribe()
-            channelRef.current = null
-            return
-          }
-          setStatus(agentId, "running")
-          toast({
-            title: "Agent started",
-            description: "Agent started successfully",
-          })
-          channelRef.current?.unsubscribe()
-          channelRef.current = null
         })
     } catch (error) {
       setStatus(agentId, "stopped")

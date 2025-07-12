@@ -1,14 +1,17 @@
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, TwitterActionData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterActionData, TwitterCredentials } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
 import {
   ClockIcon,
+  ExternalLinkIcon,
   HeartIcon,
   Loader2Icon,
   MessageSquarePlusIcon,
   MessageSquareQuoteIcon,
   MessagesSquareIcon,
   RepeatIcon,
+  UserIcon,
+  UsersIcon,
   XCircle,
 } from "lucide-react"
 import React, { useEffect, useState } from "react"
@@ -17,6 +20,17 @@ import { AGENT_ACTION_CANCEL_URL } from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { Button } from "@/components/ui/button"
+import HoverArrow from "@/components/custom/hover-arrow"
+
+const formatNumber = (number: number) => {
+  if (number >= 1000000) {
+    return (number / 1000000).toFixed(1) + "M"
+  }
+  if (number >= 1000) {
+    return (number / 1000).toFixed(1) + "K"
+  }
+  return number.toLocaleString()
+}
 
 export default function FeedItem({ action }: { action: InferSelectModel<typeof actionsTable> }) {
   const { agentData } = useAgentAnalytics()
@@ -37,64 +51,7 @@ export default function FeedItem({ action }: { action: InferSelectModel<typeof a
       </div>
       <div className="flex flex-grow flex-col gap-2">
         <FeedItemHeader agentName={agentData.name} action={action} />
-        {actionData.type === "post" && (
-          <FeedItemContent
-            disabled={action.status === "rejected"}
-            post={{ content: actionData.content.text ?? "" }}
-          />
-        )}
-        {actionData.type === "quote" && (
-          <>
-            <FeedItemContent
-              disabled={action.status === "rejected"}
-              post={{
-                username: `@${actionData.quotedTweet?.username}`,
-                content: actionData.quotedTweet?.text ?? "",
-              }}
-            />
-            <p className="text-muted-foreground/80 text-sm">and say</p>
-            <FeedItemContent
-              disabled={action.status === "rejected"}
-              post={{ content: actionData.content ?? "" }}
-            />
-          </>
-        )}
-        {actionData.type === "reply" && (
-          <>
-            <FeedItemContent
-              disabled={action.status === "rejected"}
-              post={{
-                username: `@${actionData.replyingTo?.username}`,
-                content: actionData.replyingTo.text ?? "",
-              }}
-            />
-            <p className="text-muted-foreground/80 text-sm">with</p>
-            <FeedItemContent
-              disabled={action.status === "rejected"}
-              post={{
-                content: actionData.content ?? "",
-              }}
-            />
-          </>
-        )}
-        {actionData.type === "like" && (
-          <FeedItemContent
-            disabled={action.status === "rejected"}
-            post={{
-              username: `@${actionData.likedTweet.username}`,
-              content: actionData.likedTweet.text ?? "",
-            }}
-          />
-        )}
-        {actionData.type === "repost" && (
-          <FeedItemContent
-            disabled={action.status === "rejected"}
-            post={{
-              username: `@${actionData.repostedTweet.username}`,
-              content: actionData.repostedTweet.text ?? "",
-            }}
-          />
-        )}
+        <FeedItemContent action={action} />
         {action.status === "pending" && !action.rejectionReason && (
           <FeedItemFooter action={action} />
         )}
@@ -190,24 +147,251 @@ function FeedItemScheduled({ action }: { action: InferSelectModel<typeof actions
   )
 }
 
-function FeedItemContent({
-  post,
-  disabled = false,
-}: {
-  post: {
-    username?: string
-    content: string
+function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTable> }) {
+  const { agentData } = useAgentAnalytics()
+
+  // for now we type this for only twitter, will change when we add linkedin
+  const data = action.data as TwitterActionData
+
+  if (data.type === "post") {
+    return (
+      <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+        <a
+          href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+          target="_blank"
+          className="group/arrow flex w-fit items-center gap-2 text-sm"
+        >
+          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+            {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+              <UserIcon className="size-4" />
+            )}
+          </div>
+          <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+            {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+            <HoverArrow overrideGroupName />
+          </span>
+        </a>
+        <p className="w-full text-sm break-words whitespace-pre-wrap">{data.content.text}</p>
+        <a
+          href={
+            data.posted?.url ||
+            `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`
+          }
+          target="_blank"
+          className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+        >
+          View on X
+          <HoverArrow overrideGroupName />
+        </a>
+      </div>
+    )
   }
-  disabled?: boolean
-}) {
-  return (
-    <div
-      className={`bg-background-secondary flex flex-col gap-2 rounded-md border p-3 ${disabled ? "cursor-default opacity-50" : ""}`}
-    >
-      {post.username && <p className="text-xs">{post.username}</p>}
-      <p className="w-full text-sm break-words whitespace-pre-wrap">{post.content}</p>
-    </div>
-  )
+
+  if (data.type === "repost" || data.type === "like") {
+    const tweetData = data.type === "repost" ? data.repostedTweet : data.likedTweet
+    return (
+      <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+        <a
+          href={`https://x.com/${tweetData.username}`}
+          target="_blank"
+          className="group/arrow flex w-fit items-center gap-2 text-sm"
+        >
+          {tweetData.userAvatar ? (
+            <img src={tweetData.userAvatar} className="bg-muted h-8 w-8 rounded-full" />
+          ) : (
+            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+            </div>
+          )}
+          <div className="flex flex-col">
+            <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+              {`@${tweetData.username}`}
+              <HoverArrow overrideGroupName />
+            </span>
+
+            {tweetData.userFollowers && (
+              <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                <UsersIcon className="size-3" />
+                {tweetData.userFollowers}
+              </span>
+            )}
+          </div>
+        </a>
+        <div className="flex flex-col gap-1">
+          <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+          <div className="flex items-center gap-2">
+            {tweetData.photos.slice(0, 4).map((photo) => (
+              <a
+                key={photo.url}
+                href={photo.url}
+                target="_blank"
+                className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+              >
+                <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                  <ExternalLinkIcon className="text-background size-4" />
+                </div>
+                <img
+                  src={photo.url}
+                  className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+        <div className="text-muted-foreground flex items-center gap-4">
+          {tweetData.replies && (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+              <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
+              {formatNumber(tweetData.replies)}
+            </span>
+          )}
+          {tweetData.retweets && (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+              <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
+              {formatNumber(tweetData.retweets)}
+            </span>
+          )}
+          {tweetData.likes && (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+              <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
+              {formatNumber(tweetData.likes)}
+            </span>
+          )}
+          <a
+            href={
+              tweetData.permanentUrl || `https://x.com/${tweetData.username}/status/${tweetData.id}`
+            }
+            target="_blank"
+            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+          >
+            View on X
+            <HoverArrow overrideGroupName />
+          </a>
+        </div>
+      </div>
+    )
+  }
+
+  if (data.type === "quote" || data.type === "reply") {
+    const tweetData = data.type === "quote" ? data.quotedTweet : data.replyingTo
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <a
+            href={`https://x.com/${tweetData.username}`}
+            target="_blank"
+            className="group/arrow flex w-fit items-center gap-2 text-sm"
+          >
+            {tweetData.userAvatar ? (
+              <img src={tweetData.userAvatar} className="bg-muted h-8 w-8 rounded-full" />
+            ) : (
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+              </div>
+            )}
+            <div className="flex flex-col">
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                {`@${tweetData.username}`}
+                <HoverArrow overrideGroupName />
+              </span>
+
+              {tweetData.userFollowers && (
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <UsersIcon className="size-3" />
+                  {tweetData.userFollowers}
+                </span>
+              )}
+            </div>
+          </a>
+          <div className="flex flex-col gap-1">
+            <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+            <div className="flex items-center gap-2">
+              {tweetData.photos.slice(0, 4).map((photo) => (
+                <a
+                  key={photo.url}
+                  href={photo.url}
+                  target="_blank"
+                  className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                >
+                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                    <ExternalLinkIcon className="text-background size-4" />
+                  </div>
+                  <img
+                    src={photo.url}
+                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+          <div className="text-muted-foreground flex items-center gap-4">
+            {tweetData.replies && (
+              <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
+                {tweetData.replies}
+              </span>
+            )}
+            {tweetData.retweets && (
+              <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
+                {formatNumber(tweetData.retweets)}
+              </span>
+            )}
+            {tweetData.likes && (
+              <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
+                {formatNumber(tweetData.likes)}
+              </span>
+            )}
+            <a
+              href={
+                tweetData.permanentUrl ||
+                `https://x.com/${tweetData.username}/status/${tweetData.id}`
+              }
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on X
+              <HoverArrow overrideGroupName />
+            </a>
+          </div>
+        </div>
+        <span className="text-muted-foreground text-xs">
+          {data.type === "quote" ? "And said" : "And replied with"}
+        </span>
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <a
+            href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+            target="_blank"
+            className="group/arrow flex w-fit items-center gap-2 text-sm"
+          >
+            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                <UserIcon className="size-4" />
+              )}
+            </div>
+            <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+              {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+              <HoverArrow overrideGroupName />
+            </span>
+          </a>
+          <p className="w-full text-sm break-words whitespace-pre-wrap">{data.content}</p>
+          {data.posted && (
+            <a
+              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`}
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on X
+              <HoverArrow overrideGroupName />
+            </a>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return null
 }
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {

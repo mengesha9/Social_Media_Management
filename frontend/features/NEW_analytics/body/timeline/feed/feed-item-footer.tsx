@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
+import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -44,25 +44,19 @@ export default function FeedItemFooter({
   const handleReject = async () => {
     setIsLoading(true)
     try {
-      const { error } = await rejectAgentAction(action.id, rejectionRef.current?.value || undefined)
-      if (error) {
-        throw new Error(error)
-      }
-      setActions((prev) => {
-        const newActions = [...prev]
-        const index = newActions.findIndex((a) => a.id === action.id)
-        newActions[index] = {
-          ...action,
-          status: "rejected",
-          rejectionReason: rejectionRef.current?.value || null,
-        }
-        return newActions
+      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
+        method: "POST",
+        body: JSON.stringify({
+          rejectionReason: rejectionRef.current?.value || undefined,
+        }),
       })
+      if (!res.ok) {
+        throw new Error("Failed to reject action")
+      }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to reject action",
-        description: "Please try again",
+        description: "Check the agent's logs for more information",
         variant: "destructive",
       })
     } finally {
@@ -300,46 +294,19 @@ const ApproveDialog = ({
   const handleApprove = async () => {
     setIsLoading(true)
     try {
-      if (scheduleMode === "schedule" && !postDate) {
-        setError("Please select a date")
-        return
-      }
-      if (scheduleMode === "schedule" && postDate < new Date(Date.now() + 5 * 60 * 1000)) {
-        setError("Please select a date at least 5 minutes from now")
-        return
-      }
-      setError(null)
-
       const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
         method: "POST",
         body: JSON.stringify({
-          time: scheduleMode === "schedule" ? postDate : scheduleMode,
+          time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
         }),
       })
       if (!res.ok) {
         throw new Error("Failed to approve action")
       }
-
-      setActions((prev) => {
-        const newActions = [...prev]
-        const index = newActions.findIndex((a) => a.id === action.id)
-        newActions[index] = {
-          ...action,
-          status: scheduleMode === "instant" ? "approved" : "scheduled",
-          postAt:
-            scheduleMode === "instant"
-              ? null
-              : postDate || new Date(Date.now() + 24 * 60 * 60 * 1000),
-        }
-        return newActions
-      })
-      setIsLoading(false)
-      setIsOpen(false)
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to approve action",
-        description: "Please try again",
+        description: "Check the agent's logs for more information",
         variant: "destructive",
       })
     } finally {

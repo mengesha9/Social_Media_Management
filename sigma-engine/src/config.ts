@@ -14,6 +14,13 @@ export const CONFIG = {
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
     fetchRetryDelay: 5 * 60 * 1000, // 5 minutes
     maxFetchRetries: 1, // Only retry once
+
+    actionThresholds: {
+      like: 7,
+      reply: 7,
+      repost: 7,
+      quote: 7,
+    },
   },
   memory: {
     // Enable/disable temporal learning system

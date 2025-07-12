@@ -107,6 +107,7 @@ export class AgentManager {
   getAgent(agentId: string): SigmaRuntime | undefined {
     // Only return agent if this instance owns it
     if (!this.lockManager.isOwnedByThisInstance(agentId)) {
+      logger.warn(`Agent ${agentId} is not owned by this instance`)
       return undefined
     }
     return this.agents.get(agentId)

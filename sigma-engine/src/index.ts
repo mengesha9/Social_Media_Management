@@ -95,16 +95,19 @@ app.post("/actions/approve/:id", async (req, res) => {
   try {
     const { id } = req.params
     if (!id) {
+      logger.error(`Action ID is required`)
       throw new Error("id_required")
     }
     const action = await db.query.actionsTable.findFirst({
       where: eq(actionsTable.id, id),
     })
     if (!action) {
+      logger.error(`Action not found for id ${id}`)
       throw new Error("not_found")
     }
     const agent = agentManager.getAgent(action.agentId)
     if (!agent) {
+      logger.error(`Agent not found for action ${id}, agentId: ${action.agentId}`)
       await db.insert(agentUserLogsTable).values({
         agentId: action.agentId,
         level: "error",
@@ -149,6 +152,7 @@ app.post("/actions/approve/:id", async (req, res) => {
     })
   } catch (error) {
     logger.error("Failed to approve action:", error)
+
     return res.status(500).json({
       success: false,
       error: "Failed to approve action",
@@ -159,7 +163,7 @@ app.post("/actions/approve/:id", async (req, res) => {
 app.post("/actions/reject/:id", async (req, res) => {
   try {
     const { id } = req.params
-    const { feedback } = req.body // Optional feedback text
+    const { rejectionReason } = req.body // Optional feedback text
 
     if (!id) {
       throw new Error("id_required")
@@ -182,7 +186,7 @@ app.post("/actions/reject/:id", async (req, res) => {
       .update(actionsTable)
       .set({
         status: "rejected",
-        rejectionReason: feedback,
+        rejectionReason: rejectionReason,
         updatedAt: new Date(),
       })
       .where(eq(actionsTable.id, id))
@@ -197,8 +201,8 @@ app.post("/actions/reject/:id", async (req, res) => {
         const memoryId = await agent.getCache<string>(cacheKey)
         if (memoryId) {
           await temporalService.processFeedback(memoryId, action.agentId, {
-            type: feedback ? "user_feedback" : "rejection",
-            feedbackText: feedback,
+            type: rejectionReason ? "user_feedback" : "rejection",
+            feedbackText: rejectionReason,
             userId: agent.getAgentData().userId || "system",
           })
           logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`)
@@ -214,7 +218,7 @@ app.post("/actions/reject/:id", async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Action rejected",
-      feedback: feedback ? "Feedback processed" : "No feedback provided",
+      feedback: rejectionReason ? "Feedback processed" : "No feedback provided",
     })
   } catch (error) {
     logger.error("Failed to reject action:", error)

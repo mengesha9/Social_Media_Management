@@ -160,6 +160,7 @@ export default function AgentDangerZoneForm() {
 
         <div className="flex flex-col gap-4">
           {/* Danger Zone Actions */}
+
           <div className="flex flex-col gap-4">
             <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
               <div className="flex items-center justify-between">
@@ -168,10 +169,10 @@ export default function AgentDangerZoneForm() {
                     <Trash2Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-destructive font-medium">Reset Persona History</h4>
+                    <h4 className="text-destructive font-medium">Clear Persona Memories</h4>
                     <p className="text-muted-foreground text-sm">
-                      This option does not delete the persona, only the posts, actions and
-                      conversations.
+                      This will reset any feedback you have provided, remove memories of all tweets
+                      it has seen, and make it forget about any actions it has taken.
                     </p>
                   </div>
                 </div>

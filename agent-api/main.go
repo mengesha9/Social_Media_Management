@@ -113,6 +113,7 @@ func main() {
 	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
+	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 

@@ -25,6 +25,7 @@ import {
 import { TwitterClient } from "./client"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
+import { CONFIG } from "sigma-engine/src/config"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -217,7 +218,7 @@ export class TwitterInteractionClient {
 
     if (actionLimits.length === 0) {
       // No actions enabled, use default
-      this.processingIntervalMs = 10 * 60 * 1000 // 10 minutes
+      this.processingIntervalMs = 2 * 60 * 1000 // 10 minutes
       return
     }
 
@@ -228,7 +229,7 @@ export class TwitterInteractionClient {
 
     // Processing interval is 1/4 of the shortest action interval, but at least 10 minutes
     const calculatedInterval = Math.max(
-      10 * 60 * 1000, // Minimum 10 minutes
+      1 * 60 * 1000, // Minimum 10 minutes
       shortestActionInterval / 4,
     )
 
@@ -788,7 +789,7 @@ Your quote should provide additional value - analysis, context, or a different a
     const timePenalty = this.calculateTimePenalty(actionType)
 
     // Base threshold - reasonable bar for quality
-    const baseThreshold = 8
+    const baseThreshold = CONFIG.twitter.actionThresholds[actionType]
 
     // Apply time penalty to encourage even spacing
     return baseThreshold + timePenalty
@@ -899,7 +900,7 @@ Your quote should provide additional value - analysis, context, or a different a
         try {
           switch (this.getActionControlState(action.type)) {
             case "auto":
-              await this.sendAction(this.scoredActionToTwitterAction(action))
+              const result = await this.sendAction(this.scoredActionToTwitterAction(action))
               const autoActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -907,7 +908,7 @@ Your quote should provide additional value - analysis, context, or a different a
                   client: "twitter",
                   type: action.type,
                   status: "approved",
-                  data: this.scoredActionToTwitterAction(action),
+                  data: this.scoredActionToTwitterAction(action, result),
                 })
                 .returning({ id: actionsTable.id })
 
@@ -984,7 +985,10 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   // i hope this works
-  private scoredActionToTwitterAction(action: ScoredAction): TwitterAction {
+  private scoredActionToTwitterAction(
+    action: ScoredAction,
+    result?: TwitterSuccessData,
+  ): TwitterAction {
     return {
       client: "twitter",
       type: action.type,
@@ -996,6 +1000,8 @@ Your quote should provide additional value - analysis, context, or a different a
       ...(action.type === "repost" && { repostedTweet: action.tweet as Tweet }),
       ...(action.type === "like" && { likedTweet: action.tweet as Tweet }),
       ...(action.type === "reply" && { replyingTo: action.tweet as Tweet }),
+
+      ...(result && { posted: result }),
     } as TwitterAction
   }
 
@@ -1016,17 +1022,17 @@ Your quote should provide additional value - analysis, context, or a different a
         await sendLikeToTwitter(action.likedTweet.id, client)
         return {
           tweetId: action.likedTweet.id,
-          url: `https://twitter.com/${action.likedTweet.username}/status/${action.likedTweet.id}`,
           postedAt: new Date(),
         }
       case "reply":
         if (!action.content || !action.replyingTo.id) {
           throw new Error("Reply content missing")
         }
-        await this.executeReply(action.replyingTo.id, action.content, client)
+        const replyResponse = await this.executeReply(action.replyingTo.id, action.content, client)
         return {
-          tweetId: action.replyingTo.id,
-          url: `https://twitter.com/${action.replyingTo.username}/status/${action.replyingTo.id}`,
+          tweetId:
+            replyResponse.data?.create_tweet?.tweet_results?.result?.rest_id ||
+            action.replyingTo.id,
           postedAt: new Date(),
         }
       case "repost":
@@ -1036,27 +1042,23 @@ Your quote should provide additional value - analysis, context, or a different a
         await sendRepostToTwitter(action.repostedTweet.id, client)
         return {
           tweetId: action.repostedTweet.id,
-          url: `https://twitter.com/${action.repostedTweet.username}/status/${action.repostedTweet.id}`,
           postedAt: new Date(),
         }
       case "quote":
         if (!action.content || !action.quotedTweet.id) {
           throw new Error("Quote content missing")
         }
-        await this.executeQuote(action.quotedTweet.id, action.content, client)
+        const quoteResponse = await this.executeQuote(action.quotedTweet.id, action.content, client)
         return {
-          tweetId: action.quotedTweet.id,
-          url: `https://twitter.com/${action.quotedTweet.username}/status/${action.quotedTweet.id}`,
+          tweetId:
+            quoteResponse.data?.create_tweet?.tweet_results?.result?.rest_id ||
+            action.quotedTweet.id,
           postedAt: new Date(),
         }
     }
   }
 
-  private async executeReply(
-    tweetId: string,
-    content: string,
-    client: TwitterClient,
-  ): Promise<void> {
+  private async executeReply(tweetId: string, content: string, client: TwitterClient) {
     const response = await sendReplyToTwitter(tweetId, content, client)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
@@ -1070,13 +1072,10 @@ Your quote should provide additional value - analysis, context, or a different a
     } else {
       logger.info(`Replied to tweet ${tweetId}`)
     }
+    return response
   }
 
-  private async executeQuote(
-    tweetId: string,
-    content: string,
-    client: TwitterClient,
-  ): Promise<void> {
+  private async executeQuote(tweetId: string, content: string, client: TwitterClient) {
     const response = await sendQuoteToTwitter(tweetId, content, client)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
@@ -1091,6 +1090,7 @@ Your quote should provide additional value - analysis, context, or a different a
         // TODO: handle other errors with a generic message and a retry option
       }
     }
+    return response
   }
 
   // Helper methods

@@ -53,12 +53,14 @@ export class AgentLockManager {
 
       // Check if we already own this lock
       if (this.ownedLocks.has(agentId)) {
+        logger.warn(`Agent ${agentId} is already owned by this instance`)
         return { success: true, alreadyOwned: true }
       }
 
       // Check if another instance already owns this agent
       const existingLock = await this.getExistingLock(agentId)
       if (existingLock && !this.isLockStale(existingLock)) {
+        logger.warn(`Agent ${agentId} is already owned by instance ${existingLock.instanceId}`)
         return {
           success: false,
           ownedByInstance: existingLock.instanceId,
@@ -69,6 +71,7 @@ export class AgentLockManager {
       // Try to acquire PostgreSQL advisory lock
       const lockAcquired = await this.acquireAdvisoryLock(lockKey)
       if (!lockAcquired) {
+        logger.warn(`Failed to acquire advisory lock for agent ${agentId}`)
         return {
           success: false,
           error: `Failed to acquire advisory lock for agent ${agentId}`,
@@ -78,6 +81,7 @@ export class AgentLockManager {
       try {
         // Clean up any stale locks first
         if (existingLock) {
+          logger.warn(`Force releasing stale lock for agent ${agentId}`)
           await this.forceReleaseLock(agentId)
         }
 
@@ -123,6 +127,7 @@ export class AgentLockManager {
 
         return { success: true }
       } catch (dbError) {
+        logger.error(`Failed to acquire lock for agent ${agentId}:`, dbError)
         // If database operations fail, release the advisory lock
         await this.releaseAdvisoryLock(lockKey)
         throw dbError

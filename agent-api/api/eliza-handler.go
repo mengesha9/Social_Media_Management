@@ -187,11 +187,52 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (h *ElizaHandler) RejectAction(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+
+	if actionID == "" {
+		fmt.Println("Action ID is required")
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusInternalServerError)
+		return
+	}
+
+	var requestData struct {
+		RejectionReason string `json:"rejectionReason,omitempty"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	err = h.elizaService.RejectAction(actionID, requestData.RejectionReason)
+	if err != nil {
+		fmt.Println("Failed to reject action with eliza: ", err)
+		http.Error(w, "Failed to reject action", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
 func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	actionID := vars["id"]
 
 	if actionID == "" {
+		fmt.Println("Action ID is required")
 		http.Error(w, "Action ID is required", http.StatusBadRequest)
 		return
 	}

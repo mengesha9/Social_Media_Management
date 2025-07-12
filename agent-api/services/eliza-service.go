@@ -183,11 +183,6 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) error {
 	switch timeType {
 	case "instant":
-		// Update database to approved status and execute immediately
-		err := s.updateActionStatus(actionID, "approved", time.Now())
-		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
-		}
 		return s.ApproveAction(actionID)
 
 	case "auto":
@@ -271,6 +266,56 @@ func (s *ElizaService) scheduleAction(actionID string, scheduledTime time.Time) 
 		ActionID: actionID,
 		Timer:    timer,
 		Cancel:   cancelChan,
+	}
+
+	return nil
+}
+
+func (s *ElizaService) RejectAction(actionID string, rejectionReason string) error {
+	url := fmt.Sprintf("%s/actions/reject/%s", s.elizaApiUrl, actionID)
+	fmt.Println("Rejecting action", url)
+
+	body := map[string]interface{}{
+		"rejectionReason": rejectionReason,
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		fmt.Println("Failed to marshal request body", err)
+		return err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		fmt.Println("Failed to create request", err)
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		fmt.Println("Failed to do request", err)
+		return err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		fmt.Println("Failed to read response body", err)
+		return err
+	}
+
+	var elizaRejectActionResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaRejectActionResponse)
+	if err != nil {
+		fmt.Println("Failed to unmarshal response body", err)
+		return err
+	}
+
+	if !elizaRejectActionResponse.Success {
+		fmt.Println("Failed to reject action", elizaRejectActionResponse.Message)
+		return errors.New(elizaRejectActionResponse.Message)
 	}
 
 	return nil
