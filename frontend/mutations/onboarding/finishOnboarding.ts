@@ -3,17 +3,21 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { configBehaviorSchema } from "@/schemas/onboarding/config-schemas"
-import { charactersTable, db, agentsTable, eq } from "@squib/db"
+import {
+  charactersTable,
+  db,
+  agentsTable,
+  eq,
+  credentialsTable,
+  agentSettingsTable,
+  TwitterAgentSettings,
+} from "@squib/db"
 
 export async function finishOnboarding(behaviorConfig: {}) {
   try {
-    const validateBehaviorConfig =
-      configBehaviorSchema.safeParse(behaviorConfig)
+    const validateBehaviorConfig = configBehaviorSchema.safeParse(behaviorConfig)
     if (!validateBehaviorConfig.success) {
-      console.error(
-        `[finishOnboarding.ts] Invalid config state: `,
-        validateBehaviorConfig.error
-      )
+      console.error(`[finishOnboarding.ts] Invalid config state: `, validateBehaviorConfig.error)
       return { error: "[finishOnboarding.ts] Invalid config state" }
     }
 
@@ -44,23 +48,68 @@ export async function finishOnboarding(behaviorConfig: {}) {
       return { error: "[finishOnboarding.ts] Twitter credentials not found" }
     }
 
-    await db.insert(agentsTable).values({
-      userId: user.id,
-      characterId: character.id,
-      name: character.name,
-      client: "twitter",
-      status: "stopped",
+    const [newCredential] = await db
+      .insert(credentialsTable)
+      .values({
+        data: {
+          client: "twitter",
+          username: user.onboarding.twitterCredentials.username,
+          email: user.onboarding.twitterCredentials.email,
+          password: user.onboarding.twitterCredentials.password,
+        },
+        client: "twitter",
+      })
+      .returning()
+
+    if (!newCredential) {
+      return { error: "[finishOnboarding.ts] Failed to create credential" }
+    }
+    const [newAgent] = await db
+      .insert(agentsTable)
+      .values({
+        userId: user.id,
+        characterId: character.id,
+        credentialsId: newCredential.id,
+        name: character.name,
+        client: "twitter",
+        status: "stopped",
+      })
+      .returning()
+
+    await db.insert(agentSettingsTable).values({
+      agentId: newAgent.id,
+      settings: {
+        client: "twitter",
+        postBehavior: validateBehaviorConfig.data.postBehavior,
+        replyBehavior: validateBehaviorConfig.data.replyBehavior,
+        repostBehavior: validateBehaviorConfig.data.repostBehavior,
+        quoteBehavior: validateBehaviorConfig.data.quoteBehavior,
+        likeBehavior: validateBehaviorConfig.data.likeBehavior,
+        maxPostsPerWeek: validateBehaviorConfig.data.postFrequency,
+        maxRepliesPerWeek: validateBehaviorConfig.data.replyFrequency,
+        maxRepostsPerWeek: validateBehaviorConfig.data.repostFrequency,
+        maxQuotesPerWeek: validateBehaviorConfig.data.quoteFrequency,
+        maxLikesPerWeek: validateBehaviorConfig.data.likeFrequency,
+        timelines: [
+          {
+            name: "home",
+            enabled: true,
+          },
+          {
+            name: "following",
+            enabled: true,
+          },
+        ],
+      } as TwitterAgentSettings,
     })
+
     const { error: updateError } = await supabase.auth.updateUser({
       data: {
         pending_access: 4,
       },
     })
     if (updateError) {
-      console.error(
-        `[finishOnboarding.ts] Failed to update user: `,
-        updateError
-      )
+      console.error(`[finishOnboarding.ts] Failed to update user: `, updateError)
       return { error: "Failed to update user" }
     }
     return { error: null }
