@@ -74,27 +74,23 @@ bun run build
 The Eliza CLI test suite is designed for reliability, reproducibility, and easy debugging. Here’s how the full flow works:
 
 1. **Test Runner Script (`run_all_bats.sh`)**
-
    - This script is the entry point for running all CLI tests.
    - It sets up the environment, verifies dependencies, and ensures a clean start.
    - It starts a dedicated test server (in the background) on a configurable port and waits for it to become available via a health check.
    - It then discovers and runs each `*.bats` test file in sequence, reporting progress and results for each.
 
 2. **Test Script Execution**
-
    - Each test script runs in its own isolated temporary directory, created at the start and cleaned up at the end.
    - The test scripts set up any required environment variables and use helper functions for assertions and logging.
    - Each test case is named and described for clear reporting.
    - All commands (e.g., `elizaos create`, `elizaos agent`, etc.) are run as if by a real user, simulating actual CLI usage.
 
 3. **Server and Asset Management**
-
    - The test server loads character assets from the `test-characters` directory for agent-related tests.
    - Server health is checked before tests begin to avoid race conditions.
    - Server is stopped and cleaned up after all tests complete.
 
 4. **Result Collection and Reporting**
-
    - The runner script collects the results from each test file, showing a summary (total, passed, failed) at the end.
    - If any test fails, it is clearly reported, and the script exits with a non-zero status code.
    - Debug output is included for failed commands to aid troubleshooting.

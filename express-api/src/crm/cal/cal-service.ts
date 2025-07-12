@@ -53,7 +53,6 @@ export class CalService {
   // Processes Cal.com webhook events by logging and handling booking operations, creating or updating contacts
   // and returning processing results.
   async processWebhook(webhookData: CalWebhookPayload) {
-
     // Log the webhook for debugging
     const [webhookLog] = await db
       .insert(calWebhookLogsTable)
@@ -242,7 +241,6 @@ export class CalService {
           .update(crmContactsTable)
           .set(updateData)
           .where(eq(crmContactsTable.id, contactId));
-
       }
     }
 
@@ -299,17 +297,36 @@ export class CalService {
         updateData.completedAt = new Date();
       }
 
-      [result] = await db
+      const updateResult = await db
         .update(calBookingsTable)
         .set(updateData)
         .where(eq(calBookingsTable.calBookingId, booking.uid))
         .returning();
+
+      if (!updateResult || updateResult.length === 0) {
+        throw new Error(`Failed to update booking with ID: ${booking.uid}`);
+      }
+
+      result = updateResult[0];
     } else {
       // Create new booking
-      [result] = await db
+      const insertResult = await db
         .insert(calBookingsTable)
         .values(bookingData)
         .returning();
+
+      if (!insertResult || insertResult.length === 0) {
+        throw new Error(`Failed to create booking with ID: ${booking.uid}`);
+      }
+
+      result = insertResult[0];
+    }
+
+    // Additional validation to ensure we have a valid result
+    if (!result || !result.id) {
+      throw new Error(
+        `Database operation succeeded but returned invalid result for booking: ${booking.uid}`
+      );
     }
 
     return {

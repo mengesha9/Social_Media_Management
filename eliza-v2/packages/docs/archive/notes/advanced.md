@@ -360,13 +360,11 @@ class ResourceManager {
 ### Common Issues
 
 1. Memory Leaks
-
    - Monitor memory usage
    - Implement proper cleanup
    - Use WeakMap for caching
 
 2. Performance Bottlenecks
-
    - Profile slow operations
    - Implement batching
    - Use connection pooling

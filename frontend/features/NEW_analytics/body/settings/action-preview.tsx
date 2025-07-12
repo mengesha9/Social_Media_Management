@@ -1,4 +1,5 @@
 "use client"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import {
   BotIcon,
@@ -9,6 +10,7 @@ import {
   MessagesSquareIcon,
   MessageSquarePlusIcon,
   XSquareIcon,
+  InfoIcon,
 } from "lucide-react"
 import { memo } from "react"
 import { UseFormReturn } from "react-hook-form"
@@ -51,10 +53,30 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
             <tr>
               <th></th>
               <th className="text-muted-foreground text-sm font-medium">
-                Per day
+                <div className="flex items-center gap-1">
+                  Per day
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Posts are the main content that your agent will generate.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
               </th>
               <th className="text-muted-foreground text-sm font-medium">
-                Frequency
+                <div className="flex items-center gap-1">
+                  Frequency
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>How often your agent will perform this action.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
               </th>
               <th></th>
             </tr>
@@ -100,46 +122,70 @@ interface ActionPreviewItemProps {
 }
 
 const getFrequencyEstimate = (value: number) => {
-  // Calculate timeMax based on frequency per day
-  // 48 posts per day = 30 minutes between posts
-  // 12 posts per day = 2 hours between posts
-  const timeMaxMinutes = (24 * 60) / value
+  // Calculate timeMax based on frequency per week
+  // 7 posts per week = 1 per day
+  // 1 post per week = 1 per week
+  const daysPerAction = 7 / value
 
   // Determine unit and convert if needed
-  if (timeMaxMinutes <= 90) {
-    const timeMax = Math.round(timeMaxMinutes)
-    const timeMin = Math.round(timeMax * 0.75) // 20% less
-    return [timeMax, timeMin, "mins"]
-  } else {
-    const timeMaxHours = timeMaxMinutes / 60
-    const timeMax = Math.round(timeMaxHours * 10) / 10 // Round to 1 decimal
-    const timeMin = Math.round(timeMax * 0.75 * 10) / 10 // 20% less, rounded to 1 decimal
+  if (daysPerAction < 1) {
+    // Multiple times per day
+    const hoursPerAction = daysPerAction * 24
+    const timeMax = Math.round(hoursPerAction * 10) / 10
+    const timeMin = Math.round(timeMax * 0.75 * 10) / 10
     return [timeMax, timeMin, "hrs"]
+  } else if (daysPerAction < 7) {
+    // Every few days
+    const timeMax = Math.round(daysPerAction * 10) / 10
+    const timeMin = Math.round(timeMax * 0.75 * 10) / 10
+    return [timeMax, timeMin, "days"]
+  } else {
+    // Weekly
+    return [7, 7, "days"]
   }
 }
-const ActionPreviewItem = memo(
-  ({ icon, value, behavior }: ActionPreviewItemProps) => {
-    const minPerDay = Math.min(value - 1, Math.floor(value * 0.75))
-    const [timeMax, timeMin, unit] = getFrequencyEstimate(value)
-    return (
-      <tr>
-        <td>{icon}</td>
-        <td>{behavior === "disabled" ? "0" : `${minPerDay}-${value}`}</td>
-        <td>
-          {behavior === "disabled" ? "0" : `${timeMin}-${timeMax} ${unit}`}
-        </td>
-        <td>
-          {behavior === "auto" && (
-            <BotIcon className="text-foreground size-4" />
-          )}
-          {behavior === "approval" && (
-            <CheckCircleIcon className="text-foreground size-4" />
-          )}
-          {behavior === "disabled" && (
-            <XSquareIcon className="text-muted-foreground size-4" />
-          )}
-        </td>
-      </tr>
-    )
-  }
-)
+
+
+const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProps) => {
+  const minPerWeek = Math.min(value - 1, Math.floor(value * 0.75))
+  const [timeMax, timeMin, unit] = getFrequencyEstimate(value)
+  return (
+    <tr>
+      <td>{icon}</td>
+      <td>{behavior === "disabled" ? "0" : `${minPerWeek}-${value}`}</td>
+      <td>{behavior === "disabled" ? "0" : `${timeMin}-${timeMax} ${unit}`}</td>
+      <td>
+        {behavior === "auto" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <BotIcon className="text-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Auto mode - Agent acts independently</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {behavior === "approval" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <CheckCircleIcon className="text-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Approval mode - Requires your approval</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {behavior === "disabled" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <XSquareIcon className="text-muted-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Disabled - This action is turned off</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </td>
+    </tr>
+  )
+})

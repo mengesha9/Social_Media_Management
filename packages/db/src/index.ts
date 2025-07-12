@@ -1,26 +1,18 @@
-import { config } from "dotenv"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import * as schema from "./schema"
+import { config } from "dotenv"
 
-config()
+config({ path: "../.env" })
 
 // Global declaration to maintain a singleton connection
 declare global {
   var postgresClient: ReturnType<typeof postgres> | undefined
 }
 
-let dbUrl = process.env.DATABASE_URL
-let transDbUrl = process.env.TRANSACTION_DATABASE_URL
+const dbUrl = process.env.DATABASE_URL
 
-let usingDbUrl: string | undefined = ""
-if (transDbUrl) {
-  usingDbUrl = transDbUrl
-} else {
-  usingDbUrl = dbUrl
-}
-
-if (!usingDbUrl) {
+if (!dbUrl) {
   throw new Error("DATABASE_URL is not set")
 }
 
@@ -28,7 +20,7 @@ if (!usingDbUrl) {
 const getClient = () => {
   if (process.env.NODE_ENV === "production") {
     // In production, we create a new connection for each request
-    return postgres(usingDbUrl, {
+    return postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -37,7 +29,7 @@ const getClient = () => {
 
   // In development, reuse the connection across hot reloads
   if (!global.postgresClient) {
-    global.postgresClient = postgres(usingDbUrl, {
+    global.postgresClient = postgres(dbUrl, {
       max: 10, // Limit max connections
       idle_timeout: 30, // Close connections after 30 seconds of inactivity
       prepare: false, // Disable prepared statements for better performance
@@ -71,6 +63,7 @@ export {
   or,
   asc,
   sql,
+  ne,
   cosineDistance,
   type InferSelectModel,
   type SQL,
@@ -82,8 +75,6 @@ export const {
   actionStatusEnum,
   actionTypeEnum,
 
-  processTable,
-
   charactersTable,
 
   notifiedTasksTable,
@@ -93,19 +84,6 @@ export const {
   crmSyncLogsTable,
   crmContactLifecycleHistoryTable,
   lifecycleStageEnum,
-
-  elizaAgentTable,
-  elizaCacheTable,
-  elizaComponentTable,
-  elizaEmbeddingTable,
-  elizaEntityTable,
-  elizaLogTable,
-  elizaMemoryTable,
-  elizaParticipantTable,
-  elizaRelationshipTable,
-  elizaRoomTable,
-  elizaTaskTable,
-  elizaWorldTable,
 
   agentMetricsTable,
   agentTopTweetsTable,
@@ -118,9 +96,8 @@ export const {
   newsletterTable,
   blogTable,
 
-  userTrackingTable,
-
   usersTable,
+  userMetadataTable,
 
   tweetDumpTable,
 
@@ -145,6 +122,19 @@ export const {
 
   // Errors
   agentErrorsTable,
+
+  // Sigma tables
+  agentsTable,
+  agentClientEnum,
+  agentSettingsTable,
+  memoryTypeEnum,
+  memoriesTable,
+  agentLogsTable,
+  credentialsTable,
+  cacheTable,
+  agentLocksTable,
+  agentCoordinationTable,
+  agentUserLogsTable,
 } = schema
 
 export type {
@@ -153,6 +143,22 @@ export type {
   BusinessFile,
   RefinementProgressObject,
 } from "./schema/onboarding/onboarding-schema"
+
+export type {
+  AgentCredentials,
+  TwitterCredentials,
+  LinkedInCredentials,
+  AgentSettings,
+  TwitterAgentSettings,
+  LinkedinAgentSettings,
+  MemoryContent,
+  MemoryFeedback,
+  MemoryContext,
+  MemoryType,
+} from "./schema/sigma/sigma-schema"
+
+export type * from "./schema/actions/action-types"
+export type * from "./schema/sigma/sigma-types"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 

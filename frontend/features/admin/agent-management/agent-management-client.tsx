@@ -7,11 +7,11 @@ import {
 } from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { InferSelectModel, usersTable, elizaAgentTable } from "@squib/db"
+import { InferSelectModel, usersTable, agentsTable } from "@squib/db"
 import React, { useEffect, useState } from "react"
 
 interface AgentManagementClientProps {
-  data: (InferSelectModel<typeof elizaAgentTable> & {
+  data: (InferSelectModel<typeof agentsTable> & {
     user: InferSelectModel<typeof usersTable>
   })[]
 }

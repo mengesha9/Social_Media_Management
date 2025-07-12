@@ -23,8 +23,7 @@ export const analyticsCardViewOptions = pgEnum("analytics_card_view_options", [
   "pending_count",
 ])
 
-export type AnalyticsCardViewOptions =
-  (typeof analyticsCardViewOptions.enumValues)[number]
+export type AnalyticsCardViewOptions = (typeof analyticsCardViewOptions.enumValues)[number]
 
 export const usersTable = pgTable("users", {
   id: uuid("id")
@@ -37,8 +36,22 @@ export const usersTable = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   plan: userPlans("plan").notNull().default("free"),
-  timezone: text("timezone").notNull().default("America/New_York"),
   agentLimit: integer("agent_limit").notNull().default(1),
+})
+
+// this will be a dump for tracking users data
+export const userMetadataTable = pgTable("user_metadata", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => usersTable.id, { onDelete: "cascade" })
+    .notNull(),
+  timezone: text("timezone").notNull().default("America/New_York"), // Timezone like America/New_York, Europe/London, Asia/Tokyo etc.
+
+  // This is for proxy selection
+  country: text("country").notNull().default("us"), // Country code like us, uk, de etc.
+  state: text("state"), // State code like ca, ny, in, etc.
+  city: text("city"), // City name like new york, london, berlin etc.
+  zip: text("zip"), // Zip code like 10001, 10002, 10003 etc.
 })
 
 export const userPreferences = pgTable("user_preferences", {

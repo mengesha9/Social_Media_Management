@@ -34,21 +34,23 @@ import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
 import updateAgentBehavior from "@/mutations/agent/settings/updateAgentBehavior"
 import { toast } from "@/utils/toast"
+import { TwitterAgentSettings } from "@squib/db"
 
 export const AgentBehaviorForm = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const settings = agentData.settings?.settings as TwitterAgentSettings
   const form = useForm<z.infer<typeof agentBehaviorSchema>>({
     defaultValues: {
-      postBehavior: agentData.settings.POST_BEHAVIOR,
-      maxPostsPerDay: agentData.settings.MAX_POSTS_PER_DAY,
-      replyBehavior: agentData.settings.REPLY_BEHAVIOR,
-      maxRepliesPerDay: agentData.settings.MAX_REPLIES_PER_DAY,
-      repostBehavior: agentData.settings.REPOST_BEHAVIOR,
-      maxRepostsPerDay: agentData.settings.MAX_REPOSTS_PER_DAY,
-      likeBehavior: agentData.settings.LIKE_BEHAVIOR,
-      maxLikesPerDay: agentData.settings.MAX_LIKES_PER_DAY,
-      quoteBehavior: agentData.settings.QUOTE_BEHAVIOR,
-      maxQuotesPerDay: agentData.settings.MAX_QUOTES_PER_DAY,
+      postBehavior: settings.postBehavior,
+      maxPostsPerDay: settings.maxPostsPerWeek,
+      replyBehavior: settings.replyBehavior,
+      maxRepliesPerDay: settings.maxRepliesPerWeek,
+      repostBehavior: settings.repostBehavior,
+      maxRepostsPerDay: settings.maxRepostsPerWeek,
+      likeBehavior: settings.likeBehavior,
+      maxLikesPerDay: settings.maxLikesPerWeek,
+      quoteBehavior: settings.quoteBehavior,
+      maxQuotesPerDay: settings.maxQuotesPerWeek,
     },
   })
 
@@ -68,17 +70,20 @@ export const AgentBehaviorForm = () => {
       setAgentData((prev) => ({
         ...prev,
         settings: {
-          ...prev.settings,
-          POST_BEHAVIOR: values.postBehavior,
-          MAX_POSTS_PER_DAY: values.maxPostsPerDay,
-          REPLY_BEHAVIOR: values.replyBehavior,
-          MAX_REPLIES_PER_DAY: values.maxRepliesPerDay,
-          REPOST_BEHAVIOR: values.repostBehavior,
-          MAX_REPOSTS_PER_DAY: values.maxRepostsPerDay,
-          LIKE_BEHAVIOR: values.likeBehavior,
-          MAX_LIKES_PER_DAY: values.maxLikesPerDay,
-          QUOTE_BEHAVIOR: values.quoteBehavior,
-          MAX_QUOTES_PER_DAY: values.maxQuotesPerDay,
+          ...prev.settings!,
+          settings: {
+            ...prev.settings!.settings,
+            postBehavior: values.postBehavior,
+            maxPostsPerWeek: values.maxPostsPerDay,
+            replyBehavior: values.replyBehavior,
+            maxRepliesPerWeek: values.maxRepliesPerDay,
+            repostBehavior: values.repostBehavior,
+            maxRepostsPerWeek: values.maxRepostsPerDay,
+            likeBehavior: values.likeBehavior,
+            maxLikesPerWeek: values.maxLikesPerDay,
+            quoteBehavior: values.quoteBehavior,
+            maxQuotesPerWeek: values.maxQuotesPerDay,
+          },
         },
       }))
       form.reset(values)
@@ -87,10 +92,7 @@ export const AgentBehaviorForm = () => {
 
   return (
     <Form {...form}>
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
+      <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid grid-cols-3 gap-12">
           <Accordion type="multiple" className="col-span-2 flex h-fit flex-col">
             <AgentSettingsItem
@@ -266,7 +268,7 @@ const AgentSettingsItem = ({
                 <FormControl>
                   <Slider
                     min={1}
-                    max={48}
+                    max={126}
                     step={1}
                     displayBoundaries
                     previewValues

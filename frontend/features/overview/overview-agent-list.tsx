@@ -6,7 +6,7 @@ import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 import NoAgents from "../agent/no-agents"
 
 interface OverviewAgentListProps {
-  user: UserInfo
+  user: UserInfo<{ withAgents: true }>
 }
 
 export default function OverviewAgentList({ user }: OverviewAgentListProps) {
@@ -17,14 +17,14 @@ export default function OverviewAgentList({ user }: OverviewAgentListProps) {
         {user.agents.length === 0 ? (
           <NoAgents
             className="!border-0"
-            message="You haven't built or deployed any agents yet. Get started by creating your first Twitter agent and see the platform in action. More agent options are being added soon!"
+            message="You haven't built or deployed any agents yet. Get started by creating your first AI agent and see the platform in action."
           />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
-              {user.agents.slice(0, 6).map((agent) => (
-                <AgentCard key={agent.id} agent={agent} user={user} />
-              ))}
+              {user.agents.slice(0, 6).map((agent) => {
+                return <AgentCard key={agent.id} agent={agent} user={user} />
+              })}
             </div>
             <div className="flex flex-col items-center gap-2">
               {user.agents.length > 6 && (

@@ -1,11 +1,4 @@
-import React, {
-  useState,
-  useRef,
-  forwardRef,
-  lazy,
-  Suspense,
-  useEffect,
-} from "react"
+import React, { useState, useRef, forwardRef, useEffect } from "react"
 import {
   UserCircleIcon,
   PresentationChartLineIcon,
@@ -19,6 +12,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import InstagramIcon from "@/components/interface/brand-icons/instagram-icon"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+import HoverArrow from "@/components/custom/hover-arrow"
 
 import { BentoCard, BentoGrid } from "@/features/landing/components/bento-grid"
 import { LazySection } from "./components/lazy-section"
@@ -26,8 +20,6 @@ import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardTitle, CardDescription } from "@/components/ui/card"
 import { Slider } from "@/components/ui/slider"
-
-const Carousel = lazy(() => import("./ui/carousel"))
 
 // A lightweight Circle component for the network visualization
 const Circle = forwardRef<
@@ -143,7 +135,7 @@ const Content0 = React.memo(() => {
                 </div>
               </span>
               <span className="text-xs font-medium text-nowrap">
-                Social Agents
+                Discord Agent
               </span>
             </span>
           </kbd>
@@ -396,40 +388,147 @@ const Content5 = React.memo(() => {
   )
 })
 
-// Optimized carousel component with reduced animations
+// Clone analysis component with input and smooth animations
 const Content7 = React.memo(() => {
-  const [isHovered, setIsHovered] = useState<boolean>(false)
-  const [isVisible, containerRef] = useIntersectionObserver(0.15, true) // Increased threshold
+  const [isVisible, containerRef] = useIntersectionObserver(0.15, true)
+  const [inputValue, setInputValue] = useState("")
+  const [state, setState] = useState<"input" | "loading" | "success">("input")
+  const [isProcessing, setIsProcessing] = useState(false)
 
-  const handleMouseEnter = React.useCallback(() => setIsHovered(true), [])
-  const handleMouseLeave = React.useCallback(() => setIsHovered(false), [])
+  const handleInputChange = React.useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setInputValue(e.target.value)
+    },
+    []
+  )
 
-  const LoadingFallback = React.memo(() => (
-    <Skeleton className="h-full w-full" />
+  const handleAnalyze = React.useCallback(() => {
+    if (!inputValue.trim() || isProcessing) return
+
+    setIsProcessing(true)
+    setState("loading")
+
+    // Simulate analysis time
+    setTimeout(() => {
+      setState("success")
+      setIsProcessing(false)
+    }, 2500)
+  }, [inputValue, isProcessing])
+
+  const handleRedirect = React.useCallback(() => {
+    window.location.href = "/accounts/sign-up"
+  }, [])
+
+  const handleReset = React.useCallback(() => {
+    setState("input")
+    setInputValue("")
+    setIsProcessing(false)
+  }, [])
+
+  // Auto reset after success
+  useEffect(() => {
+    if (state === "success") {
+      const timer = setTimeout(() => {
+        handleReset()
+      }, 15000)
+      return () => clearTimeout(timer)
+    }
+  }, [state, handleReset])
+
+  const LoadingSpinner = React.memo(() => (
+    <div className="flex items-center justify-center">
+      <div className="border-primary h-5 w-5 animate-spin rounded-full border-2 border-t-transparent" />
+    </div>
   ))
 
   return (
     <div
       className="flex h-full w-full items-center justify-center p-4"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
       ref={containerRef}
-      style={{ willChange: "opacity" }}
     >
-      {isVisible && (
-        <Suspense fallback={<LoadingFallback />}>
-          <Carousel
-            baseWidth={175}
-            baseHeight={200}
-            autoplay={true}
-            autoplayDelay={6000} // Increased from 5000ms to 6000ms
-            fastAutoplayDelay={3000} // Increased from 2000ms to 3000ms
-            pauseOnHover={true}
-            loop={true}
-            round={false}
-            isCardHovered={isHovered}
-          />
-        </Suspense>
+      {isVisible ? (
+        <div className="flex h-full w-full flex-col items-center justify-center space-y-4">
+          {/* Input State */}
+          {state === "input" && (
+            <div className="animate-in fade-in-0 w-full space-y-3 duration-300">
+              <div className="text-center">
+                <p className="text-foreground mb-2 text-sm font-medium">
+                  Enter social handle to analyze
+                </p>
+              </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={handleInputChange}
+                  placeholder="elonmusk"
+                  className="border-border bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:ring-1 focus:outline-none"
+                  onKeyDown={(e) => e.key === "Enter" && handleAnalyze()}
+                />
+              </div>
+              <button
+                onClick={handleAnalyze}
+                disabled={!inputValue.trim()}
+                className="bg-primary hover:bg-primary/90 w-full cursor-pointer rounded-lg px-4 py-2 text-sm font-medium text-white transition-all disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Analyze Style
+              </button>
+            </div>
+          )}
+
+          {/* Loading State */}
+          {state === "loading" && (
+            <div className="animate-in fade-in-0 flex flex-col items-center space-y-4 duration-300">
+              <LoadingSpinner />
+              <div className="text-center">
+                <p className="text-foreground text-sm font-medium">
+                  Analyzing style & knowledge...
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Scanning posts, tone, and expertise
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Success State */}
+          {state === "success" && (
+            <div className="animate-in fade-in-0 w-full space-y-3 duration-300">
+              <div className="text-center">
+                <div className="bg-primary mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full">
+                  <svg
+                    className="h-4 w-4 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+                <p className="text-foreground mb-1 text-sm font-medium">
+                  Analysis Complete!
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Style profile ready for your agent
+                </p>
+              </div>
+              <button
+                onClick={handleRedirect}
+                className="group/arrow bg-primary hover:bg-primary/90 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-all"
+              >
+                Create Agent
+                <HoverArrow className="h-4 w-4 pl-1" overrideGroupName={true} />
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <Skeleton className="h-full w-full" />
       )}
     </div>
   )
@@ -471,9 +570,9 @@ export const SectionBento = React.memo(function SectionBento() {
       },
       {
         Icon: DocumentTextIcon,
-        name: "Templates",
+        name: "Clone Anyone",
         description:
-          "Fast-track agent creation with pre-trained templates designed for specific industries or online personas.",
+          "Enter any LinkedIn or X handle and we'll analyze their style, knowledge base, and persona to help build your agent.",
         href: "/",
         background: null,
         className: "sm:col-span-1 md:col-span-1",
@@ -508,7 +607,7 @@ export const SectionBento = React.memo(function SectionBento() {
             Custom Built Digital Twins
           </h2>
           <p className="text-muted-foreground mx-auto mt-3 mb-20 max-w-2xl text-lg">
-            Launch agents that grow your brand autonomously
+            Launch agents that grow your brand hands free
           </p>
         </div>
         <BentoGrid className="grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

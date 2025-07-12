@@ -28,7 +28,6 @@ Video: https://youtu.be/uouSdtcWXTQ?si=cm13L4T7DQUMXd0C
 ### From Twitter Archive
 
 1. Request your Twitter archive:
-
    - Go to your Twitter settings
    - Click "Download an archive of your data"
    - Wait to receive the archive (timing depends on your account age/activity)
@@ -44,7 +43,6 @@ Video: https://youtu.be/uouSdtcWXTQ?si=cm13L4T7DQUMXd0C
    ```bash
    npx tweets-to-character path/to/archive.zip
    ```
-
    - Select model (e.g. Claude)
    - (Optional) Add any additional user information
 
@@ -81,7 +79,6 @@ Video: https://youtu.be/uouSdtcWXTQ?si=cm13L4T7DQUMXd0C
 3. Add your character JSON file to `characters/`
 
 4. Modify character file:
-
    - Add `clients`, `modelProvider`, `plugins` fields
    - Remove `voice` field
 

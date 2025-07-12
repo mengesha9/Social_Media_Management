@@ -1,65 +1,72 @@
 "use client"
-import {
-  AGENT_API_START_URL,
-  AGENT_API_STATUS_URL,
-  AGENT_API_STOP_URL,
-} from "@/constants/api"
+import { AGENT_API_START_URL, AGENT_API_STOP_URL } from "@/constants/api"
 import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import React, { createContext, useContext, useEffect, useRef, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { RealtimeChannel } from "@supabase/supabase-js"
+import { AlertDialog } from "@/components/ui/alert-dialog"
+import TwoFactorAlert from "./two-factor-alert"
 
-interface AgentStatusContextType {
-  agentStatus: AgentStatusReturn
-  handleStartAgent: (agentId: string) => Promise<void>
-  handleStopAgent: (agentId: string) => Promise<void>
-  isLoading: boolean
-  agentChanging: string[]
-  handleUserChangedAgentList: () => Promise<void>
+export type AgentStatus = {
+  id: string
+  status: "running" | "starting" | "stopped"
+  lastActivity: Date | null
 }
 
-const AgentStatusContext = createContext<AgentStatusContextType>(
-  {} as AgentStatusContextType
-)
+interface AgentStatusContextType {
+  agentStatus: AgentStatus[] | null
+  handleStartAgent: (agentId: string) => Promise<void>
+  handleStopAgent: (agentId: string) => Promise<void>
+}
+
+const AgentStatusContext = createContext<AgentStatusContextType>({
+  agentStatus: null,
+  handleStartAgent: async (agentId: string) => {},
+  handleStopAgent: async (agentId: string) => {},
+})
 
 interface AgentStatusProviderProps {
   children: React.ReactNode
 }
 
-// type is local here b/c type changes on server, def should clean this up at some point
-type AgentStatusReturn = string[]
-
 export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
-  const [isLoading, setIsLoading] = useState<boolean>(true)
-  const [agentChanging, setAgentChanging] = useState<string[]>([])
-  const [agentStatus, setAgentStatus] = useState<AgentStatusReturn>([])
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
+  const [agentStatus, setAgentStatus] = useState<AgentStatus[] | null>(null)
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const counterRef = useRef<number>(0)
+  const supabase = createClient()
+  const userIdRef = useRef<string | null>(null)
+  const channelRef = useRef<RealtimeChannel | null>(null)
+  const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
 
   const fetchAgentStatus = async () => {
-    // Create new AbortController for this request
+    if (!userIdRef.current) {
+      await setUserRef()
+      // wait 1 second
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      if (!userIdRef.current) {
+        return
+      }
+    }
     abortControllerRef.current = new AbortController()
-
     try {
-      const res = await fetchWithAuthClient(`${AGENT_API_STATUS_URL}`, {
+      const res = await fetch(`/api/status?userId=${userIdRef.current}`, {
         signal: abortControllerRef.current.signal,
       })
       if (!res.ok) {
         throw new Error(await res.text())
       }
-      const data = (await res.json()) as AgentStatusReturn
-      // @ts-ignore
-      if (data.success === false) {
+      const { status, error } = (await res.json()) as {
+        status: AgentStatus[]
+        error: string | null
+      }
+      if (error) {
         throw new Error("Failed to fetch agent status")
       }
 
-      setAgentStatus(data)
+      setAgentStatus(status)
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         // Ignore abort errors
@@ -73,53 +80,137 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
           variant: "destructive",
         })
       }
-    } finally {
-      setIsLoading(false)
     }
+  }
+
+  const setUserRef = async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return
+    }
+    userIdRef.current = user.id
   }
 
   // get agent status every 15 seconds
   useEffect(() => {
-    fetchAgentStatus()
-    intervalRef.current = setInterval(() => {
+    setUserRef().then(() => {
+      fetchAgentStatus()
+    })
+    timerRef.current = setInterval(() => {
       fetchAgentStatus()
     }, 15000)
     return () => {
-      clearInterval(intervalRef.current!)
+      clearInterval(timerRef.current!)
       abortControllerRef.current?.abort()
     }
   }, [])
 
+  const onChannelMessage = (payload: { event: string; payload: { message?: string } }) => {
+    if (payload.event !== "sigma" || !payload.payload.message) {
+      return
+    }
+    if (payload.payload.message === "2fa-needed") {
+      setTwoFactorOpen(true)
+    }
+
+    if (payload.payload.message === "2fa-wrong") {
+      setTwoFactorError("That code was incorrect. Please try again.")
+    }
+    if (payload.payload.message === "2fa-success") {
+      setTwoFactorOpen(false)
+      setTwoFactorError(null)
+    }
+    if (payload.payload.message === "cancel-start") {
+      setTwoFactorOpen(false)
+    }
+  }
+
   const handleStartAgent = async (agentId: string) => {
-    if (isLoading) return
-    setAgentChanging((prev) => [...prev, agentId])
-    try {
-      const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
-        method: "POST",
-      })
-      if (res.status !== 200) {
-        throw new Error(await res.text())
-      }
+    if (!agentStatus) return
+    if (channelRef.current) {
       toast({
-        title: "Agent started",
-        description: "Agent started successfully",
+        title: "Agent already starting",
+        description: "You can only start one agent at a time",
       })
-      setAgentStatus((prev) => [...prev, agentId])
+      return
+    }
+
+    try {
+      setStatus(agentId, "starting")
+
+      // Set up the 2FA channel first
+      channelRef.current = supabase
+        .channel(`2fa-${agentId}`)
+        .on("broadcast", { event: "sigma" }, onChannelMessage)
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            // Only make the API call once when successfully subscribed
+            try {
+              const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
+                method: "POST",
+              })
+              if (res.status !== 200) {
+                setStatus(agentId, "stopped")
+                toast({
+                  title: "Error starting agent",
+                  description: "Please try again later",
+                  variant: "destructive",
+                })
+                channelRef.current?.unsubscribe()
+                channelRef.current = null
+                return
+              }
+              setStatus(agentId, "running")
+              toast({
+                title: "Agent started",
+                description: "Agent started successfully",
+              })
+              channelRef.current?.unsubscribe()
+              channelRef.current = null
+            } catch (apiError) {
+              setStatus(agentId, "stopped")
+              toast({
+                title: "Error starting agent",
+                description: "Please try again later",
+                variant: "destructive",
+              })
+              channelRef.current?.unsubscribe()
+              channelRef.current = null
+            }
+          }
+        })
     } catch (error) {
+      setStatus(agentId, "stopped")
       toast({
         title: "Error starting agent",
         description: "Please try again later",
         variant: "destructive",
       })
-    } finally {
-      setAgentChanging((prev) => prev.filter((id) => id !== agentId))
+      channelRef.current?.unsubscribe()
+      channelRef.current = null
     }
   }
 
+  const setStatus = (agentId: string, status: "running" | "starting" | "stopped") => {
+    setAgentStatus((prev) => {
+      const prevCopy = [...(prev ?? [])]
+      const agentIndex = prevCopy.findIndex((agent) => agent.id === agentId)
+      if (agentIndex !== -1) {
+        prevCopy[agentIndex] = {
+          ...prevCopy[agentIndex],
+          status,
+        }
+      }
+      return prevCopy
+    })
+  }
+
   const handleStopAgent = async (agentId: string) => {
-    if (isLoading) return
-    setAgentChanging((prev) => [...prev, agentId])
+    if (!agentStatus) return
     try {
+      setStatus(agentId, "starting")
       const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
         method: "POST",
       })
@@ -131,36 +222,16 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         title: "Agent stopped",
         description: "Agent stopped successfully",
       })
-      setAgentStatus((prev) =>
-        (prev as string[]).filter((id) => id !== agentId)
-      )
+      setStatus(agentId, "stopped")
     } catch (error) {
       console.error("[handleStopAgent] Error stopping agent", error)
+      setStatus(agentId, "running")
       toast({
         title: "Error stopping agent",
         description: "Please try again later",
         variant: "destructive",
       })
-    } finally {
-      setAgentChanging((prev) => prev.filter((id) => id !== agentId))
     }
-  }
-
-  // change to force workflow to re-run
-  const handleUserChangedAgentList = async () => {
-    // Abort any existing request
-    abortControllerRef.current?.abort()
-    // Clear any existing timeout
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-    // Fetch immediately
-    await fetchAgentStatus()
-    // Set up a new interval
-    intervalRef.current = setInterval(() => {
-      fetchAgentStatus()
-    }, 15000)
   }
 
   return (
@@ -169,11 +240,11 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         agentStatus,
         handleStartAgent,
         handleStopAgent,
-        isLoading,
-        agentChanging,
-        handleUserChangedAgentList,
       }}
     >
+      <AlertDialog open={twoFactorOpen} onOpenChange={setTwoFactorOpen}>
+        <TwoFactorAlert channelRef={channelRef} twoFactorError={twoFactorError} />
+      </AlertDialog>
       {children}
     </AgentStatusContext.Provider>
   )

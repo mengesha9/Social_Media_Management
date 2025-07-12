@@ -3,10 +3,10 @@ import { Request, Response } from "express"
 import Stripe from "stripe"
 import createClient from "../utils/createClient"
 
-const MONTHLY_PRICE_ID = process.env.MONTHLY_PRICE_ID
+const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID
 
-if (!MONTHLY_PRICE_ID) {
-  throw new Error("MONTHLY_PRICE_ID is not set")
+if (!monthlyPriceId) {
+  throw new Error("NEXT_PUBLIC_MONTHLY_PRICE_ID is not set")
 }
 
 export default async function createSubscription(req: Request, res: Response) {
@@ -14,7 +14,7 @@ export default async function createSubscription(req: Request, res: Response) {
   const { subscription } = req.body as { subscription: Stripe.Subscription }
   console.log("Subscription: ", subscription.items.data[0].price.id)
   switch (subscription.items.data[0].price.id) {
-    case MONTHLY_PRICE_ID:
+    case monthlyPriceId:
       console.log("Creating monthly subscription")
       const { data, error } = await createMonthlySubscription(subscription)
       if (error || !data) {

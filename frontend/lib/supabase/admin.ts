@@ -5,10 +5,10 @@ import { createClient } from "@supabase/supabase-js"
 
 // This function can only be used in Server Components and Route Handlers
 export async function createAdminClient() {
-  const supabaseServiceRole = getPrivateEnv("SUPABASE_SERVICE_ROLE_KEY")
+  const supabaseServiceRole = getPrivateEnv("SUPABASE_SERVICE_ROLE")
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (!supabaseServiceRole) {
-    return { supabase: null, error: "SUPABASE_SERVICE_ROLE_KEY is not set" }
+    return { supabase: null, error: "SUPABASE_SERVICE_ROLE is not set" }
   }
   if (!supabaseUrl) {
     return { supabase: null, error: "SUPABASE_URL is not set" }

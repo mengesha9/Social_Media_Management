@@ -146,26 +146,23 @@ const SectionHeader: React.FC = () => {
           >
             <div className="mt-6 grid max-w-sm grid-cols-5 gap-3 sm:mt-0 sm:flex">
               <Button
-                variant="primary"
+                variant="primary-dark"
                 size="default"
-                className="col-span-3 text-black"
+                className="col-span-3 text-white"
                 onClick={() => router.push("/accounts/sign-up")}
               >
-                <TypingAnimation
-                  makeTypos={false}
-                  className="text-md font-normal text-white"
-                >
+                <TypingAnimation makeTypos={false} className="text-md font-normal text-white">
                   {textContent.buttonText}
                 </TypingAnimation>
-                <ArrowRightIcon className="h-5 w-5 stroke-[1.5]" />
+                <ArrowRightIcon className="h-5 w-5 stroke-[1.5] text-white" />
               </Button>
               <Button
                 variant="secondary"
                 size="default"
-                className="bg-accent-background hover:bg-accent col-span-2 border"
+                className="bg-accent-background hover:bg-accent col-span-2 border transition-colors duration-100"
                 onClick={() => router.push("/contact")}
               >
-                Get in touch <ArrowRightIcon />
+                Get in Touch <ArrowRightIcon />
               </Button>
             </div>
           </motion.div>

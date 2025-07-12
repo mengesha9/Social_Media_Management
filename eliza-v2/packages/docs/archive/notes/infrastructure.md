@@ -156,7 +156,6 @@ async function searchMemories(runtime: IAgentRuntime, query: string) {
 ### Database Optimization
 
 1. **Index Management**
-
    - Use HNSW indexes for vector similarity search
    - Create appropriate indexes for frequent query patterns
    - Regularly analyze and update index statistics
@@ -179,7 +178,6 @@ async function searchMemories(runtime: IAgentRuntime, query: string) {
 ### High Availability
 
 1. **Database Replication**
-
    - Set up read replicas for scaling read operations
    - Configure streaming replication for failover
    - Implement connection retry logic
@@ -221,7 +219,6 @@ GRANT USAGE ON SCHEMA public TO app_user;
 ### Data Protection
 
 1. **Encryption**
-
    - Use TLS for connections
    - Encrypt sensitive data at rest
    - Implement key rotation
@@ -288,7 +285,6 @@ REINDEX INDEX idx_memories_embedding;
 ### Data Lifecycle
 
 1. **Archival Strategy**
-
    - Archive old conversations
    - Compress inactive memories
    - Implement data retention policies
@@ -315,13 +311,11 @@ async function cleanupOldMemories() {
 ### Common Issues
 
 1. **Connection Problems**
-
    - Check connection pool settings
    - Verify network connectivity
    - Review firewall rules
 
 2. **Performance Issues**
-
    - Analyze query plans
    - Check index usage
    - Monitor resource utilization

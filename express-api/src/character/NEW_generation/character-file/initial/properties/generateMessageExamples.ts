@@ -1,7 +1,8 @@
 import z from "zod"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData } from "../createInitialCharacterFile"
 import { MessageExample } from "@squib/db"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const messageExamplesResponseSchema = z.array(
   z.array(
@@ -10,8 +11,8 @@ const messageExamplesResponseSchema = z.array(
       content: z.object({
         text: z.string(),
       }),
-    })
-  )
+    }),
+  ),
 )
 
 export default async function generateMessageExamples(data: CharacterFileData) {
@@ -33,9 +34,7 @@ export default async function generateMessageExamples(data: CharacterFileData) {
   }
 
   if (data.tweets && data.tweets.length > 0) {
-    promptData.tweets = data.tweets
-      .flatMap((tweet) => tweet.selectedTweets)
-      .slice(0, 15) // Limit for prompt length
+    promptData.tweets = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 15) // Limit for prompt length
   }
 
   const replyLengthMin = promptData.typicalReplyLength[0] * 4 // Convert to character count
@@ -103,14 +102,13 @@ IMPORTANT: Return ONLY a valid JSON array of conversation arrays. Each conversat
   ]
 ]`
 
-  const response = await callLLMWithRetry<MessageExample[][]>(prompt, {
+  const response = await callLLM<MessageExample[][]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: messageExamplesResponseSchema,
   })
   if (!response) {
-    console.log(
-      "[Generate Message Examples] Failed to generate message examples"
-    )
+    console.log("[Generate Message Examples] Failed to generate message examples")
     return []
   }
   return response

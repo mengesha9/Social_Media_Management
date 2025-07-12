@@ -87,7 +87,7 @@ func (h *AdminHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !elizaDeletionResponse.Success {
-		http.Error(w, elizaDeletionResponse.Error.Code, http.StatusInternalServerError)
+		http.Error(w, elizaDeletionResponse.Error, http.StatusInternalServerError)
 		return
 	}
 
@@ -132,7 +132,7 @@ func (h *AdminHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !elizaDeletionResponse.Success {
-		http.Error(w, elizaDeletionResponse.Error.Code, http.StatusInternalServerError)
+		http.Error(w, elizaDeletionResponse.Error, http.StatusInternalServerError)
 		return
 	}
 

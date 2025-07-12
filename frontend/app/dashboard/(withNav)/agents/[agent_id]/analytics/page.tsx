@@ -7,15 +7,11 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import Link from "next/link"
 import React from "react"
 
-export default async function page({
-  params,
-}: {
-  params: Promise<{ agent_id: string }>
-}) {
+export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
   const [user, agentData] = await Promise.all([
-    getUserInfo({ withPreferences: true }),
-    getAgentInfo(agentId),
+    getUserInfo({ withPreferences: true, withAgents: true }),
+    getAgentInfo(agentId, { withSettings: true, withCredentials: true, withLogs: true }),
   ])
   if (user.error || !user.data) {
     return <div>Error: {user.error}</div>

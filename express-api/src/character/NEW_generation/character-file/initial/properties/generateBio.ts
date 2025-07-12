@@ -1,8 +1,7 @@
 import z from "zod"
-import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
-import countLLMTokens from "../../../utils/countLLMTokens"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type LinkedInDataForBio = {
   about: string
@@ -82,7 +81,7 @@ ${promptData.linkedIn.experience
     (exp) => `
 - ${exp.isCurrent ? "Currently" : "Previously"} ${exp.title} at ${exp.company} (${exp.duration})
   ${exp.description}
-`
+`,
   )
   .join("")}
 
@@ -91,7 +90,7 @@ ${promptData.linkedIn.education
   .map(
     (edu) => `
 - ${edu.degree} in ${edu.field_of_study} from ${edu.school} (${edu.date_range})
-`
+`,
   )
   .join("")}`
     : ""
@@ -114,7 +113,8 @@ Generate 3-5 concise biographical statements that capture their professional bac
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["bio statement 1", "bio statement 2", "bio statement 3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: bioResponseSchema,
   })

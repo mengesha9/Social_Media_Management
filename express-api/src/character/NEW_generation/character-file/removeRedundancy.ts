@@ -1,8 +1,8 @@
 import { CharacterFile } from "./initial/createInitialCharacterFile"
-import callLLMWithRetry from "../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../character-gen-config"
-import countLLMTokens from "../utils/countLLMTokens"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type RedundancyAnalysis = {
   redundantItems: {
@@ -15,7 +15,7 @@ type RedundancyAnalysis = {
 }
 
 export default async function removeRedundancy(
-  characterFile: CharacterFile
+  characterFile: CharacterFile,
 ): Promise<CharacterFile> {
   console.log("[Remove Redundancy] Starting redundancy analysis and removal")
 
@@ -28,23 +28,18 @@ export default async function removeRedundancy(
   }
 
   console.log(
-    `[Remove Redundancy] Found ${redundancyAnalysis.redundantItems.length} redundant items to clean up`
+    `[Remove Redundancy] Found ${redundancyAnalysis.redundantItems.length} redundant items to clean up`,
   )
 
   // Step 2: Remove redundancies based on analysis
-  const cleanedCharacterFile = removeIdentifiedRedundancies(
-    characterFile,
-    redundancyAnalysis
-  )
+  const cleanedCharacterFile = removeIdentifiedRedundancies(characterFile, redundancyAnalysis)
 
   console.log("[Remove Redundancy] Redundancy removal completed")
   return cleanedCharacterFile
 }
 
 // Analyze character file for redundancies using LLM
-async function analyzeRedundancies(
-  characterFile: CharacterFile
-): Promise<RedundancyAnalysis> {
+async function analyzeRedundancies(characterFile: CharacterFile): Promise<RedundancyAnalysis> {
   const prompt = `Analyze this character file for redundant information across different properties. Identify content that appears in multiple places and determine where it should be kept based on relevance.
 
 **PROPERTY HIERARCHY (most appropriate location for each type of content):**
@@ -107,7 +102,8 @@ Return a JSON object:
 Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties.`
 
   try {
-    const response = await callLLMWithRetry<RedundancyAnalysis>(prompt, {
+    const response = await callLLM<RedundancyAnalysis>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
       maxTokens: 4000,
       zodSchema: z.object({
         redundantItems: z.array(
@@ -117,14 +113,11 @@ Focus on significant redundancies, not minor word overlaps. Only include items t
             shouldRemoveFrom: z.array(z.string()),
             keepIn: z.string(),
             reasoning: z.string(),
-          })
+          }),
         ),
       }),
     })
-    if (CHARACTER_GEN_CONFIG.countTokens) {
-      const tokenCount = await countLLMTokens(prompt)
-      console.log(`[Token count] analyzing redundancies: ${tokenCount}`)
-    }
+
     if (!response) {
       return { redundantItems: [] }
     }
@@ -138,7 +131,7 @@ Focus on significant redundancies, not minor word overlaps. Only include items t
 // Remove identified redundancies from character file
 function removeIdentifiedRedundancies(
   characterFile: CharacterFile,
-  analysis: RedundancyAnalysis
+  analysis: RedundancyAnalysis,
 ): CharacterFile {
   const cleaned: CharacterFile = {
     system: characterFile.system,
@@ -158,7 +151,7 @@ function removeIdentifiedRedundancies(
 
   for (const redundantItem of analysis.redundantItems) {
     console.log(
-      `[Remove Redundancy] Removing "${redundantItem.content}" from ${redundantItem.shouldRemoveFrom.join(", ")}, keeping in ${redundantItem.keepIn}`
+      `[Remove Redundancy] Removing "${redundantItem.content}" from ${redundantItem.shouldRemoveFrom.join(", ")}, keeping in ${redundantItem.keepIn}`,
     )
 
     // Remove from specified properties
@@ -174,62 +167,62 @@ function removeIdentifiedRedundancies(
 function removeFromProperty(
   characterFile: CharacterFile,
   property: string,
-  contentToRemove: string
+  contentToRemove: string,
 ): void {
   const normalizedContent = contentToRemove.toLowerCase()
 
   switch (property) {
     case "bio":
       characterFile.bio = characterFile.bio.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "knowledge":
       characterFile.knowledge = characterFile.knowledge.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "topics":
       characterFile.topics = characterFile.topics.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "lore":
       characterFile.lore = characterFile.lore.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "adjectives":
       characterFile.adjectives = characterFile.adjectives.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "style.all":
       characterFile.style.all = characterFile.style.all.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "style.chat":
       characterFile.style.chat = characterFile.style.chat.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "style.post":
       characterFile.style.post = characterFile.style.post.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
     case "postExamples":
       characterFile.postExamples = characterFile.postExamples.filter(
-        (item) => !isContentSimilar(item, normalizedContent)
+        (item) => !isContentSimilar(item, normalizedContent),
       )
       break
 
@@ -244,22 +237,15 @@ function isContentSimilar(item: string, targetContent: string): boolean {
   const normalizedTarget = targetContent.toLowerCase()
 
   // Extract key terms from both
-  const itemTerms = normalizedItem
-    .split(/\s+/)
-    .filter((term) => term.length > 2)
-  const targetTerms = normalizedTarget
-    .split(/\s+/)
-    .filter((term) => term.length > 2)
+  const itemTerms = normalizedItem.split(/\s+/).filter((term) => term.length > 2)
+  const targetTerms = normalizedTarget.split(/\s+/).filter((term) => term.length > 2)
 
   // Check for substantial overlap (at least 70% of terms match)
   const matchingTerms = itemTerms.filter((term) =>
-    targetTerms.some(
-      (targetTerm) => term.includes(targetTerm) || targetTerm.includes(term)
-    )
+    targetTerms.some((targetTerm) => term.includes(targetTerm) || targetTerm.includes(term)),
   )
 
-  const overlapRatio =
-    matchingTerms.length / Math.max(itemTerms.length, targetTerms.length)
+  const overlapRatio = matchingTerms.length / Math.max(itemTerms.length, targetTerms.length)
   return overlapRatio >= 0.7
 }
 

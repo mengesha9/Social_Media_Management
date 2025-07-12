@@ -1,7 +1,8 @@
 import z from "zod"
 import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const loreResponseSchema = z.array(z.string())
 
@@ -19,15 +20,13 @@ export default async function generateLore(data: CharacterFileData) {
   }
 
   if (data.linkedinData && data.linkedinData.experiences?.length > 0) {
-    promptData.linkedInExperiences = data.linkedinData.experiences?.map(
-      (exp) => ({
-        company: exp.company,
-        title: exp.title,
-        duration: exp.duration,
-        description: exp.description,
-        isCurrent: exp.is_current,
-      })
-    )
+    promptData.linkedInExperiences = data.linkedinData.experiences?.map((exp) => ({
+      company: exp.company,
+      title: exp.title,
+      duration: exp.duration,
+      description: exp.description,
+      isCurrent: exp.is_current,
+    }))
   }
 
   const prompt = `Create lore and backstory elements for ${promptData.name}. Lore should capture interesting background details, personal beliefs, motivations, and character-defining moments that help understand who they are beyond just their professional bio.
@@ -49,7 +48,7 @@ ${promptData.linkedInExperiences
     (exp) => `
 - ${exp.isCurrent ? "Currently" : "Previously"} worked as ${exp.title} at ${exp.company} for ${exp.duration}
   ${exp.description}
-`
+`,
   )
   .join("")}`
     : ""
@@ -77,7 +76,8 @@ Examples of good lore:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["lore statement 1", "lore statement 2", "lore statement 3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: loreResponseSchema,
   })

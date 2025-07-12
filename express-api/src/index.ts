@@ -1,8 +1,7 @@
 import express from "express"
 import cors from "cors"
-import dotenv from "dotenv"
+import { config } from "dotenv"
 import actionsRouter from "./actions/actions-router"
-import usersRouter from "./users/users-router"
 import characterRouter from "./character/character-router"
 import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
@@ -10,23 +9,23 @@ import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
 import os from "os"
 
-dotenv.config()
+config({
+  path: `../.env`,
+})
+
+export const ANTHROPIC_CHAR_KEY = process.env.ANTHROPIC_API_KEY!
+export const ANTHROPIC_CRM_KEY = process.env.CRM_ANTHROPIC_KEY!
 
 const app = express()
-const port = parseInt(process.env.PORT || "8081", 10)
+const port = 8081
 
 // Apply CORS first
 app.use(
   cors({
     origin: "*", // Allow all origins for development
     methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-USER-ID",
-      "X-Express-Secret",
-    ],
-  })
+    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID", "X-Express-Secret"],
+  }),
 )
 
 app.use(express.json({ limit: "100mb" }))
@@ -68,23 +67,15 @@ app.use((req, res, next) => {
 app.use("/character", characterRouter)
 app.use("/actions", actionsRouter)
 app.use("/analytics", analyticsRouter)
-app.use("/users", usersRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
 app.use("/cal", calRouter)
 
 // Error handling middleware
-app.use(
-  (
-    err: any,
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) => {
-    console.error("Error:", err)
-    res.status(500).json({ error: "Internal Server Error" })
-  }
-)
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error("Error:", err)
+  res.status(500).json({ error: "Internal Server Error" })
+})
 
 // Start the server
 app.listen(port, "0.0.0.0", () => {

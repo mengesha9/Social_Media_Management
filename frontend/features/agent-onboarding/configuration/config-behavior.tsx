@@ -31,10 +31,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Slider } from "@/components/ui/slider"
 
 const getFrequencyEstimate = (value: number) => {
-  // Calculate timeMax based on frequency per day
-  // 48 posts per day = 30 minutes between posts
-  // 12 posts per day = 2 hours between posts
-  const timeMaxMinutes = (24 * 60) / value
+  // Calculate timeMax based on frequency per week
+  // 126 posts per week = ~1 hour between posts
+  // 7 posts per week = ~24 hours between posts
+  const timeMaxMinutes = (7 * 24 * 60) / value
 
   // Determine unit and convert if needed
   if (timeMaxMinutes <= 90) {
@@ -50,16 +50,30 @@ const getFrequencyEstimate = (value: number) => {
     )
   } else {
     const timeMaxHours = timeMaxMinutes / 60
-    const timeMax = Math.round(timeMaxHours * 10) / 10 // Round to 1 decimal
-    const timeMin = Math.round(timeMax * 0.8 * 10) / 10 // 20% less, rounded to 1 decimal
-    return (
-      <div className="flex items-end justify-between gap-2">
-        <span className="text-xl font-medium">
-          {timeMax}-{timeMin}
-        </span>
-        <span className="text-muted-foreground mb-0.5 text-sm">hrs</span>
-      </div>
-    )
+    if (timeMaxHours <= 24) {
+      const timeMax = Math.round(timeMaxHours * 10) / 10 // Round to 1 decimal
+      const timeMin = Math.round(timeMax * 0.8 * 10) / 10 // 20% less, rounded to 1 decimal
+      return (
+        <div className="flex items-end justify-between gap-2">
+          <span className="text-xl font-medium">
+            {timeMax}-{timeMin}
+          </span>
+          <span className="text-muted-foreground mb-0.5 text-sm">hrs</span>
+        </div>
+      )
+    } else {
+      const timeMaxDays = timeMaxHours / 24
+      const timeMax = Math.round(timeMaxDays * 10) / 10
+      const timeMin = Math.round(timeMax * 0.8 * 10) / 10
+      return (
+        <div className="flex items-end justify-between gap-2">
+          <span className="text-xl font-medium">
+            {timeMax}-{timeMin}
+          </span>
+          <span className="text-muted-foreground mb-0.5 text-sm">days</span>
+        </div>
+      )
+    }
   }
 }
 
@@ -93,11 +107,7 @@ export default function ConfigBehavior({
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button
-            type="submit"
-            form="target-form"
-            loading={form.formState.isSubmitting}
-          >
+          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -248,13 +258,13 @@ const ActionBehaviorItem = ({
                 {`${wordForDesc.charAt(0).toUpperCase()}${wordForDesc.slice(1)}ing frequency`}
               </FormLabel>
               <Slider
-                min={4}
-                max={48}
-                step={2}
+                min={1}
+                max={126}
+                step={1}
                 onBlur={() => {
                   handleInputChange(
                     field.value as number,
-                    sliderName as keyof z.infer<typeof configBehaviorSchema>
+                    sliderName as keyof z.infer<typeof configBehaviorSchema>,
                   )
                 }}
                 value={[field.value as number]}

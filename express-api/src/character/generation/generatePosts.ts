@@ -1,7 +1,7 @@
 import { CharacterFile } from "../../data/CONFIG-character-build"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
-import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
-import countLLMTokens from "../NEW_generation/utils/countLLMTokens"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type LLMProvider = "together" | "anthropic" | "openai"
 
@@ -25,10 +25,7 @@ function getRandomElements<T>(array: T[], count: number): T[] {
   return shuffled.slice(0, Math.min(count, array.length))
 }
 
-function getAdjectiveExamples(
-  characterFile: CharacterFile,
-  selectedAdjective: string
-): string[] {
+function getAdjectiveExamples(characterFile: CharacterFile, selectedAdjective: string): string[] {
   // Get 3-5 post examples that best demonstrate the selected adjective
   const exampleCount = Math.floor(Math.random() * 3) + 3 // 3-5 examples
   return getRandomElements(characterFile.postExamples, exampleCount)
@@ -40,7 +37,7 @@ function buildPrompt(
   selectedTopic: string,
   adjectiveExamples: string[],
   twitterName: string,
-  username: string
+  username: string,
 ): string {
   return `# Task: Create a post in the voice and style and perspective of ${twitterName} @${username}.
 
@@ -111,7 +108,7 @@ Your response should ONLY contain the XML block.`
 }
 
 function parseXMLResponse(
-  xmlString: string
+  xmlString: string,
 ): { post: string; thought: string; imagePrompt?: string } | null {
   try {
     // Extract thought
@@ -123,12 +120,8 @@ function parseXMLResponse(
     const post = postMatch ? postMatch[1].trim() : ""
 
     // Extract imagePrompt (optional)
-    const imagePromptMatch = xmlString.match(
-      /<imagePrompt>(.*?)<\/imagePrompt>/s
-    )
-    const imagePrompt = imagePromptMatch
-      ? imagePromptMatch[1].trim()
-      : undefined
+    const imagePromptMatch = xmlString.match(/<imagePrompt>(.*?)<\/imagePrompt>/s)
+    const imagePrompt = imagePromptMatch ? imagePromptMatch[1].trim() : undefined
 
     if (!post || !thought) {
       console.error("Failed to extract post or thought from XML response")
@@ -138,8 +131,7 @@ function parseXMLResponse(
     return {
       post,
       thought,
-      imagePrompt:
-        imagePrompt && imagePrompt.length > 0 ? imagePrompt : undefined,
+      imagePrompt: imagePrompt && imagePrompt.length > 0 ? imagePrompt : undefined,
     }
   } catch (error) {
     console.error("Error parsing XML response:", error)
@@ -152,7 +144,7 @@ export default async function generatePosts(
   n: number,
   model: LLMProvider = "together",
   twitterName?: string,
-  username?: string
+  username?: string,
 ) {
   try {
     if (!characterFile) {
@@ -182,13 +174,10 @@ export default async function generatePosts(
           // Randomly select elements for each post to ensure variety
           const selectedAdjective = getRandomElement(characterFile.adjectives)
           const selectedTopic = getRandomElement(characterFile.topics)
-          const adjectiveExamples = getAdjectiveExamples(
-            characterFile,
-            selectedAdjective
-          )
+          const adjectiveExamples = getAdjectiveExamples(characterFile, selectedAdjective)
 
           console.log(
-            `Post ${i + 1} (attempt ${attempt}): Using adjective "${selectedAdjective}" and topic "${selectedTopic}"`
+            `Post ${i + 1} (attempt ${attempt}): Using adjective "${selectedAdjective}" and topic "${selectedTopic}"`,
           )
 
           // Build prompt with selected elements
@@ -198,15 +187,14 @@ export default async function generatePosts(
             selectedTopic,
             adjectiveExamples,
             name,
-            handle
+            handle,
           )
 
           // Call LLM
-          const response = await callLLMWithRetry<string>(prompt)
-          if (CHARACTER_GEN_CONFIG.countTokens) {
-            const tokenCount = await countLLMTokens(prompt)
-            console.log(`[Token count] generating posts: ${tokenCount}`)
-          }
+          const response = await callLLM<string>(prompt, {
+            apiKey: ANTHROPIC_CHAR_KEY,
+            maxTokens: 1000,
+          })
 
           if (!response) {
             lastError = `No response from LLM on attempt ${attempt}`
@@ -226,7 +214,7 @@ export default async function generatePosts(
 
           if (parsed.post.length > 280) {
             console.warn(
-              `Post ${i + 1} exceeds 280 characters (${parsed.post.length}), but including anyway`
+              `Post ${i + 1} exceeds 280 characters (${parsed.post.length}), but including anyway`,
             )
           }
 
@@ -241,9 +229,7 @@ export default async function generatePosts(
             },
           })
 
-          console.log(
-            `Successfully generated post ${i + 1} on attempt ${attempt}`
-          )
+          console.log(`Successfully generated post ${i + 1} on attempt ${attempt}`)
           success = true
 
           // Small delay to avoid rate limiting
@@ -269,9 +255,7 @@ export default async function generatePosts(
       }
     }
 
-    console.log(
-      `Post generation completed: ${generatedPosts.length}/${n} successful`
-    )
+    console.log(`Post generation completed: ${generatedPosts.length}/${n} successful`)
 
     if (generatedPosts.length === 0) {
       return {
@@ -282,8 +266,7 @@ export default async function generatePosts(
 
     return {
       data: generatedPosts as GeneratedPost[],
-      error:
-        errors.length > 0 ? `Some posts failed: ${errors.join("; ")}` : null,
+      error: errors.length > 0 ? `Some posts failed: ${errors.join("; ")}` : null,
     }
   } catch (error) {
     console.error("Error in generatePosts:", error)

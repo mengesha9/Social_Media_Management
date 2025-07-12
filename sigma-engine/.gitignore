@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# dist and build
+dist/
+build/
+
+# VS Code
+.vscode
+!.vscode/tasks.js
+
+# Misc
+.DS_Store
+
+*.json

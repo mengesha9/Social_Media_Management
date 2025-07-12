@@ -208,7 +208,6 @@ Implement periodic key rotation for production deployments:
 When deploying to cloud environments:
 
 1. Use the platform's secrets management service:
-
    - AWS: Secrets Manager or Parameter Store
    - Google Cloud: Secret Manager
    - Azure: Key Vault

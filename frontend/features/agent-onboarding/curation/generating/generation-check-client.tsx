@@ -244,8 +244,8 @@ export default function GenerationCheckClient({
               generationFailed={generationFailed}
               property="scrapingWebsite"
               queued="Website data"
-              running="Gathering Website data..."
-              finished="Gathered Website data"
+              running="Gathering website data..."
+              finished="Gathered website data"
             />
           )}
           {!generationData.data.scrapingLinkedIn.isSkipping && (

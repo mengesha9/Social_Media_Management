@@ -1,25 +1,13 @@
-import {
-  boolean,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core"
-import { elizaAgentTable } from "../eliza/eliza-schema"
+import { boolean, jsonb, pgEnum, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
+import { agentsTable } from "../sigma/sigma-schema"
 import { relations } from "drizzle-orm"
 
-export const errorSeverityEnum = pgEnum("error_severity", [
-  "error",
-  "warning",
-  "info",
-])
+export const errorSeverityEnum = pgEnum("error_severity", ["error", "warning", "info"])
 
 export const agentErrorsTable = pgTable("agent_errors", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
+    .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
   severity: errorSeverityEnum("severity").notNull().default("error"),
   data: jsonb("data").$type<AgentError>().notNull(),
@@ -28,9 +16,9 @@ export const agentErrorsTable = pgTable("agent_errors", {
 })
 
 export const agentErrorsRelations = relations(agentErrorsTable, ({ one }) => ({
-  agent: one(elizaAgentTable, {
+  agent: one(agentsTable, {
     fields: [agentErrorsTable.agentId],
-    references: [elizaAgentTable.id],
+    references: [agentsTable.id],
   }),
 }))
 

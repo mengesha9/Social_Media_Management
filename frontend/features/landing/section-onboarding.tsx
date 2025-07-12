@@ -31,14 +31,14 @@ const SectionOnboarding = () => {
     },
     {
       number: "02",
-      title: "Brand + Voice Interview",
+      title: "Choose Platform & Voice Interview",
       description:
-        "Deep-dive session to understand your unique voice, tone, and personality. Like onboarding a new team member.",
+        "Select your preferred platform (LinkedIn or X) and dive deep into understanding your unique voice, tone, and personality.",
       features: [
+        "Platform selection (LinkedIn or X)",
         "Comprehensive personality mapping",
         "Tone & style preferences",
         "Content samples & voice memos",
-        "Interactive personality quiz",
       ],
     },
     {
@@ -197,7 +197,24 @@ const SectionOnboarding = () => {
           <div className="space-y-3">
             <div className="space-y-2">
               <label className="text-foreground-secondary text-sm font-medium">
-                Brand Voice
+                Select Platform
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="border-primary bg-primary/5 rounded-lg border px-3 py-2 text-center">
+                  <div className="text-primary text-sm font-medium">
+                    LinkedIn
+                  </div>
+                </div>
+                <div className="border-border bg-accent-background rounded-lg border px-3 py-2 text-center">
+                  <div className="text-muted-foreground text-sm font-medium">
+                    X (Twitter)
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-foreground-secondary text-sm font-medium">
+                Voice Style
               </label>
               <div className="justify-left border-border bg-accent-background flex flex-wrap gap-2 rounded-lg border px-4 py-3">
                 <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
@@ -205,22 +222,6 @@ const SectionOnboarding = () => {
                 </span>
                 <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
                   Authentic
-                </span>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-foreground-secondary text-sm font-medium">
-                Tone Preference
-              </label>
-              <div className="justify-left border-border bg-accent-background flex flex-wrap gap-2 rounded-lg border px-4 py-3">
-                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
-                  Genuine
-                </span>
-                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
-                  Kind
-                </span>
-                <span className="inline-flex items-center rounded-full border border-[#9153C5] bg-[#9153C5]/10 px-4 py-1.5 text-sm font-medium text-[#9153C5]">
-                  Thoughtful
                 </span>
               </div>
             </div>
@@ -318,12 +319,12 @@ const SectionOnboarding = () => {
       <div className="absolute right-8 bottom-8 left-8 translate-y-4 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
         <button
           onClick={() => {
-            router.push("/contact")
+            router.push("/accounts/sign-up")
           }}
           className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#9153C5] to-[#7C3AED] py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl"
         >
           {step.number === "01" && "Schedule Demo"}
-          {step.number === "02" && "Begin Interview"}
+          {step.number === "02" && "Choose Platform"}
           {step.number === "03" && "Start Tuning"}
           {step.number === "04" && "Access Platform"}
         </button>
@@ -337,7 +338,7 @@ const SectionOnboarding = () => {
         {/* Header */}
         <div className="mb-8 px-0 text-left sm:px-6 sm:text-center">
           <p className="text-primary mb-2 pb-2 text-left font-medium sm:pb-0 sm:text-center">
-            4-Week White-Glove Process
+            3-Step White-Glove Process
           </p>
           <h2 className="text-foreground pb-3 text-3xl font-bold tracking-tight sm:pb-2 sm:text-4xl">
             The first AI social agent that <br />
@@ -359,7 +360,7 @@ const SectionOnboarding = () => {
               onClick={scrollLeft}
               className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollLeft
-                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  ? "border-muted-less text-muted-less hover:bg-muted-less hover:text-background cursor-pointer"
                   : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll left"
@@ -384,7 +385,7 @@ const SectionOnboarding = () => {
               onClick={scrollRight}
               className={`bg-background flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-200 ${
                 canScrollRight
-                  ? "cursor-pointer border-[#9153C5] text-[#9153C5] hover:bg-[#9153C5] hover:text-white"
+                  ? "border-muted-less text-muted-less hover:bg-muted-less hover:text-background cursor-pointer"
                   : "border-border text-muted-foreground"
               }`}
               aria-label="Scroll right"

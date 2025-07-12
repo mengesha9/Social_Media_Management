@@ -17,8 +17,8 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Printf("Warning: .env file not found: %v", err)
+	if err := godotenv.Load("../.env"); err != nil {
+		log.Printf("Warning: .env file not found in ../: %v", err)
 	}
 
 	jwt := os.Getenv("SUPABASE_JWT_SECRET")
@@ -26,24 +26,24 @@ func main() {
 		log.Fatalf("SUPABASE_JWT_SECRET is not set")
 	}
 
-	expressApiUrl := os.Getenv("EXPRESS_URL_FOR_GO")
+	expressApiUrl := os.Getenv("EXPRESS_API_URL")
 	if expressApiUrl == "" {
 		log.Fatalf("EXPRESS_URL_FOR_GO is not set")
 	}
 
-	elizaApiUrl := os.Getenv("ELIZA_URL_FOR_GO")
-	if elizaApiUrl == "" {
-		log.Fatalf("ELIZA_URL_FOR_GO is not set")
+	sigmaApiUrl := os.Getenv("SIGMA_URL")
+	if sigmaApiUrl == "" {
+		log.Fatalf("SIGMA_URL_FOR_GO is not set")
+	}
+
+	sigmaSecret := os.Getenv("SIGMA_SECRET")
+	if sigmaSecret == "" {
+		log.Fatalf("SIGMA_SECRET is not set")
 	}
 
 	expressSecret := os.Getenv("EXPRESS_SECRET")
 	if expressSecret == "" {
 		log.Fatalf("EXPRESS_SECRET is not set")
-	}
-
-	elizaSecret := os.Getenv("ELIZA_SECRET")
-	if elizaSecret == "" {
-		log.Fatalf("ELIZA_SECRET is not set")
 	}
 
 	// Initialize and start the scheduler service
@@ -53,9 +53,9 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	adminHandler := api.NewAdminHandler(elizaApiUrl)
+	adminHandler := api.NewAdminHandler(sigmaApiUrl)
 
-	elizaService := service.NewElizaService(elizaSecret, elizaApiUrl, expressApiUrl, expressSecret)
+	elizaService := service.NewElizaService(sigmaSecret, sigmaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
 	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
@@ -111,11 +111,10 @@ func main() {
 
 	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
 	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
+	userAuth.HandleFunc("/sigma/restart/{id}", elizaHandler.RestartAgent).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
-
-	userAuth.HandleFunc("/sigma/create", elizaHandler.CreateAgent).Methods("POST")
-	userAuth.HandleFunc("/sigma/delete/{id}", elizaHandler.DeleteAgent).Methods("DELETE")
+	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
@@ -148,7 +147,7 @@ func main() {
 		"http://localhost:8080",
 		"http://localhost:8081",
 		"http://eliza:3000",
-		"http://eliza-v2:3000",
+		"http://sigma-engine:3000",
 		"http://manager:8080",
 		"http://scrapper:5053",
 		"https://preview.heysquib.com",
@@ -168,30 +167,41 @@ func main() {
 	maxAgeOk := handlers.MaxAge(86400) // 24 hours
 
 	go func() {
-		log.Println("Starting health check for eliza-v2...")
+		log.Println("Starting health check for sigma-engine...")
 		maxRetries := 30
 		retryCount := 0
 
 		for {
 			if retryCount >= maxRetries {
-				log.Printf("Failed to connect to eliza-v2 after %d attempts. Continuing anyway...", maxRetries)
+				log.Printf("Failed to connect to sigma-engine after %d attempts. Continuing anyway...", maxRetries)
 				return
 			}
 
-			r, err := http.Get(elizaApiUrl)
+			log.Printf("Sigma engine url: %s", sigmaApiUrl)
+			req, err := http.NewRequest("GET", sigmaApiUrl+"/health", nil)
 			if err != nil {
-				log.Printf("Eliza-v2 not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
+				retryCount++
+				time.Sleep(10 * time.Second)
+				continue
+			}
+			req.Header.Set("X-Sigma-Secret", sigmaSecret)
+
+			client := &http.Client{}
+			r, err := client.Do(req)
+			if err != nil {
+				log.Printf("sigma-engine not healthy (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)
 				retryCount++
 				time.Sleep(10 * time.Second)
 				continue
 			}
 
 			if r.StatusCode == 200 {
-				log.Println("Eliza-v2 is healthy!")
+				log.Println("sigma-engine is healthy!")
 				return
 			}
 
-			log.Printf("Eliza-v2 returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
+			log.Printf("sigma-engine returned status %d (attempt %d/%d). Retrying in 5s...", r.StatusCode, retryCount+1, maxRetries)
 			retryCount++
 			time.Sleep(10 * time.Second)
 		}
@@ -207,6 +217,7 @@ func main() {
 				return
 			}
 
+			log.Printf("Express API url: %s", expressApiUrl)
 			req, err := http.NewRequest("GET", expressApiUrl+"/health", nil)
 			if err != nil {
 				log.Printf("Failed to create request (attempt %d/%d): %v\nretrying in 5s...", retryCount+1, maxRetries, err)

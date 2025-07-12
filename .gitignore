@@ -8,12 +8,13 @@ __pycache__/
 *.py[cod]
 *$py.class
 .env
+.env.development
+.env.preview
 
 
 # Build outputs
 dist/
 *.egg-info/
-.env
 
 # IDE
 .idea/
@@ -44,3 +45,5 @@ wsl.txt
 go
 *.tar.gz
 _tmp_*
+
+llm-errors

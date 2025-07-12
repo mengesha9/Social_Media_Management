@@ -9,10 +9,7 @@ import { z } from "zod"
 
 type RegistrationData = z.infer<typeof signUpSchema>
 
-export default async function registerUser(
-  values: RegistrationData,
-  isRegistered: boolean = true
-) {
+export default async function register(values: RegistrationData) {
   const stripeSk = getPrivateEnv("STRIPE_SK")
   if (!stripeSk) {
     console.error("STRIPE_SK is not set")
@@ -38,8 +35,6 @@ export default async function registerUser(
 
   const userData = validationResult.data
 
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-
   let customer: Stripe.Customer | null = null
   try {
     customer = await stripe.customers.create({
@@ -59,10 +54,8 @@ export default async function registerUser(
           full_name: userData.fullName,
           email: userData.email,
           stripe_customer_id: customer.id,
-          timezone,
           pending_access: 0,
           onboard_complete: false,
-          isRegistered,
           we_verified_email: false,
         },
       },
@@ -70,7 +63,6 @@ export default async function registerUser(
 
     if (response.error) {
       console.error("Supabase create user error:", response.error)
-
       throw new Error(response.error.code)
     }
 

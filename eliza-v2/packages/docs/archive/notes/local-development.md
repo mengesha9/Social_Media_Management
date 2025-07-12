@@ -45,7 +45,6 @@ cd eliza
 
 2. In the bottom-right corner, you'll see a popup:
    **"Reopen in Container"** – Click it.
-
    - If you don't see the popup or miss it, press `F1`, type:
      **"Reopen in Container"**, and select it.
 
@@ -438,13 +437,11 @@ bun run analyze
 ## Best Practices
 
 1. Code Organization
-
    - Place custom actions in `custom_actions/`
    - Keep character files in `characters/`
    - Store test data in `tests/fixtures/`
 
 2. Testing Strategy
-
    - Write unit tests for new features
    - Use integration tests for plugins
    - Test with multiple model providers

@@ -73,13 +73,11 @@ Configure platform-specific behaviors for your character, such as handling direc
 ## Best Practices
 
 1. **Template Management**
-
    - Keep templates focused and specific
    - Use clear, consistent formatting
    - Document custom template behavior
 
 2. **Client Configuration**
-
    - Configure per platform as needed
    - Test behavior in development
    - Monitor interaction patterns

@@ -1,6 +1,7 @@
 import z from "zod"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const topicResponseSchema = z.array(z.string())
 
@@ -32,7 +33,7 @@ export default async function generateTopics(data: CharacterFileData) {
 
   if (data.user.onboarding.mainTwitterAccount && data.tweets) {
     const targetTwitterItem = data.tweets.find(
-      (tweet) => tweet.username === data.user.onboarding.mainTwitterAccount
+      (tweet) => tweet.username === data.user.onboarding.mainTwitterAccount,
     )
     if (targetTwitterItem && targetTwitterItem.selectedTweets.length >= 5) {
       promptData.twitterBio = targetTwitterItem.bio
@@ -90,7 +91,7 @@ export default async function generateTopics(data: CharacterFileData) {
             Description: ${experience.description}
             Skills: ${experience.skills?.join(", ")}
             Duration: ${experience.duration}
-        `
+        `,
           )
           .join("\n")}
         Skills: ${promptData.linkedIn.skills?.join(", ")}
@@ -122,7 +123,8 @@ export default async function generateTopics(data: CharacterFileData) {
     
     IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     systemPrompt: `Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["topic1", "topic2", "topic3"]`,
     zodSchema: topicResponseSchema,

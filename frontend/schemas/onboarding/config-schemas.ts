@@ -7,11 +7,7 @@ export const configLocalStorageSchema = z.object({
   password: z.string().max(150, "Password is too long"),
   email: z.union([
     z.literal(""),
-    z
-      .string()
-      .email()
-      .min(1, "Email is required")
-      .max(150, "Email is too long"),
+    z.string().email().min(1, "Email is required").max(150, "Email is too long"),
   ]),
 
   quoteBehavior: behaviorEnum,
@@ -28,19 +24,9 @@ export const configLocalStorageSchema = z.object({
 })
 
 export const configLoginSchema = z.object({
-  username: z
-    .string()
-    .min(1, "Username is required")
-    .max(28, "Username is too long for X"),
-  password: z
-    .string()
-    .min(1, "Password is required")
-    .max(150, "Password is too long"),
-  email: z
-    .string()
-    .email()
-    .min(1, "Email is required")
-    .max(150, "Email is too long"),
+  username: z.string().min(1, "Username is required").max(28, "Username is too long for X"),
+  password: z.string().min(1, "Password is required").max(150, "Password is too long"),
+  email: z.string().email().min(1, "Email is required").max(150, "Email is too long"),
 })
 
 export const configBehaviorSchema = z.object({
@@ -60,11 +46,11 @@ export const configBehaviorSchema = z.object({
     message: "Reply behavior is required",
   }),
 
-  quoteFrequency: z.number().min(1).max(48),
-  likeFrequency: z.number().min(1).max(48),
-  repostFrequency: z.number().min(1).max(48),
-  replyFrequency: z.number().min(1).max(48),
-  postFrequency: z.number().min(1).max(48),
+  quoteFrequency: z.number().min(1).max(126),
+  likeFrequency: z.number().min(1).max(126),
+  repostFrequency: z.number().min(1).max(126),
+  replyFrequency: z.number().min(1).max(126),
+  postFrequency: z.number().min(1).max(126),
 })
 
 export const fullConfigSchema = configLoginSchema.merge(configBehaviorSchema)

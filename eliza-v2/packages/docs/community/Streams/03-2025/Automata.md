@@ -46,7 +46,6 @@ date: 2025-03-27
 **OneRPC Approaches [13:30-24:30]**
 
 1. **Verifiable AI Relay [13:30-17:55]**
-
    - Started as a Web3 relay (mentioned by Vitalik)
    - Ensures users are interacting with the correct AI model
    - Removes sensitive data from request headers and masks personal info

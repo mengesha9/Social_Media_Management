@@ -10,17 +10,13 @@ const logConfig = {
 
 const redirectLog = (message: string, request: NextRequest) => {
   if (logConfig.logRedirects || logConfig.logEverything) {
-    console.log(
-      "[Middleware] " + message + " - Accessing: " + request.nextUrl.pathname
-    )
+    console.log("[Middleware] " + message + " - Accessing: " + request.nextUrl.pathname)
   }
 }
 
 const fullLog = (message: string, request: NextRequest) => {
   if (logConfig.logEverything) {
-    console.log(
-      "[Middleware] " + message + " - Accessing: " + request.nextUrl.pathname
-    )
+    console.log("[Middleware] " + message + " - Accessing: " + request.nextUrl.pathname)
   }
 }
 
@@ -44,18 +40,16 @@ export async function middleware(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({
             request,
           })
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, options),
           )
         },
       },
-    }
+    },
   )
 
   const user = await supabase.auth.getUser()
@@ -64,11 +58,7 @@ export async function middleware(request: NextRequest) {
   const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
 
   // only signed out can access these routes
-  const signedOutRoutes = [
-    "/accounts/sign-in",
-    "/accounts/sign-up",
-    "/accounts/forgot-password",
-  ]
+  const signedOutRoutes = ["/accounts/sign-in", "/accounts/sign-up", "/accounts/forgot-password"]
 
   // if the route is public, allow access
 
@@ -80,6 +70,10 @@ export async function middleware(request: NextRequest) {
 
   // if it is an api route, allow access only for authenticated users
   if (request.nextUrl.pathname.startsWith("/api/")) {
+    if (request.nextUrl.pathname.startsWith("/api/get-ip")) {
+      fullLog("api route, letting through", request)
+      return response
+    }
     if (user.data.user === null) {
       redirectLog("api route, user not signed in, returning 401", request)
 
@@ -94,12 +88,9 @@ export async function middleware(request: NextRequest) {
       fullLog("signed out route, letting through", request)
       return response
     }
-    redirectLog(
-      "signed out route but user signed in, redirecting to sign in",
-      request
-    )
+    redirectLog("signed out route but user signed in, redirecting to sign in", request)
     return NextResponse.redirect(
-      new URL("/accounts/sign-in?redirectTo=" + request.url, request.url)
+      new URL("/accounts/sign-in?redirectTo=" + request.url, request.url),
     )
   } else {
     if (
@@ -115,13 +106,8 @@ export async function middleware(request: NextRequest) {
     // user is signed in and isnt on a public route, so first, lets check metadata
     if (pendingAccess === 0) {
       if (!request.nextUrl.pathname.startsWith("/onboarding/checkout")) {
-        redirectLog(
-          "User has pending access 0, redirecting to checkout",
-          request
-        )
-        return NextResponse.redirect(
-          new URL("/onboarding/checkout", request.url)
-        )
+        redirectLog("User has pending access 0, redirecting to checkout", request)
+        return NextResponse.redirect(new URL("/onboarding/checkout", request.url))
       } else {
         fullLog("User has pending access 0, letting through", request)
         return response
@@ -129,13 +115,8 @@ export async function middleware(request: NextRequest) {
     }
     if (pendingAccess === 1) {
       if (!request.nextUrl.pathname.startsWith("/onboarding/research")) {
-        redirectLog(
-          "User has pending access 1, redirecting to research",
-          request
-        )
-        return NextResponse.redirect(
-          new URL("/onboarding/research", request.url)
-        )
+        redirectLog("User has pending access 1, redirecting to research", request)
+        return NextResponse.redirect(new URL("/onboarding/research", request.url))
       } else {
         fullLog("User has pending access 1, letting through", request)
         return response
@@ -143,13 +124,8 @@ export async function middleware(request: NextRequest) {
     }
     if (pendingAccess === 2) {
       if (!request.nextUrl.pathname.startsWith("/onboarding/curation")) {
-        redirectLog(
-          "User has pending access 2, redirecting to curation",
-          request
-        )
-        return NextResponse.redirect(
-          new URL("/onboarding/curation", request.url)
-        )
+        redirectLog("User has pending access 2, redirecting to curation", request)
+        return NextResponse.redirect(new URL("/onboarding/curation", request.url))
       } else {
         fullLog("User has pending access 2, letting through", request)
         return response
@@ -157,13 +133,8 @@ export async function middleware(request: NextRequest) {
     }
     if (pendingAccess === 3) {
       if (!request.nextUrl.pathname.startsWith("/onboarding/configure")) {
-        redirectLog(
-          "User has pending access 3, redirecting to configure",
-          request
-        )
-        return NextResponse.redirect(
-          new URL("/onboarding/configure", request.url)
-        )
+        redirectLog("User has pending access 3, redirecting to configure", request)
+        return NextResponse.redirect(new URL("/onboarding/configure", request.url))
       } else {
         fullLog("User has pending access 3, letting through", request)
         return response
@@ -171,13 +142,8 @@ export async function middleware(request: NextRequest) {
     }
     if (pendingAccess === 4) {
       if (!request.nextUrl.pathname.startsWith("/dashboard")) {
-        redirectLog(
-          "User has pending access 4, redirecting to dashboard",
-          request
-        )
-        return NextResponse.redirect(
-          new URL("/dashboard/overview", request.url)
-        )
+        redirectLog("User has pending access 4, redirecting to dashboard", request)
+        return NextResponse.redirect(new URL("/dashboard/overview", request.url))
       } else {
         fullLog("User has pending access 4, letting through", request)
         return response

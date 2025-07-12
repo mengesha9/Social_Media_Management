@@ -40,9 +40,6 @@ export function OverviewDataViewSkeleton() {
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
             <Skeleton className="h-9 w-12" />
-            <div className="text-muted-foreground flex flex-row items-center gap-1 text-sm">
-              /<Skeleton className="h-4 w-8" /> concurrent agents
-            </div>
           </div>
 
           <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">

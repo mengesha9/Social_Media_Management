@@ -1173,7 +1173,6 @@ function handleEntityUpdate(entityId: number, newData: any) {
 ### Common Use Cases
 
 1. **Accessing Capability Data**:
-
    - This code can be used to provide a centralized location for storing and retrieving capabilities for different components in an application. For example, a component may need to access a particular capability such as "payment" or "user authentication" to determine the actions it can perform.
 
    ```typescript
@@ -1186,7 +1185,6 @@ function handleEntityUpdate(entityId: number, newData: any) {
    ```
 
 2. **Adding New Capabilities**:
-
    - This code can also be utilized to easily add new capabilities to the application without modifying multiple components. By updating the capabilities object in one place, the changes will be reflected across the application.
 
    ```typescript

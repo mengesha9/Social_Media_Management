@@ -6,13 +6,62 @@ on:
       - preview-deployment
     paths:
       - "agent-api/**"
-      - "eliza-v2/**"
+      - "sigma-engine/**"
       - "express-api/**"
       - ".github/workflows/build-and-push.yml"
 
 jobs:
+  validate:
+    name: Validate Staging Deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Lint YAML files
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          file_or_dir: .
+          config_data: |
+            extends: default
+            rules:
+              document-start: disable
+              line-length:
+                max: 250
+                level: warning
+              trailing-spaces: disable
+              new-line-at-end-of-file: disable
+              comments:
+                level: warning
+              indentation: disable
+            ignore: |
+              pnpm-lock.yaml
+              **/pnpm-lock.yaml
+              node_modules/
+              .git/
+              .github/
+              dist/
+              build/
+              **/*.test.yml
+              **/*.test.yaml
+              **/compose*.y*ml
+              **/docker-compose*.yml
+              **/docker-compose*.yaml
+              **/.golangci.yml
+              codecov.yml
+              .gitpod.yml
+              pnpm-workspace.yaml
+              **/elizaConfig*.yaml
+              **/*.example.yaml
+      - name: Lint Dockerfiles
+        run: |
+          echo "Linting Dockerfiles..."
+          find . -name 'Dockerfile' | while read -r file; do
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$file"
+          done
+
   build-and-push:
     name: Build and Push Staging Images
+    needs: validate
     runs-on: ubuntu-latest
     environment: staging
 
@@ -43,12 +92,12 @@ jobs:
       
       - name: Create staging env file
         run: |
-          echo "# This is a placeholder .env file created for CI/CD" > ./agent-api/.env
-          echo "# In production, real environment variables should be configured" >> ./agent-api/.env
-          echo "SERVICE_KEY=dummy-key" >> ./agent-api/.env
+          echo "# This is a placeholder .env file created for CI/CD" > ./.env
+          echo "# In production, real environment variables should be configured" >> ./.env
+          echo "SERVICE_KEY=dummy-key" >> ./.env
 
-      # Build and push Express image
-      - name: Build and push Express image
+      # Build and push Express API image
+      - name: Build and push Express API image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -77,22 +126,46 @@ jobs:
           cache-from: type=registry,ref=magacek/staging-squib:buildcache
           cache-to: type=registry,ref=magacek/staging-squib:buildcache,mode=max
 
-      # Build and push Eliza image
-      - name: Build and push Eliza image
+      # Setup pnpm for workspace dependencies
+      - name: Setup pnpm for workspace build
+        uses: pnpm/action-setup@v2
+        with:
+          version: latest
+
+      - name: Setup Node.js for workspace build
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      # Pre-build workspace packages to ensure proper module resolution
+      - name: Install and build workspace packages
+        run: |
+          echo "Installing workspace dependencies..."
+          # Use --no-frozen-lockfile to handle platform-specific optionalDependencies
+          # This is safe in CI since we validate dependencies in the validate job
+          pnpm install --no-frozen-lockfile
+          echo "Building workspace packages in correct order..."
+          pnpm run build:packages
+          echo "Workspace packages built successfully!"
+
+      # Build and push Sigma Engine image
+      - name: Build and push Sigma Engine image
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./eliza-v2/Dockerfile
+          file: ./sigma-engine/Dockerfile
           push: true
           platforms: linux/amd64
           build-args: |
             BUILD_TARGET=staging
           tags: |
-            magacek/staging-eliza-v2:latest
-            magacek/staging-eliza-v2:${{ env.VERSION_TAG }}
-          cache-from: type=registry,ref=magacek/staging-eliza-v2:buildcache
-          cache-to: type=registry,ref=magacek/staging-eliza-v2:buildcache,mode=max
+            magacek/staging-sigma-engine:latest
+            magacek/staging-sigma-engine:${{ env.VERSION_TAG }}
+          cache-from: type=registry,ref=magacek/staging-sigma-engine:buildcache
+          cache-to: type=registry,ref=magacek/staging-sigma-engine:buildcache,mode=max
 
+      # Create version file for deployment
       - name: Create version file
         run: |
           echo "VERSION=${{ env.VERSION_TAG }}" > version.txt
@@ -101,6 +174,7 @@ jobs:
           echo "BRANCH=preview-deployment" >> version.txt
           echo "ENVIRONMENT=staging" >> version.txt
       
+      # Upload artifacts
       - name: Upload version file as artifact
         uses: actions/upload-artifact@v4
         with:

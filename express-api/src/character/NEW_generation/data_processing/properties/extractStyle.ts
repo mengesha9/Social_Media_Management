@@ -1,5 +1,6 @@
 import z from "zod"
-import callLLMWithRetry from "../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const fileStyleResponseSchema = z.object({
   summary: z.string(),
@@ -10,15 +11,10 @@ const fileStyleResponseSchema = z.object({
   }),
 })
 
-export default async function extractStyle(
-  fileContent: string,
-  userName: string
-) {
+export default async function extractStyle(fileContent: string, userName: string) {
   const maxLength = 50000
   const truncatedContent =
-    fileContent.length > maxLength
-      ? fileContent.substring(0, maxLength) + "..."
-      : fileContent
+    fileContent.length > maxLength ? fileContent.substring(0, maxLength) + "..." : fileContent
 
   const extractionPrompt = `Analyze the following document content and extract style guidelines, communication patterns, or writing characteristics that ${userName} uses based on this document.
     
@@ -43,7 +39,7 @@ export default async function extractStyle(
     
     IMPORTANT: Return ONLY a valid JSON object. If no relevant style information can be extracted, return empty arrays for all categories. Format: { "summary" : "summary of style-related content" , "style" : { "all": ["style1"], "chat": ["chat1"], "post": ["post1"] } }`
 
-  const response = await callLLMWithRetry<{
+  const response = await callLLM<{
     summary: string
     style: {
       all: string[]
@@ -51,15 +47,14 @@ export default async function extractStyle(
       post: string[]
     }
   }>(extractionPrompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
     systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileStyleResponseSchema,
   })
 
   if (!response) {
-    console.log(
-      `[Extract Style Info] Failed to extract style information from file`
-    )
+    console.log(`[Extract Style Info] Failed to extract style information from file`)
     return {
       summary: "",
       style: {

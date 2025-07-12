@@ -1,4 +1,5 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
     "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
@@ -13,18 +14,14 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": false,
-
     "plugins": [
       {
         "name": "next"
       }
     ],
-
     "baseUrl": "",
-
     "paths": {
-      "@/*": ["*"],
-      "@squib/db": ["../packages/db/dist"]
+      "@/*": ["*"]
     },
 
     "preserveWatchOutput": true,

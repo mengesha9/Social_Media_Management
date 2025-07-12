@@ -55,6 +55,7 @@ func (s *ElizaService) GetAgentStatus(agentIDs []string, userID string) ([]byte,
 		return nil, err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 
 	client := &http.Client{}
 
@@ -73,84 +74,48 @@ func (s *ElizaService) GetAgentStatus(agentIDs []string, userID string) ([]byte,
 	return responseBody, nil
 }
 
-func (s *ElizaService) CreateAgent(character *models.ElizaV2Character) ([]byte, error) {
-
-	body := map[string]interface{}{
-		"characterJson": character,
-	}
-
-	jsonData, err := json.Marshal(body)
+func (s *ElizaService) StartAgent(agentID string) error {
+	url := fmt.Sprintf("%s/agents/start/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
-		return nil, err
-	}
-
-	request, err := http.NewRequest("POST", fmt.Sprintf("%s/api/agents", s.elizaApiUrl), bytes.NewBuffer(jsonData))
-	if err != nil {
-		return nil, err
+		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	defer response.Body.Close()
 
 	responseBody, err := io.ReadAll(response.Body)
 	if err != nil {
-		return nil, err
-	}
-
-	// responseBody is: {success: boolean, data: {id: string}}
-	var elizaCreationResponse models.ElizaV2CreationResponse
-	err = json.Unmarshal(responseBody, &elizaCreationResponse)
-	if err != nil {
-		return nil, err
-	}
-
-	if !elizaCreationResponse.Success {
-		return nil, errors.New(elizaCreationResponse.Error.Details)
-	}
-
-	userResponse := map[string]string{
-		"id": elizaCreationResponse.Data.ID,
-	}
-	return json.Marshal(userResponse)
-}
-
-func (s *ElizaService) DeleteAgent(agentID string) error {
-	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
-	request, err := http.NewRequest("DELETE", url, nil)
-	if err != nil {
 		return err
 	}
-	request.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{}
-	response, err := client.Do(request)
+	var elizaStartResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaStartResponse)
 	if err != nil {
 		return err
 	}
 
-	defer response.Body.Close()
-
-	if response.StatusCode != 204 {
-		return errors.New("failed to delete agent")
+	if !elizaStartResponse.Success {
+		return errors.New(elizaStartResponse.Error)
 	}
 
 	return nil
 }
 
-func (s *ElizaService) StartAgent(agentID string) error {
-	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
+func (s *ElizaService) StopAgent(agentID string) error {
+	url := fmt.Sprintf("%s/agents/stop/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
@@ -171,20 +136,24 @@ func (s *ElizaService) StartAgent(agentID string) error {
 	}
 
 	if !elizaDeletionResponse.Success {
-		return errors.New(elizaDeletionResponse.Error.Code)
+		if elizaDeletionResponse.Message == "Agent not found" {
+			fmt.Println("Agent not found")
+			return nil
+		}
+		return errors.New(elizaDeletionResponse.Message)
 	}
 
 	return nil
 }
 
-func (s *ElizaService) StopAgent(agentID string) error {
-	url := fmt.Sprintf("%s/api/agents/%s", s.elizaApiUrl, agentID)
-	request, err := http.NewRequest("PUT", url, nil)
+func (s *ElizaService) RestartAgent(agentID string) error {
+	url := fmt.Sprintf("%s/agents/restart/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
@@ -198,31 +167,27 @@ func (s *ElizaService) StopAgent(agentID string) error {
 		return err
 	}
 
-	var elizaDeletionResponse models.ElizaV2BasicResponse
-	err = json.Unmarshal(responseBody, &elizaDeletionResponse)
+	var elizaRestartResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaRestartResponse)
 	if err != nil {
 		return err
 	}
 
-	if elizaDeletionResponse.Success == false {
-		if elizaDeletionResponse.Error.Message == "Agent not found" {
-			fmt.Println("Agent not found")
-			return nil
-		}
-		return errors.New(elizaDeletionResponse.Error.Message)
+	if !elizaRestartResponse.Success {
+		return errors.New(elizaRestartResponse.Message)
 	}
 
 	return nil
 }
 
 func (s *ElizaService) ApproveAction(actionID string) error {
-	url := fmt.Sprintf("%s/api/agents/approve-action/%s", s.elizaApiUrl, actionID)
+	url := fmt.Sprintf("%s/actions/approve/%s", s.elizaApiUrl, actionID)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
-
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
@@ -243,7 +208,7 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 	}
 
 	if !elizaApproveActionResponse.Success {
-		return errors.New(elizaApproveActionResponse.Error.Message)
+		return errors.New(elizaApproveActionResponse.Message)
 	}
 
 	return nil
@@ -252,11 +217,6 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) error {
 	switch timeType {
 	case "instant":
-		// Update database to approved status and execute immediately
-		err := s.updateActionStatus(actionID, "approved", time.Now())
-		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
-		}
 		return s.ApproveAction(actionID)
 
 	case "auto":
@@ -340,6 +300,56 @@ func (s *ElizaService) scheduleAction(actionID string, scheduledTime time.Time) 
 		ActionID: actionID,
 		Timer:    timer,
 		Cancel:   cancelChan,
+	}
+
+	return nil
+}
+
+func (s *ElizaService) RejectAction(actionID string, rejectionReason string) error {
+	url := fmt.Sprintf("%s/actions/reject/%s", s.elizaApiUrl, actionID)
+	fmt.Println("Rejecting action", url)
+
+	body := map[string]interface{}{
+		"rejectionReason": rejectionReason,
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		fmt.Println("Failed to marshal request body", err)
+		return err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		fmt.Println("Failed to create request", err)
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		fmt.Println("Failed to do request", err)
+		return err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		fmt.Println("Failed to read response body", err)
+		return err
+	}
+
+	var elizaRejectActionResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaRejectActionResponse)
+	if err != nil {
+		fmt.Println("Failed to unmarshal response body", err)
+		return err
+	}
+
+	if !elizaRejectActionResponse.Success {
+		fmt.Println("Failed to reject action", elizaRejectActionResponse.Message)
+		return errors.New(elizaRejectActionResponse.Message)
 	}
 
 	return nil

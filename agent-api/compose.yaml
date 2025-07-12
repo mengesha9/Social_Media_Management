@@ -173,7 +173,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env
+      - ../.env
     environment:
       - FIREBASE_ADMIN_PROJECT_ID
       - FIREBASE_ADMIN_CLIENT_EMAIL
@@ -182,7 +182,7 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
       - EXPRESS_URL_FOR_GO=http://express-api:8081
-      - ELIZA_URL_FOR_GO=http://eliza-v2:3000
+      - ELIZA_URL_FOR_GO=http://sigma-engine:3000
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
@@ -274,27 +274,26 @@ services:
   #     - ALL
   #   cap_add:
   #     - NET_BIND_SERVICE
-  eliza-v2:
-    image: magacek/eliza-v2:latest
+  sigma-engine:
+    image: magacek/sigma-engine:latest
     build:
       context: ../
-      dockerfile: eliza-v2/Dockerfile
+      dockerfile: sigma-engine/Dockerfile
       cache_from:
-        - magacek/eliza-v2:latest
+        - magacek/sigma-engine:latest
     platform: linux/amd64
-    stdin_open: true
     environment:
-      - LOG_LEVEL=info
-      - OPENAI_API_KEY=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
-      - POSTGRES_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
-
-      # postgresql://postgres.zpesevpjixnqfvugqhyk:Jw0cN7TTRtRR65su@aws-0-us-east-2.pooler.supabase.com:5432/postgres
-      - TWITTER_DRY_RUN=true
-      - TWITTER_ENABLE_POST_GENERATION=true
-      - MODELS_DIR=./eliza/models
-      - CACHE_DIR=./eliza/cache
-    tty: true
+      - PORT=3000
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
+      - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - NODE_ENV=${NODE_ENV}
+      - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
     ports:
       - "3000:3000"
     networks:
@@ -365,7 +364,7 @@ services:
     networks:
       - backend
     env_file:
-      - .env
+      - ../.env
     environment:
       - PORT=8081
       # uncomment below for local dev

@@ -1,0 +1,468 @@
+import express from "express"
+import cors from "cors"
+import logger from "@squib/logger"
+import { AgentManager } from "./core/AgentManager"
+import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { config } from "dotenv"
+
+config({ path: "../.env" })
+
+export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY!
+
+const app = express()
+const port = 3000
+
+// Health check endpoint
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+  })
+})
+
+// Middleware
+app.use(
+  cors({
+    origin: "*", // Allow all origins for development
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID", "X-Sigma-Secret"],
+  }),
+)
+
+app.use(express.json())
+
+app.use((req, res, next) => {
+  const apiKey = req.get("X-Sigma-Secret")
+
+  if (!apiKey || apiKey !== process.env.SIGMA_SECRET) {
+    // Log detailed information about unauthorized access attempts
+    console.warn({
+      message: "UNAUTHORIZED ACCESS ATTEMPT !!!",
+      timestamp: new Date().toISOString(),
+      ip: req.ip,
+      method: req.method,
+      path: req.path,
+      userAgent: req.get("User-Agent"),
+      origin: req.get("Origin"),
+      referer: req.get("Referer"),
+      host: req.get("Host"),
+      requestId: req.get("X-Request-ID") || "unknown",
+      headers: Object.keys(req.headers).join(", "),
+    })
+    return res.status(403).json({ message: "Forbidden" })
+  }
+
+  next()
+})
+
+// Initialize the agent manager
+const agentManager = new AgentManager()
+
+// Get every single agent status (for admins)
+app.get("/status", async (req, res) => {
+  try {
+    const agents = await agentManager.getAllAgentsStatus()
+    res.json(agents)
+  } catch (error) {
+    logger.error("Failed to get agents status:", error)
+    res.status(500).json({
+      error: "Failed to get agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get a specific agent status
+app.get("/status/:id", async (req, res) => {
+  try {
+    const agentId = req.params.id
+    const status = await agentManager.getAgentStatus(agentId)
+
+    if (!status) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    res.json(status)
+  } catch (error) {
+    logger.error(`Failed to get agent ${req.params.id} status:`, error)
+    res.status(500).json({
+      error: "Failed to get agent status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/actions/approve/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    if (!id) {
+      logger.error(`Action ID is required`)
+      throw new Error("id_required")
+    }
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+    if (!action) {
+      logger.error(`Action not found for id ${id}`)
+      throw new Error("not_found")
+    }
+    const agent = agentManager.getAgent(action.agentId)
+    if (!agent) {
+      logger.error(`Agent not found for action ${id}, agentId: ${action.agentId}`)
+      await db.insert(agentUserLogsTable).values({
+        agentId: action.agentId,
+        level: "error",
+        data: {
+          code: 409,
+          message: "Failed to approve action",
+          hasAction: true,
+          data: {
+            actionId: id,
+          },
+        },
+      })
+      throw new Error("agent_not_found")
+    }
+
+    // Execute the approved action
+    await agent.approveAction(action)
+
+    // Process positive feedback for the action memory
+    const temporalService = agentManager.getTemporalLearningService()
+    try {
+      // Try to get memory ID from cache (stored during action queueing)
+      const cacheKey = `action_memory_${id}`
+      const memoryId = await agent.getCache<string>(cacheKey)
+      if (memoryId) {
+        await temporalService.processFeedback(memoryId, action.agentId, {
+          type: "approval",
+          userId: agent.getAgentData().userId || "system",
+        })
+        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`)
+      } else {
+        logger.warn(`No memory ID found for approved action ${id}`)
+      }
+    } catch (feedbackError) {
+      logger.error(`Failed to process approval feedback for action ${id}:`, feedbackError)
+      // Don't fail the approval if feedback processing fails
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Action approved",
+    })
+  } catch (error) {
+    logger.error("Failed to approve action:", error)
+
+    return res.status(500).json({
+      success: false,
+      error: "Failed to approve action",
+    })
+  }
+})
+
+app.post("/actions/reject/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    const { rejectionReason } = req.body // Optional feedback text
+
+    if (!id) {
+      throw new Error("id_required")
+    }
+
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      throw new Error("not_found")
+    }
+
+    if (action.status !== "pending") {
+      throw new Error("action_not_pending")
+    }
+
+    // Update action status to rejected
+    await db
+      .update(actionsTable)
+      .set({
+        status: "rejected",
+        rejectionReason: rejectionReason,
+        updatedAt: new Date(),
+      })
+      .where(eq(actionsTable.id, id))
+
+    // Process negative feedback for the action memory
+    const temporalService = agentManager.getTemporalLearningService()
+    try {
+      // Try to get memory ID from cache (stored during action queueing)
+      const agent = agentManager.getAgent(action.agentId)
+      if (agent) {
+        const cacheKey = `action_memory_${id}`
+        const memoryId = await agent.getCache<string>(cacheKey)
+        if (memoryId) {
+          await temporalService.processFeedback(memoryId, action.agentId, {
+            type: rejectionReason ? "user_feedback" : "rejection",
+            feedbackText: rejectionReason,
+            userId: agent.getAgentData().userId || "system",
+          })
+          logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`)
+        } else {
+          logger.warn(`No memory ID found for rejected action ${id}`)
+        }
+      }
+    } catch (feedbackError) {
+      logger.error(`Failed to process rejection feedback for action ${id}:`, feedbackError)
+      // Don't fail the rejection if feedback processing fails
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Action rejected",
+      feedback: rejectionReason ? "Feedback processed" : "No feedback provided",
+    })
+  } catch (error) {
+    logger.error("Failed to reject action:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to reject action",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get status of a users agents
+app.get("/status/user/:userId", async (req, res) => {
+  try {
+    const userId = req.params.userId
+    if (!userId) {
+      return res.status(400).json({
+        data: null,
+        error: "User ID is required",
+      })
+    }
+    const agents = await db.query.agentsTable.findMany({
+      where: eq(agentsTable.userId, userId),
+    })
+    if (agents.length === 0) {
+      logger.info(`No agents found for user, maybe they are just new ${userId}`)
+      return res.status(404).json({ data: [], error: null })
+    }
+
+    const agentStatuses = await agentManager.getAgentStatus(agents.map((agent) => agent.id))
+    if (!agentStatuses) {
+      return res.status(404).json({ data: null, error: "No agents found" })
+    }
+    res.json({
+      data: agentStatuses,
+      error: null,
+    })
+  } catch (error) {
+    logger.error(`Failed to get agents status for user ${req.params.userId}:`, error)
+    res.status(500).json({
+      data: null,
+      error: "Failed to get agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get lock diagnostics (for debugging)
+app.get("/diagnostics/locks", async (req, res) => {
+  try {
+    const diagnostics = await agentManager.getLockDiagnostics()
+    res.json({
+      success: true,
+      data: diagnostics,
+    })
+  } catch (error) {
+    logger.error("Failed to get lock diagnostics:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get lock diagnostics",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get agents owned by this instance
+app.get("/status/owned", async (req, res) => {
+  try {
+    const ownedAgents = await agentManager.getOwnedAgentsStatus()
+    res.json({
+      success: true,
+      data: ownedAgents,
+    })
+  } catch (error) {
+    logger.error("Failed to get owned agents status:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get owned agents status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Start an agent
+app.post("/agents/start/:id", async (req, res) => {
+  const agentId = req.params.id
+  logger.info(`Starting agent ${agentId}`)
+  try {
+    const result = await agentManager.startAgent(agentId)
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Agent ${agentId} started successfully`,
+      })
+    } else {
+      logger.error(`Failed to start agent ${agentId}:`, result.error)
+      throw new Error("failed_to_start")
+    }
+  } catch (error) {
+    logger.error(`Failed to start agent ${req.params.id}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 501,
+            message: "Failed to start agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent start error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Stop an agent
+app.post("/agents/stop/:id", async (req, res) => {
+  const agentId = req.params.id
+  try {
+    if (!agentId) {
+      throw new Error("agent_id_required")
+    }
+    logger.info(`Stopping agent ${agentId}`)
+
+    const result = await agentManager.stopAgent(agentId)
+
+    if (!result.success) {
+      throw new Error(result.error)
+    }
+    res.json({
+      success: true,
+      message: `Agent ${agentId} stopped successfully`,
+    })
+  } catch (error) {
+    logger.error(`Failed to stop agent ${agentId}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 502,
+            message: "Failed to stop agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent stop error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Restart an agent
+app.post("/agents/restart/:id", async (req, res) => {
+  const agentId = req.params.id
+  try {
+    logger.info(`Restarting agent ${agentId}`)
+
+    const result = await agentManager.restartAgent(agentId)
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Agent ${agentId} restarted successfully`,
+      })
+    } else {
+      res.status(400).json({
+        success: false,
+        error: result.error,
+        details: result.details,
+      })
+    }
+  } catch (error) {
+    logger.error(`Failed to restart agent ${req.params.id}:`, error)
+    try {
+      if (agentId) {
+        await db.insert(agentUserLogsTable).values({
+          agentId: agentId,
+          level: "error",
+          data: {
+            code: 503,
+            message: "Failed to restart agent",
+            hasAction: false,
+          },
+        })
+      }
+    } catch (error) {
+      logger.error("Failed to log agent restart error:", error)
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Error handling middleware
+app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  logger.error("Unhandled error:", error)
+  res.status(500).json({
+    error: "Internal server error",
+    message: process.env.NODE_ENV === "development" ? error.message : "Something went wrong",
+  })
+})
+
+// Graceful shutdown
+process.on("SIGTERM", async () => {
+  logger.info("SIGTERM received, shutting down gracefully")
+  await agentManager.shutdown()
+  process.exit(0)
+})
+
+process.on("SIGINT", async () => {
+  logger.info("SIGINT received, shutting down gracefully")
+  await agentManager.shutdown()
+  process.exit(0)
+})
+
+app.listen(port, async () => {
+  logger.info(`Sigma Engine server running on port ${port}`)
+
+  // Initialize agent manager to restart any agents that were running when the process was shut down
+  try {
+    await agentManager.initialHealthCheck()
+    logger.info("Agent manager initialized")
+  } catch (error) {
+    logger.error("Failed to initialize agent manager:", error)
+  }
+})
+
+export default app

@@ -252,7 +252,6 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               <h4 className="text-sm font-medium">Plan Details</h4>
               <div className="text-muted-foreground text-sm">
                 <div>Plan: Monthly Subscription</div>
-                <div>Agent Limit: {user.agentLimit}</div>
                 {isLoadingSubscription ? (
                   <div>Status: Loading...</div>
                 ) : (
@@ -270,7 +269,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               <h4 className="text-sm font-medium">Account Info</h4>
               <div className="text-muted-foreground text-sm">
                 <div>Email: {user.email}</div>
-                <div>Customer ID: {user.stripeCustomerId}</div>
+                {user.stripeCustomerId && (
+                  <div>Customer ID: {user.stripeCustomerId}</div>
+                )}
               </div>
             </div>
           </div>

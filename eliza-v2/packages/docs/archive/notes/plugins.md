@@ -143,7 +143,6 @@ The plugin automatically handles wallet creation or uses an existing wallet if t
 
 1. **Wallet Generation on First Run**
    If no wallet information is provided (`COINBASE_GENERATED_WALLET_HEX_SEED` and `COINBASE_GENERATED_WALLET_ID`), the plugin will:
-
    - **Generate a new wallet** using the Coinbase SDK.
    - Automatically **export the wallet details** (`seed` and `walletId`) and securely store them in `runtime.character.settings.secrets` or other configured storage.
    - Log the wallet’s default address for reference.
@@ -221,7 +220,6 @@ Supported networks:
 
 2. **Required Configurations**
    Set the following environment variables or runtime settings:
-
    - `COINBASE_API_KEY`: API key for Coinbase SDK
    - `COINBASE_PRIVATE_KEY`: Private key for secure transactions
    - `COINBASE_GENERATED_WALLET_HEX_SEED`: Hexadecimal seed of the wallet (if using existing wallet)
@@ -233,7 +231,6 @@ The plugin handles wallet creation and management in two ways:
 
 1. **Automatic Wallet Creation**
    When no wallet details are provided, the plugin will:
-
    - Generate a new wallet using the Coinbase SDK
    - Export and store the wallet details in `runtime.character.settings.secrets`
    - Save details to `characters/charactername-seed.txt` if character file doesn't exist
@@ -310,7 +307,6 @@ This plugin enables the deployment and interaction with various token contracts 
 
 1. `DEPLOY_TOKEN_CONTRACT`
    Deploys a new token contract (ERC20, ERC721, or ERC1155).
-
    - **Inputs**:
      - `contractType` (string): Type of contract to deploy (`ERC20`, `ERC721`, or `ERC1155`)
      - `name` (string): Name of the token
@@ -587,7 +583,6 @@ The Webhook Plugin enables Eliza to interact with the Coinbase SDK to create and
 
 2. **Ensure Secure Configuration**
    Set the following environment variables or runtime settings to ensure the plugin functions securely:
-
    - `COINBASE_API_KEY`: API key for Coinbase SDK.
    - `COINBASE_PRIVATE_KEY`: Private key for secure transactions.
    - `COINBASE_NOTIFICATION_URI`: URI where notifications should be sent.
@@ -643,7 +638,6 @@ The Fuel plugin provides an interface to the Fuel Ignition blockchain.
 
 1. **Required Configurations**
    Set the following environment variables or runtime settings:
-
    - `FUEL_WALLET_PRIVATE_KEY`: Private key for secure transactions
 
 ---
@@ -784,7 +778,6 @@ The Form chain plugin enables interaction with Form blockchain's unique SocialFi
 **Actions:**
 
 1. `BUY_CURVES_TOKEN` - Buy curves tokens for a subject address
-
    - **Inputs**:
      - `subject`: Address to buy curves for
      - `amount`: Number of curves tokens to buy (defaults to 1)
@@ -799,49 +792,42 @@ The Form chain plugin enables interaction with Form blockchain's unique SocialFi
      ```
 
 2. `SELL_CURVES_TOKEN` - Sell curves tokens for a subject address
-
    - **Inputs**:
      - `subject`: Address whose curves to sell
      - `amount`: Number of curves tokens to sell (defaults to 1)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 3. `WITHDRAW_CURVES_TOKEN` - Convert curves tokens to their ERC20 equivalent
-
    - **Inputs**:
      - `subject`: Address whose curves to withdraw
      - `amount`: Number of curves tokens to withdraw (integer values only)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 4. `DEPOSIT_CURVES_TOKEN` - Convert ERC20 tokens back to curves tokens
-
    - **Inputs**:
      - `subject`: Address whose ERC20 to convert
      - `amount`: Amount in ERC20 decimals (18 decimals precision)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 5. `MINT_CURVES_ERC20` - Mint new ERC20 token for curves holdings
-
    - **Inputs**:
      - `name`: Token name (1-32 characters)
      - `symbol`: Token symbol (1-8 characters, uppercase)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 6. `GET_CURVES_BALANCE` - Check curves token balance
-
    - **Inputs**:
      - `subject`: Address to check balance for
      - `owner`: Optional owner address (defaults to connected wallet)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 7. `GET_CURVES_BUY_PRICE` - Get price quote for buying curves
-
    - **Inputs**:
      - `subject`: Address to check price for
      - `amount`: Number of curves tokens (defaults to 1)
      - `formula`: Curves formula type ("QUADRATIC" or "LOGARITHMIC")
 
 8. `GET_CURVES_SELL_PRICE` - Get price quote for selling curves
-
    - **Inputs**:
      - `subject`: Address to check price for
      - `amount`: Number of curves tokens (defaults to 1)

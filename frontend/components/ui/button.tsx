@@ -13,6 +13,8 @@ const buttonVariants = cva(
       variant: {
         primary:
           "bg-primary-button-bg text-primary-foreground shadow border border-primary-border-hover hover:bg-primary-button-bg/80 hover:border-primary-border-hover transition-colors duration-75",
+        "primary-dark":
+          "bg-primary-button-bg-dark text-primary-foreground shadow border border-primary-border-hover hover:bg-primary-button-bg-dark/80 hover:border-primary-border-hover transition-colors duration-75",
         destructive:
           "bg-destructive-background text-destructive-foreground shadow-sm border border-destructive-border",
         "destructive-outline":

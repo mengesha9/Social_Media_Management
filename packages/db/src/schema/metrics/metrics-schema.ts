@@ -1,19 +1,11 @@
-import {
-  integer,
-  uuid,
-  timestamp,
-  pgTable,
-  text,
-  jsonb,
-} from "drizzle-orm/pg-core"
-import { elizaAgentTable } from "../eliza/eliza-schema"
-import { Tweet } from "../../types/agent"
+import { integer, uuid, timestamp, pgTable, text, jsonb } from "drizzle-orm/pg-core"
+import { agentsTable } from "../sigma/sigma-schema"
 
 // gonna change alot about agent runtime sessions later tho
 export const agentMetricsTable = pgTable("agent_metrics", {
   time: timestamp("time").notNull(),
   agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
+    .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
   client: text("client").notNull(),
   likesSentCount: integer("likes_sent_count").notNull().default(0),
@@ -31,7 +23,7 @@ export const agentMetricsTable = pgTable("agent_metrics", {
 export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   agentId: uuid("agent_id")
-    .references(() => elizaAgentTable.id, { onDelete: "cascade" })
+    .references(() => agentsTable.id, { onDelete: "cascade" })
     .notNull(),
   tweet: text("tweet").notNull(),
   likesCount: integer("likes_count").notNull().default(0),

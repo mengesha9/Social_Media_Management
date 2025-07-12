@@ -10,12 +10,13 @@ import {
   postFeedbackDisplayTable,
 } from "@squib/db"
 import z from "zod"
-import callLLMWithRetry from "../NEW_generation/utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import generatePosts from "../NEW_generation/posts/generatePosts"
 import generateReplies from "../NEW_generation/posts/generateReplies"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
+import { ANTHROPIC_CHAR_KEY } from "../.."
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -23,16 +24,9 @@ const feedbackInstructionsSchema = z.object({
     z.object({
       originalFeedback: z.string(),
       refinedInstruction: z.string(),
-      category: z.enum([
-        "style",
-        "topics",
-        "tone",
-        "content",
-        "knowledge",
-        "personality",
-      ]),
+      category: z.enum(["style", "topics", "tone", "content", "knowledge", "personality"]),
       severity: z.enum(["low", "medium", "high"]),
-    })
+    }),
   ),
 })
 
@@ -52,8 +46,8 @@ const characterUpdateSchema = z.object({
           content: z.object({
             text: z.string(),
           }),
-        })
-      )
+        }),
+      ),
     ),
     style: z.object({
       all: z.array(z.string()),
@@ -72,7 +66,7 @@ const postValidationSchema = z.object({
       violationType: z.string(),
       violatedInstruction: z.string(),
       severity: z.enum(["low", "medium", "high"]),
-    })
+    }),
   ),
   summary: z.string(),
 })
@@ -93,8 +87,8 @@ const characterRefinementSchema = z.object({
           content: z.object({
             text: z.string(),
           }),
-        })
-      )
+        }),
+      ),
     ),
     style: z.object({
       all: z.array(z.string()),
@@ -107,7 +101,7 @@ const characterRefinementSchema = z.object({
 
 async function convertFeedbackToInstructions(
   postsWithFeedback: PostWithFeedbackApplied[],
-  character: InferSelectModel<typeof charactersTable>
+  character: InferSelectModel<typeof charactersTable>,
 ): Promise<{
   instructions: Array<{
     originalFeedback: string
@@ -152,7 +146,7 @@ ${index + 1}. Post: "${item.post}"
    Selected Topic: ${item.topic}
    User Approved: ${item.isRejected}
    Feedback: "${item.feedback || "No specific feedback"}"
-`
+`,
   )
   .join("\n")}
 
@@ -183,11 +177,10 @@ Examples:
 
 Convert ALL feedback into specific instructions, even if the original feedback is already clear.`
 
-  const response = await callLLMWithRetry<
-    z.infer<typeof feedbackInstructionsSchema>
-  >(prompt, {
+  const response = await callLLM<z.infer<typeof feedbackInstructionsSchema>>(prompt, {
     maxTokens: 4000,
     zodSchema: feedbackInstructionsSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
   })
 
   return response
@@ -200,7 +193,7 @@ async function applyInstructionsToCharacter(
     refinedInstruction: string
     category: string
     severity: string
-  }>
+  }>,
 ): Promise<{ updatedCharacter: CharacterFile; changes: string[] } | null> {
   const characterFile: CharacterFile = {
     system: character.system || "",
@@ -230,7 +223,7 @@ ${instructions
 ${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
    Original Feedback: "${inst.originalFeedback}"
    Instruction: "${inst.refinedInstruction}"
-`
+`,
   )
   .join("\n")}
 
@@ -263,9 +256,8 @@ Return the complete updated character file and a list of specific changes made.`
 
   const maxRetries = 1
   for (let i = 0; i < maxRetries; i++) {
-    const response = await callLLMWithRetry<
-      z.infer<typeof characterUpdateSchema>
-    >(prompt, {
+    const response = await callLLM<z.infer<typeof characterUpdateSchema>>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
       maxTokens: 6000,
       systemPrompt: "",
       // this one takes forever sometimes, we give it 3 minutes max.
@@ -301,7 +293,7 @@ async function validatePostsAgainstFeedback(
     category: string
     severity: string
   }>,
-  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = [],
 ) {
   const allContent = [
     ...posts.map((p, i) => ({
@@ -343,7 +335,7 @@ ${allInstructions
     (inst, index) => `
 ${index + 1}. **${inst.category.toUpperCase()}** (${inst.severity} severity):
    "${inst.refinedInstruction}"
-`
+`,
   )
   .join("\n")}
 
@@ -353,7 +345,7 @@ ${allContent
     (content, index) => `
 ${index + 1}. **${content.type.toUpperCase()}** (Adjective: ${content.adjective}, Topic: ${content.topic}):
    "${content.text}"
-`
+`,
   )
   .join("\n")}
 
@@ -373,13 +365,11 @@ ${index + 1}. **${content.type.toUpperCase()}** (Adjective: ${content.adjective}
 
 Be precise but not overly strict - the goal is to catch clear violations that need refinement.`
 
-  const response = await callLLMWithRetry<z.infer<typeof postValidationSchema>>(
-    prompt,
-    {
-      maxTokens: 4000,
-      zodSchema: postValidationSchema,
-    }
-  )
+  const response = await callLLM<z.infer<typeof postValidationSchema>>(prompt, {
+    maxTokens: 4000,
+    zodSchema: postValidationSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
+  })
 
   return response
 }
@@ -399,7 +389,7 @@ async function refineCharacterBasedOnViolations(
     category: string
     severity: string
   }>,
-  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = []
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[] = [],
 ): Promise<{ refinedCharacter: CharacterFile; refinements: string[] } | null> {
   // Convert old feedback to the same format as current instructions
   const oldInstructions = oldFeedback
@@ -434,7 +424,7 @@ ${index + 1}. **${violation.severity.toUpperCase()} SEVERITY**
    Post: "${violation.postText}"
    Violation: ${violation.violationType}
    Violated Rule: "${violation.violatedInstruction}"
-`
+`,
   )
   .join("\n")}
 
@@ -460,11 +450,10 @@ Focus on the ROOT CAUSES that led to these violations:
 
 Return the refined character file and list the specific refinements made.`
 
-  const response = await callLLMWithRetry<
-    z.infer<typeof characterRefinementSchema>
-  >(prompt, {
+  const response = await callLLM<z.infer<typeof characterRefinementSchema>>(prompt, {
     maxTokens: 6000,
     zodSchema: characterRefinementSchema,
+    apiKey: ANTHROPIC_CHAR_KEY,
   })
 
   if (!response) return null
@@ -493,7 +482,7 @@ export default async function applyFeedback(
   },
   character: InferSelectModel<typeof charactersTable>,
   postsWithFeedback: PostWithFeedbackApplied[],
-  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[]
+  oldFeedback: InferSelectModel<typeof agentFeedbackTable>[],
 ): Promise<CharacterFile | null> {
   try {
     const progressObject: RefinementProgressObject = {
@@ -510,13 +499,11 @@ export default async function applyFeedback(
         errors: [],
       },
     }
-    console.log(
-      `[Apply Feedback] Starting feedback application for user ${user.id}`
-    )
+    console.log(`[Apply Feedback] Starting feedback application for user ${user.id}`)
 
     // Step 1: Convert feedback to actionable instructions
     console.log(
-      `[Apply Feedback] Converting ${postsWithFeedback.length} feedback items to instructions`
+      `[Apply Feedback] Converting ${postsWithFeedback.length} feedback items to instructions`,
     )
     await db
       .update(onboardingTable)
@@ -526,10 +513,7 @@ export default async function applyFeedback(
         generationStepData: progressObject,
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
-    const instructionsResult = await convertFeedbackToInstructions(
-      postsWithFeedback,
-      character
-    )
+    const instructionsResult = await convertFeedbackToInstructions(postsWithFeedback, character)
     progressObject.postsFeedback.totalProgress = 0.22
     await updateDbProgress(progressObject, user.onboarding.id)
 
@@ -538,29 +522,25 @@ export default async function applyFeedback(
       return null
     }
 
-    console.log(
-      `[Apply Feedback] Generated ${instructionsResult.instructions.length} instructions`
-    )
+    console.log(`[Apply Feedback] Generated ${instructionsResult.instructions.length} instructions`)
 
     // Step 2: Apply initial instructions to character
     console.log(`[Apply Feedback] Applying instructions to character file`)
     const initialUpdateResult = await applyInstructionsToCharacter(
       character,
-      instructionsResult.instructions
+      instructionsResult.instructions,
     )
     progressObject.postsFeedback.totalProgress = 0.68
     await updateDbProgress(progressObject, user.onboarding.id)
 
     if (!initialUpdateResult) {
-      console.error(
-        `[Apply Feedback] Failed to apply instructions to character`
-      )
+      console.error(`[Apply Feedback] Failed to apply instructions to character`)
       return null
     }
 
     let currentCharacter = initialUpdateResult.updatedCharacter
     console.log(
-      `[Apply Feedback] Applied initial changes: ${initialUpdateResult.changes.join(", ")}`
+      `[Apply Feedback] Applied initial changes: ${initialUpdateResult.changes.join(", ")}`,
     )
 
     // Step 3: Iterative refinement (up to 3 iterations)
@@ -568,10 +548,7 @@ export default async function applyFeedback(
     let iteration = 0
     let passRate = 0
 
-    while (
-      iteration < maxIterations &&
-      passRate < CHARACTER_GEN_CONFIG.feedback.cutoffPassRate
-    ) {
+    while (iteration < maxIterations && passRate < CHARACTER_GEN_CONFIG.feedback.cutoffPassRate) {
       iteration++
       console.log(`[Apply Feedback] Starting refinement iteration ${iteration}`)
 
@@ -597,14 +574,12 @@ export default async function applyFeedback(
       }
 
       if (testPosts.length === 0 && testReplies.length === 0) {
-        console.error(
-          `[Apply Feedback] Failed to generate test content for iteration ${iteration}`
-        )
+        console.error(`[Apply Feedback] Failed to generate test content for iteration ${iteration}`)
         break
       }
 
       console.log(
-        `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`
+        `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`,
       )
 
       // Validate against instructions (including old feedback)
@@ -612,40 +587,30 @@ export default async function applyFeedback(
         testPosts,
         testReplies,
         instructionsResult.instructions,
-        oldFeedback
+        oldFeedback,
       )
 
       if (!validationResult) {
-        console.error(
-          `[Apply Feedback] Failed to validate content for iteration ${iteration}`
-        )
+        console.error(`[Apply Feedback] Failed to validate content for iteration ${iteration}`)
         break
       }
 
       passRate =
-        (testPosts.length +
-          testReplies.length -
-          validationResult.violations.length) /
+        (testPosts.length + testReplies.length - validationResult.violations.length) /
         (testPosts.length + testReplies.length)
 
       console.log(
-        `[Apply Feedback] Iteration ${iteration} pass rate: ${(passRate * 100).toFixed(1)}%`
+        `[Apply Feedback] Iteration ${iteration} pass rate: ${(passRate * 100).toFixed(1)}%`,
       )
-      console.log(
-        `[Apply Feedback] Found ${validationResult.violations.length} violations`
-      )
+      console.log(`[Apply Feedback] Found ${validationResult.violations.length} violations`)
 
       if (passRate >= CHARACTER_GEN_CONFIG.feedback.cutoffPassRate) {
-        console.log(
-          `[Apply Feedback] Target pass rate achieved: ${(passRate * 100).toFixed(1)}%`
-        )
+        console.log(`[Apply Feedback] Target pass rate achieved: ${(passRate * 100).toFixed(1)}%`)
         break
       }
 
       if (validationResult.violations.length === 0) {
-        console.log(
-          `[Apply Feedback] No violations found but pass rate calculation may be off`
-        )
+        console.log(`[Apply Feedback] No violations found but pass rate calculation may be off`)
         break
       }
 
@@ -654,7 +619,7 @@ export default async function applyFeedback(
         currentCharacter,
         validationResult.violations,
         instructionsResult.instructions,
-        oldFeedback
+        oldFeedback,
       )
 
       switch (iteration) {
@@ -672,15 +637,13 @@ export default async function applyFeedback(
       }
 
       if (!refinementResult) {
-        console.error(
-          `[Apply Feedback] Failed to refine character for iteration ${iteration}`
-        )
+        console.error(`[Apply Feedback] Failed to refine character for iteration ${iteration}`)
         break
       }
 
       currentCharacter = refinementResult.refinedCharacter
       console.log(
-        `[Apply Feedback] Applied refinements: ${refinementResult.refinements.join(", ")}`
+        `[Apply Feedback] Applied refinements: ${refinementResult.refinements.join(", ")}`,
       )
     }
 
@@ -701,24 +664,18 @@ export default async function applyFeedback(
       .where(eq(charactersTable.id, character.id))
 
     // create new posts
-    const newPosts = (await generatePosts(currentCharacter, 12)).map(
-      (post) => ({
-        ...post,
-        type: "post" as const,
-      })
-    )
-    const newReplies = (await generateReplies(currentCharacter, 6)).map(
-      (reply) => ({
-        ...reply,
+    const newPosts = (await generatePosts(currentCharacter, 12)).map((post) => ({
+      ...post,
+      type: "post" as const,
+    }))
+    const newReplies = (await generateReplies(currentCharacter, 6)).map((reply) => ({
+      ...reply,
 
-        type: "reply" as const,
-      })
-    )
+      type: "reply" as const,
+    }))
 
     // delete old display items
-    await db
-      .delete(postFeedbackDisplayTable)
-      .where(eq(postFeedbackDisplayTable.userId, user.id))
+    await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.userId, user.id))
 
     // add new ones
     await db.insert(postFeedbackDisplayTable).values(
@@ -731,7 +688,7 @@ export default async function applyFeedback(
         thought: post.thought,
         selectedAdjective: post.selectedAdjective,
         topic: post.selectedTopic,
-      }))
+      })),
     )
 
     progressObject.postsFeedback.totalProgress = 1
@@ -748,7 +705,7 @@ export default async function applyFeedback(
       .where(eq(onboardingTable.id, user.onboarding.id))
 
     console.log(
-      `[Apply Feedback] Successfully completed feedback application after ${iteration} iterations with ${(passRate * 100).toFixed(1)}% pass rate`
+      `[Apply Feedback] Successfully completed feedback application after ${iteration} iterations with ${(passRate * 100).toFixed(1)}% pass rate`,
     )
 
     return currentCharacter

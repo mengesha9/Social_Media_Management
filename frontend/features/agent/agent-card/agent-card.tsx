@@ -10,43 +10,26 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { AGENT_API_DELETE_URL } from "@/constants/api"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import {
-  ChartBarIcon,
-  EllipsisVerticalIcon,
-  Loader2,
-  TrashIcon,
-} from "lucide-react"
+import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import StartStopDialog from "../start-stop-dialog"
 import StatusBadge from "./status-badge"
-import LogoSquare from "@/components/interface/logo/logo-square"
+import StartStopButton from "../start-stop-button"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import AgentCardSkeleton from "./agent-card-skeleton"
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 
-export default function AgentCard({
-  agent,
-  user,
-}: {
-  agent: AgentInfo
-  user: UserInfo
-}) {
-  const {
-    agentStatus,
-    isLoading,
-    handleStartAgent,
-    handleStopAgent,
-    handleUserChangedAgentList,
-    agentChanging,
-  } = useAgentStatus()
+export default function AgentCard({ agent, user }: { agent: AgentInfo; user: UserInfo }) {
+  const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
 
-  const statusLoading = isLoading || agentChanging.includes(agent.id)
-  const isRunning = !!agentStatus.find((status) => status === agent.id)
+  const status =
+    agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
 
   const handleDelete = async () => {
     const res = await fetchWithAuthClient(AGENT_API_DELETE_URL(agent.id), {
@@ -65,93 +48,79 @@ export default function AgentCard({
       title: "Agent deleted",
       description: "Agent deleted successfully",
     })
-    handleUserChangedAgentList()
+    // handleUserChangedAgentList()
+    // TODO: handle this
     setTimeout(() => {
       router.refresh()
     }, 1000)
   }
 
-  const isTwitterClient = agent.plugins.includes("@elizaos/plugin-twitter")
+  if (!agentStatus) {
+    return <AgentCardSkeleton />
+  }
 
   return (
-    <div className="dark:bg-background-elevated bg-background flex flex-col overflow-hidden rounded-md border">
-      <div className="flex items-center px-3.5 py-2 xl:px-4 xl:py-3">
-        <span className="animate-fade-in text-sm font-medium">
-          {isTwitterClient && "Twitter "}
-          {!isTwitterClient && "Squib "}
-          Agent
-        </span>
-      </div>
-      <div className="bg-dark-elevated -mx-px -mb-px flex flex-col rounded-md border p-3.5 xl:p-4">
-        <div className="flex flex-row items-start justify-between">
-          <div className="flex flex-col gap-1.5 xl:gap-2">
-            <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
-              {isTwitterClient && (
-                <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
-              )}
-              {!isTwitterClient && (
-                <LogoSquare className="h-5.5 w-5.5 xl:h-7 xl:w-7" />
-              )}
-            </div>
-            <div className="flex flex-col items-start gap-1.5 xl:gap-2">
-              <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">
-                {agent.name}
-              </h3>
-              <StatusBadge
-                status={
-                  statusLoading ? "loading" : isRunning ? "running" : "stopped"
-                }
-              />
-            </div>
+    <div className="bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4">
+      <div className="flex flex-row items-start justify-between">
+        <div className="flex flex-col gap-1.5 xl:gap-2">
+          <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
+            {agent.client === "twitter" && (
+              <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+            )}
+            {agent.client === "linkedin" && (
+              <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+            )}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon">
-                <EllipsisVerticalIcon className="text-muted-foreground h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-              {user.plan === "free" && <DisabledDropdownStartButton />}
-              {user.plan === "monthly" &&
-                agentStatus.length >= user.agentLimit && (
-                  <DisabledDropdownStartButton />
-                )}
-              {user.plan === "monthly" &&
-                agentStatus.length < user.agentLimit && (
-                  <FunctionalDropdownStartStopButtons
-                    statusLoading={statusLoading}
-                    isRunning={isRunning}
-                    handleStartAgent={() => handleStartAgent(agent.id)}
-                    handleStopAgent={() => handleStopAgent(agent.id)}
-                  />
-                )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <button
-                  onClick={handleDelete}
-                  disabled={statusLoading}
-                  className="hover:!bg-destructive-background group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
-                >
-                  Delete agent
-                  {statusLoading ? (
-                    <Loader2 className="text-destructive h-4 w-4 animate-spin" />
-                  ) : (
-                    <TrashIcon className="text-destructive h-4 w-4" />
-                  )}
-                </button>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex flex-col items-start gap-1.5 xl:gap-2">
+            <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
+            <StatusBadge status={status} />
+          </div>
         </div>
-        <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            href={`/dashboard/agents/${agent.id}/analytics`}
-          >
-            Analytics <ChartBarIcon className="h-4 w-4" />
-          </Link>
-          <StartStopDialog user={user} agent={agent} size="default" />
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon">
+              <EllipsisVerticalIcon className="text-muted-foreground h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
+            {user.plan === "free" && <DisabledDropdownStartButton />}
+            {user.plan === "monthly" && agentStatus.length >= user.agentLimit && (
+              <DisabledDropdownStartButton />
+            )}
+            {user.plan === "monthly" && agentStatus.length < user.agentLimit && (
+              <FunctionalDropdownStartStopButtons
+                statusLoading={status === "starting"}
+                isRunning={status === "running"}
+                handleStartAgent={() => handleStartAgent(agent.id)}
+                handleStopAgent={() => handleStopAgent(agent.id)}
+              />
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <button
+                onClick={handleDelete}
+                disabled={status === "starting"}
+                className="hover:!bg-destructive-background group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
+              >
+                Delete agent
+                {status === "starting" ? (
+                  <Loader2 className="text-destructive h-4 w-4 animate-spin" />
+                ) : (
+                  <TrashIcon className="text-destructive h-4 w-4" />
+                )}
+              </button>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
+        <Link
+          className={buttonVariants({ variant: "outline" })}
+          href={`/dashboard/agents/${agent.id}/analytics`}
+        >
+          Manage <ChartBarIcon className="h-4 w-4" />
+        </Link>
+        <StartStopButton agentId={agent.id} />
       </div>
     </div>
   )

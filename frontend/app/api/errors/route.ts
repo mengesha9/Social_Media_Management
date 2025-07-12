@@ -1,15 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import {
-  agentErrorsTable,
-  eq,
-  db,
-  gte,
-  inArray,
-  lte,
-  and,
-  desc,
-  count,
-} from "@squib/db"
+import { agentErrorsTable, eq, db, gte, inArray, lte, and, desc, count } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
@@ -25,38 +15,25 @@ export async function GET(request: NextRequest) {
 
     if (!agentId) {
       console.error("[api/errors/GET] Agent ID is required")
-      return NextResponse.json(
-        { data: null, error: "Agent ID is required" },
-        { status: 400 }
-      )
+      return NextResponse.json({ data: null, error: "Agent ID is required" }, { status: 400 })
     }
-    const { data: user, error: userError } = await getUserInfo()
+    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
     if (userError || !user) {
       console.error("[api/errors/GET] User not found")
-      return NextResponse.json(
-        { data: null, error: "User not found" },
-        { status: 401 }
-      )
+      return NextResponse.json({ data: null, error: "User not found" }, { status: 401 })
     }
     if (!user.agents.some((agent) => agent.id === agentId)) {
       console.error(
         "[api/errors/GET] User does not have access to this agent",
         user.agents,
-        agentId
+        agentId,
       )
-      return NextResponse.json(
-        { data: null, error: "Unauthorized" },
-        { status: 401 }
-      )
+      return NextResponse.json({ data: null, error: "Unauthorized" }, { status: 401 })
     }
 
     const whereConditions = [eq(agentErrorsTable.agentId, agentId)]
     if (severity) {
-      const severityArray = severity.split(",") as (
-        | "error"
-        | "warning"
-        | "info"
-      )[]
+      const severityArray = severity.split(",") as ("error" | "warning" | "info")[]
       whereConditions.push(inArray(agentErrorsTable.severity, severityArray))
     }
     if (startDate) {
@@ -76,36 +53,21 @@ export async function GET(request: NextRequest) {
       const [dbErrorCount] = await db
         .select({ count: count() })
         .from(agentErrorsTable)
-        .where(
-          and(
-            eq(agentErrorsTable.agentId, agentId),
-            eq(agentErrorsTable.severity, "error")
-          )
-        )
+        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "error")))
       counts.errorCount = dbErrorCount.count || 0
     }
     if (warningCount) {
       const [dbWarningCount] = await db
         .select({ count: count() })
         .from(agentErrorsTable)
-        .where(
-          and(
-            eq(agentErrorsTable.agentId, agentId),
-            eq(agentErrorsTable.severity, "warning")
-          )
-        )
+        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "warning")))
       counts.warningCount = dbWarningCount.count || 0
     }
     if (infoCount) {
       const [dbInfoCount] = await db
         .select({ count: count() })
         .from(agentErrorsTable)
-        .where(
-          and(
-            eq(agentErrorsTable.agentId, agentId),
-            eq(agentErrorsTable.severity, "info")
-          )
-        )
+        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "info")))
       counts.infoCount = dbInfoCount.count || 0
     }
 
@@ -118,7 +80,7 @@ export async function GET(request: NextRequest) {
           },
           error: null,
         },
-        { status: 200 }
+        { status: 200 },
       )
     }
 
@@ -134,7 +96,7 @@ export async function GET(request: NextRequest) {
             },
             error: null,
           },
-          { status: 200 }
+          { status: 200 },
         )
       }
     }
@@ -154,9 +116,6 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error(error)
-    return NextResponse.json(
-      { data: null, error: "Failed to fetch errors" },
-      { status: 500 }
-    )
+    return NextResponse.json({ data: null, error: "Failed to fetch errors" }, { status: 500 })
   }
 }

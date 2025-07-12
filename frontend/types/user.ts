@@ -1,23 +1,59 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
+  agentsTable,
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
   userPreferences,
 } from "@squib/db"
 
-export type UserInfo = NonNullable<
-  Awaited<ReturnType<typeof getUserInfo>>["data"]
+// Get the raw user type from getUserInfo
+type RawUserInfo = NonNullable<Awaited<ReturnType<typeof getUserInfo>>["data"]>
+
+// Base user type without optional properties
+export type BaseUserInfo = Omit<
+  RawUserInfo,
+  "onboarding" | "credentials" | "postFeedbackDisplay" | "preferences" | "agents"
 >
 
-export type UserInfoWithOnboarding = UserInfo & {
-  onboarding: InferSelectModel<typeof onboardingTable>
+// Type parameters interface
+export interface UserInfoParams {
+  withAgents?: boolean
+  withOnboarding?: boolean
+  withCredentials?: boolean
+  withPostFeedbackDisplay?: boolean
+  withPreferences?: boolean
 }
 
-export type UserInfoWithPostFeedbackDisplay = UserInfo & {
-  postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
-}
+// Conditional type that includes properties based on parameters
+export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
+  (T extends { withOnboarding: true }
+    ? { onboarding: InferSelectModel<typeof onboardingTable> }
+    : {}) &
+  (T extends { withCredentials: true }
+    ? { credentials: any } // Replace 'any' with actual credentials type when available
+    : {}) &
+  (T extends { withPostFeedbackDisplay: true }
+    ? {
+        postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
+      }
+    : {}) &
+  (T extends { withPreferences: true }
+    ? { preferences: InferSelectModel<typeof userPreferences> }
+    : {}) &
+  (T extends { withAgents: true } ? { agents: InferSelectModel<typeof agentsTable>[] } : {})
 
-export type UserInfoWithPreferences = UserInfo & {
-  preferences: InferSelectModel<typeof userPreferences>
-}
+// Legacy type aliases for backward compatibility
+export type UserInfoWithOnboarding = UserInfo<{ withOnboarding: true }>
+export type UserInfoWithPostFeedbackDisplay = UserInfo<{
+  withPostFeedbackDisplay: true
+}>
+export type UserInfoWithPreferences = UserInfo<{ withPreferences: true }>
+
+// Convenience types for common combinations
+export type UserInfoWithAll = UserInfo<{
+  withOnboarding: true
+  withCredentials: true
+  withPostFeedbackDisplay: true
+  withPreferences: true
+}>

@@ -1,6 +1,7 @@
 import z from "zod"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const postExamplesResponseSchema = z.array(z.string())
 
@@ -9,14 +10,10 @@ export default async function generatePostExamples(data: CharacterFileData) {
   if (!data.tweets || data.tweets.length === 0) {
     // If no tweets but we have file examples, use those
     if (data.files.postExamples.length > 0) {
-      const allFileExamples = data.files.postExamples.flatMap(
-        (file) => file.examples
-      )
+      const allFileExamples = data.files.postExamples.flatMap((file) => file.examples)
       return allFileExamples.slice(0, 12) // Limit to 12 examples
     }
-    console.log(
-      "[Generate Post Examples] No tweet data or file examples available"
-    )
+    console.log("[Generate Post Examples] No tweet data or file examples available")
     return []
   }
 
@@ -26,14 +23,10 @@ export default async function generatePostExamples(data: CharacterFileData) {
   if (allTweets.length === 0) {
     // If no tweets but we have file examples, use those
     if (data.files.postExamples.length > 0) {
-      const allFileExamples = data.files.postExamples.flatMap(
-        (file) => file.examples
-      )
+      const allFileExamples = data.files.postExamples.flatMap((file) => file.examples)
       return allFileExamples.slice(0, 12) // Limit to 12 examples
     }
-    console.log(
-      "[Generate Post Examples] No selected tweets or file examples available"
-    )
+    console.log("[Generate Post Examples] No selected tweets or file examples available")
     return []
   }
 
@@ -50,7 +43,7 @@ export default async function generatePostExamples(data: CharacterFileData) {
     file.examples.filter((example) => {
       const length = example.length
       return length >= postLengthMin - 15 && length <= 280
-    })
+    }),
   )
 
   const allExamples = [...filteredAllTweetsByLength, ...fileExamples]
@@ -112,7 +105,8 @@ Return the posts exactly as they would appear on social media, including any has
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["post 1", "post 2", "post 3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: postExamplesResponseSchema,
   })
@@ -123,10 +117,7 @@ IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanati
   // make sure that posts are within the length range +- 20 characters (up to 280 characters)
   const validPosts = response.filter((post) => {
     const length = post.length
-    return (
-      length >= postLengthMin - 15 &&
-      length <= Math.min(postLengthMax + 15, 280)
-    )
+    return length >= postLengthMin - 15 && length <= Math.min(postLengthMax + 15, 280)
   })
 
   // Combine existing examples with generated ones

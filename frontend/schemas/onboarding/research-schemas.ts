@@ -41,7 +41,10 @@ export const twitterUsernameSchema = z
 
 export const websiteSchema = z
   .string()
-  .url({ message: "is an invalid URL" })
+  .url({
+    message:
+      "is an invalid URL. Make sure to include the entire URL (http://www.example.com)",
+  })
   .min(1, "Website is required")
 
 export const phraseSchema = z
@@ -173,7 +176,7 @@ export const researchBasicInformationSchema = z.object({
   personalOrBrand: z
     .enum(["personal", "brand", ""])
     .refine((val) => val !== "", {
-      message: "Personal or brand is required",
+      message: "This field is required",
     }),
   name: z
     .string()

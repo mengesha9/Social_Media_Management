@@ -74,10 +74,10 @@ You can help tune your agent by:
 
 ## Quick Tips for Success
 
-- Stay involved during your first few weeks - your feedback accelerates training.
-- Use Auto Mode for autonomous brand growth - most users do this after 2-4 weeks.
-- Regularly update your preferred topics and competitor list to stay ahead.
+- Use Auto Mode for autonomous brand growth.
 - Check your analytics weekly to optimize engagement strategy.
+- Regularly update your preferred topics and competitor list to stay ahead.
+- Stay involved during your first few weeks - your feedback accelerates training.
 
 ## Need Help?
 

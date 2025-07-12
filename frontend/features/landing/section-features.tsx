@@ -29,9 +29,9 @@ const content: {
   },
   {
     icon: MagnifyingGlassIcon,
-    title: "Trend Analysis",
+    title: "Authentic Content",
     description:
-      "Track emerging Twitter trends, viral content patterns, and shifting customer behaviors across platforms in real time. Agents use this data to refine posting strategies to stay ahead of the curve.",
+      "Our AI agent orchestration system works seamlessly with specialized research agents, leveraging industry-leading technology to ensure every piece of content is as authentic and genuine as possible.",
   },
   {
     icon: UserSearchIcon,
@@ -41,9 +41,9 @@ const content: {
   },
   {
     icon: WindowIcon,
-    title: "Templates",
+    title: "Autonomous Engagement",
     description:
-      "Select from pre-trained agent templates designed for specific industries or online personas. Tailor your posts based on a selection that fits your brand's style and goals.",
+      "Agents roam social platforms autonomously 24/7, acting on your behalf for authentic brand growth.",
   },
   {
     icon: ClipboardIcon,

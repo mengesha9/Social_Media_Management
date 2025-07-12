@@ -1,6 +1,7 @@
 import z from "zod"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const knowledgeResponseSchema = z.array(z.string())
 
@@ -24,15 +25,13 @@ export default async function generateKnowledge(data: CharacterFileData) {
 
     promptData.linkedInExperienceDetails =
       data.linkedinData.experiences?.map(
-        (exp) => `${exp.title} at ${exp.company}: ${exp.description}`
+        (exp) => `${exp.title} at ${exp.company}: ${exp.description}`,
       ) || []
   }
 
   if (data.tweets && data.tweets.length > 0) {
     // Get a sample of tweets to understand what they discuss
-    promptData.twitterContent = data.tweets
-      .flatMap((tweet) => tweet.selectedTweets)
-      .slice(0, 20) // Limit to prevent prompt from being too long
+    promptData.twitterContent = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 20) // Limit to prevent prompt from being too long
   }
 
   const prompt = `Identify specific knowledge areas and expertise that ${promptData.name} possesses. These should be concrete domains, skills, concepts, or areas of understanding that they can speak about authoritatively.
@@ -83,7 +82,8 @@ Examples of good knowledge statements:
 
 IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["knowledge area 1", "knowledge area 2", "knowledge area 3"]`
 
-  const response = await callLLMWithRetry<string[]>(prompt, {
+  const response = await callLLM<string[]>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: knowledgeResponseSchema,
   })

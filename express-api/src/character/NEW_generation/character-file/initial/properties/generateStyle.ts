@@ -1,6 +1,7 @@
 import z from "zod"
-import callLLMWithRetry from "../../../utils/callLLMWithRetry"
+import callLLM from "@squib/llm"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
+import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 type StyleData = {
   all: string[]
@@ -34,9 +35,7 @@ export default async function generateStyle(data: CharacterFileData) {
   }
 
   if (data.tweets && data.tweets.length > 0) {
-    promptData.tweets = data.tweets
-      .flatMap((tweet) => tweet.selectedTweets)
-      .slice(0, 20) // Limit for prompt length
+    promptData.tweets = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 20) // Limit for prompt length
   }
 
   const prompt = `Analyze the writing style of ${promptData.name} and generate style guidelines that capture how they communicate. These will be used to maintain consistency in their AI persona.
@@ -100,13 +99,15 @@ IMPORTANT: Return ONLY a valid JSON object with the three categories. Format:
   "post": ["post rule 1", "post rule 2", "post rule 3"]
 }`
 
-  const response = await callLLMWithRetry<StyleData>(prompt, {
+  const response = await callLLM<StyleData>(prompt, {
+    apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 3000,
     zodSchema: styleResponseSchema,
   })
-  if (!response || 
-    (response.all?.length === 0 && response.chat?.length === 0 && response.post?.length === 0)) 
-  {
+  if (
+    !response ||
+    (response.all?.length === 0 && response.chat?.length === 0 && response.post?.length === 0)
+  ) {
     throw new GenerationError("[Generate Style] Failed to generate style")
   }
   return {

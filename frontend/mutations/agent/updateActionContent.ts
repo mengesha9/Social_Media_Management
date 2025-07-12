@@ -1,11 +1,11 @@
 "use server"
-import { db, actionsTable, eq } from "@squib/db"
+import { db, actionsTable, eq, TwitterActionData } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export const updateActionContent = async (
   actionId: string,
   content: string,
-  actionType: "post" | "reply" | "quote"
+  actionType: "post" | "reply" | "quote",
 ) => {
   try {
     const { data, error } = await getUserInfo()
@@ -25,17 +25,17 @@ export const updateActionContent = async (
     }
 
     // Update the appropriate content field based on action type
-    const updatedData = { ...currentAction.data }
+    const updatedData = { ...currentAction.data } as TwitterActionData
 
-    switch (actionType) {
+    switch (updatedData.type) {
       case "post":
-        updatedData.postContent = content
+        updatedData.content.text = content
         break
       case "reply":
-        updatedData.replyContent = content
+        updatedData.content = content
         break
       case "quote":
-        updatedData.quoteContent = content
+        updatedData.content = content
         break
       default:
         return { data: null, error: "Invalid action type" }
@@ -45,7 +45,10 @@ export const updateActionContent = async (
     await db
       .update(actionsTable)
       .set({
-        data: updatedData,
+        data: {
+          client: "twitter",
+          ...updatedData,
+        },
         updatedAt: new Date(),
       })
       .where(eq(actionsTable.id, actionId))

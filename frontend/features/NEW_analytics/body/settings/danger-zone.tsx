@@ -14,11 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/custom/password-input"
 import { Button } from "@/components/ui/button"
-import {
-  LockIcon,
-  ChevronDownIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { LockIcon, ChevronDownIcon, Trash2Icon } from "lucide-react"
 import { toast } from "@/utils/toast"
 import updateAgentTwitterCreds from "@/mutations/agent/settings/updateAgentTwitterCreds"
 import deleteAgentHistory from "@/mutations/agent/settings/deleteAgentHistory"
@@ -30,14 +26,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { TwitterCredentials } from "@squib/db"
 
 export default function AgentDangerZoneForm() {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const credentials = agentData.credentials?.data as TwitterCredentials
   const form = useForm<z.infer<typeof agentTwitterCredsSchema>>({
     defaultValues: {
-      username: agentData.settings.TWITTER_USERNAME || "",
-      email: agentData.settings.TWITTER_EMAIL || "",
-      password: agentData.settings.TWITTER_PASSWORD || "",
+      username: credentials.username || "",
+      email: credentials.email || "",
+      password: "",
     },
   })
 
@@ -56,11 +54,14 @@ export default function AgentDangerZoneForm() {
       })
       setAgentData((prev) => ({
         ...prev,
-        settings: {
-          ...prev.settings,
-          TWITTER_USERNAME: values.username,
-          TWITTER_EMAIL: values.email,
-          TWITTER_PASSWORD: "hidden password",
+        credentials: {
+          ...prev.credentials!,
+          data: {
+            ...prev.credentials!.data!,
+            username: values.username,
+            email: values.email,
+            password: "hidden password",
+          },
         },
       }))
       form.reset({
@@ -73,10 +74,7 @@ export default function AgentDangerZoneForm() {
 
   return (
     <Form {...form}>
-      <form
-        className="flex flex-col gap-6 pb-8"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
+      <form className="flex flex-col gap-6 pb-8" onSubmit={form.handleSubmit(onSubmit)}>
         <h2 className="text-lg font-medium">Danger zone</h2>
 
         {/* Twitter Credentials Section */}
@@ -105,11 +103,7 @@ export default function AgentDangerZoneForm() {
                   <FormItem className="flex flex-col gap-2">
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input
-                        {...field}
-                        type="email"
-                        className="bg-background-secondary"
-                      />
+                      <Input {...field} type="email" className="bg-background-secondary" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -122,10 +116,7 @@ export default function AgentDangerZoneForm() {
                   <FormItem className="flex flex-col gap-2">
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <PasswordInput
-                        {...field}
-                        className="bg-background-secondary"
-                      />
+                      <PasswordInput {...field} className="bg-background-secondary" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -142,9 +133,7 @@ export default function AgentDangerZoneForm() {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={
-                    !form.formState.isDirty || form.formState.isSubmitting
-                  }
+                  disabled={!form.formState.isDirty || form.formState.isSubmitting}
                   onClick={() => form.reset()}
                 >
                   Undo changes
@@ -160,10 +149,9 @@ export default function AgentDangerZoneForm() {
               <div className="space-y-2 text-center">
                 <h4 className="text-lg font-medium">Security. Always.</h4>
                 <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
-                  Your credentials are encrypted using industry-standard AES-256
-                  encryption before being stored. We never store your password
-                  in plain text, and all data transmission occurs over secure
-                  HTTPS connections.
+                  Your credentials are encrypted using industry-standard AES-256 encryption before
+                  being stored. We never store your password in plain text, and all data
+                  transmission occurs over secure HTTPS connections.
                 </p>
               </div>
             </div>
@@ -172,6 +160,7 @@ export default function AgentDangerZoneForm() {
 
         <div className="flex flex-col gap-4">
           {/* Danger Zone Actions */}
+
           <div className="flex flex-col gap-4">
             <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
               <div className="flex items-center justify-between">
@@ -180,12 +169,10 @@ export default function AgentDangerZoneForm() {
                     <Trash2Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-destructive font-medium">
-                      Reset Persona History
-                    </h4>
+                    <h4 className="text-destructive font-medium">Clear Persona Memories</h4>
                     <p className="text-muted-foreground text-sm">
-                      This option does not delete the persona, only the posts,
-                      actions and conversations.
+                      This will reset any feedback you have provided, remove memories of all tweets
+                      it has seen, and make it forget about any actions it has taken.
                     </p>
                   </div>
                 </div>
@@ -210,12 +197,10 @@ export default function AgentDangerZoneForm() {
                     <Trash2Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-destructive font-medium">
-                      Delete Persona
-                    </h4>
+                    <h4 className="text-destructive font-medium">Delete Persona</h4>
                     <p className="text-muted-foreground text-sm">
-                      This option permanently deletes the persona and all data.
-                      This action is irreversible.
+                      This option permanently deletes the persona and all data. This action is
+                      irreversible.
                     </p>
                   </div>
                 </div>

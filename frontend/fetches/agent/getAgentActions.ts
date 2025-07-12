@@ -1,12 +1,12 @@
 import {
-  AgentActivityFiltersType,
+  AgentActionFilters,
   SortType,
-} from "@/context/analytics-provider"
+} from "@/features/NEW_analytics/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
 import {
   actionsTable,
   db,
-  elizaAgentTable,
+  agentsTable,
   and,
   asc,
   desc,
@@ -87,8 +87,9 @@ export async function getAgentActions({
 }
 
 // ported over
-const defaultFilters: AgentActivityFiltersType = {
-  status: ["approved", "rejected", "pending", "scheduled"],
+const defaultFilters: AgentActionFilters = {
+  actionType: ["post", "reply", "like", "repost", "quote"],
+  approvalState: ["approved", "rejected", "pending", "scheduled"],
   startDate: undefined,
   endDate: undefined,
 }
@@ -103,7 +104,7 @@ const defaultSort: SortType = {
 export async function getAgentActionsWithFilters(
   agentId: string,
   type: "All" | "Posts" | "Replies" | "Interactions",
-  filters: AgentActivityFiltersType = defaultFilters,
+  filters: AgentActionFilters = defaultFilters,
   page: number = 1,
   sort: SortType = defaultSort
 ) {
@@ -122,8 +123,8 @@ export async function getAgentActionsWithFilters(
     const whereConditions = [eq(actionsTable.agentId, agentId)]
 
     // Add status filter
-    if (filters.status.length > 0) {
-      whereConditions.push(inArray(actionsTable.status, filters.status))
+    if (filters.approvalState.length > 0) {
+      whereConditions.push(inArray(actionsTable.status, filters.approvalState))
     }
 
     // Add date range filter
@@ -167,8 +168,8 @@ export async function getAgentActionsWithFilters(
       actionsReplies,
       actionsInteractions,
     ] = await Promise.all([
-      db.query.elizaAgentTable.findFirst({
-        where: eq(elizaAgentTable.id, agentId),
+      db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
       }),
       db.query.actionsTable.findMany({
         where: and(...whereConditions),

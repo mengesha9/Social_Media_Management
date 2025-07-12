@@ -105,7 +105,7 @@ export default function BasicInformationResearch({
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full cursor-pointer">
                           <SelectValue placeholder="Select an option" />
                         </SelectTrigger>
                       </FormControl>

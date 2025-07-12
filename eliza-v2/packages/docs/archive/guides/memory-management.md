@@ -19,7 +19,6 @@ The Eliza framework uses multiple types of memory to support an agent's long-ter
 ## Memory Types
 
 1. **Memory Managers**:
-
    - `messageManager`: Manages conversation history.
    - `descriptionManager`: Stores user descriptions.
    - `loreManager`: Handles character lore and background.
@@ -28,28 +27,24 @@ The Eliza framework uses multiple types of memory to support an agent's long-ter
    - `ragKnowledgeManager`: Handles RAG-based knowledge retrieval.
 
 1. **Short-term Memory (Message Context)**
-
    - Stores recent conversation history
    - Automatically managed with configurable retention
    - Used for maintaining immediate context
    - Implemented via the `messageManager`
 
 1. **Long-term Memory (Descriptions)**
-
    - Persists learned information about users and contexts
    - Stores important facts and relationships
    - Managed through the `descriptionManager`
    - Supports semantic search via vector embeddings
 
 1. **Static Knowledge (Lore)**
-
    - Contains character-specific information
    - Holds historical data and background context
    - Managed via the `loreManager`
    - Used for maintaining character consistency
 
 1. **Document Storage**
-
    - Handles large document management
    - Supports multiple file formats
    - Managed through the `documentsManager`
@@ -281,19 +276,16 @@ async function checkMemoryHealth(runtime: AgentRuntime) {
 ## Best Practices
 
 1. **Memory Management**
-
    - Implement regular cleanup routines
    - Use appropriate retention policies
    - Monitor memory usage and performance
 
 2. **Knowledge Base**
-
    - Structure documents for efficient retrieval
    - Regular updates and maintenance
    - Version control for knowledge base
 
 3. **Security**
-
    - Implement proper access controls
    - Sanitize input data
    - Regular security audits
@@ -306,19 +298,16 @@ async function checkMemoryHealth(runtime: AgentRuntime) {
 ### Common Issues and Solutions
 
 1. **Embedding Dimension Mismatch**
-
    - Verify model configuration matches database schema
    - Check for mixed embedding models in existing data
    - Solution: Migration script for standardizing dimensions
 
 2. **Memory Leaks**
-
    - Implement proper cleanup routines
    - Monitor memory usage patterns
    - Use connection pooling effectively
 
 3. **Search Performance**
-
    - Optimize index configuration
    - Tune match thresholds
    - Implement efficient caching

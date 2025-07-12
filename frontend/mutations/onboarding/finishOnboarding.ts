@@ -3,17 +3,21 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { configBehaviorSchema } from "@/schemas/onboarding/config-schemas"
-import { charactersTable, db, elizaAgentTable, eq } from "@squib/db"
+import {
+  charactersTable,
+  db,
+  agentsTable,
+  eq,
+  credentialsTable,
+  agentSettingsTable,
+  TwitterAgentSettings,
+} from "@squib/db"
 
 export async function finishOnboarding(behaviorConfig: {}) {
   try {
-    const validateBehaviorConfig =
-      configBehaviorSchema.safeParse(behaviorConfig)
+    const validateBehaviorConfig = configBehaviorSchema.safeParse(behaviorConfig)
     if (!validateBehaviorConfig.success) {
-      console.error(
-        `[finishOnboarding.ts] Invalid config state: `,
-        validateBehaviorConfig.error
-      )
+      console.error(`[finishOnboarding.ts] Invalid config state: `, validateBehaviorConfig.error)
       return { error: "[finishOnboarding.ts] Invalid config state" }
     }
 
@@ -44,67 +48,68 @@ export async function finishOnboarding(behaviorConfig: {}) {
       return { error: "[finishOnboarding.ts] Twitter credentials not found" }
     }
 
-    await db.insert(elizaAgentTable).values({
-      userId: user.id,
+    const [newCredential] = await db
+      .insert(credentialsTable)
+      .values({
+        data: {
+          client: "twitter",
+          username: user.onboarding.twitterCredentials.username,
+          email: user.onboarding.twitterCredentials.email,
+          password: user.onboarding.twitterCredentials.password,
+        },
+        client: "twitter",
+      })
+      .returning()
 
-      name: character.name,
-      username: user.onboarding.twitterCredentials.username,
+    if (!newCredential) {
+      return { error: "[finishOnboarding.ts] Failed to create credential" }
+    }
+    const [newAgent] = await db
+      .insert(agentsTable)
+      .values({
+        userId: user.id,
+        characterId: character.id,
+        credentialsId: newCredential.id,
+        name: character.name,
+        client: "twitter",
+        status: "stopped",
+      })
+      .returning()
 
-      system: character.system,
-      bio: character.bio,
-      lore: character.lore,
-      adjectives: character.adjectives,
-      knowledge: character.knowledge,
-      postExamples: character.postExamples,
-      messageExamples: character.messageExamples,
-      topics: character.topics,
-      style: character.style,
-
-      plugins: [
-        "@elizaos/plugin-custom-models",
-        "@elizaos/plugin-bootstrap",
-        "@elizaos/plugin-sql",
-        "@elizaos/plugin-twitter",
-      ],
-
+    await db.insert(agentSettingsTable).values({
+      agentId: newAgent.id,
       settings: {
-        model: "gpt-4o-mini",
-        TWITTER_USERNAME: user.onboarding.twitterCredentials.username,
-        TWITTER_PASSWORD: user.onboarding.twitterCredentials.password,
-        TWITTER_EMAIL: user.onboarding.twitterCredentials.email,
-
-        POST_LENGTH_CONSTRAINTS: {
-          min: user.onboarding.typicalPostLength[0] * 4,
-          max: user.onboarding.typicalPostLength[1] * 4,
-        },
-        REPLY_LENGTH_CONSTRAINTS: {
-          min: user.onboarding.typicalReplyLength[0] * 4,
-          max: user.onboarding.typicalReplyLength[1] * 4,
-        },
-
-        MAX_QUOTES_PER_DAY: validateBehaviorConfig.data.quoteFrequency,
-        MAX_LIKES_PER_DAY: validateBehaviorConfig.data.likeFrequency,
-        MAX_REPOSTS_PER_DAY: validateBehaviorConfig.data.repostFrequency,
-        MAX_REPLIES_PER_DAY: validateBehaviorConfig.data.replyFrequency,
-        MAX_POSTS_PER_DAY: validateBehaviorConfig.data.postFrequency,
-
-        QUOTE_BEHAVIOR: validateBehaviorConfig.data.quoteBehavior,
-        POST_BEHAVIOR: validateBehaviorConfig.data.postBehavior,
-        LIKE_BEHAVIOR: validateBehaviorConfig.data.likeBehavior,
-        REPOST_BEHAVIOR: validateBehaviorConfig.data.repostBehavior,
-        REPLY_BEHAVIOR: validateBehaviorConfig.data.replyBehavior,
-      },
+        client: "twitter",
+        postBehavior: validateBehaviorConfig.data.postBehavior,
+        replyBehavior: validateBehaviorConfig.data.replyBehavior,
+        repostBehavior: validateBehaviorConfig.data.repostBehavior,
+        quoteBehavior: validateBehaviorConfig.data.quoteBehavior,
+        likeBehavior: validateBehaviorConfig.data.likeBehavior,
+        maxPostsPerWeek: validateBehaviorConfig.data.postFrequency,
+        maxRepliesPerWeek: validateBehaviorConfig.data.replyFrequency,
+        maxRepostsPerWeek: validateBehaviorConfig.data.repostFrequency,
+        maxQuotesPerWeek: validateBehaviorConfig.data.quoteFrequency,
+        maxLikesPerWeek: validateBehaviorConfig.data.likeFrequency,
+        timelines: [
+          {
+            name: "home",
+            enabled: true,
+          },
+          {
+            name: "following",
+            enabled: true,
+          },
+        ],
+      } as TwitterAgentSettings,
     })
+
     const { error: updateError } = await supabase.auth.updateUser({
       data: {
         pending_access: 4,
       },
     })
     if (updateError) {
-      console.error(
-        `[finishOnboarding.ts] Failed to update user: `,
-        updateError
-      )
+      console.error(`[finishOnboarding.ts] Failed to update user: `, updateError)
       return { error: "Failed to update user" }
     }
     return { error: null }

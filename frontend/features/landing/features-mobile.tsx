@@ -39,9 +39,9 @@ const content: {
   },
   {
     icon: WindowIcon,
-    title: "Templates",
+    title: "Autonomous Engagement",
     description:
-      "Select from pre-trained agent templates designed for specific industries or online personas. Tailor your posts based on a selection that fits your brand's style and goals.",
+      "Agents roam social platforms autonomously 24/7, acting on your behalf for authentic brand growth.",
   },
   {
     icon: ClipboardIcon,

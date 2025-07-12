@@ -1,14 +1,7 @@
 "use client"
 import { UserInfo, UserInfoWithPreferences } from "@/types/user"
 import { actionsTable, InferSelectModel } from "@squib/db"
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   parseSupabaseErrorPayload,
   parseSupabasePayload,
@@ -21,46 +14,49 @@ import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
-  approvalState: ("approved" | "rejected" | "pending" | "scheduled")[]
+  approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed")[]
   startDate: Date | undefined
   endDate: Date | undefined
 }
 
+export type SortType = {
+  currentSortingRule: "createdAt" | "postAt"
+  createdAt: "asc" | "desc"
+  updatedAt: "asc" | "desc"
+  postAt: "asc" | "desc"
+}
+
 const agentAnalyticsContext = createContext({
-  agentData: {} as AgentInfo,
-  setAgentData: (updater: AgentInfo | ((prev: AgentInfo) => AgentInfo)) => {},
-  actions: [] as ActionInfo[],
-  setActions: (
-    actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])
+  agentData: {} as AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>,
+  setAgentData: (
+    updater:
+      | AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
+      | ((
+          prev: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>,
+        ) => AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>),
   ) => {},
+  actions: [] as ActionInfo[],
+  setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
   user: {} as UserInfoWithPreferences,
   setUser: (
-    user:
-      | UserInfoWithPreferences
-      | ((prev: UserInfoWithPreferences) => UserInfoWithPreferences)
+    user: UserInfoWithPreferences | ((prev: UserInfoWithPreferences) => UserInfoWithPreferences),
   ) => {},
   activeTab: "actions" as "actions" | "settings" | "errors",
   setActiveTab: (tab: "actions" | "settings" | "errors") => {},
   filters: {} as AgentActionFilters,
   setFilters: (
-    action:
-      | AgentActionFilters
-      | ((prev: AgentActionFilters) => AgentActionFilters)
+    action: AgentActionFilters | ((prev: AgentActionFilters) => AgentActionFilters),
   ) => {},
   isLoading: true,
   actionData: {} as ActionOverviewData,
   errors: [] as AgentErrorInfo[],
   errorFilters: {} as AgentErrorFilters,
   setErrorFilters: (
-    errorFilters:
-      | AgentErrorFilters
-      | ((prev: AgentErrorFilters) => AgentErrorFilters)
+    errorFilters: AgentErrorFilters | ((prev: AgentErrorFilters) => AgentErrorFilters),
   ) => {},
   errorData: {} as AgentErrorData,
   isErrorLoading: true,
-  setErrors: (
-    errors: AgentErrorInfo[] | ((prev: AgentErrorInfo[]) => AgentErrorInfo[])
-  ) => {},
+  setErrors: (errors: AgentErrorInfo[] | ((prev: AgentErrorInfo[]) => AgentErrorInfo[])) => {},
 })
 
 export type ActionOverviewData = {
@@ -89,14 +85,13 @@ export default function AnalyticsProvider({
   agentInfo,
 }: {
   children: React.ReactNode
-  userInfo: UserInfo
-  agentInfo: AgentInfo
+  userInfo: UserInfo<{ withPreferences: true }>
+  agentInfo: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
-  const [agentData, setAgentData] = useState<AgentInfo>(agentInfo)
-  const [activeTab, setActiveTab] = useState<"actions" | "settings" | "errors">(
-    "actions"
-  )
+  const [agentData, setAgentData] =
+    useState<AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>>(agentInfo)
+  const [activeTab, setActiveTab] = useState<"actions" | "settings" | "errors">("actions")
   const [errors, setErrors] = useState<AgentErrorInfo[]>([])
   const [errorData, setErrorData] = useState<AgentErrorData>({
     errorCount: undefined,
@@ -108,7 +103,7 @@ export default function AnalyticsProvider({
     startDate: undefined,
     endDate: undefined,
   })
-  const [user, setUser] = useState<UserInfoWithPreferences>(userInfo)
+  const [user, setUser] = useState<UserInfo<{ withPreferences: true }>>(userInfo)
   const [actionData, setActionData] = useState<ActionOverviewData>({
     totalCount: undefined,
     countWithFilters: undefined,
@@ -170,55 +165,41 @@ export default function AnalyticsProvider({
     })
   }, [])
 
-  const handleRealtimeErrorUpdate = useCallback(
-    (payload: RealtimeErrorPayload) => {
-      const parsedPayload = parseSupabaseErrorPayload(payload)
-      setErrors((prev) => {
-        const prevCopy = [...prev]
-        const index = prevCopy.findIndex(
-          (error) => error.id === parsedPayload.id
-        )
-        if (index !== -1) {
-          prevCopy[index] = parsedPayload
-        }
-        return prevCopy
-      })
-    },
-    []
-  )
+  const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
+    const parsedPayload = parseSupabaseErrorPayload(payload)
+    setErrors((prev) => {
+      const prevCopy = [...prev]
+      const index = prevCopy.findIndex((error) => error.id === parsedPayload.id)
+      if (index !== -1) {
+        prevCopy[index] = parsedPayload
+      }
+      return prevCopy
+    })
+  }, [])
 
-  const handleRealtimeErrorInsert = useCallback(
-    (payload: RealtimeErrorPayload) => {
-      const parsedPayload = parseSupabaseErrorPayload(payload)
+  const handleRealtimeErrorInsert = useCallback((payload: RealtimeErrorPayload) => {
+    const parsedPayload = parseSupabaseErrorPayload(payload)
 
-      // check if it fits our current filters
-      if (errorFilters.severity.length === 0) {
-        return
-      }
-      if (!errorFilters.severity.includes(parsedPayload.severity)) {
-        return
-      }
-      if (
-        errorFilters.startDate &&
-        parsedPayload.createdAt < errorFilters.startDate
-      ) {
-        return
-      }
-      if (
-        errorFilters.endDate &&
-        parsedPayload.createdAt > errorFilters.endDate
-      ) {
-        return
-      }
+    // check if it fits our current filters
+    if (errorFilters.severity.length === 0) {
+      return
+    }
+    if (!errorFilters.severity.includes(parsedPayload.severity)) {
+      return
+    }
+    if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
+      return
+    }
+    if (errorFilters.endDate && parsedPayload.createdAt > errorFilters.endDate) {
+      return
+    }
 
-      setErrors((prev) => {
-        const prevCopy = [...prev]
-        prevCopy.push(parsedPayload)
-        return prevCopy
-      })
-    },
-    []
-  )
+    setErrors((prev) => {
+      const prevCopy = [...prev]
+      prevCopy.push(parsedPayload)
+      return prevCopy
+    })
+  }, [])
 
   // for supabase realtime connection
   useEffect(() => {
@@ -233,7 +214,7 @@ export default function AnalyticsProvider({
           table: "actions",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
-        (payload: RealtimePayload) => handleRealtimeInsert(payload)
+        (payload: RealtimePayload) => handleRealtimeInsert(payload),
       )
       .on(
         // @ts-expect-error Supabase realtime API typing issue
@@ -244,7 +225,7 @@ export default function AnalyticsProvider({
           table: "actions",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
-        (payload: RealtimePayload) => handleRealtimeUpdate(payload)
+        (payload: RealtimePayload) => handleRealtimeUpdate(payload),
       )
       .on(
         // @ts-expect-error Supabase realtime API typing issue
@@ -255,7 +236,7 @@ export default function AnalyticsProvider({
           table: "agent_errors",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
-        (payload: RealtimeErrorPayload) => handleRealtimeErrorUpdate(payload)
+        (payload: RealtimeErrorPayload) => handleRealtimeErrorUpdate(payload),
       )
       .on(
         // @ts-expect-error Supabase realtime API typing issue
@@ -266,19 +247,13 @@ export default function AnalyticsProvider({
           table: "agent_errors",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
-        (payload: RealtimeErrorPayload) => handleRealtimeErrorInsert(payload)
+        (payload: RealtimeErrorPayload) => handleRealtimeErrorInsert(payload),
       )
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [
-    agentInfo.id,
-    supabase,
-    handleRealtimeInsert,
-    handleRealtimeUpdate,
-    filters,
-  ])
+  }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate, filters])
 
   // for when filters change
   useEffect(() => {
@@ -343,44 +318,24 @@ export default function AnalyticsProvider({
         if (error || !data) {
           throw new Error("Failed to fetch actions")
         }
-        const fixedData = data.actions.map(
-          (data: InferSelectModel<typeof actionsTable>) => ({
-            ...data,
-            postAt:
-              typeof data.postAt === "string"
-                ? new Date(data.postAt)
-                : data.postAt,
-            createdAt:
-              typeof data.createdAt === "string"
-                ? new Date(data.createdAt)
-                : data.createdAt,
-            updatedAt:
-              typeof data.updatedAt === "string"
-                ? new Date(data.updatedAt)
-                : data.updatedAt,
-          })
-        )
+        const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
+          ...data,
+          postAt: typeof data.postAt === "string" ? new Date(data.postAt) : data.postAt,
+          createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
+          updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+        }))
         setActionData({
-          totalCount:
-            data.totalCount === undefined
-              ? actionData.totalCount
-              : data.totalCount,
+          totalCount: data.totalCount === undefined ? actionData.totalCount : data.totalCount,
           countWithFilters:
             data.countWithFilters === undefined
               ? actionData.countWithFilters
               : data.countWithFilters,
           approvalCount:
-            data.approvalCount === undefined
-              ? actionData.approvalCount
-              : data.approvalCount,
+            data.approvalCount === undefined ? actionData.approvalCount : data.approvalCount,
           approvalRate:
-            data.approvalRate === undefined
-              ? actionData.approvalRate
-              : data.approvalRate,
+            data.approvalRate === undefined ? actionData.approvalRate : data.approvalRate,
           pendingCount:
-            data.pendingCount === undefined
-              ? actionData.pendingCount
-              : data.pendingCount,
+            data.pendingCount === undefined ? actionData.pendingCount : data.pendingCount,
         })
         setActions(fixedData)
         setIsLoading(false)
@@ -414,10 +369,7 @@ export default function AnalyticsProvider({
           url.searchParams.set("severity", errorFilters.severity.join(","))
         }
         if (errorFilters.startDate) {
-          url.searchParams.set(
-            "startDate",
-            errorFilters.startDate.toISOString()
-          )
+          url.searchParams.set("startDate", errorFilters.startDate.toISOString())
         }
         if (errorFilters.endDate) {
           url.searchParams.set("endDate", errorFilters.endDate.toISOString())
@@ -445,16 +397,10 @@ export default function AnalyticsProvider({
         }
         setErrors(data.errors)
         setErrorData({
-          errorCount:
-            data.errorCount === undefined
-              ? errorData.errorCount
-              : data.errorCount,
+          errorCount: data.errorCount === undefined ? errorData.errorCount : data.errorCount,
           warningCount:
-            data.warningCount === undefined
-              ? errorData.warningCount
-              : data.warningCount,
-          infoCount:
-            data.infoCount === undefined ? errorData.infoCount : data.infoCount,
+            data.warningCount === undefined ? errorData.warningCount : data.warningCount,
+          infoCount: data.infoCount === undefined ? errorData.infoCount : data.infoCount,
         })
         setIsErrorLoading(false)
       } catch (error) {
@@ -504,9 +450,7 @@ export default function AnalyticsProvider({
 export function useAgentAnalytics() {
   const context = useContext(agentAnalyticsContext)
   if (context === undefined) {
-    throw new Error(
-      "useAgentAnalytics must be used within an AgentAnalyticsProvider"
-    )
+    throw new Error("useAgentAnalytics must be used within an AgentAnalyticsProvider")
   }
   return context
 }

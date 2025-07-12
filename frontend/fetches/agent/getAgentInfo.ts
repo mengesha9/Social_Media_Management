@@ -1,15 +1,21 @@
-import { db, eq, desc, actionsTable, elizaAgentTable } from "@squib/db"
+import { db, eq, desc, actionsTable, agentsTable } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export const getAgentInfo = async (
   agentId: string,
   {
     withActions = false,
+    withSettings = false,
+    withCredentials = false,
+    withLogs = false,
   }: {
     withActions?: boolean
-  } = {}
+    withSettings?: boolean
+    withCredentials?: boolean
+    withLogs?: boolean
+  } = {},
 ) => {
-  const { data, error } = await getUserInfo()
+  const { data, error } = await getUserInfo({ withAgents: true })
   if (error || !data) {
     return { data: null, error: "Error fetching user info" }
   }
@@ -17,8 +23,8 @@ export const getAgentInfo = async (
     return { data: null, error: "Agent not found" }
   }
 
-  const agent = await db.query.elizaAgentTable.findFirst({
-    where: eq(elizaAgentTable.id, agentId),
+  const agent = await db.query.agentsTable.findFirst({
+    where: eq(agentsTable.id, agentId),
     with: {
       actions: withActions
         ? {
@@ -26,6 +32,9 @@ export const getAgentInfo = async (
             orderBy: desc(actionsTable.createdAt),
           }
         : undefined,
+      settings: withSettings ? true : undefined,
+      credentials: withCredentials ? true : undefined,
+      logs: withLogs ? true : undefined,
     },
   })
   if (!agent) {

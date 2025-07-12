@@ -47,7 +47,7 @@ const platforms = [
     alt: "Discord",
     title: "Discord Moderation",
     description:
-      "Moderate your server asynchronously, answer questions , and engage with your community automatically.",
+      "Moderate your server asynchronously, answer questions, and engage with your community automatically.",
     comingSoon: true,
   },
 ]
