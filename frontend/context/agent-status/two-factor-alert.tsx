@@ -1,15 +1,11 @@
 import {
-  AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import { RefObject, useEffect, useRef, useState } from "react"
+import AnimatedLogo from "@/components/interface/logo/logo-square"
 
 interface TwoFactorAlertProps {
   channelRef: RefObject<RealtimeChannel | null>
@@ -61,28 +57,36 @@ export default function TwoFactorAlert({ channelRef, twoFactorError }: TwoFactor
   if (!channelRef.current) return null
 
   return (
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>2FA Needed</AlertDialogTitle>
-      </AlertDialogHeader>
-      <AlertDialogDescription>
-        Please enter your 2FA code to start the agent.
-      </AlertDialogDescription>
-      <Input
-        ref={twoFactorCodeRef}
-        placeholder="Enter 2FA code"
-        onKeyPress={handleKeyPress}
-        autoFocus
-      />
-      {error && <p className="text-destructive">{error}</p>}
-      <AlertDialogFooter>
-        <AlertDialogCancel asChild>
-          <Button variant="ghost" onClick={handleCancelStart}>
-            Cancel
+    <AlertDialogContent className="mx-auto max-w-sm">
+      <div className="mx-auto flex max-w-xs flex-col items-center justify-center space-y-8 py-4">
+        {/* Icon */}
+        <AnimatedLogo radius="lg" className="size-16" />
+
+        {/* Title */}
+        <div className="space-y-2 text-center">
+          <h2 className="text-foreground text-2xl font-semibold">2FA Code</h2>
+          <p className="text-muted-foreground">Please enter your 2FA code to start the agent.</p>
+        </div>
+
+        {/* Code Input Boxes */}
+        <div className="w-full space-y-2">
+          <Input ref={twoFactorCodeRef} placeholder="******" onKeyUp={handleKeyPress} autoFocus />
+          {error && <p className="text-destructive text-sm">{error}</p>}
+        </div>
+
+        {/* Submit Button */}
+        <div className="w-full space-y-4">
+          <Button onClick={handleSubmit} className="w-full">
+            Submit
           </Button>
-        </AlertDialogCancel>
-        <Button onClick={handleSubmit}>Submit</Button>
-      </AlertDialogFooter>
+          <p
+            onClick={handleCancelStart}
+            className="text-muted-foreground hover:text-foreground w-full cursor-pointer text-center text-sm hover:underline transition-colors"
+          >
+            Cancel
+          </p>
+        </div>
+      </div>
     </AlertDialogContent>
   )
 }
