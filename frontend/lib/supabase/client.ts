@@ -1,9 +1,4 @@
 import { createBrowserClient } from "@supabase/ssr"
-import { config } from "dotenv"
-
-if (process.env.NODE_ENV !== "production") {
-  config({ path: "../.env" })
-}
 
 export const createClient = () =>
   createBrowserClient(
