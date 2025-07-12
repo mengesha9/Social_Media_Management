@@ -14,7 +14,7 @@ config({
   path: `../.env`,
 })
 
-export const ANTHROPIC_CHAR_KEY = process.env.CHARACTER_GEN_ANTHROPIC_KEY!
+export const ANTHROPIC_CHAR_KEY = process.env.ANTHROPIC_API_KEY!
 export const ANTHROPIC_CRM_KEY = process.env.CRM_ANTHROPIC_KEY!
 
 const app = express()

@@ -1,4 +1,5 @@
 "use client"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import {
   BotIcon,
@@ -9,6 +10,7 @@ import {
   MessagesSquareIcon,
   MessageSquarePlusIcon,
   XSquareIcon,
+  InfoIcon,
 } from "lucide-react"
 import { memo } from "react"
 import { UseFormReturn } from "react-hook-form"
@@ -50,8 +52,32 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
           <thead>
             <tr>
               <th></th>
-              <th className="text-muted-foreground text-sm font-medium">Per day</th>
-              <th className="text-muted-foreground text-sm font-medium">Frequency</th>
+              <th className="text-muted-foreground text-sm font-medium">
+                <div className="flex items-center gap-1">
+                  Per day
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Posts are the main content that your agent will generate.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </th>
+              <th className="text-muted-foreground text-sm font-medium">
+                <div className="flex items-center gap-1">
+                  Frequency
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="size-3.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>How often your agent will perform this action.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </th>
               <th></th>
             </tr>
           </thead>
@@ -119,6 +145,7 @@ const getFrequencyEstimate = (value: number) => {
   }
 }
 
+
 const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProps) => {
   const minPerWeek = Math.min(value - 1, Math.floor(value * 0.75))
   const [timeMax, timeMin, unit] = getFrequencyEstimate(value)
@@ -128,9 +155,36 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
       <td>{behavior === "disabled" ? "0" : `${minPerWeek}-${value}`}</td>
       <td>{behavior === "disabled" ? "0" : `${timeMin}-${timeMax} ${unit}`}</td>
       <td>
-        {behavior === "auto" && <BotIcon className="text-foreground size-4" />}
-        {behavior === "approval" && <CheckCircleIcon className="text-foreground size-4" />}
-        {behavior === "disabled" && <XSquareIcon className="text-muted-foreground size-4" />}
+        {behavior === "auto" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <BotIcon className="text-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Auto mode - Agent acts independently</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {behavior === "approval" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <CheckCircleIcon className="text-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Approval mode - Requires your approval</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {behavior === "disabled" && (
+          <Tooltip>
+            <TooltipTrigger>
+              <XSquareIcon className="text-muted-foreground size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Disabled - This action is turned off</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </td>
     </tr>
   )

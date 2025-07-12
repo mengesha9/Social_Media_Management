@@ -114,8 +114,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    If you want your persona to clone your X profile, enter your X handle without the '@'
-                    (Optional and should be if you have post history)
+                    If you want your persona to clone your X profile, enter your X handle without
+                    the '@' (Optional and should be if you have post history)
                   </FormLabel>
                   <Input
                     {...field}
@@ -136,8 +136,8 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do you want your persona to take inspiration from any other
-                    X accounts? (Enter X handle without the '@').
+                    Do you want your persona to take inspiration from any other X accounts? (Enter X
+                    handle without the '@').
                   </FormLabel>
                   <ArrayInput
                     placeholder="elonmusk"
@@ -162,12 +162,12 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Would you like your agent to analyze your LinkedIn profile?
-                    If so, enter your full LinkedIn profile URL.
+                    Would you like your agent to analyze your LinkedIn profile? If so, enter your
+                    full LinkedIn profile URL.
                   </FormLabel>
                   <Input
                     {...field}
-                    placeholder="https://www.linkedin.com/in/personabysquib"
+                    placeholder="https://www.linkedin.com/company/squiblabs"
                     maxLength={255}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "linkedinUrl")
@@ -184,11 +184,11 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    What websites do you want your persona to take inspiration
-                    from? (Enter website URL)
+                    What websites do you want your persona to take inspiration from? (Enter website
+                    URL)
                   </FormLabel>
                   <ArrayInput
-                    placeholder="https://www.personabysquib.com"
+                    placeholder="https://www.squiblabs.ai"
                     maxItems={10}
                     displayLikeURLs
                     maxLength={255}
@@ -212,19 +212,14 @@ export default function ReferencesResearch({
               name="additionalReferencesInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Anything else you would like your Persona to know?
-                  </FormLabel>
+                  <FormLabel>Anything else you would like your Persona to know?</FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
                     placeholder="I love hiking and I'm a big fan of the outdoors..."
                     maxLength={400}
                     onBlur={(e) => {
-                      handleInputChange(
-                        e.target.value,
-                        "additionalReferencesInfo"
-                      )
+                      handleInputChange(e.target.value, "additionalReferencesInfo")
                     }}
                   />
                   <FormMessage />
