@@ -1,2 +1,0 @@
-ALTER TABLE "agents"."agents" ADD COLUMN "settings_id" uuid;--> statement-breakpoint
-ALTER TABLE "agents"."agents" ADD CONSTRAINT "agents_settings_id_agent_settings_id_fk" FOREIGN KEY ("settings_id") REFERENCES "agents"."agent_settings"("id") ON DELETE cascade ON UPDATE no action;

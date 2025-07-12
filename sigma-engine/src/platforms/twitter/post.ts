@@ -2,7 +2,9 @@ import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
 import {
   actionsTable,
+  charactersTable,
   db,
+  InferSelectModel,
   TwitterAgentSettings,
   TwitterCredentials,
   TwitterPostContent,
@@ -13,7 +15,7 @@ import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
 import callLLM from "@squib/llm"
-import { Character, SigmaRuntime } from "../../core/SigmaRuntime"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
@@ -244,8 +246,8 @@ export class TwitterPostClient {
       }
 
       // Get post length constraints (Twitter has 280 character limit)
-      const maxLength = character.postLengthConstraints?.max || 280
-      const minLength = character.postLengthConstraints?.min || 10
+      const maxLength = 280
+      const minLength = 60
 
       const postSchema = z.object({
         post: z.string(),
@@ -377,7 +379,7 @@ export class TwitterPostClient {
   }
 
   private buildPostGenerationPrompt(
-    character: Character,
+    character: InferSelectModel<typeof charactersTable>,
     recentPosts: Memory[],
     selectedTopic: string | null,
     selectedAdjective: string | null,

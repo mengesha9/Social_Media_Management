@@ -21,13 +21,9 @@ import removeRedundancy from "./character-file/removeRedundancy"
 import generatePosts from "./posts/generatePosts"
 import generateReplies from "./posts/generateReplies"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
-import parseFiles, {
-  GenerationStepDataWithArrayErrors,
-} from "./data_processing/parseFiles"
+import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
 
-export default async function generateCharacterFile(
-  user: UserInfoWithOnboarding
-) {
+export default async function generateCharacterFile(user: UserInfoWithOnboarding) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
       ? {
@@ -183,21 +179,20 @@ export default async function generateCharacterFile(
     .where(eq(onboardingTable.id, user.onboarding.id))
 
   // scrape the users data based on what they put in.
-  const { twitterResults, websiteResults, linkedinResults } =
-    await scrapeUsersData(user, {
-      progressObject,
-      onboardingId: user.onboarding.id,
-    })
+  const { twitterResults, websiteResults, linkedinResults } = await scrapeUsersData(user, {
+    progressObject,
+    onboardingId: user.onboarding.id,
+  })
 
   // get the parsed files
   const parsedFiles = await parseFiles(
     user.onboarding.referenceFiles,
     progressObject as GenerationStepDataWithArrayErrors,
-    user
+    user,
   )
 
   // now lets start generating the character file with the proccessed tweets and linkedin data
-  let characterFile: CharacterFile;
+  let characterFile: CharacterFile
   try {
     const characterFileResult = await createInitialCharacterFile(
       {
@@ -209,20 +204,20 @@ export default async function generateCharacterFile(
         onboardingId: user.onboarding.id,
         files: parsedFiles,
       },
-      progressObject
+      progressObject,
     )
     if (!characterFileResult?.characterFile) {
       throw new Error("Failed to generate character file")
     }
-    characterFile = characterFileResult.characterFile;
+    characterFile = characterFileResult.characterFile
     await new Promise((resolve) => setTimeout(resolve, 5000))
   } catch (error) {
     if (error instanceof InsufficientDataError) {
       console.log(`[Generate Character File] Insufficient data error: ${error.message}`)
-      
+
       // Store error information in generationStepData
       progressObject.generation.data[0].error = "insufficient_data"
-      
+
       // Update the database to indicate insufficient data and redirect to onboarding
       await db
         .update(onboardingTable)
@@ -232,16 +227,16 @@ export default async function generateCharacterFile(
           generationCompletedAt: new Date(),
         })
         .where(eq(onboardingTable.id, user.onboarding.id))
-      
+
       return { error: "insufficient_data", message: error.message }
     }
 
     // Handle other errors
     console.error(`[Generate Character File] Unexpected error: ${error}`)
-    
+
     // Store error information in generationStepData
     progressObject.generation.data[0].error = "generation_failed"
-    
+
     await db
       .update(onboardingTable)
       .set({
@@ -250,7 +245,7 @@ export default async function generateCharacterFile(
         generationCompletedAt: new Date(),
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
-    
+
     return { error: "generation_failed", message: "Character generation failed" }
   }
 
@@ -269,8 +264,7 @@ export default async function generateCharacterFile(
 
   progressObject.generation.data[3].progress = 0.11
   await updateDbProgress(progressObject, user.onboarding.id)
-  const redundancyRemovedCharacterFile =
-    await removeRedundancy(ensuredCharacterFile)
+  const redundancyRemovedCharacterFile = await removeRedundancy(ensuredCharacterFile)
   await new Promise((resolve) => setTimeout(resolve, 5000))
   progressObject.generation.data[3].progress = 1
   await updateDbProgress(progressObject, user.onboarding.id)
@@ -295,7 +289,7 @@ export default async function generateCharacterFile(
   const postsForGrading = await generatePosts(
     refinedData.refinedCharacterFile,
     12,
-    user.onboarding.typicalPostLength as [number, number]
+    user.onboarding.typicalPostLength as [number, number],
   )
   if (postsForGrading.length === 0) {
     console.error(`[Generate Character File] Error generating posts`)
@@ -307,7 +301,7 @@ export default async function generateCharacterFile(
   const repliesForGrading = await generateReplies(
     refinedData.refinedCharacterFile,
     6,
-    user.onboarding.typicalReplyLength as [number, number]
+    user.onboarding.typicalReplyLength as [number, number],
   )
 
   if (repliesForGrading.length === 0) {
@@ -327,23 +321,13 @@ export default async function generateCharacterFile(
       knowledge: refinedData.refinedCharacterFile.knowledge,
       postExamples: refinedData.refinedCharacterFile.postExamples,
       topics: refinedData.refinedCharacterFile.topics,
-      postLengthConstraints: {
-        min: user.onboarding.typicalPostLength[0] * 4,
-        max: user.onboarding.typicalPostLength[1] * 4,
-      },
-      replyLengthConstraints: {
-        min: user.onboarding.typicalReplyLength[0] * 4,
-        max: user.onboarding.typicalReplyLength[1] * 4,
-      },
       messageExamples: refinedData.refinedCharacterFile.messageExamples,
       style: refinedData.refinedCharacterFile.style,
     })
     .returning({ id: charactersTable.id })
 
   // delete all existing posts and replies for the user
-  await db
-    .delete(postFeedbackDisplayTable)
-    .where(eq(postFeedbackDisplayTable.userId, user.id))
+  await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.userId, user.id))
 
   await new Promise((resolve) => setTimeout(resolve, 500))
 
@@ -356,7 +340,7 @@ export default async function generateCharacterFile(
       thought: item.thought,
       selectedAdjective: item.selectedAdjective,
       topic: item.selectedTopic,
-    }))
+    })),
   )
 
   await db.insert(postFeedbackDisplayTable).values(
@@ -369,7 +353,7 @@ export default async function generateCharacterFile(
       thought: item.thought,
       selectedAdjective: item.selectedAdjective,
       topic: item.selectedTopic,
-    }))
+    })),
   )
 
   // this will be the final thing that happens

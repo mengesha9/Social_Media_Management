@@ -1,1 +1,0 @@
-ALTER TABLE "agents"."credentials" ADD COLUMN "client" "agent_client" NOT NULL;

@@ -1,6 +1,6 @@
 {
-  "id": "e954fb0b-704e-4477-9dac-4ce3a3995138",
-  "prevId": "9db07f7b-6a00-4429-9ba0-eee4b41e834b",
+  "id": "85364810-9f1c-4b56-bfd5-6e0b790ca112",
+  "prevId": "ce377420-7f2b-4fdb-9ddc-dcfc14de6da5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -98,126 +98,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.onboarding_process": {
-      "name": "onboarding_process",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "business_id": {
-          "name": "business_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "display_business_interest": {
-          "name": "display_business_interest",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "step": {
-          "name": "step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "credentials": {
-          "name": "credentials",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{\"twitterUsername\":\"\",\"twitterEmail\":\"\",\"twitterPassword\":\"\"}'::jsonb"
-        },
-        "display_generation": {
-          "name": "display_generation",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "onboarding_process_user_id_users_id_fk": {
-          "name": "onboarding_process_user_id_users_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "onboarding_process_agent_id_agents_id_fk": {
-          "name": "onboarding_process_agent_id_agents_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "onboarding_process_business_id_businesses_id_fk": {
-          "name": "onboarding_process_business_id_businesses_id_fk",
-          "tableFrom": "onboarding_process",
-          "tableTo": "businesses",
-          "columnsFrom": [
-            "business_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.characters": {
       "name": "characters",
       "schema": "",
@@ -289,20 +169,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
-        },
-        "post_length_constraints": {
-          "name": "post_length_constraints",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{\"min\":24,\"max\":280}'::jsonb"
-        },
-        "reply_length_constraints": {
-          "name": "reply_length_constraints",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{\"min\":24,\"max\":280}'::jsonb"
         },
         "message_examples": {
           "name": "message_examples",
@@ -1449,1480 +1315,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "eliza.agents": {
-      "name": "agents",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "userId": {
-          "name": "userId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updatedAt": {
-          "name": "updatedAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "username": {
-          "name": "username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "system": {
-          "name": "system",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "''"
-        },
-        "bio": {
-          "name": "bio",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'[]'::jsonb"
-        },
-        "message_examples": {
-          "name": "message_examples",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "post_examples": {
-          "name": "post_examples",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "topics": {
-          "name": "topics",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "adjectives": {
-          "name": "adjectives",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "knowledge": {
-          "name": "knowledge",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "plugins": {
-          "name": "plugins",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "settings": {
-          "name": "settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "lore": {
-          "name": "lore",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "style": {
-          "name": "style",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "agents_userId_users_id_fk": {
-          "name": "agents_userId_users_id_fk",
-          "tableFrom": "agents",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.cache": {
-      "name": "cache",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expiresAt": {
-          "name": "expiresAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "cache_agentId_agents_id_fk": {
-          "name": "cache_agentId_agents_id_fk",
-          "tableFrom": "cache",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "cache_key_agent_unique": {
-          "name": "cache_key_agent_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "key",
-            "agentId"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.components": {
-      "name": "components",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "entityId": {
-          "name": "entityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "roomId": {
-          "name": "roomId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "worldId": {
-          "name": "worldId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sourceEntityId": {
-          "name": "sourceEntityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data": {
-          "name": "data",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{}'::jsonb"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "components_entityId_entities_id_fk": {
-          "name": "components_entityId_entities_id_fk",
-          "tableFrom": "components",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "components_agentId_agents_id_fk": {
-          "name": "components_agentId_agents_id_fk",
-          "tableFrom": "components",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "components_roomId_rooms_id_fk": {
-          "name": "components_roomId_rooms_id_fk",
-          "tableFrom": "components",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "components_worldId_worlds_id_fk": {
-          "name": "components_worldId_worlds_id_fk",
-          "tableFrom": "components",
-          "tableTo": "worlds",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "worldId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "components_sourceEntityId_entities_id_fk": {
-          "name": "components_sourceEntityId_entities_id_fk",
-          "tableFrom": "components",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "sourceEntityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.embeddings": {
-      "name": "embeddings",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "memory_id": {
-          "name": "memory_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "dim_384": {
-          "name": "dim_384",
-          "type": "vector(384)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dim_512": {
-          "name": "dim_512",
-          "type": "vector(512)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dim_768": {
-          "name": "dim_768",
-          "type": "vector(768)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dim_1024": {
-          "name": "dim_1024",
-          "type": "vector(1024)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dim_1536": {
-          "name": "dim_1536",
-          "type": "vector(1536)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dim_3072": {
-          "name": "dim_3072",
-          "type": "vector(3072)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_embedding_memory": {
-          "name": "idx_embedding_memory",
-          "columns": [
-            {
-              "expression": "memory_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "embeddings_memory_id_memories_id_fk": {
-          "name": "embeddings_memory_id_memories_id_fk",
-          "tableFrom": "embeddings",
-          "tableTo": "memories",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "memory_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_embedding_memory": {
-          "name": "fk_embedding_memory",
-          "tableFrom": "embeddings",
-          "tableTo": "memories",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "memory_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "embedding_source_check": {
-          "name": "embedding_source_check",
-          "value": "\"memory_id\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "eliza.entities": {
-      "name": "entities",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "names": {
-          "name": "names",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "entities_agentId_agents_id_fk": {
-          "name": "entities_agentId_agents_id_fk",
-          "tableFrom": "entities",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "id_agent_id_unique": {
-          "name": "id_agent_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "agentId"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.logs": {
-      "name": "logs",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "entityId": {
-          "name": "entityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "roomId": {
-          "name": "roomId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "logs_entityId_entities_id_fk": {
-          "name": "logs_entityId_entities_id_fk",
-          "tableFrom": "logs",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "logs_roomId_rooms_id_fk": {
-          "name": "logs_roomId_rooms_id_fk",
-          "tableFrom": "logs",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_room": {
-          "name": "fk_room",
-          "tableFrom": "logs",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_user": {
-          "name": "fk_user",
-          "tableFrom": "logs",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.memories": {
-      "name": "memories",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "content": {
-          "name": "content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entityId": {
-          "name": "entityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "roomId": {
-          "name": "roomId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "worldId": {
-          "name": "worldId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unique": {
-          "name": "unique",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        }
-      },
-      "indexes": {
-        "idx_memories_type_room": {
-          "name": "idx_memories_type_room",
-          "columns": [
-            {
-              "expression": "type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "roomId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memories_world_id": {
-          "name": "idx_memories_world_id",
-          "columns": [
-            {
-              "expression": "worldId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memories_metadata_type": {
-          "name": "idx_memories_metadata_type",
-          "columns": [
-            {
-              "expression": "((metadata->>'type'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memories_document_id": {
-          "name": "idx_memories_document_id",
-          "columns": [
-            {
-              "expression": "((metadata->>'documentId'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_fragments_order": {
-          "name": "idx_fragments_order",
-          "columns": [
-            {
-              "expression": "((metadata->>'documentId'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "((metadata->>'position'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "memories_entityId_entities_id_fk": {
-          "name": "memories_entityId_entities_id_fk",
-          "tableFrom": "memories",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "memories_agentId_agents_id_fk": {
-          "name": "memories_agentId_agents_id_fk",
-          "tableFrom": "memories",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "memories_roomId_rooms_id_fk": {
-          "name": "memories_roomId_rooms_id_fk",
-          "tableFrom": "memories",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_room": {
-          "name": "fk_room",
-          "tableFrom": "memories",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_user": {
-          "name": "fk_user",
-          "tableFrom": "memories",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_agent": {
-          "name": "fk_agent",
-          "tableFrom": "memories",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "fragment_metadata_check": {
-          "name": "fragment_metadata_check",
-          "value": "\n              CASE \n                  WHEN metadata->>'type' = 'fragment' THEN\n                      metadata ? 'documentId' AND \n                      metadata ? 'position'\n                  ELSE true\n              END\n          "
-        },
-        "document_metadata_check": {
-          "name": "document_metadata_check",
-          "value": "\n              CASE \n                  WHEN metadata->>'type' = 'document' THEN\n                      metadata ? 'timestamp'\n                  ELSE true\n              END\n          "
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "eliza.participants": {
-      "name": "participants",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "entityId": {
-          "name": "entityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "roomId": {
-          "name": "roomId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "roomState": {
-          "name": "roomState",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_participants_user": {
-          "name": "idx_participants_user",
-          "columns": [
-            {
-              "expression": "entityId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_participants_room": {
-          "name": "idx_participants_room",
-          "columns": [
-            {
-              "expression": "roomId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "participants_entityId_entities_id_fk": {
-          "name": "participants_entityId_entities_id_fk",
-          "tableFrom": "participants",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "participants_roomId_rooms_id_fk": {
-          "name": "participants_roomId_rooms_id_fk",
-          "tableFrom": "participants",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "participants_agentId_agents_id_fk": {
-          "name": "participants_agentId_agents_id_fk",
-          "tableFrom": "participants",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_room": {
-          "name": "fk_room",
-          "tableFrom": "participants",
-          "tableTo": "rooms",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "roomId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_user": {
-          "name": "fk_user",
-          "tableFrom": "participants",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "entityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.relationships": {
-      "name": "relationships",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "sourceEntityId": {
-          "name": "sourceEntityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "targetEntityId": {
-          "name": "targetEntityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tags": {
-          "name": "tags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_relationships_users": {
-          "name": "idx_relationships_users",
-          "columns": [
-            {
-              "expression": "sourceEntityId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "targetEntityId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "relationships_sourceEntityId_entities_id_fk": {
-          "name": "relationships_sourceEntityId_entities_id_fk",
-          "tableFrom": "relationships",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "sourceEntityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "relationships_targetEntityId_entities_id_fk": {
-          "name": "relationships_targetEntityId_entities_id_fk",
-          "tableFrom": "relationships",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "targetEntityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "relationships_agentId_agents_id_fk": {
-          "name": "relationships_agentId_agents_id_fk",
-          "tableFrom": "relationships",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_user_a": {
-          "name": "fk_user_a",
-          "tableFrom": "relationships",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "sourceEntityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "fk_user_b": {
-          "name": "fk_user_b",
-          "tableFrom": "relationships",
-          "tableTo": "entities",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "targetEntityId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "unique_relationship": {
-          "name": "unique_relationship",
-          "nullsNotDistinct": false,
-          "columns": [
-            "sourceEntityId",
-            "targetEntityId",
-            "agentId"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.rooms": {
-      "name": "rooms",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "serverId": {
-          "name": "serverId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "worldId": {
-          "name": "worldId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "channelId": {
-          "name": "channelId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "rooms_agentId_agents_id_fk": {
-          "name": "rooms_agentId_agents_id_fk",
-          "tableFrom": "rooms",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.tasks": {
-      "name": "tasks",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "roomId": {
-          "name": "roomId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "worldId": {
-          "name": "worldId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "entityId": {
-          "name": "entityId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tags": {
-          "name": "tags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{}'::text[]"
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{}'::jsonb"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "eliza.worlds": {
-      "name": "worlds",
-      "schema": "eliza",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "agentId": {
-          "name": "agentId",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "serverId": {
-          "name": "serverId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "worlds_agentId_agents_id_fk": {
-          "name": "worlds_agentId_agents_id_fk",
-          "tableFrom": "worlds",
-          "tableTo": "agents",
-          "schemaTo": "eliza",
-          "columnsFrom": [
-            "agentId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.agent_metrics": {
       "name": "agent_metrics",
       "schema": "",
@@ -3015,7 +1407,7 @@
           "name": "agent_metrics_agent_id_agents_id_fk",
           "tableFrom": "agent_metrics",
           "tableTo": "agents",
-          "schemaTo": "eliza",
+          "schemaTo": "agents",
           "columnsFrom": [
             "agent_id"
           ],
@@ -3102,7 +1494,7 @@
           "name": "agent_top_tweets_agent_id_agents_id_fk",
           "tableFrom": "agent_top_tweets",
           "tableTo": "agents",
-          "schemaTo": "eliza",
+          "schemaTo": "agents",
           "columnsFrom": [
             "agent_id"
           ],
@@ -3733,8 +2125,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.user_tracking": {
-      "name": "user_tracking",
+    "public.user_metadata": {
+      "name": "user_metadata",
       "schema": "",
       "columns": {
         "id": {
@@ -3748,28 +2140,46 @@
           "name": "user_id",
           "type": "uuid",
           "primaryKey": false,
+          "notNull": true
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'America/New_York'"
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'us'"
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
           "notNull": false
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
+        "city": {
+          "name": "city",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
+        "zip": {
+          "name": "zip",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "user_tracking_user_id_users_id_fk": {
-          "name": "user_tracking_user_id_users_id_fk",
-          "tableFrom": "user_tracking",
+        "user_metadata_user_id_users_id_fk": {
+          "name": "user_metadata_user_id_users_id_fk",
+          "tableFrom": "user_metadata",
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
@@ -3904,13 +2314,6 @@
           "notNull": true,
           "default": "'free'"
         },
-        "timezone": {
-          "name": "timezone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'America/New_York'"
-        },
         "agent_limit": {
           "name": "agent_limit",
           "type": "integer",
@@ -3938,130 +2341,6 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tweet_dump": {
-      "name": "tweet_dump",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "posted_at": {
-          "name": "posted_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "media": {
-          "name": "media",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bookmark_count": {
-          "name": "bookmark_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "like_count": {
-          "name": "like_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quote_count": {
-          "name": "quote_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_count": {
-          "name": "reply_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "retweet_count": {
-          "name": "retweet_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "view_count": {
-          "name": "view_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_id": {
-          "name": "author_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quoted_tweet_id": {
-          "name": "quoted_tweet_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "full_text": {
-          "name": "full_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        }
-      },
-      "indexes": {
-        "tweet_dump_author_id_idx": {
-          "name": "tweet_dump_author_id_idx",
-          "columns": [
-            {
-              "expression": "author_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "tweet_dump_id_author_id_unique": {
-          "name": "tweet_dump_id_author_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "author_id"
-          ]
-        }
-      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5258,7 +3537,7 @@
           "name": "agent_errors_agent_id_agents_id_fk",
           "tableFrom": "agent_errors",
           "tableTo": "agents",
-          "schemaTo": "eliza",
+          "schemaTo": "agents",
           "columnsFrom": [
             "agent_id"
           ],
@@ -5570,13 +3849,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "client": {
-          "name": "client",
-          "type": "agent_client",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
         "level": {
           "name": "level",
           "type": "agent_user_logs_level",
@@ -5657,12 +3929,13 @@
           "primaryKey": false,
           "notNull": true
         },
-        "is_running": {
-          "name": "is_running",
-          "type": "boolean",
+        "status": {
+          "name": "status",
+          "type": "agent_status",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": "'stopped'"
         },
         "last_activity": {
           "name": "last_activity",
@@ -6093,28 +4366,6 @@
     }
   },
   "enums": {
-    "public.status": {
-      "name": "status",
-      "schema": "public",
-      "values": [
-        "rejected",
-        "pending",
-        "scheduled",
-        "approved",
-        "failed"
-      ]
-    },
-    "public.action_type": {
-      "name": "action_type",
-      "schema": "public",
-      "values": [
-        "post",
-        "quote",
-        "reply",
-        "like",
-        "repost"
-      ]
-    },
     "public.activity_type": {
       "name": "activity_type",
       "schema": "public",
@@ -6305,12 +4556,43 @@
         "info"
       ]
     },
+    "public.status": {
+      "name": "status",
+      "schema": "public",
+      "values": [
+        "rejected",
+        "pending",
+        "scheduled",
+        "approved",
+        "failed"
+      ]
+    },
+    "public.action_type": {
+      "name": "action_type",
+      "schema": "public",
+      "values": [
+        "post",
+        "quote",
+        "reply",
+        "like",
+        "repost"
+      ]
+    },
     "public.agent_client": {
       "name": "agent_client",
       "schema": "public",
       "values": [
         "twitter",
         "linkedin"
+      ]
+    },
+    "public.agent_status": {
+      "name": "agent_status",
+      "schema": "public",
+      "values": [
+        "stopped",
+        "running",
+        "starting"
       ]
     },
     "public.agent_user_logs_level": {
@@ -6336,7 +4618,6 @@
     }
   },
   "schemas": {
-    "eliza": "eliza",
     "agents": "agents"
   },
   "sequences": {},

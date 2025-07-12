@@ -2,13 +2,19 @@ import { PostContent, PlatformPost } from "../PlatformClient"
 import logger from "@squib/logger"
 import { decryptToken } from "@squib/encryption"
 import { FullLinkedinAgent } from "../../types/agent"
-import { actionsTable, db, LinkedinAgentSettings, LinkedInCredentials } from "@squib/db"
+import {
+  actionsTable,
+  charactersTable,
+  db,
+  InferSelectModel,
+  LinkedinAgentSettings,
+  LinkedInCredentials,
+} from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
 import callLLM from "@squib/llm"
-import { Character } from "../../core/SigmaRuntime"
 import z from "zod"
 import { ANTHROPIC_KEY } from "../../index"
 
@@ -158,8 +164,8 @@ export class LinkedInPostClient {
       }
 
       // Get post length constraints
-      const maxLength = character.postLengthConstraints?.max || 3000 // LinkedIn limit
-      const minLength = character.postLengthConstraints?.min || 50
+      const maxLength = 3000 // LinkedIn limit
+      const minLength = 50
 
       const postSchema = z.object({
         post: z.string(),
@@ -290,7 +296,7 @@ export class LinkedInPostClient {
   }
 
   private buildPostGenerationPrompt(
-    character: Character,
+    character: InferSelectModel<typeof charactersTable>,
     recentPosts: Memory[],
     selectedTopic: string | null,
     selectedAdjective: string | null,

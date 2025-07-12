@@ -1,1 +1,0 @@
-ALTER TABLE "agents"."agent_settings" ALTER COLUMN "settings" DROP DEFAULT;

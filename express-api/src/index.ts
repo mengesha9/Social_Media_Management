@@ -2,7 +2,6 @@ import express from "express"
 import cors from "cors"
 import { config } from "dotenv"
 import actionsRouter from "./actions/actions-router"
-import usersRouter from "./users/users-router"
 import characterRouter from "./character/character-router"
 import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
@@ -68,7 +67,6 @@ app.use((req, res, next) => {
 app.use("/character", characterRouter)
 app.use("/actions", actionsRouter)
 app.use("/analytics", analyticsRouter)
-app.use("/users", usersRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
 app.use("/cal", calRouter)

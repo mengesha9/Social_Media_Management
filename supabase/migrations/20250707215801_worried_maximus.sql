@@ -1,1 +1,0 @@
-ALTER TABLE "agents"."agents" DROP COLUMN "settings";

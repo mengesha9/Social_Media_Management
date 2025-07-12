@@ -1,1 +1,0 @@
-ALTER TABLE "agents"."agent_user_logs" DROP COLUMN "client";

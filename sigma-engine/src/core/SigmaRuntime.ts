@@ -19,7 +19,7 @@ import { LinkedInClient } from "../platforms/linkedin/client"
 import logger from "@squib/logger"
 import { FullAgent, FullLinkedinAgent, FullTwitterAgent } from "../types/agent"
 import Together from "together-ai"
-import { AgentProxyConfig, getAgentProxyConfig } from "../utils/getAgentProxy"
+import { getAgentProxyConfig } from "../utils/getAgentProxy"
 
 export interface Memory {
   id: string
@@ -34,30 +34,6 @@ export interface Memory {
   platformId?: string
   parentId?: string
   createdAt: Date
-}
-
-export interface Character {
-  id: string
-  name: string
-  bio: string[]
-  lore: string[]
-  adjectives: string[]
-  knowledge: string[]
-  postExamples: string[]
-  topics: string[]
-  style: {
-    all: string[]
-    chat: string[]
-    post: string[]
-  }
-  postLengthConstraints: {
-    min: number
-    max: number
-  }
-  replyLengthConstraints: {
-    min: number
-    max: number
-  }
 }
 
 export interface AgentData {
