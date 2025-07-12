@@ -19,6 +19,13 @@ export type AgentActionFilters = {
   endDate: Date | undefined
 }
 
+export type SortType = {
+  currentSortingRule: "createdAt" | "postAt"
+  createdAt: "asc" | "desc"
+  updatedAt: "asc" | "desc"
+  postAt: "asc" | "desc"
+}
+
 const agentAnalyticsContext = createContext({
   agentData: {} as AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>,
   setAgentData: (
