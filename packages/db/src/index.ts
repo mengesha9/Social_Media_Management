@@ -75,8 +75,6 @@ export const {
   actionStatusEnum,
   actionTypeEnum,
 
-  processTable,
-
   charactersTable,
 
   notifiedTasksTable,
@@ -86,19 +84,6 @@ export const {
   crmSyncLogsTable,
   crmContactLifecycleHistoryTable,
   lifecycleStageEnum,
-
-  // elizaAgentTable,
-  // elizaCacheTable,
-  // elizaComponentTable,
-  // elizaEmbeddingTable,
-  // elizaEntityTable,
-  // elizaLogTable,
-  // elizaMemoryTable,
-  // elizaParticipantTable,
-  // elizaRelationshipTable,
-  // elizaRoomTable,
-  // elizaTaskTable,
-  // elizaWorldTable,
 
   agentMetricsTable,
   agentTopTweetsTable,
@@ -110,8 +95,6 @@ export const {
 
   newsletterTable,
   blogTable,
-
-  userTrackingTable,
 
   usersTable,
   userMetadataTable,

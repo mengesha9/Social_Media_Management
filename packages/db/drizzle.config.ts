@@ -6,7 +6,6 @@ config()
 
 const SCHEMA_ROUTES = [
   "./src/schema/actions/action-schema.ts",
-  "./src/schema/admin-dashboard/process-schema.ts",
   "./src/schema/character/character-schema.ts",
   "./src/schema/character/character-curation-schema.ts",
   "./src/schema/character/character-relations.ts",
@@ -14,17 +13,15 @@ const SCHEMA_ROUTES = [
   "./src/schema/crm/crm-relations.ts",
   "./src/schema/crm/cal-booking-schema.ts",
   "./src/schema/crm/cal-booking-relations.ts",
-  "./src/schema/eliza/eliza-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
 
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
-  "./src/schema/tracking/user-tracking-schema.ts",
   "./src/schema/user/user-schema.ts",
   "./src/schema/user/user-relations.ts",
-  "./src/schema/dumps/tweet-dump-schema.ts",
+  "./src/schema/dumps/tweet-dumpf-schema.ts",
   "./src/schema/tracking/post-feedback-schema.ts",
 
   "./src/schema/onboarding/onboarding-schema.ts",

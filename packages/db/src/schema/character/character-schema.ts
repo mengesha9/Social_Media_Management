@@ -18,24 +18,7 @@ export const charactersTable = pgTable("characters", {
   knowledge: text("knowledge").array().notNull().default([]),
   postExamples: text("post_examples").array().notNull().default([]),
   topics: text("topics").array().notNull().default([]),
-  postLengthConstraints: jsonb("post_length_constraints")
-    .$type<{
-      min: number
-      max: number
-    }>()
-    .notNull()
-    .default({ min: 24, max: 280 }), // hard limits in characters
-  replyLengthConstraints: jsonb("reply_length_constraints")
-    .$type<{
-      min: number
-      max: number
-    }>()
-    .notNull()
-    .default({ min: 24, max: 280 }), // hard limits in characters
-  messageExamples: jsonb("message_examples")
-    .$type<MessageExample[][]>()
-    .default([])
-    .notNull(),
+  messageExamples: jsonb("message_examples").$type<MessageExample[][]>().default([]).notNull(),
   style: jsonb("style")
     .$type<{
       all: string[]
