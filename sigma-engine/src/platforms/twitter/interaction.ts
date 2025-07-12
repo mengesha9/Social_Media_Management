@@ -218,7 +218,7 @@ export class TwitterInteractionClient {
 
     if (actionLimits.length === 0) {
       // No actions enabled, use default
-      this.processingIntervalMs = 2 * 60 * 1000 // 10 minutes
+      this.processingIntervalMs = 30 * 60 * 1000 // 10 minutes
       return
     }
 
@@ -229,7 +229,7 @@ export class TwitterInteractionClient {
 
     // Processing interval is 1/4 of the shortest action interval, but at least 10 minutes
     const calculatedInterval = Math.max(
-      1 * 60 * 1000, // Minimum 10 minutes
+      10 * 60 * 1000, // Minimum 10 minutes
       shortestActionInterval / 4,
     )
 
