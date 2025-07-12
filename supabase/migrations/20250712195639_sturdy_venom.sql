@@ -265,6 +265,22 @@ DROP TABLE "eliza"."worlds" CASCADE;--> statement-breakpoint
 DROP TABLE "user_tracking" CASCADE;--> statement-breakpoint
 DROP TABLE "tweet_dump" CASCADE;--> statement-breakpoint
 
+-- delete all actions
+delete from actions;
+
+-- delete all agent_metrics
+delete from agent_metrics; 
+
+-- delete all agent_top_tweets
+delete from agent_top_tweets;
+
+-- delete all agent_feedback
+delete from agent_feedback;
+
+-- delete all agent_errors
+delete from agent_errors;
+
+
 ALTER TABLE "public"."actions" ALTER COLUMN "client" SET DATA TYPE "public"."agent_client" USING "client"::"public"."agent_client";--> statement-breakpoint
 ALTER TABLE "public"."user_metadata" ADD CONSTRAINT "user_metadata_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "agents"."agent_coordination" ADD CONSTRAINT "agent_coordination_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
