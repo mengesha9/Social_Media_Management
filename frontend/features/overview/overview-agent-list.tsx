@@ -17,7 +17,7 @@ export default function OverviewAgentList({ user }: OverviewAgentListProps) {
         {user.agents.length === 0 ? (
           <NoAgents
             className="!border-0"
-            message="You haven't built or deployed any agents yet. Get started by creating your first Twitter agent and see the platform in action. More agent options are being added soon!"
+            message="You haven't built or deployed any agents yet. Get started by creating your first AI agent and see the platform in action."
           />
         ) : (
           <>

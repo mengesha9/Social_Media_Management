@@ -1,10 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { updateUserPreferences } from "@/mutations/user/updateUserPreferences"
@@ -60,16 +56,10 @@ const ActionOverview = () => {
           <TotalActions count={actionData.totalCount} isLoading={isLoading} />
         )}
         {user.preferences.analyticsCardView.includes("count_with_filters") && (
-          <ActionsWithFilters
-            count={actionData.countWithFilters}
-            isLoading={isLoading}
-          />
+          <ActionsWithFilters count={actionData.countWithFilters} isLoading={isLoading} />
         )}
         {user.preferences.analyticsCardView.includes("approval_count") && (
-          <ApprovalCount
-            count={actionData.approvalCount}
-            isLoading={isLoading}
-          />
+          <ApprovalCount count={actionData.approvalCount} isLoading={isLoading} />
         )}
         {user.preferences.analyticsCardView.includes("approval_rate") && (
           <ApprovalRate count={actionData.approvalRate} isLoading={isLoading} />
@@ -94,13 +84,7 @@ const ActionOverview = () => {
 }
 export default ActionOverview
 
-const ActionsWithFilters = ({
-  count,
-  isLoading,
-}: {
-  count?: number
-  isLoading: boolean
-}) => {
+const ActionsWithFilters = ({ count, isLoading }: { count?: number; isLoading: boolean }) => {
   return (
     <div className="bg-background-secondary flex flex-shrink-0 flex-col gap-2 rounded-md border px-4 py-3">
       <h3 className="text-muted-foreground flex items-center gap-1 text-sm font-semibold">
@@ -109,19 +93,13 @@ const ActionsWithFilters = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">{count}</p>
+        <p className="text-3xl font-medium">{count?.toLocaleString()}</p>
       )}
     </div>
   )
 }
 
-const TotalActions = ({
-  count,
-  isLoading,
-}: {
-  count?: number
-  isLoading: boolean
-}) => {
+const TotalActions = ({ count, isLoading }: { count?: number; isLoading: boolean }) => {
   return (
     <div className="bg-background-secondary flex flex-shrink-0 flex-col gap-2 rounded-md border px-4 py-3">
       <h3 className="text-muted-foreground flex items-center gap-1 text-sm font-semibold">
@@ -130,19 +108,13 @@ const TotalActions = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">{count}</p>
+        <p className="text-3xl font-medium">{count?.toLocaleString()}</p>
       )}
     </div>
   )
 }
 
-const ApprovalCount = ({
-  count,
-  isLoading,
-}: {
-  count?: number
-  isLoading: boolean
-}) => {
+const ApprovalCount = ({ count, isLoading }: { count?: number; isLoading: boolean }) => {
   return (
     <div className="bg-background-secondary flex flex-shrink-0 flex-col gap-2 rounded-md border px-4 py-3">
       <h3 className="text-muted-foreground flex items-center gap-1 text-sm font-semibold">
@@ -151,19 +123,13 @@ const ApprovalCount = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">{count}</p>
+        <p className="text-3xl font-medium">{count?.toLocaleString()}</p>
       )}
     </div>
   )
 }
 
-const ApprovalRate = ({
-  count,
-  isLoading,
-}: {
-  count?: number
-  isLoading: boolean
-}) => {
+const ApprovalRate = ({ count, isLoading }: { count?: number; isLoading: boolean }) => {
   return (
     <div className="bg-background-secondary flex flex-shrink-0 flex-col gap-2 rounded-md border px-4 py-3">
       <h3 className="text-muted-foreground flex items-center gap-1 text-sm font-semibold">
@@ -172,21 +138,13 @@ const ApprovalRate = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">
-          {count ? (count * 100).toFixed(1) : "0.0"}%
-        </p>
+        <p className="text-3xl font-medium">{count ? (count * 100).toFixed(1) : "0.0"}%</p>
       )}
     </div>
   )
 }
 
-const PendingCount = ({
-  count,
-  isLoading,
-}: {
-  count?: number
-  isLoading: boolean
-}) => {
+const PendingCount = ({ count, isLoading }: { count?: number; isLoading: boolean }) => {
   return (
     <div className="bg-background-secondary flex flex-shrink-0 flex-col gap-2 rounded-md border px-4 py-3">
       <h3 className="text-muted-foreground flex items-center gap-1 text-sm font-semibold">
@@ -195,7 +153,7 @@ const PendingCount = ({
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
       ) : (
-        <p className="text-3xl font-medium">{count}</p>
+        <p className="text-3xl font-medium">{count?.toLocaleString()}</p>
       )}
     </div>
   )
@@ -219,9 +177,7 @@ const AddRemoveCards = ({
   const handleChange = (value: AnalyticsCardViewOptions) => {
     let userPrefsCopy = [...user.preferences.analyticsCardView]
     if (userPrefsCopy.includes(value)) {
-      userPrefsCopy = userPrefsCopy.filter(
-        (v: AnalyticsCardViewOptions) => v !== value
-      )
+      userPrefsCopy = userPrefsCopy.filter((v: AnalyticsCardViewOptions) => v !== value)
     } else {
       userPrefsCopy.push(value)
     }
@@ -247,9 +203,7 @@ const AddRemoveCards = ({
           <div className="rounded border p-0.5">
             <div
               className={`bg-primary size-3 rounded-xs transition-all duration-100 ${
-                user.preferences.analyticsCardView.includes(option.value)
-                  ? "scale-100"
-                  : "scale-0"
+                user.preferences.analyticsCardView.includes(option.value) ? "scale-100" : "scale-0"
               }`}
             />
           </div>
