@@ -41,11 +41,11 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: "1"
-          memory: 4G
-        reservations:
           cpus: "0.5"
           memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 512M
       # Ensure services are distributed across nodes
       placement:
         max_replicas_per_node: 1
@@ -98,11 +98,11 @@ services:
         window: 120s
       resources:
         limits:
+          cpus: "4"
+          memory: 8G
+        reservations:
           cpus: "2"
           memory: 4G
-        reservations:
-          cpus: "1"
-          memory: 2G
       # Ensure services are distributed across nodes
       placement:
         max_replicas_per_node: 1
@@ -166,11 +166,11 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: "1"
-          memory: 2G
-        reservations:
           cpus: "0.5"
           memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 512M
       # Ensure services are distributed across nodes
       placement:
         max_replicas_per_node: 1
