@@ -24,6 +24,7 @@ services:
       - SIGMA_SECRET=${SIGMA_SECRET}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -148,6 +149,7 @@ services:
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
     deploy:
       labels:
