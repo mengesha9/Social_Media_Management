@@ -39,9 +39,9 @@ export default function EmailAlert({ user }: EmailAlertProps) {
       {message === "success" && (
         <Alert size="xl" variant="success">
           <CircleCheckBigIcon />
-          <AlertTitle className="text-white">Email Verification Sent</AlertTitle>
+          <AlertTitle className="text-foreground">Email Verification Sent</AlertTitle>
           <AlertDescription className="space-y-4">
-            <p className="text-white">
+            <p className="text-foreground">
               Verification email sent to <strong>{user.email}</strong>. Please check your inbox.
             </p>
           </AlertDescription>

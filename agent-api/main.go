@@ -53,7 +53,7 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	adminHandler := api.NewAdminHandler(sigmaApiUrl)
+	adminHandler := api.CreateAdminHandler(sigmaApiUrl)
 
 	elizaService := service.NewElizaService(sigmaSecret, sigmaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)

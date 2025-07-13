@@ -7,27 +7,37 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/mux"
 )
 
 type AdminHandler struct {
-	elizaApiUrl string
+	sigmaApiUrl string
+	sigmaSecret string
 }
 
-func NewAdminHandler(elizaApiUrl string) *AdminHandler {
-	return &AdminHandler{elizaApiUrl: elizaApiUrl}
+func CreateAdminHandler(sigmaApiUrl string) *AdminHandler {
+	sigmaSecret := os.Getenv("SIGMA_SECRET")
+	if sigmaSecret == "" {
+		log.Fatalf("SIGMA_SECRET is not set")
+	}
+	return &AdminHandler{
+		sigmaApiUrl: sigmaApiUrl,
+		sigmaSecret: sigmaSecret,
+	}
 }
 
 func (h *AdminHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
-	url := fmt.Sprintf("%s/api/agents/agent-status?admin=true", h.elizaApiUrl)
-	log.Printf("Getting agent status from for admins")
+	url := fmt.Sprintf("%s/status", h.sigmaApiUrl)
+	log.Printf("Getting agent status for admins from: %s", url)
 	request, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", h.sigmaSecret)
 
 	client := &http.Client{}
 
@@ -45,24 +55,26 @@ func (h *AdminHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	w.Write(responseBody)
 }
 
 // start any agent with the id given in the url as start/{id}
 func (h *AdminHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 	id := mux.Vars(r)["id"]
-	log.Printf("Starting agent: %s", id)
+	log.Printf("Admin starting agent: %s", id)
 	if id == "" {
 		http.Error(w, "Agent ID is required", http.StatusBadRequest)
 		return
 	}
-	url := fmt.Sprintf("%s/api/agents/%s", h.elizaApiUrl, id)
+	url := fmt.Sprintf("%s/agents/start/%s", h.sigmaApiUrl, id)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", h.sigmaSecret)
 
 	client := &http.Client{}
 	response, err := client.Do(request)
@@ -79,15 +91,15 @@ func (h *AdminHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var elizaDeletionResponse models.ElizaV2BasicResponse
-	err = json.Unmarshal(responseBody, &elizaDeletionResponse)
+	var sigmaResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &sigmaResponse)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if !elizaDeletionResponse.Success {
-		http.Error(w, elizaDeletionResponse.Error, http.StatusInternalServerError)
+	if !sigmaResponse.Success {
+		http.Error(w, sigmaResponse.Error, http.StatusInternalServerError)
 		return
 	}
 
@@ -96,18 +108,19 @@ func (h *AdminHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 	id := mux.Vars(r)["id"]
-	log.Printf("Stopping agent: %s", id)
+	log.Printf("Admin stopping agent: %s", id)
 	if id == "" {
 		http.Error(w, "Agent ID is required", http.StatusBadRequest)
 		return
 	}
-	url := fmt.Sprintf("%s/api/agents/%s", h.elizaApiUrl, id)
-	request, err := http.NewRequest("PUT", url, nil)
+	url := fmt.Sprintf("%s/agents/stop/%s", h.sigmaApiUrl, id)
+	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", h.sigmaSecret)
 
 	client := &http.Client{}
 	response, err := client.Do(request)
@@ -124,15 +137,15 @@ func (h *AdminHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var elizaDeletionResponse models.ElizaV2BasicResponse
-	err = json.Unmarshal(responseBody, &elizaDeletionResponse)
+	var sigmaResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &sigmaResponse)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if !elizaDeletionResponse.Success {
-		http.Error(w, elizaDeletionResponse.Error, http.StatusInternalServerError)
+	if !sigmaResponse.Success {
+		http.Error(w, sigmaResponse.Error, http.StatusInternalServerError)
 		return
 	}
 
