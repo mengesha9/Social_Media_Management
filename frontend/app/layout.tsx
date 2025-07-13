@@ -5,6 +5,7 @@ import { Inter } from "next/font/google"
 import Script from "next/script"
 import localFont from "next/font/local"
 import AdminBoundary from "@/features/admin/admin-boundary"
+import SentryUserWrapper from "@/components/providers/sentry-user-wrapper"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
@@ -163,8 +164,10 @@ export default async function RootLayout({
             offset={16}
           />
         </div>
-        {children}
+        <SentryUserWrapper>
+          {children}
         <AdminBoundary />
+        </SentryUserWrapper>
         {/* </FlowgladProvider> */}
       </body>
     </html>
