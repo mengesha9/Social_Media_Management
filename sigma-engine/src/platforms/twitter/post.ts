@@ -27,7 +27,7 @@ const createInitialPost = false
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
   content: string
-  filename?: string // For documents
+  filename?: string // For documents and images
   url?: string // For URLs
 }
 
