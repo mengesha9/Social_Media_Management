@@ -24,6 +24,7 @@ services:
       - SIGMA_SECRET=${SIGMA_SECRET}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
     deploy:
       replicas: 2
       update_config:
@@ -143,6 +144,7 @@ services:
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
     deploy:
       replicas: 2
       update_config:
