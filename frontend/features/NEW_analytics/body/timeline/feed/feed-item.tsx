@@ -172,17 +172,19 @@ function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTa
           </span>
         </a>
         <p className="w-full text-sm break-words whitespace-pre-wrap">{data.content.text}</p>
-        <a
-          href={
-            data.posted?.url ||
-            `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`
-          }
-          target="_blank"
-          className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-        >
-          View on X
-          <HoverArrow overrideGroupName />
-        </a>
+        {data.posted?.url && (
+          <a
+            href={
+              data.posted?.url ||
+              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`
+            }
+            target="_blank"
+            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+          >
+            View on X
+            <HoverArrow overrideGroupName />
+          </a>
+        )}
       </div>
     )
   }
@@ -257,16 +259,19 @@ function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTa
               {formatNumber(tweetData.likes)}
             </span>
           )}
-          <a
-            href={
-              tweetData.permanentUrl || `https://x.com/${tweetData.username}/status/${tweetData.id}`
-            }
-            target="_blank"
-            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-          >
-            View on X
-            <HoverArrow overrideGroupName />
-          </a>
+          {tweetData.id && (
+            <a
+              href={
+                data.posted?.url ||
+                `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`
+              }
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on X
+              <HoverArrow overrideGroupName />
+            </a>
+          )}
         </div>
       </div>
     )
@@ -343,17 +348,19 @@ function FeedItemContent({ action }: { action: InferSelectModel<typeof actionsTa
                 {formatNumber(tweetData.likes)}
               </span>
             )}
-            <a
-              href={
-                tweetData.permanentUrl ||
-                `https://x.com/${tweetData.username}/status/${tweetData.id}`
-              }
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on X
-              <HoverArrow overrideGroupName />
-            </a>
+            {data.posted?.tweetId && (
+              <a
+                href={
+                  data.posted?.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${data.posted?.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            )}
           </div>
         </div>
         <span className="text-muted-foreground text-xs">
