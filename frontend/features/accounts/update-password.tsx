@@ -91,9 +91,7 @@ export default function UpdatePasswordPage() {
       }
       setIsLoading(false)
 
-      // After successful registration, redirect directly to the pending-access page
-      // The middleware will handle redirects based on pending/onboarding status
-      router.push("/accounts/pending-access")
+      router.push("/onboarding/research")
     } catch (error) {
       setIsLoading(false)
       console.error("Error during sign up:", error)
@@ -107,13 +105,10 @@ export default function UpdatePasswordPage() {
   const passwordNumber = /[0-9]/.test(password)
 
   return (
-    <div className="flex flex-col gap-4 mt-2">
+    <div className="mt-2 flex flex-col gap-4">
       {error && getErrorMessage(error)}
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-5"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
           <FormField
             control={form.control}
             name="password"
@@ -121,11 +116,7 @@ export default function UpdatePasswordPage() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <PasswordInput
-                    withBackground
-                    placeholder="Enter a password..."
-                    {...field}
-                  />
+                  <PasswordInput withBackground placeholder="Enter a password..." {...field} />
                 </FormControl>
                 <FormMessage />
                 <div className="mt-2 flex flex-col gap-2">
@@ -156,11 +147,7 @@ export default function UpdatePasswordPage() {
               <FormItem>
                 <FormLabel>Confirm Password</FormLabel>
                 <FormControl>
-                  <PasswordInput
-                    withBackground
-                    placeholder="Enter a password..."
-                    {...field}
-                  />
+                  <PasswordInput withBackground placeholder="Enter a password..." {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

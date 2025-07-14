@@ -104,15 +104,6 @@ export async function middleware(request: NextRequest) {
     const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
 
     // user is signed in and isnt on a public route, so first, lets check metadata
-    if (pendingAccess === 0) {
-      if (!request.nextUrl.pathname.startsWith("/onboarding/checkout")) {
-        redirectLog("User has pending access 0, redirecting to checkout", request)
-        return NextResponse.redirect(new URL("/onboarding/checkout", request.url))
-      } else {
-        fullLog("User has pending access 0, letting through", request)
-        return response
-      }
-    }
     if (pendingAccess === 1) {
       if (!request.nextUrl.pathname.startsWith("/onboarding/research")) {
         redirectLog("User has pending access 1, redirecting to research", request)

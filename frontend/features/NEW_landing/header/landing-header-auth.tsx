@@ -14,11 +14,7 @@ const LandingHeaderAuth = async () => {
   }
 
   return (
-    <SignedInUserView
-      pendingAccessStep={parseInt(
-        data.user.user_metadata.pending_access || "4"
-      )}
-    />
+    <SignedInUserView pendingAccessStep={parseInt(data.user.user_metadata.pending_access || "4")} />
   )
 }
 export default LandingHeaderAuth
@@ -42,15 +38,11 @@ export const SignedOutUserView = () => {
   )
 }
 
-export const SignedInUserView = ({
-  pendingAccessStep,
-}: {
-  pendingAccessStep: number
-}) => {
+export const SignedInUserView = ({ pendingAccessStep }: { pendingAccessStep: number }) => {
   switch (pendingAccessStep) {
     case 1:
       return (
-        <Link href="/onboarding/checkout" className="rounded-md">
+        <Link href="/accounts/sign-up" className="rounded-md">
           <Button hoverArrow className="max-md:w-full">
             Get Started
           </Button>

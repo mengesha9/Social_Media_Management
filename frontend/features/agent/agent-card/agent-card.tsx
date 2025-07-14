@@ -23,6 +23,7 @@ import StartStopButton from "../start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
+import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
 export default function AgentCard({ agent, user }: { agent: AgentInfo; user: UserInfo }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
@@ -83,18 +84,12 @@ export default function AgentCard({ agent, user }: { agent: AgentInfo; user: Use
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-            {user.plan === "free" && <DisabledDropdownStartButton />}
-            {user.plan === "monthly" && agentStatus.length >= user.agentLimit && (
-              <DisabledDropdownStartButton />
-            )}
-            {user.plan === "monthly" && agentStatus.length < user.agentLimit && (
-              <FunctionalDropdownStartStopButtons
-                statusLoading={status === "starting"}
-                isRunning={status === "running"}
-                handleStartAgent={() => handleStartAgent(agent.id)}
-                handleStopAgent={() => handleStopAgent(agent.id)}
-              />
-            )}
+            <FunctionalDropdownStartStopButtons
+              statusLoading={status === "starting"}
+              isRunning={status === "running"}
+              handleStartAgent={() => handleStartAgent(agent.id)}
+              handleStopAgent={() => handleStopAgent(agent.id)}
+            />
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <button
@@ -126,16 +121,6 @@ export default function AgentCard({ agent, user }: { agent: AgentInfo; user: Use
   )
 }
 
-const DisabledDropdownStartButton = () => {
-  return (
-    <DropdownMenuItem asChild>
-      <span className="!text-success pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
-        Start agent <PlayIcon className="!text-success h-4 w-4" />
-      </span>
-    </DropdownMenuItem>
-  )
-}
-
 const FunctionalDropdownStartStopButtons = ({
   statusLoading,
   isRunning,
@@ -147,6 +132,26 @@ const FunctionalDropdownStartStopButtons = ({
   handleStartAgent: () => void
   handleStopAgent: () => void
 }) => {
+  const router = useRouter()
+
+  const handleStartWithEligibility = async () => {
+    const eligibility = await checkAgentStartEligibility()
+
+    if (!eligibility.eligible) {
+      if (eligibility.needsCheckout) {
+        router.push("/dashboard/agents/checkout")
+      } else {
+        toast({
+          title: "Cannot start agent",
+          description: eligibility.error,
+          variant: "destructive",
+        })
+      }
+      return
+    }
+
+    handleStartAgent()
+  }
   if (statusLoading) {
     return (
       <DropdownMenuItem asChild>
@@ -172,7 +177,7 @@ const FunctionalDropdownStartStopButtons = ({
     return (
       <DropdownMenuItem asChild>
         <span
-          onClick={handleStartAgent}
+          onClick={handleStartWithEligibility}
           className="!text-success flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
         >
           Start agent <PlayIcon className="!text-success h-4 w-4" />

@@ -130,7 +130,7 @@ export default function SignUpPage() {
         return
       }
 
-      router.push("/onboarding/checkout")
+      router.push("/onboarding/research")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")
@@ -196,7 +196,7 @@ export default function SignUpPage() {
                           <Checkbox
                             checked={field.value}
                             onCheckedChange={field.onChange}
-                            className="data-[state=checked]:bg-primary mt-0.5 ml-0.5 size-4.5 data-[state=checked]:text-white cursor-pointer"
+                            className="data-[state=checked]:bg-primary mt-0.5 ml-0.5 size-4.5 cursor-pointer data-[state=checked]:text-white"
                           />
                         </FormControl>
                         <div className="flex flex-col">

@@ -54,7 +54,7 @@ export default async function register(values: RegistrationData) {
           full_name: userData.fullName,
           email: userData.email,
           stripe_customer_id: customer.id,
-          pending_access: 0,
+          pending_access: 1,
           onboard_complete: false,
           we_verified_email: false,
         },

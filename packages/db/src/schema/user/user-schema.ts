@@ -14,7 +14,7 @@ export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
 
-export const userPlans = pgEnum("user_plans", ["free", "monthly"])
+export const userPlans = pgEnum("user_plans", ["free", "monthly", "trial"])
 export const analyticsCardViewOptions = pgEnum("analytics_card_view_options", [
   "total_count",
   "count_with_filters",
@@ -37,6 +37,9 @@ export const usersTable = pgTable("users", {
   stripeCustomerId: text("stripe_customer_id").notNull(),
   plan: userPlans("plan").notNull().default("free"),
   agentLimit: integer("agent_limit").notNull().default(1),
+  trialStartedAt: timestamp("trial_started_at"),
+  trialEndsAt: timestamp("trial_ends_at"),
+  hasUsedTrial: boolean("has_used_trial").notNull().default(false),
 })
 
 // this will be a dump for tracking users data

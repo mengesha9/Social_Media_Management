@@ -31,18 +31,30 @@ export default async function createSubscription(req: Request, res: Response) {
 
 const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
   const stripeCustomerId =
-    typeof subscription.customer === "string"
-      ? subscription.customer
-      : subscription.customer.id
+    typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
     const supabase = createClient()
     console.log("Updating user with stripe customer id: ", stripeCustomerId)
+    const isTrialSubscription = subscription.status === "trialing"
+
+    const updateData: any = {
+      plan: isTrialSubscription ? "trial" : "monthly",
+    }
+
+    if (isTrialSubscription) {
+      const trialStartDate = new Date()
+      const trialEndDate = new Date(trialStartDate)
+      trialEndDate.setDate(trialEndDate.getDate() + 3)
+
+      updateData.hasUsedTrial = true
+      updateData.trialStartedAt = trialStartDate
+      updateData.trialEndsAt = trialEndDate
+    }
+
     const [updatedUser] = await db
       .update(usersTable)
-      .set({
-        plan: "monthly",
-      })
+      .set(updateData)
       .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
       .returning({ id: usersTable.id })
 
@@ -52,9 +64,7 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
     }
 
     // check their metadata first
-    const { data, error } = await supabase.auth.admin.getUserById(
-      updatedUser.id
-    )
+    const { data, error } = await supabase.auth.admin.getUserById(updatedUser.id)
 
     if (!data.user || error) {
       console.log("Failed to update user, no user returned or error")

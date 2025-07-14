@@ -39,10 +39,7 @@ const renderErrorAlert = (error: string) => {
       <TriangleAlertIcon className="size-4" />
       <AlertTitle>Unexpected error</AlertTitle>
       <AlertDescription className="space-y-2">
-        <p>
-          An unexpected error occurred. Please try again later or contact
-          support.
-        </p>
+        <p>An unexpected error occurred. Please try again later or contact support.</p>
       </AlertDescription>
     </Alert>
   )
@@ -88,8 +85,6 @@ const SignInPage = () => {
         router.push("/onboarding/curation")
       } else if (data.user.user_metadata.pending_access === 1) {
         router.push("/onboarding/research")
-      } else if (data.user.user_metadata.pending_access === 0) {
-        router.push("/onboarding/checkout")
       } else {
         router.push("/dashboard/overview")
       }
@@ -104,10 +99,7 @@ const SignInPage = () => {
       {error && renderErrorAlert(error)}
 
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="flex flex-col gap-4"
-        >
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
           <FormField
             control={form.control}
             name="email"
@@ -115,11 +107,7 @@ const SignInPage = () => {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input
-                    withBackground
-                    placeholder="Enter your email..."
-                    {...field}
-                  />
+                  <Input withBackground placeholder="Enter your email..." {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -132,31 +120,20 @@ const SignInPage = () => {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <PasswordInput
-                    withBackground
-                    placeholder="Enter your password..."
-                    {...field}
-                  />
+                  <PasswordInput withBackground placeholder="Enter your password..." {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button
-            loading={form.formState.isSubmitting}
-            type="submit"
-            className="mt-4 w-full"
-          >
+          <Button loading={form.formState.isSubmitting} type="submit" className="mt-4 w-full">
             Log in
           </Button>
         </form>
       </Form>
 
-      <Link
-        href="/accounts/forgot-password"
-        className={buttonVariants({ variant: "link" })}
-      >
+      <Link href="/accounts/forgot-password" className={buttonVariants({ variant: "link" })}>
         Forgot password?
       </Link>
     </div>

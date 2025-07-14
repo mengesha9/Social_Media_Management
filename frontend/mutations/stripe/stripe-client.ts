@@ -6,11 +6,11 @@ import { loadStripe } from "@stripe/stripe-js"
 
 export const createMonthlyCheckout = async (
   redirectBase = "/onboarding/checkout/success",
-  rejectBase = "/onboarding/checkout"
+  rejectBase = "/dashboard/agents",
 ) => {
   try {
     const { data, error } = JSON.parse(
-      await createSubscriptionCheckout("MONTHLY", redirectBase, rejectBase)
+      await createSubscriptionCheckout("MONTHLY", redirectBase, rejectBase),
     )
     if (error || !data) {
       console.error("Failed to create stripe checkout session: ", error)

@@ -1,15 +1,9 @@
 "use client"
 import Logo from "@/components/interface/logo"
-import SignOutPendingAccess from "@/features/accounts/pending-access/sign-out-pending-access"
+import SignoutButton from "@/components/custom/sign-out-button"
 import { DemoRegistrationForm } from "@/features/onboarding/content-steps/demo-registration-form"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
-import {
-  CalendarIcon,
-  CheckIcon,
-  MessageCircleIcon,
-  PencilIcon,
-  MenuIcon,
-} from "lucide-react"
+import { CalendarIcon, CheckIcon, MessageCircleIcon, PencilIcon, MenuIcon } from "lucide-react"
 import React, { SetStateAction, useEffect, useState } from "react"
 import PostForm from "./posts/post-form"
 import {
@@ -20,10 +14,7 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import {
-  AGENT_API_GENERATE_POSTS_URL,
-  AGENT_API_GENERATE_REPLIES_URL,
-} from "@/constants/api"
+import { AGENT_API_GENERATE_POSTS_URL, AGENT_API_GENERATE_REPLIES_URL } from "@/constants/api"
 
 export type GeneratedPosts = {
   id: string
@@ -57,9 +48,7 @@ export default function CurationClient({
   posts: GeneratedPosts[]
   replies: GeneratedReplies[]
 }) {
-  const [currentView, setCurrentView] = useState<
-    "posts" | "replies" | "schedule"
-  >("posts")
+  const [currentView, setCurrentView] = useState<"posts" | "replies" | "schedule">("posts")
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [completedSteps, setCompletedSteps] = useState({
     posts: false,
@@ -67,9 +56,9 @@ export default function CurationClient({
     schedule: false,
   })
 
-  const [postWithFeedback, setPostWithFeedback] = useState<
-    GeneratedPosts[] | "loading" | "error"
-  >(posts)
+  const [postWithFeedback, setPostWithFeedback] = useState<GeneratedPosts[] | "loading" | "error">(
+    posts,
+  )
   const [replyWithFeedback, setReplyWithFeedback] = useState<
     GeneratedReplies[] | "loading" | "error"
   >(replies)
@@ -132,13 +121,13 @@ export default function CurationClient({
   }
 
   const handleChangePostFeedback = (
-    postFeedback: SetStateAction<GeneratedPosts[] | "loading" | "error">
+    postFeedback: SetStateAction<GeneratedPosts[] | "loading" | "error">,
   ) => {
     setPostWithFeedback(postFeedback)
   }
 
   const handleChangeReplyFeedback = (
-    replyFeedback: SetStateAction<GeneratedReplies[] | "loading" | "error">
+    replyFeedback: SetStateAction<GeneratedReplies[] | "loading" | "error">,
   ) => {
     setReplyWithFeedback(replyFeedback)
   }
@@ -169,7 +158,7 @@ export default function CurationClient({
                 </div>
                 <div className="flex flex-row gap-4 p-4">
                   <DarkModeToggle />
-                  <SignOutPendingAccess />
+                  <SignoutButton />
                 </div>
               </DrawerContent>
             </Drawer>
@@ -182,8 +171,7 @@ export default function CurationClient({
         <div className="mb-3">
           <h2 className="text-lg font-medium">Curation</h2>
           <p className="text-muted-foreground text-sm">
-            Review and fine tune the way your agent will post and reply to
-            content.
+            Review and fine tune the way your agent will post and reply to content.
           </p>
         </div>
         <HorizontalProgressIndicator
@@ -204,8 +192,7 @@ export default function CurationClient({
                 <div className="flex flex-col gap-2">
                   <h2 className="text-lg font-medium">Curation</h2>
                   <p className="text-muted-foreground text-sm">
-                    Review and fine tune the way your agent will post and reply
-                    to content.
+                    Review and fine tune the way your agent will post and reply to content.
                   </p>
                 </div>
               </div>
@@ -214,7 +201,7 @@ export default function CurationClient({
                 currentView={currentView}
                 setCurrentView={handleViewChange}
               />
-              <SignOutPendingAccess />
+              <SignoutButton />
             </div>
           </div>
         </div>
@@ -222,9 +209,7 @@ export default function CurationClient({
         {/* Content Area */}
         <div className="bg-background flex flex-grow flex-col rounded-md border p-4 lg:p-6">
           {currentView === "posts" && (
-            <div
-              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
-            >
+            <div className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}>
               <PostForm
                 type="post"
                 setCompletedSteps={setCompletedSteps}
@@ -235,9 +220,7 @@ export default function CurationClient({
             </div>
           )}
           {currentView === "replies" && (
-            <div
-              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
-            >
+            <div className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}>
               <PostForm
                 type="reply"
                 setCompletedSteps={setCompletedSteps}
@@ -249,9 +232,7 @@ export default function CurationClient({
             </div>
           )}
           {currentView === "schedule" && (
-            <div
-              className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}
-            >
+            <div className={`${isAnimatingOut ? "animate-fade-out" : "animate-fade-in"}`}>
               <DemoRegistrationForm link={"team/squib/curation2"} />
             </div>
           )}
@@ -295,9 +276,7 @@ const CurationMenuItems = ({
         </div>
         <div className="flex flex-col text-left">
           <h3 className="font-medium">Posts</h3>
-          <p className="text-muted-foreground text-sm">
-            Fine tune the way your agent posts.
-          </p>
+          <p className="text-muted-foreground text-sm">Fine tune the way your agent posts.</p>
         </div>
         <div
           className={`${completedSteps.posts ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
@@ -325,9 +304,7 @@ const CurationMenuItems = ({
         </div>
         <div className="flex flex-col text-left">
           <h3 className="font-medium">Replies</h3>
-          <p className="text-muted-foreground text-sm">
-            Fine tune the way your agent replies.
-          </p>
+          <p className="text-muted-foreground text-sm">Fine tune the way your agent replies.</p>
         </div>
         <div
           className={`${completedSteps.replies ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
@@ -355,9 +332,7 @@ const CurationMenuItems = ({
         </div>
         <div className="flex flex-col text-left">
           <h3 className="font-medium">Schedule</h3>
-          <p className="text-muted-foreground text-sm">
-            Schedule your second curation.
-          </p>
+          <p className="text-muted-foreground text-sm">Schedule your second curation.</p>
         </div>
         <div
           className={`${completedSteps.schedule ? "opacity-100" : "opacity-0"} ml-auto flex flex-shrink-0 items-center justify-center transition-opacity duration-150`}
@@ -402,8 +377,7 @@ const HorizontalProgressIndicator = ({
         const isCompleted = completedSteps[step.key]
         const isDisabled =
           (step.key === "replies" && !completedSteps.posts) ||
-          (step.key === "schedule" &&
-            (!completedSteps.posts || !completedSteps.replies))
+          (step.key === "schedule" && (!completedSteps.posts || !completedSteps.replies))
 
         return (
           <React.Fragment key={step.key}>
@@ -427,9 +401,7 @@ const HorizontalProgressIndicator = ({
               >
                 <Icon className="xs:h-4 xs:w-4 h-3.5 w-3.5" />
               </div>
-              <span className="xs:text-sm hidden text-xs font-medium sm:block">
-                {step.title}
-              </span>
+              <span className="xs:text-sm hidden text-xs font-medium sm:block">{step.title}</span>
               {isCompleted && (
                 <div className="bg-success-background border-success-border rounded-full border p-0.5">
                   <CheckIcon className="text-success xs:h-3 xs:w-3 h-2.5 w-2.5" />

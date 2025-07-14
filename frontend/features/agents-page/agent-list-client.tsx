@@ -4,12 +4,37 @@ import { UserInfo } from "@/types/user"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import fuzzysort from "fuzzysort"
 import { InfoIcon } from "lucide-react"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import AgentCard from "../agent/agent-card/agent-card"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { toast } from "@/utils/toast"
 
 export default function AgentListClient({ user }: { user: UserInfo<{ withAgents: true }> }) {
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
   const [searchTerm, setSearchTerm] = useState("")
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { handleStartAgent } = useAgentStatus()
+
+  useEffect(() => {
+    const trialSuccess = searchParams?.get("trial")
+    if (trialSuccess === "success" && user.agents.length > 0) {
+      const firstAgent = user.agents[0]
+
+      handleStartAgent(firstAgent.id)
+
+      toast({
+        title: "Trial started successfully!",
+        description: `Your agent "${firstAgent.name}" is now starting up.`,
+        variant: "default",
+      })
+
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("trial")
+      router.replace(newUrl.pathname + (newUrl.search || ""))
+    }
+  }, [searchParams, user.agents, handleStartAgent, router])
 
   const filterAgents = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newSearchTerm = event.target.value.trim().toLowerCase()

@@ -8,7 +8,7 @@ import Stripe from "stripe"
 export const createSubscriptionCheckout = async (
   plan: keyof typeof PRICE_IDS,
   redirectBase: string = "/onboarding/checkout/success",
-  rejectBase: string = "/onboarding/checkout"
+  rejectBase: string = "/dashboard/agents",
 ) => {
   const headersList = await headers()
   const APP_URL = headersList.get("X-App-Url")
