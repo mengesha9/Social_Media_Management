@@ -130,6 +130,8 @@ async function selectRelevantPosts(
 
             const selectedIndices = await callLLM<string>(prompt, {
               apiKey: ANTHROPIC_CHAR_KEY,
+              systemPrompt:
+                "Only respond with the numbers of the 5 selected tweets, separated by commas. For example: 3,7,12,18,23. Do not include any other text or comments.",
               maxTokens: 100,
             })
 

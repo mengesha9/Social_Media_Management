@@ -1,6 +1,6 @@
 import { ZodSchema } from "zod"
 import { callModel } from "./callModel"
-import { XMLTextToJSON } from "./XMLUtils"
+import { XMLTextToJSON, zodToXML } from "./XMLUtils"
 import { stripJsonMarkdown, stripXMLHeaderTag } from "./utils"
 import logger from "@squib/logger"
 import fs from "fs"
@@ -38,6 +38,9 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   let retryCount = 0
   let finalResponse: T | null = null
   let errors = []
+  const sysPrompt = optionsParams.zodSchema
+    ? zodToXML(optionsParams.zodSchema)
+    : optionsParams.systemPrompt
 
   while (retryCount < maxRetries) {
     retryCount++
@@ -53,30 +56,32 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
       errors.push({
         iteration: retryCount,
         prompt: prompt,
+        systemPrompt: sysPrompt,
         maxTimeout: maxTimeout,
         message: "Model timed out",
       })
       continue
     }
     try {
-      // just incase
-      const fencesRemoved = stripJsonMarkdown(response)
-      const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
-      const xml = XMLTextToJSON(xmlTagRemoved)
-      if (!xml) {
-        if (showAllErrors) {
-          console.error("[@squib/llm] XML parsing failed")
-          errors.push({
-            iteration: retryCount,
-            prompt: prompt,
-            response: response,
-            maxTokens: optionsParams.maxTokens,
-            message: "XML parsing failed",
-          })
-          continue
-        }
-      }
       if (optionsParams.zodSchema) {
+        // just incase
+        const fencesRemoved = stripJsonMarkdown(response)
+        const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
+        const xml = XMLTextToJSON(xmlTagRemoved)
+        if (!xml) {
+          if (showAllErrors) {
+            console.error("[@squib/llm] XML parsing failed")
+            errors.push({
+              iteration: retryCount,
+              prompt: prompt,
+              systemPrompt: sysPrompt,
+              response: response,
+              maxTokens: optionsParams.maxTokens,
+              message: "XML parsing failed",
+            })
+            continue
+          }
+        }
         const zodParsed = optionsParams.zodSchema?.safeParse(xml)
         if (!zodParsed?.success) {
           if (showAllErrors) {
@@ -84,6 +89,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
             errors.push({
               iteration: retryCount,
               prompt: prompt,
+              systemPrompt: sysPrompt,
               response: response,
               maxTokens: optionsParams.maxTokens,
               message: "Zod validation failed",
@@ -95,7 +101,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
 
         finalResponse = zodParsed.data as T
       } else {
-        finalResponse = xml
+        finalResponse = response as T
       }
       break
     } catch (error) {
@@ -104,6 +110,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
         errors.push({
           iteration: retryCount,
           prompt: prompt,
+          systemPrompt: sysPrompt,
           response: response,
           maxTokens: optionsParams.maxTokens,
           message: "Error in catch block",

@@ -86,20 +86,9 @@ Find redundant content that appears across multiple properties. For each redunda
 3. Determine the most appropriate property based on the hierarchy
 4. Specify which properties to remove it from
 
-Return a JSON object:
-{
-  "redundantItems": [
-    {
-      "content": "Brief description of the redundant concept",
-      "foundIn": ["property1", "property2", "property3"],
-      "shouldRemoveFrom": ["property1", "property3"],
-      "keepIn": "property2",
-      "reasoning": "Why this property is most appropriate"
-    }
-  ]
-}
+Return a XML object.
 
-Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties.`
+Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties. Do not include any explanation or any other text in your response. Only return the XML object.`
 
   try {
     const response = await callLLM<RedundancyAnalysis>(prompt, {

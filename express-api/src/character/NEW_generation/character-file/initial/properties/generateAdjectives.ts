@@ -75,7 +75,7 @@ Choose adjectives that:
 - Align with their goals and professional approach
 - Create a well-rounded character description
 
-IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["adjective1", "adjective2", "adjective3"]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

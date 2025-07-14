@@ -30,7 +30,7 @@ const CHARACTER_GEN_CONFIG = {
   },
 
   twitterScraper: {
-    mainUserTweets: 350,
+    mainUserTweets: 200,
     otherUserTweets: 150,
     keepCursors: false, // for if we want to try to reverse engineer the cursors
   },

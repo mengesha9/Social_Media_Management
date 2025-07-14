@@ -92,12 +92,7 @@ Examples of good style guidelines:
 - "Tends to use concrete examples and analogies to illustrate points"
 - "Maintains a conversational tone even when discussing serious topics"
 
-IMPORTANT: Return ONLY a valid JSON object with the three categories. Format:
-{
-  "all": ["style rule 1", "style rule 2", "style rule 3"],
-  "chat": ["chat rule 1", "chat rule 2", "chat rule 3"],
-  "post": ["post rule 1", "post rule 2", "post rule 3"]
-}`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<StyleData>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

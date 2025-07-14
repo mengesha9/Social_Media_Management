@@ -74,7 +74,7 @@ Examples of good lore:
 - "Started coding at age 12 when they wanted to build a game for their younger sibling"
 - "Has a philosophy that 'done is better than perfect' and applies this to all their projects"
 
-IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["lore statement 1", "lore statement 2", "lore statement 3"]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

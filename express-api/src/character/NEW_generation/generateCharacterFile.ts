@@ -249,6 +249,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     return { error: "generation_failed", message: "Character generation failed" }
   }
 
+  await db.insert(charactersTable).values({
+    name: user.onboarding.name,
+    userId: user.id,
+    ...characterFile,
+  })
+
   // this makes sure the character file covers all the data that we have from linkedin, onboarding form, and websites.
   progressObject.generation.data[2].progress = 0.11
   await updateDbProgress(progressObject, user.onboarding.id)

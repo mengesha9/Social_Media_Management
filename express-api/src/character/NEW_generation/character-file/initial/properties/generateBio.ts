@@ -111,7 +111,7 @@ ${promptData.fileBio.map((file, index) => {
 
 Generate 3-5 concise biographical statements that capture their professional background, expertise, and key achievements. Each statement should be 1-2 sentences long and provide important context about who they are professionally.
 
-IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["bio statement 1", "bio statement 2", "bio statement 3"]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

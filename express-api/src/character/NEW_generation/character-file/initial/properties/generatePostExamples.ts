@@ -103,7 +103,7 @@ Generate ${Math.max(8 - allExamples.length, 3)} additional post examples that:
 
 Return the posts exactly as they would appear on social media, including any hashtags, mentions, or formatting the person typically uses.
 
-IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["post 1", "post 2", "post 3"]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

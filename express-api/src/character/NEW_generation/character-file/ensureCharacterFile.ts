@@ -241,15 +241,7 @@ Style (post): ${characterFile.style.post.join(", ")}
 
 For each personality trait that scores above 60 or below 40, determine if it's adequately reflected in the adjectives and style guidelines. 
 
-Return a JSON object indicating what's missing:
-{
-  "missingAdjectives": ["adjective1", "adjective2"],
-  "missingStyleAll": ["style rule 1", "style rule 2"],
-  "missingStyleChat": ["chat rule 1"],
-  "missingStylePost": ["post rule 1"]
-}
-
-If nothing is missing for a category, return an empty array for that category. Do not include any explanation or any other text in your response. Only return the JSON object.`
+If nothing is missing for a category, return an empty array for that category. Do not include any explanation or any other text in your response. Only return the XML object. Do not include any other text or explanation.`
 
   try {
     const styleZodSchema = z.object({
@@ -335,14 +327,7 @@ Identify what's missing:
 2. Communication patterns evident in tweets but not captured in style guidelines
 3. Types of content they create that aren't represented in post examples
 
-Return a JSON object:
-{
-  "missingTopics": ["topic1", "topic2"],
-  "missingStylePatterns": ["pattern1", "pattern2"],
-  "missingPostTypes": ["type1", "type2"]
-}
-
-Focus on significant patterns that appear in multiple tweets. Limit each category to 3-5 items max. Do not include any explanation or any other text in your response. Only return the JSON object. If nothing is missing, return an empty JSON object.`
+Focus on significant patterns that appear in multiple tweets. Limit each category to 3-5 items max. Do not include any explanation or any other text in your response. Only return the XML object. If nothing is missing, return an empty XML object.`
 
   try {
     const twitterZodSchema = z.object({
@@ -487,9 +472,9 @@ ${baseContext}
 
 Generate 1-2 concise biographical statements that incorporate the missing information naturally. Each should be 1-2 sentences.
 
-Return as JSON array: ["bio statement 1", "bio statement 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "knowledge":
       return `Add knowledge areas for: ${missingItems}
@@ -498,9 +483,9 @@ ${baseContext}
 
 Generate 2-4 specific knowledge areas related to the missing items. Make them concrete and actionable.
 
-Return as JSON array: ["knowledge area 1", "knowledge area 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "topics":
       return `Add discussion topics for: ${missingItems}
@@ -509,9 +494,9 @@ ${baseContext}
 
 Generate 2-4 topics they would discuss related to the missing items.
 
-Return as JSON array: ["topic 1", "topic 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "lore":
       return `Add background/lore elements for: ${missingItems}
@@ -520,9 +505,9 @@ ${baseContext}
 
 Generate 1-2 lore statements that incorporate the missing information in an interesting way.
 
-Return as JSON array: ["lore statement 1", "lore statement 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "style":
       return `Add ${missing.subcategory} style guidelines for: ${missingItems}
@@ -531,9 +516,9 @@ ${baseContext}
 
 Generate 1-2 style guidelines that capture how they communicate regarding the missing elements.
 
-Return as JSON array: ["style rule 1", "style rule 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "adjectives":
       return `Add descriptive adjectives for: ${missingItems}
@@ -542,9 +527,9 @@ ${baseContext}
 
 Generate 2-3 adjectives that describe their personality/communication style related to the missing traits.
 
-Return as JSON array: ["adjective1", "adjective2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     case "postExamples":
       return `Generate post examples for: ${missingItems}
@@ -553,9 +538,9 @@ ${baseContext}
 
 Generate 1-2 example posts they might create about the missing content types.
 
-Return as JSON array: ["post example 1", "post example 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
 
     default:
       return `Generate content for ${missing.property}: ${missingItems}
@@ -564,9 +549,9 @@ ${baseContext}
 
 Generate appropriate content for this property.
 
-Return as JSON array: ["item 1", "item 2"]
+Return as XML list.
 
-Do not include any explanation or any other text in your response. Only return the JSON object.`
+Do not include any explanation or any other text in your response. Only return the XML object.`
   }
 }
 

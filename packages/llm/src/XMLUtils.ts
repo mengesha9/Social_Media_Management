@@ -5,7 +5,7 @@ export function zodToXML(schema: z.ZodTypeAny): string {
   function generateXMLStructure(
     schema: z.ZodTypeAny,
     elementName: string = "root",
-    indent: number = 0
+    indent: number = 0,
   ): string {
     const spaces = "  ".repeat(indent)
     const zodType = schema._def.typeName
@@ -27,27 +27,27 @@ export function zodToXML(schema: z.ZodTypeAny): string {
           ? elementName.slice(0, -1)
           : elementName + "_item"
 
-        // Generate multiple items directly without a container
-        const item1 = generateXMLStructure(itemSchema, itemName, indent)
-        const item2 = generateXMLStructure(itemSchema, itemName, indent)
+        // Generate multiple items within the parent container
+        const item1 = generateXMLStructure(itemSchema, itemName, indent + 1)
+        const item2 = generateXMLStructure(itemSchema, itemName, indent + 1)
 
-        return `${spaces}<!-- Array field: ${elementName} (use multiple <${itemName}> elements) -->\n${item1}\n${item2}`
+        return [
+          `${spaces}<!-- Array field: ${elementName} (use multiple <${itemName}> elements) -->`,
+          `${spaces}<${elementName}>`,
+          item1,
+          item2,
+          `${spaces}</${elementName}>`,
+        ].join("\n")
 
       case "ZodObject":
         const shape = schema._def.shape()
         const children: string[] = []
 
         for (const [key, fieldSchema] of Object.entries(shape)) {
-          children.push(
-            generateXMLStructure(fieldSchema as z.ZodTypeAny, key, indent + 1)
-          )
+          children.push(generateXMLStructure(fieldSchema as z.ZodTypeAny, key, indent + 1))
         }
 
-        return [
-          `${spaces}<${elementName}>`,
-          ...children,
-          `${spaces}</${elementName}>`,
-        ].join("\n")
+        return [`${spaces}<${elementName}>`, ...children, `${spaces}</${elementName}>`].join("\n")
 
       case "ZodOptional":
         return (
@@ -116,12 +116,12 @@ export function XMLTextToJSON(xmlText: string): any {
   // Configure the XML parser
   const parser = new XMLParser({
     ignoreAttributes: true,
-    // ignoreNameSpace: true,
     parseAttributeValue: false,
     trimValues: true,
     parseTagValue: false,
     isArray: (name, jpath, isLeafNode, isAttribute) => {
-      return false
+      // Force array parsing for elements that end with "_item" or are known array containers
+      return name.endsWith("_item") || name.endsWith("s")
     },
   })
 
@@ -161,11 +161,14 @@ export function XMLTextToJSON(xmlText: string): any {
         const processed: Record<string, any> = {}
 
         for (const [objKey, objValue] of Object.entries(value)) {
-          // Handle mapping singular XML element names to plural field names
-          if (Array.isArray(objValue)) {
-            // If we have an array and the key is singular, convert to plural
-            const pluralKey = objKey.endsWith("s") ? objKey : objKey + "s"
-            processed[pluralKey] = processValue(objValue, pluralKey)
+          // Handle array item mapping
+          if (objKey.endsWith("_item")) {
+            // Map "all_item" -> "all", "chat_item" -> "chat", etc.
+            const fieldName = objKey.replace("_item", "")
+
+            // Ensure the value is an array
+            const arrayValue = Array.isArray(objValue) ? objValue : [objValue]
+            processed[fieldName] = processValue(arrayValue, fieldName)
           } else {
             processed[objKey] = processValue(objValue, objKey)
           }
@@ -175,6 +178,31 @@ export function XMLTextToJSON(xmlText: string): any {
       }
 
       return value
+    }
+
+    // Handle root-level arrays specially
+    const rootKeys = Object.keys(parsedXML)
+    if (rootKeys.length === 1) {
+      const rootKey = rootKeys[0]
+      const rootValue = parsedXML[rootKey]
+
+      // Check if this is a root-level array (like the conversation examples)
+      if (typeof rootValue === "object" && rootValue !== null) {
+        const rootValueKeys = Object.keys(rootValue)
+
+        // If root contains only array items, return as array
+        if (rootValueKeys.length === 1 && rootValueKeys[0].endsWith("_item")) {
+          const arrayKey = rootValueKeys[0]
+          const arrayValue = rootValue[arrayKey]
+
+          if (Array.isArray(arrayValue)) {
+            return processValue(arrayValue)
+          } else {
+            // Single item, wrap in array
+            return processValue([arrayValue])
+          }
+        }
+      }
     }
 
     // The root element contains our actual data

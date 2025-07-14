@@ -80,7 +80,7 @@ Examples of good knowledge statements:
 - "Machine learning model deployment in production"
 - "Content marketing for technical audiences"
 
-IMPORTANT: Return ONLY a valid JSON array of strings. No other text or explanation. Format: ["knowledge area 1", "knowledge area 2", "knowledge area 3"]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,

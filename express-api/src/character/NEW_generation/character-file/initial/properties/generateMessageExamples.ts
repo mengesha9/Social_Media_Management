@@ -90,17 +90,8 @@ Each conversation should:
 
 Format each conversation as an array of message objects.
 
-IMPORTANT: Return ONLY a valid JSON array of conversation arrays. Each conversation is an array of messages with "user" and "content" fields. Format:
-[
-  [
-    {"user": "user1", "content": {"text": "Hey, I'm struggling with..."}},
-    {"user": "${promptData.name}", "content": {"text": "I understand that feeling..."}}
-  ],
-  [
-    {"user": "user2", "content": {"text": "Great post about..."}},
-    {"user": "${promptData.name}", "content": {"text": "Thanks! I think..."}}
-  ]
-]`
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.
+`
 
   const response = await callLLM<MessageExample[][]>(prompt, {
     apiKey: ANTHROPIC_CHAR_KEY,
