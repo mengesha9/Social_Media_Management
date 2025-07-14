@@ -96,22 +96,22 @@ export default async function generateReplies(
 
 Example task outputs:
 1. Replying to a post about career advice
-{
-  "thought": "This person is asking for career advice, I should share something helpful based on my experience while being encouraging",
-  "reply": "Focus on building real skills, not just collecting certifications. The market rewards problem-solvers."
-}
+<root>
+  <thought>This person is asking for career advice, I should share something helpful based on my experience while being encouraging</thought>
+  <reply>Focus on building real skills, not just collecting certifications. The market rewards problem-solvers.</reply>
+</root>
 
 2. Replying to a post about technology complexity
-{
-  "thought": "They seem frustrated with technology complexity, I can relate and offer perspective from my own journey",
-  "reply": "I felt the same way when I started. Break it down into smaller pieces - it gets easier with practice."
-}
+<root>
+  <thought>They seem frustrated with technology complexity, I can relate and offer perspective from my own journey</thought>
+  <reply>I felt the same way when I started. Break it down into smaller pieces - it gets easier with practice.</reply>
+</root>
 
 3. Replying to a controversial opinion
-{
-  "thought": "This is a hot take but I can engage thoughtfully while sharing my perspective",
-  "reply": "Interesting perspective! I've found it depends on how you approach it. Context matters a lot here."
-}
+<root>
+  <thought>This is a hot take but I can engage thoughtfully while sharing my perspective</thought>
+  <reply>Interesting perspective! I've found it depends on how you approach it. Context matters a lot here.</reply>
+</root>
 
 # About the persona
 ## The persona's bio: ${characterFile.bio.join(", ")}
@@ -150,14 +150,14 @@ The reply must be between ${minLength} and ${maxLength} characters. It cannot ex
 Your response should be helpful, genuine, and conversational. Brief, concise statements only. The total character count MUST be between ${minLength} and ${maxLength} characters.
 
 Your output should be formatted in JSON like this:
-{
-  "thought": "Your thought process here",
-  "reply": "Your reply text here"
-}
+<root>
+  <thought>Your thought process here</thought>
+  <reply>Your reply text here</reply>
+</root>
 
 The "reply" field should be the actual reply you want to send.
 The "thought" field should explain your thinking and how you're embodying the ${selectedAdjective} trait.
-Your response should ONLY contain the JSON block.`
+Your response should ONLY contain the XML block.`
 
         const replyResponseSchema = z.object({
           thought: z.string(),

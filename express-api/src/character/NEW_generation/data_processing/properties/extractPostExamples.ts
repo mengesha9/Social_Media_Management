@@ -31,7 +31,7 @@ export default async function extractPostExamples(fileContent: string, userName:
   
   Also return a summary of the file. This summary should be between 3-5 sentences and should focus on the content/posting style aspects of the file.
   
-  IMPORTANT: Return ONLY a valid JSON object. If no relevant post examples can be extracted, return empty array. Format: { "summary" : "summary of content/style aspects" , "examples" : ["example 1", "example 2"] }`
+  IMPORTANT: Return ONLY a valid XML object. If no relevant post examples can be extracted, return empty array.`
 
   const response = await callLLM<{
     summary: string
@@ -39,7 +39,6 @@ export default async function extractPostExamples(fileContent: string, userName:
   }>(extractionPrompt, {
     apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: filePostExamplesResponseSchema,
   })
 

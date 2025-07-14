@@ -37,7 +37,7 @@ export default async function extractStyle(fileContent: string, userName: string
     
     Also return a summary of the file. This summary should be between 3-5 sentences and should focus on the style-related aspects of the file.
     
-    IMPORTANT: Return ONLY a valid JSON object. If no relevant style information can be extracted, return empty arrays for all categories. Format: { "summary" : "summary of style-related content" , "style" : { "all": ["style1"], "chat": ["chat1"], "post": ["post1"] } }`
+    IMPORTANT: Return ONLY a valid XML object. If no relevant style information can be extracted, return empty arrays for all categories.`
 
   const response = await callLLM<{
     summary: string
@@ -49,7 +49,6 @@ export default async function extractStyle(fileContent: string, userName: string
   }>(extractionPrompt, {
     apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileStyleResponseSchema,
   })
 

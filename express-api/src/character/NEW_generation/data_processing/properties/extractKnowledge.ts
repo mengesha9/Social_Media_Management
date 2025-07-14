@@ -31,14 +31,13 @@ export default async function extractKnowledge(fileContent: string, userName: st
   
   Also return a summary of the file. This summary should be between 3-5 sentences and should focus on the knowledge-related aspects of the file.
   
-  IMPORTANT: Return ONLY a valid JSON object. If no relevant knowledge can be extracted, return empty arrays. Format: { "summary" : "summary of the file" , "knowledge" : ["knowledge1", "knowledge2"] }`
+  IMPORTANT: Return ONLY a valid XML object. If no relevant knowledge can be extracted, return empty arrays.`
 
   const response = await callLLM<{
     summary: string
     knowledge: string[]
   }>(extractionPrompt, {
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation. Format: { "summary" : "summary of the file" , "knowledge" : ["knowledge1", "knowledge2"] }`,
     zodSchema: fileKnowledgeResponseSchema,
     apiKey: ANTHROPIC_CHAR_KEY,
   })

@@ -31,7 +31,7 @@ export default async function extractTopics(fileContent: string, userName: strin
   
   Also return a summary of the file. This summary should be between 3-5 sentences and should be a summary of the contents, theme, and purpose of the file.
   
-  IMPORTANT: Return ONLY a valid JSON object of the summary and strings containing the topic-relevant information. No other text or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`
+  IMPORTANT: Return ONLY a valid XML object. If no relevant topics can be extracted, return empty array.`
 
   const response = await callLLM<{
     summary: string
@@ -39,7 +39,6 @@ export default async function extractTopics(fileContent: string, userName: strin
   }>(extractionPrompt, {
     apiKey: ANTHROPIC_CHAR_KEY,
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation. Format: { "summary" : "summary of the file" , "topics" : ["topic1", "topic2", "topic3"] }`,
     zodSchema: fileTopicResponseSchema,
   })
 

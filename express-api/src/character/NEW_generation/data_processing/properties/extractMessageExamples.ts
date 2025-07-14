@@ -43,14 +43,13 @@ export default async function extractMessageExamples(fileContent: string, userNa
   
   Also return a summary of the file. This summary should be between 3-5 sentences and should focus on the conversational/communication aspects of the file.
   
-  IMPORTANT: Return ONLY a valid JSON object. If no relevant conversation examples can be extracted, return empty array. Format: { "summary" : "summary of conversational content" , "examples" : [[{"user": "user1", "content": {"text": "message"}}, {"user": "${userName}", "content": {"text": "response"}}]] }`
+  IMPORTANT: Return ONLY a valid XML object. If no relevant conversation examples can be extracted, return empty array.`
 
   const response = await callLLM<{
     summary: string
     examples: MessageExample[][]
   }>(extractionPrompt, {
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileMessageExamplesResponseSchema,
     apiKey: ANTHROPIC_CHAR_KEY,
   })

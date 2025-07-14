@@ -32,14 +32,13 @@ export default async function extractLore(fileContent: string, userName: string)
   
   Also return a summary of the file. This summary should be between 3-5 sentences and should focus on the personal/lore aspects of the file.
   
-  IMPORTANT: Return ONLY a valid JSON object. If no relevant lore can be extracted, return empty array. Format: { "summary" : "summary of personal/lore content" , "lore" : ["lore statement 1", "lore statement 2"] }`
+  IMPORTANT: Return ONLY a valid XML object. If no relevant lore can be extracted, return empty array.`
 
   const response = await callLLM<{
     summary: string
     lore: string[]
   }>(extractionPrompt, {
     maxTokens: 4000,
-    systemPrompt: `Return ONLY valid JSON. No other text, formatting, or explanation.`,
     zodSchema: fileLoreResponseSchema,
     apiKey: ANTHROPIC_CHAR_KEY,
   })

@@ -120,8 +120,8 @@ export function XMLTextToJSON(xmlText: string): any {
     trimValues: true,
     parseTagValue: false,
     isArray: (name, jpath, isLeafNode, isAttribute) => {
-      // Force array parsing for elements that end with "_item" or are known array containers
-      return name.endsWith("_item") || name.endsWith("s")
+      // Force array parsing for elements that end with "_item" or are repeated elements
+      return name.endsWith("_item") || name === "root_item"
     },
   })
 
@@ -161,14 +161,47 @@ export function XMLTextToJSON(xmlText: string): any {
         const processed: Record<string, any> = {}
 
         for (const [objKey, objValue] of Object.entries(value)) {
-          // Handle array item mapping
-          if (objKey.endsWith("_item")) {
-            // Map "all_item" -> "all", "chat_item" -> "chat", etc.
-            const fieldName = objKey.replace("_item", "")
+          // Direct array handling
+          if (Array.isArray(objValue)) {
+            if (objKey.endsWith("_item")) {
+              const fieldName = objKey.replace("_item", "")
+              processed[fieldName] = processValue(objValue, fieldName)
+            } else {
+              processed[objKey] = processValue(objValue, objKey)
+            }
+          } else if (typeof objValue === "object" && objValue !== null) {
+            // Check if this object contains only array items
+            const subKeys = Object.keys(objValue)
+            if (subKeys.length === 1 && subKeys[0].endsWith("_item")) {
+              // This is an array container, extract the array
+              const arrayKey = subKeys[0]
+              const arrayValue = objValue[arrayKey as keyof typeof objValue]
+              const extractedArray = Array.isArray(arrayValue) ? arrayValue : [arrayValue]
+              processed[objKey] = processValue(extractedArray, objKey)
+            } else {
+              // Check if the objValue itself represents an array-like structure
+              // Look for keys that match array patterns
+              const processedSubObject: Record<string, any> = {}
+              let hasArrayFields = false
 
-            // Ensure the value is an array
-            const arrayValue = Array.isArray(objValue) ? objValue : [objValue]
-            processed[fieldName] = processValue(arrayValue, fieldName)
+              for (const [subKey, subValue] of Object.entries(objValue)) {
+                if (Array.isArray(subValue)) {
+                  hasArrayFields = true
+                  if (subKey.endsWith("_item")) {
+                    const fieldName = subKey.replace("_item", "")
+                    processedSubObject[fieldName] = processValue(subValue, fieldName)
+                  } else {
+                    processedSubObject[subKey] = processValue(subValue, subKey)
+                  }
+                } else {
+                  processedSubObject[subKey] = processValue(subValue, subKey)
+                }
+              }
+
+              processed[objKey] = hasArrayFields
+                ? processedSubObject
+                : processValue(objValue, objKey)
+            }
           } else {
             processed[objKey] = processValue(objValue, objKey)
           }
@@ -180,32 +213,43 @@ export function XMLTextToJSON(xmlText: string): any {
       return value
     }
 
-    // Handle root-level arrays specially
+    // Get the root element
     const rootKeys = Object.keys(parsedXML)
     if (rootKeys.length === 1) {
       const rootKey = rootKeys[0]
       const rootValue = parsedXML[rootKey]
 
-      // Check if this is a root-level array (like the conversation examples)
-      if (typeof rootValue === "object" && rootValue !== null) {
-        const rootValueKeys = Object.keys(rootValue)
+      // Handle special cases for root-level structures
+      if (rootKey === "root" && typeof rootValue === "object" && rootValue !== null) {
+        // Check if root contains root_item array (conversation examples)
+        if (rootValue.root_item && Array.isArray(rootValue.root_item)) {
+          // Process each root_item as a conversation (array of messages)
+          return rootValue.root_item.map((conversation: any) => {
+            if (conversation.root_item_item && Array.isArray(conversation.root_item_item)) {
+              return processValue(conversation.root_item_item)
+            }
+            return processValue(conversation)
+          })
+        }
 
-        // If root contains only array items, return as array
-        if (rootValueKeys.length === 1 && rootValueKeys[0].endsWith("_item")) {
-          const arrayKey = rootValueKeys[0]
-          const arrayValue = rootValue[arrayKey]
+        // Process the root object and flatten any array containers
+        const processedRoot = processValue(rootValue)
 
-          if (Array.isArray(arrayValue)) {
-            return processValue(arrayValue)
-          } else {
-            // Single item, wrap in array
-            return processValue([arrayValue])
+        // If the processed root contains only array fields, flatten it
+        const rootProcessedKeys = Object.keys(processedRoot)
+        if (rootProcessedKeys.length === 1) {
+          const singleKey = rootProcessedKeys[0]
+          const singleValue = processedRoot[singleKey]
+          if (Array.isArray(singleValue)) {
+            return singleValue
           }
         }
+
+        return processedRoot
       }
     }
 
-    // The root element contains our actual data
+    // Standard processing for non-root-level arrays
     const rootKey = Object.keys(parsedXML)[0]
     const rootValue = parsedXML[rootKey]
 

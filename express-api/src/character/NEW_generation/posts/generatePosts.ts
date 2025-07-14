@@ -61,25 +61,25 @@ export default async function generatePosts(
 
 Example task outputs:
 1. A post about the importance of AI in our lives
-{
-  "thought": "I am thinking about writing a post about the importance of AI in our lives",
-  "post": "AI is changing the world and it is important to understand how it works",
-  "imagePrompt": "A futuristic cityscape with flying cars and people using AI to do things"
-}
+<root>
+  <thought>I am thinking about writing a post about the importance of AI in our lives</thought>
+  <post>AI is changing the world and it is important to understand how it works</post>
+  <imagePrompt>A futuristic cityscape with flying cars and people using AI to do things</imagePrompt>
+</root>
 
 2. A post about dogs
-{
-  "thought": "I am thinking about writing a post about dogs",
-  "post": "Dogs are man's best friend and they are loyal and loving",
-  "imagePrompt": "A dog playing with a ball in a park"
-}
+<root>
+  <thought>I am thinking about writing a post about dogs</thought>
+  <post>Dogs are man's best friend and they are loyal and loving</post>
+  <imagePrompt>A dog playing with a ball in a park</imagePrompt>
+</root>
 
 3. A post about finding a new job
-{
-  "thought": "Getting a job is hard, I bet there's a good tweet in that",
-  "post": "Just keep going!",
-  "imagePrompt": "A person looking at a computer screen with a job search website"
-}
+<root>
+  <thought>Getting a job is hard, I bet there's a good tweet in that</thought>
+  <post>Just keep going!</post>
+  <imagePrompt>A person looking at a computer screen with a job search website</imagePrompt>
+</root>
 
 # About the persona
 ## The persona's bio: ${characterFile.bio.join(", ")}
@@ -122,16 +122,16 @@ The post must be between ${minLength} and ${maxLength} characters. It cannot exc
 Your response should not contain any questions. Brief, concise statements only. The total character count MUST be between ${minLength} and ${maxLength} characters. No emojis. Use \\n\\n (double spaces) between statements if there are multiple statements in your response.
 
 Your output should be formatted in JSON like this:
-{
-  "thought": "Your thought here",
-  "post": "Your post text here",
-  "imagePrompt": "Optional image prompt here"
-}
+<root>
+  <thought>Your thought here</thought>
+  <post>Your post text here</post>
+  <imagePrompt>Optional image prompt here</imagePrompt>
+</root>
 
 The "post" field should be the post you want to send. Do not including any thinking or internal reflection in the "post" field.
 The "imagePrompt" field is optional and should be a prompt for an image that is relevant to the post. It should be a single sentence that captures the essence of the post. ONLY USE THIS FIELD if it makes sense that the post would benefit from an image.
 The "thought" field should be a short description of what the agent is thinking about before responding, including how they're embodying their ${selectedAdjective} trait in this post.
-Your response should ONLY contain the JSON block.`
+Your response should ONLY contain the XML block.`
 
         const postResponseSchema = z.object({
           thought: z.string(),
