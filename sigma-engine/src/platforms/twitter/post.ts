@@ -449,7 +449,6 @@ ${focusInstruction}
 - Use insights from your bio, lore, and areas of expertise
 - Keep it concise and impactful for a social media audience
 - Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
-- Include relevant hashtags if appropriate for the character
 - DO NOT copy or closely paraphrase the recent posts listed above
 - First think about what you want to communicate, then write the post
 - Make every character count - Twitter posts should be punchy and memorable
