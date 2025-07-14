@@ -231,6 +231,7 @@ for service in $(docker service ls --format '{{.Name}}' | grep "^mystack_"); do
         # If still stuck, do a more aggressive cleanup
         STILL_STUCK=$(docker service ps $service --no-trunc --format "{{.CurrentState}}" | grep -c "no suitable node" || true)
         if [ "$STILL_STUCK" -gt 0 ]; then
+        
             echo "[$(date)] Service $service still has stuck tasks. Performing aggressive cleanup..." | tee -a "$LOG_FILE"
             # Get the list of stuck task IDs
             STUCK_TASKS=$(docker service ps $service --no-trunc --format "{{.ID}} {{.CurrentState}}" | grep "no suitable node" | awk '{print $1}')

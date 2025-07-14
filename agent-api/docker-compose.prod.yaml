@@ -24,7 +24,6 @@ services:
       - SIGMA_SECRET=${SIGMA_SECRET}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
-      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -99,11 +98,11 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: "4"
-          memory: 8G
+          cpus: "3"
+          memory: 5G
         reservations:
-          cpus: "2"
-          memory: 4G
+          cpus: "1"
+          memory: 2G
       # Ensure sigma-engine only runs on manager node (prod-linode-1)
       placement:
         constraints: [node.role == manager]
@@ -149,7 +148,6 @@ services:
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
-      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
     deploy:
       labels:
