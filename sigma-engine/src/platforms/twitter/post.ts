@@ -22,7 +22,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { Headers as UndiciHeaders } from "undici"
 import { TwitterClient } from "./client"
 
-const createInitialPost = false
+const createInitialPost = true
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -633,10 +633,10 @@ Respond with both your post and your thought process. Think about what message y
     )
 
     if (createInitialPost) {
-      logger.info("For development though, we will post in 15 seconds")
+      logger.info("For development though, we will post in 10 seconds")
       setTimeout(() => {
         this.createPost()
-      }, 15000)
+      }, 10000)
     }
 
     this.postingInterval = setInterval(async () => {

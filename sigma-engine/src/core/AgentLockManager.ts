@@ -4,6 +4,8 @@ import { getSupabase } from "../utils/getSupabase"
 import { v4 as uuidv4 } from "uuid"
 import { CONFIG } from "../config"
 
+// We are going to temporarily disable all of this
+
 export interface AgentLockInfo {
   agentId: string
   instanceId: string
@@ -146,6 +148,10 @@ export class AgentLockManager {
    */
   async releaseLock(agentId: string): Promise<boolean> {
     try {
+      if (process.env.NODE_ENV === "development") {
+        return true
+      }
+
       if (process.env.NODE_ENV !== "development") {
         if (!this.ownedLocks.has(agentId)) {
           logger.warn(`Attempted to release lock for agent ${agentId} but we don't own it`)
@@ -249,6 +255,7 @@ export class AgentLockManager {
    * Start heartbeat to keep locks alive
    */
   private startHeartbeat(): void {
+    return
     this.heartbeatInterval = setInterval(async () => {
       await this.sendHeartbeat()
     }, this.HEARTBEAT_INTERVAL)
@@ -258,6 +265,7 @@ export class AgentLockManager {
    * Send heartbeat for all owned locks
    */
   private async sendHeartbeat(): Promise<void> {
+    return
     if (this.ownedLocks.size === 0) {
       return
     }
@@ -297,6 +305,7 @@ export class AgentLockManager {
    * Start periodic cleanup of stale locks
    */
   private startLockCleanup(): void {
+    return
     setInterval(async () => {
       await this.cleanupStaleLocks()
     }, this.LOCK_CLEANUP_INTERVAL)
@@ -306,6 +315,7 @@ export class AgentLockManager {
    * Clean up stale locks from dead instances
    */
   private async cleanupStaleLocks(): Promise<void> {
+    return
     try {
       const staleThreshold = new Date(Date.now() - this.STALE_LOCK_THRESHOLD)
 
