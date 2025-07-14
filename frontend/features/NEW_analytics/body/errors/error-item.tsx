@@ -53,6 +53,8 @@ const getDescription = (type: AgentError["type"], optionalData?: any) => {
       return "Your Persona has unexpectedly crashed. We will attempt to restart it automatically. If you are unable to start it, please contact support."
     case "restart":
       return "Your Persona has been restarted automatically. No action is required."
+    case "passkey":
+      return "Your Persona was unable to start because your X account requires 2-factor authentication with a passkey. Please temporarily disable your passkey and try again."
   }
 }
 
@@ -79,14 +81,10 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         )}
         <span className="font-medium">{getTitle(error.data.type)}</span>
       </div>
-      <p className="text-muted-foreground text-sm">
-        {getDescription(error.data.type)}
-      </p>
+      <p className="text-muted-foreground text-sm">{getDescription(error.data.type)}</p>
       {(error.data.type === "like" || error.data.type === "repost") && (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-          <p className="text-muted-foreground text-sm">
-            {error.data.originalContent}
-          </p>
+          <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
         </div>
       )}
       {error.data.type === "post" && (
@@ -96,41 +94,25 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
       )}
       {error.data.type === "reply" && (
         <div className="flex flex-col">
-          <span className="text-muted-foreground text-medium text-sm">
-            Replying to..
-          </span>
+          <span className="text-muted-foreground text-medium text-sm">Replying to..</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">
-              {error.data.originalContent}
-            </p>
+            <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
           </div>
-          <span className="text-muted-foreground text-medium text-sm">
-            With...
-          </span>
+          <span className="text-muted-foreground text-medium text-sm">With...</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">
-              {error.data.replyContent}
-            </p>
+            <p className="text-muted-foreground text-sm">{error.data.replyContent}</p>
           </div>
         </div>
       )}
       {error.data.type === "quote" && (
         <div className="flex flex-col">
-          <span className="text-muted-foreground text-medium text-sm">
-            Quoting..
-          </span>
+          <span className="text-muted-foreground text-medium text-sm">Quoting..</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">
-              {error.data.originalContent}
-            </p>
+            <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
           </div>
-          <span className="text-muted-foreground text-medium text-sm">
-            Saying...
-          </span>
+          <span className="text-muted-foreground text-medium text-sm">Saying...</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">
-              {error.data.quoteContent}
-            </p>
+            <p className="text-muted-foreground text-sm">{error.data.quoteContent}</p>
           </div>
         </div>
       )}

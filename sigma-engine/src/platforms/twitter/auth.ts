@@ -1,6 +1,6 @@
 import logger from "@squib/logger"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { TwitterCredentials } from "@squib/db"
+import { agentErrorsTable, db, TwitterCredentials } from "@squib/db"
 import { CookieJar, Cookie } from "tough-cookie"
 import { getSupabase } from "../../utils/getSupabase"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
@@ -297,7 +297,24 @@ export class TwitterAuthClient {
             flowResult = await this.handleAccountDuplicationCheck(flowResult.flowToken)
             break
           case "LoginTwoFactorAuthChooseMethod":
+            // TODO: Lets see if we can actually get past this, but assuming we can't.
+            await db.insert(agentErrorsTable).values({
+              agentId: this.runtime?.getAgentData()?.id!,
+              data: {
+                type: "passkey",
+              },
+            })
+            // just throwing this to early exit and not retry.
+            throw new Error("Authentication cancell ed by user")
+            break
+          case "LoginTwoFactorAuthChooseMethod":
             // TODO: Implement this to show the user that they must wait until they next login.
+            await db.insert(agentErrorsTable).values({
+              agentId: this.runtime?.getAgentData()?.id!,
+              data: {
+                type: "passkey",
+              },
+            })
             throw new Error("Authentication cancelled by user")
             break
           case "LoginTwoFactorAuthChallenge":

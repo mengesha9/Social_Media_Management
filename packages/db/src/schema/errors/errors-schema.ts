@@ -73,6 +73,10 @@ export type AgentCrashError = {
   type: "crash"
 }
 
+export type AgentPasskeyError = {
+  type: "passkey"
+}
+
 export type AgentRestartWarning = {
   type: "restart"
 }
@@ -93,3 +97,4 @@ export type AgentError =
   | AgentRestartWarning
   | AgentTwitterBlockedError
   | AgentStartError
+  | AgentPasskeyError
