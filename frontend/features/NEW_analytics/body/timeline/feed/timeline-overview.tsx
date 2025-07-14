@@ -140,10 +140,10 @@ const ApprovalCount = ({ count, isLoading }: { count?: number; isLoading: boolea
             <SquareCheckIcon className="size-4" />
           </TooltipTrigger>
           <TooltipContent>
-            <p>Acctions that have been approved</p>
+            <p>Actions that have been approved</p>
           </TooltipContent>
         </Tooltip>
-        Acctions approved
+        Actions approved
       </h3>
       {isLoading ? (
         <Skeleton className="h-9 w-16" />
