@@ -44,6 +44,7 @@ export default async function filterTweetsWithLLM(tweets: RettiwtScrapeResult[])
       errors: errors,
     }
   } catch (error) {
+    console.error(`[Filtering Tweets] Critical error in filterTweetsWithLLM:`, error)
     return {
       data: null,
       errors: [error instanceof Error ? error.message : "Unknown error"],

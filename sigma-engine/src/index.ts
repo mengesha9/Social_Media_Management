@@ -453,6 +453,59 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
+// Training endpoint for character refinement
+app.post("/train/loop", async (req, res) => {
+  try {
+    const { characterId, userId, realTweets, agentId } = req.body
+
+    if (!characterId || !userId || !realTweets) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterId, userId, realTweets",
+      })
+    }
+
+    // Import TwitterTrainingClient dynamically to avoid circular dependencies
+    const { TwitterTrainingClient } = await import("./platforms/twitter/train")
+    const trainingClient = new TwitterTrainingClient()
+
+    logger.info(`Starting training loop for character ${characterId}`)
+
+    const result = await trainingClient.runTrainingLoop({
+      characterId,
+      userId,
+      realTweets,
+      agentId, // Optional - will use temporary ID if not provided
+    })
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Training completed successfully`,
+        data: {
+          iterations: result.iterations.length,
+          finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
+          memoriesCreated: result.memoriesCreated,
+          characterId,
+        },
+      })
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || "Training failed",
+        iterations: result.iterations.length,
+      })
+    }
+  } catch (error) {
+    logger.error("Training loop endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 app.post("/linkedin/webhook/profile", async (req, res) => {
   const body = req.body as ScrapedLinkedInProfile
   fs.writeFileSync(
