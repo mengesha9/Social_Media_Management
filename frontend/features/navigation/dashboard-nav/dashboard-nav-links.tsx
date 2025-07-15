@@ -33,17 +33,48 @@ export default function DashboardNavLinks() {
     if (!selectorRef.current) return
     const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
     if (!activeLink) return
+    selectorRef.current.style.opacity = "1"
     selectorRef.current.style.width = `${activeLink.offsetWidth}px`
     selectorRef.current.style.height = `${activeLink.offsetHeight}px`
     selectorRef.current.style.left = `${activeLink.offsetLeft}px`
     selectorRef.current.style.top = `${activeLink.offsetTop}px`
   }, [pathname])
 
+  // for window resize, debounced by 150ms
+  useEffect(() => {
+    let timeout: NodeJS.Timeout | null = null
+
+    const handleResize = () => {
+      if (timeout) clearTimeout(timeout)
+      timeout = setTimeout(() => {
+        if (!containerRef.current) return
+        if (!selectorRef.current) return
+        const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
+        if (!activeLink) return
+        selectorRef.current.style.opacity = "1"
+        selectorRef.current.style.width = `${activeLink.offsetWidth}px`
+        selectorRef.current.style.height = `${activeLink.offsetHeight}px`
+        selectorRef.current.style.left = `${activeLink.offsetLeft}px`
+        selectorRef.current.style.top = `${activeLink.offsetTop}px`
+      }, 150)
+    }
+
+    window.addEventListener("resize", handleResize)
+    return () => {
+      if (timeout) clearTimeout(timeout)
+      window.removeEventListener("resize", handleResize)
+    }
+  }, [])
+
   return (
     <div className="relative z-10 flex flex-col gap-0" ref={containerRef}>
       <div
         ref={selectorRef}
-        className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-lg transition-all duration-200"
+        style={{
+          transition:
+            "width 0.2s ease-in-out, height 0.2s ease-in-out, left 0.2s ease-in-out, top 0.2s ease-in-out, opacity 0.1s 0.2s ease-in-out",
+        }}
+        className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-lg opacity-0"
       />
       <DashboardNavLink
         href="/dashboard/overview"
