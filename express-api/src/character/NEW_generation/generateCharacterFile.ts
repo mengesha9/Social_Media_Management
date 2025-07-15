@@ -19,8 +19,7 @@ import createInitialCharacterFile, {
 import refineCharacterFile from "./character-file/refine/refineCharacterFile"
 import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
-import generatePosts from "./posts/generatePosts"
-import generateReplies from "./posts/generateReplies"
+import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "./utils/callManager"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
 
@@ -325,7 +324,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const postsForGrading = await generatePosts(
+  const postsForGrading = await callManagerGenerateOnboardingPosts(
     refinedData.refinedCharacterFile,
     12,
     user.onboarding.typicalPostLength as [number, number],
@@ -337,7 +336,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const repliesForGrading = await generateReplies(
+  const repliesForGrading = await callManagerGenerateOnboardingReplies(
     refinedData.refinedCharacterFile,
     6,
     user.onboarding.typicalReplyLength as [number, number],
@@ -389,7 +388,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   // Only insert replies if we have any
   if (repliesForGrading.length > 0) {
     await db.insert(postFeedbackDisplayTable).values(
-      repliesForGrading.map((item) => ({
+      repliesForGrading.map((item: { reply: string; originalPost: string; thought: string; selectedAdjective: string; selectedTopic: string }) => ({
         userId: user.id,
         characterId: characterRow.id,
         type: "reply" as const,

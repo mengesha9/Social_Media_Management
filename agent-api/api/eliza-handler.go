@@ -366,3 +366,41 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateOnboardingPosts(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding posts: ", err)
+		http.Error(w, "Failed to generate onboarding posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateOnboardingReplies(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateOnboardingReplies(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding replies: ", err)
+		http.Error(w, "Failed to generate onboarding replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}

@@ -13,8 +13,7 @@ import {
 } from "@squib/db"
 import z from "zod"
 import callLLM from "@squib/llm"
-import generatePosts from "../NEW_generation/posts/generatePosts"
-import generateReplies from "../NEW_generation/posts/generateReplies"
+import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "../NEW_generation/utils/callManager"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
@@ -693,11 +692,11 @@ export default async function applyFeedback(
       .where(eq(charactersTable.id, character.id))
 
     // create new posts
-    const newPosts = (await generatePosts(currentCharacter, 12)).map((post) => ({
+    const newPosts = (await callManagerGenerateOnboardingPosts(currentCharacter, 12)).map((post) => ({
       ...post,
       type: "post" as const,
     }))
-    const newReplies = (await generateReplies(currentCharacter, 6)).map((reply) => ({
+    const newReplies = (await callManagerGenerateOnboardingReplies(currentCharacter, 6)).map((reply) => ({
       ...reply,
 
       type: "reply" as const,

@@ -14,8 +14,6 @@ import {
 } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
-import generatePosts from "./NEW_generation/posts/generatePosts"
-import generateReplies from "./NEW_generation/posts/generateReplies"
 import applyFeedback from "./feedback/applyFeedback"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
