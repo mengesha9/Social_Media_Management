@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, elizaAgentTable, eq } from "@squib/db"
+import { db, agentsTable, eq } from "@squib/db"
 
 export default async function updateAgentCharacter(characterId: string) {
   try {
@@ -11,11 +11,11 @@ export default async function updateAgentCharacter(characterId: string) {
     }
 
     await db
-      .update(elizaAgentTable)
+      .update(agentsTable)
       .set({
         characterId,
       })
-      .where(eq(elizaAgentTable.userId, user.id))
+      .where(eq(agentsTable.userId, user.id))
     return { error: null }
   } catch (error) {
     return { error: error }
