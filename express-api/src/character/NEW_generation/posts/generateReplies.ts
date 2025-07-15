@@ -58,9 +58,9 @@ export default async function generateReplies(
       return [] as GeneratedReply[]
     }
 
-    // Calculate character limits
-    const minLength = typicalReplyLength ? typicalReplyLength[0] * 4 : 60
-    const maxLength = typicalReplyLength ? typicalReplyLength[1] * 4 : 200
+    // Calculate character limits - add some buffer to prevent consistent failures
+    const minLength = typicalReplyLength ? Math.max(20, typicalReplyLength[0] * 4) : 60
+    const maxLength = typicalReplyLength ? Math.min(250, typicalReplyLength[1] * 4 + 20) : 200
     const model = CHARACTER_GEN_CONFIG.llmProvider
 
     console.log(
@@ -93,6 +93,8 @@ export default async function generateReplies(
         )
 
         const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+
+**CRITICAL REQUIREMENT: Your reply MUST be between ${minLength} and ${maxLength} characters. This is absolutely mandatory.**
 
 Example task outputs:
 1. Replying to a post about career advice
@@ -138,12 +140,14 @@ Focus on:
 - Naturally incorporating their '${selectedAdjective}' personality trait
 - Engaging meaningfully with the original post
 - Matching the tone and style of their conversation examples
+- **KEEPING THE REPLY BETWEEN ${minLength} AND ${maxLength} CHARACTERS**
 
 Do not:
 - Force topics that don't fit naturally
 - Be overly promotional or sales-focused
 - Include hashtags unless they naturally fit
 - Mention the adjective or topic directly
+- Write replies longer than ${maxLength} characters or shorter than ${minLength} characters
 
 The reply must be between ${minLength} and ${maxLength} characters. It cannot exceed ${maxLength} characters, and it cannot be less than ${minLength} characters.
 
@@ -168,6 +172,7 @@ Your response should ONLY contain the XML block.`
           apiKey: ANTHROPIC_CHAR_KEY,
           maxTokens: 2000,
           zodSchema: replyResponseSchema,
+          maxTimeout: 180000,
         })
 
         if (!replyResponse) {

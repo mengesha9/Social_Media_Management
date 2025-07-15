@@ -113,12 +113,17 @@ func main() {
 	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
 	userAuth.HandleFunc("/sigma/restart/{id}", elizaHandler.RestartAgent).Methods("POST")
 
+	userAuth.HandleFunc("/sigma/validate-credentials", elizaHandler.ValidateCredentials).Methods("POST")
+
 	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
 	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
+
+	m.HandleFunc("/linkedin/webhook/profile", elizaHandler.HandleLinkedInWebhook).Methods("POST")
+	m.HandleFunc("/linkedin/webhook/timeline", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")

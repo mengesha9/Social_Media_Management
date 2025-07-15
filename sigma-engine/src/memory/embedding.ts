@@ -1,4 +1,5 @@
 import logger from "@squib/logger"
+import Together from "together-ai"
 
 export interface EmbeddingConfig {
   apiKey: string
@@ -15,8 +16,6 @@ export interface EmbeddingRequest {
 
 export interface EmbeddingResponse {
   embedding: number[]
-  tokens: number
-  model: string
 }
 
 export class EmbeddingService {
@@ -41,9 +40,7 @@ export class EmbeddingService {
   /**
    * Generate embeddings for a single text
    */
-  async generateEmbedding(
-    request: EmbeddingRequest
-  ): Promise<EmbeddingResponse> {
+  async generateEmbedding(request: EmbeddingRequest): Promise<EmbeddingResponse> {
     const embeddings = await this.generateEmbeddings([request])
     return embeddings[0]
   }
@@ -51,9 +48,7 @@ export class EmbeddingService {
   /**
    * Generate embeddings for multiple texts (batch processing)
    */
-  async generateEmbeddings(
-    requests: EmbeddingRequest[]
-  ): Promise<EmbeddingResponse[]> {
+  async generateEmbeddings(requests: EmbeddingRequest[]): Promise<EmbeddingResponse[]> {
     if (requests.length === 0) {
       return []
     }
@@ -78,7 +73,7 @@ export class EmbeddingService {
       type?: "post" | "interaction" | "knowledge" | "message" | "system"
       platform?: "twitter" | "linkedin" | "discord" | "slack"
       userContext?: string
-    }
+    },
   ): Promise<EmbeddingResponse> {
     // Construct instruction for better embeddings
     let instruction = "Represent this social media content for semantic search:"
@@ -131,23 +126,18 @@ export class EmbeddingService {
    */
   static findMostSimilar(
     queryEmbedding: number[],
-    candidates: Array<{ embedding: number[]; id: string; metadata?: any }>
+    candidates: Array<{ embedding: number[]; id: string; metadata?: any }>,
   ): Array<{ id: string; similarity: number; metadata?: any }> {
     return candidates
       .map((candidate) => ({
         id: candidate.id,
-        similarity: EmbeddingService.cosineSimilarity(
-          queryEmbedding,
-          candidate.embedding
-        ),
+        similarity: EmbeddingService.cosineSimilarity(queryEmbedding, candidate.embedding),
         metadata: candidate.metadata,
       }))
       .sort((a, b) => b.similarity - a.similarity)
   }
 
-  private async processBatch(
-    requests: EmbeddingRequest[]
-  ): Promise<EmbeddingResponse[]> {
+  private async processBatch(requests: EmbeddingRequest[]): Promise<EmbeddingResponse[]> {
     let lastError: Error | null = null
 
     for (let attempt = 0; attempt < this.config.maxRetries; attempt++) {
@@ -163,44 +153,29 @@ export class EmbeddingService {
           return req.text
         })
 
-        const response = await fetch("https://api.together.xyz/v1/embeddings", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${this.config.apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: this.config.model,
-            input,
-          }),
+        const together = new Together({
+          apiKey: process.env.TOGETHER_API_KEY!,
         })
 
-        if (!response.ok) {
-          const errorText = await response.text()
-          throw new Error(
-            `Together.AI API error: ${response.status} ${errorText}`
-          )
-        }
+        const response = await together.embeddings.create({
+          model: "intfloat/multilingual-e5-large-instruct",
+          input: input,
+        })
 
-        const data = await response.json()
+        const data = response.data
 
         // Validate response structure
-        if (!data.data || !Array.isArray(data.data)) {
+        if (!data || !Array.isArray(data)) {
           throw new Error("Invalid response format from Together.AI API")
         }
 
         // Convert to our response format
-        return data.data.map((item: any, index: number) => ({
+        return data.map((item: any) => ({
           embedding: item.embedding,
-          tokens: data.usage?.total_tokens || 0,
-          model: this.config.model,
         }))
       } catch (error) {
         lastError = error as Error
-        logger.warn(
-          `Embedding generation attempt ${attempt + 1} failed:`,
-          error
-        )
+        logger.warn(`Embedding generation attempt ${attempt + 1} failed:`, error)
 
         if (attempt < this.config.maxRetries - 1) {
           await this.sleep(this.config.retryDelay * Math.pow(2, attempt))
@@ -208,9 +183,7 @@ export class EmbeddingService {
       }
     }
 
-    throw (
-      lastError || new Error("Embedding generation failed after all retries")
-    )
+    throw lastError || new Error("Embedding generation failed after all retries")
   }
 
   private async checkRateLimit(): Promise<void> {

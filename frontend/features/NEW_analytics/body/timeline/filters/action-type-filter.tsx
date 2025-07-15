@@ -13,81 +13,86 @@ import {
 import React from "react"
 
 export default function ActionTypeFilter() {
-  const { filters, setFilters } = useAgentAnalytics()
+  const { filters, setFilters, agentData } = useAgentAnalytics()
+
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Only show...</span>
-        <div className="flex flex-wrap gap-2">
-          <ActionTypeToggle
-            icon={<MessageSquarePlusIcon className="size-3.5" />}
-            label="Posts"
-            onClick={() => {
-              setFilters((prev) => ({
-                ...prev,
-                actionType: prev.actionType.includes("post")
-                  ? prev.actionType.filter((type) => type !== "post")
-                  : [...prev.actionType, "post"],
-              }))
-            }}
-            isActive={filters.actionType.includes("post")}
-          />
-          <ActionTypeToggle
-            icon={<MessagesSquareIcon className="size-3.5" />}
-            label="Replies"
-            onClick={() => {
-              setFilters((prev) => ({
-                ...prev,
-                actionType: prev.actionType.includes("reply")
-                  ? prev.actionType.filter((type) => type !== "reply")
-                  : [...prev.actionType, "reply"],
-              }))
-            }}
-            isActive={filters.actionType.includes("reply")}
-          />
-          <ActionTypeToggle
-            icon={<HeartIcon className="size-3.5" />}
-            label="Likes"
-            onClick={() => {
-              setFilters((prev) => ({
-                ...prev,
-                actionType: prev.actionType.includes("like")
-                  ? prev.actionType.filter((type) => type !== "like")
-                  : [...prev.actionType, "like"],
-              }))
-            }}
-            isActive={filters.actionType.includes("like")}
-          />
-          <ActionTypeToggle
-            icon={<RepeatIcon className="size-3.5" />}
-            label="Reposts"
-            onClick={() => {
-              setFilters((prev) => ({
-                ...prev,
-                actionType: prev.actionType.includes("repost")
-                  ? prev.actionType.filter((type) => type !== "repost")
-                  : [...prev.actionType, "repost"],
-              }))
-            }}
-            isActive={filters.actionType.includes("repost")}
-          />
-          <ActionTypeToggle
-            icon={<MessageSquareQuoteIcon className="size-3.5" />}
-            label="Quotes"
-            onClick={() => {
-              setFilters((prev) => ({
-                ...prev,
-                actionType: prev.actionType.includes("quote")
-                  ? prev.actionType.filter((type) => type !== "quote")
-                  : [...prev.actionType, "quote"],
-              }))
-            }}
-            isActive={filters.actionType.includes("quote")}
-          />
+      {agentData.client === "twitter" && (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Only show...</span>
+          <div className="flex flex-wrap gap-2">
+            <ActionTypeToggle
+              icon={<MessageSquarePlusIcon className="size-3.5" />}
+              label="Posts"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  actionType: prev.actionType.includes("post")
+                    ? prev.actionType.filter((type) => type !== "post")
+                    : [...prev.actionType, "post"],
+                }))
+              }}
+              isActive={filters.actionType.includes("post")}
+            />
+            <ActionTypeToggle
+              icon={<MessagesSquareIcon className="size-3.5" />}
+              label="Replies"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  actionType: prev.actionType.includes("reply")
+                    ? prev.actionType.filter((type) => type !== "reply")
+                    : [...prev.actionType, "reply"],
+                }))
+              }}
+              isActive={filters.actionType.includes("reply")}
+            />
+            <ActionTypeToggle
+              icon={<HeartIcon className="size-3.5" />}
+              label="Likes"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  actionType: prev.actionType.includes("like")
+                    ? prev.actionType.filter((type) => type !== "like")
+                    : [...prev.actionType, "like"],
+                }))
+              }}
+              isActive={filters.actionType.includes("like")}
+            />
+            <ActionTypeToggle
+              icon={<RepeatIcon className="size-3.5" />}
+              label="Reposts"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  actionType: prev.actionType.includes("repost")
+                    ? prev.actionType.filter((type) => type !== "repost")
+                    : [...prev.actionType, "repost"],
+                }))
+              }}
+              isActive={filters.actionType.includes("repost")}
+            />
+            <ActionTypeToggle
+              icon={<MessageSquareQuoteIcon className="size-3.5" />}
+              label="Quotes"
+              onClick={() => {
+                setFilters((prev) => ({
+                  ...prev,
+                  actionType: prev.actionType.includes("quote")
+                    ? prev.actionType.filter((type) => type !== "quote")
+                    : [...prev.actionType, "quote"],
+                }))
+              }}
+              isActive={filters.actionType.includes("quote")}
+            />
+          </div>
         </div>
-      </div>
+      )}
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">That are...</span>
+        <span className="text-sm font-medium">
+          {agentData.client === "twitter" ? "That are..." : "Only show..."}
+        </span>
         <div className="flex flex-wrap gap-2">
           <ActionTypeToggle
             icon={<ClockIcon className="size-3.5" />}
@@ -176,9 +181,7 @@ export const ActionTypeToggle = ({
       </div>
       <span
         className={`flex items-center gap-1 text-sm transition-colors duration-100 select-none ${
-          isActive
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
+          isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {icon}

@@ -3,6 +3,9 @@ import { eq, InferSelectModel } from "drizzle-orm"
 import { encryptToken } from "@squib/encryption"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers" // eslint-disable-line
+// don't delete above, its to prevent caching
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
@@ -61,7 +64,7 @@ export async function GET(req: NextRequest) {
 
     // add this data to the linkedin credentials table for the user
 
-    const { data: dbUser, error: userError } = await getUserInfo()
+    const { data: dbUser, error: userError } = await getUserInfo({ withCredentials: true })
     if (userError || !dbUser) {
       return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
     }
@@ -110,7 +113,8 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    return NextResponse.redirect(new URL("/dashboard/overview", req.url))
+    revalidatePath("/dashboard/settings/platforms")
+    return NextResponse.redirect(new URL("/dashboard/settings/platforms", req.url))
   } catch (error) {
     console.error("Authentication failed:", error)
     return NextResponse.json({ error: "Authentication failed" }, { status: 500 })

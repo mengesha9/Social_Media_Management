@@ -3,13 +3,13 @@
 import { GO_RESTART_AGENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
-import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, eq, agentSettingsTable, agentsTable, TwitterAgentSettings } from "@squib/db"
+import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { db, eq, agentSettingsTable, agentsTable, LinkedinAgentSettings } from "@squib/db"
 import z from "zod"
 
-export default async function updateAgentBehavior(
+export default async function updateLinkedinAgentBehavior(
   agentId: string,
-  behavior: z.infer<typeof agentBehaviorSchema>,
+  behavior: z.infer<typeof linkedinAgentBehaviorSchema>,
 ) {
   try {
     const { data: user, error } = await getUserInfo({ withAgents: true })
@@ -33,7 +33,7 @@ export default async function updateAgentBehavior(
       return { error: "Agent settings not found" }
     }
 
-    const validatedBehavior = agentBehaviorSchema.safeParse(behavior)
+    const validatedBehavior = linkedinAgentBehaviorSchema.safeParse(behavior)
     if (!validatedBehavior.success) {
       console.error(validatedBehavior.error)
       return { error: "Invalid behavior" }
@@ -45,16 +45,8 @@ export default async function updateAgentBehavior(
         settings: {
           ...agentSettings.settings.settings,
           postBehavior: validatedBehavior.data.postBehavior,
-          replyBehavior: validatedBehavior.data.replyBehavior,
-          repostBehavior: validatedBehavior.data.repostBehavior,
-          likeBehavior: validatedBehavior.data.likeBehavior,
-          quoteBehavior: validatedBehavior.data.quoteBehavior,
-          maxPostsPerWeek: validatedBehavior.data.maxPostsPerDay,
-          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerDay,
-          maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerDay,
-          maxLikesPerWeek: validatedBehavior.data.maxLikesPerDay,
-          maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerDay,
-        } as TwitterAgentSettings,
+          maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
+        } as LinkedinAgentSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
 

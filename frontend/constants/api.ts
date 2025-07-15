@@ -17,6 +17,8 @@ export const AGENT_ADMIN_STOP_URL = (agentId: string) => `${GO_API_URL}/admin/st
 export const AGENT_API_START_URL = (agentId: string) => `${GO_API_URL}/sigma/start/${agentId}`
 export const AGENT_API_STOP_URL = (agentId: string) => `${GO_API_URL}/sigma/stop/${agentId}`
 
+export const AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL = `${GO_API_URL}/sigma/validate-credentials`
+
 export const AGENT_API_GENERATE_POSTS_URL = `${GO_API_URL}/delta/generate-posts`
 export const AGENT_API_GENERATE_REPLIES_URL = `${GO_API_URL}/delta/generate-replies`
 

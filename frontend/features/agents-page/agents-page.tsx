@@ -5,6 +5,7 @@ import StandardInput from "@/components/custom/standard-input"
 import NoAgentsView from "./no-agents-view"
 import AgentListClient from "./agent-list-client"
 import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
+import { UserInfo } from "@/types/user"
 
 export default async function AgentsPage() {
   return (
@@ -24,7 +25,7 @@ async function AgentsPageInner() {
     return <NoAgentsView />
   }
 
-  return <AgentListClient user={data} />
+  return <AgentListClient user={data as UserInfo<{ withAgents: true }>} />
 }
 
 export function AgentsPageSkeleton() {

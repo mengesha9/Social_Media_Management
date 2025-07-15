@@ -1,11 +1,13 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
   agentsTable,
+  credentialsTable,
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
   userPreferences,
 } from "@squib/db"
+import { AgentInfo } from "./agent"
 
 // Get the raw user type from getUserInfo
 type RawUserInfo = NonNullable<Awaited<ReturnType<typeof getUserInfo>>["data"]>
@@ -31,7 +33,7 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
     ? { onboarding: InferSelectModel<typeof onboardingTable> }
     : {}) &
   (T extends { withCredentials: true }
-    ? { credentials: any } // Replace 'any' with actual credentials type when available
+    ? { credentials: InferSelectModel<typeof credentialsTable>[] }
     : {}) &
   (T extends { withPostFeedbackDisplay: true }
     ? {
@@ -41,7 +43,11 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
   (T extends { withPreferences: true }
     ? { preferences: InferSelectModel<typeof userPreferences> }
     : {}) &
-  (T extends { withAgents: true } ? { agents: InferSelectModel<typeof agentsTable>[] } : {})
+  (T extends { withAgents: true }
+    ? {
+        agents: AgentInfo<{ withCredentials: true }>[]
+      }
+    : {})
 
 // Legacy type aliases for backward compatibility
 export type UserInfoWithOnboarding = UserInfo<{ withOnboarding: true }>

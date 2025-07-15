@@ -4,7 +4,6 @@ import logger from "@squib/logger"
 import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
-import { AgentLockManager } from "./AgentLockManager"
 import { TemporalLearningService } from "../memory/TemporalLearningService"
 
 export interface AgentStatus {
@@ -33,7 +32,6 @@ interface AgentRetryInfo {
 export class AgentManager {
   private agents: Map<string, SigmaRuntime> = new Map()
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
-  private lockManager: AgentLockManager
   private temporalLearningService: TemporalLearningService
   private nonRetryableErrors: string[] = [
     "account_blocked",
@@ -51,7 +49,6 @@ export class AgentManager {
   ]
 
   constructor() {
-    this.lockManager = new AgentLockManager()
     this.temporalLearningService = new TemporalLearningService()
 
     setInterval(() => {
@@ -105,11 +102,6 @@ export class AgentManager {
   }
 
   getAgent(agentId: string): SigmaRuntime | undefined {
-    // Only return agent if this instance owns it
-    if (!this.lockManager.isOwnedByThisInstance(agentId)) {
-      logger.warn(`Agent ${agentId} is not owned by this instance`)
-      return undefined
-    }
     return this.agents.get(agentId)
   }
 
@@ -159,32 +151,6 @@ export class AgentManager {
         })
         .where(eq(agentsTable.id, agentId))
 
-      // Try to acquire lock for this agent
-      const lockResult = await this.lockManager.acquireLock(agentId)
-      if (!lockResult.success) {
-        if (lockResult.ownedByInstance) {
-          logger.info(
-            `Request rejected for agent ${agentId} because it is owned by instance: ${lockResult.ownedByInstance}`,
-          )
-        }
-        if (lockResult.error) {
-          logger.warn(`Lock blocked request for agent ${agentId} with error: ${lockResult.error}`)
-        }
-        await db
-          .update(agentsTable)
-          .set({
-            status: "stopped",
-          })
-          .where(eq(agentsTable.id, agentId))
-        return {
-          success: false,
-          error: lockResult.error || "Failed to acquire agent lock",
-          details: lockResult.ownedByInstance
-            ? `Agent is currently owned by instance: ${lockResult.ownedByInstance}`
-            : undefined,
-        }
-      }
-
       // Attempt to start the agent with retries (synchronous)
       const result = await this.attemptStartAgentWithRetries(agentId, agentData)
 
@@ -202,7 +168,6 @@ export class AgentManager {
           .where(eq(agentsTable.id, agentId))
       } else {
         // Release lock if start failed after all retries
-        await this.lockManager.releaseLock(agentId)
         await db
           .update(agentsTable)
           .set({
@@ -215,7 +180,7 @@ export class AgentManager {
     } catch (error) {
       logger.error(`Error starting agent ${agentId}:`, error)
       // Make sure to release lock on error
-      await this.lockManager.releaseLock(agentId)
+
       await db
         .update(agentsTable)
         .set({
@@ -474,19 +439,6 @@ export class AgentManager {
 
   async stopAgent(agentId: string): Promise<StopAgentResult> {
     try {
-      if (process.env.NODE_ENV !== "development") {
-        // Check if this instance owns the agent only in prod
-        if (!this.lockManager.isOwnedByThisInstance(agentId)) {
-          const owner = await this.lockManager.getAgentOwner(agentId)
-          return {
-            success: false,
-            error: owner
-              ? `Agent is owned by instance ${owner}, cannot stop from this instance`
-              : "Agent is not owned by this instance",
-          }
-        }
-      }
-
       const runtime = this.getAgentInternal(agentId)
       if (!runtime) {
         return {
@@ -509,9 +461,6 @@ export class AgentManager {
 
       // Clear any pending retries
       this.agentRetries.delete(agentId)
-
-      // Release the lock
-      await this.lockManager.releaseLock(agentId)
 
       // Update database status
       await db
@@ -537,34 +486,6 @@ export class AgentManager {
 
     return dbAgents.map((agent) => {
       const runtime = this.agents.get(agent.id)
-      const isOwnedByThisInstance = this.lockManager.isOwnedByThisInstance(agent.id)
-
-      return {
-        id: agent.id,
-        status: !!runtime && isOwnedByThisInstance ? "running" : "stopped",
-        lastActivity: agent.lastActivity || null,
-      }
-    })
-  }
-
-  /**
-   * Get status for agents owned by this instance only
-   */
-  async getOwnedAgentsStatus(): Promise<AgentStatus[]> {
-    const ownedAgentIds = this.lockManager.getOwnedAgents()
-
-    if (ownedAgentIds.length === 0) {
-      return []
-    }
-
-    const dbAgents = await db
-      .select()
-      .from(agentsTable)
-      .where(inArray(agentsTable.id, ownedAgentIds))
-
-    return dbAgents.map((agent) => {
-      const runtime = this.agents.get(agent.id)
-
       return {
         id: agent.id,
         status: !!runtime ? "running" : "stopped",
@@ -620,24 +541,10 @@ export class AgentManager {
 
       for (const agent of runningAgents) {
         try {
-          logger.info(`Attempting to acquire lock for agent ${agent.id} (${agent.name})`)
-
-          // Try to acquire lock (will succeed if agent was orphaned)
-          const lockResult = await this.lockManager.acquireLock(agent.id)
-
-          if (!lockResult.success) {
-            logger.info(
-              `Agent ${agent.id} is owned by another instance (${lockResult.ownedByInstance}), skipping`,
-            )
-            skipedAgents.push(agent.id)
-            continue
-          }
-
           // If we got the lock, try to start the agent
           const agentData = await getAgentById(agent.id)
           if (!agentData) {
             logger.error(`Agent data not found for ${agent.id}`)
-            await this.lockManager.releaseLock(agent.id)
             failedAgents.push(agent.id)
             continue
           }
@@ -646,7 +553,6 @@ export class AgentManager {
 
           if (!result.success) {
             logger.error(`Failed to restart agent ${agent.id}: ${result.error}`)
-            await this.lockManager.releaseLock(agent.id)
             failedAgents.push(agent.id)
           } else {
             logger.info(`Successfully recovered agent ${agent.id}`)
@@ -654,7 +560,6 @@ export class AgentManager {
           }
         } catch (error) {
           logger.error(`Error recovering agent ${agent.id}:`, error)
-          await this.lockManager.releaseLock(agent.id)
           failedAgents.push(agent.id)
         }
       }
@@ -699,9 +604,8 @@ export class AgentManager {
 
       for (const dbAgent of dbRunningAgents) {
         const isActuallyRunning = this.agents.has(dbAgent.id)
-        const isOwnedByThisInstance = this.lockManager.isOwnedByThisInstance(dbAgent.id)
 
-        if (!isActuallyRunning && isOwnedByThisInstance) {
+        if (!isActuallyRunning) {
           logger.warn(
             `Health check: Agent ${dbAgent.id} (${dbAgent.name}) is marked as running but not found in active agents, attempting to restart`,
           )
@@ -756,19 +660,9 @@ export class AgentManager {
 
     // await Promise.allSettled(stopPromises)
 
-    // Shutdown lock manager (releases all locks)
-    await this.lockManager.shutdown()
-
     // Clear all state
     this.agents.clear()
     this.agentRetries.clear()
-  }
-
-  /**
-   * Get lock manager diagnostics
-   */
-  async getLockDiagnostics() {
-    return await this.lockManager.getDiagnostics()
   }
 
   /**

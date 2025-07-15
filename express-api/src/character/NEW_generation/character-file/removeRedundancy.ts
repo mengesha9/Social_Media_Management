@@ -86,9 +86,20 @@ Find redundant content that appears across multiple properties. For each redunda
 3. Determine the most appropriate property based on the hierarchy
 4. Specify which properties to remove it from
 
-Return a XML object.
+Return a JSON object with the following structure:
+{
+  "redundantItems": [
+    {
+      "content": "description of redundant content",
+      "foundIn": ["property1", "property2"],
+      "shouldRemoveFrom": ["property2"],
+      "keepIn": "property1",
+      "reasoning": "explanation"
+    }
+  ]
+}
 
-Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties. Do not include any explanation or any other text in your response. Only return the XML object.`
+Focus on significant redundancies, not minor word overlaps. Only include items that appear substantially in multiple properties. Do not include any explanation or any other text in your response. Only return the JSON object.`
 
   try {
     const response = await callLLM<RedundancyAnalysis>(prompt, {
@@ -159,8 +170,33 @@ function removeFromProperty(
   contentToRemove: string,
 ): void {
   const normalizedContent = contentToRemove.toLowerCase()
+  
+  // Map display names to actual property names
+  const propertyMap: Record<string, string> = {
+    "Bio": "bio",
+    "bio": "bio",
+    "Knowledge": "knowledge", 
+    "knowledge": "knowledge",
+    "Topics": "topics",
+    "topics": "topics",
+    "Lore": "lore",
+    "lore": "lore",
+    "Adjectives": "adjectives",
+    "adjectives": "adjectives",
+    "Style (all)": "style.all",
+    "style.all": "style.all",
+    "Style (chat)": "style.chat", 
+    "style.chat": "style.chat",
+    "Style (post)": "style.post",
+    "style.post": "style.post",
+    "Post Examples": "postExamples",
+    "postExamples": "postExamples"
+  }
+  
+  // Get the normalized property name
+  const normalizedProperty = propertyMap[property] || property.toLowerCase()
 
-  switch (property) {
+  switch (normalizedProperty) {
     case "bio":
       characterFile.bio = characterFile.bio.filter(
         (item) => !isContentSimilar(item, normalizedContent),
@@ -216,7 +252,7 @@ function removeFromProperty(
       break
 
     default:
-      console.warn(`[Remove Redundancy] Unknown property: ${property}`)
+      console.warn(`[Remove Redundancy] Unknown property: ${property} (normalized: ${normalizedProperty})`)
   }
 }
 

@@ -2,8 +2,18 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { actionsTable, db, eq, agentUserLogsTable } from "@squib/db"
 import { config } from "dotenv"
+import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
+import fs from "fs"
+import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+
+/**
+ * TODO:
+ * Get linkedin profile and posts for selected users
+ * use that data to make an initial character file (same idea as twitter)
+ * use already scraped posts to do training loop (again same idea as twitter)
+ */
 
 config({ path: "../.env" })
 
@@ -57,15 +67,106 @@ app.use((req, res, next) => {
 // Initialize the agent manager
 const agentManager = new AgentManager()
 
-// Get every single agent status (for admins)
-app.get("/status", async (req, res) => {
+// Export for platform clients
+export { agentManager }
+
+app.post("/validate-credentials", async (req, res) => {
   try {
-    const agents = await agentManager.getAllAgentsStatus()
-    res.json(agents)
+    const { client, username, password, email } = req.body
+
+    if (client !== "twitter") {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid client",
+      })
+    }
+
+    if (!username || !password || !email) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required credentials",
+      })
+    }
+
+    logger.info(`Validating credentials for client: ${client}, username: ${username}`)
+
+    // Validate the credentials
+    const result = await validateTwitterCredentials({
+      username,
+      password,
+      email,
+    })
+
+    if (result.success) {
+      logger.info(
+        `Credentials validation successful for ${username}${result.requiresTwoFactor ? " (requires 2FA)" : ""}`,
+      )
+      return res.json({
+        success: true,
+        message: result.requiresTwoFactor
+          ? "Credentials valid - 2FA required"
+          : "Credentials validated successfully",
+        requiresTwoFactor: result.requiresTwoFactor || false,
+      })
+    }
+
+    if (result.error?.errors) {
+      const codes = result.error.errors.map((err) => err.code)
+      const messages = result.error.errors.map((err) => err.message)
+
+      logger.warn(
+        `Credentials validation failed for ${username} with error codes ${codes.join(", ")}`,
+        result.error.errors,
+      )
+
+      // Handle specific Twitter error cases
+      if (codes.includes(399)) {
+        // Check message content to distinguish between different 399 errors
+        const error399 = result.error.errors.find((err) => err.code === 399)
+        if (error399?.message.includes("could not find your account")) {
+          return res.status(400).json({
+            success: false,
+            code: "ACCOUNT_NOT_FOUND",
+            message: "Account not found",
+            details: error399.message,
+          })
+        } else if (error399?.message.includes("Wrong password")) {
+          return res.status(400).json({
+            success: false,
+            code: "WRONG_PASSWORD",
+            message: "Incorrect password",
+            details: error399.message,
+          })
+        } else {
+          return res.status(400).json({
+            success: false,
+            code: "AUTHENTICATION_FAILED",
+            message: "Authentication failed",
+            details: error399?.message || "Unknown authentication error",
+          })
+        }
+      }
+
+      // Handle other error codes
+      return res.status(400).json({
+        success: false,
+        code: "VALIDATION_FAILED",
+        message: "Credential validation failed",
+        errors: result.error.errors,
+      })
+    }
+
+    logger.warn(`Credentials validation failed for ${username} with undefined error`)
+    return res.status(400).json({
+      success: false,
+      code: "UNKNOWN_ERROR",
+      message: "Credential validation failed with unknown error",
+    })
   } catch (error) {
-    logger.error("Failed to get agents status:", error)
-    res.status(500).json({
-      error: "Failed to get agents status",
+    logger.error("Error validating credentials:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error during validation",
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }
@@ -230,78 +331,6 @@ app.post("/actions/reject/:id", async (req, res) => {
   }
 })
 
-// Get status of a users agents
-app.get("/status/user/:userId", async (req, res) => {
-  try {
-    const userId = req.params.userId
-    if (!userId) {
-      return res.status(400).json({
-        data: null,
-        error: "User ID is required",
-      })
-    }
-    const agents = await db.query.agentsTable.findMany({
-      where: eq(agentsTable.userId, userId),
-    })
-    if (agents.length === 0) {
-      logger.info(`No agents found for user, maybe they are just new ${userId}`)
-      return res.status(404).json({ data: [], error: null })
-    }
-
-    const agentStatuses = await agentManager.getAgentStatus(agents.map((agent) => agent.id))
-    if (!agentStatuses) {
-      return res.status(404).json({ data: null, error: "No agents found" })
-    }
-    res.json({
-      data: agentStatuses,
-      error: null,
-    })
-  } catch (error) {
-    logger.error(`Failed to get agents status for user ${req.params.userId}:`, error)
-    res.status(500).json({
-      data: null,
-      error: "Failed to get agents status",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Get lock diagnostics (for debugging)
-app.get("/diagnostics/locks", async (req, res) => {
-  try {
-    const diagnostics = await agentManager.getLockDiagnostics()
-    res.json({
-      success: true,
-      data: diagnostics,
-    })
-  } catch (error) {
-    logger.error("Failed to get lock diagnostics:", error)
-    res.status(500).json({
-      success: false,
-      error: "Failed to get lock diagnostics",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Get agents owned by this instance
-app.get("/status/owned", async (req, res) => {
-  try {
-    const ownedAgents = await agentManager.getOwnedAgentsStatus()
-    res.json({
-      success: true,
-      data: ownedAgents,
-    })
-  } catch (error) {
-    logger.error("Failed to get owned agents status:", error)
-    res.status(500).json({
-      success: false,
-      error: "Failed to get owned agents status",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
 // Start an agent
 app.post("/agents/start/:id", async (req, res) => {
   const agentId = req.params.id
@@ -429,6 +458,87 @@ app.post("/agents/restart/:id", async (req, res) => {
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }
+})
+
+// Training endpoint for character refinement
+app.post("/train/loop", async (req, res) => {
+  try {
+    const { characterId, userId, realTweets, agentId } = req.body
+
+    if (!characterId || !userId || !realTweets) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterId, userId, realTweets",
+      })
+    }
+
+    // Import TwitterTrainingClient dynamically to avoid circular dependencies
+    const { TwitterTrainingClient } = await import("./platforms/twitter/train")
+    const trainingClient = new TwitterTrainingClient()
+
+    logger.info(`Starting training loop for character ${characterId}`)
+
+    const result = await trainingClient.runTrainingLoop({
+      characterId,
+      userId,
+      realTweets,
+      agentId, // Optional - will use temporary ID if not provided
+    })
+
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Training completed successfully`,
+        data: {
+          iterations: result.iterations.length,
+          finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
+          memoriesCreated: result.memoriesCreated,
+          characterId,
+        },
+      })
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || "Training failed",
+        iterations: result.iterations.length,
+      })
+    }
+  } catch (error) {
+    logger.error("Training loop endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// TODO: error handling for when brightdata returns an error
+app.post("/linkedin/webhook/profile", async (req, res) => {
+  const body = req.body as ScrapedLinkedInProfile
+  fs.writeFileSync(
+    `linkedin-webhook-profile-${new Date().getTime()}.json`,
+    JSON.stringify(req.body, null, 2),
+  )
+
+  res.status(200).json({
+    success: true,
+    message: "LinkedIn webhook received",
+  })
+})
+
+// TODO: error handling for when brightdata returns an error
+app.post("/linkedin/webhook/timeline", async (req, res) => {
+  const body = req.body as ScrapedLinkedInTimeline
+  fs.writeFileSync(
+    `linkedin-webhook-timeline-${new Date().getTime()}.json`,
+    JSON.stringify(req.body, null, 2),
+  )
+
+  res.status(200).json({
+    success: true,
+    message: "LinkedIn webhook received",
+  })
 })
 
 // Error handling middleware

@@ -146,6 +146,54 @@ func (s *ElizaService) StopAgent(agentID string) error {
 	return nil
 }
 
+func (s *ElizaService) ValidateCredentials(client string, username string, password string, email string) error {
+	url := fmt.Sprintf("%s/validate-credentials", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	body := map[string]interface{}{
+		"client":   client,
+		"username": username,
+		"password": password,
+		"email":    email,
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+
+	request.Body = io.NopCloser(bytes.NewBuffer(jsonData))
+
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return err
+	}
+
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return err
+	}
+
+	var elizaValidateCredentialsResponse models.ElizaV2BasicResponse
+	err = json.Unmarshal(responseBody, &elizaValidateCredentialsResponse)
+	if err != nil {
+		return err
+	}
+
+	if !elizaValidateCredentialsResponse.Success {
+		return errors.New(elizaValidateCredentialsResponse.Code)
+	}
+
+	return nil
+}
+
 func (s *ElizaService) RestartAgent(agentID string) error {
 	url := fmt.Sprintf("%s/agents/restart/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("POST", url, nil)
@@ -575,4 +623,38 @@ func (s *ElizaService) getAgentIDFromAction(actionID string) (string, error) {
 	}
 
 	return actionInfo.AgentID, nil
+}
+
+func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
+
+	// forward also with last segment of path
+	segments := strings.Split(path, "/")
+	if len(segments) < 2 {
+		return errors.New("invalid path")
+	}
+	lastSegment := segments[len(segments)-1]
+	if lastSegment != "profile" && lastSegment != "timeline" {
+		return errors.New("invalid path")
+	}
+
+	url := fmt.Sprintf("%s/linkedin/webhook/%s", s.elizaApiUrl, lastSegment)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != 200 {
+		responseBody, _ := io.ReadAll(response.Body)
+		return fmt.Errorf("failed to forward to sigma engine: %s", string(responseBody))
+	}
+
+	return nil
 }

@@ -9,9 +9,14 @@ export const CONFIG = {
     staleLockThreshold: 120000,
     lockCleanupInterval: 60000,
   },
+  linkedin: {
+    maxPostsPerProfile: 30,
+    createInitialPost: true,
+  },
   twitter: {
     // Set to true in development to immediately start actions without startup delay
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
+    createInitialPost: true,
     fetchRetryDelay: 5 * 60 * 1000, // 5 minutes
     maxFetchRetries: 1, // Only retry once
 

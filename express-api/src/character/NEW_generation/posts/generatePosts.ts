@@ -143,6 +143,7 @@ Your response should ONLY contain the XML block.`
           apiKey: ANTHROPIC_CHAR_KEY,
           maxTokens: 2000,
           zodSchema: postResponseSchema,
+          maxTimeout: 180000,
         })
 
         if (!postResponse) {

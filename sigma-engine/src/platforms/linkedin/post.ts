@@ -1,4 +1,4 @@
-import { PostContent, PlatformPost } from "../PlatformClient"
+import { PlatformPost } from "../PlatformClient"
 import logger from "@squib/logger"
 import { decryptToken } from "@squib/encryption"
 import { FullLinkedinAgent } from "../../types/agent"
@@ -16,9 +16,9 @@ import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
 import callLLM from "@squib/llm"
 import z from "zod"
-import { ANTHROPIC_KEY } from "../../index"
-
-const createInitialPost = false
+import { ANTHROPIC_KEY, agentManager } from "../../index"
+import { CONFIG } from "sigma-engine/src/config"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -37,11 +37,13 @@ export class LinkedInPostClient {
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
+  private runtime: SigmaRuntime
 
-  constructor(agentData: FullLinkedinAgent) {
+  constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
+    this.runtime = runtime
   }
 
   /**
@@ -68,7 +70,7 @@ export class LinkedInPostClient {
   async createPost(): Promise<PlatformPost | null> {
     this.ensureAuthenticated()
     if (this.isPosting) {
-      logger.info("Skipping LinkedIn post - already posting")
+      logger.warn("Skipping LinkedIn post - already posting")
       return null
     }
     this.isPosting = true
@@ -76,28 +78,69 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
-      const decryptedToken = decryptToken(this.credentials.accessToken)
-
-      if (!decryptedToken) {
-        throw new Error("Failed to decrypt LinkedIn access token")
-      }
-
       const content = await this.handleCreatePost()
 
+      // Store post decision as memory for learning purposes
+      const memoryId = await this.storePostDecisionMemory(content)
+
       if (this.agentSettings.postBehavior === "auto") {
-        return sendLinkedInTextPost(content, this.personSub, decryptedToken)
-      } else if (this.agentSettings.postBehavior === "approval") {
-        await db.insert(actionsTable).values({
-          agentId: this.agentData.id,
-          client: "linkedin",
-          type: "post",
-          status: "pending",
-          data: {
+        const decryptedToken = decryptToken(this.credentials.accessToken)
+
+        if (!decryptedToken) {
+          throw new Error("Failed to decrypt LinkedIn access token")
+        }
+
+        const posted = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
+        const autoActionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
             client: "linkedin",
             type: "post",
-            content: content,
-          },
-        })
+            status: "approved",
+            data: {
+              client: "linkedin",
+              type: "post",
+              content: content,
+              url: posted.url,
+            },
+          })
+          .returning({ id: actionsTable.id })
+
+        // Update memory to mark as executed
+        if (memoryId) {
+          await this.updatePostMemoryAsExecuted(memoryId, autoActionResult[0].id, true, posted)
+        }
+
+        return posted
+      } else if (this.agentSettings.postBehavior === "approval") {
+        const pendingActionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
+            client: "linkedin",
+            type: "post",
+            status: "pending",
+            data: {
+              client: "linkedin",
+              type: "post",
+              content: content,
+            },
+          })
+          .returning({ id: actionsTable.id })
+
+        // Store memory ID mapping for later use in approval/rejection
+        if (memoryId) {
+          await this.runtime.setCache(
+            `action_memory_${pendingActionResult[0].id}`,
+            memoryId,
+            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        logger.debug(
+          `LinkedIn post queued for approval with action ID ${pendingActionResult[0].id}`,
+        )
         return null
       } else {
         logger.error("Posting is disabled or behavior value is invalid, stopping client")
@@ -107,10 +150,14 @@ export class LinkedInPostClient {
     } catch (error) {
       logger.error("Failed to create LinkedIn post:", error)
       throw error
+    } finally {
+      this.isPosting = false
     }
   }
 
-  // uses ai to create a post
+  /**
+   * Generate post content using AI
+   */
   async handleCreatePost(userContent?: UserContentInput): Promise<string> {
     try {
       const character = this.agentData.character
@@ -124,25 +171,27 @@ export class LinkedInPostClient {
         return ""
       }
 
-      // Get recent posts to avoid repetition
-      const contextId = `linkedin_posts_${this.agentData.id}`
-      let recentPosts: Memory[] = []
+      // NEW: Get temporal learning service for enhanced memory retrieval
+      const temporalService = agentManager.getTemporalLearningService()
 
-      if (this.memoryAdapter) {
-        try {
-          const searchResult = await this.memoryAdapter.searchMemories({
-            query: "recent LinkedIn posts",
-            agentId: this.agentData.id,
-            contextId: contextId,
-            contextType: "user_interaction",
-            limit: 10,
-            orderBy: "recency",
-          })
-          recentPosts = searchResult.memories
-        } catch (error) {
-          logger.warn("Failed to retrieve recent posts from memory:", error)
-        }
+      // NEW: Get context-aware memories with clustering insights
+      const context = {
+        platform: "linkedin",
+        actionType: "post",
+        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
+        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
+        query: userContent?.content || "recent successful posts",
       }
+
+      const contextMemories = await temporalService.getContextAwareMemories(
+        this.agentData.id,
+        context,
+        {
+          limit: 15,
+          includeRules: true,
+          includeStructuredContext: true,
+        },
+      )
 
       // Select topic and adjective (either random or use all for user content)
       let selectedTopic: string | null = null
@@ -153,27 +202,26 @@ export class LinkedInPostClient {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
       } else {
-        // Default behavior - randomly select one topic and one adjective
-        if (character.topics && character.topics.length > 0) {
-          selectedTopic = character.topics[Math.floor(Math.random() * character.topics.length)]
-        }
-        if (character.adjectives && character.adjectives.length > 0) {
-          selectedAdjective =
-            character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
-        }
+        // Use context-selected or random selection
+        selectedTopic = context.topic || null
+        selectedAdjective = context.adjective || null
       }
 
-      // Get post length constraints
-      const maxLength = 3000 // LinkedIn limit
-      const minLength = 50
+      // LinkedIn posts can be longer than Twitter
+      const maxLength = 3000
+      const minLength = 150
 
       const postSchema = z.object({
         post: z.string(),
         thought: z.string(),
+        rulesApplied: z.array(z.string()).optional(),
+        avoidedPatterns: z.array(z.string()).optional(),
       })
 
       let generatedPost: string = ""
       let thought: string = ""
+      let rulesApplied: string[] = []
+      let avoidedPatterns: string[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
@@ -181,10 +229,10 @@ export class LinkedInPostClient {
       // Retry logic for length validation
       while (retryCount < maxRetries && !success) {
         try {
-          // Create prompt for post generation
-          const prompt = this.buildPostGenerationPrompt(
+          // Create enhanced prompt with clustering insights
+          const prompt = this.buildEnhancedPostGenerationPrompt(
             character,
-            recentPosts,
+            contextMemories,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
@@ -210,6 +258,8 @@ export class LinkedInPostClient {
 
           generatedPost = response.post.trim()
           thought = response.thought.trim()
+          rulesApplied = response.rulesApplied || []
+          avoidedPatterns = response.avoidedPatterns || []
 
           // Validate post length
           if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
@@ -255,7 +305,7 @@ export class LinkedInPostClient {
             },
             context: {
               platform: "linkedin",
-              id: contextId,
+              id: `linkedin_posts_${this.agentData.id}`,
               type: "user_interaction",
               metadata: {
                 postType: "original",
@@ -273,6 +323,12 @@ export class LinkedInPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
+              // NEW: Store clustering insights
+              rulesApplied: rulesApplied,
+              avoidedPatterns: avoidedPatterns,
+              appliedRulesCount: contextMemories.applicableRules.length,
+              memoryContextSize: contextMemories.memories.length,
+              weightingInsights: contextMemories.weightingInsights,
             },
           })
         } catch (error) {
@@ -280,24 +336,35 @@ export class LinkedInPostClient {
         }
       }
 
-      logger.info("Generated LinkedIn post successfully", {
+      logger.info(`${this.agentData.id} generated LinkedIn post successfully: ${generatedPost}`)
+      logger.debug("Generated LinkedIn post successfully", {
         length: generatedPost.length,
         topic: selectedTopic,
         adjective: selectedAdjective,
         thought: thought,
         retries: retryCount,
+        rulesApplied: rulesApplied.length,
+        avoidedPatterns: avoidedPatterns.length,
       })
 
       return generatedPost
     } catch (error) {
       logger.error("Failed to generate LinkedIn post:", error)
-      throw error // No fallback - return error as requested
+      throw error
     }
   }
 
-  private buildPostGenerationPrompt(
+  /**
+   * Build enhanced prompt with clustering insights and context weighting
+   */
+  private buildEnhancedPostGenerationPrompt(
     character: InferSelectModel<typeof charactersTable>,
-    recentPosts: Memory[],
+    contextMemories: {
+      memories: Memory[]
+      applicableRules: any[]
+      structuredContext?: any
+      weightingInsights: any
+    },
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -305,11 +372,6 @@ export class LinkedInPostClient {
     minLength?: number,
     maxLength?: number,
   ): string {
-    const recentPostsText =
-      recentPosts.length > 0
-        ? recentPosts.map((p) => `- ${p.content.text}`).join("\n")
-        : "No recent posts available"
-
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
 
@@ -336,9 +398,47 @@ export class LinkedInPostClient {
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
+    // Build context sections from structured context
+    const structuredContext = contextMemories.structuredContext
+    const contextSections = []
+
+    if (structuredContext?.recentSuccesses?.length > 0) {
+      contextSections.push(`<recent_successes>
+${structuredContext.recentSuccesses.join("\n")}
+</recent_successes>`)
+    }
+
+    if (structuredContext?.avoidancePatterns?.length > 0) {
+      contextSections.push(`<avoidance_patterns>
+${structuredContext.avoidancePatterns.join("\n")}
+</avoidance_patterns>`)
+    }
+
+    if (structuredContext?.userPreferences?.length > 0) {
+      contextSections.push(`<user_preferences>
+${structuredContext.userPreferences.join("\n")}
+</user_preferences>`)
+    }
+
+    if (structuredContext?.topicInsights?.length > 0) {
+      contextSections.push(`<topic_insights>
+${structuredContext.topicInsights.join("\n")}
+</topic_insights>`)
+    }
+
+    // Build applicable rules section
+    const applicableRulesText =
+      contextMemories.applicableRules.length > 0
+        ? contextMemories.applicableRules
+            .slice(0, 5)
+            .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
+            .join("\n")
+        : "No specific rules apply to this context"
+
     return `You are ${character.name}, creating a LinkedIn post that reflects your unique voice and perspective.
 
 <character>
+<name>${character.name}</name>
 <bio>${bioText}</bio>
 <lore>${loreText}</lore>
 <topics>${topicsText}</topics>
@@ -350,9 +450,11 @@ export class LinkedInPostClient {
 ${postExamples}
 </post_examples>
 
-<recent_posts>
-${recentPostsText}
-</recent_posts>
+${contextSections.join("\n\n")}
+
+<applicable_rules>
+${applicableRulesText}
+</applicable_rules>
 
 <task>
 ${focusInstruction}
@@ -360,26 +462,37 @@ ${focusInstruction}
 
 <requirements>
 - Write a LinkedIn post in ${character.name}'s voice and style
-- The post should be professional but authentic to the character
-- Avoid repeating topics or phrases from recent posts
+- The post should be engaging, professional, and authentic to the character
+- Follow the applicable rules and avoid patterns mentioned in avoidance_patterns
 - Use insights from your bio, lore, and areas of expertise
-- Keep it engaging and valuable for a LinkedIn audience
-- Length: ${minLength}-${maxLength} characters
-- Include relevant hashtags if appropriate for the character
-- Do NOT copy or closely paraphrase the recent posts listed above
-- First think about what you want to communicate, then write the post
+- Length: ${minLength}-${maxLength} characters (LinkedIn allows longer posts)
+- Focus on providing value, insights, or thought-provoking content
+- Consider using line breaks and formatting for readability
+- Apply the rules listed above and avoid the patterns mentioned
+- Track which rules you applied and which patterns you avoided
 </requirements>
 
-Respond with both your post and your thought process. Think about what message you want to convey and why it matters to your audience.`
+Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
   }
 
-  async sendPost(content: PostContent): Promise<PlatformPost> {
+  /**
+   * Send a post directly (for approved actions)
+   */
+  async sendPost(content: string, memoryId?: string, actionId?: string): Promise<PlatformPost> {
     this.ensureAuthenticated()
     const decryptedToken = decryptToken(this.credentials.accessToken)
     if (!decryptedToken) {
       throw new Error("Failed to decrypt LinkedIn access token")
     }
-    return sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+
+    const postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
+
+    // Update memory if provided (for approved actions)
+    if (memoryId && actionId) {
+      await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
+    }
+
+    return postData
   }
 
   /**
@@ -427,22 +540,16 @@ Respond with both your post and your thought process. Think about what message y
     logger.info(
       `Setting up LinkedIn posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
-    if (createInitialPost) {
-      logger.info("For development though, we will post in 15 seconds")
+    if (CONFIG.linkedin.createInitialPost) {
+      logger.info("Initial post enabled, will post in 5 seconds")
       setTimeout(() => {
         this.createPost()
-      }, 10000)
+      }, 5000)
     }
 
     this.postingInterval = setInterval(async () => {
-      if (this.isPosting) {
-        logger.debug("Skipping LinkedIn post - already posting")
-        return
-      }
-
-      this.isPosting = true
       try {
-        // await this.createPost()
+        await this.createPost()
         logger.info("Scheduled LinkedIn post created successfully")
       } catch (error) {
         logger.error("Failed to create scheduled LinkedIn post:", error)
@@ -491,6 +598,99 @@ Respond with both your post and your thought process. Think about what message y
    */
   getPostingInterval(): NodeJS.Timeout | null {
     return this.postingInterval
+  }
+
+  /**
+   * Store post decision as memory for learning purposes
+   */
+  private async storePostDecisionMemory(content: string): Promise<string | null> {
+    if (!this.memoryAdapter) return null
+
+    try {
+      const character = this.agentData.character
+      const memoryId = await this.memoryAdapter.createMemory({
+        agentId: this.agentData.id,
+        type: "interaction",
+        content: {
+          text: `Decided to create LinkedIn post: "${content}"`,
+          metadata: {
+            platform: "linkedin",
+            actionType: "post",
+            postContent: content,
+            characterName: character?.name,
+            postBehavior: this.agentSettings.postBehavior,
+            decisionMade: true,
+            executed: false, // Will be updated when post is executed
+          },
+        },
+        context: {
+          platform: "linkedin",
+          id: `post_decision_${Date.now()}_${this.agentData.id}`,
+          type: "user_interaction",
+          metadata: {
+            actionType: "post",
+            postLength: content.length,
+            postBehavior: this.agentSettings.postBehavior,
+          },
+        },
+        platformId: `linkedin_post_${Date.now()}`,
+        userId: this.agentData.userId || undefined,
+        importance: 1.0, // Posts are generally important actions
+        metadata: {
+          platform: "linkedin",
+          actionType: "post",
+          postContent: content,
+          postLength: content.length,
+          characterName: character?.name,
+          postBehavior: this.agentSettings.postBehavior,
+          queuedAt: new Date().toISOString(),
+          status: "queued",
+        },
+      })
+
+      logger.debug(
+        `Stored LinkedIn post decision memory ${memoryId} for post content: ${content.slice(0, 50)}...`,
+      )
+      return memoryId
+    } catch (error) {
+      logger.error(`Failed to store LinkedIn post decision memory:`, error)
+      return null
+    }
+  }
+
+  /**
+   * Update post memory when post is executed
+   */
+  private async updatePostMemoryAsExecuted(
+    memoryId: string,
+    actionId: string,
+    executed: boolean,
+    postData?: PlatformPost,
+  ): Promise<void> {
+    if (!this.memoryAdapter) return
+
+    try {
+      await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
+        metadata: {
+          executed: executed,
+          executedAt: executed ? new Date().toISOString() : undefined,
+          actionId: actionId,
+          status: executed ? "executed" : "pending",
+          postId: postData?.id,
+          postUrl: postData?.url,
+          postedAt: postData?.createdAt?.toISOString(),
+        },
+      })
+
+      logger.debug(
+        `Updated LinkedIn post memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`,
+      )
+      if (postData) {
+        logger.debug(`LinkedIn post published: ${postData.url}`)
+      }
+    } catch (error) {
+      logger.error(`Failed to update LinkedIn post memory ${memoryId}:`, error)
+    }
   }
 
   private ensureAuthenticated(): void {

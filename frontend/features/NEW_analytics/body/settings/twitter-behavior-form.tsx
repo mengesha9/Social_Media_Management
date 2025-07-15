@@ -1,0 +1,287 @@
+import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import React from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import z from "zod"
+import { useForm, UseFormReturn } from "react-hook-form"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import {
+  BotIcon,
+  CheckCircleIcon,
+  ChevronDownIcon,
+  HeartIcon,
+  MessageSquarePlusIcon,
+  MessageSquareQuoteIcon,
+  MessagesSquareIcon,
+  RepeatIcon,
+  XSquareIcon,
+} from "lucide-react"
+import ActionPreviews from "./action-preview"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Slider } from "@/components/ui/slider"
+import { Button } from "@/components/ui/button"
+import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
+import { toast } from "@/utils/toast"
+import { TwitterAgentSettings } from "@squib/db"
+
+export const TwitterAgentBehaviorForm = () => {
+  const { agentData, setAgentData } = useAgentAnalytics()
+  const settings = agentData.settings?.settings as TwitterAgentSettings
+  const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
+    defaultValues: {
+      postBehavior: settings.postBehavior,
+      maxPostsPerDay: settings.maxPostsPerWeek,
+      replyBehavior: settings.replyBehavior,
+      maxRepliesPerDay: settings.maxRepliesPerWeek,
+      repostBehavior: settings.repostBehavior,
+      maxRepostsPerDay: settings.maxRepostsPerWeek,
+      likeBehavior: settings.likeBehavior,
+      maxLikesPerDay: settings.maxLikesPerWeek,
+      quoteBehavior: settings.quoteBehavior,
+      maxQuotesPerDay: settings.maxQuotesPerWeek,
+    },
+  })
+
+  const onSubmit = async (values: z.infer<typeof twitterAgentBehaviorSchema>) => {
+    const { error } = await updateTwitterAgentBehavior(agentData.id, values)
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Success",
+        description: "Behavior updated",
+      })
+      setAgentData((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings!,
+          settings: {
+            ...prev.settings!.settings,
+            postBehavior: values.postBehavior,
+            maxPostsPerWeek: values.maxPostsPerDay,
+            replyBehavior: values.replyBehavior,
+            maxRepliesPerWeek: values.maxRepliesPerDay,
+            repostBehavior: values.repostBehavior,
+            maxRepostsPerWeek: values.maxRepostsPerDay,
+            likeBehavior: values.likeBehavior,
+            maxLikesPerWeek: values.maxLikesPerDay,
+            quoteBehavior: values.quoteBehavior,
+            maxQuotesPerWeek: values.maxQuotesPerDay,
+          },
+        },
+      }))
+      form.reset(values)
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="grid grid-cols-3 gap-12">
+          <Accordion type="multiple" className="col-span-2 flex h-fit flex-col">
+            <AgentSettingsItem
+              form={form}
+              name="postBehavior"
+              sliderName="maxPostsPerDay"
+              sliderLabel="posts"
+              label={
+                <span className="flex items-center gap-1.5 text-lg font-medium">
+                  <MessageSquarePlusIcon className="size-5" />
+                  Posting
+                </span>
+              }
+            />
+
+            <AgentSettingsItem
+              form={form}
+              name="replyBehavior"
+              sliderName="maxRepliesPerDay"
+              sliderLabel="replies"
+              label={
+                <span className="flex items-center gap-1.5 text-lg font-medium">
+                  <MessagesSquareIcon className="size-5" />
+                  Replies
+                </span>
+              }
+            />
+
+            <AgentSettingsItem
+              form={form}
+              name="repostBehavior"
+              sliderName="maxRepostsPerDay"
+              sliderLabel="reposts"
+              label={
+                <span className="flex items-center gap-1.5 text-lg font-medium">
+                  <RepeatIcon className="size-5" />
+                  Reposts
+                </span>
+              }
+            />
+
+            <AgentSettingsItem
+              form={form}
+              name="likeBehavior"
+              sliderName="maxLikesPerDay"
+              sliderLabel="likes"
+              label={
+                <span className="flex items-center gap-1.5 text-lg font-medium">
+                  <HeartIcon className="size-5" />
+                  Likes
+                </span>
+              }
+            />
+            <AgentSettingsItem
+              form={form}
+              name="quoteBehavior"
+              sliderName="maxQuotesPerDay"
+              sliderLabel="quotes"
+              label={
+                <span className="flex items-center gap-1.5 text-lg font-medium">
+                  <MessageSquareQuoteIcon className="size-5" />
+                  Quotes
+                </span>
+              }
+            />
+          </Accordion>
+          <ActionPreviews form={form} client="twitter" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="submit"
+            disabled={!form.formState.isDirty}
+            loading={form.formState.isSubmitting}
+          >
+            Update behavior
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!form.formState.isDirty || form.formState.isSubmitting}
+            onClick={() => form.reset()}
+          >
+            Undo changes
+          </Button>
+        </div>
+      </form>
+    </Form>
+  )
+}
+
+interface AgentSettingsItemProps {
+  form: UseFormReturn<z.infer<typeof twitterAgentBehaviorSchema>>
+  name: keyof z.infer<typeof twitterAgentBehaviorSchema>
+  sliderName: keyof z.infer<typeof twitterAgentBehaviorSchema>
+  label: React.ReactNode
+  sliderLabel: string
+}
+
+const AgentSettingsItem = ({
+  form,
+  name,
+  sliderName,
+  label,
+  sliderLabel,
+}: AgentSettingsItemProps) => {
+  return (
+    <AccordionItem value={name}>
+      <AccordionTrigger className="group hover:bg-muted cursor-pointer px-2">
+        <div className="flex w-full items-center justify-between">
+          {label}
+
+          <ChevronDownIcon className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        </div>
+      </AccordionTrigger>
+      <AccordionContent>
+        <div className="flex flex-col gap-2 px-4 py-2">
+          <FormField
+            control={form.control}
+            name={name}
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value as string}
+                    className="grid grid-cols-3 gap-2"
+                  >
+                    <FormItem className="group">
+                      <FormControl>
+                        <RadioGroupItem value="auto" className="sr-only" />
+                      </FormControl>
+                      <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 bg-background-secondary hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
+                        <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
+                          <BotIcon className="size-5" />
+                          Auto
+                        </span>
+                      </FormLabel>
+                    </FormItem>
+                    <FormItem className="group">
+                      <FormControl>
+                        <RadioGroupItem value="approval" className="sr-only" />
+                      </FormControl>
+                      <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 bg-background-secondary hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
+                        <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
+                          <CheckCircleIcon className="size-5" />
+                          Require Approval
+                        </span>
+                      </FormLabel>
+                    </FormItem>
+                    <FormItem className="group">
+                      <FormControl>
+                        <RadioGroupItem value="disabled" className="sr-only" />
+                      </FormControl>
+                      <FormLabel className="group-[:has(input:checked)]:border-primary-border group-[:has(input:checked)]:bg-primary/10 bg-background-secondary hover:bg-muted flex flex-col items-start gap-2 rounded-md border p-2.5 transition-colors duration-75 hover:cursor-pointer">
+                        <span className="flex items-center gap-2 text-[15px] group-[:has(input:checked)]:font-medium">
+                          <XSquareIcon className="size-5" />
+                          Disabled
+                        </span>
+                      </FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name={sliderName}
+            render={({ field }) => (
+              <FormItem className="mt-2">
+                <FormLabel>Max {sliderLabel} per week</FormLabel>
+                <FormControl>
+                  <Slider
+                    min={1}
+                    max={126}
+                    step={1}
+                    displayBoundaries
+                    previewValues
+                    value={[field.value as number]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  )
+}

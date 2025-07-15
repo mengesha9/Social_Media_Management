@@ -21,6 +21,29 @@ export type NavLink = {
   authorized?: boolean
 }
 
+export const DASHBOARD_NAV_LINKS = [
+  {
+    label: "Overview",
+    href: "/dashboard/overview",
+    icon: LayoutGridIcon,
+  },
+  {
+    label: "Agents",
+    href: "/dashboard/agents",
+    icon: BotIcon,
+  },
+  {
+    label: "Settings",
+    href: "/dashboard/settings",
+    icon: SettingsIcon,
+  },
+  {
+    label: "Docs",
+    href: "/docs",
+    icon: BookIcon,
+  },
+]
+
 export const MAIN_NAV_LINKS: NavLink[] = [
   {
     label: "Overview",

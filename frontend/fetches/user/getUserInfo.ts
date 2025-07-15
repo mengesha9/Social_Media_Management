@@ -1,13 +1,7 @@
 import "server-only"
 // Gets complete info of user
 
-import {
-  db,
-  usersTable,
-  eq,
-  userPreferences,
-  InferSelectModel,
-} from "@squib/db"
+import { db, usersTable, eq, userPreferences, InferSelectModel } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 
 export type SupabaseUserMetadata = {
@@ -30,7 +24,7 @@ const defaultPreferences = {
 } as InferSelectModel<typeof userPreferences>
 
 const createUserPreferences = async (
-  userId: string
+  userId: string,
 ): Promise<InferSelectModel<typeof userPreferences> | undefined> => {
   try {
     const [newPreferences] = await db
@@ -60,7 +54,7 @@ export async function getUserInfo(
     withPostFeedbackDisplay: false,
     withPreferences: false,
     withAgents: false,
-  }
+  },
 ) {
   const client = await createClient()
   const { data, error } = await client.auth.getUser()
@@ -72,12 +66,16 @@ export async function getUserInfo(
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, data.user.id),
     with: {
-      agents: optionalProperties.withAgents ? true : undefined,
+      agents: optionalProperties.withAgents
+        ? {
+            with: {
+              credentials: true,
+            },
+          }
+        : undefined,
       onboarding: optionalProperties.withOnboarding ? true : undefined,
       credentials: optionalProperties.withCredentials ? true : undefined,
-      postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay
-        ? true
-        : undefined,
+      postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay ? true : undefined,
       preferences: optionalProperties.withPreferences ? true : undefined,
     },
   })
@@ -88,6 +86,21 @@ export async function getUserInfo(
   let returnedUser = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,
+  }
+
+  if (returnedUser.credentials) {
+    returnedUser.credentials = returnedUser.credentials.map((credential) => {
+      if (credential.data.client === "twitter") {
+        return {
+          ...credential,
+          data: {
+            ...credential.data,
+            password: "",
+          },
+        }
+      }
+      return credential
+    })
   }
 
   if (!returnedUser.preferences && optionalProperties.withPreferences) {
