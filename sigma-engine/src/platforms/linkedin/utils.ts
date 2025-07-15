@@ -136,7 +136,7 @@ export async function startGettingLinkedinProfile(profileUrl: string) {
   return responseData
 }
 
-export async function startGettingLinkedinPosts(profileUrl: string) {
+export async function startGettingLinkedinPosts(profileUrl: string[]) {
   const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
   const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
   const brightDataBearer = process.env.BRIGHTDATA_BEARER
@@ -164,8 +164,9 @@ export async function startGettingLinkedinPosts(profileUrl: string) {
       Authorization: `Bearer ${brightDataBearer}`,
       "Content-Type": "application/json",
     },
+    // TODO: make this support multiple profiles
     body: JSON.stringify({
-      input: [{ url: profileUrl }],
+      input: [{ url: profileUrl[0] }],
     }),
   })
   if (!response.ok) {
