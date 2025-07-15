@@ -81,7 +81,7 @@ export default function ConfigReview() {
           size="lg"
           className="px-8 py-3 text-lg font-medium"
         >
-          Create My Persona
+          Create Persona
           <ChevronRightIcon className="ml-2 size-5" />
         </Button>
       </div>
