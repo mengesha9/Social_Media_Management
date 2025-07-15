@@ -33,13 +33,13 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
           progress: 0,
         }
       : null,
-    ...user.onboarding.otherTwitterAccounts.map((username) => ({
+    ...user.onboarding.otherTwitterAccounts.map((username: string) => ({
       name: username,
       error: null,
       progress: 0,
     })),
   ].filter(Boolean) as ScrapingStepData[]
-  const websiteList = user.onboarding.websites.map((website) => ({
+  const websiteList = user.onboarding.websites.map((website: string) => ({
     name: website,
     error: null,
     progress: 0,

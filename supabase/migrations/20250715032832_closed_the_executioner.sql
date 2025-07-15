@@ -1,0 +1,2 @@
+ALTER TABLE "characters" ADD COLUMN "agent_id" uuid;--> statement-breakpoint
+ALTER TABLE "characters" ADD CONSTRAINT "characters_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;

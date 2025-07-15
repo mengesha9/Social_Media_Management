@@ -2,25 +2,22 @@
 import React, { useEffect, useRef } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
 import * as Tabs from "@radix-ui/react-tabs"
-import {
-  AlertTriangleIcon,
-  ListIcon,
-  LogsIcon,
-  SettingsIcon,
-} from "lucide-react"
+import { AlertTriangleIcon, BrainIcon, ListIcon, LogsIcon, SettingsIcon } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
+// import AgentBrigs from "./brigs/brigs"
+import AgentTraining from "./training/agent-training"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (tabContainerRef.current && tabIndicatorRef.current) {
       const activeTabElement = tabContainerRef.current.querySelector(
-        `[data-state="active"]`
+        `[data-state="active"]`,
       ) as HTMLDivElement
 
       if (!activeTabElement) return
@@ -63,6 +60,12 @@ export default function AnalyticsTabSelector() {
             Settings
           </span>
         </Tabs.Trigger>
+        <Tabs.Trigger value="training" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <BrainIcon className="size-5" />
+            Training
+          </span>
+        </Tabs.Trigger>
         <Tabs.Trigger value="errors" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <LogsIcon className="size-5" />
@@ -75,9 +78,18 @@ export default function AnalyticsTabSelector() {
             ) : null}
           </span>
         </Tabs.Trigger>
+        {/* <Tabs.Trigger value="brigs" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <SparklesIcon className="size-5" />
+            Brigs
+          </span>
+        </Tabs.Trigger> */}
       </Tabs.List>
       <Tabs.Content value="actions">
         <AgentTimeline />
+      </Tabs.Content>
+      <Tabs.Content value="training">
+        <AgentTraining />
       </Tabs.Content>
       <Tabs.Content value="settings" className="p-4">
         <AgentSettings />
@@ -85,6 +97,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="errors">
         <AnalyticsErrors />
       </Tabs.Content>
+      {/* <Tabs.Content value="brigs">
+        <AgentBrigs agentId={agentData?.id} />
+      </Tabs.Content> */}
     </Tabs.Root>
   )
 }

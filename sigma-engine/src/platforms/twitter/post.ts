@@ -281,6 +281,7 @@ export class TwitterPostClient {
             provider: "anthropic",
             modelSize: "large",
             maxTokens: 6000,
+            maxTimeout: 30000,
             temperature: 0.8,
             zodSchema: postSchema,
           })
@@ -304,6 +305,7 @@ export class TwitterPostClient {
             logger.warn(
               `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
             )
+
             if (retryCount >= maxRetries) {
               throw new Error(
                 `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
@@ -506,7 +508,7 @@ ${focusInstruction}
 - Track which rules you applied and which patterns you avoided
 </requirements>
 
-Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
+Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
   }
 
   /**
@@ -699,7 +701,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
 
       try {
         await this.createPost()
-        logger.info("Scheduled Twitter post created successfully")
+        logger.info("Interval twitter post created successfully")
       } catch (error) {
         logger.error("Failed to create scheduled Twitter post:", error)
       }

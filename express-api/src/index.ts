@@ -42,6 +42,20 @@ app.get("/health", (req, res) => {
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")
 
+  // Add debug logging for MBTI endpoint
+  if (req.path.includes("generate-mbti")) {
+    console.log(`[DEBUG] MBTI request headers:`, {
+      "X-Express-Secret": apiKey ? `${apiKey.substring(0, 10)}...` : "missing",
+      "Content-Type": req.get("Content-Type"),
+      "User-Agent": req.get("User-Agent"),
+      method: req.method,
+      path: req.path,
+    })
+    console.log(
+      `[DEBUG] Expected secret length: ${process.env.EXPRESS_SECRET?.length || 0}`
+    )
+  }
+
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
     // Log detailed information about unauthorized access attempts
     console.warn({
@@ -56,6 +70,7 @@ app.use((req, res, next) => {
       host: req.get("Host"),
       requestId: req.get("X-Request-ID") || "unknown",
       headers: Object.keys(req.headers).join(", "),
+      providedSecret: apiKey ? `${apiKey.substring(0, 10)}...` : "missing",
     })
     return res.status(403).json({ message: "Forbidden" })
   }

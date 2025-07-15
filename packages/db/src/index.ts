@@ -87,6 +87,7 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
+  brigsTable,
 
   businessesTable,
   businessFinancialsTable,

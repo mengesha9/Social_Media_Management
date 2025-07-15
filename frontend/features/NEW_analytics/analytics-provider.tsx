@@ -1,6 +1,6 @@
 "use client"
-import { UserInfo, UserInfoWithPreferences } from "@/types/user"
-import { actionsTable, InferSelectModel } from "@squib/db"
+import { UserInfo } from "@/types/user"
+import { actionsTable, charactersTable, InferSelectModel } from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   parseSupabaseErrorPayload,
@@ -11,6 +11,10 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
+
+export type Character = InferSelectModel<typeof charactersTable>
+
+export type AgentTab = "actions" | "settings" | "errors" | "training"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
@@ -45,8 +49,8 @@ const agentAnalyticsContext = createContext({
           prev: UserInfo<{ withPreferences: true; withCredentials: true }>,
         ) => UserInfo<{ withPreferences: true; withCredentials: true }>),
   ) => {},
-  activeTab: "actions" as "actions" | "settings" | "errors",
-  setActiveTab: (tab: "actions" | "settings" | "errors") => {},
+  activeTab: "actions" as AgentTab,
+  setActiveTab: (tab: AgentTab | ((prev: AgentTab) => AgentTab)) => {},
   filters: {} as AgentActionFilters,
   setFilters: (
     action: AgentActionFilters | ((prev: AgentActionFilters) => AgentActionFilters),
@@ -61,6 +65,8 @@ const agentAnalyticsContext = createContext({
   errorData: {} as AgentErrorData,
   isErrorLoading: true,
   setErrors: (errors: AgentErrorInfo[] | ((prev: AgentErrorInfo[]) => AgentErrorInfo[])) => {},
+  characters: [] as Character[],
+  setCharacters: (characters: Character[] | ((prev: Character[]) => Character[])) => {},
 })
 
 export type ActionOverviewData = {
@@ -87,21 +93,24 @@ export default function AnalyticsProvider({
   children,
   userInfo,
   agentInfo,
+  initialCharacters,
 }: {
   children: React.ReactNode
   userInfo: UserInfo<{ withPreferences: true; withCredentials: true }>
   agentInfo: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
+  initialCharacters: Character[]
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
   const [agentData, setAgentData] =
     useState<AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>>(agentInfo)
-  const [activeTab, setActiveTab] = useState<"actions" | "settings" | "errors">("actions")
+  const [activeTab, setActiveTab] = useState<AgentTab>("actions")
   const [errors, setErrors] = useState<AgentErrorInfo[]>([])
   const [errorData, setErrorData] = useState<AgentErrorData>({
     errorCount: undefined,
     warningCount: undefined,
     infoCount: undefined,
   })
+  const [characters, setCharacters] = useState<Character[]>(initialCharacters)
   const [errorFilters, setErrorFilters] = useState<AgentErrorFilters>({
     severity: ["error", "warning", "info"],
     startDate: undefined,
@@ -445,6 +454,8 @@ export default function AnalyticsProvider({
         errorData,
         isErrorLoading,
         setErrors,
+        characters,
+        setCharacters,
       }}
     >
       {children}

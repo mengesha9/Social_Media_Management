@@ -234,11 +234,16 @@ app.post("/actions/approve/:id", async (req, res) => {
       const cacheKey = `action_memory_${id}`
       const memoryId = await agent.getCache<string>(cacheKey)
       if (memoryId) {
+        const agentData = agent.getAgentData()
         await temporalService.processFeedback(memoryId, action.agentId, {
           type: "approval",
-          userId: agent.getAgentData().userId || "system",
+          userId: agentData.userId || "system",
+          characterId: agentData.characterId ?? undefined, // CRITICAL: Enable character evolution
         })
-        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`)
+        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
+          characterId: agentData.characterId,
+          feedbackType: "approval",
+        })
       } else {
         logger.warn(`No memory ID found for approved action ${id}`)
       }
@@ -301,12 +306,17 @@ app.post("/actions/reject/:id", async (req, res) => {
         const cacheKey = `action_memory_${id}`
         const memoryId = await agent.getCache<string>(cacheKey)
         if (memoryId) {
+          const agentData = agent.getAgentData()
           await temporalService.processFeedback(memoryId, action.agentId, {
             type: rejectionReason ? "user_feedback" : "rejection",
             feedbackText: rejectionReason,
-            userId: agent.getAgentData().userId || "system",
+            userId: agentData.userId || "system",
+            characterId: agentData.characterId ?? undefined, // CRITICAL: Enable character evolution
           })
-          logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`)
+          logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`, {
+            characterId: agentData.characterId,
+            feedbackType: rejectionReason ? "user_feedback" : "rejection",
+          })
         } else {
           logger.warn(`No memory ID found for rejected action ${id}`)
         }

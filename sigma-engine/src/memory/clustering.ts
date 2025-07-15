@@ -545,7 +545,8 @@ Generate specific rules like:
     contextParts.push(`Feedback: ${currentFeedback.type} - "${currentFeedback.reason}"`)
     contextParts.push(`Score: ${currentFeedback.score}`)
 
-    return contextParts.join("\n")
+    // Replace any invalid UTF-16 characters with a placeholder
+    return contextParts.join("\n").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "")
   }
 
   /**

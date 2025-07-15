@@ -11,6 +11,7 @@ import ResearchContent from "./research-content"
 import ResearchFormProgress from "./research-form-progress"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import SupportButton from "@/components/custom/support-button"
 import {
   Drawer,
   DrawerContent,
@@ -44,6 +45,9 @@ export default function ResearchClient({
       </div>
 
       <div className="flex flex-col gap-2">
+        <div className="flex justify-end">
+          <SupportButton className="flex-grow" />
+        </div>
         <ResearchFormProgress />
         <div className="flex gap-2">
           <SignoutButton className="flex-grow" />
@@ -55,9 +59,9 @@ export default function ResearchClient({
 
   return (
     <ResearchProvider user={user}>
-      <div className="bg-accent-background flex min-h-screen gap-4 py-6 lg:gap-8 lg:px-8 lg:py-8 md:pt-8 sm:pt-8 pr-4">
+      <div className="bg-accent-background flex min-h-screen gap-4 py-6 pr-4 sm:pt-8 md:pt-8 lg:gap-8 lg:px-8 lg:py-8">
         {/* Desktop Sidebar */}
-        <div className="group sticky top-6 hidden max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col lg:flex lg:top-8 lg:w-72 xl:w-82">
+        <div className="group sticky top-6 hidden max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col lg:top-8 lg:flex lg:w-72 xl:w-82">
           <SidebarContent />
         </div>
 
@@ -75,15 +79,15 @@ export default function ResearchClient({
               </DrawerTrigger>
             </div>
             <DrawerContent className="h-full max-h-[75vh] p-5">
-                <DrawerTitle className="sr-only">
-                  Research Form Navigation
-                </DrawerTitle>
-                <SidebarContent />
+              <DrawerTitle className="sr-only">
+                Research Form Navigation
+              </DrawerTitle>
+              <SidebarContent />
             </DrawerContent>
           </Drawer>
         </div>
 
-        <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5 mt-12 lg:mt-0">
+        <div className="bg-background mt-12 flex-grow rounded-lg border px-4 py-3 lg:mt-0 lg:px-6 lg:py-5">
           <ResearchContent />
         </div>
       </div>

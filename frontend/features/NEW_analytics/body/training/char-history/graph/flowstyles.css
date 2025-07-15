@@ -1,0 +1,7 @@
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__edges {
+  z-index: -1 !important;
+}

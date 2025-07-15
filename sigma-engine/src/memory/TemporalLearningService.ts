@@ -258,6 +258,14 @@ export class TemporalLearningService {
     },
   ): Promise<void> {
     try {
+      logger.info(`Processing ${feedback.type} feedback for memory ${memoryId}`, {
+        agentId,
+        hasText: !!feedback.feedbackText,
+        score: feedback.score,
+        characterId: feedback.characterId,
+        userId: feedback.userId,
+      })
+
       const memory = await this.memoryAdapter.getMemory(memoryId, agentId)
       if (!memory) {
         logger.warn(`Memory ${memoryId} not found for feedback processing`)
@@ -275,16 +283,21 @@ export class TemporalLearningService {
           importanceAdjustment = CONFIG.actionFeedback.approvalBoost
           feedbackScore = CONFIG.memory.feedbackMultiplier.approval
           feedbackType = "helpful"
+          logger.debug(`Applied approval feedback: importance +${importanceAdjustment}`)
           break
 
         case "rejection":
           importanceAdjustment = CONFIG.actionFeedback.rejectionPenalty
           feedbackScore = CONFIG.memory.feedbackMultiplier.rejection
           feedbackType = "irrelevant"
+          logger.debug(`Applied rejection feedback: importance ${importanceAdjustment}`)
           break
 
         case "user_feedback":
           if (feedback.feedbackText) {
+            logger.debug(
+              `Analyzing user feedback text: "${feedback.feedbackText.slice(0, 100)}${feedback.feedbackText.length > 100 ? "..." : ""}"`,
+            )
             sentimentAnalysis = await this.analyzeFeedbackSentiment(feedback.feedbackText, memory)
             importanceAdjustment = CONFIG.actionFeedback.feedbackImpact[sentimentAnalysis.sentiment]
             feedbackScore =
@@ -297,7 +310,11 @@ export class TemporalLearningService {
             feedbackType = this.mapSentimentToFeedbackType(sentimentAnalysis.sentiment)
 
             // Apply confidence-based adjustment - lower confidence reduces impact
+            const originalAdjustment = importanceAdjustment
             importanceAdjustment *= sentimentAnalysis.confidence
+            logger.debug(
+              `Confidence-adjusted importance: ${originalAdjustment} * ${sentimentAnalysis.confidence} = ${importanceAdjustment}`,
+            )
 
             // Apply severity-based adjustment for negative feedback
             if (sentimentAnalysis.sentiment === "negative" && sentimentAnalysis.severity) {
@@ -306,16 +323,36 @@ export class TemporalLearningService {
                 medium: 1.0,
                 high: 1.3,
               }[sentimentAnalysis.severity]
+              const severityAdjustment = importanceAdjustment
               importanceAdjustment *= severityMultiplier
+              logger.debug(
+                `Severity-adjusted importance: ${severityAdjustment} * ${severityMultiplier} = ${importanceAdjustment}`,
+              )
             }
+
+            logger.info(`Sentiment analysis completed:`, {
+              sentiment: sentimentAnalysis.sentiment,
+              confidence: sentimentAnalysis.confidence,
+              severity: sentimentAnalysis.severity,
+              category: sentimentAnalysis.category,
+              specificIssues: sentimentAnalysis.specificIssues?.length || 0,
+              suggestions: sentimentAnalysis.suggestions?.length || 0,
+            })
+          } else {
+            logger.warn(`User feedback provided without text, using default neutral handling`)
           }
           break
       }
 
       // Calculate new importance
+      const oldImportance = memory.importance
       const newImportance = Math.max(
         CONFIG.memory.minImportance,
         Math.min(5.0, memory.importance + importanceAdjustment),
+      )
+
+      logger.debug(
+        `Memory importance update: ${oldImportance} -> ${newImportance} (adjustment: ${importanceAdjustment})`,
       )
 
       // Create feedback object
@@ -347,24 +384,55 @@ export class TemporalLearningService {
         feedback: feedbackObj,
       })
 
+      logger.debug(`Memory ${memoryId} updated with feedback`)
+
       // NEW: Process feedback for clustering
-      await this.clusteringService.processMemoryForClustering(memory, feedbackObj)
+      try {
+        await this.clusteringService.processMemoryForClustering(memory, feedbackObj)
+        logger.debug(`Processed memory ${memoryId} for clustering`)
+      } catch (clusteringError) {
+        logger.error(`Failed to process memory ${memoryId} for clustering:`, clusteringError)
+        // Don't fail the whole feedback process if clustering fails
+      }
 
       // NEW: Process feedback for character evolution if characterId is provided
       if (feedback.characterId) {
-        await this.evolutionService.processFeedbackForEvolution(
-          memory,
-          feedbackObj,
-          agentId,
-          feedback.characterId,
+        try {
+          await this.evolutionService.processFeedbackForEvolution(
+            memory,
+            feedbackObj,
+            agentId,
+            feedback.characterId,
+          )
+          logger.info(`Processed feedback for character evolution`, {
+            memoryId,
+            agentId,
+            characterId: feedback.characterId,
+            feedbackType: feedback.type,
+            sentiment: sentimentAnalysis?.sentiment,
+          })
+        } catch (evolutionError) {
+          logger.error(`Failed to process feedback for character evolution:`, evolutionError)
+          // Don't fail the whole feedback process if evolution fails
+        }
+      } else {
+        logger.warn(
+          `No characterId provided for feedback processing - character evolution skipped`,
+          {
+            memoryId,
+            agentId,
+            feedbackType: feedback.type,
+          },
         )
       }
 
-      logger.debug(`Processed ${feedback.type} feedback for memory ${memoryId}`, {
-        oldImportance: memory.importance,
+      logger.info(`Successfully processed ${feedback.type} feedback for memory ${memoryId}`, {
+        oldImportance: oldImportance,
         newImportance,
         feedbackScore,
         feedbackType,
+        hasEvolution: !!feedback.characterId,
+        hasClustering: true,
       })
     } catch (error) {
       logger.error(`Failed to process feedback for memory ${memoryId}:`, error)
