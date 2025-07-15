@@ -1,11 +1,8 @@
 import logger from "@squib/logger"
 import { PlatformPost } from "../PlatformClient"
+import { CONFIG } from "../../config"
 
-export async function sendLinkedInTextPost(
-  content: string,
-  personSub: string,
-  token: string
-) {
+export async function sendLinkedInTextPost(content: string, personSub: string, token: string) {
   try {
     const urn = `urn:li:person:${personSub}`
     const postPayload = {
@@ -67,18 +64,15 @@ export async function draftLinkedInPost(postId: string, token: string) {
     }
 
     // Update the post to DRAFT state
-    const response = await fetch(
-      `https://api.linkedin.com/v2/ugcPosts/${postId}`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          "X-Restli-Protocol-Version": "2.0.0",
-        },
-        body: JSON.stringify(updatePayload),
-      }
-    )
+    const response = await fetch(`https://api.linkedin.com/v2/ugcPosts/${postId}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify(updatePayload),
+    })
 
     if (!response.ok) {
       const errorBody = await response.text()
@@ -86,9 +80,7 @@ export async function draftLinkedInPost(postId: string, token: string) {
 
       // If the post doesn't exist or we don't have permission, return false
       if (response.status === 404 || response.status === 403) {
-        logger.warn(
-          `LinkedIn post not found or no permission to modify: ${postId}`
-        )
+        logger.warn(`LinkedIn post not found or no permission to modify: ${postId}`)
         return false
       }
 
@@ -101,4 +93,86 @@ export async function draftLinkedInPost(postId: string, token: string) {
     logger.error("Failed to move LinkedIn post to draft state:", error)
     return false
   }
+}
+
+export async function startGettingLinkedinProfile(profileUrl: string) {
+  const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
+  const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+  const brightDataBearer = process.env.BRIGHTDATA_BEARER
+  if (!brightDataBearer) {
+    logger.error("BRIGHTDATA_BEARER not found in env")
+    throw new Error("BRIGHTDATA_BEARER not found in env")
+  }
+  if (!webhookBaseUrl) {
+    logger.error("NEXT_PUBLIC_GO_API_URL not found in env")
+    throw new Error("NEXT_PUBLIC_GO_API_URL not found in env")
+  }
+  if (!authHeader) {
+    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+  }
+  const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/profile`)
+  if (!authHeader) {
+    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+  }
+  const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true`
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${brightDataBearer}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      input: [{ url: profileUrl }],
+    }),
+  })
+  if (!response.ok) {
+    logger.error("Failed to start getting LinkedIn profile:", response.statusText)
+    throw new Error("Failed to start getting LinkedIn profile")
+  }
+  const responseData = await response.json()
+  logger.info("Started getting LinkedIn profile:", responseData)
+  return responseData
+}
+
+export async function startGettingLinkedinPosts(profileUrl: string) {
+  const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
+  const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+  const brightDataBearer = process.env.BRIGHTDATA_BEARER
+  if (!brightDataBearer) {
+    logger.error("BRIGHTDATA_BEARER not found in env")
+    throw new Error("BRIGHTDATA_BEARER not found in env")
+  }
+  if (!webhookBaseUrl) {
+    logger.error("NEXT_PUBLIC_GO_API_URL not found in env")
+    throw new Error("NEXT_PUBLIC_GO_API_URL not found in env")
+  }
+  if (!authHeader) {
+    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+  }
+  const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/timeline`)
+  if (!authHeader) {
+    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+  }
+  const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true&limit_per_input=${CONFIG.linkedin.maxPostsPerProfile}`
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${brightDataBearer}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      input: [{ url: profileUrl }],
+    }),
+  })
+  if (!response.ok) {
+    logger.error("Failed to start getting LinkedIn profile:", response.statusText)
+    throw new Error("Failed to start getting LinkedIn profile")
+  }
+  const responseData = await response.json()
+  logger.info("Started getting LinkedIn profile:", responseData)
+  return responseData
 }

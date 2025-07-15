@@ -18,11 +18,10 @@ import callLLM from "@squib/llm"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { ANTHROPIC_KEY } from "../../index"
+import { ANTHROPIC_KEY, agentManager } from "../../index"
 import { Headers as UndiciHeaders } from "undici"
 import { TwitterClient } from "./client"
-
-const createInitialPost = true
+import { CONFIG } from "../../config"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -36,7 +35,7 @@ type UserContentInput = {
  *
  * This client handles Twitter posting operations with full proxy support.
  * It follows the same patterns as TwitterAuthClient for consistency:
- *
+ 
  * 1. Uses shared createProxiedFetch utility for proxy support
  * 2. Implements own authentication headers management
  * 3. Provides getAuthenticatedFetch() method for external use
@@ -206,25 +205,27 @@ export class TwitterPostClient {
         return ""
       }
 
-      // Get recent posts to avoid repetition
-      const contextId = `twitter_posts_${this.agentData.id}`
-      let recentPosts: Memory[] = []
+      // NEW: Get temporal learning service for enhanced memory retrieval
+      const temporalService = agentManager.getTemporalLearningService()
 
-      if (this.memoryAdapter) {
-        try {
-          const searchResult = await this.memoryAdapter.searchMemories({
-            query: "recent Twitter posts",
-            agentId: this.agentData.id,
-            contextId: contextId,
-            contextType: "user_interaction",
-            limit: 10,
-            orderBy: "recency",
-          })
-          recentPosts = searchResult.memories
-        } catch (error) {
-          logger.warn("Failed to retrieve recent posts from memory:", error)
-        }
+      // NEW: Get context-aware memories with clustering insights
+      const context = {
+        platform: "twitter",
+        actionType: "post",
+        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
+        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
+        query: userContent?.content || "recent successful posts",
       }
+
+      const contextMemories = await temporalService.getContextAwareMemories(
+        this.agentData.id,
+        context,
+        {
+          limit: 15,
+          includeRules: true,
+          includeStructuredContext: true,
+        },
+      )
 
       // Select topic and adjective (either random or use all for user content)
       let selectedTopic: string | null = null
@@ -235,14 +236,9 @@ export class TwitterPostClient {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
       } else {
-        // Default behavior - randomly select one topic and one adjective
-        if (character.topics && character.topics.length > 0) {
-          selectedTopic = character.topics[Math.floor(Math.random() * character.topics.length)]
-        }
-        if (character.adjectives && character.adjectives.length > 0) {
-          selectedAdjective =
-            character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
-        }
+        // Use context-selected or random selection
+        selectedTopic = context.topic || null
+        selectedAdjective = context.adjective || null
       }
 
       // Get post length constraints (Twitter has 280 character limit)
@@ -252,10 +248,14 @@ export class TwitterPostClient {
       const postSchema = z.object({
         post: z.string(),
         thought: z.string(),
+        rulesApplied: z.array(z.string()).optional(),
+        avoidedPatterns: z.array(z.string()).optional(),
       })
 
       let generatedPost: string = ""
       let thought: string = ""
+      let rulesApplied: string[] = []
+      let avoidedPatterns: string[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
@@ -263,10 +263,10 @@ export class TwitterPostClient {
       // Retry logic for length validation
       while (retryCount < maxRetries && !success) {
         try {
-          // Create prompt for post generation
-          const prompt = this.buildPostGenerationPrompt(
+          // Create enhanced prompt with clustering insights
+          const prompt = this.buildEnhancedPostGenerationPrompt(
             character,
-            recentPosts,
+            contextMemories,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
@@ -292,6 +292,8 @@ export class TwitterPostClient {
 
           generatedPost = response.post.trim()
           thought = response.thought.trim()
+          rulesApplied = response.rulesApplied || []
+          avoidedPatterns = response.avoidedPatterns || []
 
           // Validate post length
           if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
@@ -337,7 +339,7 @@ export class TwitterPostClient {
             },
             context: {
               platform: "twitter",
-              id: contextId,
+              id: `twitter_posts_${this.agentData.id}`,
               type: "user_interaction",
               metadata: {
                 postType: "original",
@@ -355,6 +357,12 @@ export class TwitterPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
+              // NEW: Store clustering insights
+              rulesApplied: rulesApplied,
+              avoidedPatterns: avoidedPatterns,
+              appliedRulesCount: contextMemories.applicableRules.length,
+              memoryContextSize: contextMemories.memories.length,
+              weightingInsights: contextMemories.weightingInsights,
             },
           })
         } catch (error) {
@@ -369,6 +377,8 @@ export class TwitterPostClient {
         adjective: selectedAdjective,
         thought: thought,
         retries: retryCount,
+        rulesApplied: rulesApplied.length,
+        avoidedPatterns: avoidedPatterns.length,
       })
 
       return generatedPost
@@ -378,9 +388,17 @@ export class TwitterPostClient {
     }
   }
 
-  private buildPostGenerationPrompt(
+  /**
+   * Build enhanced prompt with clustering insights and context weighting
+   */
+  private buildEnhancedPostGenerationPrompt(
     character: InferSelectModel<typeof charactersTable>,
-    recentPosts: Memory[],
+    contextMemories: {
+      memories: Memory[]
+      applicableRules: any[]
+      structuredContext?: any
+      weightingInsights: any
+    },
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -388,11 +406,6 @@ export class TwitterPostClient {
     minLength?: number,
     maxLength?: number,
   ): string {
-    const recentPostsText =
-      recentPosts.length > 0
-        ? recentPosts.map((p) => `- ${p.content.text}`).join("\n")
-        : "No recent posts available"
-
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
 
@@ -419,7 +432,44 @@ export class TwitterPostClient {
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
-    return `You are ${character.name}, creating a social media post that reflects your unique voice and perspective.
+    // Build context sections from structured context
+    const structuredContext = contextMemories.structuredContext
+    const contextSections = []
+
+    if (structuredContext?.recentSuccesses?.length > 0) {
+      contextSections.push(`<recent_successes>
+${structuredContext.recentSuccesses.join("\n")}
+</recent_successes>`)
+    }
+
+    if (structuredContext?.avoidancePatterns?.length > 0) {
+      contextSections.push(`<avoidance_patterns>
+${structuredContext.avoidancePatterns.join("\n")}
+</avoidance_patterns>`)
+    }
+
+    if (structuredContext?.userPreferences?.length > 0) {
+      contextSections.push(`<user_preferences>
+${structuredContext.userPreferences.join("\n")}
+</user_preferences>`)
+    }
+
+    if (structuredContext?.topicInsights?.length > 0) {
+      contextSections.push(`<topic_insights>
+${structuredContext.topicInsights.join("\n")}
+</topic_insights>`)
+    }
+
+    // Build applicable rules section
+    const applicableRulesText =
+      contextMemories.applicableRules.length > 0
+        ? contextMemories.applicableRules
+            .slice(0, 5)
+            .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
+            .join("\n")
+        : "No specific rules apply to this context"
+
+    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective.
 
 <character>
 <name>${character.name}</name>
@@ -434,9 +484,11 @@ export class TwitterPostClient {
 ${postExamples}
 </post_examples>
 
-<recent_posts>
-${recentPostsText}
-</recent_posts>
+${contextSections.join("\n\n")}
+
+<applicable_rules>
+${applicableRulesText}
+</applicable_rules>
 
 <task>
 ${focusInstruction}
@@ -445,16 +497,16 @@ ${focusInstruction}
 <requirements>
 - Write a Twitter post in ${character.name}'s voice and style
 - The post should be engaging and authentic to the character
-- Avoid repeating topics or phrases from recent posts
+- Follow the applicable rules and avoid patterns mentioned in avoidance_patterns
 - Use insights from your bio, lore, and areas of expertise
 - Keep it concise and impactful for a social media audience
 - Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
-- DO NOT copy or closely paraphrase the recent posts listed above
-- First think about what you want to communicate, then write the post
 - Make every character count - Twitter posts should be punchy and memorable
+- Apply the rules listed above and avoid the patterns mentioned
+- Track which rules you applied and which patterns you avoided
 </requirements>
 
-Respond with both your post and your thought process. Think about what message you want to convey and why it matters to your audience.`
+Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
   }
 
   /**
@@ -632,11 +684,11 @@ Respond with both your post and your thought process. Think about what message y
       `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
 
-    if (createInitialPost) {
-      logger.info("For development though, we will post in 10 seconds")
+    if (CONFIG.twitter.createInitialPost) {
+      logger.info("Initial post enabled, will post in 5 seconds")
       setTimeout(() => {
         this.createPost()
-      }, 10000)
+      }, 5000)
     }
 
     this.postingInterval = setInterval(async () => {

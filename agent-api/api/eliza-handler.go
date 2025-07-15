@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -106,6 +107,73 @@ func (h *ElizaHandler) StopAgent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fmt.Println("Failed to stop agent with eliza: ", err)
 		http.Error(w, "Failed to stop agent", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		Client   string `json:"client"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Email    string `json:"email"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	if requestData.Client != "twitter" {
+		http.Error(w, "Invalid client", http.StatusBadRequest)
+		return
+	}
+
+	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email)
+	if err != nil {
+
+		fmt.Println("Error: ", err)
+		// check if it an error code from the eliza service
+		if strings.Contains(err.Error(), "ACCOUNT_BLOCKED") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("ACCOUNT_BLOCKED"))
+			return
+		}
+		if strings.Contains(err.Error(), "ACCOUNT_NOT_FOUND") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("ACCOUNT_NOT_FOUND"))
+			return
+		}
+		if strings.Contains(err.Error(), "WRONG_PASSWORD") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("WRONG_PASSWORD"))
+			return
+		}
+		if strings.Contains(err.Error(), "PASSKEY_VERIFICATION_ON") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("PASSKEY_VERIFICATION_ON"))
+			return
+		}
+
+		fmt.Println("Failed to validate credentials", err)
+		http.Error(w, "Failed to validate credentials", http.StatusInternalServerError)
 		return
 	}
 
@@ -260,6 +328,39 @@ func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		fmt.Println("Failed to cancel scheduled action: ", err)
 		http.Error(w, "Failed to cancel scheduled action", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Request) {
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusInternalServerError)
+		return
+	}
+
+	brightDataSecret := os.Getenv("BRIGHT_DATA_WEBHOOK_SECRET")
+	if brightDataSecret == "" {
+		fmt.Println("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
+		http.Error(w, "BRIGHT_DATA_WEBHOOK_SECRET not found in env", http.StatusInternalServerError)
+		return
+	}
+
+	// just check auth header and if valid, forward to sigma engine
+	authHeader := r.Header.Get("authorization")
+	if authHeader != brightDataSecret {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	err = h.elizaService.HandleLinkedInWebhook(body, r.URL.Path)
+	if err != nil {
+		fmt.Println("Failed to handle LinkedIn webhook: ", err)
+		http.Error(w, "Failed to handle LinkedIn webhook", http.StatusInternalServerError)
 		return
 	}
 

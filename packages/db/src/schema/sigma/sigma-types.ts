@@ -58,3 +58,35 @@ export type AgentUserLog = {
   hasAction: boolean
   data?: { [key: string]: any }
 }
+
+export type CredentialsErrorLevel = "warn" | "error" | "notice"
+
+export type LinkedinCredentialsExpiredError = {
+  type: "linkedin_credentials_expired"
+  expiredAt: Date
+  level: "error"
+}
+
+export type LinkedinCredentialsExpiringError = {
+  type: "linkedin_credentials_expiring"
+  expiresAt: Date
+  level: "warn"
+}
+
+export type TwitterCredentialsWrongError = {
+  type: "twitter_credentials_wrong"
+  level: "error"
+  lastAttempt: Date
+}
+
+export type TwitterCredentialsPasskeyError = {
+  type: "twitter_credentials_passkey"
+  level: "error"
+  lastAttempt: Date
+}
+
+export type CredentialsError =
+  | LinkedinCredentialsExpiredError
+  | LinkedinCredentialsExpiringError
+  | TwitterCredentialsWrongError
+  | TwitterCredentialsPasskeyError

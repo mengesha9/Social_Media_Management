@@ -6,7 +6,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
-import { TwitterCredentials } from "@squib/db"
+import { LinkedInCredentials, TwitterCredentials } from "@squib/db"
 import StartStopButton from "@/features/agent/start-stop-button"
 
 export default function AnalyticsHeader() {
@@ -32,7 +32,7 @@ export default function AnalyticsHeader() {
         </span>
         <span className="flex items-center gap-2">
           <StatusBadge status={status} />
-          {agentData.client === "twitter" && (
+          {agentData.client === "twitter" && agentData.credentials && (
             <a
               href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
               target="_blank"
@@ -42,10 +42,18 @@ export default function AnalyticsHeader() {
               View on X <HoverArrow />
             </a>
           )}
+          {agentData.client === "linkedin" && agentData.credentials && (
+            <span className="text-muted-foreground text-sm">
+              {(agentData.credentials?.data as LinkedInCredentials).name}
+            </span>
+          )}
+          {!agentData.credentials && (
+            <span className="text-muted-foreground text-sm">No account linked</span>
+          )}
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <StartStopButton agentId={agentData.id} />
+        <StartStopButton agent={agentData} />
       </div>
     </div>
   )

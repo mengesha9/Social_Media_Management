@@ -6,7 +6,7 @@ export const agentSettingsSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
 })
 
-export const agentBehaviorSchema = z.object({
+export const twitterAgentBehaviorSchema = z.object({
   postBehavior: behaviorEnum,
   maxPostsPerDay: z.number().min(1).max(126),
 
@@ -27,4 +27,11 @@ export const agentTwitterCredsSchema = z.object({
   username: z.string().min(1, "Username is required").max(100),
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required").max(100),
+})
+
+const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])
+
+export const linkedinAgentBehaviorSchema = z.object({
+  postBehavior: linkedinPostBehaviorEnum,
+  maxPostsPerWeek: z.number().min(1).max(7),
 })

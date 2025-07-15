@@ -1,0 +1,1 @@
+ALTER TABLE "agents"."credentials" ADD COLUMN "last_error" jsonb;

@@ -7,7 +7,7 @@ export const configLocalStorageSchema = z.object({
   password: z.string().max(150, "Password is too long"),
   email: z.union([
     z.literal(""),
-    z.string().email().min(1, "Email is required").max(150, "Email is too long"),
+    z.email("Please enter a valid email").min(1, "Email is required").max(150, "Email is too long"),
   ]),
 
   quoteBehavior: behaviorEnum,
@@ -24,9 +24,18 @@ export const configLocalStorageSchema = z.object({
 })
 
 export const configLoginSchema = z.object({
-  username: z.string().min(1, "Username is required").max(28, "Username is too long for X"),
+  username: z
+    .string()
+    .min(1, "Username is required")
+    .max(28, "Username is too long for X")
+    .refine((val) => !val.includes("@"), {
+      message: "Don't include the '@' in your username",
+    }),
   password: z.string().min(1, "Password is required").max(150, "Password is too long"),
-  email: z.string().email().min(1, "Email is required").max(150, "Email is too long"),
+  email: z
+    .email("Please enter a valid email")
+    .min(1, "Email is required")
+    .max(150, "Email is too long"),
 })
 
 export const configBehaviorSchema = z.object({

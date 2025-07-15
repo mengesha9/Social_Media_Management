@@ -1,9 +1,5 @@
 import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
-import {
-  agentClientEnum,
-  actionStatusEnum,
-  actionTypeEnum,
-} from "../shared/enums-schema"
+import { agentClientEnum, actionStatusEnum, actionTypeEnum } from "../shared/enums-schema"
 import { agentsTable } from "../sigma/sigma-schema"
 import { Action } from "./action-types"
 

@@ -1,6 +1,9 @@
 "use client"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import {
+  linkedinAgentBehaviorSchema,
+  twitterAgentBehaviorSchema,
+} from "@/schemas/analytics/agent-settings-schema"
 import {
   BotIcon,
   CheckCircleIcon,
@@ -16,35 +19,11 @@ import { memo } from "react"
 import { UseFormReturn } from "react-hook-form"
 import z from "zod"
 
-interface ActionPreviewsProps {
-  form: UseFormReturn<z.infer<typeof agentBehaviorSchema>>
-}
+type ActionPreviewsProps =
+  | { form: UseFormReturn<z.infer<typeof twitterAgentBehaviorSchema>>; client: "twitter" }
+  | { form: UseFormReturn<z.infer<typeof linkedinAgentBehaviorSchema>>; client: "linkedin" }
 
-export default function ActionPreviews({ form }: ActionPreviewsProps) {
-  const [
-    postsPerDay,
-    repliesPerDay,
-    repostsPerDay,
-    likesPerDay,
-    quotesPerDay,
-    postBehavior,
-    replyBehavior,
-    repostBehavior,
-    likeBehavior,
-    quoteBehavior,
-  ] = form.watch([
-    "maxPostsPerDay",
-    "maxRepliesPerDay",
-    "maxRepostsPerDay",
-    "maxLikesPerDay",
-    "maxQuotesPerDay",
-    "postBehavior",
-    "replyBehavior",
-    "repostBehavior",
-    "likeBehavior",
-    "quoteBehavior",
-  ])
-
+export default function ActionPreviews({ form, client }: ActionPreviewsProps) {
   return (
     <div className="h-fit">
       <div className="bg-background-elevated mx-auto w-fit rounded-md border p-4">
@@ -59,7 +38,7 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
                     <TooltipTrigger>
                       <InfoIcon className="size-3.5" />
                     </TooltipTrigger>
-                    <TooltipContent>
+                    <TooltipContent variant="outline">
                       <p>The number of times your agent will perform this action per week.</p>
                     </TooltipContent>
                   </Tooltip>
@@ -72,7 +51,7 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
                     <TooltipTrigger>
                       <InfoIcon className="size-3.5" />
                     </TooltipTrigger>
-                    <TooltipContent>
+                    <TooltipContent variant="outline">
                       <p>Roughly how often your agent will perform this action.</p>
                     </TooltipContent>
                   </Tooltip>
@@ -82,31 +61,7 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
             </tr>
           </thead>
           <tbody>
-            <ActionPreviewItem
-              icon={<MessageSquarePlusIcon className="size-4.5" />}
-              value={postsPerDay}
-              behavior={postBehavior}
-            />
-            <ActionPreviewItem
-              icon={<MessagesSquareIcon className="size-4.5" />}
-              value={repliesPerDay}
-              behavior={replyBehavior}
-            />
-            <ActionPreviewItem
-              icon={<RepeatIcon className="size-4.5" />}
-              value={repostsPerDay}
-              behavior={repostBehavior}
-            />
-            <ActionPreviewItem
-              icon={<HeartIcon className="size-4.5" />}
-              value={likesPerDay}
-              behavior={likeBehavior}
-            />
-            <ActionPreviewItem
-              icon={<MessageSquareQuoteIcon className="size-4.5" />}
-              value={quotesPerDay}
-              behavior={quoteBehavior}
-            />
+            <WatchItems client={client} form={form as any} />
           </tbody>
         </table>
       </div>
@@ -114,11 +69,81 @@ export default function ActionPreviews({ form }: ActionPreviewsProps) {
   )
 }
 
+type WatchItemsProps =
+  | { form: UseFormReturn<z.infer<typeof twitterAgentBehaviorSchema>>; client: "twitter" }
+  | { form: UseFormReturn<z.infer<typeof linkedinAgentBehaviorSchema>>; client: "linkedin" }
+
+const WatchItems = ({ client, form }: WatchItemsProps) => {
+  if (client === "twitter") {
+    const [
+      postsPerDay,
+      repliesPerDay,
+      repostsPerDay,
+      likesPerDay,
+      quotesPerDay,
+      postBehavior,
+      replyBehavior,
+      repostBehavior,
+      likeBehavior,
+      quoteBehavior,
+    ] = form.watch([
+      "maxPostsPerDay",
+      "maxRepliesPerDay",
+      "maxRepostsPerDay",
+      "maxLikesPerDay",
+      "maxQuotesPerDay",
+      "postBehavior",
+      "replyBehavior",
+      "repostBehavior",
+      "likeBehavior",
+      "quoteBehavior",
+    ])
+    return (
+      <>
+        <ActionPreviewItem
+          icon={<MessageSquarePlusIcon className="size-4.5" />}
+          value={postsPerDay}
+          behavior={postBehavior}
+        />
+        <ActionPreviewItem
+          icon={<MessagesSquareIcon className="size-4.5" />}
+          value={repliesPerDay}
+          behavior={replyBehavior}
+        />
+        <ActionPreviewItem
+          icon={<RepeatIcon className="size-4.5" />}
+          value={repostsPerDay}
+          behavior={repostBehavior}
+        />
+        <ActionPreviewItem
+          icon={<HeartIcon className="size-4.5" />}
+          value={likesPerDay}
+          behavior={likeBehavior}
+        />
+        <ActionPreviewItem
+          icon={<MessageSquareQuoteIcon className="size-4.5" />}
+          value={quotesPerDay}
+          behavior={quoteBehavior}
+        />
+      </>
+    )
+  }
+  if (client === "linkedin") {
+    const [postsPerWeek, postBehavior] = form.watch(["maxPostsPerWeek", "postBehavior"])
+    return (
+      <ActionPreviewItem
+        icon={<MessageSquarePlusIcon className="size-4.5" />}
+        value={postsPerWeek}
+        behavior={postBehavior}
+      />
+    )
+  }
+}
+
 interface ActionPreviewItemProps {
   icon: React.ReactNode
-
   value: number
-  behavior: "auto" | "approval" | "disabled"
+  behavior: "auto" | "approval" | "disabled" | "draft"
 }
 
 const getFrequencyEstimate = (value: number) => {
@@ -159,7 +184,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
             <TooltipTrigger>
               <BotIcon className="text-foreground size-4" />
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent variant="outline">
               <p>Auto mode - Agent acts independently</p>
             </TooltipContent>
           </Tooltip>
@@ -169,7 +194,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
             <TooltipTrigger>
               <CheckCircleIcon className="text-foreground size-4" />
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent variant="outline">
               <p>Approval mode - Requires your approval</p>
             </TooltipContent>
           </Tooltip>
@@ -179,7 +204,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
             <TooltipTrigger>
               <XSquareIcon className="text-muted-foreground size-4" />
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent variant="outline">
               <p>Disabled - This action is turned off</p>
             </TooltipContent>
           </Tooltip>

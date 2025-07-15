@@ -1,0 +1,198 @@
+import { PasswordInput } from "@/components/custom/password-input"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { updateTwitterCredentials } from "@/mutations/credentials/updateTwitterCredentials"
+import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { credentialsTable, InferSelectModel } from "@squib/db"
+import { InfoIcon, LockIcon, PencilIcon } from "lucide-react"
+import React, { useState } from "react"
+import { useForm } from "react-hook-form"
+import z from "zod"
+
+interface TwitterAccountDialogProps {
+  updateCredentials: React.Dispatch<
+    React.SetStateAction<InferSelectModel<typeof credentialsTable>[]>
+  >
+  isOpen: boolean
+  setIsOpen: React.Dispatch<React.SetStateAction<boolean>>
+  existingCredentials: InferSelectModel<typeof credentialsTable>[]
+}
+
+export default function AddTwitterAccountDialog({
+  updateCredentials,
+  existingCredentials,
+  isOpen,
+  setIsOpen,
+}: TwitterAccountDialogProps) {
+  const form = useForm<z.infer<typeof configLoginSchema>>({
+    resolver: zodResolver(configLoginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+      email: "",
+    },
+  })
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (values: z.infer<typeof configLoginSchema>) => {
+    setIsLoading(true)
+    setError(null)
+
+    const foundExistingCredentials = existingCredentials.find(
+      (cred) =>
+        cred.data.client === "twitter" &&
+        cred.data.username.toLowerCase() === values.username.toLowerCase(),
+    )
+
+    if (foundExistingCredentials) {
+      setError("You already have added a X account with this username")
+      setIsLoading(false)
+      return
+    }
+
+    const { data, error } = await updateTwitterCredentials(values)
+    if (error || !data) {
+      console.error("[AddTwitterAccountDialog] Failed to add Twitter account", error)
+      switch (error) {
+        case "ACCOUNT_BLOCKED":
+          setError("This account is blocked. Please try again later.")
+          break
+        case "WRONG_PASSWORD":
+          setError("Those credentials seem to be incorrect. Please try again.")
+          break
+        case "PASSKEY_VERIFICATION_ON":
+          setError(
+            "Your account has passkey verification enabled. Persona by Squib does not support this.",
+          )
+          break
+        case "ACCOUNT_NOT_FOUND":
+          setError("This account does not exist. Please try again.")
+          break
+        default:
+          toast({
+            title: "Error",
+            description: "Failed to add Twitter account",
+            variant: "destructive",
+          })
+      }
+    } else {
+      toast({
+        title: "Success",
+        description: "Twitter account added",
+      })
+      setIsOpen(false)
+      form.reset(values)
+      updateCredentials((prev) => [...prev, data])
+    }
+    setIsLoading(false)
+  }
+
+  return (
+    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Add Twitter account</AlertDialogTitle>
+          <AlertDialogDescription></AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex flex-col items-center justify-center gap-4 p-4">
+          <div className="bg-muted/50 text-muted-foreground rounded-md border p-3">
+            <LockIcon className="size-8" />
+          </div>
+          <div className="space-y-2 text-center">
+            <h4 className="text-lg font-medium">Security. Always.</h4>
+            <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
+              Your credentials are encrypted using industry-standard AES-256 encryption before being
+              stored. We never store your password in plain text, and all data transmission occurs
+              over secure HTTPS connections.
+            </p>
+          </div>
+        </div>
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="bg-background-elevated flex flex-col gap-2 rounded-lg border px-4 py-3"
+            id="add-twitter-account-form"
+          >
+            <FormField
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Username</FormLabel>
+                  <FormControl>
+                    <Input className="bg-background-secondary" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input className="bg-background-secondary" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <PasswordInput className="bg-background-secondary" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+        {error && (
+          <div className="bg-destructive-background text-destructive-foreground border-destructive-border flex items-center gap-2 rounded-lg border p-3 text-sm">
+            <InfoIcon className="h-5 w-5 flex-shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel asChild>
+            <Button disabled={isLoading} variant="ghost">
+              Cancel
+            </Button>
+          </AlertDialogCancel>
+          <Button loading={isLoading} type="submit" form="add-twitter-account-form">
+            Save
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

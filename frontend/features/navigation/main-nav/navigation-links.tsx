@@ -1,10 +1,6 @@
 "use client"
 
-import {
-  ADDITIONAL_NAV_LINKS,
-  MAIN_NAV_LINKS,
-  NavLink,
-} from "@/constants/navigation"
+import { ADDITIONAL_NAV_LINKS, MAIN_NAV_LINKS, NavLink } from "@/constants/navigation"
 import { cn } from "@/utils/ui/utils"
 import { ChevronDown, ChevronUp, ExternalLinkIcon } from "lucide-react"
 import Link from "next/link"
@@ -14,22 +10,12 @@ import { useState } from "react"
 /**
  * NavigationLinks component that renders a section of navigation links
  */
-export default function NavigationLinks({
-  section,
-  isAuthorized,
-}: {
-  section: "main" | "additional"
-  isAuthorized: boolean
-}) {
+export default function NavigationLinks({ section }: { section: "main" | "additional" }) {
   const links = section === "main" ? MAIN_NAV_LINKS : ADDITIONAL_NAV_LINKS
 
   return (
     <div className="flex flex-col gap-2">
       {links.map((link, index) => {
-        if (!isAuthorized && link.authorized) {
-          return null
-        }
-
         return <NavigationLink key={index} link={link} />
       })}
     </div>
@@ -66,8 +52,7 @@ export function NavigationLink({
 
   // Determine if this item should be active
   const isDropdownParentActive =
-    link.dropdown &&
-    link.dropdown.some((item) => item.href?.split("?")[0] === path)
+    link.dropdown && link.dropdown.some((item) => item.href?.split("?")[0] === path)
 
   // Prioritize the explicitly provided isActive prop
   const isItemActive =
@@ -83,11 +68,11 @@ export function NavigationLink({
       "group text-md flex cursor-pointer flex-row items-center bg-card justify-between rounded-md text-foreground border border-transparent p-2 transition-colors duration-200 ease-in-out hover:border-border-hover hover:bg-accent",
       isItemActive &&
         "border-border-hover bg-accent dark:bg-background-elevated font-medium text-foreground",
-      className
+      className,
     ),
     dangerous: cn(
       "group text-md flex cursor-pointer flex-row items-center justify-between rounded-md border border-transparent bg-background p-2 text-red-500 transition-colors duration-200 ease-in-out hover:border-red-100 hover:bg-red-100 hover:text-red-600",
-      className
+      className,
     ),
   }
 
@@ -95,7 +80,7 @@ export function NavigationLink({
   const iconClasses = cn(
     "stroke-[1.8] group-hover:stroke-[2]",
     iconSize === "default" && "h-5 w-5",
-    iconSize === "sm" && "h-4 w-4"
+    iconSize === "sm" && "h-4 w-4",
   )
 
   // Interactive link - either dropdown or with onClick handler
@@ -115,14 +100,12 @@ export function NavigationLink({
             navigationLinkClasses[variant],
             "justify-start gap-3",
             reverse && "flex-row-reverse justify-between text-sm",
-            className
+            className,
           )}
           type="button"
         >
           <link.icon className={iconClasses} />
-          <span className="text-md font-normal group-hover:font-medium">
-            {link.label}
-          </span>
+          <span className="text-md font-normal group-hover:font-medium">{link.label}</span>
           {link.dropdown &&
             (isDropdownOpen ? (
               <ChevronUp className="ml-auto h-4 w-4" />
@@ -146,8 +129,7 @@ export function NavigationLink({
               const currentTab = searchParams?.get("tab")
 
               // Item is active if path matches and tab parameter matches
-              const isDropdownActive =
-                path === dropdownPath && dropdownTab === currentTab
+              const isDropdownActive = path === dropdownPath && dropdownTab === currentTab
 
               return dropdown.href ? (
                 <NavigationLink
@@ -177,13 +159,11 @@ export function NavigationLink({
         <div
           className={cn(
             "flex flex-1 flex-row items-center gap-3",
-            reverse && "flex-row-reverse justify-between"
+            reverse && "flex-row-reverse justify-between",
           )}
         >
           <link.icon className={iconClasses} />
-          <span className="text-md font-normal group-hover:font-medium">
-            {link.label}
-          </span>
+          <span className="text-md font-normal group-hover:font-medium">{link.label}</span>
         </div>
         {link.blank && <ExternalLinkIcon className="h-4 w-4" />}
       </Link>

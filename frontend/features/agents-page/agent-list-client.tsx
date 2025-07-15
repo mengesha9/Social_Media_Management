@@ -6,6 +6,7 @@ import fuzzysort from "fuzzysort"
 import { InfoIcon } from "lucide-react"
 import React, { useState, useEffect } from "react"
 import AgentCard from "../agent/agent-card/agent-card"
+import { AgentInfo } from "@/types/agent"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { toast } from "@/utils/toast"
@@ -84,7 +85,13 @@ export default function AgentListClient({ user }: { user: UserInfo<{ withAgents:
             </p>
           </div>
         ) : (
-          filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} user={user} />)
+          filteredAgents.map((agent) => (
+            <AgentCard
+              key={agent.id}
+              agent={agent as AgentInfo<{ withCredentials: true }>}
+              user={user}
+            />
+          ))
         )}
       </div>
     </div>

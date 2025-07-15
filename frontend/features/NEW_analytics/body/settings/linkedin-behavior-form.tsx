@@ -1,4 +1,4 @@
-import { agentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import React from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import z from "zod"
@@ -21,41 +21,29 @@ import {
   BotIcon,
   CheckCircleIcon,
   ChevronDownIcon,
-  HeartIcon,
   MessageSquarePlusIcon,
-  MessageSquareQuoteIcon,
-  MessagesSquareIcon,
-  RepeatIcon,
   XSquareIcon,
 } from "lucide-react"
 import ActionPreviews from "./action-preview"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
-import updateAgentBehavior from "@/mutations/agent/settings/updateAgentBehavior"
+import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
 import { toast } from "@/utils/toast"
-import { TwitterAgentSettings } from "@squib/db"
+import { LinkedinAgentSettings } from "@squib/db"
 
-export const AgentBehaviorForm = () => {
+export const LinkedInAgentBehaviorForm = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
-  const settings = agentData.settings?.settings as TwitterAgentSettings
-  const form = useForm<z.infer<typeof agentBehaviorSchema>>({
+  const settings = agentData.settings?.settings as LinkedinAgentSettings
+  const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
-      maxPostsPerDay: settings.maxPostsPerWeek,
-      replyBehavior: settings.replyBehavior,
-      maxRepliesPerDay: settings.maxRepliesPerWeek,
-      repostBehavior: settings.repostBehavior,
-      maxRepostsPerDay: settings.maxRepostsPerWeek,
-      likeBehavior: settings.likeBehavior,
-      maxLikesPerDay: settings.maxLikesPerWeek,
-      quoteBehavior: settings.quoteBehavior,
-      maxQuotesPerDay: settings.maxQuotesPerWeek,
+      maxPostsPerWeek: settings.maxPostsPerWeek,
     },
   })
 
-  const onSubmit = async (values: z.infer<typeof agentBehaviorSchema>) => {
-    const { error } = await updateAgentBehavior(agentData.id, values)
+  const onSubmit = async (values: z.infer<typeof linkedinAgentBehaviorSchema>) => {
+    const { error } = await updateLinkedinAgentBehavior(agentData.id, values)
     if (error) {
       toast({
         title: "Error",
@@ -72,17 +60,9 @@ export const AgentBehaviorForm = () => {
         settings: {
           ...prev.settings!,
           settings: {
-            ...prev.settings!.settings,
+            ...(prev.settings!.settings as LinkedinAgentSettings),
             postBehavior: values.postBehavior,
-            maxPostsPerWeek: values.maxPostsPerDay,
-            replyBehavior: values.replyBehavior,
-            maxRepliesPerWeek: values.maxRepliesPerDay,
-            repostBehavior: values.repostBehavior,
-            maxRepostsPerWeek: values.maxRepostsPerDay,
-            likeBehavior: values.likeBehavior,
-            maxLikesPerWeek: values.maxLikesPerDay,
-            quoteBehavior: values.quoteBehavior,
-            maxQuotesPerWeek: values.maxQuotesPerDay,
+            maxPostsPerWeek: values.maxPostsPerWeek,
           },
         },
       }))
@@ -94,11 +74,15 @@ export const AgentBehaviorForm = () => {
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid grid-cols-3 gap-12">
-          <Accordion type="multiple" className="col-span-2 flex h-fit flex-col">
+          <Accordion
+            type="multiple"
+            defaultValue={["postBehavior"]}
+            className="col-span-2 flex h-fit flex-col"
+          >
             <AgentSettingsItem
               form={form}
               name="postBehavior"
-              sliderName="maxPostsPerDay"
+              sliderName="maxPostsPerWeek"
               sliderLabel="posts"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">
@@ -107,59 +91,8 @@ export const AgentBehaviorForm = () => {
                 </span>
               }
             />
-
-            <AgentSettingsItem
-              form={form}
-              name="replyBehavior"
-              sliderName="maxRepliesPerDay"
-              sliderLabel="replies"
-              label={
-                <span className="flex items-center gap-1.5 text-lg font-medium">
-                  <MessagesSquareIcon className="size-5" />
-                  Replies
-                </span>
-              }
-            />
-
-            <AgentSettingsItem
-              form={form}
-              name="repostBehavior"
-              sliderName="maxRepostsPerDay"
-              sliderLabel="reposts"
-              label={
-                <span className="flex items-center gap-1.5 text-lg font-medium">
-                  <RepeatIcon className="size-5" />
-                  Reposts
-                </span>
-              }
-            />
-
-            <AgentSettingsItem
-              form={form}
-              name="likeBehavior"
-              sliderName="maxLikesPerDay"
-              sliderLabel="likes"
-              label={
-                <span className="flex items-center gap-1.5 text-lg font-medium">
-                  <HeartIcon className="size-5" />
-                  Likes
-                </span>
-              }
-            />
-            <AgentSettingsItem
-              form={form}
-              name="quoteBehavior"
-              sliderName="maxQuotesPerDay"
-              sliderLabel="quotes"
-              label={
-                <span className="flex items-center gap-1.5 text-lg font-medium">
-                  <MessageSquareQuoteIcon className="size-5" />
-                  Quotes
-                </span>
-              }
-            />
           </Accordion>
-          <ActionPreviews form={form} />
+          <ActionPreviews form={form} client="linkedin" />
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -184,9 +117,9 @@ export const AgentBehaviorForm = () => {
 }
 
 interface AgentSettingsItemProps {
-  form: UseFormReturn<z.infer<typeof agentBehaviorSchema>>
-  name: keyof z.infer<typeof agentBehaviorSchema>
-  sliderName: keyof z.infer<typeof agentBehaviorSchema>
+  form: UseFormReturn<z.infer<typeof linkedinAgentBehaviorSchema>>
+  name: keyof z.infer<typeof linkedinAgentBehaviorSchema>
+  sliderName: keyof z.infer<typeof linkedinAgentBehaviorSchema>
   label: React.ReactNode
   sliderLabel: string
 }
@@ -268,7 +201,7 @@ const AgentSettingsItem = ({
                 <FormControl>
                   <Slider
                     min={1}
-                    max={126}
+                    max={7}
                     step={1}
                     displayBoundaries
                     previewValues

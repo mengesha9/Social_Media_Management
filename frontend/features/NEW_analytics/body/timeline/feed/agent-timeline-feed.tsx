@@ -1,8 +1,10 @@
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import React from "react"
-import FeedItem from "./feed-item"
+import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
+import FeedItemLinkedin from "./feed-item-linkedin"
+import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading } = useAgentAnalytics()
@@ -29,9 +31,27 @@ const ActionList = () => {
   const { actions } = useAgentAnalytics()
   return (
     <div className="flex flex-col gap-4">
-      {actions.map((action) => (
-        <FeedItem key={action.id} action={action} />
-      ))}
+      {actions.map((action) =>
+        action.client === "twitter" ? (
+          <FeedItem
+            key={action.id}
+            action={
+              action as InferSelectModel<typeof actionsTable> & {
+                data: TwitterActionData
+              }
+            }
+          />
+        ) : (
+          <FeedItemLinkedin
+            key={action.id}
+            action={
+              action as InferSelectModel<typeof actionsTable> & {
+                data: LinkedInActionData
+              }
+            }
+          />
+        ),
+      )}
     </div>
   )
 }

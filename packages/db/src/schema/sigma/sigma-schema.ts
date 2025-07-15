@@ -13,7 +13,7 @@ import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
 import { actionsTable } from "../actions/action-schema"
 import { relations } from "drizzle-orm"
-import { AgentUserLog } from "./sigma-types"
+import { AgentUserLog, CredentialsError } from "./sigma-types"
 import {
   agentClientEnum,
   memoryTypeEnum,
@@ -197,6 +197,7 @@ export const credentialsTable = agentSchema.table("credentials", {
   }),
   client: agentClientEnum("client").notNull(),
   data: jsonb("data").$type<AgentCredentials>().notNull(),
+  lastError: jsonb("last_error").$type<CredentialsError>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })

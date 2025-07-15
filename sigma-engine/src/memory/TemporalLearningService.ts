@@ -1,13 +1,42 @@
 import { MemoryAdapter } from "./MemoryAdapter"
 import { TemporalDecayEngine, FeedbackLearningEngine } from "./temporal"
+import { MemoryClusteringService } from "./clustering"
+import { CharacterEvolutionService } from "./character-evolution"
+import { ContextWeightingService } from "./context-weighting"
 import { CONFIG } from "../config"
 import logger from "@squib/logger"
 import { Memory } from "./types"
+import callLLM from "@squib/llm"
+import { z } from "zod"
+import { ANTHROPIC_KEY } from "../index"
+
+const feedbackAnalysisSchema = z.object({
+  sentiment: z.enum(["positive", "negative", "neutral"]),
+  confidence: z.number().min(0).max(1),
+  specificIssues: z.array(z.string()).optional(),
+  suggestions: z.array(z.string()).optional(),
+  severity: z.enum(["low", "medium", "high"]).optional(),
+  category: z
+    .enum([
+      "content_quality",
+      "style_tone",
+      "appropriateness",
+      "relevance",
+      "timing",
+      "format",
+      "other",
+    ])
+    .optional(),
+  reasoning: z.string(),
+})
 
 export class TemporalLearningService {
   private memoryAdapter: MemoryAdapter
   private temporalEngine: TemporalDecayEngine
   private feedbackEngine: FeedbackLearningEngine
+  private clusteringService: MemoryClusteringService
+  private evolutionService: CharacterEvolutionService
+  private contextWeightingService: ContextWeightingService
   private maintenanceInterval: NodeJS.Timeout | null = null
   private isRunning: boolean = false
 
@@ -24,6 +53,14 @@ export class TemporalLearningService {
     })
 
     this.feedbackEngine = new FeedbackLearningEngine()
+
+    // Initialize new services
+    this.clusteringService = new MemoryClusteringService(this.memoryAdapter)
+    this.evolutionService = new CharacterEvolutionService(
+      this.memoryAdapter,
+      this.clusteringService,
+    )
+    this.contextWeightingService = new ContextWeightingService(this.memoryAdapter)
   }
 
   /**
@@ -217,6 +254,7 @@ export class TemporalLearningService {
       score?: number // -1 to 1
       feedbackText?: string
       userId?: string
+      characterId?: string // Added for character evolution
     },
   ): Promise<void> {
     try {
@@ -230,6 +268,7 @@ export class TemporalLearningService {
       let feedbackScore = 0
       let feedbackType: "helpful" | "irrelevant" | "excellent" | "inaccurate" | "outdated" =
         "helpful"
+      let sentimentAnalysis: Awaited<ReturnType<typeof this.analyzeFeedbackSentiment>> | undefined
 
       switch (feedback.type) {
         case "approval":
@@ -246,12 +285,29 @@ export class TemporalLearningService {
 
         case "user_feedback":
           if (feedback.feedbackText) {
-            const sentiment = this.analyzeFeedbackSentiment(feedback.feedbackText)
-            importanceAdjustment = CONFIG.actionFeedback.feedbackImpact[sentiment]
+            sentimentAnalysis = await this.analyzeFeedbackSentiment(feedback.feedbackText, memory)
+            importanceAdjustment = CONFIG.actionFeedback.feedbackImpact[sentimentAnalysis.sentiment]
             feedbackScore =
               feedback.score ||
-              (sentiment === "positive" ? 0.5 : sentiment === "negative" ? -0.5 : 0)
-            feedbackType = this.mapSentimentToFeedbackType(sentiment)
+              (sentimentAnalysis.sentiment === "positive"
+                ? 0.5
+                : sentimentAnalysis.sentiment === "negative"
+                  ? -0.5
+                  : 0)
+            feedbackType = this.mapSentimentToFeedbackType(sentimentAnalysis.sentiment)
+
+            // Apply confidence-based adjustment - lower confidence reduces impact
+            importanceAdjustment *= sentimentAnalysis.confidence
+
+            // Apply severity-based adjustment for negative feedback
+            if (sentimentAnalysis.sentiment === "negative" && sentimentAnalysis.severity) {
+              const severityMultiplier = {
+                low: 0.7,
+                medium: 1.0,
+                high: 1.3,
+              }[sentimentAnalysis.severity]
+              importanceAdjustment *= severityMultiplier
+            }
           }
           break
       }
@@ -262,17 +318,47 @@ export class TemporalLearningService {
         Math.min(5.0, memory.importance + importanceAdjustment),
       )
 
+      // Create feedback object
+      const feedbackObj = {
+        score: feedbackScore,
+        type: feedbackType,
+        reason: feedback.feedbackText || `${feedback.type} feedback`,
+        userId: feedback.userId,
+        timestamp: new Date(),
+        // Store additional analysis if available
+        ...(feedback.type === "user_feedback" &&
+          feedback.feedbackText &&
+          typeof sentimentAnalysis !== "undefined" && {
+            analysis: {
+              sentiment: sentimentAnalysis.sentiment,
+              confidence: sentimentAnalysis.confidence,
+              specificIssues: sentimentAnalysis.specificIssues,
+              suggestions: sentimentAnalysis.suggestions,
+              severity: sentimentAnalysis.severity,
+              category: sentimentAnalysis.category,
+              reasoning: sentimentAnalysis.reasoning,
+            },
+          }),
+      }
+
       // Update memory with feedback
       await this.memoryAdapter.updateMemory(memoryId, agentId, {
         importance: newImportance,
-        feedback: {
-          score: feedbackScore,
-          type: feedbackType,
-          reason: feedback.feedbackText || `${feedback.type} feedback`,
-          userId: feedback.userId,
-          timestamp: new Date(),
-        },
+        feedback: feedbackObj,
       })
+
+      // NEW: Process feedback for clustering
+      await this.clusteringService.processMemoryForClustering(memory, feedbackObj)
+
+      // NEW: Process feedback for character evolution if characterId is provided
+      if (feedback.characterId) {
+        await this.evolutionService.processFeedbackForEvolution(
+          memory,
+          feedbackObj,
+          agentId,
+          feedback.characterId,
+        )
+      }
 
       logger.info(`Processed ${feedback.type} feedback for memory ${memoryId}`, {
         oldImportance: memory.importance,
@@ -287,9 +373,125 @@ export class TemporalLearningService {
   }
 
   /**
-   * Analyze feedback text sentiment
+   * Analyze feedback text sentiment using LLM
    */
-  private analyzeFeedbackSentiment(feedbackText: string): "positive" | "negative" | "neutral" {
+  private async analyzeFeedbackSentiment(
+    feedbackText: string,
+    memory?: Memory,
+  ): Promise<{
+    sentiment: "positive" | "negative" | "neutral"
+    confidence: number
+    specificIssues?: string[]
+    suggestions?: string[]
+    severity?: "low" | "medium" | "high"
+    category?: string
+    reasoning: string
+  }> {
+    try {
+      // Get context from memory if available
+      const memoryContext = memory
+        ? {
+            actionType: memory.metadata?.actionType,
+            platform: memory.metadata?.platform,
+            content: memory.content.text,
+            originalContent: memory.metadata?.postContent || memory.content.metadata?.postContent,
+            thought: memory.metadata?.thought,
+            selectedTopic: memory.metadata?.selectedTopic,
+            selectedAdjective: memory.metadata?.selectedAdjective,
+            characterName: memory.metadata?.characterName,
+          }
+        : null
+
+      const prompt = `You are analyzing user feedback about an AI agent's social media action. Your job is to determine the sentiment, identify specific issues, and provide actionable insights.
+
+${
+  memoryContext
+    ? `<context>
+Action Type: ${memoryContext.actionType || "unknown"}
+Platform: ${memoryContext.platform || "unknown"}
+Character: ${memoryContext.characterName || "unknown"}
+Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
+${memoryContext.thought ? `Agent's Thought Process: "${memoryContext.thought}"` : ""}
+${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
+${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+</context>`
+    : ""
+}
+
+<feedback>
+"${feedbackText}"
+</feedback>
+
+<task>
+Analyze this feedback and provide:
+1. Overall sentiment (positive, negative, neutral)
+2. Confidence level (0-1)
+3. Specific issues mentioned (if any)
+4. Constructive suggestions (if any)
+5. Severity of the feedback (low, medium, high)
+6. Category of feedback (content_quality, style_tone, appropriateness, relevance, timing, format, other)
+7. Reasoning for your analysis
+
+Consider:
+- Explicit positive/negative language
+- Constructive criticism vs destructive criticism
+- Specific actionable feedback vs general complaints
+- Context of the original action if available
+- Tone and intent of the user
+</task>`
+
+      const response = await callLLM<z.infer<typeof feedbackAnalysisSchema>>(prompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: "small", // Use small model for cost efficiency
+        maxTokens: 1000,
+        temperature: 0.3, // Lower temperature for more consistent analysis
+        zodSchema: feedbackAnalysisSchema,
+      })
+
+      if (!response) {
+        logger.warn("Failed to analyze feedback sentiment with LLM, falling back to neutral")
+        return {
+          sentiment: "neutral",
+          confidence: 0.5,
+          reasoning: "LLM analysis failed, defaulting to neutral sentiment",
+        }
+      }
+
+      logger.debug("LLM feedback analysis completed:", {
+        sentiment: response.sentiment,
+        confidence: response.confidence,
+        category: response.category,
+        specificIssues: response.specificIssues?.length || 0,
+        suggestions: response.suggestions?.length || 0,
+      })
+
+      return {
+        sentiment: response.sentiment,
+        confidence: response.confidence,
+        specificIssues: response.specificIssues,
+        suggestions: response.suggestions,
+        severity: response.severity,
+        category: response.category,
+        reasoning: response.reasoning,
+      }
+    } catch (error) {
+      logger.error("Error in LLM feedback analysis:", error)
+
+      // Fallback to simple keyword analysis if LLM fails
+      const fallbackSentiment = this.fallbackSentimentAnalysis(feedbackText)
+      return {
+        sentiment: fallbackSentiment,
+        confidence: 0.3,
+        reasoning: "LLM analysis failed, used fallback keyword analysis",
+      }
+    }
+  }
+
+  /**
+   * Fallback sentiment analysis using keywords (original method as backup)
+   */
+  private fallbackSentimentAnalysis(feedbackText: string): "positive" | "negative" | "neutral" {
     const text = feedbackText.toLowerCase()
 
     // Positive indicators
@@ -313,6 +515,10 @@ export class TemporalLearningService {
 
     // Negative indicators
     const negativeWords = [
+      "do not",
+      "avoid",
+      "don't",
+      "never",
       "bad",
       "terrible",
       "awful",
@@ -394,5 +600,176 @@ export class TemporalLearningService {
       isRunning: this.isRunning,
       config: CONFIG.memory,
     }
+  }
+
+  /**
+   * Get clustering service for external use
+   */
+  getClusteringService(): MemoryClusteringService {
+    return this.clusteringService
+  }
+
+  /**
+   * Get evolution service for external use
+   */
+  getEvolutionService(): CharacterEvolutionService {
+    return this.evolutionService
+  }
+
+  /**
+   * Get context weighting service for external use
+   */
+  getContextWeightingService(): ContextWeightingService {
+    return this.contextWeightingService
+  }
+
+  /**
+   * Get enhanced memory insights including clustering and evolution data
+   */
+  async getEnhancedMemoryInsights(agentId: string): Promise<{
+    basicInsights: any
+    clusteringInsights: any
+    evolutionInsights: any
+    recommendedActions: string[]
+  }> {
+    try {
+      // Get basic memory insights
+      const basicInsights = await this.memoryAdapter.getMemoryInsights(agentId)
+
+      // Get clustering insights
+      const clusteringInsights = await this.clusteringService.getClusterInsights(agentId)
+
+      // Get evolution insights
+      const evolutionInsights = await this.evolutionService.getEvolutionInsights(agentId)
+
+      // Generate recommended actions
+      const recommendedActions = this.generateRecommendedActions(
+        basicInsights,
+        clusteringInsights,
+        evolutionInsights,
+      )
+
+      return {
+        basicInsights,
+        clusteringInsights,
+        evolutionInsights,
+        recommendedActions,
+      }
+    } catch (error) {
+      logger.error("Failed to get enhanced memory insights:", error)
+      return {
+        basicInsights: null,
+        clusteringInsights: null,
+        evolutionInsights: null,
+        recommendedActions: ["Error retrieving insights"],
+      }
+    }
+  }
+
+  /**
+   * Get context-aware memories for content generation
+   */
+  async getContextAwareMemories(
+    agentId: string,
+    context: {
+      platform: string
+      actionType: string
+      topic?: string
+      adjective?: string
+      query?: string
+    },
+    options: {
+      limit?: number
+      includeRules?: boolean
+      includeStructuredContext?: boolean
+    } = {},
+  ): Promise<{
+    memories: Memory[]
+    applicableRules: any[]
+    structuredContext?: any
+    weightingInsights: any
+  }> {
+    try {
+      // Get context-weighted memories
+      const { memories, weightingInsights } =
+        await this.contextWeightingService.getContextWeightedMemories(agentId, context, {
+          limit: options.limit,
+        })
+
+      // Get applicable rules from clustering
+      const applicableRules = options.includeRules
+        ? await this.clusteringService.getApplicableRules(agentId, context)
+        : []
+
+      // Build structured context for LLM prompts
+      const structuredContext = options.includeStructuredContext
+        ? this.contextWeightingService.buildStructuredContext(memories, context)
+        : undefined
+
+      return {
+        memories,
+        applicableRules,
+        structuredContext,
+        weightingInsights,
+      }
+    } catch (error) {
+      logger.error("Failed to get context-aware memories:", error)
+      return {
+        memories: [],
+        applicableRules: [],
+        structuredContext: undefined,
+        weightingInsights: null,
+      }
+    }
+  }
+
+  /**
+   * Generate recommended actions based on insights
+   */
+  private generateRecommendedActions(
+    basicInsights: any,
+    clusteringInsights: any,
+    evolutionInsights: any,
+  ): string[] {
+    const actions: string[] = []
+
+    // Basic memory recommendations
+    if (basicInsights?.metrics?.totalMemories < 10) {
+      actions.push("Agent needs more interaction data to improve performance")
+    }
+
+    if (basicInsights?.metrics?.avgImportance < 0.5) {
+      actions.push("Memory importance scores are low - consider adjusting feedback thresholds")
+    }
+
+    // Clustering recommendations
+    if (clusteringInsights?.totalClusters === 0) {
+      actions.push("No memory clusters formed yet - feedback needed for pattern recognition")
+    } else if (clusteringInsights?.consistencyScore < 0.6) {
+      actions.push("Feedback patterns are inconsistent - consider providing more specific feedback")
+    }
+
+    if (clusteringInsights?.mostEffectiveRules?.length > 0) {
+      actions.push(
+        `${clusteringInsights.mostEffectiveRules.length} effective rules generated from feedback patterns`,
+      )
+    }
+
+    // Evolution recommendations
+    if (evolutionInsights?.readinessScore > 0.7) {
+      actions.push("Character evolution ready - pending changes available for approval")
+    }
+
+    if (evolutionInsights?.pendingChanges?.length > 5) {
+      actions.push(
+        "Many pending character changes - consider reviewing and approving relevant ones",
+      )
+    }
+
+    if (evolutionInsights?.totalFeedbackProcessed < 10) {
+      actions.push("More feedback needed for character evolution analysis")
+    }
+
+    return actions.length > 0 ? actions : ["System is operating normally"]
   }
 }

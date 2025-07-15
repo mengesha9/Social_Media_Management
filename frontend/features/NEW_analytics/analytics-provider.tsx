@@ -37,9 +37,13 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfoWithPreferences,
+  user: {} as UserInfo<{ withPreferences: true; withCredentials: true }>,
   setUser: (
-    user: UserInfoWithPreferences | ((prev: UserInfoWithPreferences) => UserInfoWithPreferences),
+    user:
+      | UserInfo<{ withPreferences: true; withCredentials: true }>
+      | ((
+          prev: UserInfo<{ withPreferences: true; withCredentials: true }>,
+        ) => UserInfo<{ withPreferences: true; withCredentials: true }>),
   ) => {},
   activeTab: "actions" as "actions" | "settings" | "errors",
   setActiveTab: (tab: "actions" | "settings" | "errors") => {},
@@ -85,7 +89,7 @@ export default function AnalyticsProvider({
   agentInfo,
 }: {
   children: React.ReactNode
-  userInfo: UserInfo<{ withPreferences: true }>
+  userInfo: UserInfo<{ withPreferences: true; withCredentials: true }>
   agentInfo: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
@@ -103,7 +107,8 @@ export default function AnalyticsProvider({
     startDate: undefined,
     endDate: undefined,
   })
-  const [user, setUser] = useState<UserInfo<{ withPreferences: true }>>(userInfo)
+  const [user, setUser] =
+    useState<UserInfo<{ withPreferences: true; withCredentials: true }>>(userInfo)
   const [actionData, setActionData] = useState<ActionOverviewData>({
     totalCount: undefined,
     countWithFilters: undefined,

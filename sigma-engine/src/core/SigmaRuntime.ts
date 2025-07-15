@@ -111,8 +111,7 @@ export class SigmaRuntime {
           break
         case "linkedin":
           const linkedinClient = this.platformClient as LinkedInClient
-          // TODO: Implement LinkedIn approval flow like how twitter is
-          // await linkedinClient.approveAction(action)
+          await linkedinClient.approveAction(action)
           break
         default:
           throw new Error(`Unsupported action type: ${action.type}`)
@@ -398,7 +397,7 @@ export class SigmaRuntime {
         client = twitterClient
         break
       case "linkedin":
-        const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent)
+        const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent, this)
         client = linkedinClient
         break
       default:

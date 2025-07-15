@@ -25,7 +25,13 @@ import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
-export default function AgentCard({ agent, user }: { agent: AgentInfo; user: UserInfo }) {
+export default function AgentCard({
+  agent,
+  user,
+}: {
+  agent: AgentInfo<{ withCredentials: true }>
+  user: UserInfo
+}) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
 
@@ -49,11 +55,8 @@ export default function AgentCard({ agent, user }: { agent: AgentInfo; user: Use
       title: "Agent deleted",
       description: "Agent deleted successfully",
     })
-    // handleUserChangedAgentList()
-    // TODO: handle this
-    setTimeout(() => {
-      router.refresh()
-    }, 1000)
+
+    window.location.reload()
   }
 
   if (!agentStatus) {
@@ -115,7 +118,7 @@ export default function AgentCard({ agent, user }: { agent: AgentInfo; user: Use
         >
           Manage <ChartBarIcon className="h-4 w-4" />
         </Link>
-        <StartStopButton agentId={agent.id} />
+        <StartStopButton agent={agent} />
       </div>
     </div>
   )

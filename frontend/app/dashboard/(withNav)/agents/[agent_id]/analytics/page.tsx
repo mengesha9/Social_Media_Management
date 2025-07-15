@@ -10,7 +10,7 @@ import React from "react"
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
   const [user, agentData] = await Promise.all([
-    getUserInfo({ withPreferences: true, withAgents: true }),
+    getUserInfo({ withPreferences: true, withCredentials: true }),
     getAgentInfo(agentId, { withSettings: true, withCredentials: true, withLogs: true }),
   ])
   if (user.error || !user.data) {

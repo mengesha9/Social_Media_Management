@@ -1,5 +1,5 @@
 import { MessageExample } from "../../types/agent"
-import { pgTable, text, uuid, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, text, uuid, jsonb, AnyPgColumn } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 
 export const charactersTable = pgTable("characters", {
@@ -19,6 +19,10 @@ export const charactersTable = pgTable("characters", {
   postExamples: text("post_examples").array().notNull().default([]),
   topics: text("topics").array().notNull().default([]),
   messageExamples: jsonb("message_examples").$type<MessageExample[][]>().default([]).notNull(),
+  previousId: uuid("previous_id").references((): AnyPgColumn => charactersTable.id, {
+    onDelete: "set null",
+  }),
+  feedbackApplied: text("feedback_applied").array().notNull().default([]),
   style: jsonb("style")
     .$type<{
       all: string[]

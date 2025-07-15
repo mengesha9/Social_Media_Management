@@ -7,10 +7,18 @@ import {
   SearchOptions,
 } from "../PlatformClient"
 import logger from "@squib/logger"
-import { LinkedInCredentials, LinkedinAgentSettings } from "@squib/db"
+import {
+  LinkedInCredentials,
+  LinkedinAgentSettings,
+  actionsTable,
+  db,
+  eq,
+  InferSelectModel,
+} from "@squib/db"
 import { decryptToken } from "@squib/encryption"
 import { LinkedInPostClient } from "./post"
 import { FullLinkedinAgent } from "../../types/agent"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
 
 export class LinkedInClient extends PlatformClient {
   private tokenExpirationCheck: NodeJS.Timeout | null = null
@@ -21,12 +29,12 @@ export class LinkedInClient extends PlatformClient {
   private personUrn: string = ""
   private postClient: LinkedInPostClient
 
-  constructor(agentData: FullLinkedinAgent) {
+  constructor(agentData: FullLinkedinAgent, runtime?: SigmaRuntime) {
     super()
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
-    this.postClient = new LinkedInPostClient(agentData)
+    this.postClient = new LinkedInPostClient(agentData, runtime!)
   }
 
   async authenticate(): Promise<boolean> {
@@ -35,9 +43,7 @@ export class LinkedInClient extends PlatformClient {
 
       const creds = this.credentials as LinkedInCredentials
       if (!creds.accessToken || !creds.expiresAt) {
-        logger.error(
-          "Missing required LinkedIn credentials (accessToken or expiresAt)"
-        )
+        logger.error("Missing required LinkedIn credentials (accessToken or expiresAt)")
         return false
       }
 
@@ -46,9 +52,7 @@ export class LinkedInClient extends PlatformClient {
       const expiresAt = new Date(creds.expiresAt)
 
       if (now >= expiresAt) {
-        logger.error(
-          `LinkedIn access token expired at ${expiresAt.toISOString()}`
-        )
+        logger.error(`LinkedIn access token expired at ${expiresAt.toISOString()}`)
         return false
       }
 
@@ -71,9 +75,7 @@ export class LinkedInClient extends PlatformClient {
 
       if (!userResponse.ok) {
         const errorBody = await userResponse.text()
-        logger.error(
-          `Failed to get user info: ${userResponse.status} ${errorBody}`
-        )
+        logger.error(`Failed to get user info: ${userResponse.status} ${errorBody}`)
         return false
       }
 
@@ -111,10 +113,7 @@ export class LinkedInClient extends PlatformClient {
         // TODO: log to the user
         logger.warn("LinkedIn access token has expired! Agent will stop.")
         this.stop()
-      } else if (
-        expiresAt.getTime() - currentTime.getTime() <
-        24 * 60 * 60 * 1000
-      ) {
+      } else if (expiresAt.getTime() - currentTime.getTime() < 24 * 60 * 60 * 1000) {
         // TODO: log to the user
         logger.warn("LinkedIn access token will expire within 24 hours!")
       }
@@ -142,13 +141,43 @@ export class LinkedInClient extends PlatformClient {
     this.ensureAuthenticated()
     if (content) {
       // this is for actions being approved
-      return this.postClient.sendPost(content)
+      return this.postClient.sendPost(content.text)
     } else {
       const post = await this.postClient.createPost()
       if (!post) {
         throw new Error("Failed to create LinkedIn post")
       }
       return post
+    }
+  }
+
+  async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+    this.ensureAuthenticated()
+    if (action.data.client !== "linkedin" || action.client !== "linkedin") {
+      throw new Error(
+        "Action routed to incorrect client, this is LinkedIn but action isn't for LinkedIn",
+      )
+    }
+
+    const actionData = action.data as any
+    if (actionData.type === "post") {
+      const postResult = await this.postClient.sendPost(actionData.content)
+
+      // Update the action with the result
+      await db
+        .update(actionsTable)
+        .set({
+          status: "approved",
+          data: {
+            client: "linkedin",
+            type: "post",
+            content: actionData.content,
+            url: postResult.url,
+          },
+        })
+        .where(eq(actionsTable.id, action.id))
+    } else {
+      throw new Error(`Unsupported LinkedIn action type: ${actionData.type}`)
     }
   }
 
@@ -213,10 +242,7 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
-  async replyToPost(
-    postId: string,
-    content: PostContent
-  ): Promise<PlatformPost> {
+  async replyToPost(postId: string, content: PostContent): Promise<PlatformPost> {
     this.ensureAuthenticated()
 
     try {
@@ -338,14 +364,7 @@ export class LinkedInClient extends PlatformClient {
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
       this.stop()
-      logger.error(
-        `LinkedIn client is not authenticated, shutting down agent:${this.agentData.id}`
-      )
+      logger.error(`LinkedIn client is not authenticated, shutting down agent:${this.agentData.id}`)
     }
-  }
-
-  private async checkRateLimit(endpoint: string): Promise<void> {
-    // TODO: Implement rate limiting logic
-    // LinkedIn has strict rate limits, especially for posting
   }
 }

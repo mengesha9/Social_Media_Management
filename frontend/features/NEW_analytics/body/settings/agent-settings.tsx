@@ -13,18 +13,21 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { AgentBehaviorForm } from "./behavior-form"
+import { LinkedInAgentBehaviorForm } from "./linkedin-behavior-form"
 import AgentDangerZoneForm from "./danger-zone"
 import { Button } from "@/components/ui/button"
 import updateAgentName from "@/mutations/agent/settings/updateAgentName"
 import { toast } from "@/utils/toast"
+import { TwitterAgentBehaviorForm } from "./twitter-behavior-form"
 
 export default function AgentSettings() {
+  const { agentData } = useAgentAnalytics()
   return (
     <div className="flex flex-col gap-4">
       <AgentNameForm />
       <Separator />
-      <AgentBehaviorForm />
+      {agentData.client === "twitter" && <TwitterAgentBehaviorForm />}
+      {agentData.client === "linkedin" && <LinkedInAgentBehaviorForm />}
       <Separator />
       <AgentDangerZoneForm />
     </div>
@@ -61,10 +64,7 @@ export const AgentNameForm = () => {
   }
   return (
     <Form {...form}>
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
+      <form className="flex flex-col gap-2" onSubmit={form.handleSubmit(onSubmit)}>
         <FormField
           control={form.control}
           name="name"
