@@ -12,28 +12,16 @@ import ResearchFormProgress from "./research-form-progress"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SupportButton from "@/components/custom/support-button"
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 
-export default function ResearchClient({
-  user,
-}: {
-  user: UserInfoWithOnboarding
-}) {
+export default function ResearchClient({ user }: { user: UserInfoWithOnboarding }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col justify-between gap-2">
       <div className="flex flex-col gap-2">
-        <Link
-          href="/"
-          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
-        >
+        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
@@ -45,9 +33,6 @@ export default function ResearchClient({
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="flex justify-end">
-          <SupportButton className="flex-grow" />
-        </div>
         <ResearchFormProgress />
         <div className="flex gap-2">
           <SignoutButton className="flex-grow" />
@@ -79,9 +64,7 @@ export default function ResearchClient({
               </DrawerTrigger>
             </div>
             <DrawerContent className="h-full max-h-[75vh] p-5">
-              <DrawerTitle className="sr-only">
-                Research Form Navigation
-              </DrawerTitle>
+              <DrawerTitle className="sr-only">Research Form Navigation</DrawerTitle>
               <SidebarContent />
             </DrawerContent>
           </Drawer>
