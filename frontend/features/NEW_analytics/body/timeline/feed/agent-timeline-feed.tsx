@@ -10,8 +10,10 @@ export default function AgentTimelineFeed() {
   const { actions, isLoading } = useAgentAnalytics()
 
   return (
-    <div className="flex flex-grow flex-col gap-4 pt-4">
-      <ActionOverview />
+    <div className="flex flex-grow flex-col gap-4 pt-4 pb-[200vh]">
+      <div className="max-lg:hidden">
+        <ActionOverview />
+      </div>
       {isLoading ? (
         <div className="flex w-full items-center justify-center py-12">
           <Loader2Icon className="text-muted-foreground size-10 animate-spin" />

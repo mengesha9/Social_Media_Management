@@ -1,13 +1,28 @@
 "use client"
-import React, { useEffect, useRef } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
 import * as Tabs from "@radix-ui/react-tabs"
-import { AlertTriangleIcon, BrainIcon, ListIcon, LogsIcon, SettingsIcon } from "lucide-react"
+import {
+  AlertTriangleIcon,
+  BrainIcon,
+  ChevronRightIcon,
+  ListIcon,
+  Loader2Icon,
+  LogsIcon,
+  PlayIcon,
+  SettingsIcon,
+} from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
 // import AgentBrigs from "./brigs/brigs"
 import AgentTraining from "./training/agent-training"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer"
+import { Button } from "@/components/ui/button"
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import StartStopButton from "@/features/agent/start-stop-button"
+import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
@@ -38,7 +53,7 @@ export default function AnalyticsTabSelector() {
     >
       <Tabs.List
         ref={tabContainerRef}
-        className="relative flex items-center gap-2 border-b px-2 py-2"
+        className="relative flex items-center gap-2 border-b px-2 py-2 max-md:hidden"
       >
         <div
           ref={tabIndicatorRef}
@@ -85,6 +100,7 @@ export default function AnalyticsTabSelector() {
           </span>
         </Tabs.Trigger> */}
       </Tabs.List>
+      <MobileTabSelector />
       <Tabs.Content value="actions">
         <AgentTimeline />
       </Tabs.Content>
@@ -101,5 +117,97 @@ export default function AnalyticsTabSelector() {
         <AgentBrigs agentId={agentData?.id} />
       </Tabs.Content> */}
     </Tabs.Root>
+  )
+}
+
+const tabMap = {
+  actions: "Actions",
+  settings: "Settings",
+  errors: "Logs",
+}
+
+const MobileTabSelector = () => {
+  const { agentData, activeTab } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
+  const barRef = useRef<HTMLDivElement>(null)
+  const lastTop = useRef(0)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
+  useEffect(() => {
+    // when bar ref is 55px from the top of the screen, set isExpanded to true
+
+    const handleScroll = () => {
+      if (barRef.current) {
+        if (lastTop.current !== barRef.current.offsetTop) {
+          setIsExpanded(true)
+        } else {
+          setIsExpanded(false)
+        }
+        lastTop.current = barRef.current.offsetTop
+      }
+    }
+
+    document.addEventListener("scroll", handleScroll)
+
+    return () => {
+      document.removeEventListener("scroll", handleScroll)
+    }
+  }, [])
+
+  const status = agentStatus?.find((status) => status.id === agentData?.id)?.status ?? "stopped"
+
+  return (
+    <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+      <DrawerTrigger asChild>
+        <div
+          id="analytics-mobile-header"
+          ref={barRef}
+          className={`sticky top-0 left-0 z-50 flex items-center justify-between border-b py-2 transition-all duration-150 md:hidden ${
+            isExpanded
+              ? "bg-background -ml-2 w-[calc(100%+1rem)] px-4 shadow-sm"
+              : "bg-background-elevated w-full rounded-t-lg px-2 shadow-none"
+          }`}
+        >
+          <div className="flex items-center gap-1">
+            <div
+              className={`${isExpanded ? "opacity-100" : "opacity-0"} mr-1 transition-opacity duration-200`}
+            >
+              <MobileStatusBadge status={status} />
+            </div>
+            <span
+              className={`text-muted-foreground text-sm transition-all duration-200 ${isExpanded ? "opacity-100 delay-50" : "translate-y-1 opacity-0"}`}
+            >
+              {agentData?.name || "Agent"}
+            </span>
+            <div className="flex items-center gap-1">
+              <ChevronRightIcon
+                className={`${isExpanded ? "opacity-100 delay-75" : "translate-y-1 opacity-0"} size-3 transition-all duration-200`}
+              />
+              <span
+                className={`text-foreground text-sm transition-all duration-200 ${isExpanded ? "opacity-100 delay-100" : "translate-y-1 opacity-0"}`}
+              >
+                {tabMap[activeTab as keyof typeof tabMap]}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div
+              className={`${isExpanded ? "opacity-100 delay-150" : "translate-y-1 opacity-0"} transition-all duration-200`}
+            >
+              <StartStopButton agent={agentData} />
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              className={`${isExpanded ? "opacity-100 delay-200" : "translate-y-1 opacity-0"} transition-all duration-200`}
+            >
+              <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
+            </Button>
+          </div>
+        </div>
+      </DrawerTrigger>
+      <DrawerContent></DrawerContent>
+    </Drawer>
   )
 }
