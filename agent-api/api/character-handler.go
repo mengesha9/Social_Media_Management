@@ -70,6 +70,47 @@ func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request)
 	w.Write(posts)
 }
 
+func (h *CharacterHandler) GenerateImageSummary(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		UserId   string `json:"userId"`
+		ImagePath string `json:"imagePath"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if requestBody.UserId != user.ID {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	imageSummary, err := h.characterService.GenerateImageSummary(user.ID, requestBody.ImagePath)
+	if err != nil {
+		fmt.Println("Failed to generate image summary: ", err)
+		http.Error(w, "Failed to generate image summary", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(imageSummary)
+}
+
 func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Request) {
 	// get user id from auth
 	user := middleware.GetAuthUser(r)

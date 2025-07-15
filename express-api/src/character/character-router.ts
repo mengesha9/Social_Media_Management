@@ -9,12 +9,14 @@ import {
   postFeedbackDisplayTable,
   postFeedbackTable,
   usersTable,
+  imageUploadsTable,
 } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
 import generatePosts from "./NEW_generation/posts/generatePosts"
 import generateReplies from "./NEW_generation/posts/generateReplies"
 import applyFeedback from "./feedback/applyFeedback"
+import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 
 const router = Router()
 
@@ -117,6 +119,30 @@ router.post("/generate-feedback", async (req, res) => {
   applyFeedback(user, character, formValues, oldDbFeedback)
 
   return res.status(200).json({ message: "Feedback being applied" })
+})
+
+router.post("/generate-image-summary", async (req, res) => {
+  const { userId, imagePath } = req.body // values have already been validated by the frontend server
+  
+  if (!userId || !imagePath) {
+    console.error("[Express API] Missing userId or imagePath - userId:", userId, "imagePath:", imagePath)
+    return res.status(400).json({ error: "Missing userId or formValues" })
+  }
+  const { data: user, error: userError } = await getUserInfo(userId, { withOnboarding: true })
+
+  if (userError || !user) {
+    console.error(
+      `[Character Creation] Error getting user: ${userError ? userError : userId}`
+    )
+    return res.status(404).json({ error: "User not found" })
+  }
+
+  const response = await generateImageSummary(imagePath)
+  await db.update(imageUploadsTable).set({
+    ai_summary: response.imageSummary,
+  }).where(eq(imageUploadsTable.userId, userId))
+
+  return res.status(200).json({ imageSummary: response.imageSummary })
 })
 
 export default router

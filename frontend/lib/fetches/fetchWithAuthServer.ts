@@ -31,7 +31,7 @@ export const fetchWithAuthServer = async (
 
   const headers = new Headers(init?.headers || {})
   headers.set("Authorization", `Bearer ${session.access_token}`)
-
+  console.log("input", input)
   return fetch(input, {
     ...init,
     headers,
