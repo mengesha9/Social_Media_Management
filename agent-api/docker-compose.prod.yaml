@@ -103,9 +103,9 @@ services:
         reservations:
           cpus: "1"
           memory: 2G
-      # Ensure sigma-engine only runs on manager node (prod-linode-1)
+      # Ensure sigma-engine only runs on worker node (prod-linode-2)
       placement:
-        constraints: [node.role == manager]
+        constraints: [node.role == worker]
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s
