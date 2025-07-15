@@ -64,8 +64,7 @@ CREATE POLICY "Users can upload to own agent folder"
   FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'agent-create-files' AND
-    (storage.foldername(name))[1] = (select auth.uid()::text) AND
-    lower(storage.extension(name)) IN ('pdf', 'docx', 'txt', 'png', 'jpeg', 'jpg', 'webp')
+    (storage.foldername(name))[1] = (select auth.uid()::text)
     -- app is controlling file size !!! PRAY IT WORKS !!!
   );
 
@@ -91,23 +90,6 @@ DROP POLICY IF EXISTS "Users can delete their own agent files" ON storage.object
 CREATE POLICY "Users can delete their own agent files" ON storage.objects
   FOR DELETE TO authenticated
   USING (
-    bucket_id = 'agent-create-files' AND
-    (storage.foldername(name))[1] = (select auth.uid()::text)
-  );
-
--- UPDATE policy (if you really need it)
-
--- ! this is a hack to get around the fact that the policy already exists
-DROP POLICY IF EXISTS "Users can update their own agent files" ON storage.objects;
-
--- ! this is the actual policy
-CREATE POLICY "Users can update their own agent files" ON storage.objects
-  FOR UPDATE TO authenticated
-  USING (
-    bucket_id = 'agent-create-files' AND
-    (storage.foldername(name))[1] = (select auth.uid()::text)
-  )
-  WITH CHECK (
     bucket_id = 'agent-create-files' AND
     (storage.foldername(name))[1] = (select auth.uid()::text)
   );

@@ -8,12 +8,12 @@ type GenerateImageSummaryResponse = {
   error: string | null
 }
 
+const imageSummarySchema = z.object({
+  summary: z.string(),
+})
+
 export default async function generateImageSummary(imagePath: string): Promise<GenerateImageSummaryResponse> {
   try {
-    const imageSummarySchema = z.object({
-      summary: z.string(),
-    })
-
     const supabase = createClient()
 
     const { data: signedUrl, error: signedUrlError } = await supabase.storage

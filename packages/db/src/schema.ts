@@ -10,6 +10,8 @@ export * from "./schema/admin-dashboard/fireflies-relations"
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
+export * from "./schema/images/images-schema"
+
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/crm/crm-schema"
