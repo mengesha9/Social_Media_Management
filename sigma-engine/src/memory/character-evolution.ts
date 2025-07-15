@@ -1831,22 +1831,6 @@ Or respond with null if no clear character change is suggested.`
       // Fallback to simple keyword analysis for critical feedback
       const feedbackText = feedback.reason?.toLowerCase() || ""
 
-      // Extended keyword patterns for common feedback
-      if (
-        feedbackText.includes("web3") ||
-        feedbackText.includes("crypto") ||
-        feedbackText.includes("blockchain")
-      ) {
-        return {
-          property: "topics",
-          currentValue: [],
-          suggestedValue: ["web3", "cryptocurrency", "blockchain"],
-          changeType: "add",
-          confidence: 0.8,
-          reasoning: "User wants more web3/crypto content based on keyword detection",
-        }
-      }
-
       if (feedbackText.includes("hashtag") || feedbackText.includes("#")) {
         return {
           property: "style",

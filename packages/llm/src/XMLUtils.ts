@@ -164,6 +164,35 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
   // Extract array paths from schema if provided
   const arrayPaths = zodSchema ? extractArrayPaths(zodSchema) : new Set<string>()
 
+  // Check if the root schema itself is an array
+  const isRootArray = zodSchema?._def.typeName === "ZodArray"
+
+  // Function to check if a schema at a given path is an array of arrays
+  function isNestedArrayAtPath(schema: z.ZodTypeAny, targetPath: string): boolean {
+    function traverse(currentSchema: z.ZodTypeAny, currentPath: string): boolean {
+      if (currentPath === targetPath) {
+        return (
+          currentSchema._def.typeName === "ZodArray" &&
+          currentSchema._def.type?._def.typeName === "ZodArray"
+        )
+      }
+
+      if (currentSchema._def.typeName === "ZodObject") {
+        const shape = currentSchema._def.shape()
+        for (const [key, fieldSchema] of Object.entries(shape)) {
+          const fieldPath = currentPath ? `${currentPath}.${key}` : key
+          if (traverse(fieldSchema as z.ZodTypeAny, fieldPath)) {
+            return true
+          }
+        }
+      }
+
+      return false
+    }
+
+    return traverse(schema, "")
+  }
+
   // Configure the XML parser with simplified array detection
   const parser = new XMLParser({
     ignoreAttributes: true,
@@ -181,6 +210,9 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
         return true
       }
 
+      if (name === "items") {
+        return true
+      }
       return false
     },
   })
@@ -240,7 +272,24 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
             if (arrayPaths.has(currentPath) && "item" in objValue) {
               const itemValue = (objValue as any).item
               if (Array.isArray(itemValue)) {
-                processed[objKey] = processValue(itemValue, currentPath)
+                let processedArray = processValue(itemValue, currentPath)
+
+                // Check if this should be a nested array (array of arrays)
+                if (zodSchema && isNestedArrayAtPath(zodSchema, currentPath)) {
+                  processedArray = processedArray.map((item: any) => {
+                    if (
+                      typeof item === "object" &&
+                      item !== null &&
+                      !Array.isArray(item) &&
+                      "item" in item
+                    ) {
+                      return Array.isArray(item.item) ? item.item : [item.item]
+                    }
+                    return item
+                  })
+                }
+
+                processed[objKey] = processedArray
               } else {
                 processed[objKey] = processValue([itemValue], currentPath)
               }
@@ -251,7 +300,24 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
             if (keys.length === 1 && keys[0] === "item") {
               const itemValue = (objValue as any).item
               if (Array.isArray(itemValue)) {
-                processed[objKey] = processValue(itemValue, currentPath)
+                let processedArray = processValue(itemValue, currentPath)
+
+                // Check if this should be a nested array (array of arrays)
+                if (zodSchema && isNestedArrayAtPath(zodSchema, currentPath)) {
+                  processedArray = processedArray.map((item: any) => {
+                    if (
+                      typeof item === "object" &&
+                      item !== null &&
+                      !Array.isArray(item) &&
+                      "item" in item
+                    ) {
+                      return Array.isArray(item.item) ? item.item : [item.item]
+                    }
+                    return item
+                  })
+                }
+
+                processed[objKey] = processedArray
               } else {
                 // Single item, convert to array for consistency
                 processed[objKey] = processValue([itemValue], currentPath)
@@ -277,7 +343,37 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
       const rootValue = parsedXML[rootKey]
 
       if (rootKey === "root" && typeof rootValue === "object" && rootValue !== null) {
-        return processValue(rootValue, "")
+        const processed = processValue(rootValue, "")
+
+        // Handle case where root schema is an array and parsed object contains only an array
+        if (
+          isRootArray &&
+          typeof processed === "object" &&
+          processed !== null &&
+          !Array.isArray(processed)
+        ) {
+          const keys = Object.keys(processed)
+          if (keys.length === 1 && Array.isArray(processed[keys[0]])) {
+            let rootArray = processed[keys[0]]
+
+            // Handle nested array structure (array of arrays) at root level
+            if (zodSchema && zodSchema._def.type?._def.typeName === "ZodArray") {
+              rootArray = rootArray.map((item: any) => {
+                if (typeof item === "object" && item !== null && !Array.isArray(item)) {
+                  const itemKeys = Object.keys(item)
+                  if (itemKeys.length === 1 && itemKeys[0] === "item" && Array.isArray(item.item)) {
+                    return item.item
+                  }
+                }
+                return item
+              })
+            }
+
+            return rootArray
+          }
+        }
+
+        return processed
       }
     }
 
