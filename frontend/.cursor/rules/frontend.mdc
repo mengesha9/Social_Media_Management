@@ -1,0 +1,22 @@
+---
+description: Frontend Development Rules
+globs: **/*.ts,**/*.tsx
+alwaysApply: false
+---
+- Use shadcn components for everything, imported from "@/components/ui/**".
+- When using the shadcn Button component, handle loading states with the `loading` boolean prop.
+- Use Tailwind for styling. Resort to CSS Modules only for complex cases where Tailwind cannot achieve the desired result.
+- Do not use Tailwind color classes (e.g. `text-red-500`, `bg-blue-200`). Only use the color variables defined in `./frontend/styles/tailwind.css`.
+- Follow Next.js App Router conventions exclusively.
+- To fetch user info, always use:
+  ```ts
+  const { data: User | null, error: Error | null } =
+    await getUserInfo(optionalProperties?: {
+      withOnboarding?: boolean
+      withCredentials?: boolean
+      withPostFeedbackDisplay?: boolean
+      withPreferences?: boolean
+      withAgents?: boolean
+    })
+  ```
+- Pass the appropriate flags in the options object to include related properties.

@@ -1,0 +1,17 @@
+---
+description: Non-Frontend TypeScript Logging Conventions
+globs: express-api/**/*.ts,sigma-engine/**/*.ts,packages/**/*.ts
+alwaysApply: false
+---
+- Never use `console.log`, `console.warn`, or `console.error`.
+- Instead, import and use the logger from `"@squib/logger"`:
+  ```ts
+  import { logger } from "@squib/logger";
+  ```
+  And then
+  ```ts
+  logger.info("...", any)
+  logger.warn("...", any)
+  logger.error("...", any)
+  logger.debug("...", any)
+  ```
