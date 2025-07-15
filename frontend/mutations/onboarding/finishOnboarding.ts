@@ -11,6 +11,7 @@ import {
   credentialsTable,
   agentSettingsTable,
   TwitterAgentSettings,
+  and,
 } from "@squib/db"
 
 export async function finishOnboarding(behaviorConfig: {}) {
@@ -64,20 +65,26 @@ export async function finishOnboarding(behaviorConfig: {}) {
     if (!newCredential) {
       return { error: "[finishOnboarding.ts] Failed to create credential" }
     }
-    const [newAgent] = await db
-      .insert(agentsTable)
-      .values({
-        userId: user.id,
-        characterId: character.id,
+
+    // Find the existing agent for this user and character
+    const existingAgent = await db.query.agentsTable.findFirst({
+      where: and(eq(agentsTable.userId, user.id), eq(agentsTable.characterId, character.id)),
+    })
+
+    if (!existingAgent) {
+      return { error: "[finishOnboarding.ts] Agent not found for user and character" }
+    }
+
+    // Update the existing agent with the credentials
+    await db
+      .update(agentsTable)
+      .set({
         credentialsId: newCredential.id,
-        name: character.name,
-        client: "twitter",
-        status: "stopped",
       })
-      .returning()
+      .where(eq(agentsTable.id, existingAgent.id))
 
     await db.insert(agentSettingsTable).values({
-      agentId: newAgent.id,
+      agentId: existingAgent.id,
       settings: {
         client: "twitter",
         postBehavior: validateBehaviorConfig.data.postBehavior,
