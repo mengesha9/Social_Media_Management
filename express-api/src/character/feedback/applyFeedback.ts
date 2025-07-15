@@ -8,6 +8,8 @@ import {
   RefinementProgressObject,
   agentFeedbackTable,
   postFeedbackDisplayTable,
+  agentsTable,
+  and,
 } from "@squib/db"
 import z from "zod"
 import callLLM from "@squib/llm"
@@ -17,6 +19,7 @@ import { CharacterFile } from "../NEW_generation/character-file/initial/createIn
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 import { ANTHROPIC_CHAR_KEY } from "../.."
+import { OnboardingMemoryService } from "../../../../sigma-engine/src/memory/OnboardingMemoryService"
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -500,6 +503,32 @@ export default async function applyFeedback(
       },
     }
     console.log(`[Apply Feedback] Starting feedback application for user ${user.id}`)
+
+    // Find the agent for this user and character to create memories
+    const agent = await db.query.agentsTable.findFirst({
+      where: and(eq(agentsTable.userId, user.id), eq(agentsTable.characterId, character.id)),
+    })
+
+    if (agent) {
+      // Create memories from the onboarding feedback
+      const onboardingMemoryService = new OnboardingMemoryService()
+      const memoryResult = await onboardingMemoryService.createMemoriesFromFeedback(
+        agent.id,
+        postsWithFeedback,
+      )
+
+      if (memoryResult.success) {
+        console.log(
+          `[Apply Feedback] Created ${memoryResult.memoriesCreated} memories from onboarding feedback`,
+        )
+      } else {
+        console.warn(`[Apply Feedback] Failed to create memories: ${memoryResult.error}`)
+      }
+    } else {
+      console.warn(
+        `[Apply Feedback] No agent found for user ${user.id} and character ${character.id}`,
+      )
+    }
 
     // Step 1: Convert feedback to actionable instructions
     console.log(
