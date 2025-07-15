@@ -360,7 +360,7 @@ export class TemporalLearningService {
         )
       }
 
-      logger.info(`Processed ${feedback.type} feedback for memory ${memoryId}`, {
+      logger.debug(`Processed ${feedback.type} feedback for memory ${memoryId}`, {
         oldImportance: memory.importance,
         newImportance,
         feedbackScore,

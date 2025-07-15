@@ -20,6 +20,10 @@ export function zodToXML(schema: z.ZodTypeAny): string {
       case "ZodBoolean":
         return `${spaces}<${elementName}>true</${elementName}>`
 
+      case "ZodRecord":
+        // Handle ZodRecord by showing it as JSON
+        return `${spaces}<${elementName}>{"key": "value", "another_key": "another_value"}</${elementName}>`
+
       case "ZodArray":
         const itemSchema = schema._def.type
         // For arrays, we'll use the singular form of the element name
@@ -102,6 +106,9 @@ export function zodToXML(schema: z.ZodTypeAny): string {
   - Include all required fields
   - Follow the nested structure precisely
   - For arrays, repeat the singular element name (e.g., multiple <friend> elements for friends array)
+  - For JSON objects in fields like 'conditions', use proper JSON format: {"key": "value"}
+  - For numeric fields like consistency and confidence, use decimal values between 0 and 1 (e.g., 0.85 for 85%)
+  - For priority values, use integers between 1 and 10
   - Do not include any text outside the XML structure`
 }
 
@@ -128,47 +135,76 @@ export function XMLTextToJSON(xmlText: string): any {
       if (name === "root") {
         return false
       }
-      
+
       // NEVER treat top-level children of root as arrays
-      if (!jpath || jpath === "" || jpath === "root" || !jpath.includes('.')) {
+      if (!jpath || jpath === "" || jpath === "root" || !jpath.includes(".")) {
         return false
       }
-      
+
       // Force array for _item suffixed elements
       if (name.endsWith("_item")) {
         return true
       }
-      
+
       // Only allow arrays for specific nested patterns
-      const pathParts = jpath.split('.')
+      const pathParts = jpath.split(".")
       if (pathParts.length < 2) {
         return false
       }
-      
+
       const parentName = pathParts[pathParts.length - 2]
-      
+
+      // General pattern for plural parent with singular child
+      const isPlural = (parent: string, child: string) => {
+        // Handle common plural patterns
+        if (parent.endsWith("s") && !parent.endsWith("ss")) {
+          const singularForm = parent.slice(0, -1)
+          return child === singularForm
+        }
+
+        // Handle irregular plurals
+        const irregularPlurals: Record<string, string> = {
+          children: "child",
+          people: "person",
+          items: "item",
+          data: "datum",
+        }
+
+        return irregularPlurals[parent] === child
+      }
+
+      // Check if this matches the plural/singular pattern
+      if (isPlural(parentName, name)) {
+        return true
+      }
+
       // Explicit list of allowed array patterns
       return (
-        (parentName === 'tweets' && name === 'tweet') ||
-        (parentName === 'foundIn' && name === 'foundIn_item') ||
-        (parentName === 'shouldRemoveFrom' && name === 'shouldRemoveFrom_item') ||
-        (parentName === 'redundantItems' && name === 'redundantItem') ||
-        (parentName === 'missingAdjectives' && name === 'missingAdjective') ||
-        (parentName === 'missingStyleAll' && name === 'missingStyleAll_item') ||
-        (parentName === 'missingStyleChat' && name === 'missingStyleChat_item') ||
-        (parentName === 'missingStylePost' && name === 'missingStylePost_item') ||
-        (parentName === 'missingTopics' && name === 'missingTopic') ||
-        (parentName === 'missingStylePatterns' && name === 'missingStylePattern') ||
-        (parentName === 'missingPostTypes' && name === 'missingPostType') ||
+        (parentName === "tweets" && name === "tweet") ||
+        (parentName === "foundIn" && name === "foundIn_item") ||
+        (parentName === "shouldRemoveFrom" && name === "shouldRemoveFrom_item") ||
+        (parentName === "redundantItems" && name === "redundantItem") ||
+        (parentName === "missingAdjectives" && name === "missingAdjective") ||
+        (parentName === "missingStyleAll" && name === "missingStyleAll_item") ||
+        (parentName === "missingStyleChat" && name === "missingStyleChat_item") ||
+        (parentName === "missingStylePost" && name === "missingStylePost_item") ||
+        (parentName === "missingTopics" && name === "missingTopic") ||
+        (parentName === "missingStylePatterns" && name === "missingStylePattern") ||
+        (parentName === "missingPostTypes" && name === "missingPostType") ||
         // Tweet classification patterns
-        (parentName === 'classifications' && name === 'classification') ||
-        (parentName === 'realTweetPatterns' && name === 'realTweetPattern') ||
-        (parentName === 'generatedTweetPatterns' && name === 'generatedTweetPattern') ||
-        (parentName === 'suggestions' && name === 'suggestion') ||
+        (parentName === "classifications" && name === "classification") ||
+        (parentName === "realTweetPatterns" && name === "realTweetPattern") ||
+        (parentName === "generatedTweetPatterns" && name === "generatedTweetPattern") ||
+        (parentName === "suggestions" && name === "suggestion") ||
+        (parentName === "specificIssues" && name === "specificIssue") ||
+        // Pattern extraction patterns
+        (parentName === "patterns" && name === "pattern") ||
+        (parentName === "rules" && name === "rule") ||
+        (parentName === "contexts" && name === "context") ||
         // Character improvement patterns
-        (parentName === 'topics' && name === 'topic') ||
-        (parentName === 'adjectives' && name === 'adjective') ||
-        (parentName === 'postExamples' && name === 'postExample')
+        (parentName === "topics" && name === "topic") ||
+        (parentName === "adjectives" && name === "adjective") ||
+        (parentName === "postExamples" && name === "postExample")
       )
     },
   })
@@ -180,6 +216,15 @@ export function XMLTextToJSON(xmlText: string): any {
     function processValue(value: any, key?: string): any {
       if (typeof value === "string") {
         const trimmedValue = value.trim()
+
+        // Try to parse as JSON first (for conditions field and similar)
+        if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
+          try {
+            return JSON.parse(trimmedValue)
+          } catch (e) {
+            // If JSON parsing fails, continue with other parsing attempts
+          }
+        }
 
         // Try to parse as number
         if (!isNaN(Number(trimmedValue)) && trimmedValue !== "") {
@@ -230,33 +275,38 @@ export function XMLTextToJSON(xmlText: string): any {
               // Check if this is a container with multiple same-named elements that should be an array
               const singleKey = subKeys[0]
               const singleValue = objValue[singleKey as keyof typeof objValue]
-              
+
               // Define known patterns for flattening plural containers to arrays
               const knownFlatteningPatterns = [
-                (objKey === 'tweets' && singleKey === 'tweet'),
-                (objKey === 'foundIn' && singleKey === 'foundIn_item'),
-                (objKey === 'shouldRemoveFrom' && singleKey === 'shouldRemoveFrom_item'),
-                (objKey === 'redundantItems' && singleKey === 'redundantItem'),
-                (objKey === 'missingAdjectives' && singleKey === 'missingAdjective'),
-                (objKey === 'missingStyleAll' && singleKey === 'missingStyleAll_item'),
-                (objKey === 'missingStyleChat' && singleKey === 'missingStyleChat_item'),
-                (objKey === 'missingStylePost' && singleKey === 'missingStylePost_item'),
-                (objKey === 'missingTopics' && singleKey === 'missingTopic'),
-                (objKey === 'missingStylePatterns' && singleKey === 'missingStylePattern'),
-                (objKey === 'missingPostTypes' && singleKey === 'missingPostType'),
+                objKey === "tweets" && singleKey === "tweet",
+                objKey === "foundIn" && singleKey === "foundIn_item",
+                objKey === "shouldRemoveFrom" && singleKey === "shouldRemoveFrom_item",
+                objKey === "redundantItems" && singleKey === "redundantItem",
+                objKey === "missingAdjectives" && singleKey === "missingAdjective",
+                objKey === "missingStyleAll" && singleKey === "missingStyleAll_item",
+                objKey === "missingStyleChat" && singleKey === "missingStyleChat_item",
+                objKey === "missingStylePost" && singleKey === "missingStylePost_item",
+                objKey === "missingTopics" && singleKey === "missingTopic",
+                objKey === "missingStylePatterns" && singleKey === "missingStylePattern",
+                objKey === "missingPostTypes" && singleKey === "missingPostType",
                 // Tweet classification patterns
-                (objKey === 'classifications' && singleKey === 'classification'),
-                (objKey === 'realTweetPatterns' && singleKey === 'realTweetPattern'),
-                (objKey === 'generatedTweetPatterns' && singleKey === 'generatedTweetPattern'),
-                (objKey === 'suggestions' && singleKey === 'suggestion'),
+                objKey === "classifications" && singleKey === "classification",
+                objKey === "realTweetPatterns" && singleKey === "realTweetPattern",
+                objKey === "generatedTweetPatterns" && singleKey === "generatedTweetPattern",
+                objKey === "suggestions" && singleKey === "suggestion",
+                objKey === "specificIssues" && singleKey === "specificIssue",
+                // Pattern extraction patterns
+                objKey === "patterns" && singleKey === "pattern",
+                objKey === "rules" && singleKey === "rule",
+                objKey === "contexts" && singleKey === "context",
                 // Character improvement patterns
-                (objKey === 'topics' && singleKey === 'topic'),
-                (objKey === 'adjectives' && singleKey === 'adjective'),
-                (objKey === 'postExamples' && singleKey === 'postExample')
+                objKey === "topics" && singleKey === "topic",
+                objKey === "adjectives" && singleKey === "adjective",
+                objKey === "postExamples" && singleKey === "postExample",
               ]
-              
-              const shouldFlatten = knownFlatteningPatterns.some(pattern => pattern)
-              
+
+              const shouldFlatten = knownFlatteningPatterns.some((pattern) => pattern)
+
               if (shouldFlatten) {
                 // Flatten the nested structure to a simple array
                 if (Array.isArray(singleValue)) {

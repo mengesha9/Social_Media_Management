@@ -76,6 +76,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
               prompt: prompt,
               systemPrompt: sysPrompt,
               response: response,
+              rawXML: xmlTagRemoved,
               maxTokens: optionsParams.maxTokens,
               message: "XML parsing failed",
             })
@@ -91,6 +92,8 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
               prompt: prompt,
               systemPrompt: sysPrompt,
               response: response,
+              rawXML: xmlTagRemoved,
+              parsedData: xml,
               maxTokens: optionsParams.maxTokens,
               message: "Zod validation failed",
               error: zodParsed.error,
@@ -124,7 +127,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   if (!finalResponse) {
     console.error("[@squib/llm] Failed to get a valid response from the model")
   }
-  if (errors.length > 0) {
+  if (errors.length > 0 && showAllErrors) {
     writeErrorsToFile(errors)
   }
 
