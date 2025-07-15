@@ -75,8 +75,18 @@ const getThisWeekRange = () => {
   return { start, end }
 }
 
-export default function ActionDateFilter() {
-  const { filters, setFilters } = useAgentAnalytics()
+export default function ActionDateFilter({
+  filters,
+  setFilters,
+}: {
+  filters: AgentActionFilters | AgentErrorFilters
+  setFilters: (
+    filters:
+      | AgentActionFilters
+      | AgentErrorFilters
+      | ((prev: AgentActionFilters | AgentErrorFilters) => AgentActionFilters | AgentErrorFilters),
+  ) => void
+}) {
   const [todaySelected, yesterdaySelected, thisWeekSelected] = useMemo(() => {
     return [
       isToday(filters.startDate, filters.endDate),
