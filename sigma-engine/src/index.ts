@@ -2,11 +2,18 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { actionsTable, db, eq, agentUserLogsTable } from "@squib/db"
 import { config } from "dotenv"
 import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+
+/**
+ * TODO:
+ * Get linkedin profile and posts for selected users
+ * use that data to make an initial character file (same idea as twitter)
+ * use already scraped posts to do training loop (again same idea as twitter)
+ */
 
 config({ path: "../.env" })
 
@@ -506,6 +513,7 @@ app.post("/train/loop", async (req, res) => {
   }
 })
 
+// TODO: error handling for when brightdata returns an error
 app.post("/linkedin/webhook/profile", async (req, res) => {
   const body = req.body as ScrapedLinkedInProfile
   fs.writeFileSync(
@@ -519,6 +527,7 @@ app.post("/linkedin/webhook/profile", async (req, res) => {
   })
 })
 
+// TODO: error handling for when brightdata returns an error
 app.post("/linkedin/webhook/timeline", async (req, res) => {
   const body = req.body as ScrapedLinkedInTimeline
   fs.writeFileSync(
