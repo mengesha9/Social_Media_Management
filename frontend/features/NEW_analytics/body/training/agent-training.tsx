@@ -9,7 +9,7 @@ export default function AgentTraining() {
       <OverallFeedback />
       <Separator />
       <div className="grid grid-cols-4 gap-4">
-        <div className="col-span-3">
+        <div className="col-span-4">
           <CharacterFileHistory />
         </div>
       </div>

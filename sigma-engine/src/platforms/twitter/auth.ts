@@ -59,8 +59,7 @@ export class TwitterAuthClient {
   private credentials: TwitterCredentials
   private runtime: SigmaRuntime | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string =
-    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
+  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
   private guestToken: string | null = null
   private isAuthenticated: boolean = false
 

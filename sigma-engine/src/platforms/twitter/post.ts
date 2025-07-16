@@ -55,8 +55,7 @@ export class TwitterPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string =
-    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
+  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
@@ -64,6 +63,10 @@ export class TwitterPostClient {
     this.credentials = agentData.credentials.data
     this.proxyConfig = proxyConfig || { enabled: false }
     this.runtime = runtime
+
+    if (!this.bearerToken) {
+      throw new Error("TWITTER_BEARER_TOKEN is not set")
+    }
   }
 
   /**
