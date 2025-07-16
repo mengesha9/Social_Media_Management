@@ -1,20 +1,16 @@
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Character } from "@/features/NEW_analytics/analytics-provider"
-import {
-  Handle,
-  Position,
-  useReactFlow,
-  useViewport,
-  ViewportHelperFunctionOptions,
-} from "@xyflow/react"
+import { Character, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { setCharacterAsActive } from "@/mutations/agent/setCharacterAsActive"
+import { toast } from "@/utils/toast"
+import { Handle, Position, useReactFlow } from "@xyflow/react"
 import { format, formatDistanceToNow } from "date-fns"
 import { CalendarIcon, CornerLeftUpIcon, SquareDashed } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 
 interface CharacterCardProps {
   character: Character
-  previousCharacterName: string | undefined
+  previousName: string | undefined
   isCurrent: boolean
   isLoading: boolean
   viewPreviousVersion: () => void
@@ -23,7 +19,7 @@ interface CharacterCardProps {
 
 const CharacterCard = ({
   character,
-  previousCharacterName,
+  previousName,
   isCurrent,
   isLoading,
   viewPreviousVersion,
@@ -54,7 +50,7 @@ const CharacterCard = ({
         </Tooltip>
         <h3 className="line-clamp-2 font-medium">{character.name}</h3>
       </span>
-      {previousCharacterName ? (
+      {previousName ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <span
@@ -62,13 +58,13 @@ const CharacterCard = ({
               onClick={viewPreviousVersion}
             >
               <CornerLeftUpIcon className="h-4 w-4" />
-              {previousCharacterName}
+              {previousName}
             </span>
           </TooltipTrigger>
           <TooltipContent variant="outline">
             <span className="text-muted-foreground">
               This persona's previous version was{" "}
-              <span className="text-foreground font-medium">{previousCharacterName}</span>
+              <span className="text-foreground font-medium">{previousName}</span>
             </span>
           </TooltipContent>
         </Tooltip>
@@ -92,7 +88,7 @@ const CharacterCard = ({
           <span className="absolute top-0 left-0 opacity-100 transition-opacity duration-150 group-hover/time:opacity-0">
             {format(character.createdAt, "MMM d, yyyy")}
           </span>
-          <span className="text-muted-foreground pointer-events-none opacity-0 transition-opacity duration-150 select-none group-hover/time:opacity-100">
+          <span className="text-muted-foreground pointer-events-none pr-8 opacity-0 transition-opacity duration-150 select-none group-hover/time:opacity-100">
             {formatDistanceToNow(character.createdAt, {
               addSuffix: true,
             }).replace("about ", "")}
@@ -101,26 +97,35 @@ const CharacterCard = ({
       </span>
       {Array.isArray(character.feedbackApplied) && character.feedbackApplied.length > 0 && (
         <>
-          {character.feedbackApplied.length <= 2 ? (
-            <ul className="text-muted-foreground bg-background-elevated mt-2 list-inside list-disc rounded-md border p-2 text-sm">
-              {character.feedbackApplied.map((item, idx) => (
-                <li key={idx}>{item}</li>
-              ))}
-            </ul>
+          {character.feedbackApplied.length === 1 ? (
+            <Tooltip delayDuration={400}>
+              <TooltipTrigger asChild>
+                <div className="text-muted-foreground hover:bg-accent bg-background-elevated mt-2 cursor-pointer rounded-md border p-2 text-sm">
+                  {character.feedbackApplied[0].length > 60
+                    ? character.feedbackApplied[0].slice(0, 60) + "..."
+                    : character.feedbackApplied[0]}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline" className="max-w-xs">
+                {character.feedbackApplied[0]}
+              </TooltipContent>
+            </Tooltip>
           ) : (
             <Tooltip delayDuration={400}>
               <TooltipTrigger asChild>
-                <ul className="text-muted-foreground hover:bg-accent bg-background-elevated mt-2 cursor-pointer list-inside list-disc rounded-md border p-2 text-sm">
+                <ul className="text-muted-foreground hover:bg-accent bg-background-elevated mt-2 cursor-pointer list-outside list-disc rounded-md border p-2 pl-8 text-sm">
                   {character.feedbackApplied.slice(0, 2).map((item, idx) => (
-                    <li key={idx}>{item}</li>
+                    <li key={idx}>{item.length > 60 ? item.slice(0, 60) + "..." : item}</li>
                   ))}
-                  <li className="text-muted-foreground text-xs italic">
-                    +{character.feedbackApplied.length - 2} more...
-                  </li>
+                  {character.feedbackApplied.length > 2 && (
+                    <li className="text-muted-foreground text-xs italic">
+                      +{character.feedbackApplied.length - 2} more...
+                    </li>
+                  )}
                 </ul>
               </TooltipTrigger>
               <TooltipContent variant="outline" className="max-w-xs">
-                <ul className="text-muted-foreground list-inside list-disc text-sm">
+                <ul className="text-muted-foreground list-outside list-disc pl-4 text-sm">
                   {character.feedbackApplied.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -157,9 +162,10 @@ const CharacterCard = ({
 interface CustomNodeProps {
   data: {
     character: Character
+
     isCurrent: boolean
-    previousCharacterName: string | undefined
-    previousCharacterId: string | undefined
+    previousName: string | undefined
+    previousId: string | undefined
     x: number
     y: number
     prevX: number | undefined
@@ -173,6 +179,7 @@ export default function CustomNode({ data }: CustomNodeProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isAnimatingCard, setIsAnimatingCard] = useState(false)
   const { setViewport } = useReactFlow()
+  const { agentData, setAgentData } = useAgentAnalytics()
 
   const handleMouseEnter = (e: React.MouseEvent) => {
     setIsHovered(true)
@@ -190,7 +197,25 @@ export default function CustomNode({ data }: CustomNodeProps) {
 
   const handleSetAsActive = async () => {
     setIsLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    const { data: character, error } = await setCharacterAsActive(data.character.id, agentData.id)
+    if (error || !character) {
+      if (error === "RESTART_AGENT") {
+        toast({
+          title: "Character updated",
+          description: "Please restart your agent to see the changes",
+          variant: "warning",
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        console.error("Error setting character as active", error)
+      }
+    } else {
+      setAgentData({ ...agentData, characterId: character.id })
+    }
     setIsLoading(false)
   }
 
@@ -205,16 +230,13 @@ export default function CustomNode({ data }: CustomNodeProps) {
       console.error("Graph viewport not found")
       return
     }
-    const activeNode = document.getElementById(`graph-node-${data.previousCharacterId}`)
+    const activeNode = document.getElementById(`graph-node-${data.previousId}`)
     if (!activeNode) {
       console.error("Active node not found")
       return
     }
 
-    const zoom = 1
-    console.log("Viewport:", element.clientWidth, element.clientHeight)
-    console.log("Coords:", data.prevY, data.prevX)
-    console.log("Active node size:", activeNode.clientHeight, activeNode.clientWidth)
+    const zoom = 1.1
 
     const newY =
       data.prevY >= 0
@@ -293,14 +315,14 @@ export default function CustomNode({ data }: CustomNodeProps) {
 
         {isHovered && (
           <div
-            className={`absolute bottom-[calc(100%-0.5rem)] z-50 p-4 ${
+            className={`absolute bottom-[calc(100%-0.5rem)] z-10 p-4 ${
               isAnimatingCard ? "animate-graph-pop-out" : "animate-graph-pop-in"
             }`}
             onMouseEnter={() => setIsHovered(true)}
           >
             <CharacterCard
               character={data.character}
-              previousCharacterName={data.previousCharacterName}
+              previousName={data.previousName}
               isCurrent={data.isCurrent}
               isLoading={isLoading}
               handleSetAsActive={handleSetAsActive}

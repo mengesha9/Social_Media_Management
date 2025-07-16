@@ -13,8 +13,8 @@ export default function CredentialSelector() {
 
   const handleCredentialSelect = async (credentialId: string) => {
     setIsLoading(true)
-    const { error } = await updateAgentCredentials(agentData.id, credentialId)
-    if (error) {
+    const { foundCredentials, error } = await updateAgentCredentials(agentData.id, credentialId)
+    if (error || !foundCredentials) {
       toast({
         title: "Error",
         description: "Failed to update agent credentials",
@@ -25,9 +25,11 @@ export default function CredentialSelector() {
         title: "Success",
         description: "Agent credentials updated",
       })
+
       setAgentData((prev) => ({
         ...prev,
         credentialsId: credentialId,
+        credentials: foundCredentials,
       }))
     }
     setIsLoading(false)

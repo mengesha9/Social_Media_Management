@@ -14,6 +14,7 @@ import { z } from "zod"
 import { ANTHROPIC_KEY } from "../index"
 import { CONFIG } from "../config"
 import Together from "together-ai"
+import { generateChangeSummaries } from "./utils"
 
 // Schema for character evolution analysis
 const evolutionAnalysisSchema = z.object({
@@ -30,11 +31,6 @@ const evolutionAnalysisSchema = z.object({
     }),
   ),
   analysis: z.string(),
-})
-
-// Schema for character change summaries
-const changeSummariesSchema = z.object({
-  summaries: z.array(z.string().max(200)).min(1).max(10),
 })
 
 export class CharacterEvolutionService {
@@ -288,6 +284,12 @@ export class CharacterEvolutionService {
       // Update feedback statistics
       evolutionState.totalFeedbackProcessed++
 
+      // CRITICAL FIX: Ensure rejected actions are always treated as negative feedback
+      const isRejectedAction =
+        memory.metadata?.status === "rejected" ||
+        memory.metadata?.rejectedAt ||
+        (feedback.type === "irrelevant" && feedback.reason?.toLowerCase().includes("reject"))
+
       logger.debug(`Processing feedback for evolution with sentiment weighting:`, {
         agentId,
         feedbackType: feedback.type,
@@ -299,10 +301,11 @@ export class CharacterEvolutionService {
         shouldProcess: sentimentWeight.shouldProcessForEvolution,
         priority: sentimentWeight.priority,
         reasoning: sentimentWeight.reasoning,
+        isRejectedAction,
       })
 
       // Process feedback based on sentiment analysis and weighting
-      if (sentimentWeight.shouldProcessForEvolution) {
+      if (sentimentWeight.shouldProcessForEvolution || isRejectedAction) {
         const feedbackWithAnalysis = feedback as MemoryFeedback & {
           analysis?: {
             sentiment?: "positive" | "negative" | "neutral"
@@ -320,6 +323,7 @@ export class CharacterEvolutionService {
         }
 
         if (
+          isRejectedAction ||
           feedbackWithAnalysis.analysis?.sentiment === "negative" ||
           (feedback.score && feedback.score < 0)
         ) {
@@ -1248,18 +1252,23 @@ For each suggested change, provide:
       }
 
       // Generate user-friendly summaries for all changes
-      const changeSummaries = await this.generateChangeSummaries(
+      const changeSummaries = await generateChangeSummaries(
         character,
         newCharacterData,
         changesArray,
       )
+
+      const splitName = character.name.split(" v.")
+      const newName = splitName[0] + " v." + (parseInt(splitName[1] || "1") + 1)
 
       // Insert a new character and point the new one to the old one, also update the agent to use the new one
       const [newCharacter] = await db
         .insert(charactersTable)
         .values({
           ...newCharacterData,
+          name: newName,
           previousId: character.id,
+          agentId: character.agentId,
           feedbackApplied: changeSummaries ? changeSummaries : [],
         })
         .returning()
@@ -1540,6 +1549,8 @@ For each suggested change, provide:
         .insert(charactersTable)
         .values({
           ...rollbackCharacterData,
+          name: `${currentCharacter.name} (reverted)`,
+          agentId: currentCharacter.agentId,
           feedbackApplied: updatedFeedbackApplied,
         })
         .returning()
@@ -1609,81 +1620,6 @@ For each suggested change, provide:
   }
 
   /**
-   * Generate user-friendly summaries of character changes
-   */
-  private async generateChangeSummaries(
-    oldCharacter: any,
-    newCharacter: any,
-    appliedChanges: PendingCharacterChange[],
-  ): Promise<string[]> {
-    try {
-      // Build a description of what changed
-      const changesDescription = appliedChanges
-        .map((change) => {
-          const oldValue = Array.isArray(change.currentValue)
-            ? change.currentValue.join(", ")
-            : JSON.stringify(change.currentValue)
-          const newValue = Array.isArray(change.suggestedValue)
-            ? change.suggestedValue.join(", ")
-            : JSON.stringify(change.suggestedValue)
-
-          return `${change.property}: ${change.changeType} - from "${oldValue}" to "${newValue}"`
-        })
-        .join("\n")
-
-      const prompt = `You are generating user-friendly summaries of changes made to an AI character's personality and behavior.
-
-<character_before>
-Name: ${oldCharacter.name}
-Bio: ${Array.isArray(oldCharacter.bio) ? oldCharacter.bio.join(" ") : oldCharacter.bio}
-Style: ${JSON.stringify(oldCharacter.style)}
-Topics: ${oldCharacter.topics?.join(", ")}
-Adjectives: ${oldCharacter.adjectives?.join(", ")}
-</character_before>
-
-<character_after>
-Name: ${newCharacter.name}
-${newCharacter.bio ? `Bio: ${Array.isArray(newCharacter.bio) ? newCharacter.bio.join(" ") : newCharacter.bio}` : ""}
-${newCharacter.style ? `Style: ${JSON.stringify(newCharacter.style)}` : ""}
-${newCharacter.topics && newCharacter.topics.length > 0 && Array.isArray(newCharacter.topics) ? `Topics: ${newCharacter.topics?.join(", ")}` : newCharacter.topics || ""}
-${newCharacter.adjectives ? `Adjectives: ${newCharacter.adjectives?.join(", ")}` : ""}
-</character_after>
-
-<technical_changes>
-${changesDescription}
-</technical_changes>
-
-<task>
-Generate 1-5 user-friendly, one-sentence summaries that explain what changed about the character's behavior or personality. 
-
-Requirements:
-- Each summary should be 1 sentence maximum
-- Use simple, non-technical language
-- Focus on behavioral changes users would notice
-- Examples: "Be more professional when replying", "Avoid using hashtags in posts", "Be more humorous in conversations"
-- Do NOT mention technical property names or data structures
-- Focus on the user-facing impact of the changes
-
-Return only the summaries as an array of strings.
-</task>`
-
-      const response = await callLLM<z.infer<typeof changeSummariesSchema>>(prompt, {
-        apiKey: ANTHROPIC_KEY,
-        provider: "anthropic",
-        modelSize: "small",
-        maxTokens: 500,
-        temperature: 0.3,
-        zodSchema: changeSummariesSchema,
-      })
-
-      return response?.summaries || ["Character updated based on feedback"]
-    } catch (error) {
-      logger.error("Failed to generate change summaries:", error)
-      return ["Character updated based on feedback"]
-    }
-  }
-
-  /**
    * Helper methods for feedback analysis
    */
 
@@ -1703,7 +1639,7 @@ Return only the summaries as an array of strings.
             actionType: memory.metadata?.actionType,
             platform: memory.metadata?.platform,
             content: memory.content.text,
-            originalContent: memory.metadata?.postContent || memory.content.metadata?.postContent,
+            originalContent: memory.metadata?.postContent,
             thought: memory.metadata?.thought,
             selectedTopic: memory.metadata?.selectedTopic,
             selectedAdjective: memory.metadata?.selectedAdjective,
@@ -2020,10 +1956,10 @@ Or respond with null if no clear character change is suggested.`
    * Check if a new suggested change is similar to an existing one.
    * This is a heuristic to determine if a new feedback instance supports an existing pending change.
    */
-  private isSimilarChange(
+  private async isSimilarChange(
     existingChange: PendingCharacterChange,
     newSuggestedChange: any,
-  ): boolean {
+  ): Promise<boolean> {
     // Must have same property and change type
     if (existingChange.property !== newSuggestedChange.property) {
       return false
@@ -2031,6 +1967,15 @@ Or respond with null if no clear character change is suggested.`
 
     // Different change types are not similar
     if (existingChange.changeType !== newSuggestedChange.changeType) {
+      return false
+    }
+
+    const isSimilar = await this.isSemanticallySimilar(
+      existingChange.suggestedValue.join(", "),
+      newSuggestedChange.suggestedValue.join(", "),
+      CONFIG.characterEvolution.similarity.feedbackSimilarityThreshold,
+    )
+    if (!isSimilar) {
       return false
     }
 
@@ -2042,23 +1987,23 @@ Or respond with null if no clear character change is suggested.`
       : [newSuggestedChange.suggestedValue]
 
     if (existingChange.changeType === "modify") {
-      // For modify, check if there's significant overlap (60%+)
+      // For modify, check if there's significant overlap (40%+)
       const overlap = newValues.filter((val: string | number | boolean) =>
         existingValues.includes(val),
       )
-      return overlap.length / Math.max(existingValues.length, newValues.length) >= 0.6
+      return overlap.length / Math.max(existingValues.length, newValues.length) >= 0.4
     } else if (existingChange.changeType === "add") {
-      // For add, check if at least 60% of new values overlap with existing
+      // For add, check if at least 40% of new values overlap with existing
       const overlap = newValues.filter((val: string | number | boolean) =>
         existingValues.includes(val),
       )
-      return overlap.length / newValues.length >= 0.6
+      return overlap.length / newValues.length >= 0.4
     } else if (existingChange.changeType === "remove") {
       // For remove, check if targeting similar values
       const overlap = newValues.filter((val: string | number | boolean) =>
         existingValues.includes(val),
       )
-      return overlap.length / newValues.length >= 0.6
+      return overlap.length / newValues.length >= 0.4
     }
 
     return false

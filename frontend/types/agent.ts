@@ -7,6 +7,7 @@ import {
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
+  charactersTable,
   credentialsTable,
   InferSelectModel,
 } from "@squib/db"
@@ -20,6 +21,7 @@ export interface AgentInfoParams {
   withSettings?: boolean
   withCredentials?: boolean
   withLogs?: boolean
+  withCharacter?: boolean
 }
 
 export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
@@ -30,7 +32,10 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
   (T extends { withCredentials: true }
     ? { credentials: InferSelectModel<typeof credentialsTable> | null }
     : {}) &
-  (T extends { withLogs: true } ? { logs: InferSelectModel<typeof agentLogsTable>[] } : {})
+  (T extends { withLogs: true } ? { logs: InferSelectModel<typeof agentLogsTable>[] } : {}) &
+  (T extends { withCharacter: true }
+    ? { character: InferSelectModel<typeof charactersTable> | null }
+    : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 

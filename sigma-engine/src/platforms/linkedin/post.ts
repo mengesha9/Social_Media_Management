@@ -613,15 +613,6 @@ Respond with your post, thought process, and metadata about rules applied and pa
         type: "interaction",
         content: {
           text: `Decided to create LinkedIn post: "${content}"`,
-          metadata: {
-            platform: "linkedin",
-            actionType: "post",
-            postContent: content,
-            characterName: character?.name,
-            postBehavior: this.agentSettings.postBehavior,
-            decisionMade: true,
-            executed: false, // Will be updated when post is executed
-          },
         },
         context: {
           platform: "linkedin",
@@ -640,9 +631,11 @@ Respond with your post, thought process, and metadata about rules applied and pa
           platform: "linkedin",
           actionType: "post",
           postContent: content,
-          postLength: content.length,
           characterName: character?.name,
           postBehavior: this.agentSettings.postBehavior,
+          decisionMade: true,
+          executed: false, // Will be updated when post is executed
+          postLength: content.length,
           queuedAt: new Date().toISOString(),
           status: "queued",
         },

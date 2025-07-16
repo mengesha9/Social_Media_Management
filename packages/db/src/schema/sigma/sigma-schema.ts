@@ -128,7 +128,6 @@ export type AgentCredentials = TwitterCredentials | LinkedInCredentials
 // Memory system types
 export type MemoryContent = {
   text: string
-  metadata?: Record<string, any>
 }
 
 export type MemoryFeedback = {

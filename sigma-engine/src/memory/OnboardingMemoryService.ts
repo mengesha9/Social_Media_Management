@@ -51,15 +51,6 @@ export class OnboardingMemoryService {
             type: "post",
             content: {
               text: item.post,
-              metadata: {
-                source: "onboarding_feedback",
-                feedbackType: "approval",
-                topic: item.topic,
-                adjective: item.selectedAdjective,
-                thought: item.thought,
-                postType: item.type,
-                ...(item.type === "reply" && { replyingTo: item.replyingTo }),
-              },
             },
             importance: 2.0, // High importance for approved examples
             context: {
@@ -72,6 +63,15 @@ export class OnboardingMemoryService {
                 topic: item.topic,
               },
             },
+            metadata: {
+              source: "onboarding_feedback",
+              feedbackType: "approval",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              thought: item.thought,
+              postType: item.type,
+              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
+            },
           })
           memoriesCreated++
 
@@ -81,13 +81,6 @@ export class OnboardingMemoryService {
             type: "knowledge",
             content: {
               text: `User approved ${item.type}: "${item.post}" - Topic: ${item.topic}, Style: ${item.selectedAdjective}. This represents the quality and style the user wants.`,
-              metadata: {
-                source: "onboarding_feedback",
-                feedbackType: "approval_pattern",
-                topic: item.topic,
-                adjective: item.selectedAdjective,
-                postType: item.type,
-              },
             },
             importance: 1.8,
             context: {
@@ -99,6 +92,13 @@ export class OnboardingMemoryService {
                 feedbackType: "approval_pattern",
                 topic: item.topic,
               },
+            },
+            metadata: {
+              source: "onboarding_feedback",
+              feedbackType: "approval_pattern",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              postType: item.type,
             },
           })
           memoriesCreated++
@@ -113,16 +113,6 @@ export class OnboardingMemoryService {
             type: "knowledge",
             content: {
               text: `User rejected ${item.type}: "${item.post}" with feedback: "${item.feedback}". Topic: ${item.topic}, Style: ${item.selectedAdjective}. Avoid similar content and patterns.`,
-              metadata: {
-                source: "onboarding_feedback",
-                feedbackType: "rejection",
-                topic: item.topic,
-                adjective: item.selectedAdjective,
-                thought: item.thought,
-                postType: item.type,
-                rejectionReason: item.feedback,
-                ...(item.type === "reply" && { replyingTo: item.replyingTo }),
-              },
             },
             importance: 2.2, // Higher importance for rejection feedback
             context: {
@@ -135,6 +125,17 @@ export class OnboardingMemoryService {
                 topic: item.topic,
                 rejectionReason: item.feedback,
               },
+            },
+            metadata: {
+              onboarding: true,
+              source: "onboarding_feedback",
+              feedbackType: "rejection",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              thought: item.thought,
+              postType: item.type,
+              rejectionReason: item.feedback,
+              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
             },
           })
           memoriesCreated++

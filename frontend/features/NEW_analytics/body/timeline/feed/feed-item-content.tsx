@@ -48,7 +48,7 @@ export default function FeedItemContent({
           </span>
         </div>
         <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content}</p>
-        {action.data.url && (
+        {action.data.url ? (
           <a
             href={action.data.url}
             target="_blank"
@@ -57,7 +57,7 @@ export default function FeedItemContent({
             View on LinkedIn
             <HoverArrow overrideGroupName />
           </a>
-        )}
+        ) : undefined}
       </div>
     )
   }
@@ -81,17 +81,19 @@ export default function FeedItemContent({
           </span>
         </a>
         <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content.text}</p>
-        <a
-          href={
-            action.data.posted?.url ||
-            `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`
-          }
-          target="_blank"
-          className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-        >
-          View on X
-          <HoverArrow overrideGroupName />
-        </a>
+        {action.data.posted?.tweetId ? (
+          <a
+            href={
+              action.data.posted?.url ||
+              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`
+            }
+            target="_blank"
+            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+          >
+            View on X
+            <HoverArrow overrideGroupName />
+          </a>
+        ) : undefined}
       </div>
     )
   }
@@ -119,12 +121,12 @@ export default function FeedItemContent({
               <HoverArrow overrideGroupName />
             </span>
 
-            {tweetData.userFollowers && (
+            {tweetData.userFollowers !== undefined ? (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
                 <UsersIcon className="size-3" />
                 {formatNumber(tweetData.userFollowers)}
               </span>
-            )}
+            ) : undefined}
           </div>
         </a>
         <div className="flex flex-col gap-1">
@@ -149,28 +151,26 @@ export default function FeedItemContent({
           </div>
         </div>
         <div className="text-muted-foreground flex items-center gap-4">
-          {tweetData.replies && (
+          {tweetData.replies !== undefined ? (
             <span className="text-muted-foreground flex items-center gap-1 text-xs">
               <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
               {formatNumber(tweetData.replies)}
             </span>
-          )}
-          {tweetData.retweets && (
+          ) : undefined}
+          {tweetData.retweets !== undefined ? (
             <span className="text-muted-foreground flex items-center gap-1 text-xs">
               <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
               {formatNumber(tweetData.retweets)}
             </span>
-          )}
-          {tweetData.likes && (
+          ) : undefined}
+          {tweetData.likes !== undefined ? (
             <span className="text-muted-foreground flex items-center gap-1 text-xs">
               <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
               {formatNumber(tweetData.likes)}
             </span>
-          )}
+          ) : undefined}
           <a
-            href={
-              tweetData.permanentUrl || `https://x.com/${tweetData.username}/status/${tweetData.id}`
-            }
+            href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
             target="_blank"
             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
           >
@@ -236,29 +236,26 @@ export default function FeedItemContent({
             </div>
           </div>
           <div className="text-muted-foreground flex items-center gap-4">
-            {tweetData.replies && (
+            {tweetData.replies !== undefined ? (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
                 <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
                 {tweetData.replies}
               </span>
-            )}
-            {tweetData.retweets && (
+            ) : undefined}
+            {tweetData.retweets !== undefined ? (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
                 <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
                 {formatNumber(tweetData.retweets)}
               </span>
-            )}
-            {tweetData.likes && (
+            ) : undefined}
+            {tweetData.likes !== undefined ? (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
                 <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
                 {formatNumber(tweetData.likes)}
               </span>
-            )}
+            ) : undefined}
             <a
-              href={
-                tweetData.permanentUrl ||
-                `https://x.com/${tweetData.username}/status/${tweetData.id}`
-              }
+              href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >
@@ -287,7 +284,7 @@ export default function FeedItemContent({
             </span>
           </a>
           <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content}</p>
-          {action.data.posted && (
+          {action.data.posted?.tweetId ? (
             <a
               href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`}
               target="_blank"
@@ -296,7 +293,7 @@ export default function FeedItemContent({
               View on X
               <HoverArrow overrideGroupName />
             </a>
-          )}
+          ) : undefined}
         </div>
       </div>
     )
