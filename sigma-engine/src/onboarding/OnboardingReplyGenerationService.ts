@@ -4,6 +4,7 @@ import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
 import { agentsTable, db, eq } from "@squib/db"
+import { CONFIG } from "../config"
 
 type GeneratedReply = {
   originalPost: string
@@ -13,28 +14,26 @@ type GeneratedReply = {
   selectedTopic: string
 }
 
-type CharacterFile = {
-  system: string
-  bio: string[]
-  lore: string[]
-  knowledge: string[]
-  messageExamples: any[][]
-  postExamples: string[]
-  topics: string[]
-  style: {
-    all: string[]
-    chat: string[]
-    post: string[]
-  }
-  adjectives: string[]
-}
+// Zod schema for runtime validation of CharacterFile
+const CharacterFileSchema = z.object({
+  system: z.string().min(1, "System prompt is required"),
+  bio: z.array(z.string()).min(1, "Bio array must contain at least one entry"),
+  lore: z.array(z.string()).min(1, "Lore array must contain at least one entry"),
+  knowledge: z.array(z.string()).min(1, "Knowledge array must contain at least one entry"),
+  messageExamples: z.array(z.array(z.any())).min(1, "Message examples are required"),
+  postExamples: z.array(z.string()).min(1, "Post examples are required"),
+  topics: z.array(z.string()).min(1, "Topics array must contain at least one entry"),
+  style: z.object({
+    all: z.array(z.string()).min(1, "Style 'all' array must contain at least one entry"),
+    chat: z.array(z.string()).min(1, "Style 'chat' array must contain at least one entry"),
+    post: z.array(z.string()).min(1, "Style 'post' array must contain at least one entry"),
+  }),
+  adjectives: z.array(z.string()).min(1, "Adjectives array must contain at least one entry"),
+})
 
-const CONFIG = {
-  postGeneration: {
-    parallelGenerations: 3,
-  },
-  llmProvider: "anthropic",
-}
+type CharacterFile = z.infer<typeof CharacterFileSchema>
+
+// Using CONFIG from ../config.ts for consistency and security limits
 
 function getRandomElement<T>(array: T[]): T {
   return array[Math.floor(Math.random() * array.length)]
@@ -83,17 +82,29 @@ export class OnboardingReplyGenerationService {
   ): Promise<GeneratedReply[]> {
     try {
       if (!characterFile) {
-        return [] as GeneratedReply[]
+        throw new Error("Character file is required")
+      }
+
+      // Security: Validate input structure to prevent runtime errors
+      const validationResult = CharacterFileSchema.safeParse(characterFile)
+      if (!validationResult.success) {
+        const errorMessages = validationResult.error.errors.map(e => e.message).join(", ")
+        throw new Error(`Invalid character file structure: ${errorMessages}`)
       }
 
       if (n <= 0) {
-        return [] as GeneratedReply[]
+        throw new Error("Number of replies must be positive")
+      }
+      
+      // Security: Enforce resource limits to prevent exhaustion attacks
+      if (n > CONFIG.postGeneration.maxRepliesPerRequest) {
+        throw new Error(`Request too large: maximum ${CONFIG.postGeneration.maxRepliesPerRequest} replies per request (requested: ${n})`)
       }
 
       // Calculate character limits - add some buffer to prevent consistent failures
       const minLength = typicalReplyLength ? Math.max(20, typicalReplyLength[0] * 4) : 60
       const maxLength = typicalReplyLength ? Math.min(250, typicalReplyLength[1] * 4 + 20) : 200
-      const model = CONFIG.llmProvider
+      const model = "anthropic"
 
       logger.info(
         `Generating ${n} replies using ${model} (${minLength}-${maxLength} chars) with ${CONFIG.postGeneration.parallelGenerations} parallel generations`,
@@ -251,7 +262,26 @@ Your response should ONLY contain the XML block.`
       return generatedReplies
     } catch (error) {
       logger.error(`[Generate Replies] Error generating replies: ${error}`)
-      return [] as GeneratedReply[]
+      
+      // Distinguish between critical errors (should be propagated) and recoverable errors
+      if (error instanceof Error) {
+        // Critical errors that should be propagated to caller
+        if (error.message.includes("Request too large") || 
+            error.message.includes("Character file is required") ||
+            error.message.includes("Number of replies must be positive")) {
+          throw error
+        }
+        
+        // Network/API errors that might be transient - also propagate
+        if (error.message.includes("timeout") ||
+            error.message.includes("network") ||
+            error.message.includes("API")) {
+          throw new Error(`Reply generation failed: ${error.message}`)
+        }
+      }
+      
+      // For other errors, log but propagate with context
+      throw new Error(`Reply generation failed with unexpected error: ${error}`)
     }
   }
 

@@ -196,6 +196,34 @@ router.post("/submit-overall-feedback", async (req, res) => {
   return res.status(200).json({ message: "Overall feedback submitted" })
 })
 
+router.post("/validate-ownership", async (req, res) => {
+  const { userId, agentId } = req.body
+  
+  if (!userId || !agentId) {
+    return res.status(400).json({ error: "Missing userId or agentId" })
+  }
+
+  try {
+    // Query the agent to verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    if (agent.userId !== userId) {
+      return res.status(403).json({ error: "Unauthorized access to agent" })
+    }
+
+    return res.status(200).json({ message: "Agent ownership validated" })
+  } catch (error) {
+    console.error("Error validating agent ownership:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
+
 // router.post("/scheduled-refinement", async (req, res) => {
 //   try {
 //     const actions = await db.query.actionsTable.findMany({})

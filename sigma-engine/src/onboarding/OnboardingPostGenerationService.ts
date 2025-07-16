@@ -4,6 +4,7 @@ import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
 import { agentsTable, db, eq } from "@squib/db"
+import { CONFIG } from "../config"
 
 type GeneratedPost = {
   post: string
@@ -13,28 +14,26 @@ type GeneratedPost = {
   selectedTopic: string
 }
 
-type CharacterFile = {
-  system: string
-  bio: string[]
-  lore: string[]
-  knowledge: string[]
-  messageExamples: any[][]
-  postExamples: string[]
-  topics: string[]
-  style: {
-    all: string[]
-    chat: string[]
-    post: string[]
-  }
-  adjectives: string[]
-}
+// Zod schema for runtime validation of CharacterFile
+const CharacterFileSchema = z.object({
+  system: z.string().min(1, "System prompt is required"),
+  bio: z.array(z.string()).min(1, "Bio array must contain at least one entry"),
+  lore: z.array(z.string()).min(1, "Lore array must contain at least one entry"),
+  knowledge: z.array(z.string()).min(1, "Knowledge array must contain at least one entry"),
+  messageExamples: z.array(z.array(z.any())).min(1, "Message examples are required"),
+  postExamples: z.array(z.string()).min(1, "Post examples are required"),
+  topics: z.array(z.string()).min(1, "Topics array must contain at least one entry"),
+  style: z.object({
+    all: z.array(z.string()).min(1, "Style 'all' array must contain at least one entry"),
+    chat: z.array(z.string()).min(1, "Style 'chat' array must contain at least one entry"),
+    post: z.array(z.string()).min(1, "Style 'post' array must contain at least one entry"),
+  }),
+  adjectives: z.array(z.string()).min(1, "Adjectives array must contain at least one entry"),
+})
 
-const CONFIG = {
-  postGeneration: {
-    parallelGenerations: 3,
-  },
-  llmProvider: "anthropic",
-}
+type CharacterFile = z.infer<typeof CharacterFileSchema>
+
+// Using CONFIG from ../config.ts for consistency and security limits
 
 export class OnboardingPostGenerationService {
   private memoryAdapter: MemoryAdapter
@@ -50,7 +49,23 @@ export class OnboardingPostGenerationService {
     agentId?: string,
   ): Promise<GeneratedPost[]> {
     try {
-      logger.info(`Generating ${n} posts for onboarding`)
+      // Security: Validate input structure to prevent runtime errors
+      const validationResult = CharacterFileSchema.safeParse(characterFile)
+      if (!validationResult.success) {
+        const errorMessages = validationResult.error.errors.map(e => e.message).join(", ")
+        throw new Error(`Invalid character file structure: ${errorMessages}`)
+      }
+      
+      // Security: Enforce resource limits to prevent exhaustion attacks
+      if (n <= 0) {
+        throw new Error("Number of posts must be positive")
+      }
+      
+      if (n > CONFIG.postGeneration.maxPostsPerRequest) {
+        throw new Error(`Request too large: maximum ${CONFIG.postGeneration.maxPostsPerRequest} posts per request (requested: ${n})`)
+      }
+      
+      logger.info(`Generating ${n} posts for onboarding (max allowed: ${CONFIG.postGeneration.maxPostsPerRequest})`)
 
       // Calculate batches for parallel processing
       const batchSize = CONFIG.postGeneration.parallelGenerations

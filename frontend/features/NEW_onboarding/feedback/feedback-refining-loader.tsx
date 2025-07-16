@@ -42,7 +42,7 @@ const notStartedObject: RefinementProgressObject = {
 }
 
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const { setIsRefining } = useFeedback()
+  const { setIsRefining, handleSetFormStep } = useFeedback()
   const [generationData, setGenerationData] = useState<RefinementData | null>(
     null
   )
@@ -221,7 +221,8 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               hoverArrow
               onClick={() => {
                 localStorage.removeItem("feedback-form-data")
-                window.location.reload()
+                setIsRefining(false)
+                handleSetFormStep(0)
               }}
             >
               See new posts
