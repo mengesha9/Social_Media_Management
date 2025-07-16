@@ -3,10 +3,10 @@ import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
 import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
-  agentErrorsTable,
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
+  agentUserLogsTable,
   charactersTable,
   credentialsTable,
   InferSelectModel,
@@ -39,7 +39,7 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 
-export type AgentErrorInfo = InferSelectModel<typeof agentErrorsTable>
+export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>
 
 export type TopTweetsType = NonNullable<Awaited<ReturnType<typeof getAgentTopTweets>>["data"]>
 

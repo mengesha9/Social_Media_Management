@@ -7,9 +7,7 @@ import {
   BrainIcon,
   ChevronRightIcon,
   ListIcon,
-  Loader2Icon,
   LogsIcon,
-  PlayIcon,
   SettingsIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
@@ -25,7 +23,7 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 

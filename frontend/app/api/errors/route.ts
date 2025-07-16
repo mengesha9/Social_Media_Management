@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentErrorsTable, eq, db, gte, inArray, lte, and, desc, count } from "@squib/db"
+import { agentUserLogsTable, eq, db, gte, inArray, lte, and, desc, count } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
@@ -31,16 +31,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: null, error: "Unauthorized" }, { status: 401 })
     }
 
-    const whereConditions = [eq(agentErrorsTable.agentId, agentId)]
+    const whereConditions = [eq(agentUserLogsTable.agentId, agentId)]
     if (severity) {
-      const severityArray = severity.split(",") as ("error" | "warning" | "info")[]
-      whereConditions.push(inArray(agentErrorsTable.severity, severityArray))
+      const severityArray = severity.split(",") as ("error" | "warn" | "info" | "other")[]
+      whereConditions.push(inArray(agentUserLogsTable.level, severityArray))
     }
     if (startDate) {
-      whereConditions.push(gte(agentErrorsTable.createdAt, new Date(startDate)))
+      whereConditions.push(gte(agentUserLogsTable.createdAt, new Date(startDate)))
     }
     if (endDate) {
-      whereConditions.push(lte(agentErrorsTable.createdAt, new Date(endDate)))
+      whereConditions.push(lte(agentUserLogsTable.createdAt, new Date(endDate)))
     }
 
     const counts = {
@@ -52,22 +52,22 @@ export async function GET(request: NextRequest) {
     if (errorCount) {
       const [dbErrorCount] = await db
         .select({ count: count() })
-        .from(agentErrorsTable)
-        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "error")))
+        .from(agentUserLogsTable)
+        .where(and(eq(agentUserLogsTable.agentId, agentId), eq(agentUserLogsTable.level, "error")))
       counts.errorCount = dbErrorCount.count || 0
     }
     if (warningCount) {
       const [dbWarningCount] = await db
         .select({ count: count() })
-        .from(agentErrorsTable)
-        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "warning")))
+        .from(agentUserLogsTable)
+        .where(and(eq(agentUserLogsTable.agentId, agentId), eq(agentUserLogsTable.level, "warn")))
       counts.warningCount = dbWarningCount.count || 0
     }
     if (infoCount) {
       const [dbInfoCount] = await db
         .select({ count: count() })
-        .from(agentErrorsTable)
-        .where(and(eq(agentErrorsTable.agentId, agentId), eq(agentErrorsTable.severity, "info")))
+        .from(agentUserLogsTable)
+        .where(and(eq(agentUserLogsTable.agentId, agentId), eq(agentUserLogsTable.level, "info")))
       counts.infoCount = dbInfoCount.count || 0
     }
 
@@ -103,9 +103,9 @@ export async function GET(request: NextRequest) {
 
     const errors = await db
       .select()
-      .from(agentErrorsTable)
+      .from(agentUserLogsTable)
       .where(and(...whereConditions))
-      .orderBy(desc(agentErrorsTable.createdAt))
+      .orderBy(desc(agentUserLogsTable.createdAt))
       .limit(50)
     return NextResponse.json({
       data: {

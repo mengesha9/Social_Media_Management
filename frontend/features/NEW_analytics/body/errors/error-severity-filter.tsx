@@ -15,12 +15,12 @@ export default function ErrorSeverityFilter() {
           onClick={() => {
             setErrorFilters((prev) => ({
               ...prev,
-              severity: prev.severity.includes("error")
-                ? prev.severity.filter((type) => type !== "error")
-                : [...prev.severity, "error"],
+              level: prev.level.includes("error")
+                ? prev.level.filter((type) => type !== "error")
+                : [...prev.level, "error"],
             }))
           }}
-          isActive={errorFilters.severity.includes("error")}
+          isActive={errorFilters.level.includes("error")}
         />
         <ActionTypeToggle
           icon={<TriangleAlertIcon className="size-3.5" />}
@@ -28,12 +28,12 @@ export default function ErrorSeverityFilter() {
           onClick={() => {
             setErrorFilters((prev) => ({
               ...prev,
-              severity: prev.severity.includes("warning")
-                ? prev.severity.filter((type) => type !== "warning")
-                : [...prev.severity, "warning"],
+              level: prev.level.includes("warn")
+                ? prev.level.filter((type) => type !== "warn")
+                : [...prev.level, "warn"],
             }))
           }}
-          isActive={errorFilters.severity.includes("warning")}
+          isActive={errorFilters.level.includes("warn")}
         />
         <ActionTypeToggle
           icon={<InfoIcon className="size-3.5" />}
@@ -41,12 +41,25 @@ export default function ErrorSeverityFilter() {
           onClick={() => {
             setErrorFilters((prev) => ({
               ...prev,
-              severity: prev.severity.includes("info")
-                ? prev.severity.filter((type) => type !== "info")
-                : [...prev.severity, "info"],
+              level: prev.level.includes("info")
+                ? prev.level.filter((type) => type !== "info")
+                : [...prev.level, "info"],
             }))
           }}
-          isActive={errorFilters.severity.includes("info")}
+          isActive={errorFilters.level.includes("info")}
+        />
+        <ActionTypeToggle
+          icon={<InfoIcon className="size-3.5" />}
+          label="Info"
+          onClick={() => {
+            setErrorFilters((prev) => ({
+              ...prev,
+              level: prev.level.includes("other")
+                ? prev.level.filter((type) => type !== "other")
+                : [...prev.level, "other"],
+            }))
+          }}
+          isActive={errorFilters.level.includes("other")}
         />
       </div>
     </div>

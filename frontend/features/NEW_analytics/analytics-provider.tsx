@@ -80,7 +80,7 @@ export type ActionOverviewData = {
 }
 
 export type AgentErrorFilters = {
-  severity: ("error" | "warning" | "info")[]
+  level: ("error" | "warn" | "info" | "other")[]
   startDate: Date | undefined
   endDate: Date | undefined
 }
@@ -113,7 +113,7 @@ export default function AnalyticsProvider({
   })
   const [characters, setCharacters] = useState<Character[]>(initialCharacters)
   const [errorFilters, setErrorFilters] = useState<AgentErrorFilters>({
-    severity: ["error", "warning", "info"],
+    level: ["error", "warn", "info", "other"],
     startDate: undefined,
     endDate: undefined,
   })
@@ -195,10 +195,10 @@ export default function AnalyticsProvider({
     const parsedPayload = parseSupabaseErrorPayload(payload)
 
     // check if it fits our current filters
-    if (errorFilters.severity.length === 0) {
+    if (errorFilters.level.length === 0) {
       return
     }
-    if (!errorFilters.severity.includes(parsedPayload.severity)) {
+    if (!errorFilters.level.includes(parsedPayload.level)) {
       return
     }
     if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
@@ -379,8 +379,8 @@ export default function AnalyticsProvider({
         errorFetchAbortRef.current = new AbortController()
         const url = new URL("/api/errors", window.location.origin)
         url.searchParams.set("agentId", agentInfo.id)
-        if (errorFilters.severity.length > 0) {
-          url.searchParams.set("severity", errorFilters.severity.join(","))
+        if (errorFilters.level.length > 0) {
+          url.searchParams.set("severity", errorFilters.level.join(","))
         }
         if (errorFilters.startDate) {
           url.searchParams.set("startDate", errorFilters.startDate.toISOString())
