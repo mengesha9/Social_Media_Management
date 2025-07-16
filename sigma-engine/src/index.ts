@@ -564,12 +564,19 @@ app.post("/onboarding/generate-posts", async (req, res) => {
       })
     }
 
-    const { OnboardingPostGenerationService } = await import("./onboarding/OnboardingPostGenerationService")
+    const { OnboardingPostGenerationService } = await import(
+      "./onboarding/OnboardingPostGenerationService"
+    )
     const postGenerationService = new OnboardingPostGenerationService()
 
     logger.info(`Generating ${n} posts for onboarding`)
 
-    const result = await postGenerationService.generatePosts(characterFile, n, typicalPostLength, agentId)
+    const result = await postGenerationService.generatePosts(
+      characterFile,
+      n,
+      typicalPostLength,
+      agentId,
+    )
 
     res.json({
       success: true,
@@ -596,12 +603,19 @@ app.post("/onboarding/generate-replies", async (req, res) => {
       })
     }
 
-    const { OnboardingReplyGenerationService } = await import("./onboarding/OnboardingReplyGenerationService")
+    const { OnboardingReplyGenerationService } = await import(
+      "./onboarding/OnboardingReplyGenerationService"
+    )
     const replyGenerationService = new OnboardingReplyGenerationService()
 
     logger.info(`Generating ${n} replies for onboarding`)
 
-    const result = await replyGenerationService.generateReplies(characterFile, n, typicalReplyLength, agentId)
+    const result = await replyGenerationService.generateReplies(
+      characterFile,
+      n,
+      typicalReplyLength,
+      agentId,
+    )
 
     res.json({
       success: true,
@@ -632,9 +646,15 @@ app.post("/onboarding/process-feedback", async (req, res) => {
     const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
     const onboardingMemoryService = new OnboardingMemoryService()
 
-    logger.info(`Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ''}`)
+    logger.info(
+      `Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ""}`,
+    )
 
-    const result = await onboardingMemoryService.processFeedbackOnMemories(agentId, feedbackItems, characterId)
+    const result = await onboardingMemoryService.processFeedbackOnMemories(
+      agentId,
+      feedbackItems,
+      characterId,
+    )
 
     res.json({
       success: result.success,

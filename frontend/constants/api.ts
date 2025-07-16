@@ -20,8 +20,8 @@ export const AGENT_API_STOP_URL = (agentId: string) => `${GO_API_URL}/sigma/stop
 
 export const AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL = `${GO_API_URL}/sigma/validate-credentials`
 
-export const AGENT_API_GENERATE_POSTS_URL = `${GO_API_URL}/delta/generate-posts`
-export const AGENT_API_GENERATE_REPLIES_URL = `${GO_API_URL}/delta/generate-replies`
+export const AGENT_API_GENERATE_POSTS_URL = `${GO_API_URL}/sigma/onboarding/generate-posts`
+export const AGENT_API_GENERATE_REPLIES_URL = `${GO_API_URL}/sigma/onboarding/generate-replies`
 
 export const AGENT_API_VERIFY_URL = `${GO_API_URL}/users/verify`
 
@@ -49,6 +49,6 @@ export const CREATE_NEW_CHARACTER_URL = `${GO_API_URL}/delta/create`
 
 export const AGENT_NEW_SCRAPE_URL = `${GO_API_URL}/enigma/create`
 
-export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/delta/generate-feedback`
+export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/sigma/onboarding/process-feedback`
 
 export const AGENT_GENERATE_MBTI_URL = `${GO_API_URL}/delta/generate-mbti`

@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generating/generation-check-client"
 import CurationClient from "@/features/agent-onboarding/curation/curation-client"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_API_GENERATE_POSTS_URL, AGENT_API_GENERATE_REPLIES_URL } from "@/constants/api"
+import { fetchGeneratedPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import {
   GeneratedPosts,
   GeneratedReplies,
@@ -35,25 +34,46 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
 
       setIsLoadingPosts(true)
       try {
-        const [postsResponse, repliesResponse] = await Promise.all([
-          fetchWithAuthClient(AGENT_API_GENERATE_POSTS_URL, {
-            method: "POST",
-          }),
-          fetchWithAuthClient(AGENT_API_GENERATE_REPLIES_URL, {
-            method: "POST",
-          }),
+        const [postsResult, repliesResult] = await Promise.all([
+          fetchGeneratedPosts("post"),
+          fetchGeneratedPosts("reply"),
         ])
 
-        if (postsResponse.ok && repliesResponse.ok) {
-          const [postsData, repliesData] = await Promise.all([
-            postsResponse.json(),
-            repliesResponse.json(),
-          ])
+        if (!postsResult.error && !repliesResult.error) {
+          // Transform the data structure to match expected format
+          const transformedPosts = Object.values(postsResult.data || {})
+            .flat()
+            .map((item) => ({
+              id: item.id,
+              adjectiveExamples: item.style.post,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              post: item.post,
+              thought: item.thought,
+              type: "post" as const,
+              feedback: item.feedback,
+              approved: item.approved,
+            }))
 
-          setPosts(postsData.posts || [])
-          setReplies(repliesData.replies || [])
+          const transformedReplies = Object.values(repliesResult.data || {})
+            .flat()
+            .map((item) => ({
+              id: item.id,
+              adjectiveExamples: item.style.post,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              replyingTo: item.replyingTo || "",
+              post: item.post,
+              thought: item.thought,
+              type: "reply" as const,
+              feedback: item.feedback,
+              approved: item.approved,
+            }))
+
+          setPosts([transformedPosts])
+          setReplies([transformedReplies])
         } else {
-          console.error("Failed to load posts or replies")
+          console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
           setPosts([])
           setReplies([])
         }
