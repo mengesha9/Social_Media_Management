@@ -106,6 +106,11 @@ func main() {
 	userAuth.HandleFunc("/delta/generate-feedback", characterHandler.GenerateFeedback).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-mbti", characterHandler.GenerateMBTI).Methods("POST")
 
+	// Onboarding post generation routes (go to Sigma Engine) - internal service calls
+	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
+	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
+	elizaAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
+
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
 
 	userAuth.HandleFunc("/delta/overall-feedback", characterHandler.SubmitOverallFeedback).Methods("POST")

@@ -3,8 +3,7 @@ import { CharacterFile } from "../initial/createInitialCharacterFile"
 import { UserInfoWithOnboarding } from "../../../../types"
 import { LinkedInProfile } from "../../scraping/scrapeLinkedIn"
 import { FilteredTweet } from "../../data_processing/filterTweetsWithLLM"
-import generatePosts from "../../posts/generatePosts"
-import generateReplies from "../../posts/generateReplies"
+import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "../../utils/callManager"
 import callLLM from "@squib/llm"
 import getCosineSimilarity from "../../utils/getCosineSimilarity"
 import CHARACTER_GEN_CONFIG from "../../character-gen-config"
@@ -498,13 +497,13 @@ export default async function refineCharacterFile(
       // Generate content with current character file
       console.log(`[Refine Character File] Generating posts and replies for iteration ${i + 1}`)
 
-      const postsResult = await generatePosts(
+      const postsResult = await callManagerGenerateOnboardingPosts(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
         [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
-      const repliesResult = await generateReplies(
+      const repliesResult = await callManagerGenerateOnboardingReplies(
         currentCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
         [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
@@ -578,13 +577,13 @@ export default async function refineCharacterFile(
       // Generate content with improved character file
       console.log(`[Refine Character File] Testing improved character file for iteration ${i + 1}`)
 
-      const improvedPostsResult = await generatePosts(
+      const improvedPostsResult = await callManagerGenerateOnboardingPosts(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedPostsPerIteration,
         [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
-      const improvedRepliesResult = await generateReplies(
+      const improvedRepliesResult = await callManagerGenerateOnboardingReplies(
         improvedCharacterFile,
         CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
         [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],

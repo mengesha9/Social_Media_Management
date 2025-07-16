@@ -658,3 +658,127 @@ func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
 
 	return nil
 }
+
+func (s *ElizaService) GenerateOnboardingPosts(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/generate-posts", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateOnboardingReplies(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/generate-replies", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) ProcessOnboardingFeedback(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/process-feedback", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// ValidateAgentOwnership validates that the specified user owns the specified agent
+func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, error) {
+	// Make API call to Express API to validate agent ownership
+	url := fmt.Sprintf("%s/character/validate-ownership", s.expressApiUrl)
+
+	requestBody := map[string]string{
+		"userId":  userID,
+		"agentId": agentID,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return false, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return false, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return false, err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode == 200 {
+		return true, nil
+	} else if response.StatusCode == 403 {
+		return false, nil // User doesn't own the agent
+	} else {
+		responseBody, _ := io.ReadAll(response.Body)
+		return false, fmt.Errorf("validation failed with status %d: %s", response.StatusCode, string(responseBody))
+	}
+}
