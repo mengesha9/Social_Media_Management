@@ -3,6 +3,7 @@ import logger from "@squib/logger"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
+import { agentsTable, db, eq } from "@squib/db"
 
 type GeneratedReply = {
   originalPost: string
@@ -258,40 +259,234 @@ Your response should ONLY contain the XML block.`
     try {
       logger.info(`Saving ${replies.length} onboarding replies as memories`)
 
-      const memoryPromises = replies.map(async (reply) => {
+      // Get agent data to retrieve userId
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agentData) {
+        logger.error(`Agent not found for ID: ${agentId}`)
+        return
+      }
+
+      const batchTimestamp = Date.now()
+      const memoryPromises = replies.map(async (reply, index) => {
+        // Create hierarchical context ID as per memories.md
+        const contextId = `onboarding_reply_${batchTimestamp}_${index}`
+        
         return this.memoryAdapter.createMemory({
           agentId,
-          type: "interaction",
+          type: "interaction", // Memory type for replies and interactions
           content: {
             text: reply.reply,
             metadata: {
-              originalPost: reply.originalPost,
+              // Core generation metadata
               thought: reply.thought,
               selectedAdjective: reply.selectedAdjective,
               selectedTopic: reply.selectedTopic,
+              replyingTo: reply.originalPost, // Assuming originalPost is the post being replied to
               source: "onboarding_generation",
               generationType: "reply",
               actionType: "reply",
+              platform: "twitter",
+              phase: "onboarding",
+              
+              // Content analysis metadata
+              contentLength: reply.reply.length,
+              wordCount: reply.reply.split(" ").length,
+              hasHashtags: reply.reply.includes("#"),
+              hasMentions: reply.reply.includes("@"),
+              hasLinks: reply.reply.includes("http"),
+              hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(reply.reply),
+              hasQuestions: reply.reply.includes("?"),
+              hasExclamations: reply.reply.includes("!"),
+              
+              // Temporal metadata
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              batchTimestamp,
+              replyIndex: index,
+              totalReplies: replies.length,
             },
           },
           context: {
-            id: `onboarding_reply_${Date.now()}`,
+            id: contextId,
             platform: "twitter",
-            type: "conversation",
+            type: "conversation", // Context type for reply-based content
             metadata: {
+              // Conversation context metadata
               topic: reply.selectedTopic,
               adjective: reply.selectedAdjective,
               phase: "onboarding",
-              originalPost: reply.originalPost,
+              contentType: "reply",
+              replyingTo: reply.originalPost,
+              generationBatch: batchTimestamp,
+              
+              // Hierarchical context information (following memories.md structure)
+              contextHierarchy: [
+                "twitter", // Platform level
+                `topic_${reply.selectedTopic}_twitter`, // Topic context with platform
+                contextId, // Specific context ID
+              ],
+              
+              // Context relationships
+              relatedContexts: {
+                platformContext: "twitter",
+                topicContext: `topic_${reply.selectedTopic}_twitter`,
+                phaseContext: "onboarding_generation",
+                conversationContext: `reply_to_${reply.originalPost}`,
+              },
             },
           },
-          importance: 1.4, // Slightly lower than posts but still high for onboarding
+          
+          // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
+          
+          // Platform and context fields (exactly as specified)
+          platformId: undefined, // No platform ID for generated content
+          parentId: undefined, // Could be set to parent tweet ID in real scenarios
+          userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
+          
+          // Initial scoring (supported by MemoryCreateOptions)
+          importance: 1.4, // 0.1 to 5.0, affects retrieval priority - slightly lower than posts
+          
+          // Enable embedding generation for semantic search
           generateEmbedding: true,
+          
+          // COMPREHENSIVE METADATA STRUCTURE PER MEMORIES.MD
+          metadata: {
+            // Generation source tracking
+            generationSource: "onboarding_reply_generation",
+            batchTimestamp,
+            generationPhase: "onboarding",
+            
+            // Content analysis for pattern recognition
+            contentAnalysis: {
+              wordCount: reply.reply.split(" ").length,
+              characterCount: reply.reply.length,
+              sentenceCount: reply.reply.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+              hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(reply.reply),
+              hasQuestions: reply.reply.includes("?"),
+              hasExclamations: reply.reply.includes("!"),
+              hasHashtags: reply.reply.includes("#"),
+              hasMentions: reply.reply.includes("@"),
+              hasLinks: reply.reply.includes("http"),
+              readabilityScore: reply.reply.split(" ").length / Math.max(1, reply.reply.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+            },
+            
+            // Contextual data for learning
+            contextualData: {
+              thoughtProcess: reply.thought,
+              topicContext: reply.selectedTopic,
+              adjectiveContext: reply.selectedAdjective,
+              replyingToContext: reply.originalPost,
+              generationStrategy: "topic_adjective_driven",
+              contentIntent: "onboarding_reply",
+              platform: "twitter",
+              actionType: "reply",
+              phase: "onboarding",
+              conversationType: "reply",
+            },
+            
+            // Temporal tracking
+            temporalData: {
+              creationTimestamp: Date.now(),
+              creationDate: new Date().toISOString(),
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              dayOfMonth: new Date().getDate(),
+              monthOfYear: new Date().getMonth(),
+              yearCreated: new Date().getFullYear(),
+              timezoneOffset: new Date().getTimezoneOffset(),
+            },
+            
+            // User and agent context
+            agentContext: {
+              agentId: agentId,
+              userId: agentData.userId ? String(agentData.userId) : undefined,
+              characterId: agentData.characterId ? String(agentData.characterId) : undefined,
+              agentName: agentData.name || "Unknown Agent",
+            },
+            
+            // Memory system metadata
+            memorySystemData: {
+              version: "1.0.0",
+              schemaVersion: "memories.md-compliant",
+              createdBy: "OnboardingReplyGenerationService",
+              processingPipeline: "onboarding_reply_generation",
+              qualityScore: 1.0, // Base quality score
+              confidenceScore: 1.0, // Confidence in content quality
+              relevanceScore: 1.0, // Relevance to agent goals
+            },
+            
+            // Pattern tags for clustering (following memories.md best practices)
+            patternTags: [
+              "onboarding",
+              "reply",
+              "twitter",
+              "interaction",
+              "topic_based",
+              reply.selectedTopic,
+              reply.selectedAdjective,
+              `length_${reply.reply.length < 100 ? "short" : reply.reply.length < 200 ? "medium" : "long"}`,
+              reply.reply.includes("#") ? "hashtags" : "no_hashtags",
+              reply.reply.includes("@") ? "mentions" : "no_mentions",
+              reply.reply.includes("http") ? "links" : "no_links",
+              reply.reply.includes("?") ? "questions" : "no_questions",
+              reply.reply.includes("!") ? "exclamations" : "no_exclamations",
+              `time_${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}`,
+              `day_${["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][new Date().getDay()]}`,
+              `word_count_${reply.reply.split(" ").length < 10 ? "short" : reply.reply.split(" ").length < 20 ? "medium" : "long"}`,
+              `sentence_count_${reply.reply.split(/[.!?]+/).filter(s => s.trim().length > 0).length}`,
+              "replying_to_content",
+            ],
+            
+            // Action signature for clustering (following memories.md specification)
+            actionSignature: `reply_${reply.selectedTopic}_${reply.selectedAdjective}_${reply.reply.length}`,
+            
+            // Context features for clustering (following memories.md specification)
+            contextFeatures: {
+              platform: "twitter",
+              actionType: "reply",
+              contentType: "reply",
+              topic: reply.selectedTopic,
+              adjective: reply.selectedAdjective,
+              contentLength: reply.reply.length,
+              wordCount: reply.reply.split(" ").length,
+              hasHashtags: reply.reply.includes("#"),
+              hasMentions: reply.reply.includes("@"),
+              hasLinks: reply.reply.includes("http"),
+              hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(reply.reply),
+              hasQuestions: reply.reply.includes("?"),
+              hasExclamations: reply.reply.includes("!"),
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              phase: "onboarding",
+              generationType: "reply",
+              isReplyContent: true,
+              sentenceCount: reply.reply.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+              readabilityScore: reply.reply.split(" ").length / Math.max(1, reply.reply.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+              replyingTo: reply.originalPost,
+            },
+          },
         })
       })
 
-      await Promise.allSettled(memoryPromises)
-      logger.info(`Successfully saved ${replies.length} onboarding replies as memories`)
+      const results = await Promise.allSettled(memoryPromises)
+      
+      // Log results
+      const successful = results.filter(r => r.status === "fulfilled").length
+      const failed = results.filter(r => r.status === "rejected").length
+      
+      logger.info(`Memory storage results: ${successful} successful, ${failed} failed`)
+      
+      if (failed > 0) {
+        const errors = results
+          .filter(r => r.status === "rejected")
+          .map(r => (r as PromiseRejectedResult).reason)
+        logger.error("Memory storage errors:", errors)
+      }
+      
+      logger.info(`Successfully saved ${successful} onboarding replies as memories`)
     } catch (error) {
       logger.error("Error saving replies as memories:", error)
       // Don't throw - memory saving shouldn't fail the generation process

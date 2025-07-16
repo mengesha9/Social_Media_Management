@@ -617,6 +617,40 @@ app.post("/onboarding/generate-replies", async (req, res) => {
   }
 })
 
+// Onboarding feedback processing endpoint
+app.post("/onboarding/process-feedback", async (req, res) => {
+  try {
+    const { agentId, feedbackItems, characterId } = req.body
+
+    if (!agentId || !feedbackItems || !Array.isArray(feedbackItems)) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: agentId, feedbackItems (array)",
+      })
+    }
+
+    const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
+    const onboardingMemoryService = new OnboardingMemoryService()
+
+    logger.info(`Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ''}`)
+
+    const result = await onboardingMemoryService.processFeedbackOnMemories(agentId, feedbackItems, characterId)
+
+    res.json({
+      success: result.success,
+      memoriesProcessed: result.memoriesProcessed,
+      error: result.error,
+    })
+  } catch (error) {
+    logger.error("Onboarding feedback processing endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
   logger.error("Unhandled error:", error)

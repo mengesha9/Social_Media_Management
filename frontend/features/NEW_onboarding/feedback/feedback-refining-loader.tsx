@@ -65,27 +65,42 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
         return
       }
       const data = await response.json()
+      
+      // Check if data has the old generation structure (with fineTuning property)
+      // This means refinement hasn't started yet or data structure hasn't updated
       if ("fineTuning" in data.data) {
-        setGenerationData({
-          status: "completed",
-          data: {
-            ...notStartedObject,
-          },
-        })
-        // db hasn't caught up yet, so give it more time and put in fake data
-        handleRetry()
-        return
-      } else {
-        retryRef.current = 0
+        // If status is still "completed", refinement hasn't started
         if (data.status === "completed") {
+          // Show a loading state while waiting for refinement to start
           setGenerationData({
-            status: "completed",
-            data: completedObject,
+            status: "pending",
+            data: notStartedObject,
           })
+          handleRetry()
           return
         }
-        setGenerationData(data)
+        // If status is "refining" but data structure is old, wait for it to update
+        if (data.status === "refining") {
+          setGenerationData({
+            status: "refining",
+            data: notStartedObject,
+          })
+          handleRetry()
+          return
+        }
       }
+      
+      // Data has the correct refinement structure
+      retryRef.current = 0
+      if (data.status === "completed") {
+        setGenerationData({
+          status: "completed",
+          data: completedObject,
+        })
+        return
+      }
+      setGenerationData(data)
+      
       timeoutRef.current = setTimeout(checkRefinement, 5000)
     }
 
