@@ -19,6 +19,9 @@ import { CharacterFile } from "../NEW_generation/character-file/initial/createIn
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 import { ANTHROPIC_CHAR_KEY } from "../.."
+import generatePosts from "../generation/generatePosts"
+import generateReplies from "../generation/generateReplies"
+import { LLMProvider } from "../../data/CONFIG-character-build"
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -466,6 +469,29 @@ Return the refined character file and list the specific refinements made.`
   }
 }
 
+// Function to convert CharacterFile to the format expected by Express generation functions
+function adaptCharacterFileForExpressGeneration(characterFile: CharacterFile): import("../../data/CONFIG-character-build").CharacterFile {
+  // Convert messageExamples to the expected format
+  const messageExamples = characterFile.messageExamples.map(conversation => 
+    conversation.map(msg => ({
+      user: (msg as any).name || 'user',
+      content: { text: (msg as any).content?.text || '' }
+    }))
+  )
+
+  return {
+    system: characterFile.system,
+    bio: characterFile.bio,
+    lore: characterFile.lore,
+    knowledge: characterFile.knowledge,
+    messageExamples: messageExamples as any, // Type cast to avoid complex type issues
+    postExamples: characterFile.postExamples,
+    topics: characterFile.topics,
+    style: characterFile.style,
+    adjectives: characterFile.adjectives,
+  }
+}
+
 export type PostWithFeedbackApplied = {
   id: string
   type: "post" | "reply"
@@ -671,22 +697,67 @@ export default async function applyFeedback(
       const iterationStartProgress = 0.2 + (iteration - 1) * 0.25
       await updateProgress('repliesFeedback', iterationStartProgress)
 
-      // Generate test posts and replies (for validation only - don't save as memories)
-      // Explicitly pass undefined for agentId to prevent memory storage per memories.md spec
-      const testPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 20, undefined, undefined)
-      const testReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 10, undefined, undefined)
+      // Generate test posts and replies using Express directly (no memories saved)
+      console.log(`[Apply Feedback] Generating test content using Express API (no memories)`)
+      
+      const expressCharacterFile = adaptCharacterFileForExpressGeneration(currentCharacter)
+      
+      // Generate test posts using Express (no Sigma Engine, no memories)
+      const testPostsResult = await generatePosts(
+        expressCharacterFile,
+        20,
+        "anthropic" as LLMProvider,
+        user.onboarding.name,
+        user.onboarding.name.toLowerCase().replace(/\s+/g, '')
+      )
+
+      // Generate test replies using Express (no Sigma Engine, no memories)
+      const testRepliesResult = await generateReplies(
+        expressCharacterFile,
+        10,
+        "anthropic" as LLMProvider,
+        user.onboarding.name,
+        user.onboarding.name.toLowerCase().replace(/\s+/g, '')
+      )
 
       // Update progress after generation
       const generationProgress = iterationStartProgress + 0.1
       await updateProgress('repliesFeedback', generationProgress)
 
-      if (testPosts.length === 0 && testReplies.length === 0) {
+      // Handle generation errors
+      if (testPostsResult.error || !testPostsResult.data) {
+        console.error(`[Apply Feedback] Failed to generate test posts for iteration ${iteration}:`, testPostsResult.error)
+      }
+
+      if (testRepliesResult.error || !testRepliesResult.data) {
+        console.error(`[Apply Feedback] Failed to generate test replies for iteration ${iteration}:`, testRepliesResult.error)
+      }
+
+      const testPosts = testPostsResult.data || []
+      const testReplies = testRepliesResult.data || []
+
+      // Convert Express format to expected validation format
+      const testPostsForValidation = testPosts.map(post => ({
+        post: post.post,
+        thought: post.thought,
+        selectedAdjective: post.context.selectedAdjective,
+        selectedTopic: post.context.selectedTopic,
+      }))
+
+      const testRepliesForValidation = testReplies.map(reply => ({
+        reply: reply.reply,
+        thought: reply.thought,
+        selectedAdjective: reply.context.selectedAdjective,
+        selectedTopic: reply.context.selectedTopic,
+      }))
+
+      if (testPostsForValidation.length === 0 && testRepliesForValidation.length === 0) {
         console.error(`[Apply Feedback] Failed to generate test content for iteration ${iteration}`)
         break
       }
 
       console.log(
-        `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`,
+        `[Apply Feedback] Generated ${testPostsForValidation.length} posts and ${testRepliesForValidation.length} replies for validation using Express (no memories saved)`,
       )
 
       // Validate against instructions (including old feedback) with timeout
@@ -694,8 +765,8 @@ export default async function applyFeedback(
       try {
         validationResult = await Promise.race([
           validatePostsAgainstFeedback(
-            testPosts,
-            testReplies,
+            testPostsForValidation,
+            testRepliesForValidation,
             instructionsResult.instructions,
             oldFeedback,
           ),
@@ -718,8 +789,8 @@ export default async function applyFeedback(
       await updateProgress('repliesFeedback', validationProgress)
 
       passRate =
-        (testPosts.length + testReplies.length - validationResult.violations.length) /
-        (testPosts.length + testReplies.length)
+        (testPostsForValidation.length + testRepliesForValidation.length - validationResult.violations.length) /
+        (testPostsForValidation.length + testRepliesForValidation.length)
 
       console.log(
         `[Apply Feedback] Iteration ${iteration} pass rate: ${(passRate * 100).toFixed(1)}%`,
@@ -776,8 +847,8 @@ export default async function applyFeedback(
     // Replies feedback complete
     await updateProgress('repliesFeedback', 1.0)
 
-    // Step 4: Generate final display posts
-    logger.info(`[Apply Feedback] Generating final display posts and replies`)
+    // Step 4: Generate final display posts using Sigma Engine (with memories)
+    logger.info(`[Apply Feedback] Generating final display posts and replies using Sigma Engine (with memories)`)
     
     // Optimization starts at 5%
     await updateProgress('optimization', 0.05)

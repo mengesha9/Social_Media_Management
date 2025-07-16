@@ -91,9 +91,11 @@ export class OnboardingPostGenerationService {
         }
       }
 
-      // Save posts as memories if agentId is provided
-      if (agentId) {
+      // Save posts as memories if agentId is provided (per memories.md spec)
+      if (agentId && agentId.trim() !== '') {
         await this.savePostsAsMemories(allPosts, agentId)
+      } else {
+        logger.info(`Skipping memory storage - no agentId provided (test generation)`)
       }
 
       logger.info(`Successfully generated ${allPosts.length} posts`)
