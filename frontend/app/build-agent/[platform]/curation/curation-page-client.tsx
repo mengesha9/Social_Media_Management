@@ -3,7 +3,7 @@
 import { UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext } from "react"
-import GenerationCheckClient from "@/features/agent-onboarding/curation/generating/generation-check-client"
+import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import { InferSelectModel, postFeedbackDisplayTable } from "@squib/db"
 import {
