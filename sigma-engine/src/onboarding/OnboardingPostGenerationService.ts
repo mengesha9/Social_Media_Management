@@ -2,6 +2,7 @@ import z from "zod"
 import logger from "@squib/logger"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../index"
+import { MemoryAdapter } from "../memory/MemoryAdapter"
 
 type GeneratedPost = {
   post: string
@@ -35,10 +36,17 @@ const CONFIG = {
 }
 
 export class OnboardingPostGenerationService {
+  private memoryAdapter: MemoryAdapter
+
+  constructor() {
+    this.memoryAdapter = new MemoryAdapter()
+  }
+
   async generatePosts(
     characterFile: CharacterFile,
     n: number,
     typicalPostLength?: [number, number],
+    agentId?: string,
   ): Promise<GeneratedPost[]> {
     try {
       logger.info(`Generating ${n} posts for onboarding`)
@@ -65,6 +73,11 @@ export class OnboardingPostGenerationService {
             logger.error("Failed to generate post:", result.reason)
           }
         }
+      }
+
+      // Save posts as memories if agentId is provided
+      if (agentId) {
+        await this.savePostsAsMemories(allPosts, agentId)
       }
 
       logger.info(`Successfully generated ${allPosts.length} posts`)
@@ -144,5 +157,47 @@ Respond in JSON format:
 
   private getRandomElement<T>(array: T[]): T {
     return array[Math.floor(Math.random() * array.length)]
+  }
+
+  private async savePostsAsMemories(posts: GeneratedPost[], agentId: string): Promise<void> {
+    try {
+      logger.info(`Saving ${posts.length} onboarding posts as memories`)
+
+      const memoryPromises = posts.map(async (post) => {
+        return this.memoryAdapter.createMemory({
+          agentId,
+          type: "post",
+          content: {
+            text: post.post,
+            metadata: {
+              thought: post.thought,
+              selectedAdjective: post.selectedAdjective,
+              selectedTopic: post.selectedTopic,
+              imagePrompt: post.imagePrompt,
+              source: "onboarding_generation",
+              generationType: "post",
+            },
+          },
+          context: {
+            id: `onboarding_${Date.now()}`,
+            platform: "twitter",
+            type: "topic",
+            metadata: {
+              topic: post.selectedTopic,
+              adjective: post.selectedAdjective,
+              phase: "onboarding",
+            },
+          },
+          importance: 1.5, // Higher importance for onboarding content
+          generateEmbedding: true,
+        })
+      })
+
+      await Promise.allSettled(memoryPromises)
+      logger.info(`Successfully saved ${posts.length} onboarding posts as memories`)
+    } catch (error) {
+      logger.error("Error saving posts as memories:", error)
+      // Don't throw - memory saving shouldn't fail the generation process
+    }
   }
 }

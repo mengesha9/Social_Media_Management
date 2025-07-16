@@ -555,7 +555,7 @@ app.post("/linkedin/webhook/timeline", async (req, res) => {
 // Onboarding post generation endpoints
 app.post("/onboarding/generate-posts", async (req, res) => {
   try {
-    const { characterFile, n, typicalPostLength } = req.body
+    const { characterFile, n, typicalPostLength, agentId } = req.body
 
     if (!characterFile || !n) {
       return res.status(400).json({
@@ -569,7 +569,7 @@ app.post("/onboarding/generate-posts", async (req, res) => {
 
     logger.info(`Generating ${n} posts for onboarding`)
 
-    const result = await postGenerationService.generatePosts(characterFile, n, typicalPostLength)
+    const result = await postGenerationService.generatePosts(characterFile, n, typicalPostLength, agentId)
 
     res.json({
       success: true,
@@ -587,7 +587,7 @@ app.post("/onboarding/generate-posts", async (req, res) => {
 
 app.post("/onboarding/generate-replies", async (req, res) => {
   try {
-    const { characterFile, n, typicalReplyLength } = req.body
+    const { characterFile, n, typicalReplyLength, agentId } = req.body
 
     if (!characterFile || !n) {
       return res.status(400).json({
@@ -601,7 +601,7 @@ app.post("/onboarding/generate-replies", async (req, res) => {
 
     logger.info(`Generating ${n} replies for onboarding`)
 
-    const result = await replyGenerationService.generateReplies(characterFile, n, typicalReplyLength)
+    const result = await replyGenerationService.generateReplies(characterFile, n, typicalReplyLength, agentId)
 
     res.json({
       success: true,

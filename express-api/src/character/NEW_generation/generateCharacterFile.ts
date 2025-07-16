@@ -328,6 +328,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     refinedData.refinedCharacterFile,
     12,
     user.onboarding.typicalPostLength as [number, number],
+    agentRow.id,
   )
   if (postsForGrading.length === 0) {
     console.error(`[Generate Character File] Error generating posts`)
@@ -340,6 +341,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     refinedData.refinedCharacterFile,
     6,
     user.onboarding.typicalReplyLength as [number, number],
+    agentRow.id,
   )
 
   if (repliesForGrading.length === 0) {

@@ -23,6 +23,7 @@ export async function callManagerGenerateOnboardingPosts(
   characterFile: CharacterFile,
   n: number,
   typicalPostLength?: [number, number],
+  agentId?: string,
 ): Promise<GeneratedPost[]> {
   try {
     const response = await fetch(`${MANAGER_URL}/sigma/onboarding/generate-posts`, {
@@ -35,6 +36,7 @@ export async function callManagerGenerateOnboardingPosts(
         characterFile,
         n,
         typicalPostLength,
+        agentId,
       }),
     })
 
@@ -59,6 +61,7 @@ export async function callManagerGenerateOnboardingReplies(
   characterFile: CharacterFile,
   n: number,
   typicalReplyLength?: [number, number],
+  agentId?: string,
 ): Promise<GeneratedReply[]> {
   try {
     const response = await fetch(`${MANAGER_URL}/sigma/onboarding/generate-replies`, {
@@ -71,6 +74,7 @@ export async function callManagerGenerateOnboardingReplies(
         characterFile,
         n,
         typicalReplyLength,
+        agentId,
       }),
     })
 

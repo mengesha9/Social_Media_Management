@@ -2,6 +2,7 @@ import z from "zod"
 import logger from "@squib/logger"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../index"
+import { MemoryAdapter } from "../memory/MemoryAdapter"
 
 type GeneratedReply = {
   originalPost: string
@@ -67,10 +68,17 @@ function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
 }
 
 export class OnboardingReplyGenerationService {
+  private memoryAdapter: MemoryAdapter
+
+  constructor() {
+    this.memoryAdapter = new MemoryAdapter()
+  }
+
   async generateReplies(
     characterFile: CharacterFile,
     n: number,
     typicalReplyLength?: [number, number],
+    agentId?: string,
   ): Promise<GeneratedReply[]> {
     try {
       if (!characterFile) {
@@ -230,6 +238,11 @@ Your response should ONLY contain the XML block.`
         generatedReplies.push(...successfulReplies)
       }
 
+      // Save replies as memories if agentId is provided
+      if (agentId) {
+        await this.saveRepliesAsMemories(generatedReplies, agentId)
+      }
+
       logger.info(
         `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`,
       )
@@ -238,6 +251,50 @@ Your response should ONLY contain the XML block.`
     } catch (error) {
       logger.error(`[Generate Replies] Error generating replies: ${error}`)
       return [] as GeneratedReply[]
+    }
+  }
+
+  private async saveRepliesAsMemories(replies: GeneratedReply[], agentId: string): Promise<void> {
+    try {
+      logger.info(`Saving ${replies.length} onboarding replies as memories`)
+
+      const memoryPromises = replies.map(async (reply) => {
+        return this.memoryAdapter.createMemory({
+          agentId,
+          type: "interaction",
+          content: {
+            text: reply.reply,
+            metadata: {
+              originalPost: reply.originalPost,
+              thought: reply.thought,
+              selectedAdjective: reply.selectedAdjective,
+              selectedTopic: reply.selectedTopic,
+              source: "onboarding_generation",
+              generationType: "reply",
+              actionType: "reply",
+            },
+          },
+          context: {
+            id: `onboarding_reply_${Date.now()}`,
+            platform: "twitter",
+            type: "conversation",
+            metadata: {
+              topic: reply.selectedTopic,
+              adjective: reply.selectedAdjective,
+              phase: "onboarding",
+              originalPost: reply.originalPost,
+            },
+          },
+          importance: 1.4, // Slightly lower than posts but still high for onboarding
+          generateEmbedding: true,
+        })
+      })
+
+      await Promise.allSettled(memoryPromises)
+      logger.info(`Successfully saved ${replies.length} onboarding replies as memories`)
+    } catch (error) {
+      logger.error("Error saving replies as memories:", error)
+      // Don't throw - memory saving shouldn't fail the generation process
     }
   }
 } 
