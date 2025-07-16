@@ -17,8 +17,8 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import ResearchFileUpload from "./research-file-upload"
-import PlatformFieldWrapper from "../research/platform-field-wrapper"
-import { getPlatformConfig } from "../research/platform-config"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { getPlatformConfig } from "../../configuration/platform-config"
 
 export default function ReferencesResearch({
   defaultValues,

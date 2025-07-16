@@ -4,8 +4,8 @@ import z from "zod"
 import { useResearch } from "../research/research-provider"
 import { FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Slider } from "@/components/ui/slider"
-import PlatformFieldWrapper from "../research/platform-field-wrapper"
-import { getPlatformConfig } from "../research/platform-config"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { getPlatformConfig } from "../../configuration/platform-config"
 
 const PersonalitySliders = ({
   form,

@@ -30,7 +30,7 @@ export default function FeedbackDialogContent() {
         title: "Refinement complete",
         description: "You can now continue to the final step.",
       })
-      router.push("/onboarding/configure")
+      router.push("/dashboard/overview")
     }
     setIsLoading(false)
   }

@@ -12,8 +12,8 @@ import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
-import PlatformFieldWrapper from "../research/platform-field-wrapper"
-import { getPlatformConfig } from "../research/platform-config"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { getPlatformConfig } from "../../configuration/platform-config"
 
 export default function VoiceResearch({
   defaultValues,

@@ -13,7 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { getPlatformConfig } from "./platform-config"
+import { getPlatformConfig } from "../../configuration/platform-config"
 
 export default function ResearchFormMenu() {
   const {

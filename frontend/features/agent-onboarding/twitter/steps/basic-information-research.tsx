@@ -24,8 +24,8 @@ import { Building2Icon, ChevronRightIcon, UserIcon } from "lucide-react"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { useResearch } from "../research/research-provider"
 import { Button } from "@/components/ui/button"
-import PlatformFieldWrapper from "../research/platform-field-wrapper"
-import { getPlatformConfig } from "../research/platform-config"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { getPlatformConfig } from "../../configuration/platform-config"
 
 export default function BasicInformationResearch({
   defaultValues,

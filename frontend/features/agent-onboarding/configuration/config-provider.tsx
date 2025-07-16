@@ -153,7 +153,7 @@ export default function ConfigProvider({
         (key) => stepMap[key as keyof typeof stepMap] === step
       )
       if (stepName) {
-        router.push(`/onboarding/configure?step=${stepName}`)
+        router.push(`/dashboard/overview`)
       }
     }, 50)
   }
